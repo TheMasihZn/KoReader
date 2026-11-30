@@ -16,6 +16,8 @@ Write what changed in plain facts, one line each.
 - File versions: shadow files. `.name` = open and being worked on (temporary workspace), `..name` = a correction of the shadow; commit writes the deepest shadow as one signed version, discard drops them.
 - Home input line: "when" (or "کی") looks back: what you typed, newest first ("when gemma" filters), the newest snapshot, and how many values in Frames still wait for a label. Everything typed is kept (last 200 lines).
 - Every app opening now sends the event `KosAppOpened` with its id.
+- Old Android navigation bar (4.x) at the bottom of every app window: Back and Home only, no Recents/Overview button. Black bar, white icons drawn from rectangles (same on e-ink and the Fold). Back closes the window, Home goes Home (on Home: the first page), hold Home for open windows. The title bar drops its own Home button while the bar is on. Settings: `kos_navbar`, `kos_navbar_style` (dark/light), in the Home menu.
+- Home pages: "‹ Page 1 of 7 ›" replaced by page dots (○ ● ○); swipe left or right to change page.
 - Keys press what you are looking at: unless a text field is being edited, a plain key counts as Ctrl + that key and presses the on-screen button whose label starts with it (Q → Quit; two buttons on "g" wait for the next letter). Inside a text field letters type, and Ctrl + letters reach the buttons. Keys that match nothing go to the app as before. Setting `kos_keyjump`.
 
 ## 0.5.0 (2026-11-17)

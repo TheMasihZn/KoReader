@@ -124,6 +124,21 @@ function AppWindow:_layout()
         self[1] = nil
     end
     local Windows = require("apps/kos/windows")
+    -- Old Android navigation bar at the bottom (Back, Home; no Recents). With it, the title bar has no Home.
+    local NavBar = require("apps/kos/navbar")
+    local nav
+    if NavBar.enabled() and not self.no_navbar then
+        local ok, bar = pcall(NavBar.new, NavBar, {
+            width = width,
+            on_back = function() self:close() end,
+            on_home = function()
+                if self.on_nav_home then self.on_nav_home(self) else self:goHome() end
+            end,
+            on_home_hold = function() Windows.showSwitcher() end,
+        })
+        if ok then nav = bar else logger.err("AppWindow: navigation bar failed:", bar) end
+    end
+    local show_home = self.home_button and not nav
     local use_win11 = true
     if G_reader_settings and G_reader_settings:readSetting("kos_win11_titlebar") == false then use_win11 = false end
     if use_win11 then
@@ -132,7 +147,7 @@ function AppWindow:_layout()
                 width = width,
                 title = Windows.displayTitle(self),
                 subtitle = self.subtitle,
-                home = self.home_button and true or false,
+                home = show_home and true or false,
                 on_home = function() self:goHome() end,
                 on_home_hold = function() Windows.windowMenu(self) end,
                 on_minimize = function() Windows.minimize(self) end,
@@ -155,15 +170,15 @@ function AppWindow:_layout()
             with_bottom_line = true,
             title = Windows.displayTitle(self),
             subtitle = self.subtitle,
-            left_icon = self.home_button and "home" or nil,
+            left_icon = show_home and "home" or nil,
             -- long-press Home: this window's menu (split view, new window, all windows)
             left_icon_hold_callback = function() Windows.windowMenu(self) end,
-            left_icon_tap_callback = self.home_button and function() self:goHome() end or nil,
+            left_icon_tap_callback = show_home and function() self:goHome() end or nil,
             close_callback = function() self:close() end,
             show_parent = self,
         }
     end
-    local content_height = height - self.title_bar:getHeight()
+    local content_height = height - self.title_bar:getHeight() - (nav and nav:getSize().h or 0)
     local content
     local content_w = contentWidth(width, self.max_content_dp)
     if self.build then
@@ -185,7 +200,8 @@ function AppWindow:_layout()
         VerticalGroup:new{
             align = "left",
             self.title_bar,
-            content,
+            content or require("ui/widget/verticalspan"):new{ width = content_height },
+            nav,
         },
     }
     if width < screen_w or height < screen_h then

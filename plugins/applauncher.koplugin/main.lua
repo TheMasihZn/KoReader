@@ -364,6 +364,28 @@ function AppLauncher:addToMainMenu(menu_items)
                 checked_func = function() return G_reader_settings:nilOrTrue("kos_keyboard_toolbar") end,
                 callback = function() G_reader_settings:flipNilOrTrue("kos_keyboard_toolbar") end,
             },
+            {
+                text = _("Navigation bar: Back and Home"),
+                help_text = _("Old Android bar at the bottom of every app window: Back closes the window, Home goes Home (on Home: the first page), hold Home for open windows. No Recents button."),
+                checked_func = function() return G_reader_settings:nilOrTrue("kos_navbar") end,
+                callback = function() G_reader_settings:flipNilOrTrue("kos_navbar") end,
+            },
+            {
+                text = _("Light navigation bar"),
+                help_text = _("Black icons on white instead of white on black. Black uses the least energy on OLED screens."),
+                enabled_func = function() return G_reader_settings:nilOrTrue("kos_navbar") end,
+                checked_func = function() return G_reader_settings:readSetting("kos_navbar_style") == "light" end,
+                callback = function()
+                    local light = G_reader_settings:readSetting("kos_navbar_style") == "light"
+                    G_reader_settings:saveSetting("kos_navbar_style", light and "dark" or "light")
+                end,
+            },
+            {
+                text = _("Keys press what you see"),
+                help_text = _("When no text field is being edited, a letter presses the button whose label starts with it."),
+                checked_func = function() return G_reader_settings:nilOrTrue("kos_keyjump") end,
+                callback = function() G_reader_settings:flipNilOrTrue("kos_keyjump") end,
+            },
         },
     }
 end
@@ -427,6 +449,8 @@ function AppLauncher:onShowAppLauncher(args)
         subtitle = self.split_target and _("Pick an app for the new window") or (not self.clock_in_page and dateText() or nil),
         home_button = false,
         in_switcher = false,
+        -- Home on Home goes back to the first page, as on Android.
+        on_nav_home = function(w) self.page = 1; w:refresh() end,
         build = function(window, width, height) return self:buildHome(window, width, height) end,
         on_close = function()
             UIManager:unschedule(self.tick)
@@ -434,6 +458,7 @@ function AppLauncher:onShowAppLauncher(args)
         end,
     }
     self:listenForTyping(self.window)
+    self:listenForSwipe(self.window)
     -- Keep the clock current while the home screen is open.
     self.tick = self.tick or function()
         if not self.window then return end
@@ -580,6 +605,28 @@ function AppLauncher:buildHome(window, width, height)
     return self:buildHomeBody(window, width, height)
 end
 
+--- Page dots under the apps (● ○ ○), as on old Android launchers. Nothing when there is one page.
+function AppLauncher:pageDots(pages)
+    self.pages = pages
+    if pages <= 1 then return HorizontalGroup:new{} end
+    return TextWidget:new{ text = require("apps/kos/navbar").dots(self.page, pages), face = Font:getFace("smallinfofont") }
+end
+
+--- Swipe left: next page; swipe right: previous page.
+function AppLauncher:listenForSwipe(window)
+    window.ges_events = window.ges_events or {}
+    window.ges_events.HomeSwipe = { GestureRange:new{ ges = "swipe", range = function() return window.dimen end } }
+    window.onHomeSwipe = function(_w, _args, ges)
+        local dir = ges and ges.direction
+        local pages = self.pages or 1
+        if dir == "west" and self.page < pages then self.page = self.page + 1
+        elseif dir == "east" and self.page > 1 then self.page = self.page - 1
+        else return false end
+        window:refresh()
+        return true
+    end
+end
+
 function AppLauncher:buildHomeBody(window, width, height)
     if (G_reader_settings:readSetting("kos_home_view") or "chat") == "chat" then
         local ok, result = pcall(self.buildChat, self, window, width, height)
@@ -593,7 +640,7 @@ function AppLauncher:buildChat(window, width, height)
     local apps = AppRegistry:getApps()
     local margin = Size.padding.fullscreen
     local inner_w = width - 2 * margin
-    local nav_h = Screen:scaleBySize(56)
+    local nav_h = Screen:scaleBySize(28)
     local input_h = Screen:scaleBySize(56)
     local avail = height - 2 * margin - nav_h - input_h
     local probe = ChatRow:new{ app = apps[1] or { title = "Ag", description = "Ag" }, width = inner_w }
@@ -612,16 +659,8 @@ function AppLauncher:buildChat(window, width, height)
         })
     end
 
-    local nav = HorizontalGroup:new{ align = "center" }
-    if pages > 1 then
-        local btn_w = Screen:scaleBySize(64)
-        table.insert(nav, Button:new{ text = "‹", width = btn_w, show_parent = window, enabled = self.page > 1,
-            callback = function() self.page = self.page - 1; window:refresh() end })
-        table.insert(nav, CenterContainer:new{ dimen = Geom:new{ w = Screen:scaleBySize(140), h = nav_h },
-            TextWidget:new{ text = T(_("Page %1 of %2"), self.page, pages), face = Font:getFace("smallinfofont") } })
-        table.insert(nav, Button:new{ text = "›", width = btn_w, show_parent = window, enabled = self.page < pages,
-            callback = function() self.page = self.page + 1; window:refresh() end })
-    end
+    -- Old Android launcher: page dots, swipe left or right to change page (no arrow buttons).
+    local nav = self:pageDots(pages)
 
     -- The input line: always at the bottom. Tap it, or just type on a connected keyboard.
     local input = Button:new{
@@ -768,7 +807,7 @@ function AppLauncher:buildGrid(window, width, height)
     end
 
     -- Measure one tile to know how many rows fit.
-    local nav_h = Screen:scaleBySize(56)
+    local nav_h = Screen:scaleBySize(28)
     local probe = make_tile(apps[1] or { title = "", icon_args = { icon = "appbar.tools" } })
     local tile_h = probe:getSize().h
     probe:free()
@@ -795,22 +834,7 @@ function AppLauncher:buildGrid(window, width, height)
         table.insert(grid, row)
     end
 
-    local nav = HorizontalGroup:new{ align = "center" }
-    if pages > 1 then
-        local btn_w = Screen:scaleBySize(64)
-        table.insert(nav, Button:new{
-            text = "‹", width = btn_w, show_parent = window, enabled = self.page > 1,
-            callback = function() self.page = self.page - 1; window:refresh() end,
-        })
-        table.insert(nav, CenterContainer:new{
-            dimen = Geom:new{ w = Screen:scaleBySize(140), h = nav_h },
-            TextWidget:new{ text = T(_("Page %1 of %2"), self.page, pages), face = Font:getFace("smallinfofont") },
-        })
-        table.insert(nav, Button:new{
-            text = "›", width = btn_w, show_parent = window, enabled = self.page < pages,
-            callback = function() self.page = self.page + 1; window:refresh() end,
-        })
-    end
+    local nav = self:pageDots(pages)
 
     local grid_h = height - 2 * margin - nav_h
     return FrameContainer:new{

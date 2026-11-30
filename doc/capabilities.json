@@ -441,6 +441,19 @@
    ]
   },
   {
+   "name": "apps/kos/navbar",
+   "file": "frontend/apps/kos/navbar.lua",
+   "about": "Navigation bar, old Android style (4.x): a black bar along the bottom with two buttons only, Back and Home. There is no Recents / Overview button: open windows are reached from Home (hold Home for the window switcher). Black, because black lights no pixels: the lowest-energy way to keep a bar always on (information-display rule). Icons are drawn with rectangles only (white on black), so they look the same on e-ink and on the Fold: Back a left-pointing triangle outline ◁ Home a house outline (4.x) ⌂ local NavBar = require(\"apps/kos/navbar\") local bar = NavBar:new{ width = w, on_back = fn, on_ho",
+   "functions": [
+    "backSpans",
+    "dots",
+    "enabled",
+    "height",
+    "homeRects",
+    "new"
+   ]
+  },
+  {
    "name": "apps/kos/overrides",
    "file": "frontend/apps/kos/overrides.lua",
    "about": "Replacement files for KOReader's own apps (not add-ons). A replacement is a Lua file that is used *instead of* a built-in one of the same module name, for example koreader/overrides/files/apps/kos/appwindow.lua replaces frontend/apps/kos/appwindow.lua The built-in files are never touched: switch a replacement off (or delete it) and the built-in one is back after a restart. * Loaded at the very start (reader.lua calls `install()`), so everything that is required afterwards uses the replacement. Add-ons (plugins) are not affected: they live in koreader/plugins. * Each replacement can be switched",

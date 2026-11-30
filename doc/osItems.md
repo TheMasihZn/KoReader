@@ -166,3 +166,5 @@ Status: built, declared (written in `osEmbedding.md`, not built), or open.
 | 129 | "when" looks back through what was typed | you | built for the Home input line; voice transcripts not reachable from here |
 | 130 | Keys press the button you are looking at (plain key = Ctrl + key unless a text field is being edited) | you | built (keyjump.lua), tested headless; device test open |
 | 131 | Majles turn protocol, Claude–Gemini sync | you | not in this repo (shared drive) |
+| 133 | Old Android navigation bar: Back and Home, no Recents | you | built, shapes tested; device test open |
+| 134 | Home page arrows and "Page 1 of 7" replaced by dots and swipe | you | built; device test open |

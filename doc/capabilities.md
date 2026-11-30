@@ -1,6 +1,6 @@
 # KOReader OS capabilities (generated, do not edit)
 
-Version 0.6.0. 51 modules, 31 plugins, 10 routes.
+Version 0.6.0. 52 modules, 31 plugins, 10 routes.
 
 ## Apps and plugins
 - **Home screen**: A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
@@ -100,6 +100,8 @@ Version 0.6.0. 51 modules, 31 plugins, 10 routes.
   functions: crc16, dataPayload, encode, parser, readData
 - `apps/kos/mesh`: Triangle meshes for 3D printing: read and write STL, measure, check, and build simple shapes from a script. No screen code, so it is tested on its own. A mesh is a list of triangles; a triangle is { {x,y,z}, {x,y,z}, {x,y,z} }, in millimetres. Measures (each is the formula the OS notes name for it): volume V = (1/6) * sum over triangles of a . (b x c) (signed tetrahedra from the origin) area A = (1/2) * sum over triangles of |(b - a) x (c - a)| mass m = rho * V, with rho in g/cm3 and V in mm3 / 1000 overhang area of faces that face down steeper than the limit (default 45 degrees from vertical)  
   functions: area, bounds, box, cylinder, edges, join, mass, move, overhang, parseSTL, projector, report, rotation, runScript, toSTL, volume
+- `apps/kos/navbar`: Navigation bar, old Android style (4.x): a black bar along the bottom with two buttons only, Back and Home. There is no Recents / Overview button: open windows are reached from Home (hold Home for the window switcher). Black, because black lights no pixels: the lowest-energy way to keep a bar always on (information-display rule). Icons are drawn with rectangles only (white on black), so they look the same on e-ink and on the Fold: Back a left-pointing triangle outline ◁ Home a house outline (4.x) ⌂ local NavBar = require("apps/kos/navbar") local bar = NavBar:new{ width = w, on_back = fn, on_ho  
+  functions: backSpans, dots, enabled, height, homeRects, new
 - `apps/kos/overrides`: Replacement files for KOReader's own apps (not add-ons). A replacement is a Lua file that is used *instead of* a built-in one of the same module name, for example koreader/overrides/files/apps/kos/appwindow.lua replaces frontend/apps/kos/appwindow.lua The built-in files are never touched: switch a replacement off (or delete it) and the built-in one is back after a restart. * Loaded at the very start (reader.lua calls `install()`), so everything that is required afterwards uses the replacement. Add-ons (plugins) are not affected: they live in koreader/plugins. * Each replacement can be switched  
   functions: builtinModules, builtinPath, copyBuiltin, dir, filesDir, hasOld, hookPlugins, inspectZip, install, installZip, list, markStarted, pathOf, remove, restoreOld, setEnabled, state
 - `apps/kos/phase`: Phase and the t₋₀ construct (Masih notation, 30 Nov 2026). Records are indexed like a sequence in programming: t₀, t₁, t₂, … the first record, the second, … (counting forward from the start) t₋₁, t₋₂, … the last record, the one before it, … (counting back from the end) t₋₀ NOW: the placeholder of the record that has not happened yet but is active. ∂_t between the last record and now is 0 at the moment of reading, so t₋₀ is the present. t₋₀ is its own construct, not the number −0: in most languages −0 == 0, so it must never be stored as a number. Here it is Phase.NOW (prints as "t₋₀"). The span  
