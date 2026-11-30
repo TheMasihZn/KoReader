@@ -154,7 +154,8 @@ Status: built, declared (written in `osEmbedding.md`, not built), or open.
 | 118 | Overview launcher in the main line | you | merged; APK still untested on a phone |
 | 119 | Home clock moved down by one clock height (offset doubled as if the font were doubled) | you | built; device test open |
 | 120 | Minimize all windows (switcher entry and gesture action) | you | built, tested headless |
-| 121 | Changelog as one number on the cycle t₀ → t₋₀ | you | built (Phase app); end of the cycle is a guess (1.0.0), waiting for your answer |
+| 121 | Changelog as one number between t₀ (first record) and t₋₀ (now) | you | built (Phase app) |
+| 132 | t₋₀ = now as a construct of the notation, never the number −0 | you | built (`Phase.NOW`); to go into the LLM as a dimension |
 | 122 | Zoom level of a simulation as decade and phase | you | built (Phase app, SimWindow `zoom`); no simulation declares a zoom yet |
 | 123 | Event-driven (entropic) reminders | you | built for device events; sitting down / standing up need sensors, open |
 | 124 | Lazy frames: values first, labels later | you | built |

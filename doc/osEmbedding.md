@@ -350,7 +350,7 @@ Your design, the usual way, and the weak points:
 - Touch menu (`contextmenu.lua`): bigger buttons through `font_size` and `height`; if the stock ButtonDialog ignores them the menu is stock-sized.
 
 ## 26. 0.6.0: phase, reminders, frames, experiments, numbered snapshots, shadow files: departures
-- Phase (`phase.lua`). Usual: a progress bar from 0 to 100 %. Yours: a cycle, t₋₀ is t₀ seen from the other side, one number. Weak point: the end of the cycle is not defined yet; 1.0.0 is a placeholder (`kos_phase_target`). Versions count as frames by value (0.6.0 → 0.6), not by how much work each took.
+- Phase (`phase.lua`). Usual: progress toward a goal, 0 to 100 %. Yours: records indexed t₀, t₁, … and t₋₁, t₋₂, … as in programming, plus t₋₀ = now (the record not yet made; ∂_t to it is 0). One number: where the last record sits on [t₀, t₋₀]. t₋₀ is a construct (`Phase.NOW`), never stored as the number −0, because −0 == 0 in Lua, Python and IEEE floats. Weak point: the phase is by time, so a quiet week lowers it even if nothing was lost.
 - Reminders (`eventreminders.lua`). Usual: alarms at clock times. Yours: state changes. Weak point: only events KOReader sees (wake, charger, network, books, apps, pages, Home); "when I sit down and come back" needs a sensor or the phone's activity recognition.
 - Frames (`lazyframes.lua`). Usual: a schema first, then data. Yours: data first, labels later. Stutter frequency = repeated steps · 1/steps is a stand-in, labelled as such, until you define it.
 - Experiments (`archimedes.lua`). Three methods side by side with their spread, so a bad reading shows up as disagreement.

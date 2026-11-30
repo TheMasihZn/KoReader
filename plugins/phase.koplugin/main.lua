@@ -1,8 +1,9 @@
 --[[--
-Phase app: one number for where KOReader OS stands on its cycle (apps/kos/phase.lua).
+Phase app: where the records of KOReader OS sit between t₀ (the first record) and t₋₀ (now), apps/kos/phase.lua.
 
-Versions come from kos/CHANGELOG.md when the install has it, otherwise from kos/VERSION, otherwise from the
-version this file was built with. The end of the cycle (t₋₀) is the setting kos_phase_target ("1.0.0").
+Records are the lines of the change journal (minute resolution), otherwise the versions in the change log
+(day resolution), otherwise the versions this file was built with. The bundle copies both files into this
+plugin's folder; in a source checkout they are doc/changeJournal.md and kos/CHANGELOG.md.
 ]]
 local AppWindow = require("apps/kos/appwindow")
 local ButtonTable = require("ui/widget/buttontable")
@@ -16,7 +17,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 local T = require("ffi/util").template
 
-local BUILT_WITH = "0.6.0"
+local BUILT_WITH = "## 0.1.0 (2026-11-17)\n## 0.5.0 (2026-11-17)\n## 0.6.0 (2026-11-30)\n"
 
 local PhaseApp = WidgetContainer:extend{ name = "kosPhase", is_doc_only = false }
 
@@ -28,29 +29,23 @@ local function readFile(path)
     return s
 end
 
---- Newest first.
-function PhaseApp.versions()
-    local log = readFile("kos/CHANGELOG.md")
-    local list = log and Phase.versionsFromChangelog(log) or {}
-    if #list == 0 then
-        local v = readFile("kos/VERSION")
-        list = { (v and v:match("[%d%.]+")) or BUILT_WITH }
-    end
-    return list
+--- Oldest first, and where they came from.
+function PhaseApp.records(dir)
+    dir = dir or "."
+    local j = readFile(dir .. "/changeJournal.md") or readFile("doc/changeJournal.md")
+    local r = j and Phase.recordsFromJournal(j) or {}
+    if #r >= 2 then return r, _("change journal") end
+    local c = readFile(dir .. "/CHANGELOG.md") or readFile("kos/CHANGELOG.md")
+    r = c and Phase.recordsFromChangelog(c) or {}
+    if #r >= 1 then return r, _("change log") end
+    return Phase.recordsFromChangelog(BUILT_WITH), _("built-in list")
 end
 
-local function target() return G_reader_settings:readSetting("kos_phase_target") or "1.0.0" end
-
-local function ask(title, value, hint, done)
-    local d
-    d = InputDialog:new{ title = title, input = value, input_hint = hint, buttons = {{
-        { text = _("Cancel"), callback = function() UIManager:close(d) end },
-        { text = _("Set"), is_enter_default = true, callback = function()
-            local v = d:getInputText(); UIManager:close(d); done(v)
-        end },
-    }} }
-    UIManager:show(d)
-    d:onShowKeyboard()
+local function span(seconds)
+    seconds = math.max(0, seconds)
+    if seconds < 3600 then return T(_("%1 min"), math.floor(seconds / 60)) end
+    if seconds < 86400 * 2 then return T(_("%1 h"), string.format("%.1f", seconds / 3600)) end
+    return T(_("%1 days"), string.format("%.1f", seconds / 86400))
 end
 
 function PhaseApp:launchApp()
@@ -58,43 +53,46 @@ function PhaseApp:launchApp()
     local win
     local function build(w, width, height)
         local face = Font:getFace("infont", 16)
-        local big = Font:getFace("tfont", 28)
-        local vs = PhaseApp.versions()
-        local now = vs[1]
-        local p, reached = Phase.ofVersion(now, target())
+        local recs, source = PhaseApp.records(self.path)
+        local n = #recs
+        local now = os.time()
+        local first, last = recs[1], recs[n]
+        local p = Phase.ofTime(last.time, first.time, now)
         local group = VerticalGroup:new{ align = "left" }
-        table.insert(group, TextBoxWidget:new{ face = big, width = width, alignment = "center",
-            text = reached and "t₋₀" or Phase.describe(p) })
-        table.insert(group, TextBoxWidget:new{ face = face, width = width, alignment = "center",
-            text = Phase.ring(reached and 0 or p, 21) })
+        table.insert(group, TextBoxWidget:new{ face = Font:getFace("tfont", 28), width = width, alignment = "center",
+            text = Phase.describe(p) })
+        table.insert(group, TextBoxWidget:new{ face = face, width = width, alignment = "center", text = Phase.ring(p, 21) })
         table.insert(group, TextBoxWidget:new{ face = face, width = width, text = T(_(
-            "Version %1, frame %2 of the change log. The cycle ends at %3 (t₋₀, the same point as t₀ seen from the other side).\nphase = version · 1/target"),
-            now, #vs, target()) })
+            "The last record (%1) on the span from the first record t₀ to now, t₋₀.\n∂_t(t₋₁ → t₋₀) = %2: the time since the last record. When it is 0, the last record is now.\n%3 records, from the %4."),
+            Phase.label(n, n), span(now - last.time), n, source) })
         local dz, pz = Phase.zoom(zoom)
         table.insert(group, TextBoxWidget:new{ face = face, width = width, text = T(_(
             "Zoom %1: decade 10^%2, %3\n%4"), zoom, dz, Phase.describe(pz), Phase.ring(pz, 21)) })
-        table.insert(group, ButtonTable:new{ width = width, show_parent = w, buttons = {
-            {
-                { text = _("End of the cycle…"), callback = function()
-                    ask(_("Target version (t₋₀)"), target(), "1.0.0", function(v)
-                        if Phase.versionValue(v) then G_reader_settings:saveSetting("kos_phase_target", v) end
+        table.insert(group, ButtonTable:new{ width = width, show_parent = w, buttons = {{
+            { text = _("Records"), callback = function()
+                local lines = {}
+                for k = n, 1, -1 do
+                    lines[#lines + 1] = string.format("%s   %s   %s\n    %s", Phase.label(k, n),
+                        os.date("!%Y-%m-%d %H:%M", recs[k].time), Phase.describe(Phase.ofTime(recs[k].time, first.time, now)), recs[k].label)
+                end
+                table.insert(lines, 1, T(_("t₋₀   now   %1"), os.date("!%Y-%m-%d %H:%M", now)))
+                UIManager:show(require("ui/widget/textviewer"):new{ title = _("Records, newest first"),
+                    text = table.concat(lines, "\n") })
+            end },
+            { text = _("Zoom…"), callback = function()
+                local d
+                d = InputDialog:new{ title = _("Zoom (1 = natural size)"), input = tostring(zoom), buttons = {{
+                    { text = _("Cancel"), callback = function() UIManager:close(d) end },
+                    { text = _("Set"), is_enter_default = true, callback = function()
+                        local v = tonumber(d:getInputText()); UIManager:close(d)
+                        if v and v > 0 then zoom = v end
                         win:refresh()
-                    end)
-                end },
-                { text = _("Zoom…"), callback = function()
-                    ask(_("Zoom (1 = natural size)"), tostring(zoom), "250", function(v)
-                        if tonumber(v) and tonumber(v) > 0 then zoom = tonumber(v) end
-                        win:refresh()
-                    end)
-                end },
-            },
-            {
-                { text = _("Versions so far"), callback = function()
-                    UIManager:show(require("ui/widget/textviewer"):new{ title = _("Frames (versions)"),
-                        text = table.concat(vs, "\n") })
-                end },
-            },
-        } })
+                    end },
+                }} }
+                UIManager:show(d)
+                d:onShowKeyboard()
+            end },
+        }} })
         return group
     end
     win = AppWindow:open{ title = _("Phase"), build = build }

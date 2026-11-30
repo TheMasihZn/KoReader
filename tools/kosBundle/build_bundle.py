@@ -32,6 +32,9 @@ for plugin in PLUGINS:
             full = os.path.join(dirpath, name)
             rel = os.path.relpath(full, os.path.join(ROOT, "plugins"))
             add("overrides/plugins/" + rel, full)
+# The Phase app reads the records (t0 .. t-1) from its own folder on the device.
+add("overrides/plugins/phase.koplugin/changeJournal.md", os.path.join(ROOT, "doc/changeJournal.md"))
+add("overrides/plugins/phase.koplugin/CHANGELOG.md", os.path.join(ROOT, "kos/CHANGELOG.md"))
 # The start-up patch (diagnostics, safe mode, path bar, scaling, split-screen).
 add("patches/2-forkPreview.lua", os.path.join(ROOT, "tools/kosBundle/2-forkPreview.lua"))
 for icon in ICONS:

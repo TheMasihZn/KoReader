@@ -467,14 +467,17 @@
   {
    "name": "apps/kos/phase",
    "file": "frontend/apps/kos/phase.lua",
-   "about": "Phase: where something stands on one cycle, as a single number. A cycle runs from t₀ to t₋₀. t₋₀ is the same point as t₀ reached from the other side, so the scale is a circle: only the middle is shown, and one number says where we are on it. phase = frame · 1/frames_in_cycle (0 at t₀, back to 0 at t₋₀) Two uses: * Versions of the fork (OS updates): every released version is a frame. The cycle ends at a target version (setting kos_phase_target, default \"1.0.0\", the version where the fork is the OS). This is a working choice, not something Masih has fixed: he asked where the cycle ends and has n",
+   "about": "Phase and the t₋₀ construct (Masih notation, 30 Nov 2026). Records are indexed like a sequence in programming: t₀, t₁, t₂, … the first record, the second, … (counting forward from the start) t₋₁, t₋₂, … the last record, the one before it, … (counting back from the end) t₋₀ NOW: the placeholder of the record that has not happened yet but is active. ∂_t between the last record and now is 0 at the moment of reading, so t₋₀ is the present. t₋₀ is its own construct, not the number −0: in most languages −0 == 0, so it must never be stored as a number. Here it is Phase.NOW (prints as \"t₋₀\"). The span",
    "functions": [
     "describe",
-    "of",
-    "ofVersion",
+    "isNow",
+    "label",
+    "ofTime",
+    "parseTime",
+    "recordsFromChangelog",
+    "recordsFromJournal",
+    "resolve",
     "ring",
-    "versionValue",
-    "versionsFromChangelog",
     "zoom"
    ]
   },
@@ -770,7 +773,7 @@
   {
    "id": "phase",
    "name": "Phase",
-   "about": "Where the fork stands on one cycle, t₀ to t₋₀, as a single number. Every version in the change log is a frame; the cycle ends at the target version (1.0.0 unless you set another). Also turns a simulation's zoom into a decade and a phase.",
+   "about": "Where the records of KOReader OS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in programming. Also turns a simulation's zoom into a decade and a phase.",
    "is_app": true,
    "file": "plugins/phase.koplugin/main.lua"
   },
