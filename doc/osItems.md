@@ -145,3 +145,23 @@ Status: built, declared (written in `osEmbedding.md`, not built), or open.
 | 113 | Keyboard travel model and next-key button | you | built; real keyboard (input method) open |
 | 114 | Touch-sized hold menu | you | built in Settings; other places open |
 | 115 | Change journal and restore points | you | built |
+
+## Added in 0.6.0 (2026-11-30)
+| # | Item | From | Status |
+| --- | --- | --- | --- |
+| 116 | LuaJIT fix for John Doe, sandbox policy, keyboard model, adapters, kosLink (Lua 5.3 operators) | me | built, tested in texlua and LuaJIT |
+| 117 | Release check parses with LuaJIT | me | built |
+| 118 | Overview launcher in the main line | you | merged; APK still untested on a phone |
+| 119 | Home clock moved down by one clock height (offset doubled as if the font were doubled) | you | built; device test open |
+| 120 | Minimize all windows (switcher entry and gesture action) | you | built, tested headless |
+| 121 | Changelog as one number on the cycle t₀ → t₋₀ | you | built (Phase app); end of the cycle is a guess (1.0.0), waiting for your answer |
+| 122 | Zoom level of a simulation as decade and phase | you | built (Phase app, SimWindow `zoom`); no simulation declares a zoom yet |
+| 123 | Event-driven (entropic) reminders | you | built for device events; sitting down / standing up need sensors, open |
+| 124 | Lazy frames: values first, labels later | you | built |
+| 125 | Stutter frequency | you | working definition only (repeats per step); yours to define |
+| 126 | Experiments folder, Archimedes with a control per input | you | built |
+| 127 | Snapshots numbered 0000…, overflow 9999 0000, time, device, connected devices | you | built |
+| 128 | Shadow files .name / ..name | you | built in File versions (library); buttons in the app open |
+| 129 | "when" looks back through what was typed | you | built for the Home input line; voice transcripts not reachable from here |
+| 130 | Hold Ctrl and type a button's label to press it | you | open: needs a global key hook, not safe without a device test |
+| 131 | Majles turn protocol, Claude–Gemini sync | you | not in this repo (shared drive) |

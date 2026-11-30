@@ -3,6 +3,20 @@
 One section per version. The release script copies the section matching `kos/VERSION` into the release notes.
 Write what changed in plain facts, one line each.
 
+## 0.6.0 (2026-11-30)
+- Fix (found while building this): five apps used Lua 5.3 operators (`//`, `&`, `~`, `<<`) and `string.pack`, which LuaJIT (what KOReader runs) cannot parse: John Doe, sandbox policy, keyboard model, adapters and kosLink would not load on the phone. Rewritten in plain arithmetic; same results (keyboard travel 3.046 → 1.759, kosLink still agrees with the C version). The release check now parses with LuaJIT instead of luac 5.1, and `tests/kos/run.sh` does too.
+- Overview home screen (branch overviewLauncher, 20 Nov) merged into the main line: Android home app, one search field over the wallpaper, a contact plus every message with them in time order.
+- Home: the clock is drawn in the page, moved down by one clock height (setting `kos_home_clock_offset`, in clock heights; 0 puts it back in the title bar). The bar keeps the date.
+- Window switcher: "Minimize all" (also a gesture action, "Minimize all windows"). One Home for all windows, not one per window.
+- Phase app: where the fork stands on one cycle t₀ → t₋₀ as a single number, phase = version · 1/target (target `kos_phase_target`, 1.0.0 until you set the real end). Zoom calculator: decade and phase. Simulation windows can show their zoom level (`zoom` in SimWindow.open).
+- Reminders app: reminders fire on events, not times (coming back, charger in or out, online or offline, a book or an app opening, Home, every N page turns); once or every time.
+- Frames app: type raw values now, label them later (lazy evaluation). Repeats grouped and summed (10, 10, 10 → 30), near-zero sums count as zero, stutter count with a working stutter frequency. Append-only `kosFrames/frames.record`.
+- Experiments app: Archimedes volume and density three ways (overflow, hanging scale, kitchen scale), a spinner for every input, results live, formulas in Masih notation, runs logged to `experiments/archimedes.record.csv`.
+- Snapshots are numbered: 0000, 0001, …, after 9999 comes 9999 0000 (never 5 digits). Each states the time (UTC), this device and the devices connected to it. Old snapshots still open.
+- File versions: shadow files. `.name` = open and being worked on (temporary workspace), `..name` = a correction of the shadow; commit writes the deepest shadow as one signed version, discard drops them.
+- Home input line: "when" (or "کی") looks back: what you typed, newest first ("when gemma" filters), the newest snapshot, and how many values in Frames still wait for a label. Everything typed is kept (last 200 lines).
+- Every app opening now sends the event `KosAppOpened` with its id.
+
 ## 0.5.0 (2026-11-17)
 - Simulation harness `tools/kosSim/sim.lua`: every bundled plugin loads and opens headless; a missing `require` is an error.
 - REST router: Telegram bot (the phone polls, only listed chats), HTTP on 127.0.0.1, routes added on the fly, approval only on the screen, list in Studio.

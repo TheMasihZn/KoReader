@@ -1,6 +1,6 @@
 # UI ledger
 
-Totals: covered: 1, new: 6, original: 204, ported: 15, restyled: 1
+Totals: covered: 1, new: 10, original: 180, ported: 15, restyled: 1
 
 What has and has not been changed in KOReader for the new home-screen UI.
 Nothing in KOReader is deleted: every row still exists in the code.
@@ -82,6 +82,7 @@ Regenerate with `python3 tools/uiLedger.py` (keeps the statuses below).
 | `frontend/ui/widget/bookmarkbrowser.lua` | original |  |
 | `frontend/ui/widget/bookmetadataarchive.lua` | original |  |
 | `frontend/ui/widget/bookstatuswidget.lua` | original |  |
+| `frontend/ui/widget/breadcrumbwidget.lua` | original |  |
 | `frontend/ui/widget/button.lua` | original |  |
 | `frontend/ui/widget/buttondialog.lua` | original |  |
 | `frontend/ui/widget/buttondialogtitle.lua` | original |  |
@@ -164,6 +165,8 @@ Regenerate with `python3 tools/uiLedger.py` (keeps the statuses below).
 | item | status | note |
 |---|---|---|
 | `plugins/SSH.koplugin` | ported | searchable |
+| `plugins/appinstaller.koplugin` | original |  |
+| `plugins/applauncher.koplugin` | original |  |
 | `plugins/archiveviewer.koplugin` | original |  |
 | `plugins/autodim.koplugin` | original |  |
 | `plugins/autostandby.koplugin` | original |  |
@@ -173,32 +176,60 @@ Regenerate with `python3 tools/uiLedger.py` (keeps the statuses below).
 | `plugins/batterystat.koplugin` | ported | searchable |
 | `plugins/bookshortcuts.koplugin` | original |  |
 | `plugins/calibre.koplugin` | original |  |
+| `plugins/canvas.koplugin` | original |  |
 | `plugins/cloudstorage.koplugin` | ported | searchable |
 | `plugins/coverbrowser.koplugin` | original |  |
 | `plugins/coverimage.koplugin` | original |  |
+| `plugins/debugger.koplugin` | original |  |
 | `plugins/docsettingtweak.koplugin` | original |  |
+| `plugins/entropy.koplugin` | original |  |
+| `plugins/experiments.koplugin` | new | 0.6.0 app |
 | `plugins/exporter.koplugin` | original |  |
 | `plugins/externalkeyboard.koplugin` | original |  |
+| `plugins/focus.koplugin` | original |  |
+| `plugins/folderfile.koplugin` | original |  |
+| `plugins/frames.koplugin` | new | 0.6.0 app |
+| `plugins/gemma.koplugin` | original |  |
 | `plugins/gestures.koplugin` | original |  |
 | `plugins/hello.koplugin` | original |  |
 | `plugins/hotkeys.koplugin` | original |  |
 | `plugins/httpinspector.koplugin` | original |  |
+| `plugins/icons.koplugin` | original |  |
+| `plugins/idehandoff.koplugin` | original |  |
 | `plugins/japanese.koplugin` | original |  |
 | `plugins/keepalive.koplugin` | original |  |
 | `plugins/kosync.koplugin` | original |  |
+| `plugins/latexview.koplugin` | original |  |
+| `plugins/lightlab.koplugin` | original |  |
+| `plugins/logcat.koplugin` | original |  |
 | `plugins/movetoarchive.koplugin` | original |  |
 | `plugins/newsdownloader.koplugin` | original |  |
 | `plugins/opds.koplugin` | ported | searchable |
 | `plugins/overview.koplugin` | new | the home screen itself |
+| `plugins/pendulums.koplugin` | original |  |
 | `plugins/perceptionexpander.koplugin` | original |  |
+| `plugins/phase.koplugin` | new | 0.6.0 app |
+| `plugins/preview.koplugin` | original |  |
 | `plugins/profiles.koplugin` | original |  |
 | `plugins/qrclipboard.koplugin` | ported | searchable |
+| `plugins/readingcomfort.koplugin` | original |  |
 | `plugins/readtimer.koplugin` | ported | timer and alarm searchable |
+| `plugins/reminders.koplugin` | new | 0.6.0 app |
+| `plugins/restbot.koplugin` | original |  |
+| `plugins/settings.koplugin` | original |  |
+| `plugins/share.koplugin` | original |  |
+| `plugins/sheets.koplugin` | original |  |
+| `plugins/snapshot.koplugin` | original |  |
 | `plugins/statistics.koplugin` | ported | reading calendar searchable |
+| `plugins/studio.koplugin` | original |  |
 | `plugins/systemstat.koplugin` | ported | searchable |
 | `plugins/terminal.koplugin` | ported | searchable from Overview |
 | `plugins/texteditor.koplugin` | ported | searchable (last edited file) |
+| `plugins/themes.koplugin` | original |  |
 | `plugins/timesync.koplugin` | original |  |
+| `plugins/updates.koplugin` | original |  |
+| `plugins/versions.koplugin` | original |  |
+| `plugins/viewer3d.koplugin` | original |  |
 | `plugins/vocabbuilder.koplugin` | ported | searchable |
 | `plugins/wallabag.koplugin` | ported | searchable |
 
@@ -207,58 +238,7 @@ Regenerate with `python3 tools/uiLedger.py` (keeps the statuses below).
 | item | status | note |
 |---|---|---|
 | `platform/android/luajit-launcher/app/src/main/AndroidManifest.xml` | ported | added: Home-screen intent, 2 services, contacts/SMS permissions; nothing removed |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/ApkUpdater.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/Assets.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/CrashReportActivity.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/EventReceiver.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/LuaInterface.kt` | original |  |
 | `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/MainActivity.kt` | ported | added overview* methods for Lua; nothing removed |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/MainApp.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/TestActivity.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/Timeout.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/Device.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/DeviceInfo.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/EPDFactory.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/EPDInterface.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/Ioctl.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/LightsFactory.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/LightsInterface.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/CremaEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/LenovoSmartPaperEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/NGL4EPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/NookEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/NookEmperorEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/OldTolinoEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/OnyxEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/RK3026EPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/RK3368EPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/RK3566EPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/SunxiEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/TolinoEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/freescale/NTXEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/qualcomm/QualcommEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/rockchip/RK30xxEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/rockchip/RK33xxEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/epd/rockchip/RK35xxEPDController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/BoyueS62RootController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/GenericController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/LenovoSmartPaperLightsController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/NookGL4plusController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/OnyxAdbLightsController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/OnyxC67Controller.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/OnyxColorController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/OnyxPalma2ProController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/OnyxSdkLightsController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/OnyxWarmthController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/TolinoB300Controller.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/TolinoNtxController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/TolinoNtxNoWarmthController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/device/lights/TolinoRootController.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/dialog/LightDialog.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/dialog/ToolTip.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/extensions/ActivityExtensions.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/extensions/FileExtensions.kt` | original |  |
-| `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/extensions/UriExtensions.kt` | original |  |
 | `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/overview/ChatNavigator.kt` | new | Overview |
 | `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/overview/MessageListener.kt` | new | Overview |
 | `platform/android/luajit-launcher/app/src/main/java/org/koreader/launcher/overview/Overview.kt` | new | Overview |
