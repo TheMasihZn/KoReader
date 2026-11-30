@@ -244,6 +244,8 @@ function AppRegistry:launch(app, opts)
         return
     end
     Debugger.launching(app.id)
+    -- Event-driven reminders (and anything else) can react to an app opening.
+    UIManager:broadcastEvent(Event:new("KosAppOpened", app.id))
     AppWindow.pending_target = split
     local Windows = require("apps/kos/windows")
     Windows.launching_app = app.plugin and app or nil

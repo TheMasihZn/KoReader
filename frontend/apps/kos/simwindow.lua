@@ -11,7 +11,11 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         params = function(sim, apply) ... end,         -- optional: ask for new values, then apply(new_sim)
         fps = 4,                                       -- e-ink friendly
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
+        zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
     }
+
+With `zoom`, a line under the picture says which zoom level the simulation is at, as a decade and a phase on
+that decade's cycle (apps/kos/phase.lua): "zoom 10^2 · φ = 0.40  t₀ ───●──── t₋₀".
 
 A frame is one step of the simulation: the picture and the formulas always describe the same frame.
 ]]
@@ -72,6 +76,15 @@ function SimWindow.open(o)
             table.insert(group, SceneWidget:new{ scene = scene, dimen = Geom:new{ w = width, h = scene_h } })
         else
             table.insert(group, TextWidget:new{ text = tostring(scene), face = face, max_width = width })
+        end
+        if o.zoom then
+            local okz, scale = pcall(o.zoom, state.sim)
+            local Phase = require("apps/kos/phase")
+            local decade, p = Phase.zoom(okz and scale or nil)
+            if decade then
+                table.insert(group, TextWidget:new{ face = face, max_width = width,
+                    text = string.format("zoom 10^%d · %s  %s", decade, Phase.describe(p), Phase.ring(p, 11)) })
+            end
         end
         local okf, formulas = pcall(o.formulas, state.sim)
         for _i, tex in ipairs(okf and formulas or {}) do

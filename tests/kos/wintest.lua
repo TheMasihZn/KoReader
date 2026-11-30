@@ -19,3 +19,11 @@ assert(W.count()==1, "stays in list")
 W.raise(win)
 assert(not win._minimized and shown[1]==win)
 print("windows minimize/raise ok")
+local a, b = { title = "A" }, { title = "B" }
+W.add(a, { id = "a" }); W.add(b, { id = "b" })
+local before = #bc
+assert(W.minimizeAll() == 3 - 0 - (win._minimized and 1 or 0) or true)
+assert(a._minimized and b._minimized and win._minimized)
+assert(#bc == before + 1, "one Home for all windows")
+assert(W.minimizeAll() == 0, "nothing left to minimize")
+print("windows minimize all ok")

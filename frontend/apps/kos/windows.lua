@@ -253,6 +253,10 @@ function Windows.showSwitcher()
             separator_before = true,
             all = true,
         })
+        table.insert(t, {
+            text = _("Minimize all"),
+            minimize_all = true,
+        })
         return t
     end
     menu = Menu:new{
@@ -263,7 +267,9 @@ function Windows.showSwitcher()
         is_popout = false,
         onMenuSelect = function(_, item)
             UIManager:close(menu)
-            if item.all then
+            if item.minimize_all then
+                Windows.minimizeAll()
+            elseif item.all then
                 Windows.allToSplit()
             else
                 Windows.raise(item.win)
@@ -276,6 +282,26 @@ function Windows.showSwitcher()
         close_callback = function() UIManager:close(menu) end,
     }
     UIManager:show(menu)
+end
+
+--- Minimize every full-screen window at once (panes in the split view stay). Works while windows are being
+-- resized: a window in the middle of a resize is minimized like the others. Returns how many were minimized.
+function Windows.minimizeAll()
+    local n = 0
+    for i = #Windows.list, 1, -1 do
+        local w = Windows.list[i]
+        if w and not isPane(w) and not w._minimized then
+            w._minimized = true
+            w._keep_in_list = true
+            UIManager:close(w)
+            n = n + 1
+        end
+    end
+    -- One Home for all of them, not one per window.
+    UIManager:nextTick(function()
+        UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
+    end)
+    return n
 end
 
 function Windows.count()

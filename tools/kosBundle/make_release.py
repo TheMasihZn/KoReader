@@ -38,6 +38,11 @@ APPS = [  # id, label, needs
     ("themes", "Themes (default and per app)", "bundle"),
     ("folderfile", "Folder per file", "bundle"),
     ("terminal", "Terminal emulator with minimize", "bundle"),
+    ("phase", "Phase (where the fork stands on t0 to t-0, zoom level)", "bundle"),
+    ("reminders", "Reminders (fire on events, not times)", "bundle"),
+    ("frames", "Frames (raw values now, labels later)", "bundle"),
+    ("experiments", "Experiments (Archimedes volume and density)", "bundle"),
+    ("overview", "Overview home screen (contacts and messages search)", "Overview APK"),
 ]
 
 def read(rel):

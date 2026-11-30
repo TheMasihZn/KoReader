@@ -191,6 +191,61 @@ function Versions.restore(vdir, filename, steps_back, who, signature)
         string.format("restored the version from %d change(s) back", steps_back))
 end
 
+--[[ Shadow files (behavioral standard, 29 Nov 2026): the same name with a dot IN FRONT (.0000.record) means the
+file is open and being worked on. All changes go to the shadow, which is a temporary workspace; the stable file
+stays untouched. Correcting the shadow again makes a shadow of the shadow (..0000.record), and so on.
+Committing writes the deepest shadow into the stable file as one new version (with who and signature, like any
+change) and removes the shadows. Discarding removes them and changes nothing.
+(Dots in front = work in progress; dots before the extension, as in something..jpg, = older versions.)
+
+    Versions.shadowName("0000.record", 2)            -> "..0000.record"
+    Versions.shadowDepth(vdir, filename)             -> 0 when nobody works on it
+    Versions.openShadow(vdir, filename)              -> path, depth   (a new, deeper shadow each call)
+    Versions.commitShadow(vdir, filename, who, sig, note) -> version number
+    Versions.discardShadow(vdir, filename)           -> how many shadows were removed
+]]
+function Versions.shadowName(filename, depth)
+    return string.rep(".", depth or 1) .. filename
+end
+
+function Versions.shadowDepth(vdir, filename)
+    local d = 0
+    while true do
+        local f = io.open(vdir .. "/" .. Versions.shadowName(filename, d + 1), "rb")
+        if not f then return d end
+        f:close()
+        d = d + 1
+    end
+end
+
+function Versions.openShadow(vdir, filename)
+    local depth = Versions.shadowDepth(vdir, filename)
+    local src = depth == 0 and filename or Versions.shadowName(filename, depth)
+    local data = readAll(vdir .. "/" .. src)
+    if not data then return nil, "file not found in " .. vdir end
+    local path = vdir .. "/" .. Versions.shadowName(filename, depth + 1)
+    local ok, err = writeAll(path, data)
+    if not ok then return nil, err end
+    return path, depth + 1
+end
+
+function Versions.discardShadow(vdir, filename)
+    local depth = Versions.shadowDepth(vdir, filename)
+    for d = depth, 1, -1 do os.remove(vdir .. "/" .. Versions.shadowName(filename, d)) end
+    return depth
+end
+
+function Versions.commitShadow(vdir, filename, who, signature, note)
+    local depth = Versions.shadowDepth(vdir, filename)
+    if depth == 0 then return nil, "no shadow: nothing is open" end
+    local data = readAll(vdir .. "/" .. Versions.shadowName(filename, depth))
+    local n, err = Versions.change(vdir, filename, data, who, signature,
+        note or string.format("committed from shadow depth %d", depth))
+    if not n then return nil, err end
+    Versions.discardShadow(vdir, filename)
+    return n
+end
+
 function Versions.timeline(vdir)
     local out = {}
     for _, e in ipairs(readLog(vdir)) do

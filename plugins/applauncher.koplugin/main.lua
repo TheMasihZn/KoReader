@@ -210,6 +210,14 @@ function AppLauncher:onDispatcherRegisterActions()
     Dispatcher:registerAction("show_open_windows", {
         category = "none", event = "ShowOpenWindows", title = _("Open windows (switch app)"), general = true,
     })
+    Dispatcher:registerAction("kos_minimize_all", {
+        category = "none", event = "KosMinimizeAll", title = _("Minimize all windows"), general = true,
+    })
+end
+
+function AppLauncher:onKosMinimizeAll()
+    require("apps/kos/windows").minimizeAll()
+    return true
 end
 
 function AppLauncher:addToMainMenu(menu_items)
@@ -362,6 +370,14 @@ local function clockText()
     return datetime.secondsToHour(os.time(), G_reader_settings:isTrue("twelve_hour_clock"))
 end
 
+--- How far the Home clock sits below the title bar, in clock heights (setting kos_home_clock_offset).
+-- Default 1: moved down by one clock height. 0 puts the clock back in the title bar.
+local function clockOffset()
+    local v = tonumber(G_reader_settings:readSetting("kos_home_clock_offset"))
+    if v == nil then return 1 end
+    return math.max(0, v)
+end
+
 local function dateText()
     -- If Focus has a task (or a timer running), show that: it's what matters now.
     local ok, PluginLoader = pcall(require, "pluginloader")
@@ -401,9 +417,12 @@ function AppLauncher:onShowAppLauncher(args)
         self.window = nil
     end
     self.page = 1
+    -- With an offset the clock is drawn in the page (buildHome), the bar keeps the date.
+    self.clock_in_page = clockOffset() > 0 and not self.split_target
+    self.clock_widget = nil
     self.window = AppWindow:open{
-        title = clockText(),
-        subtitle = self.split_target and _("Pick an app for the new window") or dateText(),
+        title = self.clock_in_page and dateText() or clockText(),
+        subtitle = self.split_target and _("Pick an app for the new window") or (not self.clock_in_page and dateText() or nil),
         home_button = false,
         in_switcher = false,
         build = function(window, width, height) return self:buildHome(window, width, height) end,
@@ -416,12 +435,25 @@ function AppLauncher:onShowAppLauncher(args)
     -- Keep the clock current while the home screen is open.
     self.tick = self.tick or function()
         if not self.window then return end
-        self.window:setTitle(clockText(), dateText())
+        self:updateClock()
         UIManager:scheduleIn(60 - tonumber(os.date("%S")), self.tick)
     end
     UIManager:unschedule(self.tick)
     UIManager:scheduleIn(60 - tonumber(os.date("%S")), self.tick)
     return true
+end
+
+function AppLauncher:updateClock()
+    if not self.window then return end
+    if self.clock_in_page then
+        self.window:setTitle(dateText())
+        if self.clock_widget then
+            self.clock_widget:setText(clockText())
+            UIManager:setDirty(self.window, "ui")
+        end
+    else
+        self.window:setTitle(clockText(), dateText())
+    end
 end
 
 function AppLauncher:launch(app, split)
@@ -466,7 +498,7 @@ function AppLauncher:tapApp(app, window)
     end
     self.moving = nil
     if moving ~= app.id then AppRegistry:moveApp(moving, app.id) end
-    self.window:setTitle(clockText(), dateText())
+    self:updateClock()
     window:refresh()
 end
 
@@ -491,7 +523,7 @@ function AppLauncher:showAppMenu(app, window)
                 { text = _("Move…"), callback = function()
                     UIManager:close(dialog)
                     self.moving = app.id
-                    self.window:setTitle(clockText(), T(_("Moving %1: tap where it goes (tap it again to cancel)"), app.title))
+                    self.window:setTitle(self.clock_in_page and dateText() or clockText(), T(_("Moving %1: tap where it goes (tap it again to cancel)"), app.title))
                 end },
                 { text = _("To the start"), callback = function()
                     UIManager:close(dialog)
@@ -528,6 +560,25 @@ end
 
 --- Home view: "chat" (default) or "grid". If the chat view fails for any reason the grid is shown.
 function AppLauncher:buildHome(window, width, height)
+    if self.clock_in_page then
+        -- The clock, moved down by kos_home_clock_offset clock heights (offset as if the font were doubled).
+        self.clock_widget = TextWidget:new{ text = clockText(), face = Font:getFace("tfont", 44), bold = true }
+        local clock_h = self.clock_widget:getSize().h
+        local top_h = math.floor(clockOffset() * clock_h) + clock_h
+        if top_h < height / 2 then
+            return VerticalGroup:new{
+                align = "center",
+                VerticalSpan:new{ width = top_h - clock_h },
+                CenterContainer:new{ dimen = Geom:new{ w = width, h = clock_h }, self.clock_widget },
+                self:buildHomeBody(window, width, height - top_h),
+            }
+        end
+        self.clock_widget = nil
+    end
+    return self:buildHomeBody(window, width, height)
+end
+
+function AppLauncher:buildHomeBody(window, width, height)
     if (G_reader_settings:readSetting("kos_home_view") or "chat") == "chat" then
         local ok, result = pcall(self.buildChat, self, window, width, height)
         if ok then return result end
@@ -591,6 +642,15 @@ end
 --- The text goes through a pipeline (apps/kos/pipeline.lua): a first word that names a pipeline picks it
 -- ("bot hello"), otherwise it is a search.
 function AppLauncher:runInput(text)
+    local InputHistory = require("apps/kos/inputhistory")
+    local is_when, about = InputHistory.isWhen(text)
+    if is_when then
+        self:showWhen(about)
+        return
+    end
+    local hist = G_reader_settings:readSetting("kos_input_history") or {}
+    InputHistory.add(hist, text)
+    G_reader_settings:saveSetting("kos_input_history", hist)
     local Pipeline = require("apps/kos/pipeline")
     local Search = require("apps/kos/usearch")
     local pipelines = Pipeline.load()
@@ -617,13 +677,47 @@ function AppLauncher:runInput(text)
     end
 end
 
+--- "when" (or "کی"): look back. What was typed here, newest first, the newest snapshot, and values still
+-- waiting for a label in Frames. "when gemma" keeps only the lines with "gemma".
+function AppLauncher:showWhen(about)
+    local InputHistory = require("apps/kos/inputhistory")
+    local lines = {}
+    local recent = InputHistory.recent(G_reader_settings:readSetting("kos_input_history") or {}, 30, about)
+    lines[#lines + 1] = about ~= "" and T(_("Typed here, newest first, with “%1”:"), about) or _("Typed here, newest first:")
+    if #recent == 0 then lines[#lines + 1] = _("(nothing yet)") end
+    for _i, e in ipairs(recent) do lines[#lines + 1] = os.date("%d %b %H:%M", e.t) .. "  " .. e.text end
+    local ok_home, Home = pcall(require, "apps/kos/home")
+    local lfs = require("libs/libkoreader-lfs")
+    if ok_home then
+        local dir = Home.get() .. "/kosSnapshots"
+        local newest
+        if lfs.attributes(dir, "mode") == "directory" then
+            for f in lfs.dir(dir) do
+                if f:match("%.snapshot%.md$") and (not newest or f > newest) then newest = f end
+            end
+        end
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = newest and T(_("Newest snapshot: %1"), newest) or _("No snapshot yet.")
+        local ok_f, Frames = pcall(require, "apps/kos/lazyframes")
+        local f = io.open(Home.get() .. "/kosFrames/frames.record", "r")
+        if ok_f and f then
+            local frames = Frames.parseRecord(f:read("*a"))
+            f:close()
+            local waiting = 0
+            for _i, fr in ipairs(frames) do waiting = waiting + Frames.unlabelled(fr) end
+            lines[#lines + 1] = T(_("Values still without a label in Frames: %1"), waiting)
+        end
+    end
+    UIManager:show(require("ui/widget/textviewer"):new{ title = _("When"), text = table.concat(lines, "\n") })
+end
+
 function AppLauncher:openInput(prefill)
     local InputDialog = require("ui/widget/inputdialog")
     local d
     d = InputDialog:new{
         title = _("Type"),
         input = prefill or "",
-        input_hint = _("words to search, “open gemma”, “bot hello”"),
+        input_hint = _("words to search, “open gemma”, “bot hello”, “when”"),
         buttons = {{
             { text = _("Cancel"), callback = function() UIManager:close(d) end },
             { text = _("Go"), is_enter_default = true, callback = function()

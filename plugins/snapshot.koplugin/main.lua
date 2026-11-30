@@ -56,6 +56,8 @@ function Snapshots:new(win)
             { description = _("Next step"), text = "" },
             { description = _("Formulas in LaTeX (separate with ;, note after |)"), text = "" },
             { description = _("Notes"), text = "" },
+            { description = _("Devices connected to this one (separate with ;)"),
+              text = table.concat(G_reader_settings:readSetting("kos_connected_devices") or {}, "; ") },
         },
         buttons = {{
             { text = _("Cancel"), callback = function() UIManager:close(d) end },
@@ -67,9 +69,16 @@ function Snapshots:new(win)
                     local tex, note = item:match("^(.-)%s*|%s*(.*)$")
                     formulas[#formulas + 1] = { tex = tex or item, note = note }
                 end
+                local connected = split(f[7])
+                G_reader_settings:saveSetting("kos_connected_devices", connected)
+                local Device = require("device")
                 local snap = Snapshot.new{ title = f[1] ~= "" and f[1] or _("Untitled"), decisions = split(f[2]),
-                    open = split(f[3]), next_step = f[4], formulas = formulas, notes = f[6] }
-                local path, err = Snapshot.save(snap, folder())
+                    open = split(f[3]), next_step = f[4], formulas = formulas, notes = f[6],
+                    saved = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+                    device = tostring(Device.model or "unknown") .. " (KOReader OS)",
+                    connected = connected }
+                -- Numbered: the next 4-digit counter (0000 = the initial state), overflow 9999 0000.
+                local path, err = Snapshot.saveNumbered(snap, folder())
                 UIManager:show(InfoMessage:new{ text = path and (_("Saved ") .. path) or tostring(err), timeout = 4 })
                 win:refresh()
             end },

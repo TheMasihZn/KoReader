@@ -15,6 +15,18 @@ it, nothing else is needed; hand it to an agent and it continues from there.
     Snapshot.save(snap, folder)                -- <folder>/<topic>.snapshot.md ; returns the path
 
 File name: `<topic>.snapshot.md`, the topic in camelCase (no hyphens).
+
+Numbered snapshots (archive, since 0.6.0): every snapshot gets the next 4-digit counter as its name, and states
+when it was taken, on which device, and which devices were connected to it:
+
+    Snapshot.counterName(0) -> "0000"   (the initial state)      Snapshot.counterName(9999)  -> "9999"
+    Snapshot.counterName(10000) -> "99990000"                    Snapshot.counterName(10001) -> "99990001"
+    Snapshot.counterValue("99990001") -> 10001
+    Snapshot.nextCounter({ "0000.snapshot.md", "0001.snapshot.md" }) -> 2
+    Snapshot.saveNumbered(snap, folder) -> path of <counter>.snapshot.md
+
+Overflow rule: never a 5-digit name. A filled block of four 9s stays in front and a new 4-digit counter starts
+after it, so names sort in time order with no separate list. Optional fields: counter, device, connected (list).
 ]]
 
 local Snapshot = {}
@@ -39,7 +51,38 @@ function Snapshot.new(t)
         next_step = t.next_step or "",
         formulas = t.formulas or {},
         notes = t.notes or "",
+        counter = t.counter,
+        device = t.device,
+        connected = t.connected,
     }
+end
+
+function Snapshot.counterName(n)
+    n = math.max(0, math.floor(tonumber(n) or 0))
+    local prefix = ""
+    while n > 9999 do prefix = prefix .. "9999"; n = n - 10000 end
+    return prefix .. string.format("%04d", n)
+end
+
+function Snapshot.counterValue(name)
+    name = tostring(name or ""):match("^(%d+)")
+    if not name or #name % 4 ~= 0 then return nil end
+    local n = 0
+    while #name > 4 do
+        if name:sub(1, 4) ~= "9999" then return nil end
+        n = n + 10000
+        name = name:sub(5)
+    end
+    return n + tonumber(name)
+end
+
+function Snapshot.nextCounter(names)
+    local best = -1
+    for _, f in ipairs(names or {}) do
+        local v = Snapshot.counterValue(f:match("^(%d+)%.snapshot%.md$") or "")
+        if v and v > best then best = v end
+    end
+    return best + 1
 end
 
 function Snapshot.toMarkdown(s)
@@ -48,9 +91,14 @@ function Snapshot.toMarkdown(s)
         "",
         "snapshot: " .. VERSION,
         "saved: " .. (s.saved or ""),
+    }
+    if s.counter then out[#out + 1] = "counter: " .. s.counter end
+    if s.device then out[#out + 1] = "device: " .. s.device end
+    if s.connected then out[#out + 1] = "connected: " .. table.concat(s.connected, ", ") end
+    for _, l in ipairs({
         "",
         "## Decisions",
-    }
+    }) do out[#out + 1] = l end
     for _, l in ipairs(list(s.decisions)) do out[#out + 1] = l end
     out[#out + 1] = ""
     out[#out + 1] = "## Open questions"
@@ -75,6 +123,13 @@ function Snapshot.parse(text)
     local title = text:match("^#%s+([^\n]+)")
     if not title or not text:find("\nsnapshot:%s*%d+") then return nil, "not a snapshot file" end
     local s = Snapshot.new{ title = title, saved = text:match("\nsaved:%s*([^\n]*)") or "" }
+    s.counter = text:match("\ncounter:%s*(%d+)")
+    s.device = text:match("\ndevice:%s*([^\n]*)")
+    local conn = text:match("\nconnected:%s*([^\n]*)")
+    if conn then
+        s.connected = {}
+        for c in conn:gmatch("[^,]+") do c = c:gsub("^%s+", ""):gsub("%s+$", ""); if c ~= "" then s.connected[#s.connected + 1] = c end end
+    end
     local section
     local notes = {}
     for line in (text .. "\n"):gmatch("([^\n]*)\n") do
@@ -113,6 +168,26 @@ end
 
 function Snapshot.save(s, folder)
     local path = folder .. "/" .. Snapshot.fileTopic(s.title) .. ".snapshot.md"
+    local f, err = io.open(path, "w")
+    if not f then return nil, err end
+    f:write(Snapshot.toMarkdown(s))
+    f:close()
+    return path
+end
+
+function Snapshot.saveNumbered(s, folder, names)
+    if not s.counter then
+        if not names then
+            names = {}
+            local ok, lfs = pcall(require, "libs/libkoreader-lfs")
+            if not ok then ok, lfs = pcall(require, "lfs") end
+            if ok and lfs and lfs.dir then
+                for f in lfs.dir(folder) do names[#names + 1] = f end
+            end
+        end
+        s.counter = Snapshot.counterName(Snapshot.nextCounter(names))
+    end
+    local path = folder .. "/" .. s.counter .. ".snapshot.md"
     local f, err = io.open(path, "w")
     if not f then return nil, err end
     f:write(Snapshot.toMarkdown(s))
