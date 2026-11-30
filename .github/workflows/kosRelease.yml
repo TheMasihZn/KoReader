@@ -1,10 +1,17 @@
 # KOReader OS release: push a tag `kosV<version>` (version = kos/VERSION) and this builds and publishes it.
+# Or, from the phone: Actions > kosRelease > Run workflow > branch kosPreview > publish: true.
+# That makes the tag kosV<kos/VERSION> on the commit it ran on and publishes the release.
 name: kosRelease
 
 on:
   push:
     tags: ["kosV*"]
-  workflow_dispatch:  # manual dry run: builds and uploads the files as a build artifact, publishes nothing
+  workflow_dispatch:  # manual run: a dry run (files kept as a build artifact) unless publish is true
+    inputs:
+      publish:
+        description: "Publish the release kosV<kos/VERSION> from this branch"
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # needed to create the GitHub release
@@ -32,17 +39,23 @@ jobs:
           fi
 
       - name: Publish GitHub release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "KOReader OS ${GITHUB_REF_NAME#kosV}" \
-            --notes-file dist/RELEASE.md \
-            dist/2-kosBundle.lua dist/gemmaBridge.zip dist/installKos.sh dist/osEmbedding.md dist/osItems.md dist/apps/*.zip
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="kosV$(tr -d '[:space:]' < kos/VERSION)"; fi
+          FILES="dist/2-kosBundle.lua dist/gemmaBridge.zip dist/installKos.sh dist/osEmbedding.md dist/osItems.md dist/report.html dist/apps/*.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Already published (for example made by hand on GitHub): add or replace the files.
+            gh release upload "$TAG" --clobber $FILES
+          else
+            gh release create "$TAG" --target "${GITHUB_SHA}" \
+              --title "KOReader OS ${TAG#kosV}" \
+              --notes-file dist/RELEASE.md $FILES
+          fi
 
       - name: Keep files from a manual run
-        if: github.ref_type != 'tag'
+        if: github.ref_type != 'tag' && !inputs.publish
         uses: actions/upload-artifact@v4
         with:
           name: kosReleaseDryRun
