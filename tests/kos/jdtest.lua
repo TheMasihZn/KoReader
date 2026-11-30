@@ -4,7 +4,8 @@ local J = dofile("frontend/apps/kos/johndoe.lua"); local T = dofile("frontend/ap
 local n = J.newName(7); assert(n:match("^johnDoe%a+$") and not n:find("-")); assert(J.newName(7) == n and J.newName(8) ~= n)
 local mem = {}
 local fs = { exists = function(p) return mem[p] ~= nil end, mkdir = function(p) mem[p] = true; return true end, write = function(p, s) mem[p] = s; return true end,
-  read = function(p) return mem[p] end, rename = function(a, b) for k, v in pairs(mem) do if k:sub(1, #a) == a then mem[b .. k:sub(#a + 1)] = v; mem[k] = nil end end return true end }
+  read = function(p) return mem[p] end, rename = function(a, b) local keys = {}; for k in pairs(mem) do if k:sub(1, #a) == a then keys[#keys + 1] = k end end
+    for _, k in ipairs(keys) do mem[b .. k:sub(#a + 1)] = mem[k]; mem[k] = nil end return true end }
 local ok, f = J.create("/plugins", n, fs); assert(ok and mem["/plugins/" .. n .. ".koplugin/main.lua"]:find('name = "' .. n .. '"', 1, true))
 assert(load(mem["/plugins/" .. n .. ".koplugin/main.lua"]) and load(mem["/plugins/" .. n .. ".koplugin/_meta.lua"]))   -- generated files are valid Lua
 assert(not J.create("/plugins", n, fs) and not J.create("/plugins", "bad-name", fs))

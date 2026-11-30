@@ -20,7 +20,7 @@ local function cap(s) return s:sub(1, 1):upper() .. s:sub(2) end
 function J.newName(seed)
     seed = seed or os.time()
     local a = adj[(seed % #adj) + 1]
-    local n = noun[((seed // #adj) % #noun) + 1]
+    local n = noun[((math.floor(seed / #adj)) % #noun) + 1]
     return "johnDoe" .. cap(a) .. n
 end
 

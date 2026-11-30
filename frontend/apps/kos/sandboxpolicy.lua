@@ -50,7 +50,7 @@ end
 local words = { "amber", "birch", "cedar", "delta", "ember", "fjord", "glade", "harbor" }
 function Policy.challenge(seed)
     local n = (seed or os.time())
-    return words[(n % #words) + 1] .. " " .. (((n // #words) % 90) + 10)
+    return words[(n % #words) + 1] .. " " .. (((math.floor(n / #words)) % 90) + 10)
 end
 function Policy.confirm(challenge, heard)
     return type(heard) == "string" and heard:lower():gsub("[%p]", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "") == challenge:lower()

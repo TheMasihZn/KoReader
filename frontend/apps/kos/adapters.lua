@@ -19,8 +19,12 @@ local A = {}
 local registry = {}
 
 local function rng(seed)
-    local s = (seed or 1) & 0x7FFFFFFF; if s == 0 then s = 1 end
-    return function() s = (s * 1103515245 + 12345) & 0x7FFFFFFF; return s / 0x7FFFFFFF end
+    -- Plain arithmetic, no & : KOReader runs LuaJIT (Lua 5.1 syntax). Split so every product stays exact in a double.
+    local s = (seed or 1) % 0x80000000; if s == 0 then s = 1 end
+    return function()
+        s = (s * 20077 + ((s * 16838) % 32768) * 65536 + 12345) % 0x80000000 -- s · 1103515245 + 12345 mod 2^31
+        return s / 0x7FFFFFFF
+    end
 end
 
 local steps = {
@@ -73,7 +77,7 @@ function A.device(o)
     local d = { link = o.link, channel = o.channel or 0, seq = 0, frames = {} }
     function d:send(v, chain)
         if chain and not chain.armed then chain.held = chain.held + 1; return false end
-        self.seq = (self.seq + 1) & 0xFF
+        self.seq = (self.seq + 1) % 256
         local bytes = Link.encode(Link.DATA, self.seq, Link.dataPayload(self.channel, math.floor(v * 1000 + 0.5)))
         self.frames[#self.frames + 1] = bytes
         if self.link and self.link.write then self.link.write(bytes) end

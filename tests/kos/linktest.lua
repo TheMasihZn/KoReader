@@ -19,7 +19,7 @@ local cframe = unhex(sh("/tmp/kosLinkTest enc 2 5 " .. hex(L.dataPayload(9, 4200
 local p = L.parser(); local got = p:feed(cframe:sub(1, 3)); assert(#got == 0); got = p:feed(cframe:sub(4))
 assert(#got == 1 and got[1].type == 2 and got[1].seq == 5); local ch, v = L.readData(got[1].payload); assert(ch == 9 and v == 42000)
 -- corruption is rejected and counted; the parser recovers on the next frame
-local bad = L.encode(2, 1, L.dataPayload(1, 5)); bad = bad:sub(1, 5) .. string.char(bad:byte(6) ~ 1) .. bad:sub(7)
+local bad = L.encode(2, 1, L.dataPayload(1, 5)); bad = bad:sub(1, 5) .. string.char(L.bxor(bad:byte(6), 1)) .. bad:sub(7)
 local q = L.parser(); assert(#q:feed(bad) == 0 and q.errors == 1)
 assert(#q:feed(L.encode(1, 2, "ok")) == 1)
 assert(sh("/tmp/kosLinkTest dec " .. hex(bad)) == "BAD")

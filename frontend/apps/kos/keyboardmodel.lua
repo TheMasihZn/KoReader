@@ -67,8 +67,12 @@ function K.expected(L, f)
 end
 
 local function rng(seed)
-    local s = (seed or 1) & 0x7FFFFFFF; if s == 0 then s = 1 end
-    return function(n) s = (s * 1103515245 + 12345) & 0x7FFFFFFF; return (s % n) + 1 end
+    -- Plain arithmetic, no & : KOReader runs LuaJIT (Lua 5.1 syntax). Split so every product stays exact in a double.
+    local s = (seed or 1) % 0x80000000; if s == 0 then s = 1 end
+    return function(n)
+        s = (s * 20077 + ((s * 16838) % 32768) * 65536 + 12345) % 0x80000000 -- s · 1103515245 + 12345 mod 2^31
+        return (s % n) + 1
+    end
 end
 
 --- Swap keys while it lowers the expected travel. Same seed, same result. Returns the new layout and the numbers.

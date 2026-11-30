@@ -15,11 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lua syntax check
+      - name: Lua syntax check (LuaJIT, what KOReader runs)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1
-          find frontend/apps/kos plugins/*.koplugin tools/kosBundle -name '*.lua' | while read f; do
-            luac5.1 -p "$f" || exit 1
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+          # template.lua is a text template with @placeholders, not Lua.
+          find frontend/apps/kos plugins/*.koplugin tools/kosBundle -name '*.lua' ! -name template.lua | while read f; do
+            luajit -b "$f" /dev/null || exit 1
           done
 
       - name: Build release files
