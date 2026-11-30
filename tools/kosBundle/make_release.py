@@ -38,6 +38,7 @@ APPS = [  # id, label, needs
     ("themes", "Themes (default and per app)", "bundle"),
     ("folderfile", "Folder per file", "bundle"),
     ("terminal", "Terminal emulator with minimize", "bundle"),
+    ("alphabet", "Alphabet (your own drawn characters: magic charset)", "bundle"),
     ("phase", "Phase (where the fork stands on t0 to t-0, zoom level)", "bundle"),
     ("reminders", "Reminders (fire on events, not times)", "bundle"),
     ("frames", "Frames (raw values now, labels later)", "bundle"),

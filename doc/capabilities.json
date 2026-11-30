@@ -418,6 +418,43 @@
    ]
   },
   {
+   "name": "apps/kos/magiccharset",
+   "file": "frontend/apps/kos/magiccharset.lua",
+   "about": "magicCharset in Lua: the same personal stroke alphabet as TheMasihZn/magicCharset (Python), line for line, so both read and write one alphabet file (magic.jsonl) and compute the same forms (\"s1:\" + 32 points as hex). One stroke (pen down to pen up) = one character. Enrol a character by drawing it three times (like a signature lock), then say what it means: text (\"a\", \"hello\"), an operator (\"op:join\") or a command (\"cmd:open gemma\"). The algebra is closed: every operation takes glyphs and gives a glyph. local MC = require(\"apps/kos/magiccharset\") local g = MC.normalize(points) -- points = { {x,",
+   "functions": [
+    "_append",
+    "_load",
+    "_newId",
+    "actions",
+    "apply",
+    "blend",
+    "check",
+    "decodeRecord",
+    "distance",
+    "encodeRecord",
+    "enroll",
+    "fit",
+    "flip",
+    "fromForm",
+    "item",
+    "join",
+    "list",
+    "mirror",
+    "name",
+    "new",
+    "normalize",
+    "recognize",
+    "resample",
+    "retire",
+    "reverse",
+    "run",
+    "same",
+    "snap",
+    "toForm",
+    "turn"
+   ]
+  },
+  {
    "name": "apps/kos/mesh",
    "file": "frontend/apps/kos/mesh.lua",
    "about": "Triangle meshes for 3D printing: read and write STL, measure, check, and build simple shapes from a script. No screen code, so it is tested on its own. A mesh is a list of triangles; a triangle is { {x,y,z}, {x,y,z}, {x,y,z} }, in millimetres. Measures (each is the formula the OS notes name for it): volume V = (1/6) * sum over triangles of a . (b x c) (signed tetrahedra from the origin) area A = (1/2) * sum over triangles of |(b - a) x (c - a)| mass m = rho * V, with rho in g/cm3 and V in mm3 / 1000 overhang area of faces that face down steeper than the limit (default 45 degrees from vertical)",
@@ -782,6 +819,13 @@
    "about": "A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.",
    "is_app": false,
    "file": "plugins/applauncher.koplugin/main.lua"
+  },
+  {
+   "id": "alphabet",
+   "name": "Alphabet",
+   "about": "Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means: a letter, a word, an operator (op:join) or a command for the computer (cmd:open gemma). Characters can be put through operations (reverse, mirror, turn, join, blend) and the result is a character again, so rows of characters are programs whose output is a row of characters.",
+   "is_app": true,
+   "file": "plugins/alphabet.koplugin/main.lua"
   },
   {
    "id": "phase",

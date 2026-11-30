@@ -168,3 +168,6 @@ Status: built, declared (written in `osEmbedding.md`, not built), or open.
 | 131 | Majles turn protocol, Claude–Gemini sync | you | not in this repo (shared drive) |
 | 133 | Old Android navigation bar: Back and Home, no Recents | you | built, shapes tested; device test open |
 | 134 | Home page arrows and "Page 1 of 7" replaced by dots and swipe | you | built; device test open |
+| 135 | Magic charset: one drawn stroke = one character, enrolled like a signature lock | you | built (Alphabet app + magiccharset.lua), cross-tested with Python; device test open |
+| 136 | Characters through operations, output the same type as input (closed algebra, programs as rows) | you | built: reverse, mirror, flip, turn, join, blend, snap, postfix run |
+| 137 | Fast strokes keep their path | me | open: KOReader reports them as swipes; kept as straight lines |
