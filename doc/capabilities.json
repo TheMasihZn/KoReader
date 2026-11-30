@@ -356,6 +356,21 @@
    ]
   },
   {
+   "name": "apps/kos/keyjump",
+   "file": "frontend/apps/kos/keyjump.lua",
+   "about": "Key jump: a key press is a way to press what you are looking at. Rule (Masih, 30 Nov 2026): unless a text field is actively being edited, we are not typing and do not intend to type, so a plain key press means the same as Ctrl + that key: it presses the button on screen whose label starts with it. Pressing Q presses \"Quit\" (or \"Quantum notes\"). While a text field is being edited, letters type as usual, and Ctrl + letters reach the buttons instead. q -> the only button starting with \"q\" is pressed g, e -> two buttons start with \"g\": wait for the next letter, \"ge\" leaves \"Gemma\", pressed letters",
+   "functions": [
+    "collect",
+    "editing",
+    "install",
+    "keyChar",
+    "matches",
+    "normalize",
+    "pick",
+    "press"
+   ]
+  },
+  {
    "name": "apps/kos/latexart",
    "file": "frontend/apps/kos/latexart.lua",
    "about": "LaTeX art: pictures drawn from a scene, not from characters. A scene is a list of shapes in world units (x to the right, y up). The same scene gives: * LatexArt.tikz(scene) real LaTeX (TikZ) source you can paste into a .tex file * LatexArt.paint(scene, bb, ...) pixels on a blitbuffer (the \"virtual display\") * LatexArt.unicode(tex) a LaTeX formula as readable text (alpha, ², √, ½ ...) local S = LatexArt.scene{ xmin = -1, xmax = 1, ymin = -1, ymax = 1 } S:line(0, 0, 1, 0.5, { width = 2 }) S:circle(0, 0, 0.2, { fill = true }) S:dot(0.5, 0.5) S:text(0, 0.9, \"$E = mc^2$\") -- text is kept as LaTeX p",

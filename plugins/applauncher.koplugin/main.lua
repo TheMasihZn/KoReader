@@ -146,6 +146,8 @@ local AppLauncher = WidgetContainer:extend{
 local started_once = false
 
 function AppLauncher:init()
+    -- Keys press what you are looking at (unless a text field is being edited): apps/kos/keyjump.lua
+    pcall(function() require("apps/kos/keyjump").install(UIManager) end)
     require("apps/kos/flatstyle").install()
     pcall(function() require("apps/kos/gestureforward").installMenus() end)
     self:onDispatcherRegisterActions()

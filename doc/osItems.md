@@ -163,5 +163,5 @@ Status: built, declared (written in `osEmbedding.md`, not built), or open.
 | 127 | Snapshots numbered 0000…, overflow 9999 0000, time, device, connected devices | you | built |
 | 128 | Shadow files .name / ..name | you | built in File versions (library); buttons in the app open |
 | 129 | "when" looks back through what was typed | you | built for the Home input line; voice transcripts not reachable from here |
-| 130 | Hold Ctrl and type a button's label to press it | you | open: needs a global key hook, not safe without a device test |
+| 130 | Keys press the button you are looking at (plain key = Ctrl + key unless a text field is being edited) | you | built (keyjump.lua), tested headless; device test open |
 | 131 | Majles turn protocol, Claude–Gemini sync | you | not in this repo (shared drive) |

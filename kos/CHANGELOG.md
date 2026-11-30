@@ -16,6 +16,7 @@ Write what changed in plain facts, one line each.
 - File versions: shadow files. `.name` = open and being worked on (temporary workspace), `..name` = a correction of the shadow; commit writes the deepest shadow as one signed version, discard drops them.
 - Home input line: "when" (or "کی") looks back: what you typed, newest first ("when gemma" filters), the newest snapshot, and how many values in Frames still wait for a label. Everything typed is kept (last 200 lines).
 - Every app opening now sends the event `KosAppOpened` with its id.
+- Keys press what you are looking at: unless a text field is being edited, a plain key counts as Ctrl + that key and presses the on-screen button whose label starts with it (Q → Quit; two buttons on "g" wait for the next letter). Inside a text field letters type, and Ctrl + letters reach the buttons. Keys that match nothing go to the app as before. Setting `kos_keyjump`.
 
 ## 0.5.0 (2026-11-17)
 - Simulation harness `tools/kosSim/sim.lua`: every bundled plugin loads and opens headless; a missing `require` is an error.

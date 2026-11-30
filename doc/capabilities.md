@@ -1,6 +1,6 @@
 # KOReader OS capabilities (generated, do not edit)
 
-Version 0.6.0. 50 modules, 31 plugins, 10 routes.
+Version 0.6.0. 51 modules, 31 plugins, 10 routes.
 
 ## Apps and plugins
 - **Home screen**: A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
@@ -90,6 +90,8 @@ Version 0.6.0. 50 modules, 31 plugins, 10 routes.
   functions: bigrams, expected, optimize, predict, qwerty, restPoint, travel
 - `apps/kos/keyboardtoolbar`: The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds. Today it goes into an InputDialog's button rows (those sit right above KOReader's keyboard). When KOReader OS gets its own keyboard, the keyboard shows this same row, so apps don't change. local KeyboardToolbar = require("apps/kos/keyboardtoolbar") -- an app's own buttons, shown while that app's input is open: local row = KeyboardToolbar.row{ input = dialog, -- where Paste goes audio = { play = function() … end }, -- what "  
   functions: register, row, unregister
+- `apps/kos/keyjump`: Key jump: a key press is a way to press what you are looking at. Rule (Masih, 30 Nov 2026): unless a text field is actively being edited, we are not typing and do not intend to type, so a plain key press means the same as Ctrl + that key: it presses the button on screen whose label starts with it. Pressing Q presses "Quit" (or "Quantum notes"). While a text field is being edited, letters type as usual, and Ctrl + letters reach the buttons instead. q -> the only button starting with "q" is pressed g, e -> two buttons start with "g": wait for the next letter, "ge" leaves "Gemma", pressed letters  
+  functions: collect, editing, install, keyChar, matches, normalize, pick, press
 - `apps/kos/latexart`: LaTeX art: pictures drawn from a scene, not from characters. A scene is a list of shapes in world units (x to the right, y up). The same scene gives: * LatexArt.tikz(scene) real LaTeX (TikZ) source you can paste into a .tex file * LatexArt.paint(scene, bb, ...) pixels on a blitbuffer (the "virtual display") * LatexArt.unicode(tex) a LaTeX formula as readable text (alpha, ², √, ½ ...) local S = LatexArt.scene{ xmin = -1, xmax = 1, ymin = -1, ymax = 1 } S:line(0, 0, 1, 0.5, { width = 2 }) S:circle(0, 0, 0.2, { fill = true }) S:dot(0.5, 0.5) S:text(0, 0.9, "$E = mc^2$") -- text is kept as LaTeX p  
   functions: circle, dot, line, paint, path, rect, scene, text, tikz, toPixel, unicode
 - `apps/kos/lazyframes`: Lazy frames: store raw values now, give them labels later (lazy evaluation; every value ends up as a value–label pair). Example from 30 Nov 2026: "5, 1.5, 10, 10, 10" was typed first; later 5 became "intake (s)", 1.5 "vacuum (s)", and the three tens one phase of 30. local f = LazyFrames.new("5, 1.5, 10 10 10") -- { t = os.time(), values = {5,1.5,10,10,10}, labels = {} } LazyFrames.label(f, 1, "intake (s)") LazyFrames.pairs(f) -> { {value=5,label="intake (s)"}, {value=1.5,label=nil}, ... } LazyFrames.runs(f.values) -> { {value=5,count=1,sum=5}, {value=1.5,count=1,sum=1.5}, {value=10,count=3,sum  
