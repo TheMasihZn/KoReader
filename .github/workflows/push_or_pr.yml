@@ -28,6 +28,8 @@ jobs:
     needs: lint
     uses: $/.github/workflows/build.yml
     with:
-      jobs: ${{ github.event_name }}
+      # secondInstance: only the tests and the Android ARM64 APK (Fold 5, S23 FE), and keep the APK.
+      jobs: 'emu-.* android-arm64'
+      artifacts: true
       ffi_cdecls_check: true
       tests: true
