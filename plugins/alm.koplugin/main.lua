@@ -185,14 +185,16 @@ function Alm:request(question)
 
     local sink = {}
     socketutil:set_timeout(10, 180)
-    local code, _headers, status = socket.skip(1, http.request{
+    -- returns code, headers, status line
+    local response = { socket.skip(1, http.request{
         url = endpoint,
         method = "POST",
         headers = headers,
         source = ltn12.source.string(body),
         sink = ltn12.sink.table(sink),
-    })
+    }) }
     socketutil:reset_timeout()
+    local code, status = response[1], response[3]
 
     if code ~= 200 then
         logger.warn("ALM: request failed", code, status)

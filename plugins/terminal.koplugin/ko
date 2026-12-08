@@ -10,13 +10,13 @@ if [ $# -lt 1 ]; then
 fi
 verb="$1"
 shift
-case "$verb" in
+case "${verb}" in
     event)
         name="$1"
         shift
-        printf '\033]koreader;event;%s;%s\007' "$name" "$*"
+        printf '\033]koreader;event;%s;%s\007' "${name}" "$*"
         ;;
     *)
-        printf '\033]koreader;%s;%s\007' "$verb" "$*"
+        printf '\033]koreader;%s;%s\007' "${verb}" "$*"
         ;;
 esac
