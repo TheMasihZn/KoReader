@@ -160,9 +160,60 @@ function FileManagerMenu:setUpdateItemTable()
                 text = _("Classic mode settings"),
                 sub_item_table = {
                     {
+                        text = _("Perceptual layout (size from text and viewing distance)"),
+                        help_text = _([[On: item size comes from the text itself and from how far your eyes are from the screen, and items per page is whatever fits.
+Off: the old way, the screen is divided into a fixed number of items.]]),
+                        checked_func = function()
+                            return G_reader_settings:readSetting("layoutMode") ~= "fixed"
+                        end,
+                        callback = function(touchmenu_instance)
+                            if G_reader_settings:readSetting("layoutMode") == "fixed" then
+                                G_reader_settings:delSetting("layoutMode")
+                            else
+                                G_reader_settings:saveSetting("layoutMode", "fixed")
+                            end
+                            FileChooser:refreshPath()
+                            touchmenu_instance:updateItems()
+                        end,
+                    },
+                    {
+                        text_func = function()
+                            local PerceptualLayout = require("ui/perceptualLayout")
+                            return T(_("Viewing distance: %1 cm"), PerceptualLayout.viewingDistanceCm())
+                        end,
+                        enabled_func = function()
+                            return G_reader_settings:readSetting("layoutMode") ~= "fixed"
+                        end,
+                        help_text = _([[How far your eyes are from this screen. 30 cm = a phone in your hand.
+Further away, everything grows so it looks the same size to you as a phone held in the hand.]]),
+                        callback = function(touchmenu_instance)
+                            local PerceptualLayout = require("ui/perceptualLayout")
+                            local widget = SpinWidget:new{
+                                title_text = _("Viewing distance (cm)"),
+                                value = PerceptualLayout.viewingDistanceCm(),
+                                value_min = 5,
+                                value_max = 400,
+                                value_step = 5,
+                                value_hold_step = 25,
+                                default_value = PerceptualLayout.referenceDistanceCm,
+                                keep_shown_on_apply = true,
+                                callback = function(spin)
+                                    G_reader_settings:saveSetting("viewingDistanceCm", spin.value)
+                                    FileChooser:refreshPath()
+                                    touchmenu_instance:updateItems()
+                                end,
+                            }
+                            UIManager:show(widget)
+                        end,
+                        separator = true,
+                    },
+                    {
                         text_func = function()
                             return T(_("Items per page: %1"),
                                 G_reader_settings:readSetting("items_per_page") or FileChooser.items_per_page_default)
+                        end,
+                        enabled_func = function()
+                            return G_reader_settings:readSetting("layoutMode") == "fixed"
                         end,
                         help_text = _([[This sets the number of items per page in:
 - File browser, history and favorites in 'classic' display mode

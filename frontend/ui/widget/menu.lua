@@ -15,6 +15,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local Math = require("optmath")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local PerceptualLayout = require("ui/perceptualLayout")
 local RightContainer = require("ui/widget/container/rightcontainer")
 local Size = require("ui/size")
 local TextBoxWidget = require("ui/widget/textboxwidget")
@@ -653,16 +654,6 @@ function Menu:getItemShortCutIcon(dimen, key, style)
 end
 
 function Menu:_recalculateDimen(no_recalculate_dimen)
-    local perpage = self.items_per_page or G_reader_settings:readSetting("items_per_page") or self.items_per_page_default
-    local font_size = self.items_font_size or G_reader_settings:readSetting("items_font_size") or Menu.getItemFontSize(perpage)
-    if self.perpage ~= perpage or self.font_size ~= font_size then
-        self.perpage = perpage
-        self.font_size = font_size
-        no_recalculate_dimen = false
-    end
-
-    if no_recalculate_dimen then return end
-
     local top_height = 0
     if self.title_bar and not self.no_title then
         top_height = self.title_bar:getHeight()
@@ -673,7 +664,30 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
         bottom_height = math.max(self.page_return_arrow:getSize().h, self.page_info_text:getSize().h)
                       + Size.padding.button
     end
-    self.available_height = self.inner_dimen.h - top_height - bottom_height
+    local available_height = self.inner_dimen.h - top_height - bottom_height
+
+    -- Perceptual layout (default): item size comes from the text and the viewing distance,
+    -- and items per page is whatever fits. A menu that fixes its own items_per_page in code,
+    -- or layoutMode = "fixed", keeps the old "divide the screen by N" behaviour.
+    local perpage, font_size
+    self.perceptual = not self.items_per_page and not self.items_max_lines and PerceptualLayout.isEnabled()
+    if self.perceptual then
+        font_size = self.items_font_size or PerceptualLayout.fontSize()
+        perpage = PerceptualLayout.itemsPerPage(available_height, font_size)
+    else
+        perpage = self.items_per_page or G_reader_settings:readSetting("items_per_page") or self.items_per_page_default
+        font_size = self.items_font_size or G_reader_settings:readSetting("items_font_size") or Menu.getItemFontSize(perpage)
+    end
+    if self.perpage ~= perpage or self.font_size ~= font_size then
+        self.perpage = perpage
+        self.font_size = font_size
+        no_recalculate_dimen = false
+    end
+
+    if no_recalculate_dimen then return end
+
+    self.items_top_y = top_height
+    self.available_height = available_height
     self.item_dimen = Geom:new{
         x = 0, y = 0,
         w = self.inner_dimen.w,
@@ -1154,6 +1168,9 @@ function Menu:updateItems(select_number, no_recalculate_dimen)
 
     self:updatePageInfo(select_number)
     self:mergeTitleBarIntoLayout()
+    if self.perceptual then
+        self:recordPerceptualLayout(items_nb, idx_offset)
+    end
 
     UIManager:setDirty(self.show_parent, function()
         local refresh_dimen =
@@ -1469,7 +1486,47 @@ function Menu:onHome()
     return true
 end
 
+--- Feeds the layout heat map: where this page's text lands, and the width
+-- at which the widest name and its right-side text would just touch.
+function Menu:recordPerceptualLayout(items_nb, idx_offset)
+    local infont_size = self.items_mandatory_font_size or (self.font_size - 4)
+    if self.measured_table ~= self.item_table or self.measured_font_size ~= self.font_size
+            or self.measured_count ~= #self.item_table then
+        self.measured_table = self.item_table
+        self.measured_font_size = self.font_size
+        self.measured_count = #self.item_table
+        self.measured = {}
+        self.measured_required_w = 0
+        for i = 1, math.min(#self.item_table, PerceptualLayout.maxItemsMeasured) do
+            local item = self.item_table[i]
+            local mandatory = item.mandatory_func and item.mandatory_func() or item.mandatory
+            local name = Menu.getMenuText(item)
+            local font_name, infont_name = MenuItem.font, MenuItem.infont
+            local name_w = PerceptualLayout.requiredWidth(name, nil, font_name, self.font_size, infont_name, infont_size)
+            local required_w = PerceptualLayout.requiredWidth(name, mandatory, font_name, self.font_size, infont_name, infont_size)
+            self.measured[i] = { name_w = name_w, mandatory_w = required_w - name_w }
+            self.measured_required_w = math.max(self.measured_required_w, required_w)
+        end
+    end
+    local rows = {}
+    local x = (self.dimen.x or 0) + self.border_size
+    for k = 1, items_nb do
+        local m = self.measured[(idx_offset or 0) + k]
+        if not m then break end
+        table.insert(rows, {
+            x = x,
+            y = (self.dimen.y or 0) + self.border_size + (self.items_top_y or 0) + (k - 1) * self.item_dimen.h,
+            w = self.item_dimen.w,
+            h = self.item_dimen.h,
+            name_w = m.name_w,
+            mandatory_w = m.mandatory_w,
+        })
+    end
+    PerceptualLayout.record(self.name or "menu", rows, self.measured_required_w)
+end
+
 function Menu:onCloseWidget()
+    PerceptualLayout.flush()
     --- @fixme
     -- we cannot refresh regionally using the dimen field
     -- because some menus without menu title use VerticalGroup to include
