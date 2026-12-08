@@ -20,7 +20,9 @@ if out="$(git describe --match='v[0-9]*' HEAD 2>&1)"; then
 else
     # No tag, shallow clone?
     printf '%s\n' "${ANSI_MAGENTA}WARNING: cannot describe current git revision:${ANSI_RESET} ${out}" 1>&2
-    version="v0000.00-0-g$(git rev-parse --short=10 @)"
+    # Use the commit's own year.month so the version stays a valid 12-digit number
+    # (forks without upstream tags would otherwise get v0000.00 = 0).
+    version="v$(git show -s --format=format:%cd --date=format:%Y.%m HEAD)-0-g$(git rev-parse --short=10 @)"
     epoch_rev='@'
 fi
 # Only append date if we're not on a whole version, like v2018.11.
