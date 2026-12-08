@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">inputOutputVisualizer</string>
+    <string name="watcherDescription">Watches every notification and toast, and which app comes to the front after it, to draw the input → output map. Nothing leaves the phone unless you press Export.</string>
+</resources>
