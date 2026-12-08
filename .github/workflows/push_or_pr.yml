@@ -51,7 +51,7 @@ jobs:
       - name: Download the APK
         run: |
           gh run download "$GITHUB_RUN_ID" --pattern 'koreader-android-arm64-*' --dir dist
-          find dist -name '*.apk' -exec mv -t . {} +
+          find dist -type f -name '*.apk' -exec mv -t . {} +
           ls -l ./*.apk
       - name: Create the release
         run: |
