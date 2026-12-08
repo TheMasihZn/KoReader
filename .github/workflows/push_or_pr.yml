@@ -50,8 +50,22 @@ jobs:
     steps:
       - name: Download the APK
         run: |
-          gh run download "$GITHUB_RUN_ID" --pattern 'koreader-android-arm64-*' --dir dist
-          find dist -type f -name '*.apk' -exec mv -t . {} +
+          # The artifact is the bare APK (not zipped), and an APK is itself a
+          # zip, so `gh run download` would unpack it: fetch the raw bytes.
+          gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+            -q '.artifacts[] | select(.name | startswith("koreader-android-arm64-")) | "\(.name)\t\(.archive_download_url)"' \
+            | head -1 > artifact.tsv
+          name="$(cut -f1 artifact.tsv)"
+          url="$(cut -f2 artifact.tsv)"
+          gh api "${url}" > "${name}"
+          # If it came zipped after all, take the APK out of the zip.
+          if unzip -l "${name}" | grep -q 'AndroidManifest.xml'; then
+            echo "bare APK"
+          else
+            unzip -o "${name}" '*.apk' -d unzipped
+            rm "${name}"
+            find unzipped -type f -name '*.apk' -exec mv -t . {} +
+          fi
           ls -l ./*.apk
       - name: Create the release
         run: |
