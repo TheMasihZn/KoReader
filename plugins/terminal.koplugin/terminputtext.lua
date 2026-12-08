@@ -312,6 +312,9 @@ function TermInputText:interpretAnsiSeq(text)
                 self:exitAlternateKeypad()
             elseif next_byte == "[" then
                 self.sequence_state = "CSI1"
+            elseif next_byte == "]" then -- OSC: ESC ] payload BEL (or ESC \)
+                self.sequence_state = "OSC"
+                self.osc_buffer = {}
             elseif next_byte == "7" then
                 self.store_pos_dec = self.charpos
             elseif next_byte == "8" then
@@ -375,6 +378,20 @@ function TermInputText:interpretAnsiSeq(text)
             param1, param2, param3 = 0, 0, 0
             self.sequence_state = ""
             self.sequence_mode = ""
+        elseif self.sequence_state == "OSC" then
+            if next_byte == "\007" then
+                self:_finishOsc()
+            elseif next_byte == esc then
+                self.sequence_state = "OSCesc"
+            elseif #self.osc_buffer < 8192 then
+                table.insert(self.osc_buffer, next_byte)
+            end
+        elseif self.sequence_state == "OSCesc" then
+            -- ESC \ is the string terminator; anything else also ends the OSC
+            self:_finishOsc()
+            if next_byte ~= "\\" then
+                pos = pos - 1
+            end
         else
             logger.dbg("Terminal: detected error in esc sequence, not my fault.")
             self.sequence_state = ""
@@ -384,6 +401,20 @@ function TermInputText:interpretAnsiSeq(text)
     end
 
     self:initTextBox(table.concat(self.charlist), true)
+end
+
+-- OSC strings are handed to the terminal plugin, which lets shell commands
+-- talk to the other plugins (see the `ko` script).
+function TermInputText:_finishOsc()
+    local payload = table.concat(self.osc_buffer or {})
+    self.osc_buffer = nil
+    self.sequence_state = ""
+    if self.osc_callback then
+        local ok, err = pcall(self.osc_callback, payload)
+        if not ok then
+            logger.warn("Terminal: OSC callback failed", err)
+        end
+    end
 end
 
 function TermInputText:scrollRegionDown(column)

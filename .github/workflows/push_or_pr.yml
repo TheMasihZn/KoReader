@@ -33,3 +33,31 @@ jobs:
       artifacts: true
       ffi_cdecls_check: true
       tests: true
+
+  # Corridor: every push to secondInstance that builds and passes the tests
+  # becomes a GitHub release with the ARM64 APK attached (newest = Latest).
+  publish:
+    name: Publish release
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/secondInstance'
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the APK
+        run: |
+          gh run download "$GITHUB_RUN_ID" --pattern 'koreader-android-arm64-*' --dir dist
+          find dist -name '*.apk' -exec mv -t . {} +
+          ls -l ./*.apk
+      - name: Create the release
+        run: |
+          tag="corridor-$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
+          gh release create "$tag" ./*.apk \
+            --target "$GITHUB_SHA" \
+            --title "Corridor $(date -u +%Y-%m-%d) (${GITHUB_SHA::7})" \
+            --notes "Android ARM64 build of branch secondInstance, commit ${GITHUB_SHA}." \
+            --latest

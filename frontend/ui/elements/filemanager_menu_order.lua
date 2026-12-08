@@ -144,6 +144,7 @@ local order = {
         "keep_alive",
         "doc_setting_tweak",
         "terminal",
+        "alm",
         "----------------------------",
         "plugin_management",
         "patch_management",

@@ -53,6 +53,7 @@ end
 local Aliases = require("aliases")
 local Dispatcher = require("dispatcher")
 local DataStorage = require("datastorage")
+local Event = require("ui/event")
 local Font = require("ui/font")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
@@ -506,6 +507,9 @@ function Terminal:onTerminalStart(touchmenu_instance)
     self.ctrl = false
     self.input_dialog = self:generateInputDialog()
     self.input_widget = self.input_dialog._input_widget
+    self.input_widget.osc_callback = function(payload)
+        self:onShellOsc(payload)
+    end
 
     local scroll_bar_width = ScrollTextWidget.scroll_bar_width
         + ScrollTextWidget.text_scroll_span
@@ -679,6 +683,45 @@ Aliases (shortcuts) to frequently used commands can be placed in:
             },
         }
     }
+end
+
+--[[--
+Bridge from the shell to the rest of KOReader.
+
+The `ko` script (on the terminal's PATH) prints an OSC string
+`ESC ] koreader;<verb>;<argument> BEL`, which lands here:
+
+    ko action <dispatcher action>   run any action the gestures can run
+    ko event <EventName> [text]     broadcast an event to every plugin
+    ko alm <question>               ask the ALM plugin
+    ko close                        close the terminal window
+--]]
+function Terminal:onShellOsc(payload)
+    local verb, arg = payload:match("^koreader;([%w_]+);?(.*)$")
+    if not verb then return end
+    logger.dbg("Terminal: shell bridge", verb, arg)
+    if verb == "action" and arg ~= "" then
+        UIManager:nextTick(function()
+            Dispatcher:execute({ [arg] = true })
+        end)
+    elseif verb == "event" and arg ~= "" then
+        local name, text = arg:match("^([%w_]+);?(.*)$")
+        if name then
+            UIManager:nextTick(function()
+                UIManager:broadcastEvent(Event:new(name, text ~= "" and text or nil))
+            end)
+        end
+    elseif verb == "alm" then
+        UIManager:nextTick(function()
+            UIManager:broadcastEvent(Event:new("AlmAsk", arg ~= "" and arg or nil))
+        end)
+    elseif verb == "close" then
+        UIManager:nextTick(function()
+            if self.input_dialog then
+                UIManager:close(self.input_dialog)
+            end
+        end)
+    end
 end
 
 function Terminal:onDispatcherRegisterActions()

@@ -1,0 +1,22 @@
+#!/bin/sh
+# ko: talk to KOReader from the terminal emulator.
+#   ko action <name>          run a gesture/dispatcher action (e.g. ko action alm_ask)
+#   ko event <Name> [text]    broadcast an event to all plugins
+#   ko alm <question...>      ask the ALM plugin
+#   ko close                  close the terminal window
+if [ $# -lt 1 ]; then
+    sed -n '2,7p' "$0"
+    exit 1
+fi
+verb="$1"
+shift
+case "$verb" in
+    event)
+        name="$1"
+        shift
+        printf '\033]koreader;event;%s;%s\007' "$name" "$*"
+        ;;
+    *)
+        printf '\033]koreader;%s;%s\007' "$verb" "$*"
+        ;;
+esac
