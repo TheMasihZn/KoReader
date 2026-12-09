@@ -63,6 +63,9 @@ SettingsMap.entries = {
       aliases = { "keyboard", "layout", "optimize", "finger travel" } },
     { id = "latex", group = "time", title = "LaTeX symbols", kind = "event", event = "ShowLatexSymbols", options = 3,
       aliases = { "latex", "tex", "math", "symbols", "formula" } },
+    { id = "intellij", group = "time", title = "IntelliJ", kind = "event", event = "LaunchIntelliJ", options = 2,
+      aliases = { "intellij", "ide", "idea", "java", "kotlin", "code", "linux" },
+      note = "IntelliJ comes inside this app: the first start unpacks Linux and IntelliJ once." },
     { id = "ide_builds", group = "time", title = "IntelliJ builds", kind = "event", event = "ShowIdeOutputs", options = 6,
       aliases = { "intellij", "ide", "build", "apk", "jar", "outputs", "android studio" } },
 }

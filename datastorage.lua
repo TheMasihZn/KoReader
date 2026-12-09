@@ -19,7 +19,15 @@ function DataStorage:getDataDir()
     if os.getenv("KO_HOME") then
         data_dir = os.getenv("KO_HOME")
     elseif isAndroid then
-        data_dir = android.getExternalStoragePath() .. "/koreader"
+        -- The folder follows the app's name (KOReader -> /sdcard/koreader), so a second
+        -- install under another name (koReaderSecondInstance) keeps its own settings and history.
+        local name = android.prop and android.prop.name
+        if type(name) ~= "string" or name == "" then
+            local ok, n = pcall(android.getName)
+            name = ok and n or nil
+        end
+        name = type(name) == "string" and (name:lower():gsub("[^%w%._%-]", "")) or ""
+        data_dir = android.getExternalStoragePath() .. "/" .. (name ~= "" and name or "koreader")
     elseif os.getenv("UBUNTU_APPLICATION_ISOLATION") then
         local app_id = os.getenv("APP_ID")
         local package_name = app_id:match("^(.-)_")

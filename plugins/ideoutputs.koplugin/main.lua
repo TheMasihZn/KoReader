@@ -191,6 +191,11 @@ function IdeOutputs:onShowIdeOutputs()
     return true
 end
 
+function IdeOutputs:onLaunchIntelliJ()
+    self:launchIde()
+    return true
+end
+
 function IdeOutputs:editFolders()
     local dialog
     dialog = InputDialog:new{
@@ -310,7 +315,29 @@ function IdeOutputs:openInIde(path)
     self:launchIde()
 end
 
+--- Package name of this KOReader (on Android the process name, e.g. org.koreader.launcher.fdroid).
+local function ownPackage()
+    local f = io.open("/proc/self/cmdline", "rb")
+    if not f then return end
+    local name = (f:read("*a") or ""):match("^[%w%._]+")
+    f:close()
+    return name
+end
+
+--- The IntelliJ packed into this APK (one package): dev.apkintellij.MainActivity, process ":ide".
+function IdeOutputs:launchBundledIde()
+    local own = ownPackage()
+    if not own or not own:find("%.") then return false end
+    local p = io.popen("am start -n " .. shellQuote(own .. "/dev.apkintellij.MainActivity") .. " 2>&1")
+    if not p then return false end
+    local out = p:read("*a") or ""
+    p:close()
+    logger.info("IdeOutputs: bundled IntelliJ:", out)
+    return not out:find("Error") and not out:find("does not exist")
+end
+
 function IdeOutputs:launchIde()
+    if self:launchBundledIde() then return end
     local package = G_reader_settings:readSetting("kos_ide_package") or IDE_PACKAGE
     local rc = os.execute("monkey -p " .. shellQuote(package) .. " -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
     if not (rc == 0 or rc == true) then
