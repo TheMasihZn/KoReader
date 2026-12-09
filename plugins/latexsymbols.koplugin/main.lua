@@ -45,32 +45,74 @@ function LatexSymbols:init()
                 callback = function()
                     local text = util.cleanupSelectedText(this.selected_text.text)
                     this:onClose(true)
-                    self:showResult(latexsym.compile(text))
+                    self:showResult(latexsym.compile(text), text)
                 end,
             }
         end)
     end
 end
 
-function LatexSymbols:showResult(text)
+function LatexSymbols:showResult(text, source)
     local viewer
+    local row = {
+        {
+            text = _("Copy"),
+            enabled = Device:hasClipboard(),
+            callback = function()
+                Device.input.setClipboardText(text)
+                UIManager:show(InfoMessage:new{ text = _("Copied."), timeout = 1 })
+            end,
+        },
+    }
+    -- LaTeX view (KOReader OS) renders the source as a formatted page: fractions, sub/superscripts, sections
+    if source and self.ui.latexview then
+        table.insert(row, {
+            text = _("Formatted"),
+            callback = function()
+                local path = self:saveTex(source)
+                if path then
+                    UIManager:close(viewer)
+                    self.ui.latexview:openFile(path)
+                end
+            end,
+        })
+    end
     viewer = TextViewer:new{
         title = _("LaTeX symbols"),
         text = text,
         text_type = "code",
         add_default_buttons = true,
-        buttons_table = {{
-            {
-                text = _("Copy"),
-                enabled = Device:hasClipboard(),
-                callback = function()
-                    Device.input.setClipboardText(text)
-                    UIManager:show(InfoMessage:new{ text = _("Copied."), timeout = 1 })
-                end,
-            },
-        }},
+        buttons_table = { row },
     }
     UIManager:show(viewer)
+end
+
+--- Saves typed LaTeX to <Q>/latex/typed-<time>.tex (wrapped in $…$ when it has no math or document markup).
+function LatexSymbols:saveTex(source)
+    local dir = qRoot() .. "/latex"
+    util.makePath(dir)
+    if not source:find("\\begin{", 1, true) and not source:find("$", 1, true) and not source:find("\\[", 1, true) then
+        source = "$" .. source .. "$"
+    end
+    local path = dir .. "/typed-" .. os.date("%Y%m%d-%H%M%S") .. ".tex"
+    local f = io.open(path, "wb")
+    if not f then
+        UIManager:show(InfoMessage:new{ text = _("Cannot write ") .. path })
+        return nil
+    end
+    f:write(source, "\n")
+    f:close()
+    return path
+end
+
+-- KOReader OS: home screen tile, and the "LaTeX" setting
+function LatexSymbols:launchApp()
+    self:convertTyped()
+end
+
+function LatexSymbols:onShowLatexSymbols()
+    self:convertTyped()
+    return true
 end
 
 function LatexSymbols:convertTyped()
@@ -85,7 +127,7 @@ function LatexSymbols:convertTyped()
                 local input = dialog:getInputText()
                 G_reader_settings:saveSetting("latexsymbols_last", input)
                 UIManager:close(dialog)
-                self:showResult(latexsym.compile(input))
+                self:showResult(latexsym.compile(input), input)
             end },
         }},
     }

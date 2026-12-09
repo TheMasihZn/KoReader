@@ -827,6 +827,7 @@ local VirtualKeyboard = FocusManager:extend{
         nb_NO = "no_keyboard",
         pl = "pl_keyboard",
         pt_BR = "pt_keyboard",
+        qk = "qk_keyboard", -- English letters moved to the optimized layout (keyboardlayout plugin, Q/keyboard)
         ro = "ro_keyboard",
         ru = "ru_keyboard",
         sk = "sk_keyboard",

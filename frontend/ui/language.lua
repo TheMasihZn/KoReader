@@ -7,6 +7,7 @@ local Language = {
         C = "English",
         en = "English",
         en_GB = "English (United Kingdom)",
+        qk = "English, Q optimized (finger travel)",
         ca = "Català",
         cs = "Čeština",
         da = "Dansk",

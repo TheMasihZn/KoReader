@@ -187,8 +187,24 @@ local function listToHtml(env, body, inline, store)
     return store:put("<" .. tag .. ">" .. table.concat(items) .. "</" .. tag .. ">")
 end
 
+-- The LaTeX symbols plugin (LaTeX repo, Main.java) knows commands this table does not, such as the
+-- circuit symbols \resistance, \ground or \capacitor: borrow them once, when that plugin is there.
+local borrowed = false
+local function borrowSymbols()
+    if borrowed then return end
+    borrowed = true
+    local ok, latexsym = pcall(require, "latexsym")
+    if not ok or type(latexsym) ~= "table" or type(latexsym.SYMBOLS) ~= "table" then return end
+    for _, pair in ipairs(latexsym.SYMBOLS) do
+        local name, symbol = pair[1], pair[2]
+        if name:match("^%a+$") and SYMBOLS[name] == nil then SYMBOLS[name] = symbol end
+    end
+end
+M.SYMBOLS = SYMBOLS
+
 --- @treturn string html body, string title
 function M.convert(src)
+    borrowSymbols()
     local store = Store.new()
     local notes = {}
     local s = src:gsub("\r\n", "\n")

@@ -54,6 +54,17 @@ SettingsMap.entries = {
     { id = "corners", group = "space", title = "Corner roundness", kind = "choice", key = "kos_flat_radius", default = 1,
       aliases = { "radius", "round corners", "menu look", "theme" },
       choices = { { 0, "square" }, { 1, "soft" }, { 2, "round" } } },
+    -- Corridor (Q, LaTeX repo, IntelliJ): the time typing and building takes
+    { id = "keyboard", group = "time", title = "Keyboard", kind = "choice", key = "keyboard_layout_default", default = "en",
+      aliases = { "keyboard layout", "optimized keyboard", "finger travel", "qwerty", "typing", "qk" },
+      choices = { { "en", "English (QWERTY)" }, { "qk", "Q optimized (finger travel)" } },
+      note = "The optimized letters come from Q/keyboard (Q app or Keyboard layout optimizer)." },
+    { id = "keyboard_optimizer", group = "time", title = "Keyboard layout optimizer", kind = "event", event = "ShowKeyboardOptimizer", options = 4,
+      aliases = { "keyboard", "layout", "optimize", "finger travel" } },
+    { id = "latex", group = "time", title = "LaTeX symbols", kind = "event", event = "ShowLatexSymbols", options = 3,
+      aliases = { "latex", "tex", "math", "symbols", "formula" } },
+    { id = "ide_builds", group = "time", title = "IntelliJ builds", kind = "event", event = "ShowIdeOutputs", options = 6,
+      aliases = { "intellij", "ide", "build", "apk", "jar", "outputs", "android studio" } },
 }
 
 local log2 = function(x) return math.log(x) / math.log(2) end

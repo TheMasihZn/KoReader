@@ -198,11 +198,21 @@ function PluginLoader:_discover()
             table.insert(lookup_path_list, extra_path)
         end
     end
+    -- A plugin that ships with this build wins over a copy of the same name in an extra path: on Android
+    -- the data folder (/sdcard/koreader/plugins) is shared with other KOReader installs, and old copies
+    -- there would otherwise load next to (and override the menus of) the built-in one.
+    local builtin_entries = {}
     for _, lookup_path in ipairs(lookup_path_list) do
         logger.info("Looking for plugins in directory:", lookup_path)
         for entry in lfs.dir(lookup_path) do
             local plugin_root = lookup_path.."/"..entry
             local mode = lfs.attributes(plugin_root, "mode")
+            if lookup_path == DEFAULT_PLUGIN_PATH then
+                builtin_entries[entry] = true
+            elseif builtin_entries[entry] and mode == "directory" then
+                logger.info("PluginLoader: skipping", plugin_root, "- this build has its own", entry)
+                mode = nil
+            end
             -- A valid KOReader plugin directory ends with .koplugin
             if mode == "directory" and entry:sub(-9) == ".koplugin" then
                 local mainfile = plugin_root.."/main.lua"
