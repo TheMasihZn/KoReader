@@ -65,7 +65,8 @@ function Overview:show()
     -- one Overview on screen at a time, even if the file manager re-creates this plugin
     if Overview.shared_screen then return end
     if not self.store and Bridge.isAndroid() then
-        self.store = Store.open(Bridge.dbPath())
+        local db = Bridge.dbPath() -- nil when this APK's launcher has no Overview side
+        if db then self.store = Store.open(db) end
     end
     Bridge.sync()
     self.apps = Bridge.apps()

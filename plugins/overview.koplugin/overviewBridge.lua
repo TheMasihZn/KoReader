@@ -15,6 +15,16 @@ local function call(kind, method, signature, ...)
     if not available() then return nil end
     local args = { ... }
     return android.jni:context(android.app.activity.vm, function(jni)
+        -- Overview's methods exist only in a launcher built with them (not in a stock KOReader APK):
+        -- calling a missing method aborts the whole app (JNI "mid == null"), so look it up first.
+        local env = jni.env
+        local cls = env[0].GetObjectClass(env, android.app.activity.clazz)
+        local mid = env[0].GetMethodID(env, cls, method, signature)
+        env[0].DeleteLocalRef(env, cls)
+        if mid == nil then
+            if env[0].ExceptionCheck(env) ~= 0 then env[0].ExceptionClear(env) end
+            return nil
+        end
         local refs = {}
         for i, v in ipairs(args) do
             if type(v) == "string" then
@@ -77,10 +87,7 @@ end
 --- Opens the original chat and scrolls to the message (needs the accessibility service).
 function Bridge.openOriginal(message_id)
     if not available() then return false end
-    return android.jni:context(android.app.activity.vm, function(jni)
-        return jni:callBooleanMethod(android.app.activity.clazz,
-            "overviewOpenOriginal", "(J)Z", require("ffi").new("int64_t", message_id))
-    end)
+    return call("boolean", "overviewOpenOriginal", "(J)Z", require("ffi").new("int64_t", message_id))
 end
 
 --- kind: "listener", "navigator" or "permissions"

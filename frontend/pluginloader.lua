@@ -488,6 +488,11 @@ end
 
 function PluginLoader:createPluginInstance(plugin, attr)
     local ok, re = pcall(plugin.new, plugin, attr)
+    if ok and type(re) ~= "table" then
+        -- A plugin from the shared data folder written for another KOReader can give nothing back:
+        -- registering that would stop the file manager at start.
+        ok, re = false, "new() returned " .. tostring(re) .. " (" .. tostring(plugin.path) .. ")"
+    end
     if ok then  -- re is a plugin instance
         self.loaded_plugins[plugin.name] = re
         return ok, re

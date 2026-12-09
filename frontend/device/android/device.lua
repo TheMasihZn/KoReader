@@ -428,6 +428,8 @@ end
 
 function Device:UIManagerReady(uimgr)
     UIManager = uimgr
+    -- "device" has finished loading now, so ui/font can load: text size (sp) of apps/kos/scaling.lua
+    pcall(function() require("apps/kos/scaling").installFont() end)
     -- In case we were started directly in a split-screen window.
     UIManager:nextTick(function() self:_checkWindowSize() end)
 end

@@ -78,8 +78,25 @@ function Scaling.install(Device)
         return math.ceil(px * Scaling.factor(self))
     end
 
-    -- sp: interface text gets the text size on top of dp.
+    -- sp: done in installFont. Device:init runs while the "device" module is still loading, and
+    -- ui/font requires "device": requiring it here would fail, and LuaJIT then refuses ui/font for
+    -- good ("loop or previous error loading module"), which stops KOReader at start.
+    if package.loaded["ui/font"] then Scaling.installFont() end
+
+    Scaling.installed = true
+    -- ui/size may already have been computed with the old formula.
+    if package.loaded["ui/size"] then
+        local ok, DisplayProfiles = pcall(require, "apps/kos/displayprofiles")
+        if ok then DisplayProfiles.refreshSizes() end
+    end
+end
+
+--- sp: interface text gets the text size on top of dp. Safe to call more than once; call it once
+-- "device" has finished loading (Device:UIManagerReady does).
+function Scaling.installFont()
+    if Scaling.font_installed then return end
     local Font = require("ui/font")
+    Scaling.font_installed = true
     local orig_getFace = Font.getFace
     Font.getFace = function(self, font, size, faceindex)
         if not size then size = self.sizemap[font] end
@@ -93,11 +110,6 @@ function Scaling.install(Device)
         if face then face.orig_size = size end
         return face
     end
-
-    Scaling.installed = true
-    -- ui/size may already have been computed with the old formula.
-    local ok, DisplayProfiles = pcall(require, "apps/kos/displayprofiles")
-    if ok then DisplayProfiles.refreshSizes() end
 end
 
 --- Android only: the display's density can change when the device folds or
