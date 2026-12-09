@@ -3,7 +3,7 @@
 name: Build Matrix
 
 permissions:
-  contents: read
+  contents: write
 
 on:
   workflow_call:
@@ -280,6 +280,16 @@ jobs:
         # Note: ensure the build skeleton is created, so there are no dangling
         # symlinks (e.g. `data/dict`) to trip 7zip during artifact generation…
         run: make --assume-old=all skeleton update
+
+      - name: Publish release (claude/ branches, Android only)
+        if: matrix.artifacts && startsWith(matrix.job, 'Android') && startsWith(github.ref_name, 'claude/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: koReaderSecond-build-${{ github.run_number }}
+          name: koReaderSecond build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: koreader-*.apk
+          make_latest: true
 
       - name: Upload artifacts
         if: matrix.artifacts

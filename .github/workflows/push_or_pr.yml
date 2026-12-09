@@ -3,13 +3,13 @@
 name: Push / PR
 
 permissions:
-  contents: read
+  contents: write
 
 on:
   push:
     # NOTE: ignore tags.
     branches:
-      - "*"
+      - "**"
   pull_request:
 
 concurrency:
