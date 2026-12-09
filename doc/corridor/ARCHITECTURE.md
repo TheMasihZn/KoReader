@@ -16,6 +16,20 @@ system. The same rule shows up at every level:
 | Version | base `version.txt` | `-corridor-<fingerprint of the delta>` |
 | Q tree | what a device holds | what the transport brings; conflicts keep both copies |
 
+## Principles of the shell (from Masih, 2026-12-09)
+
+1. **Nothing hidden.** An app instance is either on screen (a pane, updating or waiting for an
+   update) or stopped. There is no task-switcher button because there are no hidden tasks; nothing
+   lurks in the background. Corridor code stops its timers when KOReader leaves the screen.
+2. **Everything reports.** Every app says what it holds and does (Q `presence.json`, the visualizer's
+   event log). What is not reported does not exist for the system.
+3. **Access is granted by the user**, per app, through the OS's own grants (Android permissions,
+   accessibility, All files access). Corridor never grants itself anything.
+4. **With Android, not against it.** KOReader keeps only the keys it uses at that moment; Back walks
+   KOReader's own stack and then returns to where you came from (see `keygate.lua`).
+5. **LaTeX is rendered wherever text is shown**, and a pane can hold any app: a book, a terminal, a
+   web page, a Linux program (roadmap below).
+
 ## Components
 
 ```
@@ -81,8 +95,54 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
   sameness (manifests) so any transport — Drive, LAN app, USB — can be checked the same way.
 - **Overlay archive instead of rewriting `koreader.7z`**: the base stays byte-identical to CI, the
   delta is small, and its fingerprint is the version, so the launcher re-extracts exactly when needed.
+- **The Android data folder follows the app name** (`datastorage.lua`): `/sdcard/<app name lowercased>`,
+  so KOReader keeps `/sdcard/koreader` and koReaderSecondInstance gets `/sdcard/koreadersecondinstance`.
+  Renaming the Android project alone (`make/android.mk`) did not do this: both apps shared one
+  folder, its settings and one Q instance id.
 - **Pure-Lua cores with injected I/O** (`optimizer.lua`, `qtree.lua`): the same file runs in KOReader,
   desktop Lua and Termux, and is tested without a device.
+- **Key gate on the NDK boundary** (`frontend/device/android/keygate.lua`): stock KOReader consumed
+  every hardware key, so volume, media and keyboard shortcuts never reached Android. The gate wraps
+  `AInputQueue_preDispatchEvent` and finishes unused keys as *not handled*. KOReader keeps Back,
+  volume only while a book is open, and keys its event map names; Meta+anything goes to Android.
+  A key's first press decides for its repeats and its release. No base file is copied.
+- **Back = where you came from** (`back_to_exit = "leave"`, the Android default): dialogs, link
+  history, then the file browser if the book was opened there; at the bottom KOReader closes for real
+  and Android shows the app it came from. Not `moveTaskToBack`: that would park KOReader hidden.
+
+## UX examples and user flows
+
+| You do | Corridor does |
+|---|---|
+| Open a PDF from Files or Gmail | KOReader opens it. Back walks the book's link history, then closes KOReader: you are in Files/Gmail again. |
+| Open a book from KOReader's file browser | Back from the book returns to the file browser; Back there closes KOReader. |
+| Press volume in the file browser | Android's volume panel (KOReader does not use the key there). |
+| Press volume while reading | Page turn (unless Settings > Volume keys is off; then Android's volume). |
+| Meta+Tab, Alt+Tab, Meta+arrows on a keyboard or in DeX | Android's window switching; KOReader never sees them. |
+| Arrow keys, Enter, letters on a keyboard | KOReader navigation and typing, as its event map says. |
+| Unfold the Fold / connect DeX | KOReader resizes (`ScreenResize`); the tiling home re-tiles 1 → 2 → 4 panes. |
+| Save an optimizer layout or a LaTeX line | It lands in Q; every device sees it after the next sync; the Q menu shows it as *partial*, then *entangled*. |
+| Swipe KOReader away | It is gone, nothing keeps running; next start republishes its presence. |
+
+## Roadmap (asked for; what is possible on a stock, unrooted Fold 5)
+
+- **LaTeX on every screen.** Android does not let an app redraw another app's text. Possible without
+  root: an accessibility service (the visualizer already has the permission model) reads the text and
+  its bounds from every window, finds `$…$`/`\(…\)`/`\command`, and draws the rendered math in an
+  accessibility overlay on top of it. Rendering: JLaTeXMath (offline, Java) or KaTeX in a WebView.
+  Text inside images/canvases needs screen capture + OCR (MediaProjection; the user approves each
+  session). Inside KOReader: every non-editable text through `latexsym.compile` (corridorhome option).
+- **A pane can hold any app ("containers").** Android apps: Android itself is the container; the
+  tiling home launches them into bounds (freeform/DeX `ActivityOptions.setLaunchBounds`), so the OS
+  window manager tiles real apps. Linux programs: proot in Termux or the `:ide` process of the
+  one-package APK, shown through Termux:X11 (already on the Fold). Docker needs kernel features the
+  stock Samsung kernel does not offer to apps; a VM needs the Android Virtualization Framework,
+  which this phone is not known to expose. Neither is needed for the above.
+- **DeX and wide screens.** KOReader already resizes; the launcher manifest needs
+  `resizeableActivity`, DeX keep-alive meta-data and no forced orientation (launcher repo, q-09).
+- **Web viewer.** A WebView pane for `.html` files and small web apps from Q (offline, no file:// access
+  outside Q, JavaScript on). Needs the launcher (Java) side: a second activity started by KOReader
+  with the file path; KOReader's file browser routes `.html`/`.htm` to it.
 
 ## Open (not built yet)
 

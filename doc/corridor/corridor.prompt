@@ -33,6 +33,13 @@ I3. Every component's core is pure (no UI, no OS calls); I/O is passed in. Cores
 I4. Equal content ⇔ equal md5 of the bytes. Timestamps never decide equality.
 I5. Text formats are sorted and deterministic: equal state ⇒ byte-equal files.
 I6. Versions are fingerprints of content, not counters, wherever a build decides "changed or not".
+I7. Nothing hidden: an app instance is on screen (shown, updating or waiting) or stopped. No task
+    switcher, no background work; timers stop when the shell leaves the screen.
+I8. Everything reports what it holds and does (presence, event log); access is granted only by
+    the user through the host OS's own grants.
+I9. The shell cooperates with the host OS: it keeps only the input it uses now and gives every
+    other key back unhandled; Back walks the shell's own stack, then returns where the user came from
+    by closing (never by hiding).
 
 ## 3. Q tree (MUST)
 
@@ -49,6 +56,8 @@ Q/
 - Location: `<storage root>/Q` (Android `/sdcard/Q`, Windows `%USERPROFILE%\Q`, Linux `$HOME/Q`);
   user-overridable.
 - instanceId = `<device model>-<app data folder name>`, every char outside `[A-Za-z0-9._-]` → `_`.
+  The app data folder is unique per installed app: on Android `/sdcard/<app name lowercased>`
+  (KOReader → `koreader`, koReaderSecondInstance → `koreadersecondinstance`), never a shared constant.
 - Paths are relative to Q, separator `/`. `.q/**` and `*.qpart` are never part of a manifest.
 
 manifest.tsv:
@@ -123,6 +132,13 @@ finger loads — as percentages.
 - Keyboard plugin: corpus = built-in sample | one picked file | all .txt .md .tex .lua .csv in Q
   (excluding `.q/`, max 8 MB); options iters/restarts/seed (0 = time)/fixed keys; shows the report
   in a monospace viewer and saves it to `Q/keyboard/`.
+- Android data folder = `/sdcard/<app name lowercased>` (one per installed app).
+- Key gate (I9): wrap the host's "may someone else take this event" call (Android:
+  `AInputQueue_preDispatchEvent`); for keys the shell does not keep, finish them not-handled there.
+  keep(code, meta) = Back → yes; Meta held → no; volume up/down → only while a document is open and
+  volume page turns are on; else → the key has a name in the shell's event map. Decide on the first
+  press (repeat 0); the repeats and the release reuse that decision.
+- Back (I9): link/location history → the file browser if the document was opened from it → close.
 
 ## 7. Notification observer (reference: inputOutputVisualizer)
 
@@ -151,7 +167,10 @@ A3. Manifest of {a.txt, dir/b.tex, .q/x, dir/c.pdf.qpart} lists exactly a.txt an
     a second scan with unchanged size/mtime hashes nothing; serialize∘parse is the identity.
 A4. Instances A{x:aa, y:bb, z:cc}, B{x:aa, y:b2} → entangled {x}, diverged {y}, partial {z}, ratio 1/3.
 A5. presence{b=2, a='q"\n'} = `{\n  "a": "q\"\n",\n  "b": 2\n}\n` (with \" and \n escaped).
-Reference implementation of A1–A5: `lua tools/corridor/test.lua` (26 checks).
+A6. Key gate: Back kept; volume passed in the file browser, kept while reading; Meta+A passed;
+    Tab/Alt/mute/media passed; a volume press kept while reading stays kept for its repeat and
+    release even if the book closes in between; afterwards no key is left held.
+Reference implementation of A1–A6: `lua tools/corridor/test.lua` (118 checks).
 
 ## 10. Porting notes (CHOOSE)
 

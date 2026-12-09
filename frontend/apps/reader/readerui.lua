@@ -615,6 +615,15 @@ end
 ---        (i.e., don't look at the testsuite, which resorts to all kinds of nasty hacks).
 function ReaderUI:showReader(file, provider, seamless, is_provider_forced, after_open_callback)
     logger.dbg("show reader ui")
+    -- Where Back returns to when the book's history is used up (ReaderBack, "leave"):
+    -- the file browser if it was on screen; another app or the home screen otherwise.
+    -- Switching books inside the reader keeps the first origin.
+    local FileManager = package.loaded["apps/filemanager/filemanager"]
+    if FileManager and FileManager.instance then
+        ReaderUI.came_from = "filemanager"
+    elseif not ReaderUI.instance then
+        ReaderUI.came_from = "android"
+    end
 
     if lfs.attributes(file, "mode") ~= "file" then
         UIManager:show(InfoMessage:new{

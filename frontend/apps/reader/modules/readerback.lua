@@ -138,7 +138,7 @@ function ReaderBack:onBack()
                 UIManager:nextTick(self._addPreviousLocationToStackCallback)
                 return true
             end
-        elseif not self.back_resist or back_to_exit == "disable" then
+        elseif back_to_exit ~= "leave" and (not self.back_resist or back_to_exit == "disable") then
             -- Show a one time notification when location stack is empty.
             -- On next "Back" only, proceed with the default behaviour (unless
             -- it's disabled, in which case we always show this notification)
@@ -158,7 +158,12 @@ function ReaderBack:onBack()
             self.ui.link:onGoBackLink(true) -- show_notification_if_empty=true
             return true
         end
-        if self.back_resist then
+        if back_to_exit == "leave" then
+            if self.ui.link:onGoBackLink(false) then
+                return true -- some location restored
+            end
+            -- history empty: go back to where this book was opened from (below)
+        elseif self.back_resist then
             -- Notification "Location history is empty" previously shown by ReaderLink
             self.back_resist = nil
         elseif self.ui.link:onGoBackLink(true) then -- show_notification_if_empty=true
@@ -176,7 +181,15 @@ function ReaderBack:onBack()
     end
 
     -- location stack empty, or back_in_reader == "default"
-    if back_to_exit == "always" then
+    if back_to_exit == "leave" then
+        -- Back returns to where the book was opened from: KOReader's file browser, or else
+        -- (another app, the home screen) KOReader closes and Android shows that app again.
+        if self.ui.came_from == "filemanager" then
+            self.ui:handleEvent(Event:new("Home"))
+        else
+            self.ui:handleEvent(Event:new("Close"))
+        end
+    elseif back_to_exit == "always" then
         self.ui:handleEvent(Event:new("Close"))
     elseif back_to_exit == "disable" then
         return true
