@@ -23,6 +23,12 @@
         tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
+    <!-- IntelliJ (APKintellij) inside the same package: Linux in proot, kept alive in the foreground -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".MainApp"
         android:icon="@mipmap/icon"
@@ -38,7 +44,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/SplashScreen"
-            android:resizeableActivity="false"
+            android:resizeableActivity="true"
             android:screenOrientation="nosensor"
             android:launchMode="singleInstance"
             android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -163,5 +169,43 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
+        <!-- IntelliJ: its own process (own heap, a crash there never takes KOReader down) and its
+             own task, so KOReader and IntelliJ sit side by side in recents and in split screen. -->
+        <activity
+            android:name="dev.apkintellij.MainActivity"
+            android:process=":ide"
+            android:taskAffinity="dev.apkintellij"
+            android:label="IntelliJ"
+            android:icon="@drawable/ic_apkintellij"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            tools:ignore="UnusedAttribute">
+            <layout
+                android:defaultHeight="900dp"
+                android:defaultWidth="1440dp"
+                android:minHeight="480dp"
+                android:minWidth="640dp" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name="dev.apkintellij.LinuxService"
+            android:process=":ide"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            tools:ignore="UnusedAttribute">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs a Linux userspace (proot) hosting the IntelliJ IDE the user is working in" />
+        </service>
+        <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
+        <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="true" />
     </application>
 </manifest>
