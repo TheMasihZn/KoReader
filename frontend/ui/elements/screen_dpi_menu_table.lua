@@ -10,6 +10,15 @@ local function dpi() return Screen:getDPI() end
 local function custom() return G_reader_settings:readSetting("custom_screen_dpi") end
 
 local function setDPI(dpi_val)
+    -- KOReader OS: remembered for the screen in use (foldables get one DPI per
+    -- screen, switched automatically) and applied right away.
+    local ok, DisplayProfiles = pcall(require, "apps/kos/displayprofiles")
+    if ok and Device.getDisplaySize then
+        G_reader_settings:saveSetting("screen_dpi", dpi_val)
+        local w, h = Device:getDisplaySize()
+        DisplayProfiles.setForCurrentScreen(Device, w, h, dpi_val)
+        return
+    end
     local UIManager = require("ui/uimanager")
     local text = dpi_val and T(_("DPI set to %1. This will take effect after restarting."), dpi_val)
                or _("DPI set to auto. This will take effect after restarting.")
@@ -48,7 +57,7 @@ local dpi_xlarge = 320
 local dpi_xxlarge = 480
 local dpi_xxxlarge = 640
 
-return {
+local menu = {
     text = _("Screen DPI"),
     sub_item_table = {
         {
@@ -146,3 +155,15 @@ return {
         },
     }
 }
+
+-- KOReader OS: Interface size (dp) and Text size (sp), first in the menu.
+do
+    local ok, Scaling = pcall(require, "apps/kos/scaling")
+    if ok and Scaling.installed then
+        menu.text = _("Screen size: dp, sp and DPI")
+        local items = Scaling.menuItems(Device)
+        for i = #items, 1, -1 do table.insert(menu.sub_item_table, 1, items[i]) end
+    end
+end
+
+return menu

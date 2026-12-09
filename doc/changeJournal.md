@@ -1,0 +1,16 @@
+# Change journal
+
+One line per step: when, commit, what, branch. Written by tools/kosBundle/journal.sh. Undo with `journal.sh undo <commit>` (a new commit, history stays).
+
+- 2026-11-17 `5ddd9dc` restore point kosRestoreBeforeNine: state before the nine-piece run (0.4.0)
+- 2026-11-17T09:36Z `5ddd9dc` journal and restore points added (branch kosNine)
+- 2026-11-17T09:45Z `034819a` simulation harness: 21 bundled plugins load and open headless (branch kosNine)
+- 2026-11-17T09:47Z `16d56ea` REST router, Telegram bot, HTTP adapter, routes view in Studio, REST plugin (branch kosNine)
+- 2026-11-17T09:49Z `5fdb98c` adapter chains, kosLink protocol (Lua + C), sandbox policy, doc section 23 (branch kosNine)
+- 2026-11-17T09:51Z `b1dce01` entropy calc, folder per file, John Doe, themes, plugins entropy/themes/folderfile, Studio unnamed app (branch kosNine)
+- 2026-11-17T09:51Z `832b066` capability directory generator and MCP server (tools/gemmaBridge/mcp_capabilities.py) (branch kosNine)
+- 2026-11-17T09:52Z `887d986` gesture forwarding through full-screen menus (Collections) (branch kosNine)
+- 2026-11-17T09:53Z `aec60af` 0.5.0: terminal minimize, keyboard model, touch menu, docs, version (branch kosNine)
+- 2026-11-17T09:54Z `1c10a2a` tests copied into tests/kos with run.sh (branch kosNine)
+- 2026-11-26T05:23Z `cbf4ec1` pushed all branches and tags to GitHub (TheMasihZn/koreader) (branch kosPreview)
+- 2026-11-30T16:23Z `5b258ae` 0.6.0: LuaJIT fix, Overview merged, Phase, Reminders, Frames, Experiments, numbered snapshots, shadow files, minimize all, Home clock, when (branch kosUpdate)

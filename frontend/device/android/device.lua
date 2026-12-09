@@ -135,7 +135,101 @@ function Device:otaModel()
     return model, "link"
 end
 
+-- Split-screen / freeform window support.
+-- The launcher reports the size of the whole display, which is wrong as soon
+-- as we only get part of it (multi-window). Our native window knows its real
+-- size, so when it is smaller than the display, use that instead.
+local display_width, display_height -- the launcher's original functions
+
+local function getWindowSize()
+    local window = android.app.window
+    if window == nil then return end
+    local ok, w, h = pcall(function()
+        return android.lib.ANativeWindow_getWidth(window), android.lib.ANativeWindow_getHeight(window)
+    end)
+    if not ok or w <= 0 or h <= 0 then return end
+    return w, h
+end
+
+local function getMultiWindowSize()
+    local w, h = getWindowSize()
+    if not w then return end
+    -- A full-screen window covers at least the usable display area
+    -- (the display size minus the notch, if any).
+    if w < display_width() or h < display_height() then
+        return w, h
+    end
+end
+
+local function installWindowSizeHooks()
+    if display_width then return end -- once
+    display_width = android.getScreenWidth
+    display_height = android.getScreenHeight
+    android.getScreenWidth = function()
+        local w = getMultiWindowSize()
+        return w or display_width()
+    end
+    android.getScreenHeight = function()
+        local _, h = getMultiWindowSize()
+        return h or display_height()
+    end
+end
+
+Device._resize_listen_until = 0
+
+--- Size of the physical display (not our window): for per-screen DPI.
+function Device:getDisplaySize()
+    return display_width(), display_height()
+end
+
+function Device:_checkWindowSize()
+    -- Folding / unfolding switches the physical display: its density may differ,
+    -- and a DPI may be stored for it. Apply both first.
+    local dpi_changed = false
+    local ok_s, Scaling = pcall(require, "apps/kos/scaling")
+    if ok_s and Scaling.refreshDensity(self) then
+        dpi_changed = true
+    end
+    local ok, DisplayProfiles = pcall(require, "apps/kos/displayprofiles")
+    if ok and display_width then
+        local key = DisplayProfiles.key(display_width(), display_height())
+        if key ~= self._display_key then
+            local first = self._display_key == nil -- startup: DPI already applied in init
+            self._display_key = key
+            if not first then
+                dpi_changed = DisplayProfiles.onDisplayChanged(self, display_width(), display_height()) or dpi_changed
+            end
+        end
+    end
+    local size_changed = android.screen.width ~= android.getScreenWidth()
+        or android.screen.height ~= android.getScreenHeight()
+    if not size_changed and not dpi_changed then
+        return false
+    end
+    if size_changed then
+        self.screen:resize()
+    end
+    local new_size = self.screen:getSize()
+    logger.info("Resizing screen to", new_size, dpi_changed and "with new DPI" or "")
+    if dpi_changed then
+        -- Recompute shared sizes, rebuild the UI, resize book text (it's in pixels).
+        DisplayProfiles.refreshSizes()
+        DisplayProfiles.relayout(self)
+        return true
+    end
+    local FileManager = require("apps/filemanager/filemanager")
+    UIManager:broadcastEvent(Event:new("SetDimensions", new_size))
+    UIManager:broadcastEvent(Event:new("ScreenResize", new_size))
+    UIManager:broadcastEvent(Event:new("RedrawCurrentPage"))
+    if FileManager.instance then
+        FileManager.instance:reinit(FileManager.instance.path,
+            FileManager.instance.focused_file)
+    end
+    return true
+end
+
 function Device:init()
+    installWindowSizeHooks()
     self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
     self.powerd = require("device/android/powerd"):new{device = self}
 
@@ -153,25 +247,26 @@ function Device:init()
             elseif ev.code == C.APP_CMD_GAINED_FOCUS
                 or ev.code == C.APP_CMD_INIT_WINDOW
                 or ev.code == C.APP_CMD_WINDOW_REDRAW_NEEDED then
-                this.device.screen:_updateWindow()
+                -- The window surface may only get its new size shortly after a
+                -- configuration change (split-screen, freeform window resize).
+                if not (ev.code == C.APP_CMD_WINDOW_REDRAW_NEEDED
+                        and os.time() <= this.device._resize_listen_until
+                        and this.device:_checkWindowSize()) then
+                    this.device.screen:_updateWindow()
+                end
             elseif ev.code == C.APP_CMD_LOST_FOCUS
                 or ev.code == C.APP_CMD_TERM_WINDOW then
                 this.device.input:resetState()
             elseif ev.code == C.APP_CMD_CONFIG_CHANGED then
-                -- orientation and size changes
-                if android.screen.width ~= android.getScreenWidth()
-                or android.screen.height ~= android.getScreenHeight() then
-                    this.device.screen:resize()
-                    local new_size = this.device.screen:getSize()
-                    logger.info("Resizing screen to", new_size)
-                    local FileManager = require("apps/filemanager/filemanager")
-                    UIManager:broadcastEvent(Event:new("SetDimensions", new_size))
-                    UIManager:broadcastEvent(Event:new("ScreenResize", new_size))
-                    UIManager:broadcastEvent(Event:new("RedrawCurrentPage"))
-                    if FileManager.instance then
-                        FileManager.instance:reinit(FileManager.instance.path,
-                            FileManager.instance.focused_file)
-                    end
+                -- orientation and size changes, split-screen divider moved, freeform window resized
+                this.device._resize_listen_until = os.time() + 3
+                this.device:_checkWindowSize()
+            elseif ev.code == C.APP_CMD_WINDOW_RESIZED
+                or ev.code == C.APP_CMD_CONTENT_RECT_CHANGED then
+                -- Only follow-ups of a configuration change: the on-screen keyboard
+                -- must not make us relayout the whole UI.
+                if os.time() <= this.device._resize_listen_until then
+                    this.device:_checkWindowSize()
                 end
                 -- to-do: keyboard connected, disconnected
             elseif ev.code == C.APP_CMD_RESUME then
@@ -306,11 +401,35 @@ function Device:init()
         android.setBackButtonIgnored(true)
     end
 
+    -- Per-screen DPI (foldables): start with the DPI stored for the screen in use.
+    pcall(function()
+        local DisplayProfiles = require("apps/kos/displayprofiles")
+        G_reader_settings:saveSetting("screen_dpi", DisplayProfiles.startupDPI(display_width(), display_height()))
+    end)
     Generic.init(self)
+    -- Child processes (background rerendering, cover extraction, plugins…) must
+    -- end with _exit(): a plain exit() runs the GPU driver's exit-time cleanup,
+    -- which crashes on Samsung/Adreno devices (SIGSEGV in libGLESv2_adreno.so
+    -- under __cxa_finalize) and makes the parent think its helper died.
+    require("ffi/util").addRunInSubProcessAfterForkFunc("android_child_safe_exit", function()
+        local c_ffi = require("ffi")
+        os.exit = function(code) -- luacheck: ignore 122
+            pcall(io.stdout.flush, io.stdout)
+            pcall(io.stderr.flush, io.stderr)
+            if code == nil or code == true then code = 0 elseif code == false then code = 1 end
+            c_ffi.C._exit(tonumber(code) or 0)
+        end
+    end)
+    -- dp/sp: size things by the screen's real density, not its size, so the
+    -- interface doesn't stretch when a foldable unfolds (apps/kos/scaling.lua).
+    local ok, err = pcall(function() require("apps/kos/scaling").install(self) end)
+    if not ok then logger.warn("Scaling: not installed:", err) end
 end
 
 function Device:UIManagerReady(uimgr)
     UIManager = uimgr
+    -- In case we were started directly in a split-screen window.
+    UIManager:nextTick(function() self:_checkWindowSize() end)
 end
 
 function Device:initNetworkManager(NetworkMgr)

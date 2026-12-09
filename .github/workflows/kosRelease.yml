@@ -1,0 +1,62 @@
+# KOReader OS release: push a tag `kosV<version>` (version = kos/VERSION) and this builds and publishes it.
+# Or, from the phone: Actions > kosRelease > Run workflow > branch kosPreview > publish: true.
+# That makes the tag kosV<kos/VERSION> on the commit it ran on and publishes the release.
+name: kosRelease
+
+on:
+  push:
+    tags: ["kosV*"]
+  workflow_dispatch:  # manual run: a dry run (files kept as a build artifact) unless publish is true
+    inputs:
+      publish:
+        description: "Publish the release kosV<kos/VERSION> from this branch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # needed to create the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lua syntax check (LuaJIT, what KOReader runs)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+          # template.lua is a text template with @placeholders, not Lua.
+          find frontend/apps/kos plugins/*.koplugin tools/kosBundle -name '*.lua' ! -name template.lua | while read f; do
+            luajit -b "$f" /dev/null || exit 1
+          done
+
+      - name: Build release files
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            python3 tools/kosBundle/make_release.py --check-tag "${GITHUB_REF_NAME}"
+          else
+            python3 tools/kosBundle/make_release.py
+          fi
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag' || inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="kosV$(tr -d '[:space:]' < kos/VERSION)"; fi
+          FILES="dist/2-kosBundle.lua dist/gemmaBridge.zip dist/installKos.sh dist/osEmbedding.md dist/osItems.md dist/report.html dist/apps/*.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Already published (for example made by hand on GitHub): add or replace the files.
+            gh release upload "$TAG" --clobber $FILES
+          else
+            gh release create "$TAG" --target "${GITHUB_SHA}" \
+              --title "KOReader OS ${TAG#kosV}" \
+              --notes-file dist/RELEASE.md $FILES
+          fi
+
+      - name: Keep files from a manual run
+        if: github.ref_type != 'tag' && !inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: kosReleaseDryRun
+          path: dist/

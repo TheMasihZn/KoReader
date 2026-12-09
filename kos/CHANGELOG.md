@@ -1,0 +1,76 @@
+# KOReader OS changelog
+
+One section per version. The release script copies the section matching `kos/VERSION` into the release notes.
+Write what changed in plain facts, one line each.
+
+## 0.6.0 (2026-11-30)
+- Fix (found while building this): five apps used Lua 5.3 operators (`//`, `&`, `~`, `<<`) and `string.pack`, which LuaJIT (what KOReader runs) cannot parse: John Doe, sandbox policy, keyboard model, adapters and kosLink would not load on the phone. Rewritten in plain arithmetic; same results (keyboard travel 3.046 → 1.759, kosLink still agrees with the C version). The release check now parses with LuaJIT instead of luac 5.1, and `tests/kos/run.sh` does too.
+- Overview home screen (branch overviewLauncher, 20 Nov) merged into the main line: Android home app, one search field over the wallpaper, a contact plus every message with them in time order.
+- Home: the clock is drawn in the page, moved down by one clock height (setting `kos_home_clock_offset`, in clock heights; 0 puts it back in the title bar). The bar keeps the date.
+- Window switcher: "Minimize all" (also a gesture action, "Minimize all windows"). One Home for all windows, not one per window.
+- Phase app and the t₋₀ construct (Masih notation): records are indexed t₀, t₁, … forward and t₋₁, t₋₂, … backward (t₋₁ = the last record); t₋₀ = now, the record that has not happened yet, ∂_t(last record → now) = 0. One number: where the last record sits between t₀ and t₋₀, plus the time since it. Records come from the change journal, shipped inside the app. Zoom calculator: decade and phase; simulation windows can show their zoom level (`zoom` in SimWindow.open).
+- Reminders app: reminders fire on events, not times (coming back, charger in or out, online or offline, a book or an app opening, Home, every N page turns); once or every time.
+- Frames app: type raw values now, label them later (lazy evaluation). Repeats grouped and summed (10, 10, 10 → 30), near-zero sums count as zero, stutter count with a working stutter frequency. Append-only `kosFrames/frames.record`.
+- Experiments app: Archimedes volume and density three ways (overflow, hanging scale, kitchen scale), a spinner for every input, results live, formulas in Masih notation, runs logged to `experiments/archimedes.record.csv`.
+- Snapshots are numbered: 0000, 0001, …, after 9999 comes 9999 0000 (never 5 digits). Each states the time (UTC), this device and the devices connected to it. Old snapshots still open.
+- File versions: shadow files. `.name` = open and being worked on (temporary workspace), `..name` = a correction of the shadow; commit writes the deepest shadow as one signed version, discard drops them.
+- Home input line: "when" (or "کی") looks back: what you typed, newest first ("when gemma" filters), the newest snapshot, and how many values in Frames still wait for a label. Everything typed is kept (last 200 lines).
+- Every app opening now sends the event `KosAppOpened` with its id.
+- Alphabet app (magic charset): your own alphabet, one shape drawn in one stroke = one character. Enrol by drawing it three times (like a signature lock), then say what it means: text, an operator (`op:join`) or a command (`cmd:open gemma`). Write with it on a drawing pad; Run treats the row as a program (postfix), Send gives its meaning to the Home input line. The algebra is closed: reverse, mirror, flip, turn, join, blend take characters and give a character (a known one when the result looks like it), so outputs feed back in as inputs. Same alphabet file and byte-identical results as the Python reference in TheMasihZn/magicCharset (`frontend/apps/kos/magiccharset.lua`).
+- Old Android navigation bar (4.x) at the bottom of every app window: Back and Home only, no Recents/Overview button. Black bar, white icons drawn from rectangles (same on e-ink and the Fold). Back closes the window, Home goes Home (on Home: the first page), hold Home for open windows. The title bar drops its own Home button while the bar is on. Settings: `kos_navbar`, `kos_navbar_style` (dark/light), in the Home menu.
+- Home pages: "‹ Page 1 of 7 ›" replaced by page dots (○ ● ○); swipe left or right to change page.
+- Keys press what you are looking at: unless a text field is being edited, a plain key counts as Ctrl + that key and presses the on-screen button whose label starts with it (Q → Quit; two buttons on "g" wait for the next letter). Inside a text field letters type, and Ctrl + letters reach the buttons. Keys that match nothing go to the app as before. Setting `kos_keyjump`.
+
+## 0.5.0 (2026-11-17)
+- Simulation harness `tools/kosSim/sim.lua`: every bundled plugin loads and opens headless; a missing `require` is an error.
+- REST router: Telegram bot (the phone polls, only listed chats), HTTP on 127.0.0.1, routes added on the fly, approval only on the screen, list in Studio.
+- Virtual adapters: chains of perturbations ending in a real device over kosLink, held until armed. kosLink in Lua and C (ESP32, ATmega), tested against each other.
+- Sandbox policy for the embedded model: allow, confirm, deny; hardware, network, packages and deleting ask first.
+- Capability directory (generated) and an MCP server so the model can look things up. Release carries capabilities.json and .md.
+- Entropy applet (LaTeX, Shannon stand-in), folder per file with a text note, John Doe starter app, themes (default plus per-app).
+- Gestures you assigned now work inside full-screen menus such as Collections (setting kos_menu_gestures).
+- Terminal: minimize button (the shell keeps running) and an app entry on Home.
+- Hold a setting: a big touch menu. Keyboard: model for finger travel and a next-key button on the toolbar.
+- Change journal and restore points (`tools/kosBundle/journal.sh`).
+
+## 0.4.0 (2026-11-17)
+- Debug session: breakpoints with conditions, snapshots of the variables, post-mortem on errors, most-called
+  functions, timing spans, a log file. Debugger app with report, breakpoints and ADB devices.
+- ADB wrapper: devices, connect, shell, logcat, install, push, pull (needs an `adb` program).
+- HTML report of the whole ledger, for people in a browser and for LLMs (`report.html` in the release).
+
+## 0.3.0 (2026-11-17)
+- Home is now a chat of plain lines (name and one line of what it does) with an input line at the bottom; the icon
+  grid is kept under Home view. Typing on a connected keyboard opens the input line.
+- Input pipelines: first word picks one (`open gemma`, `bot hello`), otherwise it is a search. Telegram step needs
+  settings `kos_telegram_token` and `kos_telegram_chat`.
+- Settings app: Time, Space, Energy, entries ordered by entropy, search by any name, classic menu at the bottom.
+- Canvas app: endless page, drag to pan, hold to put a note or an app anywhere.
+- Open in IDE in the file menu (Android intent, package set by you).
+- File versions app: dotted copies and a change log per file.
+- Bridge registry: every client gets an id; new ones wait until approved (`python3 registry.py approve <id>`).
+
+## 0.2.0 (2026-11-17)
+- Windows 11 style title bar on every app window: minimize (window stays in the switcher), maximize or
+  restore (window shape), close. Panes in the split view keep their own bar. Setting `kos_win11_titlebar` off
+  brings the classic bar back.
+- Universal search: results follow the text after N characters (default 2, setting), searches Home apps,
+  the home folder, Desktop, Downloads, Documents and folders you add. Dispatcher action "Search apps and files".
+- 3D viewer: open STL files and Lua design scripts, outline view, turn and zoom, size, volume, surface, weight
+  by material, closed-shape and overhang checks, Export STL.
+- Snapshots: save where an unfinished discussion stands as one Markdown file; read it back.
+- Install script `installKos.sh` for the laptop side.
+
+## 0.1.1 (2026-11-17)
+- Icons: new "Suits..." library with the 302 Holy Cart suit symbols (from TheMasihZn/HolyCart). Tap one to open
+  it as a drawing you can change and save; hold to read its formula and parameters.
+- Icons: shapes can have holes and islands (even-odd rings), kept when saving as SVG and as a drawing.
+- Notes: sections 9 to 20 of `doc/osEmbedding.md`, item ledger `doc/osItems.md`.
+
+## 0.1.0 (2026-11-17)
+- First versioned release. Contains every app and shared library built so far.
+- Home is the landing screen; icons are movable; window shape per app.
+- Input layer, Logcat, debugger with crash trail, Share with laptop bridge, Preview thumbnails.
+- Pendulums and Light lab (double slit), LaTeX art library, physics library, simulation window.
+- Common library for "needs / under development" notices.
+- Release packaging and CI (this file, `kos/VERSION`, `.github/workflows/kosRelease.yml`).
