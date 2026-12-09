@@ -1,0 +1,161 @@
+# corridor.prompt — regeneration seed
+# format: plain text prompt for any capable code-generating model
+# version: 0001 (2026-12-09), follows: masterPlan v0.1, snapshot 0028
+# rule: append-only. Change this file by adding a new numbered section or a dated
+#       correction at the end; never rewrite a section in place.
+
+## 0. How to use this file
+
+You are a code-generating model. Reading only this file, build a working system that is
+*equivalent* to Corridor: same behaviour, same file formats, same test results, on whatever
+platform you target. Where a section says MUST, the result has to match exactly (formats,
+numbers, names). Where it says CHOOSE, pick what fits your platform and write down why.
+Finish by running the acceptance tests in section 9; a build that fails them is not Corridor.
+
+## 1. Purpose
+
+One shared, append-only memory across every device a person uses, with a reader/shell on each
+device and tools that write their results into that memory. Concretely:
+
+1. A tree named **Q** at the root of user-accessible storage on every device, kept identical.
+2. A shell (here: a KOReader fork) that publishes what it holds in Q and proves which files are
+   identical everywhere.
+3. Tools that run inside the shell and save results into Q (first tool: keyboard layout optimizer).
+4. A notification observer that records device inputs/outputs as an append-only event log.
+5. A build that turns source changes into an installable package without rebuilding native code.
+
+## 2. Invariants (MUST)
+
+I1. State(n) = State(n−1) + delta. Nothing is rewritten in place; nothing is deleted by the system.
+I2. Every result a tool produces is a file in Q.
+I3. Every component's core is pure (no UI, no OS calls); I/O is passed in. Cores are tested
+    without a device.
+I4. Equal content ⇔ equal md5 of the bytes. Timestamps never decide equality.
+I5. Text formats are sorted and deterministic: equal state ⇒ byte-equal files.
+I6. Versions are fingerprints of content, not counters, wherever a build decides "changed or not".
+
+## 3. Q tree (MUST)
+
+```
+Q/
+  <any user files>
+  keyboard/<YYYYMMDD-HHMMSS>.layout.txt
+  .q/                                   metadata; synced like any other folder
+    sessions/<instanceId>/manifest.tsv
+    sessions/<instanceId>/presence.json
+    bin/q-sync.sh  bin/q-sync.ps1       transport scripts, copied from the installed package
+```
+
+- Location: `<storage root>/Q` (Android `/sdcard/Q`, Windows `%USERPROFILE%\Q`, Linux `$HOME/Q`);
+  user-overridable.
+- instanceId = `<device model>-<app data folder name>`, every char outside `[A-Za-z0-9._-]` → `_`.
+- Paths are relative to Q, separator `/`. `.q/**` and `*.qpart` are never part of a manifest.
+
+manifest.tsv:
+```
+# md5\tsize\tmtime\tpath
+<32 hex md5>\t<bytes>\t<unix seconds>\t<relative path>
+```
+one line per file, sorted by path (byte order), trailing newline. Parsers skip lines that do not
+match `^(%x+)\t(%d+)\t(-?%d+)\t(.+)$`.
+
+presence.json: one flat JSON object, keys sorted, two-space indent, strings escaped
+(`"` `\` `\n` `\r` `\t`, other control chars `\u00XX`): instanceId, device, app, version,
+fingerprint (md5 of the serialized manifest), files, bytes, lastSeenDay (UTC `YYYY-MM-DD`).
+Write a metadata file only when its bytes change.
+
+Hash cache: per instance, outside Q, keyed by path; reuse the md5 when size and mtime are unchanged.
+
+Entanglement over all published manifests, per path:
+- entangled: on every instance, same md5
+- diverged: on every instance, md5 differs somewhere
+- partial: missing on at least one instance
+ratio = entangled / all paths; 1 when there are no paths.
+
+## 4. Transport (CHOOSE, reference given)
+
+Reference: `rclone bisync <Q> gdrive:Q --create-empty-src-dirs --compare size,modtime --resilient
+--recover --conflict-resolve newer --conflict-loser num --max-lock 5m`; first run adds `--resync`;
+every 15 minutes (Android: Termux `termux-job-scheduler --period-ms 900000 --persisted true`;
+Windows: scheduled task). Google sign-in once via `rclone config create gdrive drive scope drive`;
+the stored refresh token logs in automatically afterwards.
+Any other transport is allowed if it keeps conflict losers (I1) and moves `.q/` too.
+A LAN peer transport exists (IntellijCommunityAndroid `:app`, SHA-256 JSON manifests over HTTP,
+`.qpart` while downloading).
+
+## 5. Keyboard layout optimizer (MUST: numbers and order of random calls)
+
+Keys: the 30-key block `qwertyuiopasdfghjkl;zxcvbnm,./`, index i = 1..30, row = floor((i−1)/10)
+(0 top, 1 home, 2 bottom), col = (i−1) mod 10. x = col + stagger[row], stagger = {0, 0.25, 0.75};
+y = row. Finger of column: {1,2,3,4,4,5,5,6,7,8}; hand = 1 for fingers 1–4 else 2.
+Home key of finger f: home-row column {0,1,2,3,6,7,8,9}[f].
+
+PARAMS: fittsB 100, sfb 80, sameHand 15, rowJump 20, inwardRoll −10,
+fingerWeight {1.6, 1.3, 1.1, 1.0, 1.0, 1.1, 1.3, 1.6}.
+
+Key cost KC[i] = w(f)·fittsB·log2(1 + dist(key i, home of its finger)).
+Pair cost PC[i][j] (i ≠ j): same finger → sfb + w(f)·fittsB·log2(1 + dist(i,j));
+same hand → sameHand + rowJump·|row_i − row_j|, plus inwardRoll if same row and moving inward
+(hand 1: finger increases; hand 2: finger decreases); other hand → 0. PC[i][i] = 0.
+
+Corpus: lowercase; map `: < > ?` to `; , . /`; count unigrams of the 30 chars and bigrams of
+consecutive counted chars (any other char breaks the chain).
+Total cost = Σ uni[c]·KC[pos[c]] + Σ bi[a][b]·PC[pos[a]][pos[b]]; report cost / chars as ms/char.
+
+Search, with the platform's seeded PRNG `random(n)` ∈ 1..n and `random()` ∈ [0,1):
+for r in 1..restarts: start = QWERTY if r = 1 else Fisher–Yates shuffle of movable keys
+(i from M down to 2, j = random(i)); anneal; polish; keep the lowest total.
+anneal: T0 = mean |Δ| of 200 random swaps (each swap done then undone), floor 1e−9;
+alpha = 0.001^(1/iters); per iter pick a = movable[random(M)], b = movable[random(M)], skip if
+equal, accept if Δ ≤ 0 or random() < exp(−Δ/T); track best; T ← T·alpha.
+polish: repeat until no change: for every pair i<j of movable keys, keep the swap if Δ < −1e−9.
+Δ of a swap is computed from the terms touching a or b only (O(30)).
+Defaults: iters 100000, restarts 6, fixed keys none.
+
+Statistics: home-row share, same-finger bigrams, hand alternation, row-skip (|Δrow| = 2, same hand),
+finger loads — as percentages.
+
+## 6. Shell integration (KOReader reference)
+
+- Plugins `q.koplugin` and `keyboardlayout.koplugin`, menu entries under Tools.
+- Q plugin: publish on start (+10 s), on resume (+5 s), every 15 min; menu: Open Q, Entanglement
+  status, Publish now, Q folder, Instance name. Seeds `Q/.q/bin` from its own `transport/` folder.
+- Keyboard plugin: corpus = built-in sample | one picked file | all .txt .md .tex .lua .csv in Q
+  (excluding `.q/`, max 8 MB); options iters/restarts/seed (0 = time)/fixed keys; shows the report
+  in a monospace viewer and saves it to `Q/keyboard/`.
+
+## 7. Notification observer (reference: inputOutputVisualizer)
+
+Accessibility service (notification + window-state events) and notification listener (full detail
+and removal reason) append JSON lines to `events.jsonl`; a linker joins posted → updated → removed
+→ app opened into chains; list view and a time-lane map (one lane per device·app); export/import
+of other devices' logs into the same map.
+
+## 8. Packaging (reference: Android)
+
+Base package from CI (native code + `assets/module/koreader.7z` + `assets/module/version.txt`).
+Local build adds `assets/module/zz-corridor-overlay.7z` with every runtime file (frontend/, plugins/,
+resources/, root *.lua; docs from doc/corridor/ under corridor/) changed since the base commit
+(read from `-g<sha>` in the base version), LZMA2. version.txt = base version + `-corridor-` + first
+12 hex of SHA-256 over (path NUL bytes) of every overlay file in path order. Drop the old signature,
+keep each entry's compression method, store the overlay uncompressed, zipalign (`-P 16 4`), sign.
+The launcher extracts every *.7z in alphabetical order when version.txt changes.
+
+## 9. Acceptance tests (MUST pass)
+
+A1. Built-in sample, seed 42 with Lua's PRNG (Lua 5.4 xoshiro256**): QWERTY 107.0 ms/char;
+    optimized 50.0 ms/char; layout string `k;y,.bfwcxoeiadhntrsqjgu/lmpvz`.
+    Other PRNGs: QWERTY must be 107.0; optimized ≤ 50.1 (a JVM port reached 49.9).
+A2. Fixed keys `,./;` stay at their QWERTY index; the result is a permutation of the 30 keys.
+A3. Manifest of {a.txt, dir/b.tex, .q/x, dir/c.pdf.qpart} lists exactly a.txt and dir/b.tex;
+    a second scan with unchanged size/mtime hashes nothing; serialize∘parse is the identity.
+A4. Instances A{x:aa, y:bb, z:cc}, B{x:aa, y:b2} → entangled {x}, diverged {y}, partial {z}, ratio 1/3.
+A5. presence{b=2, a='q"\n'} = `{\n  "a": "q\"\n",\n  "b": 2\n}\n` (with \" and \n escaped).
+Reference implementation of A1–A5: `lua tools/corridor/test.lua` (26 checks).
+
+## 10. Porting notes (CHOOSE)
+
+To target another platform (another OS, an MCU, a browser, a future runtime): keep sections 2, 3
+and 5 bit-exact, replace the shell (6), observer (7) and packaging (8) with the platform's own.
+A port is valid when it passes section 9 and its manifests entangle with an existing instance.
+Record each port as a new section here (append-only): target, toolchain, what was replaced, test log.
