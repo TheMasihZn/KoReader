@@ -400,6 +400,8 @@ local back_to_exit_str = {
     prompt = {_("Prompt"), _("prompt")},
     always = {_("Always"), _("always")},
     disable ={_("Disable"), _("disable")},
+    -- Android: Back returns to where you came from; at the bottom KOReader closes (nothing hidden)
+    leave = {_("Return to where I came from"), _("return")},
 }
 local function genGenericMenuEntry(title, setting, value, default, enabled_func)
     return {
@@ -423,6 +425,7 @@ common_settings.back_to_exit = {
         genGenericMenuEntry(back_to_exit_str.prompt[1], "back_to_exit", "prompt"),
         genGenericMenuEntry(back_to_exit_str.always[1], "back_to_exit", "always"),
         genGenericMenuEntry(back_to_exit_str.disable[1], "back_to_exit", "disable"),
+        Device:isAndroid() and genGenericMenuEntry(back_to_exit_str.leave[1], "back_to_exit", "leave") or nil,
     },
 }
 common_settings.back_in_filemanager = {

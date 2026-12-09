@@ -112,8 +112,12 @@ function Q:schedule(seconds)
     UIManager:scheduleIn(seconds or PUBLISH_INTERVAL, self.publish_task)
 end
 
+-- Nothing runs hidden: publishing only happens while KOReader is on screen.
+function Q:stop() UIManager:unschedule(self.publish_task) end
 function Q:onResume() self:schedule(5) end
-function Q:onCloseWidget() UIManager:unschedule(self.publish_task) end
+Q.onSuspend = Q.stop
+Q.onRequestSuspend = Q.stop
+Q.onCloseWidget = Q.stop
 
 function Q:sessionDir(id)
     return self.root .. "/" .. QTree.META_DIR .. "/sessions/" .. (id or self:instanceId())

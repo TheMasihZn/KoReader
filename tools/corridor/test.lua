@@ -121,5 +121,32 @@ do
     end
 end
 
+-- KeyGate (which hardware keys KOReader keeps on Android) -----------------------
+do
+    local KeyGate = dofile("frontend/device/android/keygate.lua")
+    local event_map = dofile("frontend/device/android/event_map.lua")
+    local reader = { event_map = event_map, volume_keys_in_use = true }
+    local browser = { event_map = event_map, volume_keys_in_use = false }
+    local D = KeyGate.decide
+    check(D(4, 0, browser) == true, "Back is always KOReader's (it walks its own stack, then closes)")
+    check(D(24, 0, browser) == false and D(25, 0, browser) == false, "volume goes to Android in the file browser")
+    check(D(24, 0, reader) == true and D(25, 0, reader) == true, "volume turns pages in the reader")
+    check(D(29, 0, browser) == true, "mapped letter A stays in KOReader")
+    check(D(29, 0x10000, browser) == false, "Meta+A is a system shortcut")
+    check(D(61, 0, reader) == false and D(57, 0, reader) == false, "Tab and Alt (unmapped) go to Android: Alt+Tab works")
+    check(D(164, 0, reader) == false and D(85, 0, reader) == false, "mute and media keys go to Android")
+    check(D(29, 0, {}) == false, "no event map: nothing to keep")
+
+    local ctx = reader
+    local gate = KeyGate.new(function() return ctx end)
+    check(gate:filter(24, KeyGate.ACTION_DOWN, 0, 0) == true, "volume down-press kept while reading")
+    ctx = browser -- the reader closes while the key is held
+    check(gate:filter(24, KeyGate.ACTION_DOWN, 0, 1) == true, "repeat follows its first press")
+    check(gate:filter(24, KeyGate.ACTION_UP, 0, 0) == true, "release follows its press: no half key strokes")
+    check(gate:filter(24, KeyGate.ACTION_DOWN, 0, 0) == false, "next press decides anew")
+    check(gate:filter(24, KeyGate.ACTION_UP, 0, 0) == false, "and its release follows it")
+    check(next(gate.held) == nil, "no key left held")
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

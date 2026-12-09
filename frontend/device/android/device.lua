@@ -235,6 +235,21 @@ function Device:init()
 
     local event_map = dofile("frontend/device/android/event_map.lua")
 
+    -- Keys KOReader has no use for right now go back to Android (see keygate.lua).
+    require("device/android/keygate").install(android, function()
+        local ReaderUI = package.loaded["apps/reader/readerui"]
+        return {
+            event_map = self.input and self.input.event_map or event_map,
+            volume_keys_in_use = not android.getVolumeKeysIgnored()
+                and ReaderUI ~= nil and ReaderUI.instance ~= nil,
+        }
+    end)
+    -- Back walks KOReader's own stack, then closes KOReader so Android shows the app it
+    -- came from. Nothing is parked in the background (readerback.lua, filemanager.lua).
+    if G_reader_settings:hasNot("back_to_exit") then
+        G_reader_settings:saveSetting("back_to_exit", "leave")
+    end
+
     self.input = require("device/input"):new{
         device = self,
         event_map = event_map,
