@@ -878,6 +878,10 @@ function VirtualKeyboard:onScreenResize()
     self:_computeMetrics()
     self:initLayer(self.keyboard_layer)
     self:_refresh(false, true)
+    local ok_d, Dock = pcall(require, "ui/dock")
+    if ok_d and Dock.isDocked and Dock.isDocked(self) and Dock.replan then
+        UIManager:nextTick(Dock.replan)
+    end
     if prev_h and self.dimen and self.dimen.h ~= prev_h then
         if self.inputbox and self.inputbox.parent and self.inputbox.parent.onKeyboardHeightChanged then
             self.inputbox.parent:onKeyboardHeightChanged()

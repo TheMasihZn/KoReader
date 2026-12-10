@@ -641,7 +641,7 @@ function AppLauncher:buildChat(window, width, height)
     local margin = Size.padding.fullscreen
     local inner_w = width - 2 * margin
     local nav_h = Screen:scaleBySize(28)
-    local input_h = Screen:scaleBySize(56)
+    local input_h = Screen:scaleBySize(44)
     local avail = height - 2 * margin - nav_h - input_h
     local probe = ChatRow:new{ app = apps[1] or { title = "Ag", description = "Ag" }, width = inner_w }
     local row_h = probe:getSize().h
@@ -662,13 +662,32 @@ function AppLauncher:buildChat(window, width, height)
     -- Old Android launcher: page dots, swipe left or right to change page (no arrow buttons).
     local nav = self:pageDots(pages)
 
-    -- The input line: always at the bottom. Tap it, or just type on a connected keyboard.
-    local input = Button:new{
-        text = _("Type here — search, open an app, or send to a bot"),
-        width = inner_w, bordersize = Size.border.default, radius = Size.radius.window,
-        show_parent = window, align = "left",
-        callback = function() self:openInput("") end,
-    }
+    -- Sleek CSS-styled search pill (max-width 440dp, compact 38dp height, centered on wide screens)
+    local input
+    local ok_css, CSSWidget = pcall(require, "apps/kos/csswidget")
+    if ok_css then
+        local bar = CSSWidget.render({
+            tag = "div",
+            id = "home-search",
+            class = "search-bar",
+            on_tap = function() self:openInput("") end,
+            children = {
+                { tag = "span", class = "search-icon", text = "⌕" },
+                { tag = "span", class = "search-placeholder", text = _("Search apps, files, formulas…") },
+            },
+        }, inner_w, input_h)
+        input = CenterContainer:new{
+            dimen = Geom:new{ w = inner_w, h = math.max(input_h, bar:getSize().h) },
+            bar,
+        }
+    else
+        input = Button:new{
+            text = _("Search apps, files…"),
+            width = math.min(inner_w, Screen:scaleBySize(440)), bordersize = Size.border.thin, radius = Size.radius.window * 2,
+            show_parent = window, align = "left",
+            callback = function() self:openInput("") end,
+        }
+    end
     return FrameContainer:new{
         padding = margin, margin = 0, bordersize = 0,
         VerticalGroup:new{
@@ -757,6 +776,9 @@ function AppLauncher:openInput(prefill)
     local d
     d = InputDialog:new{
         title = _("Type"),
+        css_id = "search-dialog",
+        css_class = "dialog",
+        condensed = true,
         input = prefill or "",
         input_hint = _("words to search, “open gemma”, “bot hello”, “when”"),
         buttons = {{

@@ -207,18 +207,47 @@ function InputDialog:init(reinit)
     self.layout = {{}}
     self.screen_width = Screen:getWidth()
     self.screen_height = Screen:getHeight()
+    -- Refresh font/spacing metrics dynamically so pop-up/DPI resizes take effect immediately
+    if not self._custom_input_face then
+        self.input_face = Font:getFace("x_smallinfofont")
+    end
+    self.input_padding = Size.padding.default
+    self.input_margin = Size.margin.default
+    self.button_padding = Size.padding.default
+    self.border_size = self.fullscreen and 0 or Size.border.window
+
     if self.fullscreen then
         self.is_movable = false
         self.border_size = 0
         self.width = self.screen_width - 2*self.border_size
         self.covers_fullscreen = true -- hint for UIManager:_repaint()
     else
-        self.width = self.width or math.floor(math.min(self.screen_width, self.screen_height) * 0.8)
+        local css_max_w
+        local ok_css, CSSWidget = pcall(require, "apps/kos/csswidget")
+        if ok_css then
+            local box = CSSWidget.boxFor({
+                tag = "dialog",
+                id = self.css_id,
+                class = self.css_class or "dialog",
+            }, self.screen_width, self.screen_height)
+            css_max_w = box.width or box.max_width
+        end
+        if not self._explicit_width then
+            if self.width ~= nil and not reinit then
+                self._explicit_width = true
+            else
+                local fallback_w = math.floor(math.min(self.screen_width, self.screen_height) * 0.85)
+                self.width = css_max_w and math.min(fallback_w, css_max_w) or fallback_w
+            end
+        end
+        -- Never overflow the visible screen width (prevents cut-off right edge on Fold/pop-ups)
+        local max_fit = math.max(120, self.screen_width - 2 * self.border_size - 2 * Size.padding.default)
+        self.width = math.min(self.width, max_fit)
     end
     if self.condensed then
         self.text_width = self.width - 2*(self.border_size + self.input_padding + self.input_margin)
     else
-        self.text_width = self.text_width or math.floor(self.width * 0.9)
+        self.text_width = math.floor(self.width * 0.9)
     end
     if self.readonly then -- hide keyboard if we can't edit
         self.keyboard_visible = false
@@ -537,6 +566,15 @@ function InputDialog:init(reinit)
     if self.fullscreen and not self.keyboard_visible then
         self:lockKeyboard(true)
     end
+end
+
+function InputDialog:onScreenResize()
+    if not self._explicit_width then
+        self.width = nil
+    end
+    self.text_width = nil
+    self.text_height = self.orig_text_height or nil
+    self:reinit()
 end
 
 function InputDialog:reinit()

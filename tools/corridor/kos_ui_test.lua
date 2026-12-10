@@ -20,18 +20,21 @@ local QuickTiles = dofile("plugins/quicktoggles.koplugin/tiles.lua")
 
 -- 1. Pop-up window proportional scaling ---------------------------------------
 do
-    -- Fold 5 cover screen (904x2316 @ 420 dpi = 344x882 dp): unchanged (1.0)
-    check(Scaling.windowFitScale(904, 2316, 420, true) == 1.0, "Fold cover full screen stays 1.0")
-    -- Fold 5 unfolded (1812x2176 @ 420 dpi = 690x829 dp): unchanged (1.0)
-    check(Scaling.windowFitScale(1812, 2176, 420, true) == 1.0, "Fold unfolded full screen stays 1.0")
-    -- Android pop-up window (540x720 @ 420 dpi = 205x274 dp): shrinks cleanly (~0.60)
+    -- Fold 5 cover screen (904x2316 @ 360 dpi): fullscreen unchanged (1.0)
+    check(Scaling.windowFitScale(904, 2316, 360, true, 904, 2316) == 1.0, "Fold cover full screen stays 1.0")
+    -- Fold 5 unfolded (1812x2176 @ 360 dpi): fullscreen unchanged (1.0)
+    check(Scaling.windowFitScale(1812, 2176, 360, true, 1812, 2176) == 1.0, "Fold unfolded full screen stays 1.0")
+    -- Real Fold 5 pop-up window (815x979 on 1812x2176 @ 360 dpi): shrinks to ~0.45!
+    local fold_pop = Scaling.windowFitScale(815, 979, 360, true, 1812, 2176)
+    check(fold_pop < 0.50 and fold_pop >= 0.42, "Fold 5 pop-up 815x979 scales down to ~0.45, got " .. fold_pop)
+    -- Android pop-up window without display size (540x720 @ 420 dpi = 205x274 dp): shrinks cleanly (~0.60)
     local pop = Scaling.windowFitScale(540, 720, 420, true)
     check(pop < 0.70 and pop > 0.50, "Pop-up 540x720 @ 420dpi scales down proportionally, got " .. pop)
     -- Very tiny pop-up hits the safe readability floor (0.42)
     local tiny = Scaling.windowFitScale(240, 320, 420, true)
     check(math.abs(tiny - Scaling.POPUP_MIN_SCALE) < 1e-9, "Tiny pop-up clamps to floor 0.42, got " .. tiny)
     -- Opt-out flag disables scaling
-    check(Scaling.windowFitScale(540, 720, 420, false) == 1.0, "Disabled pop-up autoscale returns 1.0")
+    check(Scaling.windowFitScale(815, 979, 360, false, 1812, 2176) == 1.0, "Disabled pop-up autoscale returns 1.0")
 end
 
 -- 2. VirtualKeyboard responsive metrics for pop-up windows --------------------
@@ -41,9 +44,14 @@ do
     check(full.height == 640, "Full screen keeps ideal height 640, got " .. full.height)
     check(full.font_size == 22, "Full screen keeps font 22, got " .. full.font_size)
 
-    -- Pop-up window: 540x700 where unscaled keyboard wanted 967px -> capped <= 42% (294px) and font shrinks
+    -- Real Fold 5 pop-up window: 815x979 where unscaled keyboard wanted 967px -> capped <= 36% (352px)
+    local fpop = Scaling.keyboardMetrics(815, 979, 4, 10, 967, 6, 22)
+    check(fpop.height <= math.floor(979 * 0.36), "Fold pop-up keyboard height capped <= 36% (got " .. fpop.height .. ")")
+    check(fpop.font_size < 16 and fpop.font_size >= 9, "Fold pop-up key font shrinks cleanly (got " .. fpop.font_size .. ")")
+
+    -- Narrow pop-up window: 540x700 -> capped <= 36% (252px) and font shrinks
     local pop = Scaling.keyboardMetrics(540, 700, 4, 10, 967, 6, 22)
-    check(pop.height <= math.floor(700 * 0.42), "Pop-up keyboard height capped <= 42% (got " .. pop.height .. ")")
+    check(pop.height <= math.floor(700 * 0.36), "Pop-up keyboard height capped <= 36% (got " .. pop.height .. ")")
     check(pop.font_size < 22 and pop.font_size >= 9, "Pop-up key font scales down cleanly (got " .. pop.font_size .. ")")
     check(pop.key_padding < 6 and pop.key_padding >= 1, "Pop-up key padding shrinks (got " .. pop.key_padding .. ")")
 end

@@ -42,33 +42,49 @@ function Scaling.popupAutoscaleEnabled()
 end
 
 --- Pure: proportional scale factor (0.42..1.0) when the app runs in a small Android pop-up /
--- freeform window whose dimensions are smaller than a compact phone screen in real dp.
--- Normal phone, Fold cover/unfolded, and split-screen windows stay at 1.0.
-function Scaling.windowFitScale(win_w, win_h, dpi, enabled)
+-- freeform window. Uses BOTH:
+--   1. Physical display ratio sqrt((win_w/disp_w) * (win_h/disp_h)) when the window is smaller
+--      than the physical screen (e.g. an 815x979 pop-up on an 1812x2176 Fold 5 -> ~0.45),
+--   2. Real Android dp threshold when display dimensions aren't available.
+-- Fullscreen phone, Fold cover/unfolded stay at 1.0.
+function Scaling.windowFitScale(win_w, win_h, dpi, enabled, disp_w, disp_h)
     if enabled == false then return 1.0 end
     if not win_w or not win_h or win_w <= 0 or win_h <= 0 then return 1.0 end
+    local scale = 1.0
+    if disp_w and disp_h and disp_w > 0 and disp_h > 0 then
+        -- Match orientation so rotation doesn't skew the ratio
+        local dw, dh = disp_w, disp_h
+        if (win_w > win_h) ~= (dw > dh) then dw, dh = dh, dw end
+        local rw = math.min(1.0, win_w / dw)
+        local rh = math.min(1.0, win_h / dh)
+        -- Only activate when genuinely shrunk below fullscreen (ignore status/nav bar insets ~8%)
+        if rw < 0.92 or rh < 0.92 then
+            scale = math.min(scale, math.sqrt(rw * rh))
+        end
+    end
     local density = (dpi and dpi > 0 and dpi or 160) / 160
     local short_dp = math.min(win_w, win_h) / density
     local h_dp = win_h / density
     local sw = short_dp < Scaling.POPUP_REF_SHORT_DP and (short_dp / Scaling.POPUP_REF_SHORT_DP) or 1.0
     local sh = h_dp < Scaling.POPUP_REF_HEIGHT_DP and (h_dp / Scaling.POPUP_REF_HEIGHT_DP) or 1.0
-    return clamp(math.min(sw, sh), Scaling.POPUP_MIN_SCALE, 1.0)
+    scale = math.min(scale, sw, sh)
+    return clamp(scale, Scaling.POPUP_MIN_SCALE, 1.0)
 end
 
 --- Pure: computes responsive virtual keyboard height, key padding and font size for any window size.
--- Keeps the keyboard capped at <= 42% of window height (never overflowing pop-up windows)
--- and scales key padding and label font proportionally when keys shrink.
+-- Keeps the keyboard capped at <= 36% of window height (desktop/pop-up proportion, leaving >= 64%
+-- for content and input) and scales key padding and label font proportionally when keys shrink.
 function Scaling.keyboardMetrics(win_w, win_h, rows, cols, ideal_height, key_padding, base_font_size)
     rows = math.max(1, rows or 4)
     cols = math.max(1, cols or 10)
     win_w = math.max(1, win_w or 600)
     win_h = math.max(1, win_h or 800)
-    ideal_height = math.max(rows * 16, ideal_height or math.floor(win_h * 0.35))
+    ideal_height = math.max(rows * 16, ideal_height or math.floor(win_h * 0.34))
     key_padding = math.max(0, key_padding or 4)
     base_font_size = math.max(8, base_font_size or 22)
 
-    local max_h = math.floor(win_h * 0.42)
-    local min_h = math.min(math.floor(win_h * 0.48), rows * 20)
+    local max_h = math.floor(win_h * 0.36)
+    local min_h = math.min(math.floor(win_h * 0.44), rows * 20)
     local cap_h = math.max(min_h, max_h)
     local height = math.min(ideal_height, cap_h)
 
@@ -81,11 +97,11 @@ function Scaling.keyboardMetrics(win_w, win_h, rows, cols, ideal_height, key_pad
 
     -- Keep label comfortably inside the smaller of key width or key height
     local size_ratio = math.min(1.0, h_ratio)
-    if cell_w < 36 then
-        size_ratio = math.min(size_ratio, cell_w / 36)
+    if cell_w < 44 then
+        size_ratio = math.min(size_ratio, cell_w / 44)
     end
-    if cell_h < 32 then
-        size_ratio = math.min(size_ratio, cell_h / 32)
+    if cell_h < 38 then
+        size_ratio = math.min(size_ratio, cell_h / 38)
     end
     local font_size = math.max(9, math.floor(base_font_size * size_ratio + 0.5))
     return {
@@ -122,7 +138,12 @@ end
 function Scaling.factor(fb)
     local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
     local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
-    local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled())
+    local disp_w, disp_h
+    if fb.device and fb.device.getDisplaySize then
+        local ok, dw, dh = pcall(fb.device.getDisplaySize, fb.device)
+        if ok then disp_w, disp_h = dw, dh end
+    end
+    local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled(), disp_w, disp_h)
     return (fb:getDPI() / 160) * Scaling.calibration(fb) * (Scaling.uiPercent() / 100) * fit
 end
 

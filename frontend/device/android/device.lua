@@ -215,7 +215,8 @@ function Device:_checkWindowSize()
         local fb = self.screen
         local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
         local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
-        local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled())
+        local dw, dh = display_width and display_width(), display_height and display_height()
+        local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled(), dw, dh)
         if self._popup_fit_scale ~= fit then
             self._popup_fit_scale = fit
             if ok and DisplayProfiles.refreshSizes then
@@ -290,8 +291,11 @@ function Device:init()
                 -- orientation and size changes, split-screen divider moved, freeform window resized
                 this.device._resize_listen_until = os.time() + 3
                 this.device:_checkWindowSize()
-            elseif ev.code == C.APP_CMD_WINDOW_RESIZED
-                or ev.code == C.APP_CMD_CONTENT_RECT_CHANGED then
+            elseif ev.code == C.APP_CMD_WINDOW_RESIZED then
+                -- Native window surface resized (freeform/pop-up window drag): always check immediately
+                this.device._resize_listen_until = os.time() + 3
+                this.device:_checkWindowSize()
+            elseif ev.code == C.APP_CMD_CONTENT_RECT_CHANGED then
                 -- Only follow-ups of a configuration change: the on-screen keyboard
                 -- must not make us relayout the whole UI.
                 if os.time() <= this.device._resize_listen_until then
