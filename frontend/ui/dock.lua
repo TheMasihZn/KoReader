@@ -206,13 +206,34 @@ function Dock.install()
     end
     -- A real window resize (fold, split screen) replaces the buffer: undock first.
     local Screen = Device.screen
+    -- A keyboard that is already open (shown before this hook existed, or kept open across a
+    -- resize) is docked as found.
+    local function isKeyboard(widget)
+        local mt = getmetatable(widget)
+        while mt do
+            if mt == VirtualKeyboard then return true end
+            mt = getmetatable(mt)
+        end
+        return false
+    end
+    local function attachVisible()
+        for _, window in ipairs(UIManager._window_stack) do
+            if isKeyboard(window.widget) and window.widget.visible then
+                Dock.attach(window.widget)
+                return
+            end
+        end
+    end
     local resize = Screen.resize
     if resize then
         Screen.resize = function(self, ...)
             Dock.release()
-            return resize(self, ...)
+            local r = resize(self, ...)
+            UIManager:nextTick(attachVisible)
+            return r
         end
     end
+    UIManager:nextTick(attachVisible)
 end
 
 return Dock
