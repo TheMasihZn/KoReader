@@ -21,16 +21,81 @@ Window size classes (Android's compact / medium / expanded, by width in dp)
 let apps adapt instead of stretching: Scaling.windowClass(width_px).
 ]]
 
-local logger = require("logger")
+local has_logger, logger = pcall(require, "logger")
+if not has_logger then logger = { info = function() end, warn = function() end } end
 
 local Scaling = {
     installed = false,
+    -- Reference compact-phone window in real Android dp: anything smaller is a pop-up/freeform
+    -- window and scales proportionally like a desktop app window (min 42% so text stays legible).
+    POPUP_REF_SHORT_DP = 320,
+    POPUP_REF_HEIGHT_DP = 460,
+    POPUP_MIN_SCALE = 0.42,
 }
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
-function Scaling.uiPercent() return G_reader_settings:readSetting("kos_ui_scale") or 100 end
-function Scaling.textPercent() return G_reader_settings:readSetting("kos_text_scale") or 100 end
+function Scaling.uiPercent() return G_reader_settings and G_reader_settings:readSetting("kos_ui_scale") or 100 end
+function Scaling.textPercent() return G_reader_settings and G_reader_settings:readSetting("kos_text_scale") or 100 end
+function Scaling.popupAutoscaleEnabled()
+    return not G_reader_settings or G_reader_settings:nilOrTrue("kos_popup_autoscale")
+end
+
+--- Pure: proportional scale factor (0.42..1.0) when the app runs in a small Android pop-up /
+-- freeform window whose dimensions are smaller than a compact phone screen in real dp.
+-- Normal phone, Fold cover/unfolded, and split-screen windows stay at 1.0.
+function Scaling.windowFitScale(win_w, win_h, dpi, enabled)
+    if enabled == false then return 1.0 end
+    if not win_w or not win_h or win_w <= 0 or win_h <= 0 then return 1.0 end
+    local density = (dpi and dpi > 0 and dpi or 160) / 160
+    local short_dp = math.min(win_w, win_h) / density
+    local h_dp = win_h / density
+    local sw = short_dp < Scaling.POPUP_REF_SHORT_DP and (short_dp / Scaling.POPUP_REF_SHORT_DP) or 1.0
+    local sh = h_dp < Scaling.POPUP_REF_HEIGHT_DP and (h_dp / Scaling.POPUP_REF_HEIGHT_DP) or 1.0
+    return clamp(math.min(sw, sh), Scaling.POPUP_MIN_SCALE, 1.0)
+end
+
+--- Pure: computes responsive virtual keyboard height, key padding and font size for any window size.
+-- Keeps the keyboard capped at <= 42% of window height (never overflowing pop-up windows)
+-- and scales key padding and label font proportionally when keys shrink.
+function Scaling.keyboardMetrics(win_w, win_h, rows, cols, ideal_height, key_padding, base_font_size)
+    rows = math.max(1, rows or 4)
+    cols = math.max(1, cols or 10)
+    win_w = math.max(1, win_w or 600)
+    win_h = math.max(1, win_h or 800)
+    ideal_height = math.max(rows * 16, ideal_height or math.floor(win_h * 0.35))
+    key_padding = math.max(0, key_padding or 4)
+    base_font_size = math.max(8, base_font_size or 22)
+
+    local max_h = math.floor(win_h * 0.42)
+    local min_h = math.min(math.floor(win_h * 0.48), rows * 20)
+    local cap_h = math.max(min_h, max_h)
+    local height = math.min(ideal_height, cap_h)
+
+    local h_ratio = height / ideal_height
+    -- Also shrink font/padding if keys become narrow horizontally (e.g. narrow pop-up window)
+    local cell_w = (win_w - (cols + 1) * key_padding) / cols
+    local cell_h = (height - (rows + 1) * key_padding) / rows
+    local pad = math.max(1, math.floor(key_padding * math.min(1.0, h_ratio) + 0.5))
+    if key_padding == 0 then pad = 0 end
+
+    -- Keep label comfortably inside the smaller of key width or key height
+    local size_ratio = math.min(1.0, h_ratio)
+    if cell_w < 36 then
+        size_ratio = math.min(size_ratio, cell_w / 36)
+    end
+    if cell_h < 32 then
+        size_ratio = math.min(size_ratio, cell_h / 32)
+    end
+    local font_size = math.max(9, math.floor(base_font_size * size_ratio + 0.5))
+    return {
+        width = win_w,
+        height = height,
+        key_padding = pad,
+        font_size = font_size,
+        scale = size_ratio,
+    }
+end
 
 --- KOReader's own formula, for calibration (see ffi/framebuffer.lua fb:scaleBySize).
 local function legacyScale(fb)
@@ -52,8 +117,13 @@ function Scaling.calibration(fb)
 end
 
 --- Pixels for one KOReader size unit (dp), all factors included.
+-- Uses full window buffer dimensions (full_bb) when available so Dock's viewport shrink
+-- does not create a scaling feedback loop while the keyboard is open.
 function Scaling.factor(fb)
-    return (fb:getDPI() / 160) * Scaling.calibration(fb) * Scaling.uiPercent() / 100
+    local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
+    local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
+    local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled())
+    return (fb:getDPI() / 160) * Scaling.calibration(fb) * (Scaling.uiPercent() / 100) * fit
 end
 
 --- Android-like window size class from a width in pixels.

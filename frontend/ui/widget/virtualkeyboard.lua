@@ -56,7 +56,8 @@ local VirtualKey = InputContainer:extend{
 local ignore_key_release
 
 function VirtualKey:init()
-    local label_font_size = G_reader_settings:readSetting("keyboard_key_font_size", DEFAULT_LABEL_SIZE)
+    local label_font_size = (self.keyboard and self.keyboard.scaled_label_size)
+        or G_reader_settings:readSetting("keyboard_key_font_size", DEFAULT_LABEL_SIZE)
     self.face = Font:getFace("infont", label_font_size)
     self.bold = G_reader_settings:isTrue("keyboard_key_bold")
     if self.keyboard.symbolmode_keys[self.label] ~= nil then
@@ -848,6 +849,42 @@ local VirtualKeyboard = FocusManager:extend{
     },
 }
 
+function VirtualKeyboard:_computeMetrics()
+    local win_w = (Screen.full_bb and Screen.full_bb:getWidth()) or Screen:getWidth()
+    local win_h = (Screen.full_bb and Screen.full_bb:getHeight()) or Screen:getHeight()
+    local keys_height = G_reader_settings:isTrue("keyboard_key_compact") and 48 or 64
+    local rows = math.max(1, #self.KEYS)
+    local cols = (self.KEYS[1] and #self.KEYS[1]) or 10
+    local ideal_h = Screen:scaleBySize(keys_height * rows)
+    local base_font = G_reader_settings:readSetting("keyboard_key_font_size", DEFAULT_LABEL_SIZE)
+    local base_pad = Size.padding.small
+    local ok, Scaling = pcall(require, "apps/kos/scaling")
+    if ok and Scaling.keyboardMetrics then
+        local m = Scaling.keyboardMetrics(win_w, win_h, rows, cols, ideal_h, base_pad, base_font)
+        self.width = m.width
+        self.height = m.height
+        self.key_padding = m.key_padding
+        self.scaled_label_size = m.font_size
+    else
+        self.width = win_w
+        self.height = math.min(ideal_h, math.floor(win_h * 0.42))
+        self.key_padding = base_pad
+        self.scaled_label_size = base_font
+    end
+end
+
+function VirtualKeyboard:onScreenResize()
+    local prev_h = self.dimen and self.dimen.h
+    self:_computeMetrics()
+    self:initLayer(self.keyboard_layer)
+    self:_refresh(false, true)
+    if prev_h and self.dimen and self.dimen.h ~= prev_h then
+        if self.inputbox and self.inputbox.parent and self.inputbox.parent.onKeyboardHeightChanged then
+            self.inputbox.parent:onKeyboardHeightChanged()
+        end
+    end
+end
+
 function VirtualKeyboard:init()
     if self.uwrap_func then
         self.uwrap_func()
@@ -861,9 +898,7 @@ function VirtualKeyboard:init()
     self.symbolmode_keys = keyboard.symbolmode_keys or {}
     self.utf8mode_keys = keyboard.utf8mode_keys or {}
     self.umlautmode_keys = keyboard.umlautmode_keys or {}
-    self.width = Screen:getWidth()
-    local keys_height = G_reader_settings:isTrue("keyboard_key_compact") and 48 or 64
-    self.height = Screen:scaleBySize(keys_height * #self.KEYS)
+    self:_computeMetrics()
     self.min_layer = keyboard.min_layer
     self.max_layer = keyboard.max_layer
     self:initLayer(self.keyboard_layer)

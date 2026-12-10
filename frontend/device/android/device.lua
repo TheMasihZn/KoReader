@@ -209,6 +209,20 @@ function Device:_checkWindowSize()
     if size_changed then
         self.screen:resize()
     end
+    -- Pop-up / freeform window resize: check if proportional window-fit scaling changed,
+    -- so ui/size paddings, borders and fonts adapt live like a desktop app.
+    if size_changed and ok_s and Scaling.installed and Scaling.windowFitScale then
+        local fb = self.screen
+        local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
+        local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
+        local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled())
+        if self._popup_fit_scale ~= fit then
+            self._popup_fit_scale = fit
+            if ok and DisplayProfiles.refreshSizes then
+                DisplayProfiles.refreshSizes()
+            end
+        end
+    end
     local new_size = self.screen:getSize()
     logger.info("Resizing screen to", new_size, dpi_changed and "with new DPI" or "")
     if dpi_changed then

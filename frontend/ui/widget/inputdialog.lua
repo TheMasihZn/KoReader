@@ -298,6 +298,20 @@ function InputDialog:init(reinit)
         end
     end
 
+    -- KOReader OS: dedicated live LaTeX preview strip (takes its own line above input, never overlays)
+    self._latex_preview_strip = nil
+    self._latex_preview_update = nil
+    if not self.readonly and self.text_type ~= "password" and self.kos_latex_preview ~= false then
+        local ok_lp, LatexPreview = pcall(require, "apps/kos/latexpreview")
+        if ok_lp and LatexPreview.enabled() then
+            local ok_s, strip, update = pcall(LatexPreview.createStrip, self.width, self.input, self)
+            if ok_s and strip then
+                self._latex_preview_strip = strip
+                self._latex_preview_update = update
+            end
+        end
+    end
+
     -- InputText
     if not self.text_height or self.fullscreen then
         -- We need to find the best height to avoid screen overflow
@@ -324,6 +338,7 @@ function InputDialog:init(reinit)
         local available_height = self.screen_height
                                     - 2*self.border_size
                                     - self.title_bar:getHeight()
+                                    - (self._latex_preview_strip and self._latex_preview_strip:getSize().h or 0)
                                     - vspan_before_input_text:getSize().h
                                     - input_pad_height
                                     - vspan_after_input_text:getSize().h
@@ -375,6 +390,17 @@ function InputDialog:init(reinit)
     if self._input_widget then
         self._input_widget:onCloseWidget()
     end
+    local orig_strike_cb = self.strike_callback
+    local effective_strike_cb = orig_strike_cb
+    if self._latex_preview_update then
+        local upd = self._latex_preview_update
+        effective_strike_cb = function(...)
+            if self._input_widget then
+                pcall(upd, self._input_widget:getText())
+            end
+            if orig_strike_cb then return orig_strike_cb(...) end
+        end
+    end
     self._input_widget = self.inputtext_class:new{
         text = self.input,
         hint = self.input_hint,
@@ -392,7 +418,7 @@ function InputDialog:init(reinit)
         input_type = self.input_type,
         text_type = self.text_type,
         enter_callback = not self.allow_newline and self.enter_callback,
-        strike_callback = self.strike_callback,
+        strike_callback = effective_strike_cb,
         edit_callback = self._buttons_edit_callback or self.edited_callback, -- self._buttons_edit_callback is nil if no Save/Close buttons
         scroll_callback = self._buttons_scroll_callback, -- nil if no Nav or Scroll buttons
         scroll = true,
@@ -446,6 +472,10 @@ function InputDialog:init(reinit)
         vspan_after_input_text,
         buttons_container,
     }
+    if self._latex_preview_strip then
+        -- Insert dedicated live LaTeX preview strip directly under the title bar
+        table.insert(self.vgroup, 2, self._latex_preview_strip)
+    end
     if self._password_toggle_widget then
         local toggle_row = CenterContainer:new{
             dimen = Geom:new{
@@ -455,7 +485,7 @@ function InputDialog:init(reinit)
             self._password_toggle_widget,
         }
         -- Keep password toggle between input field and the post-input spacer.
-        table.insert(self.vgroup, 4, toggle_row)
+        table.insert(self.vgroup, self._latex_preview_strip and 5 or 4, toggle_row)
     end
 
     -- Final widget

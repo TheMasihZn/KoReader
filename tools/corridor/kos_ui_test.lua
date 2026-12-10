@@ -1,0 +1,92 @@
+--[[--
+Stand-alone tests for pop-up window scaling, keyboard metrics, live LaTeX preview,
+and Android-style Quick Toggles. Runs on stock Lua 5.1-5.4 or LuaJIT without KOReader:
+
+    lua tools/corridor/kos_ui_test.lua    (from D:\koreader-kos)
+]]
+
+local failures, checks = 0, 0
+local function check(cond, msg)
+    checks = checks + 1
+    if not cond then
+        failures = failures + 1
+        print("FAIL: " .. msg)
+    end
+end
+
+local Scaling = dofile("frontend/apps/kos/scaling.lua")
+local LatexPreview = dofile("frontend/apps/kos/latexpreview.lua")
+local QuickTiles = dofile("plugins/quicktoggles.koplugin/tiles.lua")
+
+-- 1. Pop-up window proportional scaling ---------------------------------------
+do
+    -- Fold 5 cover screen (904x2316 @ 420 dpi = 344x882 dp): unchanged (1.0)
+    check(Scaling.windowFitScale(904, 2316, 420, true) == 1.0, "Fold cover full screen stays 1.0")
+    -- Fold 5 unfolded (1812x2176 @ 420 dpi = 690x829 dp): unchanged (1.0)
+    check(Scaling.windowFitScale(1812, 2176, 420, true) == 1.0, "Fold unfolded full screen stays 1.0")
+    -- Android pop-up window (540x720 @ 420 dpi = 205x274 dp): shrinks cleanly (~0.60)
+    local pop = Scaling.windowFitScale(540, 720, 420, true)
+    check(pop < 0.70 and pop > 0.50, "Pop-up 540x720 @ 420dpi scales down proportionally, got " .. pop)
+    -- Very tiny pop-up hits the safe readability floor (0.42)
+    local tiny = Scaling.windowFitScale(240, 320, 420, true)
+    check(math.abs(tiny - Scaling.POPUP_MIN_SCALE) < 1e-9, "Tiny pop-up clamps to floor 0.42, got " .. tiny)
+    -- Opt-out flag disables scaling
+    check(Scaling.windowFitScale(540, 720, 420, false) == 1.0, "Disabled pop-up autoscale returns 1.0")
+end
+
+-- 2. VirtualKeyboard responsive metrics for pop-up windows --------------------
+do
+    -- Unfolded Fold: 1812x2176, 4 rows, ideal 640px -> fits comfortably, no shrinking
+    local full = Scaling.keyboardMetrics(1812, 2176, 4, 10, 640, 6, 22)
+    check(full.height == 640, "Full screen keeps ideal height 640, got " .. full.height)
+    check(full.font_size == 22, "Full screen keeps font 22, got " .. full.font_size)
+
+    -- Pop-up window: 540x700 where unscaled keyboard wanted 967px -> capped <= 42% (294px) and font shrinks
+    local pop = Scaling.keyboardMetrics(540, 700, 4, 10, 967, 6, 22)
+    check(pop.height <= math.floor(700 * 0.42), "Pop-up keyboard height capped <= 42% (got " .. pop.height .. ")")
+    check(pop.font_size < 22 and pop.font_size >= 9, "Pop-up key font scales down cleanly (got " .. pop.font_size .. ")")
+    check(pop.key_padding < 6 and pop.key_padding >= 1, "Pop-up key padding shrinks (got " .. pop.key_padding .. ")")
+end
+
+-- 3. Live LaTeX-as-you-type preview -------------------------------------------
+do
+    check(LatexPreview.render("hello world") == nil, "plain text needs no preview")
+    local r1 = LatexPreview.render("\\alpha + \\beta \\leq \\gamma")
+    check(r1 == "α + β ≤ γ", "greek/relations live preview: " .. tostring(r1))
+    local r2 = LatexPreview.render("x^2 + \\frac{1}{y}")
+    check(r2 and r2:find("x²", 1, true) and r2:find("(1)/(y)", 1, true), "powers and frac preview: " .. tostring(r2))
+    local r3 = LatexPreview.render("\\lineh[3]\\resistance")
+    check(r3 == "---w", "circuit symbols live preview: " .. tostring(r3))
+end
+
+-- 4. Android-style Quick Toggles grid & state ---------------------------------
+do
+    check(QuickTiles.columns(300, 150) == 2, "narrow pop-up uses 2 columns")
+    check(QuickTiles.columns(480, 150) == 3, "phone cover uses 3 columns")
+    check(QuickTiles.columns(900, 150) == 4, "unfolded/DeX caps at 4 columns")
+
+    local store = { keyboard_layout_default = "en", dock_keyboard = true }
+    local ctx = {
+        nilOrTrue = function(k) return store[k] ~= false end,
+        isTrue = function(k) return store[k] == true end,
+        read = function(k) return store[k] end,
+        save = function(k, v) store[k] = v end,
+        flipNilOrTrue = function(k) store[k] = (store[k] == false) end,
+    }
+    -- Toggle dock_keyboard off then on
+    local dock_tile
+    local kbd_tile
+    for _, t in ipairs(QuickTiles.TILES) do
+        if t.id == "dock_keyboard" then dock_tile = t end
+        if t.id == "kbd_layout" then kbd_tile = t end
+    end
+    check(QuickTiles.state(dock_tile, ctx).active == true, "dock starts ON")
+    QuickTiles.toggle(dock_tile, ctx)
+    check(QuickTiles.state(dock_tile, ctx).active == false, "dock toggles OFF")
+    check(QuickTiles.state(kbd_tile, ctx).subtitle == "QWERTY", "keyboard starts QWERTY")
+    QuickTiles.toggle(kbd_tile, ctx)
+    check(QuickTiles.state(kbd_tile, ctx).subtitle == "Q-Opt" and QuickTiles.state(kbd_tile, ctx).active == true, "keyboard toggles to Q-Opt")
+end
+
+print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
+if failures > 0 then os.exit(1) end
