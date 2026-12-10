@@ -34,6 +34,36 @@ local function suffix(file)
     return type(file) == "string" and util.getFileNameSuffix(file):lower() or ""
 end
 
+--- Reads the first 512 bytes of a file for `.record` header / content type detection.
+local function readHead(file)
+    if type(file) ~= "string" then return nil end
+    local f = io.open(file, "rb")
+    if not f then return nil end
+    local head = f:read(512)
+    f:close()
+    return head
+end
+
+--- Centralized file-type detection (uses RecordHeader: header `type:` -> signature -> extension).
+function FileHandlers.detectType(file)
+    local ok, RH = pcall(require, "apps/kos/recordheader")
+    if not ok then return suffix(file) end
+    local ext = suffix(file)
+    -- Only peek file head for `.record` or unknown extensions (zero I/O overhead on normal books)
+    local head = (ext == "record" or ext == "") and readHead(file) or nil
+    return RH.detectType(file, head)
+end
+
+--- Lists all custom extensions and type ids registered in this centralized APK.
+function FileHandlers:listTypes()
+    local out = {}
+    for id, h in pairs(self.handlers) do
+        out[#out + 1] = { id = id, title = h.title, extensions = h.extensions }
+    end
+    table.sort(out, function(a, b) return tostring(a.title) < tostring(b.title) end)
+    return out
+end
+
 function FileHandlers:register(handler)
     assert(handler.id and handler.open and handler.extensions, "FileHandlers: id, extensions and open are required")
     local exts = {}
@@ -46,12 +76,15 @@ function FileHandlers:unregister(id)
     self.handlers[id] = nil
 end
 
---- Handlers for a file, sorted by title.
+--- Handlers for a file, sorted by title. Also resolves `.record` files declaring `type: <ext>`.
 function FileHandlers:forFile(file)
     local ext = suffix(file)
+    local detected = (ext == "record") and FileHandlers.detectType(file) or nil
     local list = {}
     for _, h in pairs(self.handlers) do
-        if h._exts[ext] then table.insert(list, h) end
+        if h._exts[ext] or (detected and (h._exts[detected] or h.id == detected)) then
+            table.insert(list, h)
+        end
     end
     table.sort(list, function(a, b) return tostring(a.title) < tostring(b.title) end)
     return list

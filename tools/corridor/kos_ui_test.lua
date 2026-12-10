@@ -138,5 +138,41 @@ do
         "Search.scan hides all .sdr folders and their contents")
 end
 
+-- 6. Lossless .record header + embedded .sdr + centralized type detection -----
+do
+    local RH = dofile("frontend/apps/kos/recordheader.lua")
+    local Mathc = dofile("frontend/apps/kos/mathc.lua")
+
+    -- Byte-for-byte lossless round-trip (including trailing newlines and special chars)
+    local body = "# Landauer\nTemperature = 300 [GUESS]\nEnergy = k_B·Temperature·ln(2) [KNOWN PHYSICS]\n"
+    local wrapped = RH.assemble({ type = "formulas", author = "Masih" }, body)
+    local h, out_body = RH.split(wrapped)
+    check(h and h.type == "formulas" and h.author == "Masih", "RecordHeader parses header keys")
+    check(out_body == body, "RecordHeader body is byte-for-byte lossless")
+
+    -- Embed and extract .sdr metadata inside .record header without losing body
+    local with_sdr = RH.attachSdr(wrapped, { page = 7, percent = 0.5, note = "line 1\nline 2" })
+    local sdr = RH.extractSdr(with_sdr)
+    local _, body2 = RH.split(with_sdr)
+    check(sdr and sdr.page == 7 and sdr.percent == 0.5 and sdr.note == "line 1\nline 2", "RecordHeader lossless .sdr round-trip")
+    check(body2 == body, "RecordHeader attachSdr preserves body byte-for-byte")
+
+    -- Same-name lossless sidecar path for binary files
+    check(RH.sidecarPath("/sdcard/Q/thesis.pdf") == "/sdcard/Q/thesis.pdf.record", "sidecarPath uses .record")
+    check(RH.sidecarPath("/sdcard/Q/notes.record") == "/sdcard/Q/notes.record", "sidecarPath idempotent on .record")
+
+    -- Centralized type detection (header type -> content signature -> extension)
+    check(RH.detectType("anything.record", with_sdr) == "formulas", "detectType honors .record header type:")
+    check(RH.detectType("unknown.txt", "<svg viewBox='0 0 48 48'/>") == "svg", "detectType detects SVG signature")
+    check(RH.detectType("unknown.dat", "\\documentclass{article}") == "latex", "detectType detects LaTeX signature")
+    check(RH.detectType("demo.formulas", nil) == "formulas", "detectType falls back to extension")
+
+    -- Mathc compiles a .formulas file that carries a lossless ---record + sdr header!
+    local compiled = assert(Mathc.compile(with_sdr))
+    local vals, errs = compiled:eval()
+    check(next(errs) == nil and vals.Energy and math.abs(vals.Energy - 2.87096e-21) < 1e-23,
+        "Mathc compiles .formulas with embedded .record/.sdr header cleanly")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

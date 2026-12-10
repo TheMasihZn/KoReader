@@ -465,6 +465,17 @@ end
 -- Also `Mathc.parse(text)` returns a single system (for single-section or whole-document use),
 -- with `sys.sections` attached if sections were present.
 function Mathc.parse(text)
+    -- Strip optional lossless `---record ... ---` header (keeping metadata on the parsed system)
+    local record_header
+    local ok_rh, RH = pcall(require, "apps/kos/recordheader")
+    if not ok_rh then ok_rh, RH = pcall(dofile, "frontend/apps/kos/recordheader.lua") end
+    if ok_rh and RH and RH.split then
+        local h, body = RH.split(text)
+        if h then
+            record_header = h
+            text = body
+        end
+    end
     local sections = {}
     local current = nil
     local all_defs = {}
