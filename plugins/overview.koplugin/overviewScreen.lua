@@ -13,9 +13,13 @@ local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
+local HorizontalGroup = require("ui/widget/horizontalgroup")
+local HorizontalSpan = require("ui/widget/horizontalspan")
+local IconWidget = require("ui/widget/iconwidget")
 local ImageWidget = require("ui/widget/imagewidget")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local InputText = require("ui/widget/inputtext")
+local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
@@ -80,6 +84,64 @@ local OverviewScreen = InputContainer:extend{
     results = nil, -- array of row specs { title, body, bold, callback }
 }
 
+local function dpPx(n)
+    local ok, Scaling = pcall(require, "apps/kos/scaling")
+    if ok and Scaling.dpToPx then return Scaling.dpToPx(n, Screen) end
+    return Screen:scaleBySize(n)
+end
+
+function OverviewScreen:_searchChrome(w)
+    local ok_t, Theme = pcall(require, "apps/kos/theme")
+    local theme = ok_t and Theme.default() or {}
+    local margin = math.min(dpPx(12), math.max(4, math.floor(w * 0.04)))
+    local avail_w = math.max(80, w - 2 * margin)
+    local bar_w = math.min(avail_w, dpPx(420))
+    local bw = math.max(1, dpPx(math.min(theme.lineWidth or 1, 2)))
+    local pad_x = dpPx(12)
+    local pad_y = dpPx(6)
+    local gap = dpPx(theme.spacing or 8)
+    local icon_px = math.max(12, dpPx(18))
+    if 2 * (bw + pad_x) + icon_px + gap + 40 > bar_w then
+        pad_x = math.max(4, math.floor((bar_w - 2 * bw - icon_px - gap - 40) / 2))
+    end
+    local input_w = math.max(40, bar_w - 2 * bw - 2 * pad_x - icon_px - gap)
+    return {
+        theme = theme,
+        margin = margin,
+        avail_w = avail_w,
+        bar_w = bar_w,
+        bar_x = math.floor((w - bar_w) / 2),
+        bw = bw,
+        pad_x = pad_x,
+        pad_y = pad_y,
+        gap = gap,
+        icon_px = icon_px,
+        input_w = input_w,
+        font_size = math.min(theme.fontSize or 16, 17),
+    }
+end
+
+function OverviewScreen:_buildInput(text, chrome)
+    local input = InputText:new{
+        text = text or "",
+        hint = _("Search"),
+        width = chrome.input_w,
+        bordersize = 0,
+        margin = 0,
+        padding = 0,
+        face = Font:getFace("cfont", chrome.font_size),
+        scroll = false,
+        focused = true,
+        parent = self,
+        edit_callback = function() self:scheduleSearch() end,
+        enter_callback = function() self:openFirstResult() end,
+    }
+    -- no long-press menu (clipboard, selection) on the field either
+    input.onHoldTextBox = function() return true end
+    input.onHoldReleaseTextBox = function() return true end
+    return input
+end
+
 function OverviewScreen:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     local everywhere = function() return self.dimen end
@@ -93,22 +155,32 @@ function OverviewScreen:init()
         self.key_events = { ClearOrStay = { { Device.input.group.Back } } }
     end
 
-    self.input = InputText:new{
-        text = "",
-        hint = _("Search"),
-        width = self.dimen.w - 2 * Size.margin.default - 2 * Size.padding.default,
-        face = Font:getFace("cfont", 20),
-        scroll = false,
-        focused = true,
-        parent = self,
-        edit_callback = function() self:scheduleSearch() end,
-        enter_callback = function() self:openFirstResult() end,
-    }
-    -- no long-press menu (clipboard, selection) on the field either
-    self.input.onHoldTextBox = function() return true end
-    self.input.onHoldReleaseTextBox = function() return true end
+    local chrome = self:_searchChrome(self.dimen.w)
+    self.input = self:_buildInput("", chrome)
 
     self:layout()
+end
+
+function OverviewScreen:onScreenResize()
+    local new_w, new_h = Screen:getWidth(), Screen:getHeight()
+    local width_changed = not self.dimen or self.dimen.w ~= new_w
+    self.dimen = Geom:new{ x = 0, y = 0, w = new_w, h = new_h }
+    if width_changed and self.input then
+        local kb_vis = self.input:isKeyboardVisible()
+        local cur_text = self.input:getText()
+        if kb_vis then self.input:onCloseKeyboard() end
+        self.input:onCloseWidget()
+        local chrome = self:_searchChrome(new_w)
+        self.input = self:_buildInput(cur_text, chrome)
+        if kb_vis then self.input:onShowKeyboard() end
+    end
+    self:layout()
+    UIManager:setDirty(self, "full")
+    return false
+end
+
+function OverviewScreen:onSetDimensions()
+    return self:onScreenResize()
 end
 
 function OverviewScreen:wallpaper(w, h)
@@ -149,18 +221,71 @@ end
 
 function OverviewScreen:layout()
     local w, h = self.dimen.w, self.dimen.h
-    local keyboard_h = self.input:isKeyboardVisible() and self.input:getKeyboardDimen().h or 0
-    local margin = Size.margin.default
+    -- When Dock has already shrunk Screen.viewport to the strip above the keyboard,
+    -- self.dimen.h is ALREADY above the keyboard — do not subtract keyboard_h a second time.
+    local docked_vp = Screen.full_bb
+        and Screen.viewport
+        and Screen:getRotationMode() == 0
+        and Screen.viewport.y == 0
+        and Screen.viewport.h < Screen.full_bb:getHeight()
+    local keyboard_h = (not docked_vp and self.input:isKeyboardVisible()) and self.input:getKeyboardDimen().h or 0
+    local chrome = self:_searchChrome(w)
+    local margin = chrome.margin
 
-    local field = FrameContainer:new{
-        bordersize = 0,
-        padding = Size.padding.default,
-        background = Blitbuffer.COLOR_WHITE,
+    local row = HorizontalGroup:new{
+        align = "center",
+        IconWidget:new{ icon = "appbar.search", width = chrome.icon_px, height = chrome.icon_px, alpha = true },
+        HorizontalSpan:new{ width = chrome.gap },
         self.input,
     }
-    local field_h = field:getSize().h
-    local field_y = h - keyboard_h - field_h - margin
-    field.overlap_offset = { margin, field_y }
+    local row_h = math.max(chrome.icon_px, self.input:getSize().h)
+    local ok_s, Scaling = pcall(require, "apps/kos/scaling")
+    local max_bar_h = math.max(1, h - keyboard_h - 2 * margin)
+    local pill_m
+    if ok_s and Scaling.measureSearchBar then
+        pill_m = Scaling.measureSearchBar(chrome.avail_w, max_bar_h, row_h, {
+            max_w = chrome.bar_w,
+            min_h = dpPx(42),
+            border = chrome.bw,
+            pad_x = chrome.pad_x,
+            pad_y = chrome.pad_y,
+            radius = dpPx(math.max(chrome.theme.cornerRadius or 6, 18)),
+        })
+    else
+        local bar_h = math.min(max_bar_h, math.max(dpPx(42), row_h + 2 * chrome.pad_y + 2 * chrome.bw))
+        pill_m = {
+            bar_w = chrome.bar_w,
+            bar_h = bar_h,
+            inner_w = math.max(1, chrome.bar_w - 2 * chrome.bw - 2 * chrome.pad_x),
+            inner_h = math.max(1, bar_h - 2 * chrome.bw - 2 * chrome.pad_y),
+            pad_x = chrome.pad_x,
+            pad_y = chrome.pad_y,
+            border = chrome.bw,
+            radius = math.max(0, math.min(dpPx(18), math.floor(bar_h / 2) - chrome.bw)),
+        }
+    end
+
+    local field_x = math.max(margin, math.floor((w - pill_m.bar_w) / 2))
+    local field_y = math.max(margin, h - keyboard_h - pill_m.bar_h - margin)
+
+    local search_bar = FrameContainer:new{
+        width = pill_m.bar_w,
+        height = pill_m.bar_h,
+        padding_left = pill_m.pad_x,
+        padding_right = pill_m.pad_x,
+        padding_top = pill_m.pad_y,
+        padding_bottom = pill_m.pad_y,
+        margin = 0,
+        bordersize = pill_m.border,
+        radius = pill_m.radius,
+        color = Blitbuffer.Color8(0x88),
+        background = Blitbuffer.COLOR_WHITE,
+        overlap_offset = { field_x, field_y },
+        LeftContainer:new{
+            dimen = Geom:new{ w = pill_m.inner_w, h = pill_m.inner_h },
+            row,
+        },
+    }
 
     local layers = OverlapGroup:new{
         dimen = Geom:new{ w = w, h = h },
@@ -172,9 +297,10 @@ function OverviewScreen:layout()
 
     self.scroller = nil
     if self.results and #self.results > 0 then
-        local list_w = w - 2 * margin
+        local panel_bw = pill_m.border
+        local list_w = math.max(40, pill_m.bar_w - 2 * panel_bw)
         local group = VerticalGroup:new{ align = "left" }
-        local row_w = list_w - ScrollableContainer:getScrollbarWidth()
+        local row_w = math.max(40, list_w - ScrollableContainer:getScrollbarWidth())
         for i, spec in ipairs(self.results) do
             if i > 1 then
                 table.insert(group, LineWidget:new{
@@ -186,7 +312,7 @@ function OverviewScreen:layout()
                 width = row_w, title = spec.title, body = spec.body, bold = spec.bold, callback = spec.callback,
             })
         end
-        local available_h = field_y - 2 * margin
+        local available_h = math.max(1, field_y - 2 * margin - 2 * panel_bw)
         local list_h = math.min(group:getSize().h, available_h)
         self.scroller = ScrollableContainer:new{
             dimen = Geom:new{ w = list_w, h = list_h },
@@ -194,24 +320,20 @@ function OverviewScreen:layout()
             ignore_events = { "hold", "hold_pan", "hold_release" },
             group,
         }
+        local panel_h = list_h + 2 * panel_bw
         local panel = FrameContainer:new{
-            bordersize = Size.border.thin,
-            color = Blitbuffer.COLOR_BLACK,
+            bordersize = panel_bw,
+            radius = math.min(pill_m.radius, dpPx(12)),
+            color = Blitbuffer.Color8(0x88),
             padding = 0,
             background = Blitbuffer.COLOR_WHITE,
             self.scroller,
         }
-        panel.overlap_offset = { margin, math.max(margin, field_y - margin - list_h) }
+        panel.overlap_offset = { field_x, math.max(margin, field_y - margin - panel_h) }
         table.insert(layers, panel)
     end
 
-    table.insert(layers, FrameContainer:new{
-        bordersize = Size.border.thin,
-        color = Blitbuffer.COLOR_BLACK,
-        padding = 0,
-        overlap_offset = field.overlap_offset,
-        field,
-    })
+    table.insert(layers, search_bar)
     self[1] = layers
     UIManager:setDirty(self, "ui")
 end
