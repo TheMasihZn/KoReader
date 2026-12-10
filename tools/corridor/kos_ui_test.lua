@@ -333,5 +333,58 @@ do
         "Q-Script v1 lossless round-trip transliteration: " .. encoded)
 end
 
+-- 10. Always-Visible Home-Return Arrow (StartPage) -----------------------------
+do
+    local StartPage = dofile("frontend/apps/kos/startpage.lua")
+    local Wave = dofile("plugins/voicewave.koplugin/wave.lua")
+
+    -- Target start page respects overview_as_home (default on -> ShowOverview, false -> ShowAppLauncher)
+    check(StartPage.targetEvent(nil) == "ShowOverview", "StartPage defaults to ShowOverview")
+    check(StartPage.targetEvent({ nilOrTrue = function(_, k) return k == "overview_as_home" end }) == "ShowOverview",
+        "StartPage routes to ShowOverview when overview_as_home is true")
+    check(StartPage.targetEvent({ nilOrTrue = function() return false end }) == "ShowAppLauncher",
+        "StartPage routes to ShowAppLauncher when overview_as_home is false")
+    check(StartPage.arrowEnabled(nil) == true, "Home-return arrow enabled by default")
+    check(StartPage.arrowEnabled({ nilOrTrue = function() return false end }) == false,
+        "Home-return arrow respects kos_home_arrow=false")
+
+    -- Strip button placement: strictly inside strip and strictly left of the 4 voice pills across all screens
+    local strips = {
+        { name = "Fold5 unfolded", x = 0, y = 2006, w = 1812, h = 170 },
+        { name = "Fold5 cover",    x = 0, y = 2146, w = 904,  h = 170 },
+        { name = "Fold5 popup",    x = 0, y = 895,  w = 815,  h = 84  },
+        { name = "Narrow popup",   x = 0, y = 700,  w = 420,  h = 84  },
+    }
+    for _, s in ipairs(strips) do
+        local btn = StartPage.buttonRect(s)
+        check(btn ~= nil and btn.x == s.x and btn.y == s.y and btn.h == s.h and btn.w > 0,
+            s.name .. ": buttonRect valid inside bottom strip")
+        local pill_w = math.max(6, math.floor(s.h * 0.2))
+        local gap = math.max(4, math.floor(pill_w * 0.7))
+        local pills = Wave.layout(s.w, s.h, { 0, 0, 0, 0 }, pill_w, gap)
+        check(btn.x + btn.w <= s.x + pills[1].x,
+            s.name .. ": Home arrow never overlaps centered voice pills (" .. (btn.x + btn.w) .. " <= " .. (s.x + pills[1].x) .. ")")
+        check(StartPage.hitTest(s, btn.x + math.floor(btn.w / 2), btn.y + math.floor(btn.h / 2)) == true,
+            s.name .. ": hitTest hits center of Home arrow")
+        check(StartPage.hitTest(s, s.x + pills[1].x + 2, btn.y + math.floor(btn.h / 2)) == false,
+            s.name .. ": hitTest ignores voice pills center")
+        check(StartPage.hitTest(s, btn.x + 10, s.y - 5) == false,
+            s.name .. ": hitTest ignores content above strip")
+    end
+
+    -- Arrow geometry: crisp return-to-start arrow (↩) strictly bounded inside [0, size] x [0, size]
+    for _, sz in ipairs({ 18, 32, 64, 80 }) do
+        local rects = StartPage.arrowRects(sz)
+        check(#rects >= 6, "arrowRects(" .. sz .. ") produces return-arrow strokes")
+        local ok_bounds = true
+        for _, r in ipairs(rects) do
+            if r[1] < 0 or r[2] < 0 or r[3] <= 0 or r[4] <= 0 or (r[1] + r[3]) > sz or (r[2] + r[4]) > sz then
+                ok_bounds = false
+            end
+        end
+        check(ok_bounds, "arrowRects(" .. sz .. ") stays strictly inside [0, " .. sz .. "]")
+    end
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

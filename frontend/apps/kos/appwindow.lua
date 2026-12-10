@@ -297,21 +297,27 @@ function AppWindow:onClose()
     return true
 end
 
---- Close this window and show the app launcher.
+--- Close this window and return to the start page (Overview or AppLauncher).
 function AppWindow:goHome()
     self._leaving_for_home = true
+    local function finishHome()
+        local ok_sp, StartPage = pcall(require, "apps/kos/startpage")
+        if ok_sp and StartPage and StartPage.go then
+            StartPage.go()
+        else
+            UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
+        end
+    end
     if self.confirm_close then
         -- Don't lose unsaved work: ask first, go home only once closed.
         self.confirm_close(self, function()
             self:close(true)
-            UIManager:nextTick(function() UIManager:broadcastEvent(Event:new("ShowAppLauncher")) end)
+            UIManager:nextTick(finishHome)
         end)
         return
     end
     self:close()
-    UIManager:nextTick(function()
-        UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
-    end)
+    UIManager:nextTick(finishHome)
 end
 
 return AppWindow

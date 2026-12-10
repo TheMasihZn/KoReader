@@ -159,7 +159,12 @@ end
 
 -- So apps can call window:goHome() as with AppWindow.
 function Pane:goHome()
-    UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
+    local ok_sp, StartPage = pcall(require, "apps/kos/startpage")
+    if ok_sp and StartPage and StartPage.go then
+        StartPage.go()
+    else
+        UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
+    end
 end
 
 ------------------------------------------------------------------------

@@ -24,6 +24,8 @@ local _ = require("gettext")
 
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "plugins/voicewave.koplugin"
 local Wave = dofile(plugin_dir .. "/wave.lua")
+local ok_sp, StartPage = pcall(require, "apps/kos/startpage")
+if not ok_sp then StartPage = nil end
 
 local Screen = Device.screen
 
@@ -97,10 +99,11 @@ local function glowColor(u, k)
 end
 
 --- The strip: paints itself into the reserved rows of the full screen buffer, never into the
--- content viewport. It takes no input (events pass down to the windows under it in the stack).
+-- content viewport. Taps on the left Home-return arrow go straight back to the start page;
+-- every other event passes down to the windows under it in the stack.
 local Strip = Widget:extend{
     name = "voicewave_strip",
-    -- a toast: kept on top of every window, and never stops a tap or a key on its way down
+    -- a toast: kept on top of every window; onGesture intercepts ONLY the left Home-return arrow
     toast = true,
     rect = nil,    -- full-screen rectangle of the reserved strip
     runtime = nil,
@@ -110,8 +113,45 @@ function Strip:getSize()
     return Geom:new{ w = 0, h = 0 }
 end
 
+function Strip:currentRect()
+    local ok_d, Dock = pcall(require, "ui/dock")
+    if ok_d and Dock and Dock.reserveRect then
+        local r = Dock.reserveRect()
+        if r and r.h and r.h > 0 and r.w and r.w > 0 then
+            self.rect = r
+            return r
+        end
+    end
+    return self.rect
+end
+
+function Strip:onScreenResize()
+    self:currentRect()
+    UIManager:setDirty(self, "ui")
+    return false
+end
+
+function Strip:onSetDimensions()
+    return self:onScreenResize()
+end
+
+function Strip:onGesture(ges)
+    if not (StartPage and StartPage.arrowEnabled()) then return false end
+    if type(ges) ~= "table" or ges.ges ~= "tap" or not ges.pos then return false end
+    local rect = self:currentRect()
+    if StartPage.hitTest(rect, ges.pos.x, ges.pos.y) then
+        -- Prevent the underlying window/dialog/book from acting on this strip tap
+        ges.ges = "kos_home_arrow_consumed"
+        UIManager:nextTick(function()
+            StartPage.go()
+        end)
+        return true
+    end
+    return false
+end
+
 function Strip:paintTo()
-    local rect = self.rect
+    local rect = self:currentRect()
     local bb = Screen.full_bb
     if not (rect and rect.h > 0 and bb) then return end
     local rt = self.runtime
@@ -119,35 +159,51 @@ function Strip:paintTo()
     local x0, y0, w, h = rect.x, rect.y, rect.w, rect.h
     bb:paintRectRGB32(x0, y0, w, h, rgb({ 0, 0, 0 }))
 
-    -- glow: rows fading upwards from the bottom edge, colour shifting along the width
-    local glow = Wave.glow(st)
-    if glow > 0.02 then
-        local glow_h = math.floor(h * (0.35 + 0.65 * glow))
-        local segments = 12
-        local seg_w = math.ceil(w / segments)
-        local drift = (rt.t * 0.15) % 1
-        for r = 0, glow_h - 1, 2 do
-            local k = glow * (1 - r / glow_h) ^ 2 * 0.85
-            if k > 0.02 then
-                for s = 0, segments - 1 do
-                    local u = ((s + 0.5) / segments + drift) % 1
-                    bb:paintRectRGB32(x0 + s * seg_w, y0 + h - 1 - r - 1, math.min(seg_w, w - s * seg_w), 2, glowColor(u, k))
+    if rt.on then
+        -- glow: rows fading upwards from the bottom edge, colour shifting along the width
+        local glow = Wave.glow(st)
+        if glow > 0.02 then
+            local glow_h = math.floor(h * (0.35 + 0.65 * glow))
+            local segments = 12
+            local seg_w = math.ceil(w / segments)
+            local drift = (rt.t * 0.15) % 1
+            for r = 0, glow_h - 1, 2 do
+                local k = glow * (1 - r / glow_h) ^ 2 * 0.85
+                if k > 0.02 then
+                    for s = 0, segments - 1 do
+                        local u = ((s + 0.5) / segments + drift) % 1
+                        bb:paintRectRGB32(x0 + s * seg_w, y0 + h - 1 - r - 1, math.min(seg_w, w - s * seg_w), 2, glowColor(u, k))
+                    end
+                end
+            end
+        end
+
+        -- the four pills
+        local pill_w = math.max(6, math.floor(h * 0.2))
+        local gap = math.max(4, math.floor(pill_w * 0.7))
+        local heights = st.active and Wave.bars(st, rt.t) or { 0, 0, 0, 0 }
+        local bright = st.active and 1 or 0.45
+        for i, p in ipairs(Wave.layout(w, h, heights, pill_w, gap)) do
+            local color = rgb(PILL_COLORS[i], bright)
+            for row = 0, p.h - 1 do
+                local inset = Wave.pillInset(row, p.w, p.h)
+                if p.w - 2 * inset > 0 then
+                    bb:paintRectRGB32(x0 + p.x + inset, y0 + p.y + row, p.w - 2 * inset, 1, color)
                 end
             end
         end
     end
 
-    -- the four pills
-    local pill_w = math.max(6, math.floor(h * 0.2))
-    local gap = math.max(4, math.floor(pill_w * 0.7))
-    local heights = st.active and Wave.bars(st, rt.t) or { 0, 0, 0, 0 }
-    local bright = st.active and 1 or 0.45
-    for i, p in ipairs(Wave.layout(w, h, heights, pill_w, gap)) do
-        local color = rgb(PILL_COLORS[i], bright)
-        for row = 0, p.h - 1 do
-            local inset = Wave.pillInset(row, p.w, p.h)
-            if p.w - 2 * inset > 0 then
-                bb:paintRectRGB32(x0 + p.x + inset, y0 + p.y + row, p.w - 2 * inset, 1, color)
+    -- Always-visible Home-return arrow (↩) in the dedicated left slot (zero overlap with pills)
+    if StartPage and StartPage.arrowEnabled() then
+        local btn = StartPage.buttonRect(rect)
+        if btn then
+            local icon_size = math.max(18, math.min(math.floor(btn.h * 0.46), math.floor(btn.w * 0.52)))
+            local ix = btn.x + math.floor((btn.w - icon_size) / 2)
+            local iy = btn.y + math.floor((btn.h - icon_size) / 2)
+            local arrow_col = rgb({ 0xEE, 0xEE, 0xEE })
+            for _, r in ipairs(StartPage.arrowRects(icon_size)) do
+                bb:paintRectRGB32(ix + r[1], iy + r[2], r[3], r[4], arrow_col)
             end
         end
     end
@@ -197,14 +253,20 @@ end
 
 local tick -- forward
 
+local function needsStrip()
+    return Runtime.on or (StartPage and StartPage.arrowEnabled())
+end
+
 function Runtime.start()
     if Runtime.on then return end
     local state = callInt("voiceStart")
     if state == nil then
+        if StartPage and StartPage.arrowEnabled() then Runtime.showStrip() end
         UIManager:show(InfoMessage:new{ text = _("Voice wave needs the KOReader one-package APK (its launcher opens the microphone).") })
         return
     end
     if state == -1 then
+        if StartPage and StartPage.arrowEnabled() then Runtime.showStrip() end
         UIManager:show(InfoMessage:new{ text = _("Microphone permission was refused. Allow it in Android Settings > Apps > koReaderSecondInstance > Permissions.") })
         return
     end
@@ -217,10 +279,18 @@ function Runtime.start()
 end
 
 function Runtime.stop()
-    if not Runtime.on then return end
+    if not Runtime.on then
+        if not needsStrip() then Runtime.hideStrip() end
+        return
+    end
     Runtime.on = false
+    UIManager:unschedule(tick)
     callVoid("voiceStop")
-    Runtime.hideStrip()
+    if needsStrip() then
+        if Runtime.strip then UIManager:setDirty(Runtime.strip, "ui") end
+    else
+        Runtime.hideStrip()
+    end
     logger.info("VoiceWave: off")
 end
 
@@ -271,10 +341,14 @@ local VoiceWave = WidgetContainer:extend{
 
 function VoiceWave:init()
     self.ui.menu:registerToMainMenu(self)
-    if Device:isAndroid() and Runtime.enabled() and not Runtime.on then
+    if Device:isAndroid() then
         -- after the first screen is up: the dock needs a laid-out UI
         UIManager:nextTick(function() UIManager:scheduleIn(1, function()
-            if Runtime.enabled() and not Runtime.on then Runtime.start() end
+            if Runtime.enabled() and not Runtime.on then
+                Runtime.start()
+            elseif StartPage and StartPage.arrowEnabled() and not Runtime.strip then
+                Runtime.showStrip()
+            end
         end) end)
     end
 end
@@ -306,6 +380,23 @@ function VoiceWave:addToMainMenu(menu_items)
                 callback = function() self:toggle() end,
             },
             {
+                text = _("Show Home-return arrow"),
+                help_text = _("Keeps a left return arrow (↩) in the bottom strip that always takes you back to the start page."),
+                checked_func = function() return StartPage and StartPage.arrowEnabled() end,
+                callback = function()
+                    local next_val = not (StartPage and StartPage.arrowEnabled())
+                    G_reader_settings:saveSetting("kos_home_arrow", next_val)
+                    if next_val then
+                        Runtime.showStrip()
+                        if Runtime.strip then UIManager:setDirty(Runtime.strip, "ui") end
+                    elseif not Runtime.on then
+                        Runtime.hideStrip()
+                    elseif Runtime.strip then
+                        UIManager:setDirty(Runtime.strip, "ui")
+                    end
+                end,
+            },
+            {
                 text_func = function() return _("Strip height: ") .. (G_reader_settings:readSetting("voicewave_height") or 56) .. " dp" end,
                 keep_menu_open = true,
                 callback = function(tmi)
@@ -316,7 +407,7 @@ function VoiceWave:addToMainMenu(menu_items)
                         value_min = 32, value_max = 160, value_step = 4, unit = "dp", default_value = 56,
                         callback = function(s)
                             G_reader_settings:saveSetting("voicewave_height", s.value)
-                            if Runtime.on then Runtime.showStrip() end
+                            if Runtime.on or Runtime.strip then Runtime.showStrip() end
                             if tmi then tmi:updateItems() end
                         end,
                     })
