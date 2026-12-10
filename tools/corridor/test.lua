@@ -148,5 +148,32 @@ do
     check(next(gate.held) == nil, "no key left held")
 end
 
+-- Dock (no UI element hidden under another) -----------------------------------
+do
+    local Dock = dofile("frontend/ui/dock.lua")
+    local function tiles(p, w, h, what)
+        local r = { p.content, p.dialog, p.keyboard }
+        local total = 0
+        for i = 1, 3 do
+            total = total + r[i].h
+            check(r[i].x == 0 and r[i].w == w and r[i].h >= 0, what .. ": strip " .. i .. " spans the width")
+            for j = i + 1, 3 do
+                check(not Dock.intersects(r[i], r[j]), what .. ": strips " .. i .. " and " .. j .. " do not overlap")
+            end
+        end
+        check(total == h, what .. ": strips fill the screen")
+        check(p.content.y == 0 and p.dialog.y == p.content.h and p.keyboard.y == p.content.h + p.dialog.h, what .. ": top to bottom")
+    end
+    local p = Dock.plan(1812, 2176, 700, 300)
+    tiles(p, 1812, 2176, "Fold unfolded")
+    check(p.content.h == 1176 and p.keyboard.y == 1476, "content gets what keyboard and dialog leave")
+    tiles(Dock.plan(904, 2316, 760, 0), 904, 2316, "keyboard alone")
+    local big = Dock.plan(800, 1000, 700, 600)
+    tiles(big, 800, 1000, "dialog taller than the space left")
+    check(big.content.h == 0 and big.dialog.h == 300, "dialog is cut to the space above the keyboard")
+    check(Dock.intersects({x=0,y=0,w=10,h=10}, {x=5,y=5,w=10,h=10}), "overlap is detected")
+    check(not Dock.intersects({x=0,y=0,w=10,h=10}, {x=0,y=10,w=10,h=10}), "touching edges do not overlap")
+end
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

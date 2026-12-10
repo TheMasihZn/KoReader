@@ -1,0 +1,204 @@
+--[[--
+Dock: no UI element is hidden under another (ARCHITECTURE.md, principle 6).
+
+KOReader draws its virtual keyboard, and the input dialog that types into it, on top of the
+screen: the book or file list underneath is covered. The dock gives them their own space instead:
+
+    ┌──────────────────────┐ 0
+    │ content              │  everything else, laid out again in this smaller area
+    ├──────────────────────┤ content.h
+    │ input dialog         │  the dialog the keyboard types into (if any, not fullscreen)
+    ├──────────────────────┤
+    │ keyboard             │
+    └──────────────────────┘ screen height
+
+How: the screen's viewport shrinks to the content area (so every other widget sees a smaller
+screen, exactly as on a window resize, and is told so with the same events), and the docked
+widgets paint into their strips of the full buffer. When the keyboard closes, the viewport is
+restored and the content is laid out at full size again.
+
+Where it is on: Android with a non-e-ink screen in upright rotation (every refresh there pushes
+the whole buffer, so the strips need no refresh of their own). Elsewhere, or with
+G_reader_settings "dock_keyboard" = false, KOReader keeps its classic overlay.
+
+`Dock.plan` is pure and tested on a desktop Lua (tools/corridor/test.lua).
+@module ui.dock
+]]
+
+local Dock = {}
+
+--- Pure: the three rectangles, top to bottom, that never intersect and fill the screen.
+function Dock.plan(w, h, keyboard_h, dialog_h)
+    keyboard_h = math.max(0, math.min(keyboard_h or 0, h))
+    dialog_h = math.max(0, math.min(dialog_h or 0, h - keyboard_h))
+    local content_h = h - keyboard_h - dialog_h
+    return {
+        content = { x = 0, y = 0, w = w, h = content_h },
+        dialog = { x = 0, y = content_h, w = w, h = dialog_h },
+        keyboard = { x = 0, y = content_h + dialog_h, w = w, h = keyboard_h },
+    }
+end
+
+--- Pure: do two rectangles share any pixel?
+function Dock.intersects(a, b)
+    return a.w > 0 and a.h > 0 and b.w > 0 and b.h > 0
+        and a.x < b.x + b.w and b.x < a.x + a.w
+        and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+-- Runtime -------------------------------------------------------------------
+
+local state -- { keyboard, dialog, plan, w, h, dialog_dimen } while docked
+
+function Dock.isDocked(widget)
+    return state ~= nil and (widget == state.keyboard or (widget ~= nil and widget == state.dialog))
+end
+
+local function supported(Device, Screen)
+    if G_reader_settings and G_reader_settings:isFalse("dock_keyboard") then return false end
+    if not (Device:isAndroid() and not Device:hasEinkScreen()) then return false end
+    if Screen:getRotationMode() ~= 0 then return false end
+    local vp = Screen.viewport
+    -- someone else's viewport (e.g. a status bar offset): leave it alone
+    return vp == nil or (vp.x == 0 and vp.y == 0 and vp.w == Screen.full_bb:getWidth() and vp.h == Screen.full_bb:getHeight())
+end
+
+-- Tell every window except the docked ones that the screen now has `size`
+-- (the same events Android's window resize sends).
+local function relayoutOthers(size, skip)
+    local UIManager = require("ui/uimanager")
+    local Event = require("ui/event")
+    for _, window in ipairs(UIManager._window_stack) do
+        local widget = window.widget
+        if widget ~= skip.keyboard and widget ~= skip.dialog then
+            widget:handleEvent(Event:new("SetDimensions", size))
+            widget:handleEvent(Event:new("ScreenResize", size))
+            widget:handleEvent(Event:new("RedrawCurrentPage"))
+        end
+    end
+    local FileManager = package.loaded["apps/filemanager/filemanager"]
+    if FileManager and FileManager.instance then
+        FileManager.instance:reinit(FileManager.instance.path, FileManager.instance.focused_file)
+    end
+    UIManager:setDirty("all", "full")
+end
+
+function Dock.attach(keyboard)
+    local Device = require("device")
+    local Geom = require("ui/geometry")
+    local Screen = Device.screen
+    if state or not (keyboard and keyboard.visible and keyboard.dimen) then return end
+    if not supported(Device, Screen) then return end
+
+    local w, h = Screen:getWidth(), Screen:getHeight()
+    local dialog = keyboard.inputbox and keyboard.inputbox.parent
+    if not (dialog and dialog.dialog_frame and dialog[1] and not dialog.fullscreen) then
+        dialog = nil
+    end
+    local dialog_h = dialog and dialog.dialog_frame:getSize().h or 0
+    local plan = Dock.plan(w, h, keyboard.dimen.h, dialog_h)
+    if plan.content.h <= 0 then return end -- nothing left to show above: keep the classic overlay
+
+    state = { keyboard = keyboard, dialog = dialog, plan = plan, w = w, h = h }
+    Screen:setViewport(Geom:new(plan.content))
+
+    -- Docked widgets paint into their strips of the full buffer.
+    keyboard[1].dimen = Geom:new{ w = w, h = h }
+    local keyboard_paint = keyboard.paintTo -- the class method (instances have none of their own)
+    keyboard.paintTo = function(self, _, x, y)
+        return keyboard_paint(self, Screen.full_bb, x, y)
+    end
+    if dialog then
+        state.dialog_dimen = dialog[1].dimen
+        dialog[1].dimen = Geom:new{ w = w, h = plan.dialog.h }
+        local dialog_paint = dialog.paintTo
+        dialog.paintTo = function(self, _, x, _y)
+            return dialog_paint(self, Screen.full_bb, x, plan.dialog.y)
+        end
+    end
+    relayoutOthers(Screen:getSize(), state)
+end
+
+function Dock.release()
+    if not state then return end
+    local Device = require("device")
+    local Geom = require("ui/geometry")
+    local Screen = Device.screen
+    local s = state
+    state = nil
+    s.keyboard.paintTo = nil
+    if s.dialog then
+        s.dialog.paintTo = nil
+        if s.dialog_dimen then s.dialog[1].dimen = s.dialog_dimen end
+    end
+    if Screen.full_bb then
+        Screen:setViewport(Geom:new{ x = 0, y = 0, w = s.w, h = s.h })
+    end
+    relayoutOthers(Screen:getSize(), s)
+end
+
+--- Plan again (the keyboard changed height, the dialog was rebuilt).
+function Dock.replan()
+    if not state then return end
+    local keyboard = state.keyboard
+    Dock.release()
+    Dock.attach(keyboard)
+end
+
+--- Hooks the keyboard, the input dialog and screen resizes. Call once the UI is up.
+function Dock.install()
+    if Dock.installed then return end
+    Dock.installed = true
+    local UIManager = require("ui/uimanager")
+    local VirtualKeyboard = require("ui/widget/virtualkeyboard")
+    local InputDialog = require("ui/widget/inputdialog")
+    local Device = require("device")
+
+    local onShow = VirtualKeyboard.onShow
+    VirtualKeyboard.onShow = function(self, ...)
+        local r = onShow(self, ...)
+        UIManager:nextTick(function() Dock.attach(self) end)
+        return r
+    end
+    local onCloseWidget = VirtualKeyboard.onCloseWidget
+    VirtualKeyboard.onCloseWidget = function(self, ...)
+        if state and state.keyboard == self then Dock.release() end
+        return onCloseWidget(self, ...)
+    end
+    -- A new layer (shift, symbols, another layout) rebuilds the keyboard at the viewport's size:
+    -- put it back at the bottom of the full screen; plan again only if its height changed.
+    local initLayer = VirtualKeyboard.initLayer
+    VirtualKeyboard.initLayer = function(self, ...)
+        local r = initLayer(self, ...)
+        if state and state.keyboard == self then
+            local Geom = require("ui/geometry")
+            self[1].dimen = Geom:new{ w = state.w, h = state.h }
+            if self.dimen.h ~= state.plan.keyboard.h then
+                UIManager:nextTick(Dock.replan)
+            end
+        end
+        return r
+    end
+    -- The dialog rebuilds itself for a keyboard of another height: undock, let it, dock again.
+    local heightChanged = InputDialog.onKeyboardHeightChanged
+    if heightChanged then
+        InputDialog.onKeyboardHeightChanged = function(self, ...)
+            local keyboard = state and state.dialog == self and state.keyboard
+            if keyboard then Dock.release() end
+            local r = heightChanged(self, ...)
+            if keyboard then UIManager:nextTick(function() Dock.attach(keyboard) end) end
+            return r
+        end
+    end
+    -- A real window resize (fold, split screen) replaces the buffer: undock first.
+    local Screen = Device.screen
+    local resize = Screen.resize
+    if resize then
+        Screen.resize = function(self, ...)
+            Dock.release()
+            return resize(self, ...)
+        end
+    end
+end
+
+return Dock
