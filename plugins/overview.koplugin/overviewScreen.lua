@@ -67,26 +67,32 @@ function MaterialBackdrop:paintTo(bb, x, y)
     end
     local nm = Screen.night_mode == true
     if self.use_gradient then
-        Material.paintGradientV(bb, x, y, self.w, self.h, self.kit.bg_top, self.kit.bg_bot, 24, nm)
+        Material.paintGradientV(bb, x, y, self.w, self.h, self.kit.bg_top, self.kit.bg_bot, 64, nm)
     else
         bb:paintRectRGB32(x, y, self.w, self.h, Material.toColor(self.kit.bg, nm))
     end
 end
 
---- Lightweight 2D Material elevation shadow underlay (sits directly behind a card/pill).
-local MaterialShadow = Widget:extend{
+--- Lightweight 2D Material elevated rounded surface (shadow + fill + hairline border + specular rim).
+local MaterialSurface = Widget:extend{
     w = 0,
     h = 0,
+    radius = 0,
+    border_width = 1,
     kit = nil,
 }
 
-function MaterialShadow:getSize()
+function MaterialSurface:getSize()
     return Geom:new{ w = self.w, h = self.h }
 end
 
-function MaterialShadow:paintTo(bb, x, y)
-    if not (Material and self.kit and (self.kit.elevation or 0) > 0) then return end
-    Material.paintShadow(bb, x, y, self.w, self.h, self.kit.elevation, self.kit.bg, self.kit.shadow, Screen.night_mode == true)
+function MaterialSurface:paintTo(bb, x, y)
+    if not (Material and self.kit) then return end
+    Material.paintSurface(bb, x, y, self.w, self.h, self.kit, {
+        night_mode = Screen.night_mode == true,
+        radius = self.radius,
+        border_width = self.border_width,
+    })
 end
 
 --- One tappable line in the results list.
@@ -314,10 +320,16 @@ function OverviewScreen:layout()
     local surf_border = (Material and kit) and Material.toColor(kit.border, nm) or Blitbuffer.Color8(0x88)
     local divider_col = (Material and kit) and Material.toColor(kit.border, nm) or Blitbuffer.COLOR_LIGHT_GRAY
 
-    -- Sync InputText colors to the Institutional Gray surface (background-invariant contrast)
-    if self.input and Material and kit then
+    local use_mat = (Material ~= nil and kit ~= nil)
+    -- Sync InputText and its inner TextBoxWidget colors to the Institutional Gray surface
+    if self.input and use_mat then
+        local fg_col = Material.toColor(kit.fg, nm)
         self.input.bgcolor = surf_bg
-        self.input.fgcolor = Material.toColor(kit.fg, nm)
+        self.input.fgcolor = fg_col
+        if self.input.text_widget then
+            self.input.text_widget.bgcolor = surf_bg
+            self.input.text_widget.fgcolor = fg_col
+        end
     end
 
     local row = HorizontalGroup:new{
@@ -364,10 +376,10 @@ function OverviewScreen:layout()
         padding_top = pill_m.pad_y,
         padding_bottom = pill_m.pad_y,
         margin = 0,
-        bordersize = pill_m.border,
-        radius = pill_m.radius,
+        bordersize = use_mat and 0 or pill_m.border,
+        radius = use_mat and 0 or pill_m.radius,
         color = surf_border,
-        background = surf_bg,
+        background = use_mat and nil or surf_bg,
         overlap_offset = { field_x, field_y },
         LeftContainer:new{
             dimen = Geom:new{ w = pill_m.inner_w, h = pill_m.inner_h },
@@ -408,29 +420,37 @@ function OverviewScreen:layout()
             ignore_events = { "hold", "hold_pan", "hold_release" },
             group,
         }
-        local panel_h = list_h + 2 * panel_bw
+        local panel_pad = use_mat and dpPx(6) or 0
+        local panel_h = list_h + 2 * panel_bw + 2 * panel_pad
         local panel_y = math.max(margin, field_y - margin - panel_h)
-        if Material and kit and (kit.elevation or 0) > 0 then
-            local p_shadow = MaterialShadow:new{ w = pill_m.bar_w, h = panel_h, kit = kit }
-            p_shadow.overlap_offset = { field_x, panel_y }
-            table.insert(layers, p_shadow)
+        local panel_r = math.min(pill_m.radius, dpPx(12))
+        if use_mat then
+            local p_surf = MaterialSurface:new{
+                w = pill_m.bar_w, h = panel_h, radius = panel_r, border_width = panel_bw, kit = kit,
+            }
+            p_surf.overlap_offset = { field_x, panel_y }
+            table.insert(layers, p_surf)
         end
         local panel = FrameContainer:new{
-            bordersize = panel_bw,
-            radius = math.min(pill_m.radius, dpPx(12)),
+            bordersize = use_mat and 0 or panel_bw,
+            radius = use_mat and 0 or panel_r,
             color = surf_border,
-            padding = 0,
-            background = surf_bg,
+            padding = use_mat and panel_bw or 0,
+            padding_top = use_mat and (panel_bw + panel_pad) or 0,
+            padding_bottom = use_mat and (panel_bw + panel_pad) or 0,
+            background = use_mat and nil or surf_bg,
             self.scroller,
         }
         panel.overlap_offset = { field_x, panel_y }
         table.insert(layers, panel)
     end
 
-    if Material and kit and (kit.elevation or 0) > 0 then
-        local sb_shadow = MaterialShadow:new{ w = pill_m.bar_w, h = pill_m.bar_h, kit = kit }
-        sb_shadow.overlap_offset = { field_x, field_y }
-        table.insert(layers, sb_shadow)
+    if use_mat then
+        local sb_surf = MaterialSurface:new{
+            w = pill_m.bar_w, h = pill_m.bar_h, radius = pill_m.radius, border_width = pill_m.border, kit = kit,
+        }
+        sb_surf.overlap_offset = { field_x, field_y }
+        table.insert(layers, sb_surf)
     end
     table.insert(layers, search_bar)
     self[1] = layers

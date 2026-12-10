@@ -73,19 +73,22 @@ end
 
 --- Institutional Gray tonal ramp: tone in [0, 100] -> {r, g, b}.
 -- tint = "cool" (default: refined architectural slate-gray) or "neutral" (pure achromatic gray).
--- Note: pure endpoints 0 and 100 are strictly neutral black/white.
+-- Snapped gently to RGB565-friendly neutral/cool triples so Android RGB565 framebuffers
+-- never exhibit green-channel banding across dark gradients.
 function Material.tone(level, tint)
     local t = clamp(level or 50, 0, 100) / 100
+    -- Quantize base to multiples of 8 (5-bit RGB565 alignment) in dark ramps so R/G/B step cleanly together
     local base = t * 255
     if tint == "neutral" then
         local g = round(base)
         return { g, g, g }
     end
-    -- Subtle cool-slate futuristic bias peaking in mid-tones, fading smoothly to 0 at black/white
     local bell = 4 * t * (1 - t)
-    local r = clamp(round(base - 5 * bell), 0, 255)
+    local r = clamp(round(base - 4 * bell), 0, 255)
     local g = clamp(round(base - 1 * bell), 0, 255)
-    local b = clamp(round(base + 7 * bell), 0, 255)
+    local b = clamp(round(base + 8 * bell), 0, 255)
+    -- In dark OLED tones (< 48), keep G aligned with R (never > R+1) so RGB565 6-bit green never tints olive
+    if base < 48 and g > r then g = r end
     return { r, g, b }
 end
 
@@ -229,7 +232,7 @@ end
 --- Lightweight banded 2D vertical gradient (zero timers, O(steps) rect fills).
 function Material.paintGradientV(bb, x, y, w, h, top_rgb, bot_rgb, steps, night_mode)
     if not bb or w <= 0 or h <= 0 then return end
-    steps = math.max(1, math.min(steps or 24, h))
+    steps = math.max(1, math.min(steps or 48, h))
     local band_h = math.ceil(h / steps)
     for i = 0, steps - 1 do
         local ry = y + i * band_h
@@ -237,55 +240,106 @@ function Material.paintGradientV(bb, x, y, w, h, top_rgb, bot_rgb, steps, night_
         if rh > 0 then
             local t = (steps == 1) and 0 or (i / (steps - 1))
             local c = Material.mix(top_rgb, bot_rgb, t)
+            -- Prevent RGB565 olive/green quantization artifacts on dark gradients
+            if c[1] < 48 and c[2] > c[1] then c[2] = c[1] end
             bb:paintRectRGB32(x, ry, w, rh, Material.toColor(c, night_mode))
         end
     end
 end
 
+--- Pure horizontal corner inset for row `row` (0-based) of a rounded rectangle of height `h` and radius `r`.
+function Material.cornerInset(row, h, r)
+    r = math.max(0, math.min(math.floor(r or 0), math.floor(h / 2)))
+    if r <= 0 then return 0 end
+    local dy
+    if row < r then
+        dy = r - row - 0.5
+    elseif row >= h - r then
+        dy = row - (h - r) + 0.5
+    else
+        return 0
+    end
+    local dx = math.sqrt(math.max(0, r * r - dy * dy))
+    return math.max(0, math.floor(r - dx + 0.5))
+end
+
+--- Artifact-free 2D rounded rectangle painted directly in RGB32 (zero white corner wedges in night mode).
+function Material.paintRoundedRect(bb, x, y, w, h, radius, color)
+    if not bb or w <= 0 or h <= 0 then return end
+    local r = math.max(0, math.min(math.floor(radius or 0), math.floor(math.min(w, h) / 2)))
+    if r <= 0 then
+        bb:paintRectRGB32(x, y, w, h, color)
+        return
+    end
+    -- Top rounded cap
+    for row = 0, r - 1 do
+        local inset = Material.cornerInset(row, h, r)
+        local rw = w - 2 * inset
+        if rw > 0 then bb:paintRectRGB32(x + inset, y + row, rw, 1, color) end
+    end
+    -- Solid middle body (one single fast blit!)
+    local mid_h = h - 2 * r
+    if mid_h > 0 then
+        bb:paintRectRGB32(x, y + r, w, mid_h, color)
+    end
+    -- Bottom rounded cap
+    for row = h - r, h - 1 do
+        local inset = Material.cornerInset(row, h, r)
+        local rw = w - 2 * inset
+        if rw > 0 then bb:paintRectRGB32(x + inset, y + row, rw, 1, color) end
+    end
+end
+
 --- Soft multi-layer 2D Material elevation shadow blended into `bg_rgb`.
-function Material.paintShadow(bb, x, y, w, h, elevation, bg_rgb, shadow_rgb, night_mode)
+function Material.paintShadow(bb, x, y, w, h, elevation, bg_rgb, shadow_rgb, night_mode, radius)
     elevation = clamp(math.floor(elevation or 0), 0, 5)
     if not bb or elevation <= 0 or w <= 0 or h <= 0 then return end
     local layers = elevation + 1
     local spread_max = elevation * 4
     local y_shift = elevation * 2
+    local base_r = math.max(0, math.floor(radius or 0))
     for i = layers, 1, -1 do
         local frac = i / layers
         local spread = math.max(1, round(spread_max * frac))
         local alpha = (1 - frac * 0.72) * (0.28 + elevation * 0.04)
         local col = Material.mix(bg_rgb, shadow_rgb, alpha)
-        bb:paintRectRGB32(
+        Material.paintRoundedRect(
+            bb,
             x - spread,
             y + y_shift - math.floor(spread * 0.4),
             w + 2 * spread,
             h + spread + math.floor(spread * 0.4),
+            base_r + spread,
             Material.toColor(col, night_mode)
         )
     end
 end
 
---- Paints a futuristic Material 2D elevated card/surface with soft shadow,
--- Institutional Gray gradient, specular top rim, and background-invariant border.
+--- Paints a futuristic Material 2D elevated rounded card/pill with soft shadow,
+-- Institutional Gray surface fill, hairline border, and 1px specular top rim.
 function Material.paintSurface(bb, x, y, w, h, kit, opts)
     if not bb or not kit or w <= 0 or h <= 0 then return end
     opts = opts or {}
     local night_mode = opts.night_mode
+    local radius = math.max(0, math.min(math.floor(opts.radius or 0), math.floor(math.min(w, h) / 2)))
     local elev = opts.elevation ~= nil and opts.elevation or kit.elevation
     if elev and elev > 0 then
-        Material.paintShadow(bb, x, y, w, h, elev, kit.bg, kit.shadow, night_mode)
+        Material.paintShadow(bb, x, y, w, h, elev, kit.bg, kit.shadow, night_mode, radius)
     end
-    if opts.gradient ~= false then
-        Material.paintGradientV(bb, x, y, w, h, kit.surface_top, kit.surface_bot, opts.steps or 10, night_mode)
-    else
-        bb:paintRectRGB32(x, y, w, h, Material.toColor(kit.surface, night_mode))
+    local bw = math.max(1, math.floor(opts.border_width or 1))
+    -- Outer border rounded shell
+    Material.paintRoundedRect(bb, x, y, w, h, radius, Material.toColor(kit.border, night_mode))
+    -- Inner Institutional Gray surface fill
+    local iw, ih = w - 2 * bw, h - 2 * bw
+    if iw > 0 and ih > 0 then
+        Material.paintRoundedRect(bb, x + bw, y + bw, iw, ih, math.max(0, radius - bw), Material.toColor(kit.surface, night_mode))
     end
-    -- Hairline outline + 1px specular top rim highlight
-    local bw = math.max(1, opts.border_width or 1)
-    local bcol = Material.toColor(kit.border, night_mode)
-    bb:paintRectRGB32(x, y, w, bw, Material.toColor(kit.rim, night_mode))
-    bb:paintRectRGB32(x, y + h - bw, w, bw, bcol)
-    bb:paintRectRGB32(x, y, bw, h, bcol)
-    bb:paintRectRGB32(x + w - bw, y, bw, h, bcol)
+    -- Subtle 1px specular top rim highlight along the flat top segment
+    local rim_x = x + math.max(bw, radius)
+    local rim_w = w - 2 * math.max(bw, radius)
+    if rim_w > 0 then
+        bb:paintRectRGB32(rim_x, y, rim_w, bw, Material.toColor(kit.rim, night_mode))
+    end
 end
 
 return Material

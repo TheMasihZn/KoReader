@@ -154,13 +154,14 @@ end
 local function getOverviewScreen()
     local Overview = package.loaded["overview"]
         or package.loaded["plugins/overview.koplugin/main"]
-    if Overview and Overview.shared_screen then
-        return Overview.shared_screen
+    if type(Overview) == "table" and rawget(Overview, "shared_screen") then
+        return rawget(Overview, "shared_screen")
     end
-    -- Overview plugin may be loaded under its package path by PluginLoader
-    for _, mod in pairs(package.loaded) do
-        if type(mod) == "table" and mod.name == "overview" and mod.shared_screen then
-            return mod.shared_screen
+    -- Overview plugin may be loaded under its package path by PluginLoader.
+    -- Use rawget: package.loaded may hold LuaJIT FFI namespaces whose __index errors on unknown symbols.
+    for _k, mod in pairs(package.loaded) do
+        if type(mod) == "table" and rawget(mod, "name") == "overview" and rawget(mod, "shared_screen") then
+            return rawget(mod, "shared_screen")
         end
     end
     return nil
