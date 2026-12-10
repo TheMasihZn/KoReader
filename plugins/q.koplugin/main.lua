@@ -33,7 +33,10 @@ local _ = require("gettext")
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "plugins/q.koplugin"
 local QTree = dofile(plugin_dir .. "/qtree.lua")
 
-local PUBLISH_INTERVAL = 15 * 60 -- seconds
+-- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
+-- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
+local PUBLISH_INTERVAL = 30 -- seconds
+local SYNC_COOLDOWN = 15 -- minimum seconds between automatic async Drive dispatches
 local CHUNK = 64 * 1024
 
 -- file system adapter for QTree (lfs + streaming md5)
@@ -86,10 +89,20 @@ local Q = WidgetContainer:extend{
 
 function Q:init()
     self.root = self:defaultRoot()
+    self._last_sync_ts = 0
+    self._startup_synced = false
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
-    self.publish_task = function() self:publish(); self:schedule() end
-    self:schedule(10) -- let start-up finish first
+    self.publish_task = function()
+        local _m, _s, delta = self:publish()
+        -- Share and download ASAP: trigger async Drive upload+pull on startup or any file change
+        if self:syncAsap() and (delta ~= nil or not self._startup_synced) then
+            self._startup_synced = true
+            self:triggerAsapTransport()
+        end
+        self:schedule()
+    end
+    self:schedule(2) -- start sharing & downloading ASAP after launch
 end
 
 function Q:onDispatcherRegisterActions()
@@ -134,6 +147,18 @@ function Q:publishing()
     return G_reader_settings:nilOrTrue("q_publish")
 end
 
+--- ASAP auto-sync: share local changes and download remote files immediately (default ON).
+function Q:syncAsap()
+    return G_reader_settings:nilOrTrue("q_sync_asap")
+end
+
+function Q:triggerAsapTransport()
+    local now = os.time()
+    if now - (self._last_sync_ts or 0) < SYNC_COOLDOWN then return false end
+    self._last_sync_ts = now
+    return self:dispatchAsyncTransport() ~= nil
+end
+
 function Q:schedule(seconds)
     UIManager:unschedule(self.publish_task)
     if not self:publishing() then return end
@@ -147,7 +172,10 @@ end
 
 -- Nothing runs hidden: publishing only happens while KOReader is on screen.
 function Q:stop() UIManager:unschedule(self.publish_task) end
-function Q:onResume() self:schedule(5) end
+function Q:onResume()
+    self._startup_synced = false -- re-check Drive for remote updates ASAP on resume
+    self:schedule(1)
+end
 Q.onSuspend = Q.stop
 Q.onRequestSuspend = Q.stop
 Q.onCloseWidget = Q.stop
@@ -396,8 +424,9 @@ function Q:showStatus()
         return
     end
     local state = QTree.entangle(self:readAllManifests())
-    local text = ("Q: %s\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
-        self.root, self:instanceId(), stats.files, stats.bytes / 1048576) .. QTree.report(state)
+    local text = ("Q: %s\ntotal node count (entangled devices): %d / %d seen\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
+        self.root, state.node_count or 0, state.total_devices or 0, self:instanceId(), stats.files, stats.bytes / 1048576)
+        .. QTree.report(state)
     UIManager:show(TextViewer:new{ title = _("Q entanglement"), text = text, text_type = "code" })
 end
 
@@ -459,8 +488,17 @@ function Q:addToMainMenu(menu_items)
             { text = _("Open Q"), callback = function() self:openInFileBrowser() end },
             { text = _("Entanglement status"), callback = function() self:showStatus() end },
             {
-                text = _("Publish every 15 minutes"),
-                help_text = _("While KOReader is on screen, Q writes what this device holds to Q/.q every 15 minutes. Off: only when you tap Publish now."),
+                text = _("Share & download ASAP (auto-sync)"),
+                help_text = _("Uploads new local Q files and downloads remote updates asynchronously as soon as KOReader opens, resumes, or detects changes."),
+                checked_func = function() return self:syncAsap() end,
+                callback = function()
+                    G_reader_settings:saveSetting("q_sync_asap", not self:syncAsap())
+                    if self:syncAsap() then self:schedule(1) end
+                end,
+            },
+            {
+                text = _("Watch Q every 30 seconds"),
+                help_text = _("While KOReader is on screen, Q watches for new files every 30 s (mtime-cached) and updates Q/.q/ledger.tsv + catch-up scripts."),
                 checked_func = function() return self:publishing() end,
                 callback = function()
                     G_reader_settings:saveSetting("q_publish", not self:publishing())

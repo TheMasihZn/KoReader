@@ -16,6 +16,8 @@ param(
     [switch]$Pull,
     [switch]$PullAsync,
     [switch]$Async,
+    [switch]$Watch,
+    [int]$WatchSeconds = 20,
     [string]$Q = (Join-Path $env:USERPROFILE "Q"),
     [string]$Remote = "gdrive:Q",
     [string]$StateDir = (Join-Path $env:LOCALAPPDATA "Q"),
@@ -32,7 +34,7 @@ function Write-QLog([string]$Text) {
 
 $CommonFlags = @(
     "--update",
-    "--transfers=6", "--checkers=8",
+    "--transfers=8", "--checkers=16",
     "--partial-suffix=.qpart",
     "--exclude", "*.sdr/**",
     "--exclude", "*.qpart",
@@ -121,6 +123,26 @@ if ($Setup) {
     Invoke-QCheck
 } elseif ($Pull) {
     Invoke-QPull
+} elseif ($Watch) {
+    Write-QLog "watch ASAP started (every ${WatchSeconds}s) $Q <-> $Remote"
+    $lastSig = ""
+    while ($true) {
+        $sig = (Get-ChildItem -Path $Q -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '[\\/]\.q[\\/]' -and $_.FullName -notmatch '\.sdr([\\/]|$)' -and -not $_.Name.EndsWith('.qpart') } |
+            Sort-Object FullName | ForEach-Object { "$($_.FullName):$($_.Length):$($_.LastWriteTimeUtc.Ticks)" }) -join "`n"
+        if ($sig -ne $lastSig) {
+            $lastSig = $sig
+            try { Invoke-QPush } catch { Write-QLog "watch push error: $_" }
+        }
+        $tmpLedger = Join-Path $StateDir "remote_ledger.tsv"
+        & rclone copyto "$Remote/.q/ledger.tsv" $tmpLedger 2>$null | Out-Null
+        $seqFile = Join-Path $StateDir "last_seq"
+        $localSeq = if (Test-Path $seqFile) { [int](Get-Content $seqFile -Raw).Trim() } else { 0 }
+        if ((Get-LedgerMaxSeq $tmpLedger) -gt $localSeq) {
+            try { Invoke-QPull } catch { Write-QLog "watch pull error: $_" }
+        }
+        Start-Sleep -Seconds $WatchSeconds
+    }
 } else {
     Invoke-QPush
     Invoke-QPull

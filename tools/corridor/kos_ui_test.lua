@@ -285,6 +285,52 @@ do
     local master_ps1 = QTree.masterUpdateHeaderPs1() .. QTree.masterUpdateAppendLinePs1(2, base, 1, 1, "2026-12-10T07:55:00Z", "fold5")
     check(master_ps1:find('Start-Process -FilePath "powershell.exe"', 1, true) ~= nil, "master q-update.ps1 runs asynchronously by default")
     check(master_ps1:find('Apply-QStep 2 "0002-fp222222.ps1"', 1, true) ~= nil, "master q-update.ps1 appends step invocation")
+
+    -- Entangled node count = number of entangled devices
+    local ent = QTree.entangle{
+        fold1 = m2,
+        pc = m2,
+        s23 = m1,
+    }
+    check(ent.total_devices == 3, "entangle tracks 3 total devices")
+    check(ent.node_count == 2 and ent.entangled_nodes == 2, "node_count equals entangled device count (2), got " .. tostring(ent.node_count))
+    check(#ent.catching_up_ids == 1 and ent.catching_up_ids[1] == "s23", "catching_up_ids identifies lagging device s23")
+    check(QTree.report(ent):find("nodes (entangled devices): 2 / 3 seen", 1, true) ~= nil, "report displays entangled node count")
+end
+
+-- 9. 3-Row Jagged Thumb-Arc Keyboard + Q-Script Writing System ----------------
+do
+    local ThumbKbd = dofile("frontend/apps/kos/thumbkbd.lua")
+    local layout = dofile("frontend/ui/data/keyboardlayouts/thumb_keyboard.lua")
+
+    check(layout.thumb_arc == true and #layout.keys == 3, "thumb_keyboard has strictly 3 staggered rows")
+    check(layout.keys[1].offset ~= layout.keys[2].offset and layout.keys[2].offset ~= layout.keys[3].offset,
+        "all 3 rows have distinct jagged offsets")
+
+    -- Fold 5 unfolded (1812x2176 @ 360 dpi = 805 dp): splits open at center dead zone, every key inside thumb reach!
+    local unfolded = ThumbKbd.planGeometry(1812, 2176, layout.keys, 6, 0, 360)
+    check(unfolded.center_gap > 0, "unfolded Fold opens center split gap so thumbs stay in reach")
+    check(unfolded.height <= math.floor(2176 * 0.33), "thumb keyboard height <= 33% of screen")
+    check(unfolded.all_inside_reach == true, "ALL 24 keys on unfolded Fold sit strictly inside thumb reach envelope")
+    check(unfolded.rows[1].center_gap ~= unfolded.rows[2].center_gap and unfolded.rows[3].center_gap ~= unfolded.rows[2].center_gap,
+        "jagged thumb-arc offsets stagger row 1 outward and row 3 inward on split Fold")
+
+    -- Fold 5 cover (904x2316 @ 360 dpi = 402 dp): center gap closes seamlessly, rows remain jagged & inside reach
+    local cover = ThumbKbd.planGeometry(904, 2316, layout.keys, 4, 0, 360)
+    check(cover.center_gap == 0, "narrow cover screen closes center split gap")
+    check(cover.rows[1].left_pad ~= cover.rows[2].left_pad and cover.rows[3].left_pad ~= cover.rows[2].left_pad,
+        "cover screen preserves jagged row offsets")
+    check(cover.all_inside_reach == true, "ALL 24 keys on cover screen sit inside thumb reach envelope")
+
+    -- Fold 5 pop-up (815x979 @ 360 dpi): stays compact and inside thumb reach
+    local popup = ThumbKbd.planGeometry(815, 979, layout.keys, 3, 0, 360)
+    check(popup.height <= math.floor(979 * 0.33), "pop-up thumb keyboard fits <= 33% height")
+    check(popup.all_inside_reach == true, "ALL 24 keys in pop-up sit inside thumb reach envelope")
+
+    -- Q-Script v1 reversible geometric-phonetic writing system
+    local encoded = ThumbKbd.toQScript("q art sin")
+    check(encoded ~= "q art sin" and ThumbKbd.fromQScript(encoded) == "q art sin",
+        "Q-Script v1 lossless round-trip transliteration: " .. encoded)
 end
 
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))

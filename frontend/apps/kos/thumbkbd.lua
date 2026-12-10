@@ -1,0 +1,245 @@
+--[[--
+Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (KOReader OS).
+
+Physical principles:
+  1. Each thumb pivots from its CMC joint near the bottom-left (0, H) or bottom-right (W, H)
+     corner of the held device, sweeping a comfortable annular arc [r_min, r_max].
+  2. Three jagged/staggered rows (honeycomb offsets: row 1 outward +0.35u, row 2 home 0.0u,
+     row 3 inward +0.55u) eliminate vertical grid seams and match natural thumb arc freedom.
+  3. All keys fit strictly inside the left and right thumb-reachable zones:
+     - On wide screens (unfolded Fold / tablet >= 560 dp), an open center split gap pushes
+       keys to the left and right thumb arcs so neither thumb over-reaches dead center.
+     - On narrow screens (phone / Fold cover / pop-up), the center gap closes smoothly to 0
+       while keeping all 3 staggered rows inside the lower thumb-reach envelope (<= 33% height).
+  4. Q-Script v1 (ThumbScript): a 24-primitive geometric-phonetic writing system mapped
+     1-to-1 onto the 3 staggered thumb rows (Row 2 = 8 zero-stretch nuclei, Row 1 = 8 outward
+     articulation/operator glyphs, Row 3 = 8 inward connectors/controls), with 4-way swipes
+     providing full Latin + math + Q-Script coverage in a single thumb motion.
+
+Pure Lua (5.1-5.4 / LuaJIT), zero UI deps — tested in tools/corridor/kos_ui_test.lua.
+]]
+
+local ThumbKbd = {
+    -- Default jagged horizontal staggers (in key-width units) for the 3 thumb rows:
+    -- Row 1 (upper arc): outward stagger
+    -- Row 2 (home arc):  neutral resting curve (0.0)
+    -- Row 3 (lower arc): honeycomb valley stagger
+    ROW_OFFSETS = { 0.35, 0.0, 0.55 },
+    -- Comfortable physical thumb reach (mm / dp-equivalent): ~220 dp per thumb on phones/Fold
+    THUMB_REACH_DP = 225,
+    -- Above this width in dp (e.g. unfolded Fold 5 = 805 dp), open a center dead-zone split gap
+    SPLIT_THRESHOLD_DP = 540,
+    MAX_HEIGHT_RATIO = 0.33,
+}
+
+local function clamp(v, lo, hi)
+    return math.max(lo, math.min(hi, v))
+end
+
+--- Pure: computes left & right thumb pivot points and comfortable annular reach radius (px).
+function ThumbKbd.thumbEnvelope(win_w, win_h, dpi)
+    win_w = math.max(1, win_w or 600)
+    win_h = math.max(1, win_h or 800)
+    local density = (dpi and dpi > 0 and dpi or 160) / 160
+    local reach_px = math.min(win_w * 0.54, math.max(win_h * 0.34, ThumbKbd.THUMB_REACH_DP * density))
+    -- On narrow phones, ensure left + right arcs cover the full width seamlessly
+    if win_w / density < ThumbKbd.SPLIT_THRESHOLD_DP then
+        reach_px = math.max(reach_px, math.sqrt((win_w * 0.52) ^ 2 + (win_h * 0.33) ^ 2))
+    end
+    return {
+        left_pivot  = { x = 0,     y = win_h },
+        right_pivot = { x = win_w, y = win_h },
+        r_min = math.floor(reach_px * 0.14),
+        r_max = math.ceil(reach_px),
+        max_kb_h = math.floor(win_h * ThumbKbd.MAX_HEIGHT_RATIO),
+    }
+end
+
+--- Pure: true iff point (x, y) lies inside either the left or right thumb reach zone.
+function ThumbKbd.isInsideThumbZone(x, y, win_w, win_h, dpi)
+    local env = ThumbKbd.thumbEnvelope(win_w, win_h, dpi)
+    local dl = math.sqrt((x - env.left_pivot.x) ^ 2 + (y - env.left_pivot.y) ^ 2)
+    local dr = math.sqrt((x - env.right_pivot.x) ^ 2 + (y - env.right_pivot.y) ^ 2)
+    return (dl >= env.r_min and dl <= env.r_max) or (dr >= env.r_min and dr <= env.r_max)
+end
+
+--- Pure: computes exact pixel geometry for a 3-row jagged thumb-arc keyboard.
+-- Returns {
+--   width, height, key_w, key_h, center_gap,
+--   rows = { [i] = { left_pad, center_gap, right_pad, keys = { { x, y, w, h, cx, cy }... } } },
+--   all_inside_reach = bool,
+-- }
+function ThumbKbd.planGeometry(win_w, win_h, rows_spec, key_pad, frame_pad, dpi)
+    win_w = math.max(120, math.floor(win_w or 600))
+    win_h = math.max(200, math.floor(win_h or 800))
+    key_pad = math.max(1, math.floor(key_pad or 4))
+    frame_pad = math.max(0, math.floor(frame_pad or 0))
+    local density = (dpi and dpi > 0 and dpi or 160) / 160
+    local num_rows = math.max(1, #rows_spec)
+
+    -- Strictly cap keyboard height inside the comfortable thumb-reach band
+    local env = ThumbKbd.thumbEnvelope(win_w, win_h, dpi)
+    local kb_h = math.min(env.max_kb_h, math.max(num_rows * 36, math.floor(win_h * 0.30)))
+    local inner_w = math.max(80, win_w - 2 * frame_pad)
+    local inner_h = math.max(num_rows * 20, kb_h - 2 * frame_pad)
+
+    -- Determine split center gap on wide screens (e.g. Fold unfolded) directly from the
+    -- Pythagorean thumb-reach arc at the top row: x_max = sqrt(r_max^2 - dy_top^2),
+    -- so EVERY key (even top-inner Row 1) sits strictly inside the thumb reach circle!
+    local win_dp = win_w / density
+    local approx_key_h = math.max(18, math.floor((inner_h - (num_rows + 1) * key_pad) / num_rows))
+    local dy_top = math.max(1, kb_h - frame_pad - key_pad - approx_key_h * 0.5)
+    local arc_cluster_w = math.floor(math.sqrt(math.max(1, env.r_max * env.r_max - dy_top * dy_top)))
+    local center_gap = 0
+    if win_dp >= ThumbKbd.SPLIT_THRESHOLD_DP then
+        -- Leave a safety margin (1 key_pad + half key_w headroom) so row 3 inward tuck stays inside r_max
+        local safe_cluster = math.max(math.floor(inner_w * 0.28), arc_cluster_w - key_pad * 2)
+        center_gap = clamp(inner_w - 2 * safe_cluster, math.floor(inner_w * 0.14), math.floor(inner_w * 0.44))
+    end
+
+    -- Find max effective row width units (key count + stagger allowance)
+    local max_units = 0
+    for r = 1, num_rows do
+        local row = rows_spec[r]
+        local off = math.abs(row.offset or ThumbKbd.ROW_OFFSETS[r] or 0)
+        local units = 0
+        for c = 1, #row do
+            units = units + (row[c].width or row.width or 1.0)
+        end
+        units = units + off * 1.15
+        if units > max_units then max_units = units end
+    end
+    max_units = math.max(1, max_units)
+
+    local usable_keys_w = math.max(60, inner_w - center_gap - (math.ceil(max_units) + 2) * key_pad)
+    local key_w = math.max(16, math.floor(usable_keys_w / max_units))
+    local key_h = math.max(18, math.floor((inner_h - (num_rows + 1) * key_pad) / num_rows))
+
+    local kb_top = win_h - kb_h
+    local plan_rows = {}
+    local all_in = true
+
+    for r = 1, num_rows do
+        local row = rows_spec[r]
+        local off_u = row.offset
+        if off_u == nil then off_u = ThumbKbd.ROW_OFFSETS[r] or 0 end
+        local split_after = row.split_after or math.floor(#row / 2)
+
+        -- Compute exact total key pixels in this row
+        local key_widths = {}
+        local keys_sum = 0
+        for c = 1, #row do
+            local wf = row[c].width or row.width or 1.0
+            local kw = math.max(14, math.floor((key_w + key_pad) * wf) - key_pad)
+            key_widths[c] = kw
+            keys_sum = keys_sum + kw
+        end
+        local gaps_sum = math.max(0, #row - 1) * key_pad
+        local spare = math.max(0, inner_w - keys_sum - gaps_sum)
+
+        local row_gap = math.min(center_gap, spare)
+        local edge_spare = math.max(0, spare - row_gap)
+
+        -- Jagged asymmetric stagger: shift the row horizontally by off_u * key_w (clamped inside inner_w)
+        local base_side = math.floor(edge_spare / 2)
+        local stagger_px = math.floor(off_u * key_w * 0.5)
+        -- Alternate direction gently or apply exact outward/inward jagged offset without overflowing
+        local left_pad = clamp(base_side + stagger_px, 0, edge_spare)
+        local right_pad = math.max(0, edge_spare - left_pad)
+
+        -- Mirror left & right thumb arcs when split is active: jagged offset pulls outer/inner symmetrically
+        if row_gap > 0 then
+            -- Symmetric thumb-arc offset: row 1 nudges outward (larger center gap, smaller radius at top),
+            -- row 2 neutral home arc, row 3 tucks inward slightly (stays inside r_max because dy_row3 is tiny!)
+            local sym_shift = math.floor(off_u * key_w * 0.45)
+            local min_row_gap = (r == 1) and row_gap or math.floor(center_gap * 0.72)
+            local adj_gap = clamp(row_gap + (r == 1 and sym_shift or (r == 3 and -sym_shift or 0)),
+                min_row_gap, math.min(spare, math.floor(center_gap * 1.35)))
+            row_gap = adj_gap
+            edge_spare = math.max(0, spare - row_gap)
+            -- Keep outer edge >= r_min on bottom row so thumb never cramps back into its own joint
+            local min_edge = (r == num_rows) and math.min(math.floor(edge_spare / 2), math.floor(env.r_min * 0.35)) or 0
+            left_pad = math.max(min_edge, math.floor(edge_spare / 2))
+            right_pad = math.max(0, edge_spare - left_pad)
+        end
+
+        local cur_x = frame_pad + left_pad
+        local cur_y = kb_top + frame_pad + key_pad + (r - 1) * (key_h + key_pad)
+        local key_boxes = {}
+        for c = 1, #row do
+            local kw = key_widths[c]
+            local cx = cur_x + kw * 0.5
+            local cy = cur_y + key_h * 0.5
+            key_boxes[c] = { x = cur_x, y = cur_y, w = kw, h = key_h, cx = cx, cy = cy }
+            if not ThumbKbd.isInsideThumbZone(cx, cy, win_w, win_h, dpi) then
+                all_in = false
+            end
+            cur_x = cur_x + kw + key_pad
+            if c == split_after and row_gap > 0 then
+                cur_x = cur_x + row_gap
+            end
+        end
+
+        plan_rows[r] = {
+            left_pad = left_pad,
+            center_gap = row_gap,
+            right_pad = right_pad,
+            split_after = split_after,
+            key_widths = key_widths,
+            key_h = key_h,
+            keys = key_boxes,
+        }
+    end
+
+    return {
+        width = win_w,
+        height = kb_h,
+        key_w = key_w,
+        key_h = key_h,
+        center_gap = center_gap,
+        rows = plan_rows,
+        all_inside_reach = all_in,
+    }
+end
+
+---------------------------------------------------------------------------
+-- Q-Script v1: 24-Primitive Geometric-Phonetic Writing System for Thumbs
+---------------------------------------------------------------------------
+
+-- Reversible map between Latin letters/operators and geometric thumb-arc primitives.
+-- Row 2 (zero-stretch home arc): open/harmonic vowel rings + cardinal flow strokes.
+-- Row 1 (outer arc): stops/articulations & energy operators.
+-- Row 3 (inner tuck): connectors, logic, and controls.
+ThumbKbd.QSCRIPT = {
+    -- Home nuclei (vowels + primary coronals)
+    a = "○", e = "◌", i = "●", o = "◎", u = "◉",
+    s = "─", t = "│", r = "╱", n = "╲",
+    -- Outer arc consonants
+    p = "⌒", b = "⌢", m = "◡", k = "⌜", g = "⌞", d = "⌝",
+    l = "△", h = "▽", w = "◇", v = "◆",
+    -- Swipe-chord secondary consonants
+    c = "◰", f = "◱", j = "◲", q = "◳", x = "✕", y = "⋎", z = "⚡",
+}
+
+local QSCRIPT_REV = {}
+for k, v in pairs(ThumbKbd.QSCRIPT) do QSCRIPT_REV[v] = k end
+
+--- Pure: transliterates plain lowercase/mixed Latin text into Q-Script geometric glyphs.
+function ThumbKbd.toQScript(text)
+    if type(text) ~= "string" then return "" end
+    return (text:gsub("%a", function(ch)
+        return ThumbKbd.QSCRIPT[ch:lower()] or ch
+    end))
+end
+
+--- Pure: decodes Q-Script geometric glyphs back into Latin phonemes.
+function ThumbKbd.fromQScript(text)
+    if type(text) ~= "string" then return "" end
+    local out = {}
+    for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        out[#out + 1] = QSCRIPT_REV[ch] or ch
+    end
+    return table.concat(out)
+end
+
+return ThumbKbd

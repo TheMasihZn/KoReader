@@ -34,8 +34,8 @@ mkdir -p "$Q/.q/sessions" "$Q/.q/updates" "$Q_STATE_DIR"
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$Q_LOG"; }
 
 RCLONE_COMMON=(
-    --transfers=6
-    --checkers=8
+    --transfers=8
+    --checkers=16
     --partial-suffix=.qpart
     --exclude "*.sdr/**"
     --exclude "*.qpart"
@@ -140,6 +140,24 @@ do_sync() {
     push_drive && pull_drive
 }
 
+watch_asap() {
+    local interval="${Q_WATCH_SEC:-20}"
+    log "watch ASAP started (every ${interval}s) $Q <-> $Q_REMOTE"
+    local last_sig=""
+    while true; do
+        local cur_sig
+        cur_sig="$(find "$Q" -maxdepth 4 -not -path '*/.q/*' -not -name '*.sdr' -not -path '*.sdr/*' -not -name '*.qpart' -printf '%P:%s:%T@\n' 2>/dev/null | sort | md5sum | awk '{print $1}' || date +%s)"
+        if [ "$cur_sig" != "$last_sig" ]; then
+            last_sig="$cur_sig"
+            run_locked push_drive || true
+        fi
+        if ! check_updates >/dev/null 2>&1; then
+            run_locked pull_drive || true
+        fi
+        sleep "$interval"
+    done
+}
+
 case "${1:-sync}" in
     setup)      setup ;;
     push)       run_locked push_drive ;;
@@ -148,5 +166,6 @@ case "${1:-sync}" in
     pull-async) spawn_async pull ;;
     sync)       run_locked do_sync ;;
     sync-async) spawn_async sync ;;
-    *)          echo "usage: $0 [setup|push|check|pull|pull-async|sync|sync-async]"; exit 2 ;;
+    watch)      watch_asap ;;
+    *)          echo "usage: $0 [setup|push|check|pull|pull-async|sync|sync-async|watch]"; exit 2 ;;
 esac

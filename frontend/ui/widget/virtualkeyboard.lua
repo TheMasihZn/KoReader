@@ -829,6 +829,7 @@ local VirtualKeyboard = FocusManager:extend{
         pl = "pl_keyboard",
         pt_BR = "pt_keyboard",
         qk = "qk_keyboard", -- English letters moved to the optimized layout (keyboardlayout plugin, Q/keyboard)
+        qt = "thumb_keyboard", -- 3-row jagged thumb-arc layout + Q-Script geometric writing system
         ro = "ro_keyboard",
         ru = "ru_keyboard",
         sk = "sk_keyboard",
@@ -898,6 +899,7 @@ function VirtualKeyboard:init()
     local keyboard_layout = self.lang_to_keyboard_layout[lang] or self.lang_to_keyboard_layout["en"]
     local keyboard = require("ui/data/keyboardlayouts/" .. keyboard_layout)
     self.KEYS = keyboard.keys or {}
+    self.thumb_arc = keyboard.thumb_arc and true or false
     self.shiftmode_keys = keyboard.shiftmode_keys or {}
     self.symbolmode_keys = keyboard.symbolmode_keys or {}
     self.utf8mode_keys = keyboard.utf8mode_keys or {}
@@ -1065,14 +1067,31 @@ end
 function VirtualKeyboard:addKeys()
     self:free() -- free previous keys' TextWidgets
     self.layout = {}
-    local base_key_width = math.floor((self.width - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
-    local base_key_height = math.floor((self.height - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
+    local thumb_plan
+    if self.thumb_arc then
+        local ok_tk, ThumbKbd = pcall(require, "apps/kos/thumbkbd")
+        if ok_tk and ThumbKbd.planGeometry then
+            local win_w = (Screen.full_bb and Screen.full_bb:getWidth()) or Screen:getWidth()
+            local win_h = (Screen.full_bb and Screen.full_bb:getHeight()) or Screen:getHeight()
+            thumb_plan = ThumbKbd.planGeometry(win_w, win_h, self.KEYS, self.key_padding, self.padding, Screen:getDPI())
+            self.width = thumb_plan.width
+            self.height = thumb_plan.height
+        end
+    end
+    local base_key_width = thumb_plan and thumb_plan.key_w
+        or math.floor((self.width - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
+    local base_key_height = thumb_plan and thumb_plan.key_h
+        or math.floor((self.height - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
     local h_key_padding = HorizontalSpan:new{width = self.key_padding}
     local v_key_padding = VerticalSpan:new{width = self.key_padding}
-    local vertical_group = VerticalGroup:new{ allow_mirroring = false }
+    local vertical_group = VerticalGroup:new{ allow_mirroring = false, align = thumb_plan and "left" or "center" }
     for i = 1, #self.KEYS do
         local horizontal_group = HorizontalGroup:new{ allow_mirroring = false }
         local layout_horizontal = {}
+        local rplan = thumb_plan and thumb_plan.rows[i]
+        if rplan and rplan.left_pad > 0 then
+            table.insert(horizontal_group, HorizontalSpan:new{ width = rplan.left_pad })
+        end
         for j = 1, #self.KEYS[i] do
             local key
             local key_chars = self.KEYS[i][j][self.keyboard_layer]
@@ -1089,8 +1108,8 @@ function VirtualKeyboard:addKeys()
                 key_chars = nil
             end
             width_factor = width_factor or self.KEYS[i][j].width or self.KEYS[i].width or 1.0
-            local key_width = math.floor((base_key_width + self.key_padding) * width_factor)
-                            - self.key_padding
+            local key_width = (rplan and rplan.key_widths and rplan.key_widths[j])
+                or (math.floor((base_key_width + self.key_padding) * width_factor) - self.key_padding)
             local key_height = base_key_height
             label = label or self.KEYS[i][j].label or key
             if label == "" and self.shiftmode and (not self.release_shift or self.symbolmode) then
@@ -1114,8 +1133,15 @@ function VirtualKeyboard:addKeys()
             table.insert(horizontal_group, virtual_key)
             table.insert(layout_horizontal, virtual_key)
             if j ~= #self.KEYS[i] then
-                table.insert(horizontal_group, h_key_padding)
+                if rplan and rplan.center_gap > 0 and j == rplan.split_after then
+                    table.insert(horizontal_group, HorizontalSpan:new{ width = self.key_padding + rplan.center_gap })
+                else
+                    table.insert(horizontal_group, h_key_padding)
+                end
             end
+        end
+        if rplan and rplan.right_pad > 0 then
+            table.insert(horizontal_group, HorizontalSpan:new{ width = rplan.right_pad })
         end
         table.insert(vertical_group, horizontal_group)
         table.insert(self.layout, layout_horizontal)

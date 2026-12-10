@@ -152,6 +152,43 @@ function QTree.entangle(manifests)
         end
     end
     state.ratio = (#paths == 0) and 1 or (#state.entangled / #paths)
+    -- Total node count = number of entangled devices (devices holding every known path with matching md5).
+    -- A device is entangled when it has zero missing paths and agrees with the converged hash on every path.
+    local entangled_ids, catching_up_ids = {}, {}
+    local target_hash = {}
+    for _i, rel in ipairs(paths) do
+        local counts, best_md5, best_n = {}, nil, 0
+        for _j, id in ipairs(ids) do
+            local h = state.detail[rel][id]
+            if h then
+                counts[h] = (counts[h] or 0) + 1
+                if counts[h] > best_n or (counts[h] == best_n and (best_md5 == nil or h < best_md5)) then
+                    best_md5, best_n = h, counts[h]
+                end
+            end
+        end
+        target_hash[rel] = best_md5
+    end
+    for _i, id in ipairs(ids) do
+        local synced = true
+        for _j, rel in ipairs(paths) do
+            if state.detail[rel][id] ~= target_hash[rel] then
+                synced = false
+                break
+            end
+        end
+        if synced then
+            entangled_ids[#entangled_ids + 1] = id
+        else
+            catching_up_ids[#catching_up_ids + 1] = id
+        end
+    end
+    state.total_devices = #ids
+    state.entangled_ids = entangled_ids
+    state.catching_up_ids = catching_up_ids
+    state.entangled_nodes = #entangled_ids
+    -- By definition: the number of entangled devices IS the total node count of the Q cluster.
+    state.node_count = #entangled_ids
     return state
 end
 
@@ -160,7 +197,11 @@ function QTree.report(state, maxLines)
     maxLines = maxLines or 40
     local out = {}
     local function p(s) out[#out + 1] = s end
+    p(("nodes (entangled devices): %d / %d seen"):format(state.node_count or #state.instances, #state.instances))
     p(("instances: %d (%s)"):format(#state.instances, table.concat(state.instances, ", ")))
+    if state.catching_up_ids and #state.catching_up_ids > 0 then
+        p(("catching up: %s"):format(table.concat(state.catching_up_ids, ", ")))
+    end
     local total = #state.entangled + #state.diverged + #state.partial
     p(("paths: %d   entangled: %d   diverged: %d   partial: %d"):format(
         total, #state.entangled, #state.diverged, #state.partial))

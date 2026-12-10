@@ -8,6 +8,7 @@ local Language = {
         en = "English",
         en_GB = "English (United Kingdom)",
         qk = "English, Q optimized (finger travel)",
+        qt = "Q-Thumb (3-row jagged arc + Q-Script)",
         ca = "Català",
         cs = "Čeština",
         da = "Dansk",
