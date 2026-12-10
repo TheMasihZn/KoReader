@@ -447,6 +447,12 @@ function Device:UIManagerReady(uimgr)
     pcall(function() require("apps/kos/scaling").installFont() end)
     -- In case we were started directly in a split-screen window.
     UIManager:nextTick(function() self:_checkWindowSize() end)
+    -- The keyboard and its dialog get their own strip instead of covering the screen
+    -- (ui/dock.lua). After start-up: the widget modules require UIManager themselves.
+    uimgr:nextTick(function()
+        local ok, err = pcall(function() require("ui/dock").install() end)
+        if not ok then logger.warn("Dock: not installed", err) end
+    end)
 end
 
 function Device:initNetworkManager(NetworkMgr)

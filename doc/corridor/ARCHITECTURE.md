@@ -29,6 +29,10 @@ system. The same rule shows up at every level:
    KOReader's own stack and then returns to where you came from (see `keygate.lua`).
 5. **LaTeX is rendered wherever text is shown**, and a pane can hold any app: a book, a terminal, a
    web page, a Linux program (roadmap below).
+6. **No UI element is hidden under another** (rule, 2026-12-10). Nothing is drawn on top of
+   something else: dialogs, menus, keyboards, notifications and rendered math take their own space
+   (a pane, a strip, a line), and what was there moves or shrinks instead of being covered. A thing
+   that cannot get its own space waits until it can.
 
 ## Components
 
@@ -110,6 +114,14 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
   history, then the file browser if the book was opened there; at the bottom KOReader closes for real
   and Android shows the app it came from. Not `moveTaskToBack`: that would park KOReader hidden.
 
+- **Dock for the keyboard** (`frontend/ui/dock.lua`, principle 6): KOReader drew its keyboard and
+  input dialog over the book or file list. Now the screen's viewport shrinks to the area above them,
+  everything else is told the new size (the events of a window resize) and lays out again, and the
+  keyboard and its dialog paint into their own strips at the bottom of the full buffer. Closing the
+  keyboard gives the space back. On Android, non-e-ink, upright; `dock_keyboard = false` turns it off.
+  Still open under principle 6: other dialogs, menus and notifications are drawn over the screen;
+  they belong in panes (kos workspace) or strips the same way.
+
 ## UX examples and user flows
 
 | You do | Corridor does |
@@ -120,6 +132,7 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
 | Press volume while reading | Page turn (unless Settings > Volume keys is off; then Android's volume). |
 | Meta+Tab, Alt+Tab, Meta+arrows on a keyboard or in DeX | Android's window switching; KOReader never sees them. |
 | Arrow keys, Enter, letters on a keyboard | KOReader navigation and typing, as its event map says. |
+| Tap a search field | The keyboard and the search box take the bottom of the screen; the book or file list moves up into the space left, nothing covered. Close the keyboard: full size again. |
 | Unfold the Fold / connect DeX | KOReader resizes (`ScreenResize`); the tiling home re-tiles 1 → 2 → 4 panes. |
 | Save an optimizer layout or a LaTeX line | It lands in Q; every device sees it after the next sync; the Q menu shows it as *partial*, then *entangled*. |
 | Swipe KOReader away | It is gone, nothing keeps running; next start republishes its presence. |
@@ -128,8 +141,10 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
 
 - **LaTeX on every screen.** Android does not let an app redraw another app's text. Possible without
   root: an accessibility service (the visualizer already has the permission model) reads the text and
-  its bounds from every window, finds `$…$`/`\(…\)`/`\command`, and draws the rendered math in an
-  accessibility overlay on top of it. Rendering: JLaTeXMath (offline, Java) or KaTeX in a WebView.
+  its bounds from every window and finds `$…$`/`\(…\)`/`\command`. Because nothing may cover
+  anything (principle 6), the rendered math is not drawn over the app: it appears in its own pane
+  or strip next to the app (the app's window gives up that space), line by line, in reading order.
+  Rendering: JLaTeXMath (offline, Java) or KaTeX in a WebView.
   Text inside images/canvases needs screen capture + OCR (MediaProjection; the user approves each
   session). Inside KOReader: every non-editable text through `latexsym.compile` (corridorhome option).
 - **A pane can hold any app ("containers").** Android apps: Android itself is the container; the

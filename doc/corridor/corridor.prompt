@@ -40,6 +40,9 @@ I8. Everything reports what it holds and does (presence, event log); access is g
 I9. The shell cooperates with the host OS: it keeps only the input it uses now and gives every
     other key back unhandled; Back walks the shell's own stack, then returns where the user came from
     by closing (never by hiding).
+I10. No UI element is hidden under another. Nothing is drawn on top of anything: dialogs, menus,
+    keyboards, notifications, rendered math get their own space and the rest re-lays out around
+    them. Test: for any two visible elements of the shell, their rectangles do not intersect.
 
 ## 3. Q tree (MUST)
 
@@ -139,6 +142,10 @@ finger loads — as percentages.
   volume page turns are on; else → the key has a name in the shell's event map. Decide on the first
   press (repeat 0); the repeats and the release reuse that decision.
 - Back (I9): link/location history → the file browser if the document was opened from it → close.
+- Dock (I10): while the on-screen keyboard is shown, the screen is three strips top to bottom:
+  content (h − keyboard − dialog), the input dialog it types into, the keyboard. The content
+  area is the new screen for everything else (resize events); the docked ones draw below it.
+  plan(w, h, kh, dh): kh ≤ h, dh ≤ h − kh, content = h − kh − dh; never dock if content would be 0.
 
 ## 7. Notification observer (reference: inputOutputVisualizer)
 
@@ -170,7 +177,10 @@ A5. presence{b=2, a='q"\n'} = `{\n  "a": "q\"\n",\n  "b": 2\n}\n` (with \" and \
 A6. Key gate: Back kept; volume passed in the file browser, kept while reading; Meta+A passed;
     Tab/Alt/mute/media passed; a volume press kept while reading stays kept for its repeat and
     release even if the book closes in between; afterwards no key is left held.
-Reference implementation of A1–A6: `lua tools/corridor/test.lua` (118 checks).
+A7. Dock: plan(1812, 2176, 700, 300) → content 1176, dialog 1176..1476, keyboard 1476..2176;
+    for any plan the three strips fill the height and no two intersect; a 600 px dialog over a
+    700 px keyboard on a 1000 px screen is cut to 300 and the content gets 0.
+Reference implementation of A1–A7: `lua tools/corridor/test.lua` (146 checks).
 
 ## 10. Porting notes (CHOOSE)
 
