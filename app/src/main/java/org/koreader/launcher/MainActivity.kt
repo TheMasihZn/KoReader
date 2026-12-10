@@ -70,6 +70,7 @@ class MainActivity : NativeActivity(), LuaInterface,
     companion object {
         private const val TAG_SURFACE = "Surface"
         private const val MANDATORY_PERMISSIONS_ID = 1
+        private const val VOICE_PERMISSION_ID = 7301
         private const val ACTION_SAF_FILEPICKER_ID = 2
         private val BATTERY_FILTER = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
 
@@ -228,8 +229,55 @@ class MainActivity : NativeActivity(), LuaInterface,
                     finish()
                 }
             }
+        } else if (requestCode == VOICE_PERMISSION_ID) {
+            val granted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            voicePermission = if (granted) 1 else -1
+            if (granted) voiceStartService()
         }
     }
+
+    /*---------------------------------------------------------------
+     *        voice wave: microphone loudness for the Lua widget     *
+     *--------------------------------------------------------------*/
+
+    // 0 not asked yet, 1 granted, -1 refused
+    @Volatile private var voicePermission = 0
+
+    private fun voiceStartService() {
+        val intent = Intent(this, org.koreader.launcher.voice.VoiceService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
+    }
+
+    /** Opens the microphone (asks for the permission the first time). 2 on, 1 asking, -1 refused. */
+    @Suppress("unused")
+    fun voiceStart(): Int {
+        val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) wanted += "android.permission.POST_NOTIFICATIONS"
+        val missing = wanted.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            runOnUiThread { voiceStartService() }
+            return 2
+        }
+        if (voicePermission == -1) return -1
+        runOnUiThread { ActivityCompat.requestPermissions(this, missing.toTypedArray(), VOICE_PERMISSION_ID) }
+        return 1
+    }
+
+    @Suppress("unused")
+    fun voiceStop() {
+        runOnUiThread {
+            stopService(Intent(this, org.koreader.launcher.voice.VoiceService::class.java))
+        }
+    }
+
+    /** Loudness of the last 32 ms in dBFS x10 (-900 silence .. 0 full scale); -1000 when off. */
+    @Suppress("unused")
+    fun voiceLevel(): Int =
+        if (org.koreader.launcher.voice.VoiceMeter.running) org.koreader.launcher.voice.VoiceMeter.levelDb10 else -1000
+
+    /** Three crude bands (low, mid, high), each 0..1000, packed in 10 bits each. */
+    @Suppress("unused")
+    fun voiceBands(): Int = org.koreader.launcher.voice.VoiceMeter.bands
 
     /* Called on activity result, available from KitKat onwards */
     @TargetApi(19)
