@@ -70,8 +70,24 @@ local function supported(Device, Screen)
     if not (Device:isAndroid() and not Device:hasEinkScreen()) then return false end
     if Screen:getRotationMode() ~= 0 then return false end
     local vp = Screen.viewport
-    -- someone else's viewport (e.g. a status bar offset): leave it alone
-    return vp == nil or (vp.x == 0 and vp.y == 0 and vp.w == Screen.full_bb:getWidth() and vp.h == Screen.full_bb:getHeight())
+    -- someone else's viewport (e.g. a status bar offset): leave it alone. Our own bottom reserve
+    -- (Dock.setReserve) is not foreign: the keyboard then docks right above it.
+    return vp == nil or (vp.x == 0 and vp.y == 0 and vp.w == Screen.full_bb:getWidth()
+        and vp.h == Screen.full_bb:getHeight() - (Dock.reserved_bottom or 0))
+end
+
+--- Pure: the content rectangle and the reserved strip for a screen of w x h with `reserve` px kept
+-- at the bottom. They never intersect and fill the screen.
+function Dock.reservePlan(w, h, reserve)
+    reserve = math.max(0, math.min(math.floor(reserve or 0), h))
+    return { content = { x = 0, y = 0, w = w, h = h - reserve }, strip = { x = 0, y = h - reserve, w = w, h = reserve } }
+end
+
+local function applyReserve(Screen, reserve)
+    local Geom = require("ui/geometry")
+    local plan = Dock.reservePlan(Screen.full_bb:getWidth(), Screen.full_bb:getHeight(), reserve)
+    Screen:setViewport(Geom:new(plan.content))
+    return plan
 end
 
 -- Tell every window except the docked ones that the screen now has `size`
@@ -162,6 +178,41 @@ function Dock.release()
     relayoutOthers(Screen:getSize(), s)
 end
 
+--- Keeps a strip of `h` px along the bottom of the screen for a widget that paints there itself
+-- (the voice wave); everything else lays out again above it, and a keyboard docks above it.
+-- 0 gives the strip back. Returns the strip's rectangle (in full-screen pixels), or nil where
+-- the dock does not work (e-ink, rotated, a foreign viewport).
+function Dock.setReserve(h)
+    local Device = require("device")
+    local UIManager = require("ui/uimanager")
+    local Screen = Device.screen
+    h = math.max(0, math.floor(h or 0))
+    if not Screen.full_bb then return nil end
+    local current = Dock.reserved_bottom or 0
+    if h == current then
+        return Dock.reservePlan(Screen.full_bb:getWidth(), Screen.full_bb:getHeight(), h).strip
+    end
+    local keyboard = state and state.keyboard
+    if keyboard then Dock.release() end -- undock first: its viewport would look foreign
+    if h > 0 and not supported(Device, Screen) then
+        logger.info("Dock: no reserve here (setting off, e-ink, rotated or a foreign viewport)")
+        if keyboard then UIManager:nextTick(function() Dock.attach(keyboard) end) end
+        return nil
+    end
+    Dock.reserved_bottom = h
+    local plan = applyReserve(Screen, h)
+    logger.info("Dock: reserve", h, "px at the bottom, content", plan.content.w, "x", plan.content.h)
+    relayoutOthers(Screen:getSize(), {})
+    if keyboard then UIManager:nextTick(function() Dock.attach(keyboard) end) end
+    return plan.strip
+end
+
+--- The reserved bottom strip in full-screen pixels (h = 0 when there is none).
+function Dock.reserveRect()
+    local Screen = require("device").screen
+    return Dock.reservePlan(Screen.full_bb:getWidth(), Screen.full_bb:getHeight(), Dock.reserved_bottom or 0).strip
+end
+
 --- Plan again (the keyboard changed height, the dialog was rebuilt).
 function Dock.replan()
     if not state then return end
@@ -241,6 +292,9 @@ function Dock.install()
         Screen.resize = function(self, ...)
             Dock.release()
             local r = resize(self, ...)
+            -- the new buffer comes with a full-size viewport: keep the bottom reserve (the
+            -- window manager's own resize events then lay everything out in what is left)
+            if (Dock.reserved_bottom or 0) > 0 and self.full_bb then applyReserve(self, Dock.reserved_bottom) end
             UIManager:nextTick(attachVisible)
             return r
         end
