@@ -177,8 +177,13 @@ function Search.show(query)
     query = query or ""
     if dialog then UIManager:close(dialog); dialog = nil end
     local rows = {}
+    local Device = require("device")
+    local Screen = Device.screen
+    local full_h = (Screen.full_bb and Screen.full_bb:getHeight()) or Screen:getHeight()
+    local win_h_dp = full_h / math.max(1, (Screen:getDPI() or 160) / 160)
+    local max_hits = win_h_dp < 520 and 3 or 6
     if Search.shouldRun(query) then
-        for _i, it in ipairs(Search.match(Search.index(), query, 6)) do
+        for _i, it in ipairs(Search.match(Search.index(), query, max_hits)) do
             rows[#rows + 1] = {{
                 text = it.name .. "   (" .. (it.label or "") .. ")",
                 callback = function()

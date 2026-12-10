@@ -174,5 +174,65 @@ do
         "Mathc compiles .formulas with embedded .record/.sdr header cleanly")
 end
 
+-- 7. Exact box-model measurement for Search bar & InputDialog -----------------
+do
+    -- Real Android dp factor ignores legacy kos_dp_calibration inflation
+    local fake_fb = {
+        getWidth = function() return 1812 end,
+        getHeight = function() return 2176 end,
+        getDPI = function() return 360 end,
+        device = { getDisplaySize = function() return 1812, 2176 end },
+    }
+    -- 360 dpi / 160 = 2.25 px/dp -> 400 dp = 900 px (not 1208 px inflated)
+    check(Scaling.dpToPx(400, fake_fb) == 900, "dpToPx(400) @ 360dpi == 900 px, got " .. Scaling.dpToPx(400, fake_fb))
+    -- In Fold 5 pop-up (815x979 on 1812x2176): fit ~ 0.45 -> 400 dp shrinks proportionally
+    local pop_fb = {
+        getWidth = function() return 815 end,
+        getHeight = function() return 979 end,
+        getDPI = function() return 360 end,
+        device = { getDisplaySize = function() return 1812, 2176 end },
+    }
+    local pop_400 = Scaling.dpToPx(400, pop_fb)
+    check(pop_400 < 450 and pop_400 > 380, "dpToPx(400) in Fold pop-up shrinks to ~405 px, got " .. pop_400)
+
+    -- Search bar exact FrameContainer box-model invariants across screen sizes & text scales
+    local cases = {
+        { name = "Fold unfolded", avail_w = 1720, avail_h = 400, content_h = 46, max_w = 900, min_h = 90, border = 3, pad_x = 27, pad_y = 14, radius = 41 },
+        { name = "Fold cover",    avail_w = 812,  avail_h = 400, content_h = 46, max_w = 900, min_h = 90, border = 3, pad_x = 27, pad_y = 14, radius = 41 },
+        { name = "Fold pop-up",   avail_w = 750,  avail_h = 180, content_h = 26, max_w = 405, min_h = 41, border = 2, pad_x = 13, pad_y = 7,  radius = 20 },
+        { name = "200% text",     avail_w = 812,  avail_h = 400, content_h = 130, max_w = 900, min_h = 90, border = 3, pad_x = 27, pad_y = 14, radius = 41 },
+        { name = "Tiny split",    avail_w = 160,  avail_h = 50,  content_h = 30, max_w = 400, min_h = 60, border = 4, pad_x = 30, pad_y = 12, radius = 40 },
+    }
+    for _, c in ipairs(cases) do
+        local m = Scaling.measureSearchBar(c.avail_w, c.avail_h, c.content_h, c)
+        check(m.bar_w <= c.avail_w and m.bar_w >= 1, c.name .. ": bar_w fits avail_w")
+        check(m.bar_h <= c.avail_h and m.bar_h >= 1, c.name .. ": bar_h fits avail_h")
+        check(m.inner_w + 2 * m.pad_x + 2 * m.border == m.bar_w, c.name .. ": exact horizontal box model")
+        check(m.inner_h + 2 * m.pad_y + 2 * m.border == m.bar_h, c.name .. ": exact vertical box model")
+        check(2 * (m.radius + m.border) <= m.bar_h, c.name .. ": rounded corners never exceed bar_h")
+        if c.content_h + 2 * m.border <= c.avail_h then
+            check(m.inner_h >= c.content_h, c.name .. ": inner_h fits measured text/icon without clipping")
+        end
+    end
+
+    -- InputDialog exact width + text_width bounds (never overflows screen or dialog frame)
+    for _, sc in ipairs({
+        { name = "Fold unfolded", w = 1812, h = 2176, max_w = 1035 },
+        { name = "Fold cover",    w = 904,  h = 2316, max_w = 1035 },
+        { name = "Fold pop-up",   w = 815,  h = 979,  max_w = 466 },
+        { name = "Narrow pane",   w = 320,  h = 480,  max_w = 466 },
+    }) do
+        local dm = Scaling.measureDialog(sc.w, sc.h, {
+            max_dialog_w = sc.max_w,
+            border = 5,
+            margin_pad = 12,
+            input_chrome_w = 56,
+            condensed = true,
+        })
+        check(dm.outer_width <= sc.w, sc.name .. ": dialog outer_width <= screen_w")
+        check(dm.text_width + 56 <= dm.width, sc.name .. ": InputText fits inside dialog width")
+    end
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

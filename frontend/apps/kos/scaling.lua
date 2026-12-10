@@ -147,6 +147,113 @@ function Scaling.factor(fb)
     return (fb:getDPI() / 160) * Scaling.calibration(fb) * (Scaling.uiPercent() / 100) * fit
 end
 
+--- Pixels per real Android dp (density * uiPercent * popup fit), WITHOUT legacy
+-- kos_dp_calibration inflation. Use this for exact dp layouts (search bar, dialogs).
+function Scaling.dpFactor(fb)
+    local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
+    local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
+    local disp_w, disp_h
+    if fb.device and fb.device.getDisplaySize then
+        local ok, dw, dh = pcall(fb.device.getDisplaySize, fb.device)
+        if ok then disp_w, disp_h = dw, dh end
+    end
+    local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled(), disp_w, disp_h)
+    return (fb:getDPI() / 160) * (Scaling.uiPercent() / 100) * fit
+end
+
+function Scaling.dpToPx(dp, fb)
+    if not fb then
+        local ok, Device = pcall(require, "device")
+        fb = ok and Device and Device.screen or nil
+    end
+    if not fb then return math.ceil(dp) end
+    return math.ceil(dp * Scaling.dpFactor(fb))
+end
+
+--- Pure: exact box-model measurement for a pill search bar inside (avail_w, avail_h).
+-- Guarantees FrameContainer:getSize() == (bar_w, bar_h) <= (avail_w, avail_h),
+-- inner_w + 2*pad_x + 2*border == bar_w, inner_h + 2*pad_y + 2*border == bar_h,
+-- and 2*(radius + border) <= bar_h so rounded corners never distort or overflow.
+function Scaling.measureSearchBar(avail_w, avail_h, content_h, opts)
+    opts = opts or {}
+    avail_w = math.max(1, math.floor(avail_w or 1))
+    avail_h = math.max(1, math.floor(avail_h or 1))
+    content_h = math.max(1, math.floor(content_h or 1))
+
+    local border = math.max(0, math.floor(opts.border or 1))
+    local pad_x = math.max(0, math.floor(opts.pad_x or 0))
+    local pad_y = math.max(0, math.floor(opts.pad_y or 0))
+    local max_w = opts.max_w and math.floor(opts.max_w) or avail_w
+    local min_h = math.max(1, math.floor(opts.min_h or 1))
+
+    local bar_w = math.max(1, math.min(avail_w, max_w))
+    -- Shrink border/padding gracefully if container is narrower than chrome
+    if 2 * border >= bar_w then border = math.max(0, math.floor((bar_w - 1) / 2)) end
+    if 2 * (border + pad_x) >= bar_w then
+        pad_x = math.max(0, math.floor((bar_w - 2 * border - 1) / 2))
+    end
+    local inner_w = math.max(1, bar_w - 2 * border - 2 * pad_x)
+
+    -- Height is driven by measured content height + vertical padding + borders, clamped to avail_h
+    local wanted_h = math.max(min_h, content_h + 2 * pad_y + 2 * border)
+    local bar_h = math.min(avail_h, wanted_h)
+    if 2 * border >= bar_h then border = math.max(0, math.floor((bar_h - 1) / 2)) end
+    if content_h + 2 * pad_y + 2 * border > bar_h then
+        pad_y = math.max(0, math.floor((bar_h - 2 * border - content_h) / 2))
+    end
+    local inner_h = math.max(1, bar_h - 2 * border - 2 * pad_y)
+    -- Recalculate bar_h if inner_h + chrome changed by 1px due to rounding
+    bar_h = inner_h + 2 * border + 2 * pad_y
+
+    -- FrameContainer adds bordersize to radius when painting background; keep 2*(radius+border) <= bar_h
+    local max_radius = math.max(0, math.floor(bar_h / 2) - border)
+    local desired_radius = opts.radius ~= nil and math.floor(opts.radius) or max_radius
+    local radius = clamp(desired_radius, 0, max_radius)
+
+    return {
+        bar_w = bar_w,
+        bar_h = bar_h,
+        inner_w = inner_w,
+        inner_h = inner_h,
+        pad_x = pad_x,
+        pad_y = pad_y,
+        border = border,
+        radius = radius,
+    }
+end
+
+--- Pure: exact dialog width, input text_width, and clamped text_height bounds so an
+-- InputDialog never exceeds screen width or produces zero/negative text_height.
+function Scaling.measureDialog(screen_w, screen_h, opts)
+    opts = opts or {}
+    screen_w = math.max(1, math.floor(screen_w or 1))
+    screen_h = math.max(1, math.floor(screen_h or 1))
+    local border = math.max(0, math.floor(opts.border or 0))
+    local margin_pad = math.max(0, math.floor(opts.margin_pad or 0))
+    local input_chrome_w = math.max(0, math.floor(opts.input_chrome_w or 0))
+    local max_fit = math.max(120, screen_w - 2 * border - 2 * margin_pad)
+    if screen_w < 120 + 2 * border then
+        max_fit = math.max(40, screen_w - 2 * border)
+    end
+    local width
+    if opts.fullscreen then
+        width = math.max(40, screen_w - 2 * border)
+    elseif opts.explicit_width then
+        width = math.min(math.floor(opts.explicit_width), max_fit)
+    else
+        local fallback_w = math.floor(math.min(screen_w, screen_h) * 0.85)
+        local cap_w = opts.max_dialog_w and math.floor(opts.max_dialog_w) or fallback_w
+        width = math.min(fallback_w, cap_w, max_fit)
+    end
+    local max_text_w = math.max(40, width - input_chrome_w)
+    local text_w = opts.condensed and max_text_w or math.min(math.floor(width * 0.9), max_text_w)
+    return {
+        width = width,
+        text_width = text_w,
+        outer_width = width + 2 * border,
+    }
+end
+
 --- Android-like window size class from a width in pixels.
 -- compact < 600dp ≤ medium < 840dp ≤ expanded
 function Scaling.windowClass(width_px)

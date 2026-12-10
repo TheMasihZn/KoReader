@@ -638,89 +638,133 @@ end
 
 function AppLauncher:buildChat(window, width, height)
     local apps = AppRegistry:getApps()
-    local margin = Size.padding.fullscreen
-    local inner_w = width - 2 * margin
-    local nav_h = Screen:scaleBySize(28)
-    local input_h = Screen:scaleBySize(44)
-    local avail = height - 2 * margin - nav_h - input_h
-    local probe = ChatRow:new{ app = apps[1] or { title = "Ag", description = "Ag" }, width = inner_w }
-    local row_h = probe:getSize().h
-    probe:free()
-    local per_page = math.max(1, math.floor(avail / row_h))
-    local pages = math.max(1, math.ceil(#apps / per_page))
-    if self.page > pages then self.page = pages end
-
-    local list = VerticalGroup:new{ align = "left" }
-    for i = (self.page - 1) * per_page + 1, math.min(#apps, self.page * per_page) do
-        table.insert(list, ChatRow:new{
-            app = apps[i], width = inner_w,
-            callback = function(a) self:tapApp(a, window) end,
-            hold_callback = function(a) self:showAppMenu(a, window) end,
-        })
+    local ok_s, Scaling = pcall(require, "apps/kos/scaling")
+    local dp = function(n)
+        if ok_s and Scaling.dpToPx then return Scaling.dpToPx(n, Screen) end
+        return Screen:scaleBySize(n)
     end
+    local margin = math.min(Size.padding.fullscreen, math.max(0, math.floor(math.min(width, height) * 0.04)))
+    local inner_w = math.max(1, width - 2 * margin)
+    local inner_h = math.max(1, height - 2 * margin)
 
-    -- Old Android launcher: page dots, swipe left or right to change page (no arrow buttons).
-    local nav = self:pageDots(pages)
-
-    -- Compact Search bar driven by the ONE central Theme (apps/kos/theme.lua) + core SVG icon (appbar.search).
+    -- 1. Measure the compact Search pill FIRST from its real content & central Theme,
+    --    using real Android dp (not inflated kos_dp_calibration) so width/height always fit.
     local ok_t, Theme = pcall(require, "apps/kos/theme")
     local theme = ok_t and Theme.default() or {}
-    local bar_w = math.min(inner_w, Screen:scaleBySize(440))
-    local bar_h = Screen:scaleBySize(38)
-    local icon_px = Screen:scaleBySize(18)
-    local radius = Screen:scaleBySize(math.max(theme.cornerRadius or 6, 16))
-    local bw = math.max(1, Screen:scaleBySize(math.min(theme.lineWidth or 1, 2)))
-    local gap = Screen:scaleBySize(theme.spacing or 8)
-    local pad_x = Screen:scaleBySize(12)
+    local bw = math.max(1, dp(math.min(theme.lineWidth or 1, 2)))
+    local pad_x = dp(12)
+    local pad_y = dp(6)
+    local gap = dp(theme.spacing or 8)
+    local icon_px = math.max(12, dp(18))
+    local max_bar_w = math.min(inner_w, dp(400))
+    local text_max_w = math.max(1, max_bar_w - 2 * bw - 2 * pad_x - icon_px - gap)
     local placeholder = TextWidget:new{
         text = _("Search apps, files, formulas…"),
         face = Font:getFace("cfont", math.min(theme.fontSize or 15, 15)),
+        padding = 0,
         fgcolor = Blitbuffer.COLOR_DARK_GRAY,
-        max_width = math.max(1, bar_w - icon_px - gap - 2 * pad_x - 2 * bw),
+        max_width = text_max_w,
     }
     local row_w = HorizontalGroup:new{
         align = "center",
-        IconWidget:new{ icon = "appbar.search", width = icon_px, height = icon_px },
+        IconWidget:new{ icon = "appbar.search", width = icon_px, height = icon_px, alpha = true },
         HorizontalSpan:new{ width = gap },
         placeholder,
     }
+    local row_size = row_w:getSize()
+    local max_pill_h = math.max(1, math.min(inner_h, math.floor(inner_h * 0.45)))
+    local pill_m
+    if ok_s and Scaling.measureSearchBar then
+        pill_m = Scaling.measureSearchBar(inner_w, max_pill_h, row_size.h, {
+            max_w = max_bar_w,
+            min_h = dp(40),
+            border = bw,
+            pad_x = pad_x,
+            pad_y = pad_y,
+            radius = dp(math.max(theme.cornerRadius or 6, 18)),
+        })
+    else
+        local bar_h = math.min(max_pill_h, math.max(dp(40), row_size.h + 2 * pad_y + 2 * bw))
+        local inner_bar_h = math.max(1, bar_h - 2 * bw - 2 * pad_y)
+        local inner_bar_w = math.max(1, max_bar_w - 2 * bw - 2 * pad_x)
+        pill_m = {
+            bar_w = max_bar_w, bar_h = bar_h,
+            inner_w = inner_bar_w, inner_h = inner_bar_h,
+            pad_x = pad_x, pad_y = pad_y, border = bw,
+            radius = math.max(0, math.min(dp(18), math.floor(bar_h / 2) - bw)),
+        }
+    end
     local pill = FrameContainer:new{
-        width = bar_w,
-        height = bar_h,
-        padding_left = pad_x,
-        padding_right = pad_x,
-        padding_top = 0,
-        padding_bottom = 0,
+        width = pill_m.bar_w,
+        height = pill_m.bar_h,
+        padding_left = pill_m.pad_x,
+        padding_right = pill_m.pad_x,
+        padding_top = pill_m.pad_y,
+        padding_bottom = pill_m.pad_y,
         margin = 0,
-        bordersize = bw,
-        radius = radius,
+        bordersize = pill_m.border,
+        radius = pill_m.radius,
         color = Blitbuffer.Color8(0xB8),
         background = Blitbuffer.Color8(0xF2),
         require("ui/widget/container/leftcontainer"):new{
-            dimen = Geom:new{ w = bar_w - 2 * pad_x - 2 * bw, h = bar_h - 2 * bw },
+            dimen = Geom:new{ w = pill_m.inner_w, h = pill_m.inner_h },
             row_w,
         },
     }
     local tap_bar = InputContainer:new{
-        dimen = Geom:new{ w = bar_w, h = bar_h },
+        dimen = Geom:new{ w = pill_m.bar_w, h = pill_m.bar_h },
         pill,
     }
     tap_bar.ges_events = {
         TapSearchPill = { GestureRange:new{ ges = "tap", range = function() return tap_bar.dimen end } },
     }
     tap_bar.onTapSearchPill = function() self:openInput(""); return true end
+
+    local input_slot_h = math.min(inner_h, pill_m.bar_h + dp(6))
     local input = CenterContainer:new{
-        dimen = Geom:new{ w = inner_w, h = math.max(input_h, bar_h) },
+        dimen = Geom:new{ w = inner_w, h = input_slot_h },
         tap_bar,
     }
+
+    -- 2. Allocate remaining height cleanly to app list + page dots so nothing ever overlaps the search bar.
+    local nav_h = math.min(math.max(0, inner_h - input_slot_h), dp(24))
+    local avail = math.max(0, inner_h - nav_h - input_slot_h)
+    local probe = ChatRow:new{ app = apps[1] or { title = "Ag", description = "Ag" }, width = inner_w }
+    local row_h = math.max(1, probe:getSize().h)
+    probe:free()
+    local per_page = math.floor(avail / row_h)
+    local pages = per_page >= 1 and math.max(1, math.ceil(#apps / per_page)) or 1
+    if self.page > pages then self.page = pages end
+
+    local list
+    if per_page >= 1 then
+        list = VerticalGroup:new{ align = "left" }
+        for i = (self.page - 1) * per_page + 1, math.min(#apps, self.page * per_page) do
+            table.insert(list, ChatRow:new{
+                app = apps[i], width = inner_w,
+                callback = function(a) self:tapApp(a, window) end,
+                hold_callback = function(a) self:showAppMenu(a, window) end,
+            })
+        end
+    else
+        -- Tight docked/pop-up space: leave list blank instead of spilling over the search bar
+        list = VerticalSpan:new{ width = avail }
+    end
+
+    -- Old Android launcher: page dots, swipe left or right to change page (no arrow buttons).
+    local nav = self:pageDots(pages)
+    local rows = VerticalGroup:new{ align = "left" }
+    if avail > 0 then
+        table.insert(rows, CenterContainer:new{ dimen = Geom:new{ w = inner_w, h = avail }, list })
+    end
+    if nav_h > 0 then
+        table.insert(rows, CenterContainer:new{ dimen = Geom:new{ w = inner_w, h = nav_h }, nav })
+    end
+    table.insert(rows, input)
+
     return FrameContainer:new{
         padding = margin, margin = 0, bordersize = 0,
-        VerticalGroup:new{
-            align = "left",
-            CenterContainer:new{ dimen = Geom:new{ w = inner_w, h = avail }, list },
-            CenterContainer:new{ dimen = Geom:new{ w = inner_w, h = nav_h }, nav },
-            input,
-        },
+        rows,
     }
 end
 

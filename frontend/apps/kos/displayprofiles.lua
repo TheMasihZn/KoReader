@@ -46,7 +46,8 @@ function DisplayProfiles.set(key, dpi)
     G_reader_settings:saveSetting("dpi_profiles", p)
 end
 
---- Recomputes ui/size (paddings, borders…) in place for the current DPI.
+--- Recomputes ui/size (paddings, borders…) in place for the current DPI / window scale,
+-- and updates module-load cached metrics on already-loaded core widget classes.
 -- Widgets keep a reference to the same table, so they pick up the new values.
 function DisplayProfiles.refreshSizes()
     local Size = package.loaded["ui/size"]
@@ -61,6 +62,62 @@ function DisplayProfiles.refreshSizes()
         if type(values) == "table" and type(target) == "table" then
             for k, v in pairs(values) do rawset(target, k, v) end
         end
+    end
+    -- Re-apply flat corner radius override if Flat design is active
+    local ok_dev, Device = pcall(require, "device")
+    local Screen = ok_dev and Device and Device.screen
+    local Flat = package.loaded["apps/kos/flatstyle"]
+    if Flat and Flat.enabled and Flat.enabled() and Screen then
+        rawset(Size.radius, "window", Screen:scaleBySize(Flat.RADIUS_DP[Flat.radius()] or 10))
+    end
+    -- Refresh class-level cached defaults that KOReader widgets evaluated once at require() time
+    local Font = package.loaded["ui/font"]
+    local icon_dp = G_defaults and G_defaults:readSetting("DGENERIC_ICON_SIZE") or 40
+    local TitleBar = package.loaded["ui/widget/titlebar"]
+    if TitleBar and Screen then
+        TitleBar.title_h_padding = Size.padding.large
+        TitleBar.title_subtitle_v_padding = Screen:scaleBySize(3)
+        TitleBar.button_padding = Screen:scaleBySize(11)
+        if Font then
+            TitleBar.title_face_fullscreen = Font:getFace("smalltfont")
+            TitleBar.title_face_not_fullscreen = Font:getFace("x_smalltfont")
+            TitleBar.subtitle_face = Font:getFace("xx_smallinfofont")
+            TitleBar.info_text_face = Font:getFace("x_smallinfofont")
+        end
+    end
+    local InputText = package.loaded["ui/widget/inputtext"]
+    if InputText then
+        InputText.padding = Size.padding.default
+        InputText.margin = Size.margin.default
+        InputText.bordersize = Size.border.inputtext
+        if Font then InputText.face = Font:getFace("smallinfofont") end
+    end
+    local TextWidget = package.loaded["ui/widget/textwidget"]
+    if TextWidget then
+        TextWidget.padding = Size.padding.small
+    end
+    local Button = package.loaded["ui/widget/button"]
+    if Button and Screen then
+        Button.bordersize = Size.border.button
+        Button.padding = Size.padding.button
+        Button.icon_width = Screen:scaleBySize(icon_dp)
+        Button.icon_height = Screen:scaleBySize(icon_dp)
+    end
+    local ButtonTable = package.loaded["ui/widget/buttontable"]
+    if ButtonTable and Screen then
+        ButtonTable.sep_width = Size.line.medium
+        ButtonTable.shrink_min_width = Screen:scaleBySize(100)
+    end
+    local FrameContainer = package.loaded["ui/widget/container/framecontainer"]
+    if FrameContainer then
+        FrameContainer.bordersize = Size.border.window
+        FrameContainer.padding = Size.padding.default
+        FrameContainer.focus_border_size = Size.border.window * 2
+    end
+    local IconWidget = package.loaded["ui/widget/iconwidget"]
+    if IconWidget and Screen then
+        IconWidget.width = Screen:scaleBySize(icon_dp)
+        IconWidget.height = Screen:scaleBySize(icon_dp)
     end
 end
 

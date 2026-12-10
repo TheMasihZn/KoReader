@@ -83,6 +83,7 @@ function LatexPreview.createStrip(width, initial_text, dialog)
     local _ = require("gettext")
 
     local pad = Size.padding.small
+    local bw = Size.border.thin
     local face = Font:getFace("infont", 16)
     local placeholder = _("LaTeX preview (live as you type)")
 
@@ -95,23 +96,29 @@ function LatexPreview.createStrip(width, initial_text, dialog)
         return placeholder
     end
 
+    local inner_w = math.max(1, width - 2 * pad - 2 * bw)
     local tw = TextWidget:new{
         text = formatLine(initial_text or ""),
         face = face,
-        max_width = math.max(1, width - 2 * pad),
+        padding = 0,
+        max_width = inner_w,
         fgcolor = LatexPreview.render(initial_text or "") and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY,
     }
     local line_h = tw:getSize().h
+    local total_h = line_h + 2 * pad + 2 * bw
+    local LeftContainer = require("ui/widget/container/leftcontainer")
     local strip = FrameContainer:new{
         width = width,
-        height = line_h + 2 * pad,
+        height = total_h,
         padding = pad,
         margin = 0,
-        bordersize = Size.border.thin,
+        bordersize = bw,
         color = Blitbuffer.COLOR_LIGHT_GRAY,
         background = Blitbuffer.Color8(0xF2),
-        dimen = Geom:new{ w = width, h = line_h + 2 * pad },
-        tw,
+        LeftContainer:new{
+            dimen = Geom:new{ w = inner_w, h = line_h },
+            tw,
+        },
     }
 
     local last_src = initial_text or ""
