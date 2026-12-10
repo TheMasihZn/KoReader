@@ -96,5 +96,47 @@ do
     check(QuickTiles.state(kbd_tile, ctx).subtitle == "Q-Opt" and QuickTiles.state(kbd_tile, ctx).active == true, "keyboard toggles to Q-Opt")
 end
 
+-- 5. Hide all .sdr sidecars (QTree + Universal Search) ------------------------
+do
+    local QTree = dofile("plugins/q.koplugin/qtree.lua")
+    local Search = dofile("frontend/apps/kos/usearch.lua")
+    check(QTree.isSdr("Book.pdf.sdr") == true, "QTree.isSdr catches .sdr dir")
+    check(QTree.isSdr("books/Book.pdf.sdr/metadata.pdf.lua") == true, "QTree.isSdr catches files inside .sdr")
+    check(QTree.isSdr("books/Book.PDF.SDR/meta.lua") == true, "QTree.isSdr is case-insensitive")
+    check(QTree.isSdr("books/Book.pdf") == false, "QTree.isSdr keeps normal books")
+
+    local tree = {
+        ["/root"] = { "Book.pdf", "Book.pdf.sdr", "Notes.SDR", "sub" },
+        ["/root/Book.pdf.sdr"] = { "metadata.pdf.lua" },
+        ["/root/sub"] = { "paper.tex", "paper.tex.sdr" },
+    }
+    local modes = {
+        ["/root/Book.pdf"] = "file",
+        ["/root/Book.pdf.sdr"] = "directory",
+        ["/root/Book.pdf.sdr/metadata.pdf.lua"] = "file",
+        ["/root/Notes.SDR"] = "directory",
+        ["/root/sub"] = "directory",
+        ["/root/sub/paper.tex"] = "file",
+        ["/root/sub/paper.tex.sdr"] = "directory",
+    }
+    local fake_lfs = {
+        dir = function(p)
+            local list = tree[p] or {}
+            local i = 0
+            return function() i = i + 1; return list[i] end
+        end,
+        attributes = function(p, field)
+            if field == "mode" then return modes[p] end
+            return modes[p] and { mode = modes[p] } or nil
+        end,
+    }
+    local found = Search.scan(fake_lfs, "/root", {}, 0)
+    local names = {}
+    for _, it in ipairs(found) do names[it.name] = true end
+    check(names["Book.pdf"] and names["paper.tex"], "Search.scan keeps real files")
+    check(not names["Book.pdf.sdr"] and not names["metadata.pdf.lua"] and not names["Notes.SDR"] and not names["paper.tex.sdr"],
+        "Search.scan hides all .sdr folders and their contents")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

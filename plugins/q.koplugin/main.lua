@@ -49,9 +49,9 @@ function fs.walk(root, cb)
                 -- symlinkattributes: do not follow links (no loops, no double counting)
                 local attr = (lfs.symlinkattributes or lfs.attributes)(path)
                 if attr and attr.mode == "directory" then
-                    if not QTree.isMeta(rel) then scan(path, rel) end
+                    if not QTree.isMeta(rel) and not QTree.isSdr(rel) then scan(path, rel) end
                 elseif attr and attr.mode == "file" then
-                    cb(rel, attr.size, attr.modification)
+                    if not QTree.isSdr(rel) then cb(rel, attr.size, attr.modification) end
                 end
             end
         end

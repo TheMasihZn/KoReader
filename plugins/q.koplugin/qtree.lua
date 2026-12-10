@@ -33,6 +33,12 @@ function QTree.isPartial(rel)
     return rel:sub(-#QTree.PARTIAL_SUFFIX) == QTree.PARTIAL_SUFFIX
 end
 
+--- True for KOReader .sdr sidecar directories and any file inside them (hidden from Q views/manifests).
+function QTree.isSdr(rel)
+    local low = rel:lower()
+    return low:match("%.sdr$") ~= nil or low:match("%.sdr/") ~= nil
+end
+
 --[[--
 Scans `root` and returns manifest { [rel] = { md5, size, mtime } }.
 fs.walk(root, cb) must call cb(rel, size, mtime) for every regular file (rel uses "/").
@@ -46,7 +52,7 @@ function QTree.scan(fs, root, cache)
     local manifest, stats = {}, { files = 0, hashed = 0, bytes = 0 }
     local seen = {}
     fs.walk(root, function(rel, size, mtime)
-        if QTree.isMeta(rel) or QTree.isPartial(rel) then return end
+        if QTree.isMeta(rel) or QTree.isPartial(rel) or QTree.isSdr(rel) then return end
         local c = cache[rel]
         local md5
         if c and c.size == size and c.mtime == mtime then

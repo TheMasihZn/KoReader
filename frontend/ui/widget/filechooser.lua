@@ -79,6 +79,7 @@ local FileChooser = BookList:extend{
 local unreadable_dir_content = {}
 
 function FileChooser:show_dir(dirname)
+    if dirname:lower():match("%.sdr$") then return false end
     for _, pattern in ipairs(self.exclude_dirs) do
         if dirname:match(pattern) then return false end
     end
@@ -86,6 +87,7 @@ function FileChooser:show_dir(dirname)
 end
 
 function FileChooser:show_file(filename, fullpath)
+    if filename:lower():match("%.sdr$") then return false end
     for _, pattern in ipairs(self.exclude_files) do
         if filename:match(pattern) then return false end
     end

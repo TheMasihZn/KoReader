@@ -48,7 +48,7 @@ local function listFiles(root)
     local function walk(dir, rel, depth)
         if depth > 4 then return end
         for entry in lfs.dir(dir) do
-            if entry ~= "." and entry ~= ".." and entry:sub(1, 1) ~= "." then
+            if entry ~= "." and entry ~= ".." and entry:sub(1, 1) ~= "." and not entry:lower():match("%.sdr$") then
                 local full = dir .. "/" .. entry
                 local mode = lfs.attributes(full, "mode")
                 local r = rel == "" and entry or (rel .. "/" .. entry)

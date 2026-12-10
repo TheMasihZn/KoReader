@@ -75,7 +75,7 @@ function Search.scan(lfs, root, items, depth)
     local ok, iter, state = pcall(lfs.dir, root)
     if not ok then return items end
     for name in iter, state do
-        if name:sub(1, 1) ~= "." then
+        if name:sub(1, 1) ~= "." and not name:lower():match("%.sdr$") then
             local path = root .. "/" .. name
             local mode = lfs.attributes(path, "mode")
             if mode == "directory" or mode == "file" then
