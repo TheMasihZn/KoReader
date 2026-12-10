@@ -222,22 +222,12 @@ function InputDialog:init(reinit)
         self.width = self.screen_width - 2*self.border_size
         self.covers_fullscreen = true -- hint for UIManager:_repaint()
     else
-        local css_max_w
-        local ok_css, CSSWidget = pcall(require, "apps/kos/csswidget")
-        if ok_css then
-            local box = CSSWidget.boxFor({
-                tag = "dialog",
-                id = self.css_id,
-                class = self.css_class or "dialog",
-            }, self.screen_width, self.screen_height)
-            css_max_w = box.width or box.max_width
-        end
         if not self._explicit_width then
             if self.width ~= nil and not reinit then
                 self._explicit_width = true
             else
                 local fallback_w = math.floor(math.min(self.screen_width, self.screen_height) * 0.85)
-                self.width = css_max_w and math.min(fallback_w, css_max_w) or fallback_w
+                self.width = math.min(fallback_w, Screen:scaleBySize(460))
             end
         end
         -- Never overflow the visible screen width (prevents cut-off right edge on Fold/pop-ups)

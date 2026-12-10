@@ -45,12 +45,17 @@ local ToggleTile = InputContainer:extend{
 function ToggleTile:init()
     local active = self.state and self.state.active
     local subtitle = (self.state and self.state.subtitle) or ""
-    local bg = active and Blitbuffer.COLOR_DARK_GRAY or Blitbuffer.Color8(0xF4)
+    local ok_t, Theme = pcall(require, "apps/kos/theme")
+    local theme = ok_t and Theme.default() or {}
+    local active_bg = (theme.accent == "gray") and Blitbuffer.COLOR_GRAY or Blitbuffer.COLOR_DARK_GRAY
+    local bg = active and active_bg or Blitbuffer.Color8(0xF4)
     local fg = active and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
     local sub_fg = active and Blitbuffer.Color8(0xDD) or Blitbuffer.COLOR_DARK_GRAY
     local border_col = active and Blitbuffer.COLOR_BLACK or Blitbuffer.Color8(0xB8)
+    local bw = math.max(1, Screen:scaleBySize(math.min(theme.lineWidth or 2, 3)))
+    local radius = Screen:scaleBySize(math.max(theme.cornerRadius or 6, 12))
     local pad = Size.padding.default
-    local inner_w = math.max(1, self.width - 2 * pad - 2 * Size.border.thick)
+    local inner_w = math.max(1, self.width - 2 * pad - 2 * bw)
 
     local pill_dot = active and "● " or (self.tile.kind == "action" and "▸ " or "○ ")
     local glyph_w = TextWidget:new{
@@ -90,14 +95,14 @@ function ToggleTile:init()
         height = self.height,
         padding = 0,
         margin = 0,
-        bordersize = Size.border.thick,
+        bordersize = bw,
         color = border_col,
         background = bg,
-        radius = Size.radius.window * 3,
+        radius = radius,
         CenterContainer:new{
             dimen = Geom:new{
-                w = self.width - 2 * Size.border.thick,
-                h = self.height - 2 * Size.border.thick,
+                w = self.width - 2 * bw,
+                h = self.height - 2 * bw,
             },
             content,
         },

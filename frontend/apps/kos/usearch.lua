@@ -195,8 +195,6 @@ function Search.show(query)
     local this
     this = InputDialog:new{
         title = _("Search"),
-        css_id = "search-dialog",
-        css_class = "dialog",
         condensed = true,
         input = query,
         input_hint = _("apps, files, formulas…"),

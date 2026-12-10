@@ -662,32 +662,57 @@ function AppLauncher:buildChat(window, width, height)
     -- Old Android launcher: page dots, swipe left or right to change page (no arrow buttons).
     local nav = self:pageDots(pages)
 
-    -- Sleek CSS-styled search pill (max-width 440dp, compact 38dp height, centered on wide screens)
-    local input
-    local ok_css, CSSWidget = pcall(require, "apps/kos/csswidget")
-    if ok_css then
-        local bar = CSSWidget.render({
-            tag = "div",
-            id = "home-search",
-            class = "search-bar",
-            on_tap = function() self:openInput("") end,
-            children = {
-                { tag = "span", class = "search-icon", text = "⌕" },
-                { tag = "span", class = "search-placeholder", text = _("Search apps, files, formulas…") },
-            },
-        }, inner_w, input_h)
-        input = CenterContainer:new{
-            dimen = Geom:new{ w = inner_w, h = math.max(input_h, bar:getSize().h) },
-            bar,
-        }
-    else
-        input = Button:new{
-            text = _("Search apps, files…"),
-            width = math.min(inner_w, Screen:scaleBySize(440)), bordersize = Size.border.thin, radius = Size.radius.window * 2,
-            show_parent = window, align = "left",
-            callback = function() self:openInput("") end,
-        }
-    end
+    -- Compact Search bar driven by the ONE central Theme (apps/kos/theme.lua) + core SVG icon (appbar.search).
+    local ok_t, Theme = pcall(require, "apps/kos/theme")
+    local theme = ok_t and Theme.default() or {}
+    local bar_w = math.min(inner_w, Screen:scaleBySize(440))
+    local bar_h = Screen:scaleBySize(38)
+    local icon_px = Screen:scaleBySize(18)
+    local radius = Screen:scaleBySize(math.max(theme.cornerRadius or 6, 16))
+    local bw = math.max(1, Screen:scaleBySize(math.min(theme.lineWidth or 1, 2)))
+    local gap = Screen:scaleBySize(theme.spacing or 8)
+    local pad_x = Screen:scaleBySize(12)
+    local placeholder = TextWidget:new{
+        text = _("Search apps, files, formulas…"),
+        face = Font:getFace("cfont", math.min(theme.fontSize or 15, 15)),
+        fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+        max_width = math.max(1, bar_w - icon_px - gap - 2 * pad_x - 2 * bw),
+    }
+    local row_w = HorizontalGroup:new{
+        align = "center",
+        IconWidget:new{ icon = "appbar.search", width = icon_px, height = icon_px },
+        HorizontalSpan:new{ width = gap },
+        placeholder,
+    }
+    local pill = FrameContainer:new{
+        width = bar_w,
+        height = bar_h,
+        padding_left = pad_x,
+        padding_right = pad_x,
+        padding_top = 0,
+        padding_bottom = 0,
+        margin = 0,
+        bordersize = bw,
+        radius = radius,
+        color = Blitbuffer.Color8(0xB8),
+        background = Blitbuffer.Color8(0xF2),
+        require("ui/widget/container/leftcontainer"):new{
+            dimen = Geom:new{ w = bar_w - 2 * pad_x - 2 * bw, h = bar_h - 2 * bw },
+            row_w,
+        },
+    }
+    local tap_bar = InputContainer:new{
+        dimen = Geom:new{ w = bar_w, h = bar_h },
+        pill,
+    }
+    tap_bar.ges_events = {
+        TapSearchPill = { GestureRange:new{ ges = "tap", range = function() return tap_bar.dimen end } },
+    }
+    tap_bar.onTapSearchPill = function() self:openInput(""); return true end
+    local input = CenterContainer:new{
+        dimen = Geom:new{ w = inner_w, h = math.max(input_h, bar_h) },
+        tap_bar,
+    }
     return FrameContainer:new{
         padding = margin, margin = 0, bordersize = 0,
         VerticalGroup:new{
@@ -776,8 +801,6 @@ function AppLauncher:openInput(prefill)
     local d
     d = InputDialog:new{
         title = _("Type"),
-        css_id = "search-dialog",
-        css_class = "dialog",
         condensed = true,
         input = prefill or "",
         input_hint = _("words to search, “open gemma”, “bot hello”, “when”"),
