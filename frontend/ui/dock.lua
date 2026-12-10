@@ -31,10 +31,17 @@ if not has_logger then logger = { info = function() end } end
 
 local Dock = {}
 
+--- Smallest share of the screen the content keeps when a dialog gets a strip of its own.
+Dock.MIN_CONTENT = 0.25
+
 --- Pure: the three rectangles, top to bottom, that never intersect and fill the screen.
+-- The keyboard always gets its strip. The dialog gets one only if the content keeps at least
+-- MIN_CONTENT of the height; otherwise dialog.h = 0 and the dialog is a window of the content
+-- area (KOReader already sizes it for the space above the keyboard), so it can't reach under it.
 function Dock.plan(w, h, keyboard_h, dialog_h)
     keyboard_h = math.max(0, math.min(keyboard_h or 0, h))
-    dialog_h = math.max(0, math.min(dialog_h or 0, h - keyboard_h))
+    dialog_h = math.max(0, dialog_h or 0)
+    if h - keyboard_h - dialog_h < math.ceil(h * Dock.MIN_CONTENT) then dialog_h = 0 end
     local content_h = h - keyboard_h - dialog_h
     return {
         content = { x = 0, y = 0, w = w, h = content_h },
@@ -104,9 +111,14 @@ function Dock.attach(keyboard)
     end
     local dialog_h = dialog and dialog.dialog_frame:getSize().h or 0
     local plan = Dock.plan(w, h, keyboard.dimen.h, dialog_h)
-    if plan.content.h <= 0 then -- nothing left to show above: keep the classic overlay
-        logger.info("Dock: no space left above keyboard", keyboard.dimen.h, "and dialog", dialog_h)
+    if plan.content.h <= 0 then -- a keyboard as tall as the screen: keep the classic overlay
+        logger.info("Dock: keyboard", keyboard.dimen.h, "leaves no space on a screen of", h)
         return
+    end
+    local title = dialog and dialog.title or "?"
+    if dialog and plan.dialog.h == 0 then
+        logger.info("Dock: dialog", title, dialog_h, "px is too tall for a strip: it stays in the area above the keyboard")
+        dialog = nil
     end
 
     state = { keyboard = keyboard, dialog = dialog, plan = plan, w = w, h = h }
