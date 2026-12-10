@@ -117,6 +117,12 @@ class MainActivity : NativeActivity(), LuaInterface,
         // Window background must be black for vertical and horizontal lines to be visible
         window.setBackgroundDrawableResource(android.R.color.black)
 
+        // Event-driven rendering: request 0 Hz preferred refresh rate so LTPO/OLED panels drop
+        // to their lowest idle refresh when nothing on screen changes.
+        window.attributes = window.attributes.apply {
+            preferredRefreshRate = 0f
+        }
+
         val surfaceKind: String = if (device.needsView) {
             view = NativeSurfaceView(this)
 

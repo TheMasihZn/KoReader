@@ -36,20 +36,37 @@ class LinuxService : Service() {
       val width = intent?.getIntExtra(EXTRA_WIDTH, 1920) ?: 1920
       val height = intent?.getIntExtra(EXTRA_HEIGHT, 1080) ?: 1080
       val dpi = intent?.getIntExtra(EXTRA_DPI, 110) ?: 110
-      startLinux(width, height, dpi)
+      if (!startLinux(width, height, dpi)) {
+        stopSelf()
+        return START_NOT_STICKY
+      }
     }
     return START_STICKY
   }
 
-  private fun startLinux(width: Int, height: Int, dpi: Int) {
+  private fun startLinux(width: Int, height: Int, dpi: Int): Boolean {
     val linux = Linux(this)
+    val cmd = linux.command(width, height, dpi)
+    val binary = java.io.File(cmd.first())
+    if (!binary.isFile) {
+      val msg = "proot runtime missing (${binary.path}): bundle APKintellij-*.apk to run IntelliJ."
+      Log.w(TAG, msg)
+      runCatching { linux.log.writeText("$msg\n") }
+      running = false
+      return false
+    }
     linux.syncOverlay()
-    val builder = ProcessBuilder(linux.command(width, height, dpi))
+    val builder = ProcessBuilder(cmd)
       .directory(linux.home)
       .redirectErrorStream(true)
     builder.environment().putAll(linux.environment())
     Log.i(TAG, "Starting: ${builder.command().joinToString(" ")}")
-    val started = builder.start()
+    val started = runCatching { builder.start() }.getOrElse { err ->
+      Log.e(TAG, "Failed to start Linux session", err)
+      runCatching { linux.log.writeText("Failed to start Linux session: ${err.message}\n") }
+      running = false
+      return false
+    }
     process = started
     running = true
 
@@ -70,6 +87,7 @@ class LinuxService : Service() {
         stopSelf()
       }
     }
+    return true
   }
 
   private fun stopLinux() {

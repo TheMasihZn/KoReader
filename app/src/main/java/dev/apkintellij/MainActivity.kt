@@ -131,10 +131,17 @@ class MainActivity : Activity(), KeyPanel.Actions {
     refreshSetup()
   }
 
+  private fun hasProot(): Boolean =
+    File(applicationInfo.nativeLibraryDir, "libproot.so").isFile
+
   private fun refreshSetup() {
     imageStatus.text = "Installed: " + (linux.installedImage() ?: "nothing yet")
     ideStatus.text = "Installed: " + (linux.installedIde() ?: "nothing yet")
-    startButton.isEnabled = linux.isReady() && !busy
+    val prootOk = hasProot()
+    if (!prootOk && status.text.isNullOrBlank()) {
+      status.text = "Note: proot runtime (libproot.so) is not bundled in this build yet."
+    }
+    startButton.isEnabled = prootOk && linux.isReady() && !busy
     foundView.removeAllViews()
     if (busy) return
     if (!hasStorageAccess()) {
@@ -224,6 +231,11 @@ class MainActivity : Activity(), KeyPanel.Actions {
   // ---------------------------------------------------------------- IDE screen
 
   private fun startIde() {
+    if (!hasProot()) {
+      showSetup()
+      status.text = "Cannot start IntelliJ: proot runtime (libproot.so) is not bundled in this APK yet."
+      return
+    }
     ideShown = true
     setupView.visibility = View.GONE
     ideView.visibility = View.VISIBLE
