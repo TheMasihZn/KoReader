@@ -1,11 +1,15 @@
 % Master-plan formula systems for KOReader OS (Formulas plugin / mathc.lua).
-% Every claim carries an honest label:
-%   [KNOWN PHYSICS]     — established physical/mathematical identity or SI-2019/CODATA constant
-%   [MASIH HYPOTHESIS]  — Masih's hypothesis / framework definition (not proven by computation)
-%   [GUESS]             — example placeholder input (not Masih's measured data)
+% Source: masterPlan.md v0.1 (Level 3, simulations S1-S6) + masterPlan.0029.delta.md (Landauer reference).
+% The formulas are the plan's own, in its notation (·(1/x) for division, ð_t for the time derivative).
+% Every line carries an honest label:
+%   [KNOWN PHYSICS]     established physics or mathematics, or an SI-2019 / CODATA constant
+%   [MASIH HYPOTHESIS]  Masih's model or definition: computing it shows what it says, it does not prove it
+%   [GUESS]             an example input, NOT Masih's measured data: change it on the page
+% Each "# section" is its own system: names do not leak from one section into another.
 
-# Landauer Limit
-% SI-2019 exact Boltzmann constant k_B and speed of light c; room temperature is an example guess.
+# Landauer reference
+% masterPlan.0029.delta: Energy_per_bit = Boltzmann_constant · Temperature · ln(2) ≈ 2.9·10⁻²¹ J at 300 K;
+% Mass_per_bit ≈ 3.2·10⁻³⁵ g. The compiler recomputes both from the constants.
 Boltzmann_constant = k_B [KNOWN PHYSICS]
 Speed_of_light = c [KNOWN PHYSICS]
 Temperature = 300 [GUESS]
@@ -13,42 +17,55 @@ Energy_per_bit = Boltzmann_constant·Temperature·ln(2) [KNOWN PHYSICS]
 Mass_per_bit_kg = Energy_per_bit·(1/Speed_of_light²) [KNOWN PHYSICS]
 Mass_per_bit = Mass_per_bit_kg·1000 [KNOWN PHYSICS]
 
-# S1: Delta Storage Savings
-% State(n) = State(n - 1) + delta versus keeping full copies at every snapshot.
-% Example input values labelled [GUESS] (not Masih's measured data).
-Full_size_MB = 30 [GUESS]
-Delta_size_MB = 0.25 [GUESS]
-Snapshot_count = 36 [GUESS]
-Naive_total_MB = Full_size_MB·Snapshot_count [KNOWN PHYSICS]
-Delta_total_MB = Full_size_MB + Delta_size_MB·(Snapshot_count − 1) [KNOWN PHYSICS]
-Saved_MB = Naive_total_MB − Delta_total_MB [KNOWN PHYSICS]
-Storage_savings_fraction = Saved_MB·(1/Naive_total_MB) [KNOWN PHYSICS]
+# S1 storage savings
+% masterPlan S1. The corrections log records "about 96% saved (3.6% stored)" for the plan's own
+% example; that example's inputs are not in the plan, so the inputs below are guesses.
+Overlap = 0.9 [GUESS]
+Participant_count = 4 [GUESS]
+Delta_ratio = 9 [GUESS]
+Stored_fraction = ((1−Overlap) + Overlap·(1/Participant_count))·(1/Delta_ratio) [MASIH HYPOTHESIS]
+Saved_fraction = 1 − Stored_fraction [KNOWN PHYSICS]
 
-# S3: Identical Speakers (70 dB)
-% Incoherent power addition of N identical uncorrelated speakers at equal distance.
-% Example input values labelled [GUESS] (not Masih's measured data).
-Single_speaker_dB = 60 [GUESS]
-Speaker_count = 10 [GUESS]
-Target_dB = 70 [GUESS]
-Combined_level_dB = Single_speaker_dB + 10·log₁₀(Speaker_count) [KNOWN PHYSICS]
-Required_speakers = 10^((Target_dB − Single_speaker_dB)·(1/10)) [KNOWN PHYSICS]
+# S3 70 dB speaker array
+% masterPlan S3: Sound_level = 10·log₁₀(Σ Power·Gain·(1/Distance²)·(1/Reference_intensity)).
+% Σ needs a list of speakers (not in the compiler yet); for Speaker_count identical speakers at the
+% same distance the sum is Speaker_count times one term, which is the line below.
+% Gain = 1/(4π) is an isotropic point source: Intensity = Power·(1/(4π·Distance²)).
+Power = 0.0005 [GUESS]
+Speaker_count = 2 [GUESS]
+Distance = 3 [GUESS]
+Gain = 1·(1/(4·π)) [KNOWN PHYSICS]
+Reference_intensity = 1e-12 [KNOWN PHYSICS]
+Sound_level = 10·log₁₀(Speaker_count·Power·Gain·(1/Distance²)·(1/Reference_intensity)) [KNOWN PHYSICS]
+% Spread the same total power over more speakers (masterPlan S3, second formula):
+Speaker_count_new = 8 [GUESS]
+Power_new = Power·Speaker_count·(1/Speaker_count_new) [KNOWN PHYSICS]
+Sound_level_new = 10·log₁₀(Speaker_count_new·Power_new·Gain·(1/Distance²)·(1/Reference_intensity)) [KNOWN PHYSICS]
 
-# S4: Perceptual Layout
-% Finger-travel cost comparison between QWERTY and the optimized 30-key layout.
-% Example input values labelled [GUESS] (not Masih's measured data).
-QWERTY_ms_per_char = 107.0 [GUESS]
-Optimized_ms_per_char = 50.0 [GUESS]
-Characters_per_day = 10000 [GUESS]
-Time_saved_fraction = 1 − Optimized_ms_per_char·(1/QWERTY_ms_per_char) [KNOWN PHYSICS]
-Daily_seconds_saved = (QWERTY_ms_per_char − Optimized_ms_per_char)·Characters_per_day·(1/1000) [KNOWN PHYSICS]
+# S4 perceptual layout
+% masterPlan S4 (live in second-instance KOReader). Keeping the same visual angle means scaling
+% with viewing distance.
+Viewing_distance = 40 [GUESS]
+Reference_distance = 30 [GUESS]
+Scale = Viewing_distance·(1/Reference_distance) [KNOWN PHYSICS]
+Base_item_height = 90 [GUESS]
+Item_height = Base_item_height·Scale [KNOWN PHYSICS]
+Available_height = 2176 [GUESS]
+Items_per_page = floor(Available_height·(1/Item_height)) [KNOWN PHYSICS]
 
-# S6: Distance to Limit
-% Ratio between an assumed energy per operation and the Landauer thermodynamic floor.
-% Example input values labelled [GUESS] (not Masih's measured data).
-Temperature_K = 300 [GUESS]
-Energy_per_op_J = 1e-12 [GUESS]
-Landauer_floor_J = k_B·Temperature_K·ln(2) [KNOWN PHYSICS]
-Distance_to_limit = Energy_per_op_J·(1/Landauer_floor_J) [KNOWN PHYSICS]
-Distance_to_limit_decades = log₁₀(Distance_to_limit) [MASIH HYPOTHESIS]
-% Rate of change over time requires time-series support:
-% Rate_of_approach = ð_t(Distance_to_limit_decades) [MASIH HYPOTHESIS]
+# S6 benchmark
+% masterPlan Level 0 and E1: Distance_to_limit = (Measured_energy − Landauer_minimum)·(1/Landauer_minimum),
+% energy measured as voltage·current over time; the same for storage against the Shannon minimum.
+Voltage = 3.85 [GUESS]
+Current = 0.5 [GUESS]
+Duration = 0.001 [GUESS]
+Bit_count = 8000000 [GUESS]
+Temperature = 300 [GUESS]
+Measured_energy = Voltage·Current·Duration [KNOWN PHYSICS]
+Landauer_minimum = Bit_count·k_B·Temperature·ln(2) [KNOWN PHYSICS]
+Distance_to_limit = (Measured_energy − Landauer_minimum)·(1/Landauer_minimum) [MASIH HYPOTHESIS]
+Stored_bits = 1000000 [GUESS]
+Shannon_minimum_bits = 600000 [GUESS]
+Storage_distance_to_limit = (Stored_bits − Shannon_minimum_bits)·(1/Shannon_minimum_bits) [MASIH HYPOTHESIS]
+% The rate of approach needs a time series (ð_t is not in the compiler yet):
+% Rate_of_approach = ð_t(Distance_to_limit) [MASIH HYPOTHESIS]

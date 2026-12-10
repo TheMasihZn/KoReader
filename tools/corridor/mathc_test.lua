@@ -172,11 +172,28 @@ do
         end
     end
 
-    -- Check S3: 10 speakers at 60 dB = 70 dB
+    -- The shipped formulas are the master plan's own (masterPlan.md v0.1, Level 3)
+    local s1 = assert(Mathc.compile(doc.sections[2]))
+    local s1v = s1:eval()
+    near(s1v.Stored_fraction, (0.1 + 0.9 / 4) / 9, 1e-12, "S1: plan formula ((1−O)+O·(1/N))·(1/D)")
+    check(s1.by_name.Stored_fraction.label == "MASIH HYPOTHESIS", "S1 model labelled MASIH HYPOTHESIS")
+    check(s1.by_name.Overlap.label == "GUESS", "S1 example input labelled GUESS")
+
+    -- S3: isotropic source, I = N·P/(4π r²); spreading the same power keeps the level
     local s3 = assert(Mathc.compile(doc.sections[3]))
     local s3v = s3:eval()
-    near(s3v.Combined_level_dB, 70.0, 1e-9, "S3: 10 speakers at 60 dB = 70 dB")
-    near(s3v.Required_speakers, 10.0, 1e-9, "S3: 70 dB requires 10 speakers")
+    local intensity = 2 * 0.0005 / (4 * math.pi * 9)
+    near(s3v.Sound_level, 10 * math.log(intensity / 1e-12, 10), 1e-9, "S3: Sound_level from the plan formula")
+    near(s3v.Sound_level_new, s3v.Sound_level, 1e-9, "S3: same total power over more speakers, same level")
+
+    -- S4: floor of the available height over the scaled item height
+    local s4v = assert(Mathc.compile(doc.sections[4])):eval()
+    check(s4v.Items_per_page == math.floor(2176 / (90 * 40 / 30)), "S4: Items_per_page = floor(...) = 18")
+
+    -- S6: Distance_to_limit = (Measured − Landauer)·(1/Landauer)
+    local s6v = assert(Mathc.compile(doc.sections[5])):eval()
+    local landauer_min = 8000000 * 1.380649e-23 * 300 * math.log(2)
+    near(s6v.Distance_to_limit, (3.85 * 0.5 * 0.001 - landauer_min) / landauer_min, 1e-9, "S6: plan's Distance_to_limit")
 end
 
 print(string.format("mathc_test: %d checks, %d failures", checks, failures))
