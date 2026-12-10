@@ -38,6 +38,10 @@ RecordHeader.TYPES = {
     csv      = "sheet",
     tsv      = "sheet",
     xlsx     = "sheet",
+    json     = "json",
+    jsonl    = "json",
+    ndjson   = "json",
+    geojson  = "json",
     q        = "qnote",
 }
 
@@ -161,6 +165,9 @@ function RecordHeader.detectType(path, head_text)
         if sample:find("\\documentclass", 1, true) or sample:find("\\begin{", 1, true) then return "latex" end
         if sample:find("[KNOWN PHYSICS]", 1, true) or sample:find("[MASIH HYPOTHESIS]", 1, true) then return "formulas" end
         if sample:match("^%s*%- t:%s*%d+") then return "record" end
+        if sample:match('^%s*{%s*"') or sample:match('^%s*{%s*}') or sample:match('^%s*%[%s*[{%"%d%-tfn%]]') then
+            return "json"
+        end
     end
     if type(path) == "string" then
         local ext = path:match("%.([^/%.]+)$")

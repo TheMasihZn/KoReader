@@ -386,5 +386,70 @@ do
     end
 end
 
+-- 11. JSON & JSONL Support with Pretty Print -----------------------------------
+do
+    local JsonPretty = dofile("frontend/apps/kos/jsonpretty.lua")
+    local RH = dofile("frontend/apps/kos/recordheader.lua")
+
+    -- Centralized file-type detection
+    check(RH.detectType("/sdcard/Q/keyboard/custom-layouts.json") == "json", "detectType recognizes .json")
+    check(RH.detectType("/sdcard/Q/logs/events.jsonl") == "json", "detectType recognizes .jsonl")
+    check(RH.detectType("/sdcard/Q/map.geojson") == "json", "detectType recognizes .geojson")
+    check(RH.detectType("/sdcard/Q/unknown", '{"a":1}') == "json", "detectType recognizes JSON object signature")
+    check(RH.detectType("/sdcard/Q/unknown", '[{"k":"v"}]') == "json", "detectType recognizes JSON array signature")
+
+    -- Lossless parsing & pretty printing (preserves {}, [], null, key order, exact number lexemes, escapes + surrogates)
+    local sample = '{"z":1e-5,"empty_obj":{},"empty_arr":[],"flag":true,"nil":null,"nums":[1,2,3],"u":"\\u03b1\\uD83D\\uDE00","a":{"k":"line1\\nline2"}}'
+    local pretty2, node = JsonPretty.pretty(sample, { indent = 2 })
+    check(pretty2 ~= nil and node ~= nil, "JsonPretty.pretty parses complex RFC 8259 JSON")
+    check(pretty2:find('"empty_obj": {}', 1, true) ~= nil, "preserves empty object {}")
+    check(pretty2:find('"empty_arr": []', 1, true) ~= nil, "preserves empty array []")
+    check(pretty2:find('"nil": null', 1, true) ~= nil, "preserves null")
+    check(pretty2:find('"z": 1e-5', 1, true) ~= nil, "preserves exact scientific number lexeme")
+    check(pretty2:find('"nums": [1, 2, 3]', 1, true) ~= nil, "formats short leaf arrays cleanly inline")
+    check(pretty2:find('"u": "α😀"', 1, true) ~= nil, "decodes \\uXXXX and UTF-16 surrogate pair to UTF-8")
+    check(pretty2:find('"z"', 1, true) < pretty2:find('"a"', 1, true), "preserves original key order by default")
+
+    -- Sorted keys + 4-space indent
+    local pretty4 = JsonPretty.pretty(sample, { indent = 4, sort_keys = true })
+    check(pretty4:find('    "a": {', 1, true) ~= nil, "4-space indent works")
+    check(pretty4:find('"a"', 1, true) < pretty4:find('"z"', 1, true), "sort_keys sorts object keys A-Z")
+
+    -- Lossless minify round-trip
+    local mini = JsonPretty.minify(pretty2)
+    check(mini ~= nil and not mini:find("\n", 1, true), "minify produces single-line JSON")
+    local reparsed = JsonPretty.pretty(mini, { indent = 2 })
+    check(reparsed == pretty2, "pretty -> minify -> pretty is 100% lossless round-trip")
+
+    -- Exact line:col syntax error reporting
+    local bad, berr = JsonPretty.parse('{\n  "ok": 1,\n  "bad": [1, 2, ]\n}')
+    check(bad == nil and type(berr) == "string" and berr:find("Line 3", 1, true) ~= nil,
+        "syntax error reports exact line number: " .. tostring(berr))
+
+    -- Multi-record JSONL / NDJSON pretty-print
+    local jsonl_src = '{"id":1,"name":"alpha"}\n{"id":2,"name":"beta"}\n'
+    local jl_pretty, jl_node = JsonPretty.pretty(jsonl_src, { is_jsonl = true, indent = 2 })
+    check(jl_pretty ~= nil and jl_node.kind == "jsonl" and #jl_node.records == 2, "parses 2-record JSONL")
+    check(jl_pretty:find("// [1/2]", 1, true) ~= nil and jl_pretty:find("// [2/2]", 1, true) ~= nil,
+        "pretty-prints JSONL records with numbered headers")
+
+    -- .record-wrapped JSON lossless round-trip
+    local wrapped = RH.assemble({ type = "json", ["sdr.scroll"] = 42 }, '{"hello":"world"}')
+    local wp, wn, wh = JsonPretty.pretty(wrapped, { indent = 2 })
+    check(wp ~= nil and wn.kind == "object" and wh and wh.type == "json" and wh["sdr.scroll"] == 42,
+        "splits .record header and pretty-prints embedded JSON losslessly")
+    local reassembled = JsonPretty.reassemble(wh, wp .. "\n")
+    local h2, b2 = RH.split(reassembled)
+    check(h2 and h2["sdr.scroll"] == 42 and JsonPretty.parse(b2) ~= nil,
+        "reassembles .record header + pretty JSON losslessly")
+
+    -- Stats, summary, and line search
+    local sum = JsonPretty.summary(node)
+    check(sum:find("JSON object", 1, true) ~= nil and sum:find("depth 3", 1, true) ~= nil,
+        "summary reports kind and depth: " .. sum)
+    local hits = JsonPretty.search(pretty2, "empty_")
+    check(#hits == 2, "search finds both matching keys (got " .. #hits .. ")")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

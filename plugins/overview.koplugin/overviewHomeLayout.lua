@@ -18,6 +18,7 @@ return {
     koreaderApps = {
         { action = "show_app_launcher",   label = _("Home screen (Apps)") },
         { action = "show_formulas",       label = _("Formulas") },
+        { action = "show_json_viewer",    label = _("JSON viewer (pretty print)") },
         { action = "show_quick_toggles",  label = _("Quick toggles") },
         { action = "q_sync_now",          label = _("Sync Q with Google Drive") },
         { action = "q_check_updates",     label = _("Check Q update status") },
