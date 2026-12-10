@@ -145,7 +145,8 @@ finger loads — as percentages.
 - Dock (I10): while the on-screen keyboard is shown, the screen is three strips top to bottom:
   content (h − keyboard − dialog), the input dialog it types into, the keyboard. The content
   area is the new screen for everything else (resize events); the docked ones draw below it.
-  plan(w, h, kh, dh): kh ≤ h, dh ≤ h − kh, content = h − kh − dh; never dock if content would be 0.
+  plan(w, h, kh, dh): kh ≤ h; dh becomes 0 (dialog stays in the content area, which it was sized
+  for) when h − kh − dh < 25% of h; content = h − kh − dh; never dock if content would be 0.
 
 ## 7. Notification observer (reference: inputOutputVisualizer)
 
@@ -178,8 +179,9 @@ A6. Key gate: Back kept; volume passed in the file browser, kept while reading; 
     Tab/Alt/mute/media passed; a volume press kept while reading stays kept for its repeat and
     release even if the book closes in between; afterwards no key is left held.
 A7. Dock: plan(1812, 2176, 700, 300) → content 1176, dialog 1176..1476, keyboard 1476..2176;
-    for any plan the three strips fill the height and no two intersect; a 600 px dialog over a
-    700 px keyboard on a 1000 px screen is cut to 300 and the content gets 0.
+    for any plan the three strips fill the height and no two intersect; a dialog gets its strip only
+    if the content keeps ≥ 25% of the height: plan(1812, 2176, 967, 2682) → dialog 0, content 1209
+    (the dialog is a window of that area, sized for it), keyboard 1209..2176.
 Reference implementation of A1–A7: `lua tools/corridor/test.lua` (146 checks).
 
 ## 10. Porting notes (CHOOSE)

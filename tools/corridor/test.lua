@@ -168,9 +168,14 @@ do
     tiles(p, 1812, 2176, "Fold unfolded")
     check(p.content.h == 1176 and p.keyboard.y == 1476, "content gets what keyboard and dialog leave")
     tiles(Dock.plan(904, 2316, 760, 0), 904, 2316, "keyboard alone")
-    local big = Dock.plan(800, 1000, 700, 600)
-    tiles(big, 800, 1000, "dialog taller than the space left")
-    check(big.content.h == 0 and big.dialog.h == 300, "dialog is cut to the space above the keyboard")
+    local big = Dock.plan(1812, 2176, 967, 2682)
+    tiles(big, 1812, 2176, "dialog taller than the screen")
+    check(big.dialog.h == 0 and big.content.h == 1209 and big.keyboard.y == 1209,
+        "too tall a dialog stays in the content area; the keyboard keeps its strip")
+    local tight = Dock.plan(1000, 1000, 600, 200)
+    check(tight.dialog.h == 0 and tight.content.h == 400, "a strip that would leave content under 25% is not given")
+    local ok = Dock.plan(1000, 1000, 500, 250)
+    check(ok.dialog.h == 250 and ok.content.h == 250, "exactly 25% left for content: the dialog gets its strip")
     check(Dock.intersects({x=0,y=0,w=10,h=10}, {x=5,y=5,w=10,h=10}), "overlap is detected")
     check(not Dock.intersects({x=0,y=0,w=10,h=10}, {x=0,y=10,w=10,h=10}), "touching edges do not overlap")
 end
