@@ -45,7 +45,8 @@ local function files()
     return names
 end
 
-function Snapshots:new(win)
+-- Not :new: that is the plugin constructor the loader calls at start-up.
+function Snapshots:newSnapshot(win)
     local d
     d = MultiInputDialog:new{
         title = _("New snapshot"),
@@ -105,7 +106,7 @@ function Snapshots:launchApp()
             text = #names == 0 and _("No snapshots yet. Tap New to write one.") or _("Tap a snapshot to read it."),
             face = face, width = width,
         })
-        local rows = {{ { text = _("New…"), callback = function() self:new(win) end } }}
+        local rows = {{ { text = _("New…"), callback = function() self:newSnapshot(win) end } }}
         for i = 1, math.min(#names, 10) do
             local n = names[i]
             table.insert(rows, {{ text = n, callback = function() self:read(n) end }})
