@@ -81,7 +81,10 @@ local GLOW_STOPS = { { 0x42, 0x85, 0xF4 }, { 0x9B, 0x72, 0xCB }, { 0xD9, 0x65, 0
 
 local function rgb(c, k)
     k = k or 1
-    return Blitbuffer.ColorRGB32(math.floor(c[1] * k), math.floor(c[2] * k), math.floor(c[3] * k), 0xFF)
+    local color = Blitbuffer.ColorRGB32(math.floor(c[1] * k), math.floor(c[2] * k), math.floor(c[3] * k), 0xFF)
+    -- night mode inverts the whole screen when it is shown: pre-invert so the colours come out true
+    if Screen.night_mode then color = color:invert() end
+    return color
 end
 
 local function glowColor(u, k)

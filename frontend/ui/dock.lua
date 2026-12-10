@@ -85,7 +85,8 @@ end
 
 local function applyReserve(Screen, reserve)
     local Geom = require("ui/geometry")
-    local plan = Dock.reservePlan(Screen.full_bb:getWidth(), Screen.full_bb:getHeight(), reserve)
+    local bb = Screen.full_bb or Screen.bb -- full_bb exists only once a viewport was set
+    local plan = Dock.reservePlan(bb:getWidth(), bb:getHeight(), reserve)
     Screen:setViewport(Geom:new(plan.content))
     return plan
 end
@@ -187,15 +188,19 @@ function Dock.setReserve(h)
     local UIManager = require("ui/uimanager")
     local Screen = Device.screen
     h = math.max(0, math.floor(h or 0))
-    if not Screen.full_bb then return nil end
+    local bb = Screen.full_bb or Screen.bb -- full_bb exists only once a viewport was set
+    if not bb then return nil end
     local current = Dock.reserved_bottom or 0
     if h == current then
-        return Dock.reservePlan(Screen.full_bb:getWidth(), Screen.full_bb:getHeight(), h).strip
+        return Dock.reservePlan(bb:getWidth(), bb:getHeight(), h).strip
     end
     local keyboard = state and state.keyboard
     if keyboard then Dock.release() end -- undock first: its viewport would look foreign
     if h > 0 and not supported(Device, Screen) then
-        logger.info("Dock: no reserve here (setting off, e-ink, rotated or a foreign viewport)")
+        local vp = Screen.viewport
+        logger.info("Dock: no reserve here (setting off, e-ink, rotated or a foreign viewport): rotation",
+            Screen:getRotationMode(), "viewport", vp and string.format("%d,%d %dx%d", vp.x, vp.y, vp.w, vp.h),
+            "buffer", bb:getWidth(), "x", bb:getHeight(), "reserved", Dock.reserved_bottom)
         if keyboard then UIManager:nextTick(function() Dock.attach(keyboard) end) end
         return nil
     end
@@ -210,7 +215,8 @@ end
 --- The reserved bottom strip in full-screen pixels (h = 0 when there is none).
 function Dock.reserveRect()
     local Screen = require("device").screen
-    return Dock.reservePlan(Screen.full_bb:getWidth(), Screen.full_bb:getHeight(), Dock.reserved_bottom or 0).strip
+    local bb = Screen.full_bb or Screen.bb
+    return Dock.reservePlan(bb:getWidth(), bb:getHeight(), Dock.reserved_bottom or 0).strip
 end
 
 --- Plan again (the keyboard changed height, the dialog was rebuilt).
@@ -294,7 +300,7 @@ function Dock.install()
             local r = resize(self, ...)
             -- the new buffer comes with a full-size viewport: keep the bottom reserve (the
             -- window manager's own resize events then lay everything out in what is left)
-            if (Dock.reserved_bottom or 0) > 0 and self.full_bb then applyReserve(self, Dock.reserved_bottom) end
+            if (Dock.reserved_bottom or 0) > 0 and (self.full_bb or self.bb) then applyReserve(self, Dock.reserved_bottom) end
             UIManager:nextTick(attachVisible)
             return r
         end
