@@ -19,6 +19,8 @@ return {
         { action = "show_app_launcher",   label = _("Home screen (Apps)") },
         { action = "show_formulas",       label = _("Formulas") },
         { action = "show_quick_toggles",  label = _("Quick toggles") },
+        { action = "q_sync_now",          label = _("Sync Q with Google Drive") },
+        { action = "q_check_updates",     label = _("Check Q update status") },
         { action = "terminal",            label = _("Terminal") },
         { action = "edit_last_edited_file", label = _("Text editor (last file)") },
         { action = "cloudstorage",        label = _("Cloud storage") },

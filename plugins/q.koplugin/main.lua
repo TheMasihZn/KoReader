@@ -16,6 +16,7 @@ deletes anything itself.
 local ButtonDialog = require("ui/widget/buttondialog")
 local DataStorage = require("datastorage")
 local Device = require("device")
+local Dispatcher = require("dispatcher")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local LuaSettings = require("luasettings")
@@ -85,9 +86,29 @@ local Q = WidgetContainer:extend{
 
 function Q:init()
     self.root = self:defaultRoot()
+    self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
     self.publish_task = function() self:publish(); self:schedule() end
     self:schedule(10) -- let start-up finish first
+end
+
+function Q:onDispatcherRegisterActions()
+    Dispatcher:registerAction("q_sync_now", {
+        category = "none", event = "QSyncNow", title = _("Sync Q with Google Drive"), general = true,
+    })
+    Dispatcher:registerAction("q_check_updates", {
+        category = "none", event = "QCheckUpdates", title = _("Check Q update status"), general = true,
+    })
+end
+
+function Q:onQSyncNow()
+    self:syncNow()
+    return true
+end
+
+function Q:onQCheckUpdates()
+    self:checkUpdates()
+    return true
 end
 
 function Q:defaultRoot()
@@ -107,9 +128,21 @@ function Q:instanceId()
     return QTree.instanceId(device, app)
 end
 
+--- Publishing every 15 minutes can be switched off (Quick settings "Q sync", or the Q menu):
+-- setting q_publish, on unless set to false.
+function Q:publishing()
+    return G_reader_settings:nilOrTrue("q_publish")
+end
+
 function Q:schedule(seconds)
     UIManager:unschedule(self.publish_task)
+    if not self:publishing() then return end
     UIManager:scheduleIn(seconds or PUBLISH_INTERVAL, self.publish_task)
+end
+
+-- Sent by the Q sync tile after it changed q_publish.
+function Q:onKosQPublishChanged()
+    if self:publishing() then self:schedule(1) else self:stop() end
 end
 
 -- Nothing runs hidden: publishing only happens while KOReader is on screen.
@@ -129,18 +162,95 @@ local function writeIfChanged(path, data)
     return util.writeToFile(data, path, true)
 end
 
+--- Appends `data` to `path` (creating it if needed). Lossless append-only helper.
+local function appendFile(path, data)
+    local f, err = io.open(path, "ab")
+    if not f then return false, err end
+    f:write(data)
+    f:close()
+    return true
+end
+
+function Q:cursorPath()
+    return DataStorage:getSettingsDir() .. "/q_cursor.txt"
+end
+
+function Q:readLocalCursor()
+    local raw = util.readFromFile(self:cursorPath(), "rb")
+    return tonumber(raw and raw:match("%d+")) or 0
+end
+
+function Q:saveLocalCursor(seq)
+    util.writeToFile(tostring(seq) .. "\n", self:cursorPath(), true)
+end
+
 --- Seeds Q/.q/bin with the transport scripts carried inside the APK, so a new
 -- device needs nothing but this app: `bash /sdcard/Q/.q/bin/q-sync.sh setup` in Termux.
 function Q:seedTransport()
     local bin = self.root .. "/" .. QTree.META_DIR .. "/bin"
     if not util.makePath(bin) then return end
-    for _, name in ipairs({ "q-sync.sh", "q-sync.ps1" }) do
+    for _i, name in ipairs({ "q-sync.sh", "q-sync.ps1" }) do
         local data = util.readFromFile(plugin_dir .. "/transport/" .. name, "rb")
         if data then writeIfChanged(bin .. "/" .. name, data) end
     end
 end
 
---- Scans Q and publishes manifest + presence. Returns manifest, stats or nil, error.
+--- Appends a new delta revision to Q/.q/ledger.tsv and generates/appends
+-- immutable catch-up scripts under Q/.q/updates/ so other devices can check
+-- whether they are up to date and download all changes asynchronously.
+function Q:appendUpdateScripts(diff, fingerprint)
+    local added_n = #(diff.added or {})
+    local updated_n = #(diff.updated or {})
+    if added_n == 0 and updated_n == 0 then return nil end
+
+    local ledger_path = self.root .. "/" .. QTree.LEDGER_REL
+    local updates_dir = self.root .. "/" .. QTree.UPDATES_REL
+    if not util.makePath(updates_dir) then return nil end
+
+    local existing_ledger = util.readFromFile(ledger_path, "rb")
+    local ledger = QTree.parseLedger(existing_ledger)
+    local next_seq = ledger.latest_seq + 1
+    local ts = os.date("!%Y-%m-%dT%H:%M:%SZ")
+    local inst = self:instanceId()
+
+    -- 1. Append to Q/.q/ledger.tsv (create with header if new)
+    local delta_tsv = QTree.formatLedgerDelta(next_seq, ts, inst, fingerprint, diff, not existing_ledger or existing_ledger == "")
+    appendFile(ledger_path, delta_tsv)
+
+    -- 2. Write immutable per-revision delta scripts (.sh and .ps1)
+    local step_base = QTree.stepBaseName(next_seq, fingerprint)
+    local step_sh = updates_dir .. "/" .. step_base .. ".sh"
+    local step_ps1 = updates_dir .. "/" .. step_base .. ".ps1"
+    util.writeToFile(QTree.renderUpdateStepSh(next_seq, ts, inst, fingerprint, diff), step_sh, true)
+    util.writeToFile(QTree.renderUpdateStepPs1(next_seq, ts, inst, fingerprint, diff), step_ps1, true)
+
+    -- 3. Auto-append one invocation line to master append-only catch-up scripts
+    local master_sh = updates_dir .. "/q-update.sh"
+    if not util.readFromFile(master_sh, "rb") then
+        util.writeToFile(QTree.masterUpdateHeaderSh(), master_sh, true)
+    end
+    appendFile(master_sh, QTree.masterUpdateAppendLineSh(next_seq, step_base, added_n, updated_n, ts, inst))
+
+    local master_ps1 = updates_dir .. "/q-update.ps1"
+    if not util.readFromFile(master_ps1, "rb") then
+        util.writeToFile(QTree.masterUpdateHeaderPs1(), master_ps1, true)
+    end
+    appendFile(master_ps1, QTree.masterUpdateAppendLinePs1(next_seq, step_base, added_n, updated_n, ts, inst))
+
+    -- This device already holds the files it just published; advance local cursor
+    if next_seq > self:readLocalCursor() then
+        self:saveLocalCursor(next_seq)
+    end
+    return {
+        seq = next_seq,
+        added = added_n,
+        updated = updated_n,
+        step_base = step_base,
+    }
+end
+
+--- Scans Q and publishes manifest, presence, and append-only ledger/update scripts.
+-- Returns manifest, stats, delta_info or nil, error.
 function Q:publish()
     local ok, err = util.makePath(self:sessionDir())
     if not ok then
@@ -148,13 +258,15 @@ function Q:publish()
         return nil, err
     end
     self:seedTransport()
+    local dir = self:sessionDir()
+    local prev_manifest = QTree.parse(util.readFromFile(dir .. "/manifest.tsv", "rb") or "")
     local cache_settings = LuaSettings:open(DataStorage:getSettingsDir() .. "/q_hashcache.lua")
     local cache = cache_settings:readSetting("files", {})
     local t0 = os.time()
     local manifest, stats = QTree.scan(fs, self.root, cache)
     cache_settings:saveSetting("files", cache)
     cache_settings:flush()
-    local dir = self:sessionDir()
+    local fp = QTree.fingerprint(manifest, md5string)
     writeIfChanged(dir .. "/manifest.tsv", QTree.serialize(manifest))
     local version = require("version"):getCurrentRevision()
     writeIfChanged(dir .. "/presence.json", QTree.presence{
@@ -162,14 +274,105 @@ function Q:publish()
         device = Device.model or "unknown",
         app = DataStorage:getDataDir(),
         version = version or "unknown",
-        fingerprint = QTree.fingerprint(manifest, md5string),
+        fingerprint = fp,
         files = stats.files,
         bytes = stats.bytes,
         -- day resolution: presence does not churn the transport every 15 minutes
         lastSeenDay = os.date("!%Y-%m-%d"),
     })
-    logger.info("Q: published", stats.files, "files,", stats.hashed, "hashed in", os.time() - t0, "s")
-    return manifest, stats
+
+    -- If ledger does not exist yet and Q already has files, seed revision 1 from full manifest;
+    -- otherwise append only newly added or changed files.
+    local ledger_exists = util.readFromFile(self.root .. "/" .. QTree.LEDGER_REL, "rb") ~= nil
+    local diff = QTree.diff(ledger_exists and prev_manifest or {}, manifest)
+    local delta = self:appendUpdateScripts(diff, fp)
+
+    logger.info("Q: published", stats.files, "files,", stats.hashed, "hashed in", os.time() - t0, "s",
+        delta and ("(rev " .. delta.seq .. " +" .. delta.added .. " ~" .. delta.updated .. ")") or "")
+    return manifest, stats, delta
+end
+
+--- Triggers asynchronous background upload to Google Drive Q + local download of remote updates.
+function Q:dispatchAsyncTransport()
+    local script = self.root .. "/" .. QTree.META_DIR .. "/bin/q-sync.sh"
+    local q_esc = self.root:gsub("'", "'\\''")
+    local s_esc = script:gsub("'", "'\\''")
+    if Device:isAndroid() then
+        -- Best-effort non-blocking trigger via Termux RUN_COMMAND service (works when Termux
+        -- has allow-external-apps=true); falls back cleanly without blocking UI.
+        local cmd = string.format(
+            "am startservice --user 0 -n com.termux/.app.RunCommandService -a com.termux.RUN_COMMAND "
+            .. "--es com.termux.RUN_COMMAND_PATH '/data/data/com.termux/files/usr/bin/bash' "
+            .. "--esa com.termux.RUN_COMMAND_ARGUMENTS '%s,sync-async' "
+            .. "--ez com.termux.RUN_COMMAND_BACKGROUND true >/dev/null 2>&1 &",
+            s_esc
+        )
+        local ok = pcall(os.execute, cmd)
+        return ok and "termux" or nil
+    else
+        local cmd = string.format("Q='%s' bash '%s' sync-async >/dev/null 2>&1 &", q_esc, s_esc)
+        local ok = pcall(os.execute, cmd)
+        return ok and "shell" or nil
+    end
+end
+
+--- User pressed "Sync now": hash new files, append update script, upload to Drive & pull async.
+function Q:syncNow()
+    local manifest, stats, delta = self:publish()
+    if not manifest then
+        UIManager:show(InfoMessage:new{ text = _("Q is not writable: ") .. tostring(stats) })
+        return
+    end
+    local via = self:dispatchAsyncTransport()
+    local lines = {}
+    lines[#lines + 1] = string.format(_("Q scanned: %d files (%.1f MB)"), stats.files, stats.bytes / 1048576)
+    if delta then
+        lines[#lines + 1] = string.format(
+            _("Appended update rev %04d (+%d added, ~%d updated)\nScript: Q/.q/updates/%s.sh"),
+            delta.seq, delta.added, delta.updated, delta.step_base)
+    else
+        lines[#lines + 1] = _("No new local file changes to append.")
+    end
+    if via then
+        lines[#lines + 1] = _("Async Google Drive upload & local download triggered in background.")
+    else
+        lines[#lines + 1] = _("Run in Termux: bash " .. self.root .. "/.q/bin/q-sync.sh sync-async")
+    end
+    UIManager:show(InfoMessage:new{ text = table.concat(lines, "\n"), timeout = 5 })
+end
+
+--- Compares this device's local Q files & cursor against Q/.q/ledger.tsv to check if up to date.
+function Q:checkUpdates()
+    local manifest, stats = self:publish()
+    if not manifest then
+        UIManager:show(InfoMessage:new{ text = _("Q is not writable: ") .. tostring(stats) })
+        return
+    end
+    local ledger_text = util.readFromFile(self.root .. "/" .. QTree.LEDGER_REL, "rb") or ""
+    local ledger = QTree.parseLedger(ledger_text)
+    local plan = QTree.planCatchUp(ledger, manifest, self:readLocalCursor())
+    local out = {
+        "Q: " .. self.root,
+        string.format("local cursor: seq %d   repository ledger: seq %d", plan.last_seq, plan.latest_seq),
+        plan.up_to_date and "STATUS: UP TO DATE" or string.format("STATUS: BEHIND (%d file(s) missing/outdated)", #plan.to_download),
+        "",
+        "Async catch-up on any device:",
+        "  Termux/Linux: bash " .. self.root .. "/.q/updates/q-update.sh",
+        "  Check only:   bash " .. self.root .. "/.q/updates/q-update.sh check",
+        "  Windows:      .\\Q\\.q\\updates\\q-update.ps1",
+    }
+    if #plan.to_download > 0 then
+        out[#out + 1] = ""
+        out[#out + 1] = "Files to download:"
+        for i, item in ipairs(plan.to_download) do
+            if i > 40 then
+                out[#out + 1] = string.format("  … %d more", #plan.to_download - 40)
+                break
+            end
+            out[#out + 1] = string.format("  [%s rev %04d] %s", item.reason, item.seq, item.path)
+        end
+    end
+    UIManager:show(TextViewer:new{ title = _("Q update status"), text = table.concat(out, "\n"), text_type = "code" })
 end
 
 function Q:readAllManifests()
@@ -251,14 +454,30 @@ function Q:addToMainMenu(menu_items)
         text = _("Q"),
         sorting_hint = "tools",
         sub_item_table = {
+            { text = _("Sync now (Google Drive)"), callback = function() self:syncNow() end },
+            { text = _("Check update status"), callback = function() self:checkUpdates() end },
             { text = _("Open Q"), callback = function() self:openInFileBrowser() end },
             { text = _("Entanglement status"), callback = function() self:showStatus() end },
-            { text = _("Publish now"), callback = function()
-                local _m, stats = self:publish()
-                UIManager:show(InfoMessage:new{
-                    text = stats and ("%d files published."):format(stats.files) or _("Publish failed."),
-                    timeout = 3,
-                })
+            {
+                text = _("Publish every 15 minutes"),
+                help_text = _("While KOReader is on screen, Q writes what this device holds to Q/.q every 15 minutes. Off: only when you tap Publish now."),
+                checked_func = function() return self:publishing() end,
+                callback = function()
+                    G_reader_settings:saveSetting("q_publish", not self:publishing())
+                    self:onKosQPublishChanged()
+                end,
+            },
+            { text = _("Publish & generate update script"), callback = function()
+                local _m, stats, delta = self:publish()
+                local msg
+                if not stats then
+                    msg = _("Publish failed.")
+                elseif delta then
+                    msg = ("%d files published. Appended rev %04d (+%d ~%d)."):format(stats.files, delta.seq, delta.added, delta.updated)
+                else
+                    msg = ("%d files published (no new changes)."):format(stats.files)
+                end
+                UIManager:show(InfoMessage:new{ text = msg, timeout = 3 })
             end },
             {
                 text_func = function() return _("Q folder: ") .. self.root end,

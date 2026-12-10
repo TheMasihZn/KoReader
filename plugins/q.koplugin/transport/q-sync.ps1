@@ -1,18 +1,28 @@
-# Q transport for Windows: two-way sync of %USERPROFILE%\Q with Google Drive folder Q
-# through rclone bisync (same flags as q-sync.sh, so every device behaves the same).
+# Q transport for Windows: lossless upload of Q + append-only ledger & update scripts
+# to Google Drive folder Q, and asynchronous local download of new/updated files.
+# Excludes *.sdr/** and *.qpart; never deletes on conflict.
 #
-#   .\q-sync.ps1 -Setup   once: install rclone (winget), Google sign-in, first sync,
-#                         scheduled task every 15 minutes
-#   .\q-sync.ps1          one sync now (what the scheduled task runs)
+#   .\q-sync.ps1 -Setup       once: install rclone, Google sign-in, first sync, 15-min scheduled task
+#   .\q-sync.ps1 -Push        upload local Q files + ledger + update scripts to Google Drive Q
+#   .\q-sync.ps1 -Check       compare local last_seq against Drive Q/.q/ledger.tsv (exit 0 or 10)
+#   .\q-sync.ps1 -Pull        download missing/updated files locally (foreground)
+#   .\q-sync.ps1 -PullAsync   download asynchronously in background
+#   .\q-sync.ps1              push + pull (foreground)
+#   .\q-sync.ps1 -Async       push + pull asynchronously in background
 param(
     [switch]$Setup,
+    [switch]$Push,
+    [switch]$Check,
+    [switch]$Pull,
+    [switch]$PullAsync,
+    [switch]$Async,
     [string]$Q = (Join-Path $env:USERPROFILE "Q"),
     [string]$Remote = "gdrive:Q",
+    [string]$StateDir = (Join-Path $env:LOCALAPPDATA "Q"),
     [string]$Log = (Join-Path $env:LOCALAPPDATA "Q\q-sync.log")
 )
 $ErrorActionPreference = "Stop"
-New-Item -ItemType Directory -Force (Split-Path $Log) | Out-Null
-New-Item -ItemType Directory -Force (Join-Path $Q ".q\sessions") | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $Log), $StateDir, (Join-Path $Q ".q\sessions"), (Join-Path $Q ".q\updates") | Out-Null
 
 function Write-QLog([string]$Text) {
     $line = "{0} {1}" -f (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"), $Text
@@ -20,12 +30,71 @@ function Write-QLog([string]$Text) {
     Write-Output $line
 }
 
-function Invoke-QBisync([string[]]$Extra) {
-    $flags = @("bisync", $Q, $Remote, "--create-empty-src-dirs", "--compare", "size,modtime",
-        "--resilient", "--recover", "--conflict-resolve", "newer", "--conflict-loser", "num",
-        "--max-lock", "5m", "--log-file", $Log, "--log-level", "INFO") + $Extra
-    & rclone @flags
-    if ($LASTEXITCODE -ne 0) { throw "rclone bisync failed with exit code $LASTEXITCODE (see $Log)" }
+$CommonFlags = @(
+    "--update",
+    "--transfers=6", "--checkers=8",
+    "--partial-suffix=.qpart",
+    "--exclude", "*.sdr/**",
+    "--exclude", "*.qpart",
+    "--log-file", $Log, "--log-level", "INFO"
+)
+
+function Get-LedgerMaxSeq([string]$Path) {
+    if (-not (Test-Path $Path)) { return 0 }
+    $max = 0
+    foreach ($line in Get-Content $Path) {
+        if ($line -and -not $line.StartsWith("#")) {
+            $parts = $line.Split("`t")
+            $n = 0
+            if ($parts.Length -ge 1 -and [int]::TryParse($parts[0], [ref]$n) -and $n -gt $max) { $max = $n }
+        }
+    }
+    return $max
+}
+
+function Invoke-QPush {
+    Write-QLog "push $Q -> $Remote"
+    & rclone copy $Q $Remote @CommonFlags
+    if ($LASTEXITCODE -ne 0) { throw "rclone push failed (exit $LASTEXITCODE, see $Log)" }
+}
+
+function Invoke-QCheck {
+    $tmpLedger = Join-Path $StateDir "remote_ledger.tsv"
+    & rclone copyto "$Remote/.q/ledger.tsv" $tmpLedger 2>$null | Out-Null
+    $seqFile = Join-Path $StateDir "last_seq"
+    $localSeq = if (Test-Path $seqFile) { [int](Get-Content $seqFile -Raw).Trim() } else { 0 }
+    $remoteSeq = Get-LedgerMaxSeq $tmpLedger
+    if ($remoteSeq -gt $localSeq) {
+        Write-QLog "BEHIND: local seq=$localSeq < drive seq=$remoteSeq"
+        exit 10
+    }
+    Write-QLog "UP TO DATE: local seq=$localSeq, drive seq=$remoteSeq"
+    exit 0
+}
+
+function Invoke-QPull {
+    Write-QLog "pull $Remote -> $Q"
+    & rclone copy "$Remote/.q/ledger.tsv" (Join-Path $Q ".q") --transfers=2 2>$null | Out-Null
+    & rclone copy "$Remote/.q/updates" (Join-Path $Q ".q\updates") --transfers=4 2>$null | Out-Null
+    $upd = Join-Path $Q ".q\updates\q-update.ps1"
+    if (Test-Path $upd) {
+        try { & $upd -Sync -Worker -Refreshed -Q $Q -Remote $Remote -StateDir $StateDir } catch { Write-QLog "delta step note: $_" }
+    }
+    & rclone copy $Remote $Q @CommonFlags
+    if ($LASTEXITCODE -ne 0) { throw "rclone pull failed (exit $LASTEXITCODE, see $Log)" }
+    $latest = Get-LedgerMaxSeq (Join-Path $Q ".q\ledger.tsv")
+    if ($latest -gt 0) {
+        Set-Content -Path (Join-Path $StateDir "last_seq") -Value $latest -NoNewline -Encoding ascii
+    }
+}
+
+if ($Async -or $PullAsync) {
+    $flag = if ($PullAsync) { "-Pull" } else { "" }
+    $argList = @("-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", $PSCommandPath, "-Q", $Q, "-Remote", $Remote, "-StateDir", $StateDir, "-Log", $Log)
+    if ($flag) { $argList += $flag }
+    $p = Start-Process -FilePath "powershell.exe" -WindowStyle Hidden -PassThru -ArgumentList $argList
+    Write-QLog "started async sync (pid=$($p.Id))"
+    exit 0
 }
 
 if ($Setup) {
@@ -39,14 +108,20 @@ if ($Setup) {
         rclone config create $remoteName drive scope drive
     }
     rclone mkdir $Remote
-    Write-QLog "first sync (resync) $Q <-> $Remote"
-    Invoke-QBisync @("--resync")
+    Invoke-QPush
+    Invoke-QPull
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `
-        -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Async"
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 15)
     Register-ScheduledTask -TaskName "Q sync" -Action $action -Trigger $trigger -Force | Out-Null
-    Write-QLog "scheduled task 'Q sync' every 15 minutes"
+    Write-QLog "scheduled task 'Q sync' every 15 minutes (async)"
+} elseif ($Push) {
+    Invoke-QPush
+} elseif ($Check) {
+    Invoke-QCheck
+} elseif ($Pull) {
+    Invoke-QPull
 } else {
-    Write-QLog "sync $Q <-> $Remote"
-    Invoke-QBisync @()
+    Invoke-QPush
+    Invoke-QPull
 }

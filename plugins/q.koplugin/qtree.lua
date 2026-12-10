@@ -19,6 +19,8 @@ Model (see doc/corridor/ARCHITECTURE.md):
 local QTree = {}
 
 QTree.META_DIR = ".q"
+QTree.LEDGER_REL = ".q/ledger.tsv"
+QTree.UPDATES_REL = ".q/updates"
 
 --- Suffix of files a transport is still writing (the Q Android app's LAN sync uses it).
 QTree.PARTIAL_SUFFIX = ".qpart"
@@ -209,6 +211,306 @@ end
 function QTree.instanceId(device, app)
     local id = (tostring(device or "device") .. "-" .. tostring(app or "app")):gsub("[^%w%.%-_]", "_")
     return id
+end
+
+---------------------------------------------------------------------------
+-- Append-only Delta Ledger & Auto-Generated Catch-Up Scripts (Lossless)
+---------------------------------------------------------------------------
+
+--- Lossless diff between previous and next manifests.
+-- Never emits deletes (append-only principle). Returns { added = {...}, updated = {...} }.
+function QTree.diff(prev_manifest, next_manifest)
+    prev_manifest = prev_manifest or {}
+    next_manifest = next_manifest or {}
+    local added, updated = {}, {}
+    for _i, rel in ipairs(sortedKeys(next_manifest)) do
+        local cur = next_manifest[rel]
+        local old = prev_manifest[rel]
+        if not old then
+            added[#added + 1] = { path = rel, md5 = cur.md5, size = cur.size, mtime = cur.mtime }
+        elseif old.md5 ~= cur.md5 then
+            updated[#updated + 1] = { path = rel, md5 = cur.md5, size = cur.size, mtime = cur.mtime, prev_md5 = old.md5 }
+        end
+    end
+    return { added = added, updated = updated }
+end
+
+--- Parses Q/.q/ledger.tsv into { latest_seq, latest_fp, entries, latest_by_path }.
+function QTree.parseLedger(text)
+    local ledger = { latest_seq = 0, latest_fp = nil, entries = {}, latest_by_path = {} }
+    for line in (text or ""):gmatch("[^\r\n]+") do
+        if line ~= "" and line:sub(1, 1) ~= "#" then
+            local seq, ts, inst, fp, op, hash, size, mtime, path =
+                line:match("^(%d+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t([AU])\t(%x+)\t(%d+)\t(%-?%d+)\t(.+)$")
+            if seq then
+                local n = tonumber(seq)
+                local entry = {
+                    seq = n,
+                    ts = ts,
+                    instanceId = inst,
+                    fingerprint = fp,
+                    op = op,
+                    md5 = hash,
+                    size = tonumber(size),
+                    mtime = tonumber(mtime),
+                    path = path,
+                }
+                ledger.entries[#ledger.entries + 1] = entry
+                if n >= ledger.latest_seq then
+                    ledger.latest_seq = n
+                    ledger.latest_fp = fp
+                end
+                local prev = ledger.latest_by_path[path]
+                if not prev or n >= prev.seq then
+                    ledger.latest_by_path[path] = entry
+                end
+            end
+        end
+    end
+    return ledger
+end
+
+--- Formats append-only TSV lines for a new revision `seq`.
+function QTree.formatLedgerDelta(seq, ts, instance_id, fingerprint, diff, include_header)
+    local lines = {}
+    if include_header then
+        lines[#lines + 1] = "# seq\tts\tinstanceId\tfingerprint\top\tmd5\tsize\tmtime\tpath"
+    end
+    local function addRows(list, op)
+        for _i, e in ipairs(list or {}) do
+            lines[#lines + 1] = ("%d\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%s"):format(
+                seq, ts, instance_id, fingerprint, op, e.md5, e.size or 0, e.mtime or 0, e.path)
+        end
+    end
+    addRows(diff and diff.added, "A")
+    addRows(diff and diff.updated, "U")
+    if #lines == 0 then return "" end
+    return table.concat(lines, "\n") .. "\n"
+end
+
+--- Compares a device's local manifest and last applied seq against the shared ledger.
+-- Returns { up_to_date, last_seq, latest_seq, behind_by, to_download = {...} }.
+function QTree.planCatchUp(ledger, local_manifest, last_seq)
+    ledger = ledger or { latest_seq = 0, latest_by_path = {} }
+    local_manifest = local_manifest or {}
+    last_seq = tonumber(last_seq) or 0
+    local to_download = {}
+    for _i, path in ipairs(sortedKeys(ledger.latest_by_path or {})) do
+        local target = ledger.latest_by_path[path]
+        local have = local_manifest[path]
+        if not have then
+            to_download[#to_download + 1] = {
+                path = path, md5 = target.md5, size = target.size, seq = target.seq, reason = "missing",
+            }
+        elseif have.md5 ~= target.md5 then
+            to_download[#to_download + 1] = {
+                path = path, md5 = target.md5, size = target.size, seq = target.seq, reason = "outdated",
+            }
+        end
+    end
+    local behind_by = math.max(0, (ledger.latest_seq or 0) - last_seq)
+    local up_to_date = (#to_download == 0) and (behind_by == 0)
+    return {
+        up_to_date = up_to_date,
+        last_seq = last_seq,
+        latest_seq = ledger.latest_seq or 0,
+        behind_by = behind_by,
+        to_download = to_download,
+    }
+end
+
+--- Deterministic immutable step basename: e.g. "0001-a1b2c3d4".
+function QTree.stepBaseName(seq, fingerprint)
+    local fp8 = tostring(fingerprint or "00000000"):sub(1, 8)
+    return string.format("%04d-%s", tonumber(seq) or 0, fp8)
+end
+
+local function collectDiffPaths(diff)
+    local paths = {}
+    for _i, e in ipairs((diff and diff.added) or {}) do paths[#paths + 1] = e.path end
+    for _i, e in ipairs((diff and diff.updated) or {}) do paths[#paths + 1] = e.path end
+    table.sort(paths)
+    return paths
+end
+
+--- Immutable per-revision POSIX shell delta downloader (parallel async-safe with .qpart).
+function QTree.renderUpdateStepSh(seq, ts, instance_id, fingerprint, diff)
+    local paths = collectDiffPaths(diff)
+    local lines = {
+        "#!/usr/bin/env bash",
+        string.format("# Q append-only delta step %04d (%s by %s, fp=%s)", seq, ts, instance_id, fingerprint),
+        "set -euo pipefail",
+        'Q="${Q:-$([ -d /storage/emulated/0 ] && echo /storage/emulated/0/Q || echo "$HOME/Q")}"',
+        'Q_REMOTE="${Q_REMOTE:-gdrive:Q}"',
+        'Q_STATE_DIR="${Q_STATE_DIR:-$HOME/.q-sync}"',
+        'mkdir -p "$Q" "$Q_STATE_DIR"',
+        string.format('STEP_SEQ=%d', seq),
+        string.format('STEP_FP="%s"', fingerprint),
+        'LOCAL_SEQ="$(cat "$Q_STATE_DIR/last_seq" 2>/dev/null || echo 0)"',
+        'if [ "${1:-}" != "--force" ] && [ "$LOCAL_SEQ" -ge "$STEP_SEQ" ]; then exit 0; fi',
+        'rclone copy "$Q_REMOTE" "$Q" \\',
+        '    --files-from - \\',
+        '    --transfers=6 --checkers=8 \\',
+        '    --partial-suffix=.qpart \\',
+        '    --exclude "*.sdr/**" --exclude "*.qpart" <<\'__Q_FILES__\'',
+    }
+    for _i, p in ipairs(paths) do
+        lines[#lines + 1] = p
+    end
+    lines[#lines + 1] = "__Q_FILES__"
+    lines[#lines + 1] = 'printf "%s\\n" "$STEP_SEQ" > "$Q_STATE_DIR/last_seq"'
+    lines[#lines + 1] = 'printf "%s\\n" "$STEP_FP" > "$Q_STATE_DIR/last_fp"'
+    return table.concat(lines, "\n") .. "\n"
+end
+
+--- Immutable per-revision PowerShell delta downloader (parallel async-safe with .qpart).
+function QTree.renderUpdateStepPs1(seq, ts, instance_id, fingerprint, diff)
+    local paths = collectDiffPaths(diff)
+    local lines = {
+        string.format("# Q append-only delta step %04d (%s by %s, fp=%s)", seq, ts, instance_id, fingerprint),
+        'param([switch]$Force, [string]$Q = (Join-Path $env:USERPROFILE "Q"), [string]$Remote = "gdrive:Q", [string]$StateDir = (Join-Path $env:LOCALAPPDATA "Q"))',
+        '$ErrorActionPreference = "Stop"',
+        'New-Item -ItemType Directory -Force -Path $Q, $StateDir | Out-Null',
+        string.format('$StepSeq = %d', seq),
+        string.format('$StepFp = "%s"', fingerprint),
+        '$SeqFile = Join-Path $StateDir "last_seq"',
+        '$LocalSeq = if (Test-Path $SeqFile) { [int](Get-Content $SeqFile -Raw).Trim() } else { 0 }',
+        'if (-not $Force -and $LocalSeq -ge $StepSeq) { exit 0 }',
+        '$Files = @(',
+    }
+    for _i, p in ipairs(paths) do
+        local esc = p:gsub("'", "''")
+        lines[#lines + 1] = "    '" .. esc .. "'"
+    end
+    lines[#lines + 1] = ')'
+    lines[#lines + 1] = '$TmpList = [System.IO.Path]::GetTempFileName()'
+    lines[#lines + 1] = 'try {'
+    lines[#lines + 1] = '    Set-Content -Path $TmpList -Value $Files -Encoding utf8'
+    lines[#lines + 1] = '    & rclone copy $Remote $Q --files-from $TmpList --transfers=6 --checkers=8 --partial-suffix=.qpart --exclude "*.sdr/**" --exclude "*.qpart"'
+    lines[#lines + 1] = '    if ($LASTEXITCODE -ne 0) { throw "rclone copy failed for step $StepSeq (exit $LASTEXITCODE)" }'
+    lines[#lines + 1] = '    Set-Content -Path $SeqFile -Value $StepSeq -NoNewline -Encoding ascii'
+    lines[#lines + 1] = '    Set-Content -Path (Join-Path $StateDir "last_fp") -Value $StepFp -NoNewline -Encoding ascii'
+    lines[#lines + 1] = '} finally { Remove-Item -Force -ErrorAction SilentlyContinue $TmpList }'
+    return table.concat(lines, "\n") .. "\n"
+end
+
+--- Header written ONCE to Q/.q/updates/q-update.sh; every future sync appends one apply_step line below it.
+function QTree.masterUpdateHeaderSh()
+    return table.concat({
+        "#!/usr/bin/env bash",
+        "# Q auto-generated append-only update script (Termux / Linux / macOS).",
+        "# Usage:",
+        "#   bash q-update.sh check    compare local cursor against Google Drive Q repository",
+        "#   bash q-update.sh          download all missing/new revisions locally asynchronously (default)",
+        "#   bash q-update.sh sync     download synchronously in foreground",
+        "set -euo pipefail",
+        'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"',
+        'Q="${Q:-$([ -d /storage/emulated/0 ] && echo /storage/emulated/0/Q || echo "$HOME/Q")}"',
+        'Q_REMOTE="${Q_REMOTE:-gdrive:Q}"',
+        'Q_STATE_DIR="${Q_STATE_DIR:-$HOME/.q-sync}"',
+        'Q_LOG="${Q_LOG:-$HOME/q-sync.log}"',
+        'MODE="${1:-async}"',
+        'mkdir -p "$Q/.q/updates" "$Q_STATE_DIR"',
+        'if [ "$MODE" = "async" ] && [ "${Q_ASYNC_WORKER:-0}" != "1" ]; then',
+        '    Q_ASYNC_WORKER=1 nohup bash "$0" sync >> "$Q_LOG" 2>&1 </dev/null &',
+        '    echo "Q async update started (pid=$!, log=$Q_LOG)"',
+        '    exit 0',
+        'fi',
+        'if [ "${Q_REFRESHED:-0}" != "1" ] && command -v rclone >/dev/null 2>&1; then',
+        '    rclone copy "$Q_REMOTE/.q/ledger.tsv" "$Q/.q" --transfers=2 >/dev/null 2>&1 || true',
+        '    rclone copy "$Q_REMOTE/.q/updates" "$Q/.q/updates" --transfers=4 >/dev/null 2>&1 || true',
+        '    if [ -f "$Q/.q/updates/q-update.sh" ]; then',
+        '        Q_REFRESHED=1 exec bash "$Q/.q/updates/q-update.sh" "$MODE"',
+        '    fi',
+        'fi',
+        'LOCAL_SEQ="$(cat "$Q_STATE_DIR/last_seq" 2>/dev/null || echo 0)"',
+        'LATEST_SEQ=0',
+        'PENDING=0',
+        'APPLIED=0',
+        'apply_step() {',
+        '    local seq="$1" file="$2"',
+        '    if [ "$seq" -gt "$LATEST_SEQ" ]; then LATEST_SEQ="$seq"; fi',
+        '    if [ "$seq" -le "$LOCAL_SEQ" ]; then return 0; fi',
+        '    if [ "$MODE" = "check" ]; then',
+        '        PENDING=$((PENDING + 1))',
+        '        echo "PENDING step $seq: $file"',
+        '        return 0',
+        '    fi',
+        '    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] applying step $seq ($file)"',
+        '    Q="$Q" Q_REMOTE="$Q_REMOTE" Q_STATE_DIR="$Q_STATE_DIR" bash "$SCRIPT_DIR/$file"',
+        '    LOCAL_SEQ="$(cat "$Q_STATE_DIR/last_seq" 2>/dev/null || echo "$seq")"',
+        '    APPLIED=$((APPLIED + 1))',
+        '}',
+        'finish_summary() {',
+        '    local rc=$?',
+        '    if [ "$rc" -ne 0 ]; then exit "$rc"; fi',
+        '    if [ "$MODE" = "check" ]; then',
+        '        if [ "$PENDING" -eq 0 ]; then',
+        '            echo "UP TO DATE (local seq=$LOCAL_SEQ, repo seq=$LATEST_SEQ)"',
+        '            exit 0',
+        '        else',
+        '            echo "BEHIND: $PENDING step(s) pending (local seq=$LOCAL_SEQ, repo seq=$LATEST_SEQ)"',
+        '            exit 10',
+        '        fi',
+        '    fi',
+        '    echo "Q update done: applied $APPLIED step(s), now at seq=$LOCAL_SEQ (repo seq=$LATEST_SEQ)"',
+        '}',
+        'trap finish_summary EXIT',
+        "",
+        "# --- Appended revisions (auto-generated on every Q sync; never edited in place) ---",
+    }, "\n") .. "\n"
+end
+
+function QTree.masterUpdateAppendLineSh(seq, step_base, added_n, updated_n, ts, instance_id)
+    return string.format('apply_step %d "%s.sh" # %s %s +%d ~%d\n',
+        seq, step_base, ts, instance_id, added_n or 0, updated_n or 0)
+end
+
+--- Header written ONCE to Q/.q/updates/q-update.ps1; every future sync appends one Apply-QStep line.
+function QTree.masterUpdateHeaderPs1()
+    return table.concat({
+        "# Q auto-generated append-only update script (Windows PowerShell).",
+        "# Usage:",
+        "#   .\\q-update.ps1 -Check   compare local cursor against Google Drive Q repository",
+        "#   .\\q-update.ps1          download all missing/new revisions locally asynchronously (default)",
+        "#   .\\q-update.ps1 -Sync    download synchronously in foreground",
+        'param([switch]$Check, [switch]$Sync, [switch]$Worker, [switch]$Refreshed, [string]$Q = (Join-Path $env:USERPROFILE "Q"), [string]$Remote = "gdrive:Q", [string]$StateDir = (Join-Path $env:LOCALAPPDATA "Q"))',
+        '$ErrorActionPreference = "Stop"',
+        'New-Item -ItemType Directory -Force -Path (Join-Path $Q ".q\\updates"), $StateDir | Out-Null',
+        'if (-not $Check -and -not $Sync -and -not $Worker) {',
+        '    $p = Start-Process -FilePath "powershell.exe" -WindowStyle Hidden -PassThru -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $PSCommandPath, "-Sync", "-Worker", "-Q", $Q, "-Remote", $Remote, "-StateDir", $StateDir)',
+        '    Write-Output "Q async update started (pid=$($p.Id))"',
+        '    exit 0',
+        '}',
+        'if (-not $Refreshed -and (Get-Command rclone -ErrorAction SilentlyContinue)) {',
+        '    & rclone copy "$Remote/.q/ledger.tsv" (Join-Path $Q ".q") --transfers=2 2>$null | Out-Null',
+        '    & rclone copy "$Remote/.q/updates" (Join-Path $Q ".q\\updates") --transfers=4 2>$null | Out-Null',
+        '    $latestScript = Join-Path $Q ".q\\updates\\q-update.ps1"',
+        '    if (Test-Path $latestScript) {',
+        '        & $latestScript -Check:$Check -Sync:$Sync -Worker:$Worker -Refreshed -Q $Q -Remote $Remote -StateDir $StateDir',
+        '        exit $LASTEXITCODE',
+        '    }',
+        '}',
+        '$SeqFile = Join-Path $StateDir "last_seq"',
+        '$script:LocalSeq = if (Test-Path $SeqFile) { [int](Get-Content $SeqFile -Raw).Trim() } else { 0 }',
+        '$script:Pending = 0',
+        '$script:Applied = 0',
+        'function Apply-QStep([int]$Seq, [string]$File) {',
+        '    if ($Seq -le $script:LocalSeq) { return }',
+        '    if ($Check) { $script:Pending++; Write-Output "PENDING step ${Seq}: $File"; return }',
+        '    $stepPath = Join-Path $PSScriptRoot $File',
+        '    & $stepPath -Q $Q -Remote $Remote -StateDir $StateDir',
+        '    $script:LocalSeq = if (Test-Path $SeqFile) { [int](Get-Content $SeqFile -Raw).Trim() } else { $Seq }',
+        '    $script:Applied++',
+        '}',
+        "",
+        "# --- Appended revisions (auto-generated on every Q sync; never edited in place) ---",
+    }, "\n") .. "\n"
+end
+
+function QTree.masterUpdateAppendLinePs1(seq, step_base, added_n, updated_n, ts, instance_id)
+    return string.format('Apply-QStep %d "%s.ps1" # %s %s +%d ~%d\n',
+        seq, step_base, ts, instance_id, added_n or 0, updated_n or 0)
 end
 
 return QTree

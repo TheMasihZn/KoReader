@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Q transport for Android (Termux) and Linux: two-way sync of <storage>/Q with
-# Google Drive folder Q, through rclone bisync. Nothing is deleted on conflict:
-# the older copy is kept next to the newer one with a number suffix.
+# Q transport for Android (Termux) and Linux/macOS:
+#   * Lossless upload of local <storage>/Q + append-only ledger & update scripts to Google Drive Q
+#   * Async local download of new/updated files from Google Drive Q using parallel transfers + .qpart
+#   * Never deletes remote or local files on conflict; excludes *.sdr/** and *.qpart
 #
-#   q-sync.sh setup     once per device: packages, storage access, Google sign-in,
-#                       first sync, and a 15-minute background job (Termux)
-#   q-sync.sh           one sync now (what the background job runs)
+#   q-sync.sh setup       once per device: packages, Google sign-in, first sync, 15-min background job
+#   q-sync.sh push        upload local Q files + Q/.q/ledger.tsv + Q/.q/updates/ to Google Drive Q
+#   q-sync.sh check       compare local last_seq with Drive Q/.q/ledger.tsv (0 = up to date, 10 = behind)
+#   q-sync.sh pull        download missing/updated files locally (via q-update.sh + rclone copy)
+#   q-sync.sh pull-async  same as pull, detached asynchronously in the background
+#   q-sync.sh sync        push then pull (foreground)
+#   q-sync.sh sync-async  push then pull asynchronously in the background (used by KOReader Sync button)
 #
 # Environment overrides: Q (local folder), Q_REMOTE (default gdrive:Q),
-# Q_LOG (default ~/q-sync.log)
+# Q_STATE_DIR (default ~/.q-sync), Q_LOG (default ~/q-sync.log)
 set -euo pipefail
 
 if [ -d /storage/emulated/0 ]; then
@@ -18,39 +23,107 @@ else
 fi
 Q="${Q:-$DEFAULT_Q}"
 Q_REMOTE="${Q_REMOTE:-gdrive:Q}"
+Q_STATE_DIR="${Q_STATE_DIR:-$HOME/.q-sync}"
 Q_LOG="${Q_LOG:-$HOME/q-sync.log}"
 REMOTE_NAME="${Q_REMOTE%%:*}"
 JOB_ID=7101
+LOCK_FILE="$Q_STATE_DIR/sync.lock"
+
+mkdir -p "$Q/.q/sessions" "$Q/.q/updates" "$Q_STATE_DIR"
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$Q_LOG"; }
 
-bisync() {
-    rclone bisync "$Q" "$Q_REMOTE" \
-        --create-empty-src-dirs \
-        --compare size,modtime \
-        --resilient --recover \
-        --conflict-resolve newer --conflict-loser num \
-        --max-lock 5m \
-        --log-file "$Q_LOG" --log-level INFO \
-        "$@"
+RCLONE_COMMON=(
+    --transfers=6
+    --checkers=8
+    --partial-suffix=.qpart
+    --exclude "*.sdr/**"
+    --exclude "*.qpart"
+)
+
+push_drive() {
+    log "push $Q -> $Q_REMOTE"
+    # Lossless copy: uploads all new/updated files in Q plus .q/ledger.tsv, .q/updates, .q/sessions
+    rclone copy "$Q" "$Q_REMOTE" \
+        --update \
+        "${RCLONE_COMMON[@]}" \
+        --log-file "$Q_LOG" --log-level INFO
+}
+
+check_updates() {
+    local tmp_ledger="$Q_STATE_DIR/remote_ledger.tsv"
+    rclone copyto "$Q_REMOTE/.q/ledger.tsv" "$tmp_ledger" >/dev/null 2>&1 || true
+    local local_seq remote_seq
+    local_seq="$(cat "$Q_STATE_DIR/last_seq" 2>/dev/null || echo 0)"
+    remote_seq="$(awk -F'\t' '!/^#/ && NF>=1 { if ($1+0 > m) m=$1+0 } END { print m+0 }' "$tmp_ledger" 2>/dev/null || echo 0)"
+    if [ "$remote_seq" -gt "$local_seq" ]; then
+        log "BEHIND: local seq=$local_seq < drive seq=$remote_seq"
+        return 10
+    fi
+    log "UP TO DATE: local seq=$local_seq, drive seq=$remote_seq"
+    return 0
+}
+
+pull_drive() {
+    log "pull $Q_REMOTE -> $Q"
+    # 1. Fetch latest ledger and append-only catch-up scripts first
+    rclone copy "$Q_REMOTE/.q/ledger.tsv" "$Q/.q" --transfers=2 >/dev/null 2>&1 || true
+    rclone copy "$Q_REMOTE/.q/updates" "$Q/.q/updates" --transfers=4 >/dev/null 2>&1 || true
+    # 2. Apply any appended delta steps newer than local cursor
+    if [ -f "$Q/.q/updates/q-update.sh" ]; then
+        Q="$Q" Q_REMOTE="$Q_REMOTE" Q_STATE_DIR="$Q_STATE_DIR" Q_LOG="$Q_LOG" \
+            Q_REFRESHED=1 bash "$Q/.q/updates/q-update.sh" sync || true
+    fi
+    # 3. Full lossless catch-up copy for any files added directly in Drive or before ledger existed
+    rclone copy "$Q_REMOTE" "$Q" \
+        --update \
+        "${RCLONE_COMMON[@]}" \
+        --log-file "$Q_LOG" --log-level INFO
+    # Advance local_seq to latest seq in ledger after full convergence
+    if [ -f "$Q/.q/ledger.tsv" ]; then
+        local latest_seq
+        latest_seq="$(awk -F'\t' '!/^#/ && NF>=1 { if ($1+0 > m) m=$1+0 } END { print m+0 }' "$Q/.q/ledger.tsv" 2>/dev/null || echo 0)"
+        if [ "$latest_seq" -gt 0 ]; then
+            printf '%s\n' "$latest_seq" > "$Q_STATE_DIR/last_seq"
+        fi
+    fi
+}
+
+run_locked() {
+    if [ -f "$LOCK_FILE" ]; then
+        local old_pid
+        old_pid="$(cat "$LOCK_FILE" 2>/dev/null || true)"
+        if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+            log "sync already running (pid=$old_pid), skipping duplicate"
+            return 0
+        fi
+    fi
+    printf '%s\n' "$$" > "$LOCK_FILE"
+    trap 'rm -f "$LOCK_FILE"' EXIT
+    "$@"
+}
+
+spawn_async() {
+    local subcmd="$1"
+    nohup bash "$0" "$subcmd" >> "$Q_LOG" 2>&1 </dev/null &
+    log "started async $subcmd (pid=$!)"
 }
 
 setup() {
     if [ -n "${PREFIX:-}" ] && [ -d "$PREFIX" ] && command -v pkg >/dev/null; then
-        # Termux
         pkg install -y rclone termux-api
         [ -d "$HOME/storage/shared" ] || termux-setup-storage
     fi
     command -v rclone >/dev/null || { echo "install rclone first: https://rclone.org/install/"; exit 1; }
-    mkdir -p "$Q/.q/sessions"
     if ! rclone listremotes | grep -qx "$REMOTE_NAME:"; then
         echo "Google sign-in: a browser opens once; rclone keeps the refresh token,"
         echo "so every later sync logs in by itself."
         rclone config create "$REMOTE_NAME" drive scope drive
     fi
     rclone mkdir "$Q_REMOTE"
-    log "first sync (resync) $Q <-> $Q_REMOTE"
-    bisync --resync
+    log "first sync $Q <-> $Q_REMOTE"
+    run_locked push_drive
+    run_locked pull_drive
     if command -v termux-job-scheduler >/dev/null; then
         mkdir -p "$HOME/bin"
         cp "$0" "$HOME/bin/q-sync.sh" && chmod +x "$HOME/bin/q-sync.sh"
@@ -59,16 +132,21 @@ setup() {
         log "background sync every 15 minutes (termux-job-scheduler job $JOB_ID)"
     else
         echo "Add to crontab for a sync every 15 minutes:"
-        echo "*/15 * * * * $(readlink -f "$0")"
+        echo "*/15 * * * * $(readlink -f "$0") sync-async"
     fi
 }
 
+do_sync() {
+    push_drive && pull_drive
+}
+
 case "${1:-sync}" in
-    setup) setup ;;
-    sync)
-        mkdir -p "$Q"
-        log "sync $Q <-> $Q_REMOTE"
-        bisync || { log "sync failed (exit $?), see $Q_LOG"; exit 1; }
-        ;;
-    *) echo "usage: $0 [setup|sync]"; exit 2 ;;
+    setup)      setup ;;
+    push)       run_locked push_drive ;;
+    check)      check_updates ;;
+    pull)       run_locked pull_drive ;;
+    pull-async) spawn_async pull ;;
+    sync)       run_locked do_sync ;;
+    sync-async) spawn_async sync ;;
+    *)          echo "usage: $0 [setup|push|check|pull|pull-async|sync|sync-async]"; exit 2 ;;
 esac

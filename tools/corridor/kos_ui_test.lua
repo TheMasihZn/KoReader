@@ -16,7 +16,7 @@ end
 
 local Scaling = dofile("frontend/apps/kos/scaling.lua")
 local LatexPreview = dofile("frontend/apps/kos/latexpreview.lua")
-local QuickTiles = dofile("plugins/quicktoggles.koplugin/tiles.lua")
+local QuickTiles = dofile("frontend/apps/kos/quicktiles.lua")
 
 -- 1. Pop-up window proportional scaling ---------------------------------------
 do
@@ -69,9 +69,9 @@ end
 
 -- 4. Android-style Quick Toggles grid & state ---------------------------------
 do
-    check(QuickTiles.columns(300, 150) == 2, "narrow pop-up uses 2 columns")
-    check(QuickTiles.columns(480, 150) == 3, "phone cover uses 3 columns")
-    check(QuickTiles.columns(900, 150) == 4, "unfolded/DeX caps at 4 columns")
+    check(QuickTiles.columns(300) == 2, "narrow pop-up (dp) uses 2 columns")
+    check(QuickTiles.columns(480) == 3, "small tablet (dp) uses 3 columns")
+    check(QuickTiles.columns(900) == 4, "unfolded/DeX caps at 4 columns")
 
     local store = { keyboard_layout_default = "en", dock_keyboard = true }
     local ctx = {
@@ -91,9 +91,9 @@ do
     check(QuickTiles.state(dock_tile, ctx).active == true, "dock starts ON")
     QuickTiles.toggle(dock_tile, ctx)
     check(QuickTiles.state(dock_tile, ctx).active == false, "dock toggles OFF")
-    check(QuickTiles.state(kbd_tile, ctx).subtitle == "QWERTY", "keyboard starts QWERTY")
+    check(QuickTiles.state(kbd_tile, ctx).value == "QWERTY", "keyboard starts QWERTY")
     QuickTiles.toggle(kbd_tile, ctx)
-    check(QuickTiles.state(kbd_tile, ctx).subtitle == "Q-Opt" and QuickTiles.state(kbd_tile, ctx).active == true, "keyboard toggles to Q-Opt")
+    check(QuickTiles.state(kbd_tile, ctx).value == "Q optimized" and QuickTiles.state(kbd_tile, ctx).active == true, "keyboard toggles to Q-Opt")
 end
 
 -- 5. Hide all .sdr sidecars (QTree + Universal Search) ------------------------
@@ -232,6 +232,59 @@ do
         check(dm.outer_width <= sc.w, sc.name .. ": dialog outer_width <= screen_w")
         check(dm.text_width + 56 <= dm.width, sc.name .. ": InputText fits inside dialog width")
     end
+end
+
+-- 8. Q append-only ledger, catch-up planner, and auto-generated update scripts -
+do
+    local QTree = dofile("plugins/q.koplugin/qtree.lua")
+    local m1 = {
+        ["notes/a.md"] = { md5 = "1111aaaa", size = 100, mtime = 1000 },
+    }
+    local m2 = {
+        ["notes/a.md"] = { md5 = "2222bbbb", size = 120, mtime = 2000 },
+        ["books/thesis.pdf"] = { md5 = "3333cccc", size = 5000, mtime = 2001 },
+    }
+    -- Rev 1 (initial add)
+    local d1 = QTree.diff({}, m1)
+    check(#d1.added == 1 and #d1.updated == 0, "QTree.diff rev 1 detects 1 added file")
+    local tsv1 = QTree.formatLedgerDelta(1, "2026-12-10T07:50:00Z", "fold5", "fp11111111", d1, true)
+    -- Rev 2 (update + add, lossless: no deletes)
+    local d2 = QTree.diff(m1, m2)
+    check(#d2.added == 1 and d2.added[1].path == "books/thesis.pdf", "QTree.diff rev 2 detects added file")
+    check(#d2.updated == 1 and d2.updated[1].path == "notes/a.md", "QTree.diff rev 2 detects updated file")
+    local tsv2 = QTree.formatLedgerDelta(2, "2026-12-10T07:55:00Z", "fold5", "fp22222222", d2, false)
+
+    local ledger = QTree.parseLedger(tsv1 .. tsv2)
+    check(ledger.latest_seq == 2, "parseLedger tracks latest_seq == 2")
+    check(ledger.latest_by_path["notes/a.md"].md5 == "2222bbbb", "parseLedger keeps latest md5 per path")
+    check(ledger.latest_by_path["books/thesis.pdf"].seq == 2, "parseLedger tracks added file seq")
+
+    -- Brand-new device (seq 0, empty manifest) sees 2 files to download
+    local p_new = QTree.planCatchUp(ledger, {}, 0)
+    check(not p_new.up_to_date and p_new.behind_by == 2 and #p_new.to_download == 2, "new device plans 2 downloads")
+    -- Device at rev 1 sees 2 files (1 outdated + 1 missing)
+    local p_old = QTree.planCatchUp(ledger, m1, 1)
+    check(not p_old.up_to_date and p_old.behind_by == 1 and #p_old.to_download == 2, "rev-1 device detects outdated + missing")
+    -- Up-to-date device at rev 2 with matching md5s
+    local p_ok = QTree.planCatchUp(ledger, m2, 2)
+    check(p_ok.up_to_date and p_ok.behind_by == 0 and #p_ok.to_download == 0, "synced device reports UP TO DATE")
+
+    -- Generated append-only step scripts (.sh and .ps1) use parallel async-safe .qpart downloads & exclude .sdr
+    local base = QTree.stepBaseName(2, "fp22222222")
+    check(base == "0002-fp222222", "stepBaseName formats 4-digit seq + 8-char fp")
+    local sh = QTree.renderUpdateStepSh(2, "2026-12-10T07:55:00Z", "fold5", "fp22222222", d2)
+    check(sh:find("--partial-suffix=.qpart", 1, true) ~= nil, "sh step uses atomic .qpart suffix")
+    check(sh:find("books/thesis.pdf", 1, true) ~= nil and sh:find("notes/a.md", 1, true) ~= nil, "sh step lists delta files")
+    check(sh:find('*.sdr/**', 1, true) ~= nil, "sh step excludes .sdr")
+    local ps1 = QTree.renderUpdateStepPs1(2, "2026-12-10T07:55:00Z", "fold5", "fp22222222", d2)
+    check(ps1:find("books/thesis.pdf", 1, true) ~= nil and ps1:find("--partial-suffix=.qpart", 1, true) ~= nil, "ps1 step valid")
+
+    local master_sh = QTree.masterUpdateHeaderSh() .. QTree.masterUpdateAppendLineSh(2, base, 1, 1, "2026-12-10T07:55:00Z", "fold5")
+    check(master_sh:find('Q_ASYNC_WORKER=1 nohup bash', 1, true) ~= nil, "master q-update.sh runs asynchronously by default")
+    check(master_sh:find('apply_step 2 "0002-fp222222.sh"', 1, true) ~= nil, "master q-update.sh appends step invocation")
+    local master_ps1 = QTree.masterUpdateHeaderPs1() .. QTree.masterUpdateAppendLinePs1(2, base, 1, 1, "2026-12-10T07:55:00Z", "fold5")
+    check(master_ps1:find('Start-Process -FilePath "powershell.exe"', 1, true) ~= nil, "master q-update.ps1 runs asynchronously by default")
+    check(master_ps1:find('Apply-QStep 2 "0002-fp222222.ps1"', 1, true) ~= nil, "master q-update.ps1 appends step invocation")
 end
 
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
