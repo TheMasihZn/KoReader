@@ -25,6 +25,10 @@ G_reader_settings "dock_keyboard" = false, KOReader keeps its classic overlay.
 @module ui.dock
 ]]
 
+-- KOReader's logger at runtime; a silent stand-in when the pure part is tested on a desktop Lua
+local has_logger, logger = pcall(require, "logger")
+if not has_logger then logger = { info = function() end } end
+
 local Dock = {}
 
 --- Pure: the three rectangles, top to bottom, that never intersect and fill the screen.
@@ -88,7 +92,10 @@ function Dock.attach(keyboard)
     local Geom = require("ui/geometry")
     local Screen = Device.screen
     if state or not (keyboard and keyboard.visible and keyboard.dimen) then return end
-    if not supported(Device, Screen) then return end
+    if not supported(Device, Screen) then
+        logger.info("Dock: not here (setting off, e-ink, rotated or a foreign viewport): keyboard overlays")
+        return
+    end
 
     local w, h = Screen:getWidth(), Screen:getHeight()
     local dialog = keyboard.inputbox and keyboard.inputbox.parent
@@ -97,7 +104,10 @@ function Dock.attach(keyboard)
     end
     local dialog_h = dialog and dialog.dialog_frame:getSize().h or 0
     local plan = Dock.plan(w, h, keyboard.dimen.h, dialog_h)
-    if plan.content.h <= 0 then return end -- nothing left to show above: keep the classic overlay
+    if plan.content.h <= 0 then -- nothing left to show above: keep the classic overlay
+        logger.info("Dock: no space left above keyboard", keyboard.dimen.h, "and dialog", dialog_h)
+        return
+    end
 
     state = { keyboard = keyboard, dialog = dialog, plan = plan, w = w, h = h }
     Screen:setViewport(Geom:new(plan.content))
@@ -116,6 +126,8 @@ function Dock.attach(keyboard)
             return dialog_paint(self, Screen.full_bb, x, plan.dialog.y)
         end
     end
+    logger.info(string.format("Dock: keyboard %d px, dialog %d px%s, content %dx%d",
+        plan.keyboard.h, plan.dialog.h, dialog and "" or " (none or fullscreen)", w, plan.content.h))
     relayoutOthers(Screen:getSize(), state)
 end
 
@@ -134,6 +146,7 @@ function Dock.release()
     if Screen.full_bb then
         Screen:setViewport(Geom:new{ x = 0, y = 0, w = s.w, h = s.h })
     end
+    logger.info("Dock: released, content back to", s.w, "x", s.h)
     relayoutOthers(Screen:getSize(), s)
 end
 
@@ -149,6 +162,7 @@ end
 function Dock.install()
     if Dock.installed then return end
     Dock.installed = true
+    logger.info("Dock: installed")
     local UIManager = require("ui/uimanager")
     local VirtualKeyboard = require("ui/widget/virtualkeyboard")
     local InputDialog = require("ui/widget/inputdialog")
