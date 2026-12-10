@@ -31,14 +31,18 @@ local JsonView = WidgetContainer:extend{
     is_doc_only = false,
 }
 
-function JsonView:init()
-    self.ui.menu:registerToMainMenu(self)
+function JsonView:onDispatcherRegisterActions()
     Dispatcher:registerAction("show_json_viewer", {
         category = "none",
         event = "ShowJsonViewer",
         title = _("JSON viewer"),
         general = true,
     })
+end
+
+function JsonView:init()
+    self:onDispatcherRegisterActions()
+    self.ui.menu:registerToMainMenu(self)
     local ok, FileHandlers = pcall(require, "apps/kos/filehandlers")
     if ok then
         FileHandlers:register{

@@ -14,8 +14,18 @@ Everything is kept in the setting kos_themes = { default = {...}, apps = { name 
 
 local T = {}
 
-local BASE = { fontSize = 17, lineWidth = 2, cornerRadius = 6, spacing = 8, iconSize = "medium", invert = false, accent = "black" }
-local KEYS = { fontSize = "number", lineWidth = "number", cornerRadius = "number", spacing = "number", iconSize = "string", invert = "boolean", accent = "string" }
+local BASE = {
+    fontSize = 17, lineWidth = 2, cornerRadius = 10, spacing = 8,
+    iconSize = "medium", invert = false, accent = "gray",
+    style = "material", contrastMode = "balanced", elevation = 2,
+    gradient = true, grayTint = "cool",
+}
+local KEYS = {
+    fontSize = "number", lineWidth = "number", cornerRadius = "number", spacing = "number",
+    iconSize = "string", invert = "boolean", accent = "string",
+    style = "string", contrastMode = "string", elevation = "number",
+    gradient = "boolean", grayTint = "string",
+}
 
 local function store()
     local s = G_reader_settings:readSetting("kos_themes")
@@ -46,6 +56,10 @@ local function check(key, value)
     if want == "number" and (value < 0 or value > 200) then return false, key .. " out of range" end
     if key == "iconSize" and not ({ small = 1, medium = 1, large = 1 })[value] then return false, "iconSize is small, medium or large" end
     if key == "accent" and not ({ black = 1, gray = 1 })[value] then return false, "accent is black or gray" end
+    if key == "style" and not ({ material = 1, classic = 1 })[value] then return false, "style is material or classic" end
+    if key == "contrastMode" and not ({ soft = 1, balanced = 1, crisp = 1 })[value] then return false, "contrastMode is soft, balanced or crisp" end
+    if key == "grayTint" and not ({ cool = 1, neutral = 1 })[value] then return false, "grayTint is cool or neutral" end
+    if key == "elevation" and (value < 0 or value > 5) then return false, "elevation is 0..5" end
     return true
 end
 

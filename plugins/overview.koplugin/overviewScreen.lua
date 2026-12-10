@@ -28,9 +28,66 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local Widget = require("ui/widget/widget")
 local lfs = require("libs/libkoreader-lfs")
 local _ = require("gettext")
 local Screen = Device.screen
+
+local ok_mat, Material = pcall(require, "apps/kos/material")
+if not ok_mat then Material = nil end
+
+local function getMaterialKit(theme)
+    if not Material then return nil end
+    if theme and theme.style == "classic" then return nil end
+    local dark = (Screen.night_mode == true) or (theme and theme.invert == true)
+    return Material.surfaceKit{
+        dark = dark,
+        contrastMode = (theme and theme.contrastMode) or "balanced",
+        grayTint = (theme and theme.grayTint) or "cool",
+        elevation = (theme and theme.elevation) or 2,
+    }
+end
+
+--- Lightweight 2D futuristic Material Institutional Gray gradient backdrop (zero timers).
+local MaterialBackdrop = Widget:extend{
+    w = 0,
+    h = 0,
+    kit = nil,
+    use_gradient = true,
+}
+
+function MaterialBackdrop:getSize()
+    return Geom:new{ w = self.w, h = self.h }
+end
+
+function MaterialBackdrop:paintTo(bb, x, y)
+    if not (Material and self.kit) then
+        bb:paintRect(x, y, self.w, self.h, Blitbuffer.COLOR_WHITE)
+        return
+    end
+    local nm = Screen.night_mode == true
+    if self.use_gradient then
+        Material.paintGradientV(bb, x, y, self.w, self.h, self.kit.bg_top, self.kit.bg_bot, 24, nm)
+    else
+        bb:paintRectRGB32(x, y, self.w, self.h, Material.toColor(self.kit.bg, nm))
+    end
+end
+
+--- Lightweight 2D Material elevation shadow underlay (sits directly behind a card/pill).
+local MaterialShadow = Widget:extend{
+    w = 0,
+    h = 0,
+    kit = nil,
+}
+
+function MaterialShadow:getSize()
+    return Geom:new{ w = self.w, h = self.h }
+end
+
+function MaterialShadow:paintTo(bb, x, y)
+    if not (Material and self.kit and (self.kit.elevation or 0) > 0) then return end
+    Material.paintShadow(bb, x, y, self.w, self.h, self.kit.elevation, self.kit.bg, self.kit.shadow, Screen.night_mode == true)
+end
 
 --- One tappable line in the results list.
 local Row = InputContainer:extend{
@@ -39,23 +96,30 @@ local Row = InputContainer:extend{
     body = "",
     bold = false,
     callback = nil,
+    kit = nil,
 }
 
 function Row:init()
     local pad_h = math.min(Size.padding.large, math.max(4, math.floor(self.width * 0.08)))
     local inner_w = math.max(20, self.width - 2 * pad_h)
+    local nm = Screen.night_mode == true
+    local title_fg = (Material and self.kit) and Material.toColor(self.kit.muted, nm) or Blitbuffer.COLOR_DARK_GRAY
+    local body_fg = (Material and self.kit) and Material.toColor(self.kit.fg, nm) or Blitbuffer.COLOR_BLACK
+    local row_bg = (Material and self.kit) and Material.toColor(self.kit.surface, nm) or Blitbuffer.COLOR_WHITE
     local group = VerticalGroup:new{ align = "left" }
     if self.title then
         table.insert(group, TextWidget:new{
             text = self.title,
             face = Font:getFace("x_smallinfofont"),
-            fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            fgcolor = title_fg,
             max_width = inner_w,
         })
     end
     table.insert(group, TextBoxWidget:new{
         text = self.body,
         face = Font:getFace(self.bold and "smallinfofontbold" or "smallinfofont"),
+        fgcolor = body_fg,
+        bgcolor = row_bg,
         width = inner_w,
     })
     self[1] = FrameContainer:new{
@@ -64,7 +128,7 @@ function Row:init()
         padding_top = Size.padding.default,
         padding_bottom = Size.padding.default,
         width = self.width,
-        background = Blitbuffer.COLOR_WHITE,
+        background = row_bg,
         group,
     }
     self.dimen = Geom:new{ w = self.width, h = self[1]:getSize().h }
@@ -188,7 +252,7 @@ function OverviewScreen:onSetDimensions()
     return self:onScreenResize()
 end
 
-function OverviewScreen:wallpaper(w, h)
+function OverviewScreen:wallpaper(w, h, kit, theme)
     local path = G_reader_settings:readSetting("overview_wallpaper")
     if path and lfs.attributes(path, "mode") == "file" then
         local ok, img = pcall(ImageWidget.new, ImageWidget, {
@@ -200,6 +264,14 @@ function OverviewScreen:wallpaper(w, h)
                 CenterContainer:new{ dimen = Geom:new{ w = w, h = h }, img },
             }
         end
+    end
+    if Material and kit then
+        return MaterialBackdrop:new{
+            w = w,
+            h = h,
+            kit = kit,
+            use_gradient = (not theme) or (theme.gradient ~= false),
+        }
     end
     return FrameContainer:new{
         bordersize = 0, padding = 0, background = Blitbuffer.COLOR_WHITE,
@@ -236,6 +308,17 @@ function OverviewScreen:layout()
     local keyboard_h = (not docked_vp and self.input:isKeyboardVisible()) and self.input:getKeyboardDimen().h or 0
     local chrome = self:_searchChrome(w)
     local margin = chrome.margin
+    local kit = getMaterialKit(chrome.theme)
+    local nm = Screen.night_mode == true
+    local surf_bg = (Material and kit) and Material.toColor(kit.surface, nm) or Blitbuffer.COLOR_WHITE
+    local surf_border = (Material and kit) and Material.toColor(kit.border, nm) or Blitbuffer.Color8(0x88)
+    local divider_col = (Material and kit) and Material.toColor(kit.border, nm) or Blitbuffer.COLOR_LIGHT_GRAY
+
+    -- Sync InputText colors to the Institutional Gray surface (background-invariant contrast)
+    if self.input and Material and kit then
+        self.input.bgcolor = surf_bg
+        self.input.fgcolor = Material.toColor(kit.fg, nm)
+    end
 
     local row = HorizontalGroup:new{
         align = "center",
@@ -283,8 +366,8 @@ function OverviewScreen:layout()
         margin = 0,
         bordersize = pill_m.border,
         radius = pill_m.radius,
-        color = Blitbuffer.Color8(0x88),
-        background = Blitbuffer.COLOR_WHITE,
+        color = surf_border,
+        background = surf_bg,
         overlap_offset = { field_x, field_y },
         LeftContainer:new{
             dimen = Geom:new{ w = pill_m.inner_w, h = pill_m.inner_h },
@@ -294,7 +377,7 @@ function OverviewScreen:layout()
 
     local layers = OverlapGroup:new{
         dimen = Geom:new{ w = w, h = h },
-        self:wallpaper(w, h),
+        self:wallpaper(w, h, kit, chrome.theme),
     }
     for _i, pin in ipairs(self:pinnedWidgets(w, h)) do
         table.insert(layers, pin)
@@ -309,12 +392,12 @@ function OverviewScreen:layout()
         for i, spec in ipairs(self.results) do
             if i > 1 then
                 table.insert(group, LineWidget:new{
-                    background = Blitbuffer.COLOR_LIGHT_GRAY,
+                    background = divider_col,
                     dimen = Geom:new{ w = row_w, h = Size.line.thin },
                 })
             end
             table.insert(group, Row:new{
-                width = row_w, title = spec.title, body = spec.body, bold = spec.bold, callback = spec.callback,
+                width = row_w, title = spec.title, body = spec.body, bold = spec.bold, callback = spec.callback, kit = kit,
             })
         end
         local available_h = math.max(1, field_y - 2 * margin - 2 * panel_bw)
@@ -326,18 +409,29 @@ function OverviewScreen:layout()
             group,
         }
         local panel_h = list_h + 2 * panel_bw
+        local panel_y = math.max(margin, field_y - margin - panel_h)
+        if Material and kit and (kit.elevation or 0) > 0 then
+            local p_shadow = MaterialShadow:new{ w = pill_m.bar_w, h = panel_h, kit = kit }
+            p_shadow.overlap_offset = { field_x, panel_y }
+            table.insert(layers, p_shadow)
+        end
         local panel = FrameContainer:new{
             bordersize = panel_bw,
             radius = math.min(pill_m.radius, dpPx(12)),
-            color = Blitbuffer.Color8(0x88),
+            color = surf_border,
             padding = 0,
-            background = Blitbuffer.COLOR_WHITE,
+            background = surf_bg,
             self.scroller,
         }
-        panel.overlap_offset = { field_x, math.max(margin, field_y - margin - panel_h) }
+        panel.overlap_offset = { field_x, panel_y }
         table.insert(layers, panel)
     end
 
+    if Material and kit and (kit.elevation or 0) > 0 then
+        local sb_shadow = MaterialShadow:new{ w = pill_m.bar_w, h = pill_m.bar_h, kit = kit }
+        sb_shadow.overlap_offset = { field_x, field_y }
+        table.insert(layers, sb_shadow)
+    end
     table.insert(layers, search_bar)
     self[1] = layers
     UIManager:setDirty(self, "ui")

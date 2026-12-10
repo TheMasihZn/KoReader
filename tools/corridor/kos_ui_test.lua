@@ -451,5 +451,55 @@ do
     check(#hits == 2, "search finds both matching keys (got " .. #hits .. ")")
 end
 
+-- 12. Futuristic Material + Institutional Gray + Background-Invariant Contrast -
+do
+    local Material = dofile("frontend/apps/kos/material.lua")
+
+    -- Institutional Gray tonal ladder (pure black at 0, pure white at 100, cool-slate vs neutral in midtones)
+    local t0 = Material.tone(0, "cool")
+    local t100 = Material.tone(100, "cool")
+    local t50_cool = Material.tone(50, "cool")
+    local t50_neut = Material.tone(50, "neutral")
+    check(t0[1] == 0 and t0[2] == 0 and t0[3] == 0, "tone(0) is pure OLED black")
+    check(t100[1] == 255 and t100[2] == 255 and t100[3] == 255, "tone(100) is pure white")
+    check(t50_cool[3] > t50_cool[1], "cool Institutional Gray has subtle slate-blue shift in midtones")
+    check(t50_neut[1] == t50_neut[2] and t50_neut[2] == t50_neut[3], "neutral Institutional Gray is strictly achromatic")
+
+    -- WCAG luminance & contrast ratio sanity
+    check(math.abs(Material.contrastRatio({ 0, 0, 0 }, { 255, 255, 255 }) - 21) < 0.05, "black vs white CR == 21:1")
+
+    -- Background-invariant dynamic contrast across wildly different backgrounds
+    local backgrounds = {
+        { name = "OLED black",    rgb = { 0, 0, 0 } },
+        { name = "Deep slate",    rgb = { 18, 22, 28 } },
+        { name = "Mid gray",      rgb = { 128, 128, 128 } },
+        { name = "Light stone",   rgb = { 235, 238, 242 } },
+        { name = "Pure white",    rgb = { 255, 255, 255 } },
+        { name = "Red wallpaper", rgb = { 190, 40, 40 } },
+        { name = "Blue wall",     rgb = { 30, 80, 190 } },
+    }
+    for _, bg in ipairs(backgrounds) do
+        local s_soft = Material.solveContrast(bg.rgb, "soft", "cool")
+        local s_bal  = Material.solveContrast(bg.rgb, "balanced", "cool")
+        local s_crisp = Material.solveContrast(bg.rgb, "crisp", "cool")
+        check(s_soft.ratio >= 4.5, bg.name .. ": soft contrast >= 4.5:1 (got " .. string.format("%.2f", s_soft.ratio) .. ")")
+        check(s_bal.ratio >= s_soft.ratio - 0.05, bg.name .. ": balanced >= soft contrast")
+        check(s_crisp.ratio >= s_bal.ratio - 0.05, bg.name .. ": crisp >= balanced contrast")
+    end
+
+    -- Soft vs crisp on OLED black hits distinct calibrated Institutional Grays (not harsh max white for soft!)
+    local soft_dark = Material.solveContrast({ 12, 14, 18 }, "soft", "cool")
+    local crisp_dark = Material.solveContrast({ 12, 14, 18 }, "crisp", "cool")
+    check(soft_dark.ratio >= 4.7 and soft_dark.ratio <= 5.2, "soft mode calibrates gently near 4.8:1")
+    check(crisp_dark.ratio >= 12.0, "crisp mode reaches >= 12:1")
+    check(soft_dark.fg[1] < crisp_dark.fg[1], "soft text is softer Institutional Gray than crisp text")
+
+    -- Surface kits for dark and light modes produce valid contrast-solved palettes
+    local dk = Material.surfaceKit{ dark = true, contrastMode = "balanced", grayTint = "cool", elevation = 2 }
+    local lt = Material.surfaceKit{ dark = false, contrastMode = "soft", grayTint = "neutral", elevation = 3 }
+    check(dk.contrast_ratio >= 7.0 and lt.contrast_ratio >= 4.7, "surfaceKit solves dark & light contrast dynamically")
+    check(dk.bg_top[1] < dk.bg_bot[1] and lt.bg_top[1] > lt.bg_bot[1], "2D gradients slope naturally in both dark & light modes")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

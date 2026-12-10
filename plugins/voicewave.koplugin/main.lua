@@ -140,11 +140,16 @@ function Strip:onGesture(ges)
     if type(ges) ~= "table" or ges.ges ~= "tap" or not ges.pos then return false end
     local rect = self:currentRect()
     if StartPage.hitTest(rect, ges.pos.x, ges.pos.y) then
-        -- Prevent the underlying window/dialog/book from acting on this strip tap
-        ges.ges = "kos_home_arrow_consumed"
-        UIManager:nextTick(function()
-            StartPage.go()
-        end)
+        if not self._home_pending then
+            self._home_pending = true
+            UIManager:nextTick(function()
+                self._home_pending = nil
+                local ok, err = xpcall(StartPage.go, debug.traceback)
+                if not ok then
+                    logger.err("StartPage.go failed:", err)
+                end
+            end)
+        end
         return true
     end
     return false
@@ -157,7 +162,18 @@ function Strip:paintTo()
     local rt = self.runtime
     local st = rt.wave
     local x0, y0, w, h = rect.x, rect.y, rect.w, rect.h
-    bb:paintRectRGB32(x0, y0, w, h, rgb({ 0, 0, 0 }))
+    local ok_m, Material = pcall(require, "apps/kos/material")
+    local ok_t, Theme = pcall(require, "apps/kos/theme")
+    local theme = ok_t and Theme.default() or {}
+    local strip_bg = (ok_m and Material and theme.style ~= "classic")
+        and Material.tone(5, theme.grayTint or "cool")
+        or { 0, 0, 0 }
+    bb:paintRectRGB32(x0, y0, w, h, rgb(strip_bg))
+    -- 1px Material Institutional Gray specular top hairline
+    if ok_m and Material and theme.style ~= "classic" then
+        local rim = Material.tone(22, theme.grayTint or "cool")
+        bb:paintRectRGB32(x0, y0, w, 1, rgb(rim))
+    end
 
     if rt.on then
         -- glow: rows fading upwards from the bottom edge, colour shifting along the width
@@ -198,11 +214,25 @@ function Strip:paintTo()
     if StartPage and StartPage.arrowEnabled() then
         local btn = StartPage.buttonRect(rect)
         if btn then
-            local icon_size = math.max(18, math.min(math.floor(btn.h * 0.46), math.floor(btn.w * 0.52)))
-            local ix = btn.x + math.floor((btn.w - icon_size) / 2)
-            local iy = btn.y + math.floor((btn.h - icon_size) / 2)
-            local arrow_col = rgb({ 0xEE, 0xEE, 0xEE })
-            for _, r in ipairs(StartPage.arrowRects(icon_size)) do
+            local icon_size = math.max(18, math.min(math.floor(btn.h * 0.44), math.floor(btn.w * 0.48)))
+            local pad_x = math.max(8, math.floor((btn.w - icon_size) * 0.28))
+            local pad_y = math.max(6, math.floor((btn.h - icon_size) * 0.24))
+            local pill_x = btn.x + pad_x
+            local pill_y = btn.y + pad_y
+            local pill_w = math.max(icon_size + 8, btn.w - 2 * pad_x)
+            local pill_h = math.max(icon_size + 8, btn.h - 2 * pad_y)
+            local arrow_rgb = { 0xEE, 0xEE, 0xEE }
+            if ok_m and Material and theme.style ~= "classic" then
+                local pill_bg = Material.tone(15, theme.grayTint or "cool")
+                local solved = Material.solveContrast(pill_bg, theme.contrastMode or "balanced", theme.grayTint or "cool")
+                bb:paintRectRGB32(pill_x, pill_y, pill_w, pill_h, rgb(pill_bg))
+                bb:paintRectRGB32(pill_x, pill_y, pill_w, 1, rgb(solved.rim))
+                arrow_rgb = solved.fg
+            end
+            local ix = pill_x + math.floor((pill_w - icon_size) / 2)
+            local iy = pill_y + math.floor((pill_h - icon_size) / 2)
+            local arrow_col = rgb(arrow_rgb)
+            for _i, r in ipairs(StartPage.arrowRects(icon_size)) do
                 bb:paintRectRGB32(ix + r[1], iy + r[2], r[3], r[4], arrow_col)
             end
         end

@@ -14,10 +14,15 @@ local _ = require("gettext")
 local Plugin = WidgetContainer:extend{ name = "kosThemes", is_doc_only = false }
 
 local CHOICES = {
-    fontSize = { 14, 17, 20, 24 }, lineWidth = { 1, 2, 3, 4 }, cornerRadius = { 0, 6, 12, 20 }, spacing = { 4, 8, 12, 16 },
-    iconSize = { "small", "medium", "large" }, invert = { true, false }, accent = { "black", "gray" },
+    style = { "material", "classic" },
+    contrastMode = { "soft", "balanced", "crisp" },
+    grayTint = { "cool", "neutral" },
+    elevation = { 0, 1, 2, 3, 4, 5 },
+    gradient = { true, false },
+    fontSize = { 14, 17, 20, 24 }, lineWidth = { 1, 2, 3, 4 }, cornerRadius = { 0, 6, 10, 14, 20 }, spacing = { 4, 8, 12, 16 },
+    iconSize = { "small", "medium", "large" }, invert = { true, false }, accent = { "gray", "black" },
 }
-local ORDER = { "fontSize", "lineWidth", "cornerRadius", "spacing", "iconSize", "invert", "accent" }
+local ORDER = { "style", "contrastMode", "grayTint", "elevation", "gradient", "fontSize", "lineWidth", "cornerRadius", "spacing", "iconSize", "invert", "accent" }
 
 function Plugin:launchApp()
     local scope = "default"

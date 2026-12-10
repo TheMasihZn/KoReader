@@ -236,7 +236,8 @@ function StartPage.go()
         end
     end
 
-    -- 3. Close overlays/menus/dialogs/workspace above base FileManager / ReaderUI / Overview
+    -- 3. Close overlays/menus/dialogs/workspace above base FileManager / ReaderUI / Overview.
+    -- NEVER close index 1 (the root app window) or FileManager / ReaderUI / toasts!
     local FileManager = package.loaded["apps/filemanager/filemanager"]
     local ReaderUI = package.loaded["apps/reader/readerui"]
     local fm_inst = FileManager and FileManager.instance
@@ -244,13 +245,15 @@ function StartPage.go()
     ov_screen = getOverviewScreen()
 
     local to_close = {}
-    for i = #stack, 1, -1 do
+    for i = #stack, 2, -1 do
         local w = stack[i] and stack[i].widget
-        if w and not w.toast and w ~= fm_inst and w ~= rdr_inst and w ~= ov_screen then
+        local is_root = (w == fm_inst) or (w == rdr_inst) or (w == ov_screen)
+            or (w and (w.name == "filemanager" or w.file_chooser ~= nil or w.document ~= nil))
+        if w and not w.toast and not is_root then
             to_close[#to_close + 1] = w
         end
     end
-    for _, w in ipairs(to_close) do
+    for _i, w in ipairs(to_close) do
         pcall(UIManager.close, UIManager, w)
     end
 
