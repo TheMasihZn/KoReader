@@ -42,7 +42,8 @@ local Row = InputContainer:extend{
 }
 
 function Row:init()
-    local inner_w = self.width - 2 * Size.padding.large
+    local pad_h = math.min(Size.padding.large, math.max(4, math.floor(self.width * 0.08)))
+    local inner_w = math.max(20, self.width - 2 * pad_h)
     local group = VerticalGroup:new{ align = "left" }
     if self.title then
         table.insert(group, TextWidget:new{
@@ -59,7 +60,7 @@ function Row:init()
     })
     self[1] = FrameContainer:new{
         bordersize = 0,
-        padding = Size.padding.large,
+        padding = pad_h,
         padding_top = Size.padding.default,
         padding_bottom = Size.padding.default,
         width = self.width,
@@ -156,6 +157,7 @@ function OverviewScreen:init()
     end
 
     local chrome = self:_searchChrome(self.dimen.w)
+    self._input_dp_ref = dpPx(100)
     self.input = self:_buildInput("", chrome)
 
     self:layout()
@@ -163,16 +165,19 @@ end
 
 function OverviewScreen:onScreenResize()
     local new_w, new_h = Screen:getWidth(), Screen:getHeight()
-    local width_changed = not self.dimen or self.dimen.w ~= new_w
     self.dimen = Geom:new{ x = 0, y = 0, w = new_w, h = new_h }
-    if width_changed and self.input then
-        local kb_vis = self.input:isKeyboardVisible()
-        local cur_text = self.input:getText()
-        if kb_vis then self.input:onCloseKeyboard() end
-        self.input:onCloseWidget()
+    if self.input then
         local chrome = self:_searchChrome(new_w)
-        self.input = self:_buildInput(cur_text, chrome)
-        if kb_vis then self.input:onShowKeyboard() end
+        local dp_ref = dpPx(100)
+        if chrome.input_w ~= self.input.width or dp_ref ~= self._input_dp_ref then
+            local kb_vis = self.input:isKeyboardVisible()
+            local cur_text = self.input:getText()
+            if kb_vis then self.input:onCloseKeyboard() end
+            self.input:onCloseWidget()
+            self._input_dp_ref = dp_ref
+            self.input = self:_buildInput(cur_text, chrome)
+            if kb_vis then self.input:onShowKeyboard() end
+        end
     end
     self:layout()
     UIManager:setDirty(self, "full")
@@ -204,7 +209,7 @@ end
 
 function OverviewScreen:pinnedWidgets(w, h)
     local list = {}
-    for _, pin in ipairs(self.plugin.layout.pinned or {}) do
+    for _i, pin in ipairs(self.plugin.layout.pinned or {}) do
         local app = self.plugin:findKoreaderApp(pin.action)
         if app then
             local widget = Row:new{
@@ -291,7 +296,7 @@ function OverviewScreen:layout()
         dimen = Geom:new{ w = w, h = h },
         self:wallpaper(w, h),
     }
-    for _, pin in ipairs(self:pinnedWidgets(w, h)) do
+    for _i, pin in ipairs(self:pinnedWidgets(w, h)) do
         table.insert(layers, pin)
     end
 

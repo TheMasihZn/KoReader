@@ -89,7 +89,7 @@ function Overview:onScreenClosed()
 end
 
 function Overview:findKoreaderApp(action)
-    for _, app in ipairs(self.layout.koreaderApps) do
+    for _i, app in ipairs(self.layout.koreaderApps) do
         if app.action == action then return app end
     end
 end
@@ -117,14 +117,14 @@ function Overview:search(text)
     local lq = q:lower()
     local rows = {}
 
-    for _, cmd in ipairs(self:commands()) do
+    for _i, cmd in ipairs(self:commands()) do
         if contains(cmd.label, lq) then
             table.insert(rows, { title = _("Overview"), body = cmd.label, callback = cmd.run })
         end
     end
 
     local contacts = self.store and self.store:contacts(q) or {}
-    for _, c in ipairs(contacts) do
+    for _i, c in ipairs(contacts) do
         table.insert(rows, {
             title = c.phones ~= "" and c.phones or _("Contact"),
             body = c.name,
@@ -137,7 +137,7 @@ function Overview:search(text)
         })
     end
 
-    for _, app in ipairs(self.apps or {}) do
+    for _i, app in ipairs(self.apps or {}) do
         if contains(app.label, lq) then
             table.insert(rows, {
                 title = _("App"), body = app.label,
@@ -146,7 +146,7 @@ function Overview:search(text)
         end
     end
 
-    for _, app in ipairs(self.layout.koreaderApps) do
+    for _i, app in ipairs(self.layout.koreaderApps) do
         if contains(app.label, lq) then
             table.insert(rows, {
                 title = _("KOReader app"), body = app.label,
@@ -156,7 +156,7 @@ function Overview:search(text)
     end
 
     local messages = self.store and self.store:messages(q) or {}
-    for _, m in ipairs(messages) do
+    for _i, m in ipairs(messages) do
         table.insert(rows, {
             title = string.format("%s  ·  %s  ·  %s", m.app, m.conversation, when(m.time)),
             body = string.format("%s: %s", m.outgoing and _("me") or m.sender, m.body),

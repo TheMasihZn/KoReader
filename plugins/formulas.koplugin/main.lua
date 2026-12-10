@@ -240,7 +240,7 @@ function Formulas:openSystem(sys, ctx)
 
         -- Formula lines rendered in Unicode (with honest labels)
         local formula_lines = {}
-        for _, def in ipairs(compiled.order) do
+        for _i, def in ipairs(compiled.order) do
             formula_lines[#formula_lines + 1] = def.name .. " = " .. Mathc.unicode(def.ast) .. tagSuffix(def.label)
         end
         formula_lines[#formula_lines + 1] = ""
@@ -249,7 +249,7 @@ function Formulas:openSystem(sys, ctx)
         -- Interactive buttons: inputs first (tap to edit), then outputs (tap to zoom into subsystem)
         local btn_rows = {}
         local inputs = Mathc.inputs(compiled)
-        for _, inp in ipairs(inputs) do
+        for _i, inp in ipairs(inputs) do
             local v = overrides[inp.name]
             if v == nil then v = inp.default end
             local val_str = v ~= nil and Mathc.formatNumber(v) or _("unset")
@@ -261,7 +261,7 @@ function Formulas:openSystem(sys, ctx)
         end
 
         local outputs = Mathc.outputs(compiled)
-        for _, def in ipairs(outputs) do
+        for _i, def in ipairs(outputs) do
             local val_str
             if errs[def.name] then
                 val_str = "ERR: " .. errs[def.name]
