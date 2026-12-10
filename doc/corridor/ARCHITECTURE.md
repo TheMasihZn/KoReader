@@ -159,6 +159,23 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
   outside Q, JavaScript on). Needs the launcher (Java) side: a second activity started by KOReader
   with the file path; KOReader's file browser routes `.html`/`.htm` to it.
 
+## Self-similar structure
+
+Every level of KOReader OS shares one recursive container-and-zoom shape:
+
+```
+OS  →  workspace split  →  pane  →  app  →  formula system  →  formula  →  subexpression
+```
+
+- **Workspace splits (`frontend/apps/kos/workspace.lua`)**: a recursive binary split tree; every node is either a split of two subtrees or a leaf pane.
+- **Apps (`frontend/apps/kos/appwindow.lua`)**: every app renders inside the same `AppWindow` frame, whether fullscreen or inside a workspace pane.
+- **Formula systems (`frontend/apps/kos/mathc.lua`, `plugins/formulas.koplugin`)**: a `.formulas` document holds sections; each section is a DAG of definitions; tapping any derived output calls `Mathc.subsystem(sys, name)` and opens the **exact same page** on that variable's dependency subgraph, zooming down until you reach leaf inputs and constants.
+
+**Honest labelling:**
+- The idea that *"the universe is fractal"* is labelled **[MASIH HYPOTHESIS]**.
+- Using a single self-similar UI/data structure across OS panes and formula subsystems is an **engineering choice**: one generic compiler and one window type replace writing a separate plugin per simulation.
+- **Physics & knowledge cutoff**: built-in constants (`k_B`, `h`, `c`, `e`, `N_A` SI-2019 exact; `G` CODATA measured; `π`) are labelled **[KNOWN PHYSICS]**, while example numbers are labelled **[GUESS]**. Physics findings published after the model's knowledge cutoff cannot be verified automatically; add new findings as honestly labelled lines in any `.formulas` file. Computing a formula evaluates what the formula says and keeps its labels—it never proves a hypothesis.
+
 ## Open (not built yet)
 
 - Pasting into Termux from the phone (accessibility service in the visualizer, or Termux `RUN_COMMAND`).

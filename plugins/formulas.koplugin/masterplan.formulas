@@ -1,0 +1,54 @@
+% Master-plan formula systems for KOReader OS (Formulas plugin / mathc.lua).
+% Every claim carries an honest label:
+%   [KNOWN PHYSICS]     — established physical/mathematical identity or SI-2019/CODATA constant
+%   [MASIH HYPOTHESIS]  — Masih's hypothesis / framework definition (not proven by computation)
+%   [GUESS]             — example placeholder input (not Masih's measured data)
+
+# Landauer Limit
+% SI-2019 exact Boltzmann constant k_B and speed of light c; room temperature is an example guess.
+Boltzmann_constant = k_B [KNOWN PHYSICS]
+Speed_of_light = c [KNOWN PHYSICS]
+Temperature = 300 [GUESS]
+Energy_per_bit = Boltzmann_constant·Temperature·ln(2) [KNOWN PHYSICS]
+Mass_per_bit_kg = Energy_per_bit·(1/Speed_of_light²) [KNOWN PHYSICS]
+Mass_per_bit = Mass_per_bit_kg·1000 [KNOWN PHYSICS]
+
+# S1: Delta Storage Savings
+% State(n) = State(n - 1) + delta versus keeping full copies at every snapshot.
+% Example input values labelled [GUESS] (not Masih's measured data).
+Full_size_MB = 30 [GUESS]
+Delta_size_MB = 0.25 [GUESS]
+Snapshot_count = 36 [GUESS]
+Naive_total_MB = Full_size_MB·Snapshot_count [KNOWN PHYSICS]
+Delta_total_MB = Full_size_MB + Delta_size_MB·(Snapshot_count − 1) [KNOWN PHYSICS]
+Saved_MB = Naive_total_MB − Delta_total_MB [KNOWN PHYSICS]
+Storage_savings_fraction = Saved_MB·(1/Naive_total_MB) [KNOWN PHYSICS]
+
+# S3: Identical Speakers (70 dB)
+% Incoherent power addition of N identical uncorrelated speakers at equal distance.
+% Example input values labelled [GUESS] (not Masih's measured data).
+Single_speaker_dB = 60 [GUESS]
+Speaker_count = 10 [GUESS]
+Target_dB = 70 [GUESS]
+Combined_level_dB = Single_speaker_dB + 10·log₁₀(Speaker_count) [KNOWN PHYSICS]
+Required_speakers = 10^((Target_dB − Single_speaker_dB)·(1/10)) [KNOWN PHYSICS]
+
+# S4: Perceptual Layout
+% Finger-travel cost comparison between QWERTY and the optimized 30-key layout.
+% Example input values labelled [GUESS] (not Masih's measured data).
+QWERTY_ms_per_char = 107.0 [GUESS]
+Optimized_ms_per_char = 50.0 [GUESS]
+Characters_per_day = 10000 [GUESS]
+Time_saved_fraction = 1 − Optimized_ms_per_char·(1/QWERTY_ms_per_char) [KNOWN PHYSICS]
+Daily_seconds_saved = (QWERTY_ms_per_char − Optimized_ms_per_char)·Characters_per_day·(1/1000) [KNOWN PHYSICS]
+
+# S6: Distance to Limit
+% Ratio between an assumed energy per operation and the Landauer thermodynamic floor.
+% Example input values labelled [GUESS] (not Masih's measured data).
+Temperature_K = 300 [GUESS]
+Energy_per_op_J = 1e-12 [GUESS]
+Landauer_floor_J = k_B·Temperature_K·ln(2) [KNOWN PHYSICS]
+Distance_to_limit = Energy_per_op_J·(1/Landauer_floor_J) [KNOWN PHYSICS]
+Distance_to_limit_decades = log₁₀(Distance_to_limit) [MASIH HYPOTHESIS]
+% Rate of change over time requires time-series support:
+% Rate_of_approach = ð_t(Distance_to_limit_decades) [MASIH HYPOTHESIS]
