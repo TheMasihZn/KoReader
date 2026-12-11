@@ -501,5 +501,64 @@ do
     check(dk.bg_top[1] < dk.bg_bot[1] and lt.bg_top[1] > lt.bg_bot[1], "2D gradients slope naturally in both dark & light modes")
 end
 
+-- 13. On-Demand Colab AI + Shared Q LLM Memory + Embedded Micro-App Server ----
+do
+    local ColabAI = dofile("frontend/apps/kos/colabai.lua")
+    local JsonPretty = dofile("frontend/apps/kos/jsonpretty.lua")
+
+    -- Endpoint detection & request building
+    check(ColabAI.detectMode("", "") == "colab_web", "empty config defaults to on-demand colab.research.google.com launch")
+    check(ColabAI.detectMode("my-tunnel.trycloudflare.com", "") == "colab_chat", "bare tunnel normalizes to colab_chat")
+    check(ColabAI.detectMode("http://127.0.0.1:8080/v1/chat/completions", "") == "colab_openai", "local llama-server / OpenAI URL detected")
+    check(ColabAI.detectMode("", "AIzaTestKey") == "gemini_api", "Gemini API key fallback detected")
+
+    local req_colab = ColabAI.buildRequest{
+        endpoint = "https://abc.trycloudflare.com/",
+        token = "sec123",
+        model = "gemma-3-1b",
+        messages = { { role = "user", content = "hello colab" } },
+    }
+    check(req_colab.url == "https://abc.trycloudflare.com/chat", "Colab /chat URL normalized")
+    check(req_colab.headers["Authorization"] == "Bearer sec123", "Bearer token attached")
+    check(JsonPretty.parse(req_colab.body) ~= nil, "Colab request body is valid JSON")
+
+    local req_gem = ColabAI.buildRequest{
+        api_key = "KEY123",
+        model = "gemini-2.5-flash",
+        messages = { { role = "user", content = "hi" } },
+    }
+    check(req_gem.url:find("generativelanguage.googleapis.com", 1, true) ~= nil, "Gemini API URL built")
+    check(JsonPretty.parse(req_gem.body) ~= nil, "Gemini request body is valid JSON")
+
+    -- Multi-backend reply extraction
+    check(ColabAI.extractReply('{"reply":"from colab"}') == "from colab", "extracts Colab /chat reply")
+    check(ColabAI.extractReply('{"choices":[{"message":{"content":"from local gemma"}}]}') == "from local gemma",
+        "extracts OpenAI/llama-server reply")
+    check(ColabAI.extractReply('{"candidates":[{"content":{"parts":[{"text":"from gemini"}]}}]}') == "from gemini",
+        "extracts Gemini API reply")
+
+    -- Shared append-only LLM memory JSONL round-trip
+    local mem = ColabAI.formatLogLine{ device = "fold5", session = "s1", mode = "colab_chat", model = "gemma", role = "user", content = "q1" }
+        .. "\n"
+        .. ColabAI.formatLogLine{ device = "s23", session = "s1", mode = "colab_chat", model = "gemma", role = "assistant", content = "a1" }
+    local turns = ColabAI.parseSharedMemory(mem, 10)
+    check(#turns == 2 and turns[1].device == "fold5" and turns[2].content == "a1", "shared Q/ai/memory.jsonl parses across devices")
+
+    -- Generated .ipynb Colab notebook is valid JSON
+    local nb = JsonPretty.parse(ColabAI.notebookJson())
+    check(nb ~= nil and nb.kind == "object", "exported Colab .ipynb is valid JSON")
+
+    -- Embedded 127.0.0.1 micro-app HTTP server router (blocks traversal & .sdr, serves apps & /api/log)
+    local fake_fs = {
+        listApps = function() return { "calc" } end,
+        readFile = function(rel) return rel == "calc/index.html" and "<h1>Calc</h1>" or nil end,
+        readLog  = function() return mem end,
+    }
+    check(ColabAI.handleMicroAppRequest("GET /api/health HTTP/1.1\r\n\r\n", fake_fs):find("200 OK", 1, true) ~= nil, "micro-app /api/health 200")
+    check(ColabAI.handleMicroAppRequest("GET /calc HTTP/1.1\r\n\r\n", fake_fs):find("<h1>Calc</h1>", 1, true) ~= nil, "micro-app /calc serves index.html")
+    check(ColabAI.handleMicroAppRequest("GET /../secret HTTP/1.1\r\n\r\n", fake_fs):find("403 Forbidden", 1, true) ~= nil, "micro-app blocks ../ traversal")
+    check(ColabAI.handleMicroAppRequest("GET /book.sdr/meta.lua HTTP/1.1\r\n\r\n", fake_fs):find("403 Forbidden", 1, true) ~= nil, "micro-app hides .sdr")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

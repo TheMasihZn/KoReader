@@ -155,6 +155,20 @@ function Overview:search(text)
         end
     end
 
+    -- On-demand Google Colab / Local Gemma AI chat directly from the main search bar
+    table.insert(rows, {
+        title = _("Colab AI · colab.research.google.com"),
+        body = string.format(_("Ask AI: \"%s\""), q),
+        bold = (#rows == 0),
+        callback = function()
+            self:hide()
+            UIManager:nextTick(function()
+                local Event = require("ui/event")
+                UIManager:broadcastEvent(Event:new("AskColabAI", q))
+            end)
+        end,
+    })
+
     local messages = self.store and self.store:messages(q) or {}
     for _i, m in ipairs(messages) do
         table.insert(rows, {
@@ -185,6 +199,12 @@ end
 function Overview:commands()
     return {
         { label = _("KOReader files"), run = function() self:hide() end },
+        { label = _("Colab AI chat (colab.research.google.com)"), run = function()
+            self:hide()
+            UIManager:nextTick(function()
+                UIManager:broadcastEvent(require("ui/event"):new("ShowColabAI"))
+            end)
+        end },
         { label = _("Wallpaper"), run = function() self:chooseWallpaper() end },
         { label = _("Overview setup"), run = function() self:showSetup() end },
     }
