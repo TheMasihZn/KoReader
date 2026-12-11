@@ -28,6 +28,7 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local VerticalSpan = require("ui/widget/verticalspan")
 local Widget = require("ui/widget/widget")
 local lfs = require("libs/libkoreader-lfs")
 local _ = require("gettext")
@@ -37,6 +38,8 @@ local ok_mat, Material = pcall(require, "apps/kos/material")
 if not ok_mat then Material = nil end
 local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
 if not ok_if then InfiniFrame = nil end
+local ok_vl, VoiceLyrics = pcall(require, "apps/kos/voicelyrics")
+if not ok_vl then VoiceLyrics = nil end
 
 -- Off-screen cached Institutional Gray backdrop: rendered ONCE per (w, h, dark, tint, gradient)
 -- and blitted in a single C call (<0.4 ms) instead of 64 Lua gradient fills every repaint!
@@ -218,6 +221,7 @@ function OverviewScreen:_searchChrome(w)
         spacing = sp,
         margin = margin,
         tight_gap = sp.tight,
+        card_pad_or_margin = sp.card_pad,
         avail_w = avail_w,
         bar_w = bar_w,
         bar_x = math.floor((w - bar_w) / 2),
@@ -483,6 +487,59 @@ function OverviewScreen:layout()
         }
         panel.overlap_offset = { field_x, panel_y }
         table.insert(layers, panel)
+    end
+
+    -- Spotify-lyrics-style live transcription backdrop (strictly above Search pill; yields to search results)
+    if VoiceLyrics and not (self.results and #self.results > 0) then
+        local vl_lines = VoiceLyrics.visibleLines(VoiceLyrics.state, 3)
+        local is_listening = VoiceLyrics.state and VoiceLyrics.state.listening
+        if #vl_lines > 0 or is_listening then
+            local lyrics_w = math.max(120, math.min(w - 2 * chrome.card_pad_or_margin, pill_m.bar_w))
+            local lyrics_group = VerticalGroup:new{ align = "left" }
+            local base_bg = (Material and kit) and kit.bg or { 16, 19, 24 }
+            local base_fg = (Material and kit) and kit.fg or { 235, 238, 242 }
+            local muted_rgb = (Material and kit) and kit.muted or { 140, 148, 160 }
+            local bg_col = (Material and kit) and Material.toColor(base_bg, nm) or Blitbuffer.COLOR_WHITE
+
+            for _i, item in ipairs(vl_lines) do
+                local is_active = (item.role == "active")
+                local rgb_col = (InfiniFrame and Material)
+                    and InfiniFrame.blendRgb(base_fg, base_bg, item.weight)
+                    or (is_active and base_fg or muted_rgb)
+                local fg_col = Material and Material.toColor(rgb_col, nm)
+                    or (is_active and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY)
+                local face_name = is_active and "cfont" or "smallinfofont"
+                local face_size = is_active and 24 or 17
+                table.insert(lyrics_group, TextBoxWidget:new{
+                    text = item.text,
+                    face = Font:getFace(face_name, face_size),
+                    bold = is_active,
+                    fgcolor = fg_col,
+                    bgcolor = bg_col,
+                    width = lyrics_w,
+                })
+                table.insert(lyrics_group, VerticalSpan:new{ width = chrome.tight_gap or dpPx(6) })
+            end
+
+            local cue_text = is_listening
+                and _("● Listening — say \"type …\" to type or \"paste\" to paste")
+                or _("Tap the voice pills below to dictate · say \"type …\" or \"paste\"")
+            table.insert(lyrics_group, TextWidget:new{
+                text = cue_text,
+                face = Font:getFace("x_smallinfofont"),
+                fgcolor = Material and Material.toColor(muted_rgb, nm) or Blitbuffer.COLOR_DARK_GRAY,
+                max_width = lyrics_w,
+            })
+
+            local lg_size = lyrics_group:getSize()
+            local avail_top = math.max(margin, field_y - margin)
+            if lg_size.h < avail_top then
+                local ly = math.max(margin, math.floor((avail_top - lg_size.h) * 0.58))
+                local lx = math.floor((w - lyrics_w) / 2)
+                lyrics_group.overlap_offset = { lx, ly }
+                table.insert(layers, lyrics_group)
+            end
+        end
     end
 
     if use_mat then

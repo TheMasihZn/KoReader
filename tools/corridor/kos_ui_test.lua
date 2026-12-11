@@ -643,5 +643,45 @@ do
     check(mid[1] == 100 and mid[2] == 50 and mid[3] == 50, "blendRgb computes exact optical edge blend")
 end
 
+-- 16. VoiceLyrics (Spotify-Lyrics Background + Voice Type/Paste Commands) -----
+do
+    local VL = dofile("frontend/apps/kos/voicelyrics.lua")
+
+    -- Command parsing (English & Persian)
+    local c1 = VL.parseCommand("hello universe")
+    check(c1.action == "lyric" and c1.text == "hello universe", "normal utterance streams as Spotify lyric")
+    local c2 = VL.parseCommand("type Landauer limit")
+    check(c2.action == "type" and c2.text == "Landauer limit", "'type <text>' parses direct type command")
+    local c3 = VL.parseCommand("type this")
+    check(c3.action == "type_last", "'type this' targets last spoken lyric")
+    local c4 = VL.parseCommand("تایپ کن سلام دنیا")
+    check(c4.action == "type" and c4.text == "سلام دنیا", "Persian 'تایپ کن <text>' parses cleanly")
+    local c5 = VL.parseCommand("paste")
+    check(c5.action == "paste", "'paste' parses paste command")
+    local c6 = VL.parseCommand("پیست کن")
+    check(c6.action == "paste", "Persian 'پیست کن' parses paste command")
+    local c7 = VL.parseCommand("clear lyrics")
+    check(c7.action == "clear", "'clear lyrics' parses clear command")
+    local c8 = VL.parseCommand("send it")
+    check(c8.action == "enter", "'send it' parses submit/enter command")
+
+    -- Rolling Spotify-lyrics focal window (faded past + bold active + interim)
+    local st = VL.newState()
+    VL.pushLine(st, "line one")
+    VL.pushLine(st, "line two")
+    VL.pushLine(st, "active spoken line")
+    st.interim = "speaking now..."
+    local vis = VL.visibleLines(st, 3)
+    check(#vis == 4, "visibleLines returns 2 past + 1 active + 1 interim")
+    check(vis[1].role == "past" and vis[1].weight < vis[2].weight, "older lyrics fade softer than recent past")
+    check(vis[3].role == "active" and vis[3].weight == 1.0 and vis[3].text == "active spoken line", "active line glows at weight 1.0")
+    check(vis[4].role == "interim", "live interim line sits gently below active line")
+
+    -- Append-only JSONL feed parsing
+    local chunk = VL.formatJsonlLine("first lyric", "mic") .. "\ntype hello\n"
+    local parsed = VL.parseChunk(chunk)
+    check(#parsed == 2 and parsed[1] == "first lyric" and parsed[2] == "type hello", "parseChunk reads both JSONL and plain lines")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

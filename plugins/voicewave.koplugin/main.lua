@@ -28,6 +28,8 @@ local ok_sp, StartPage = pcall(require, "apps/kos/startpage")
 if not ok_sp then StartPage = nil end
 local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
 if not ok_if then InfiniFrame = nil end
+local ok_vl, VoiceLyrics = pcall(require, "apps/kos/voicelyrics")
+if not ok_vl then VoiceLyrics = nil end
 
 local Screen = Device.screen
 
@@ -138,10 +140,11 @@ function Strip:onSetDimensions()
 end
 
 function Strip:onGesture(ges)
-    if not (StartPage and StartPage.arrowEnabled()) then return false end
     if type(ges) ~= "table" or ges.ges ~= "tap" or not ges.pos then return false end
     local rect = self:currentRect()
-    if StartPage.hitTest(rect, ges.pos.x, ges.pos.y) then
+    if not rect then return false end
+    -- Left slot: Home-return arrow (↩)
+    if StartPage and StartPage.arrowEnabled() and StartPage.hitTest(rect, ges.pos.x, ges.pos.y) then
         if not self._home_pending then
             self._home_pending = true
             UIManager:nextTick(function()
@@ -153,6 +156,26 @@ function Strip:onGesture(ges)
             end)
         end
         return true
+    end
+    -- Center slot (four voice pills): tap to trigger Spotify-lyrics dictation & voice commands
+    if VoiceLyrics and ges.pos.y >= rect.y and ges.pos.y < (rect.y + rect.h) then
+        local cx = rect.x + rect.w * 0.5
+        local half_hit = math.max(rect.h, rect.w * 0.22)
+        if math.abs(ges.pos.x - cx) <= half_hit then
+            UIManager:nextTick(function()
+                local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+                VoiceLyrics.state.listening = true
+                if Device:isAndroid() then
+                    VoiceLyrics.triggerAndroidDictation(q_root)
+                end
+                VoiceLyrics.pollFeed(q_root)
+                UIManager:show(InfoMessage:new{
+                    text = _("Listening (Spotify lyrics mode)…\nSpeak freely; say \"type …\" to type or \"paste\" to paste."),
+                    timeout = 2,
+                })
+            end)
+            return true
+        end
     end
     return false
 end
@@ -435,6 +458,15 @@ tick = function()
         end
     end
     Runtime.last_dt = next_dt
+    -- Lightweight Q/voice/transcript.jsonl poll (~every 0.8s) for live Spotify-lyrics & voice commands
+    if VoiceLyrics then
+        Runtime.vl_poll = (Runtime.vl_poll or 0) + dt
+        if Runtime.vl_poll >= 0.8 then
+            Runtime.vl_poll = 0
+            local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+            pcall(VoiceLyrics.pollFeed, q_root)
+        end
+    end
     UIManager:scheduleIn(next_dt, tick)
 end
 
