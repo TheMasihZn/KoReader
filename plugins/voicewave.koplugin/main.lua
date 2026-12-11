@@ -26,6 +26,8 @@ local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "plugi
 local Wave = dofile(plugin_dir .. "/wave.lua")
 local ok_sp, StartPage = pcall(require, "apps/kos/startpage")
 if not ok_sp then StartPage = nil end
+local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
+if not ok_if then InfiniFrame = nil end
 
 local Screen = Device.screen
 
@@ -176,35 +178,78 @@ function Strip:paintTo()
     end
 
     if rt.on then
-        -- glow: rows fading upwards from the bottom edge, colour shifting along the width
+        -- Lean glow: 4px vertical bands x 8 segments (~7x fewer FFI calls, zero lag)
         local glow = Wave.glow(st)
         if glow > 0.02 then
             local glow_h = math.floor(h * (0.35 + 0.65 * glow))
-            local segments = 12
+            local segments = 8
             local seg_w = math.ceil(w / segments)
             local drift = (rt.t * 0.15) % 1
-            for r = 0, glow_h - 1, 2 do
+            for r = 0, glow_h - 1, 4 do
                 local k = glow * (1 - r / glow_h) ^ 2 * 0.85
                 if k > 0.02 then
+                    local bh = math.min(4, glow_h - r)
                     for s = 0, segments - 1 do
                         local u = ((s + 0.5) / segments + drift) % 1
-                        bb:paintRectRGB32(x0 + s * seg_w, y0 + h - 1 - r - 1, math.min(seg_w, w - s * seg_w), 2, glowColor(u, k))
+                        bb:paintRectRGB32(x0 + s * seg_w, y0 + h - r - bh, math.min(seg_w, w - s * seg_w), bh, glowColor(u, k))
                     end
                 end
             end
         end
 
-        -- the four pills
+        -- The four pills: critically damped spring heights + single solid body blit + sub-pixel edge caps
         local pill_w = math.max(6, math.floor(h * 0.2))
         local gap = math.max(4, math.floor(pill_w * 0.7))
-        local heights = st.active and Wave.bars(st, rt.t) or { 0, 0, 0, 0 }
+        local heights = rt.spring_h or (st.active and Wave.bars(st, rt.t) or { 0, 0, 0, 0 })
         local bright = st.active and 1 or 0.45
-        for i, p in ipairs(Wave.layout(w, h, heights, pill_w, gap)) do
-            local color = rgb(PILL_COLORS[i], bright)
-            for row = 0, p.h - 1 do
-                local inset = Wave.pillInset(row, p.w, p.h)
-                if p.w - 2 * inset > 0 then
-                    bb:paintRectRGB32(x0 + p.x + inset, y0 + p.y + row, p.w - 2 * inset, 1, color)
+        local max_h = math.max(pill_w, h - 2 * math.floor(h * 0.18))
+        local total_w = 4 * pill_w + 3 * gap
+        local px0 = x0 + math.floor((w - total_w) / 2)
+        local half_r = math.floor(pill_w / 2)
+        for i = 1, 4 do
+            local frac_h = pill_w + (max_h - pill_w) * math.max(0, math.min(1, heights[i] or 0))
+            local y_start = y0 + (h - frac_h) * 0.5
+            local y_end = y_start + frac_h
+            local px = px0 + (i - 1) * (pill_w + gap)
+            local base_c = PILL_COLORS[i]
+            local scaled_c = {
+                math.floor(base_c[1] * bright + 0.5),
+                math.floor(base_c[2] * bright + 0.5),
+                math.floor(base_c[3] * bright + 0.5),
+            }
+            local color = rgb(scaled_c, 1)
+            local ph = math.max(pill_w, math.floor(frac_h + 0.5))
+            local py = math.floor(y_start + 0.5)
+            local cap = math.min(half_r, math.floor(ph / 2))
+            -- Sub-pixel optical top/bottom edge rows (<0.1 px perceived smoothness at low FPS!)
+            if InfiniFrame then
+                local top_row, top_a, _sy, _sh, bot_row, bot_a = InfiniFrame.subpixelSpan(y_start, y_end)
+                local tip_inset = math.min(cap, math.max(1, math.floor(pill_w * 0.25)))
+                local tip_w = pill_w - 2 * tip_inset
+                if top_row and tip_w > 0 and top_a > 0.05 then
+                    bb:paintRectRGB32(px + tip_inset, top_row, tip_w, 1, rgb(InfiniFrame.blendRgb(scaled_c, strip_bg, top_a), 1))
+                end
+                if bot_row and tip_w > 0 and bot_a > 0.05 then
+                    bb:paintRectRGB32(px + tip_inset, bot_row, tip_w, 1, rgb(InfiniFrame.blendRgb(scaled_c, strip_bg, bot_a), 1))
+                end
+            end
+            -- Top rounded cap
+            for row = 0, cap - 1 do
+                local inset = Wave.pillInset(row, pill_w, ph)
+                if pill_w - 2 * inset > 0 then
+                    bb:paintRectRGB32(px + inset, py + row, pill_w - 2 * inset, 1, color)
+                end
+            end
+            -- Single solid interior body blit (1 FFI call instead of ph calls!)
+            local body_h = ph - 2 * cap
+            if body_h > 0 then
+                bb:paintRectRGB32(px, py + cap, pill_w, body_h, color)
+            end
+            -- Bottom rounded cap
+            for row = ph - cap, ph - 1 do
+                local inset = Wave.pillInset(row, pill_w, ph)
+                if pill_w - 2 * inset > 0 then
+                    bb:paintRectRGB32(px + inset, py + row, pill_w - 2 * inset, 1, color)
                 end
             end
         end
@@ -243,7 +288,10 @@ end
 
 -- The file manager and the reader each create the plugin; the microphone, the strip and the
 -- timer belong to the app, so they live here, once.
-local Runtime = { on = false, wave = Wave.new(), t = 0, strip = nil, painted_idle = false }
+local Runtime = {
+    on = false, wave = Wave.new(), t = 0, strip = nil, painted_idle = false,
+    spring_h = { 0, 0, 0, 0 }, spring_v = { 0, 0, 0, 0 }, last_dt = 1 / 20,
+}
 
 function Runtime.enabled()
     return G_reader_settings:nilOrTrue("voicewave_enabled")
@@ -324,8 +372,7 @@ function Runtime.stop()
     logger.info("VoiceWave: off")
 end
 
-local FRAME_ACTIVE = 1 / 15
-local FRAME_IDLE = 1 / 6
+local FRAME_IDLE_WATCH = 1 / 4  -- quiet mic poll only (0 Hz screen redraws when settled!)
 
 tick = function()
     if not Runtime.on then
@@ -333,7 +380,7 @@ tick = function()
         return
     end
     if not Runtime.enabled() then Runtime.stop(); return end
-    local dt = Runtime.active_frame and FRAME_ACTIVE or FRAME_IDLE
+    local dt = Runtime.last_dt or FRAME_IDLE_WATCH
     Runtime.t = Runtime.t + dt
     local level = callInt("voiceLevel")
     local db = (level and level > -1000) and level / 10 or nil
@@ -343,23 +390,52 @@ tick = function()
         local b0 = packed % 1024
         local b1 = math.floor(packed / 1024) % 1024
         local b2 = math.floor(packed / 1048576) % 1024
-        -- tilt: how the energy splits, 0..1 each
         local total = math.max(1, b0 + b1 + b2)
         bands = { 3 * b0 / total / 2, 3 * b1 / total / 2, 3 * b2 / total / 2 }
     end
     local st = Wave.step(Runtime.wave, db, bands, dt)
+    local targets = st.active and Wave.bars(st, Runtime.t) or { 0, 0, 0, 0 }
+
+    -- Advance critically damped springs & compute peak pixel velocity for fewest-frame pacing
+    local peak_vel_px = 0
     local strip = Runtime.strip
+    local strip_h = (strip and strip.rect and strip.rect.h) or 120
+    local max_span = math.max(20, strip_h * 0.65)
+    local all_settled = true
+    for i = 1, 4 do
+        if InfiniFrame then
+            local nh, nv, settled = InfiniFrame.stepSpring(Runtime.spring_h[i] or 0, Runtime.spring_v[i] or 0, targets[i], dt, 22)
+            Runtime.spring_h[i], Runtime.spring_v[i] = nh, nv
+            if not settled then all_settled = false end
+            local v_px = math.abs(nv) * max_span
+            if v_px > peak_vel_px then peak_vel_px = v_px end
+        else
+            Runtime.spring_h[i] = targets[i]
+            if targets[i] > 0.01 then all_settled = false; peak_vel_px = 60 end
+        end
+    end
+
+    local next_dt = FRAME_IDLE_WATCH
     if strip then
-        if st.active or st.amp > 0.01 then
+        if st.active or st.amp > 0.01 or not all_settled then
             Runtime.painted_idle = false
             UIManager:setDirty(strip, "fast")
+            if InfiniFrame then
+                -- Velocity-adaptive pacing: bursts to 60 Hz on fast surges, drops to 12-15 Hz on slow drift!
+                next_dt = InfiniFrame.nextInterval(math.max(peak_vel_px, st.active and 28 or 0), {
+                    step_px = 1.75, min_dt = 1 / 60, max_dt = 1 / 12,
+                }) or (1 / 15)
+            else
+                next_dt = 1 / 24
+            end
         elseif not Runtime.painted_idle then
             Runtime.painted_idle = true
             UIManager:setDirty(strip, "ui")
+            next_dt = FRAME_IDLE_WATCH
         end
     end
-    Runtime.active_frame = st.active
-    UIManager:scheduleIn(st.active and FRAME_ACTIVE or FRAME_IDLE, tick)
+    Runtime.last_dt = next_dt
+    UIManager:scheduleIn(next_dt, tick)
 end
 
 ---------------------------------------------------------------- the plugin

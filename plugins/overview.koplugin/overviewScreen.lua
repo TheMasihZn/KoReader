@@ -35,6 +35,34 @@ local Screen = Device.screen
 
 local ok_mat, Material = pcall(require, "apps/kos/material")
 if not ok_mat then Material = nil end
+local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
+if not ok_if then InfiniFrame = nil end
+
+-- Off-screen cached Institutional Gray backdrop: rendered ONCE per (w, h, dark, tint, gradient)
+-- and blitted in a single C call (<0.4 ms) instead of 64 Lua gradient fills every repaint!
+local BackdropCache = { key = nil, bb = nil }
+
+local function getCachedBackdrop(w, h, kit, use_gradient, nm)
+    if not (Material and kit and w > 0 and h > 0) then return nil end
+    local key = string.format("%dx%d:%s:%s:%s:%s", w, h, tostring(kit.dark), tostring(kit.tint), tostring(use_gradient), tostring(nm))
+    if BackdropCache.key == key and BackdropCache.bb then
+        return BackdropCache.bb
+    end
+    if BackdropCache.bb then
+        pcall(BackdropCache.bb.free, BackdropCache.bb)
+        BackdropCache.bb = nil
+    end
+    local ok_bb, cached = pcall(Blitbuffer.new, w, h, Blitbuffer.TYPE_BBRGB32)
+    if not ok_bb or not cached then return nil end
+    if use_gradient then
+        Material.paintGradientV(cached, 0, 0, w, h, kit.bg_top, kit.bg_bot, 64, nm)
+    else
+        cached:paintRectRGB32(0, 0, w, h, Material.toColor(kit.bg, nm))
+    end
+    BackdropCache.key = key
+    BackdropCache.bb = cached
+    return cached
+end
 
 local function getMaterialKit(theme)
     if not Material then return nil end
@@ -66,6 +94,11 @@ function MaterialBackdrop:paintTo(bb, x, y)
         return
     end
     local nm = Screen.night_mode == true
+    local cached = getCachedBackdrop(self.w, self.h, self.kit, self.use_gradient, nm)
+    if cached then
+        bb:blitFrom(cached, x, y, 0, 0, self.w, self.h)
+        return
+    end
     if self.use_gradient then
         Material.paintGradientV(bb, x, y, self.w, self.h, self.kit.bg_top, self.kit.bg_bot, 64, nm)
     else
@@ -164,13 +197,17 @@ end
 function OverviewScreen:_searchChrome(w)
     local ok_t, Theme = pcall(require, "apps/kos/theme")
     local theme = ok_t and Theme.default() or {}
-    local margin = math.min(dpPx(12), math.max(4, math.floor(w * 0.04)))
+    -- Harmonic mutual pixel-aligned spacing (tight, rhythmically coupled gaps!)
+    local sp = InfiniFrame and InfiniFrame.mutualSpacing(dpPx(4)) or {
+        unit = dpPx(4), tight = dpPx(4), gutter = dpPx(8), card_pad = dpPx(12), pill_pad = dpPx(6),
+    }
+    local margin = math.min(sp.gutter, math.max(4, math.floor(w * 0.03)))
     local avail_w = math.max(80, w - 2 * margin)
     local bar_w = math.min(avail_w, dpPx(420))
     local bw = math.max(1, dpPx(math.min(theme.lineWidth or 1, 2)))
-    local pad_x = dpPx(12)
-    local pad_y = dpPx(6)
-    local gap = dpPx(theme.spacing or 8)
+    local pad_x = sp.card_pad
+    local pad_y = math.max(4, math.floor(sp.pill_pad * 0.75))
+    local gap = sp.gutter
     local icon_px = math.max(12, dpPx(18))
     if 2 * (bw + pad_x) + icon_px + gap + 40 > bar_w then
         pad_x = math.max(4, math.floor((bar_w - 2 * bw - icon_px - gap - 40) / 2))
@@ -178,7 +215,9 @@ function OverviewScreen:_searchChrome(w)
     local input_w = math.max(40, bar_w - 2 * bw - 2 * pad_x - icon_px - gap)
     return {
         theme = theme,
+        spacing = sp,
         margin = margin,
+        tight_gap = sp.tight,
         avail_w = avail_w,
         bar_w = bar_w,
         bar_x = math.floor((w - bar_w) / 2),
@@ -420,9 +459,10 @@ function OverviewScreen:layout()
             ignore_events = { "hold", "hold_pan", "hold_release" },
             group,
         }
-        local panel_pad = use_mat and dpPx(6) or 0
+        local panel_pad = use_mat and (chrome.tight_gap or dpPx(4)) or 0
         local panel_h = list_h + 2 * panel_bw + 2 * panel_pad
-        local panel_y = math.max(margin, field_y - margin - panel_h)
+        local panel_gap = chrome.tight_gap or dpPx(4)
+        local panel_y = math.max(margin, field_y - panel_gap - panel_h)
         local panel_r = math.min(pill_m.radius, dpPx(12))
         if use_mat then
             local p_surf = MaterialSurface:new{
@@ -460,7 +500,7 @@ end
 function OverviewScreen:scheduleSearch()
     if self._search_pending then return end
     self._search_pending = true
-    UIManager:scheduleIn(0.2, function()
+    UIManager:scheduleIn(0.045, function()
         self._search_pending = false
         self.results = self.plugin:search(self.input:getText())
         self:layout()

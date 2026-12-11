@@ -607,5 +607,41 @@ do
         "append-only runs.jsonl log line valid")
 end
 
+-- 15. InfiniFrame Perceptual Smoothness & Strategic Pixel Alignment -----------
+do
+    local IF = dofile("frontend/apps/kos/infiniframe.lua")
+
+    -- Critically damped spring converges cleanly with zero overshoot
+    local p, v, settled = 0, 0, false
+    local overshot = false
+    for _ = 1, 40 do
+        p, v, settled = IF.stepSpring(p, v, 100, 1 / 60, 22)
+        if p > 100.01 then overshot = true end
+    end
+    check(not overshot, "critically damped spring never overshoots target")
+    check(settled and p == 100 and v == 0, "spring settles cleanly to exact target")
+
+    -- Minimum-frame-budget adaptive pacing: 0 Hz at rest, low Hz on slow drift, 60 Hz burst on fast motion
+    check(IF.nextInterval(0.2) == nil, "velocity < rest threshold yields nil (true 0 Hz idle)")
+    local dt_slow = IF.nextInterval(20)
+    local dt_fast = IF.nextInterval(400)
+    check(dt_slow and dt_fast and dt_slow > dt_fast, "adaptive pacing uses fewer frames on slow motion (" .. tostring(dt_slow) .. "s vs " .. tostring(dt_fast) .. "s)")
+    check(math.abs(dt_fast - (1 / 60)) < 1e-6, "fast motion bursts cleanly to 60 Hz ceiling")
+
+    -- Sub-pixel optical edge decomposition preserves exact total coverage
+    local tr, ta, sy, sh, br, ba = IF.subpixelSpan(10.3, 15.7)
+    check(tr == 10 and math.abs(ta - 0.7) < 0.01, "subpixelSpan leading edge row=10 alpha=0.70")
+    check(sy == 11 and sh == 4, "subpixelSpan interior solid rows 11..14 (4 px)")
+    check(br == 15 and math.abs(ba - 0.7) < 0.01, "subpixelSpan trailing edge row=15 alpha=0.70")
+    check(math.abs((ta + sh + ba) - (15.7 - 10.3)) < 1e-6, "subpixel total coverage equals exact continuous height 5.4 px")
+
+    -- Harmonic mutual spacing & pixel alignment
+    local sp = IF.mutualSpacing(5)
+    check(sp.unit % 2 == 0 and sp.gutter == sp.unit * 2 and sp.card_pad == sp.unit * 3,
+        "mutualSpacing aligns all gaps to integer multiples of base quantum")
+    local mid = IF.blendRgb({ 200, 100, 0 }, { 0, 0, 100 }, 0.5)
+    check(mid[1] == 100 and mid[2] == 50 and mid[3] == 50, "blendRgb computes exact optical edge blend")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end
