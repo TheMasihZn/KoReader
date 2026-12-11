@@ -560,5 +560,52 @@ do
     check(ColabAI.handleMicroAppRequest("GET /book.sdr/meta.lua HTTP/1.1\r\n\r\n", fake_fs):find("403 Forbidden", 1, true) ~= nil, "micro-app hides .sdr")
 end
 
+-- 14. Adaptive Ping-Pong Cadence Predictor & Reusable Service Center ----------
+do
+    local SC = dofile("frontend/apps/kos/servicecenter.lua")
+    local PP = SC.PingPong
+
+    -- Simulate ping-pong conversation: replies at +60s, +120s, +90s (avg 90s)
+    local st = PP.new("ali")
+    PP.recordSent(st, 1000)
+    check(PP.recordReply(st, 1060) == 60, "first ping-pong turnaround == 60s")
+    PP.recordSent(st, 1100)
+    check(PP.recordReply(st, 1220) == 120, "second ping-pong turnaround == 120s")
+    PP.recordSent(st, 1300)
+    check(PP.recordReply(st, 1390) == 90, "third ping-pong turnaround == 90s")
+    check(math.abs(st.mean - 90) < 0.01, "arithmetic mean == 90s")
+
+    -- Send new message at t=1400; predicted check wakes slightly before expected reply
+    PP.recordSent(st, 1400)
+    local p0 = PP.predictNextCheck(st, 1400)
+    check(p0.sample_count == 3 and p0.total_span_s == 400, "tracks 3 samples and 400s total conversation span")
+    check(p0.wait_s >= 40 and p0.wait_s <= 90, "first check targets ~85% of expected reply window (" .. p0.wait_s .. "s)")
+
+    -- If no reply at check time, adaptive backoff widens timeout smoothly
+    PP.recordMiss(st)
+    local p1 = PP.predictNextCheck(st, 1400 + p0.wait_s)
+    PP.recordMiss(st)
+    local p2 = PP.predictNextCheck(st, 1400 + p0.wait_s + p1.wait_s)
+    check(p2.wait_s > p1.wait_s, "consecutive misses back off smoothly (" .. p1.wait_s .. "s -> " .. p2.wait_s .. "s)")
+    check(PP.formatDuration(3665) == "1h 01m" and PP.formatDuration(125) == "2m 05s", "duration formatting clean")
+
+    -- Reusable service registry round-trip (JSON encode -> decode)
+    local list = SC.defaultServices()
+    check(#list >= 8, "ships >= 8 built-in reusable Colab / Google / LLM / one-liner services")
+    local added, aerr = SC.upsert(list, {
+        name = "Colab: String Derivative Job",
+        kind = "colab_job",
+        target = "/run_job",
+        payload = "compute_second_derivative",
+    })
+    check(added ~= nil and aerr == nil and added.id == "colab-string-derivative-job", "upsert adds reusable service with clean id")
+    local enc = SC.encodeRegistry(list)
+    local dec = SC.decodeRegistry(enc)
+    check(dec ~= nil and #dec == #list and dec[#dec].payload == "compute_second_derivative",
+        "registry JSON encode/decode is lossless")
+    check(SC.formatRunLog({ service_id = "colab-pingpong", status = "ok" }):find('"service_id":"colab-pingpong"', 1, true) ~= nil,
+        "append-only runs.jsonl log line valid")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

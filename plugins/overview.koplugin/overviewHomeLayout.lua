@@ -17,6 +17,7 @@ local _ = require("gettext")
 return {
     koreaderApps = {
         { action = "show_app_launcher",   label = _("Home screen (Apps)") },
+        { action = "show_service_center", label = _("Service Center (Colab / Actions / Ping-Pong)") },
         { action = "show_colab_ai",       label = _("Colab AI (on-demand chat)") },
         { action = "open_google_colab",   label = _("Open Google Colab (colab.research.google.com)") },
         { action = "show_formulas",       label = _("Formulas") },
