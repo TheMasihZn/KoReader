@@ -42,6 +42,9 @@ local function isZip(file)
     return sig == "PK\3\4"
 end
 
+--- The Record player activity inside the one APK (screenCam's RecordPlayerActivity).
+Runner.PLAYER = "zn.masih.intellijcommunityandroid/io.github.themasihzn.screencam.RecordPlayerActivity"
+
 --- Runnable items of a file: { { label, kind, entry (zip path) | path | cmd } }.
 function Runner.scan(file)
     local items = {}
@@ -75,6 +78,10 @@ function Runner.scan(file)
     local k = Runner.kind(file)
     if k and k ~= "kos" then table.insert(items, 1, { label = file:match("[^/]+$"), kind = k, path = file }) end
     table.sort(items, function(a, b) return a.label < b.label end)
+    if ext(file) == "record" and Device:isAndroid() then
+        -- the one APK's Record player: every part in its own window, all on one clock
+        table.insert(items, 1, { label = "Play all parts together", kind = "player", path = file })
+    end
     return items
 end
 
@@ -125,6 +132,10 @@ function Runner.run(file, item)
             if ok then return true, "sent to Termux" end
         end
         return shell("sh -c " .. q(cmd)), "ran " .. item.label
+    elseif item.kind == "player" then
+        local uri = q("file://" .. path)
+        return shell("am start -n " .. Runner.PLAYER .. " -a android.intent.action.VIEW -d " .. uri)
+            or shell("am start -a android.intent.action.VIEW -t application/x-record -d " .. uri), "Record player opened"
     elseif item.kind == "view" then
         if android then
             return shell("am start -a android.intent.action.VIEW -t " .. MIME[ext(path)] .. " -d " .. q("file://" .. path)), "opened " .. item.label
