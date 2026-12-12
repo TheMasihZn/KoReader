@@ -1,0 +1,44 @@
+# One-file kos package for the Updates app's "Check online for updates" (Android and Kindle):
+# every runtime file the kos branch changed against upstream KOReader, as files/<path>, plus
+# package.json. Published as the asset of release tag kos-update (replaced on every push).
+name: kos update package
+
+on:
+  push:
+    branches: [claude/pulldown]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kos-update
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git remote add upstream https://github.com/koreader/koreader
+          git fetch -q --filter=blob:none upstream master
+          base=$(git merge-base HEAD upstream/master)
+          sha=$(git rev-parse --short HEAD)
+          mkdir -p pkg/files
+          git diff --name-only --diff-filter=AMR "$base" HEAD \
+            | grep -E '^(frontend/|plugins/|resources/|[^/]+\.lua$)' > files.txt || true
+          while read -r f; do [ -f "$f" ] && mkdir -p "pkg/files/$(dirname "$f")" && cp "$f" "pkg/files/$f"; done < files.txt
+          n=$(find pkg/files -type f | wc -l)
+          printf '{"name":"kos","id":"%s","branch":"%s","base":"%s","files":%s,"date":"%s"}\n' \
+            "$sha" "$GITHUB_REF_NAME" "$(git rev-parse --short "$base")" "$n" "$(date -u +%FT%TZ)" > pkg/package.json
+          (cd pkg && zip -qr9 "../kos-package_android-and-kindle_any-firmware_${sha}.zip" .)
+          gh release delete kos-update --cleanup-tag -y 2>/dev/null || true
+          gh release create kos-update kos-package_*.zip --target "$GITHUB_SHA" --title "kos update $sha" \
+            --notes "kos $GITHUB_REF_NAME @ $sha: $n files over KOReader $(git rev-parse --short "$base"). Installed by Updates > Check online for updates."

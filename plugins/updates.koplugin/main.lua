@@ -17,6 +17,7 @@ local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
 local InfoMessage = require("ui/widget/infomessage")
 local Menu = require("ui/widget/menu")
+local OnlineUpdate = require("apps/kos/onlineupdate")
 local Overrides = require("apps/kos/overrides")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
@@ -41,6 +42,8 @@ function Updates:init()
     end
     -- A zip with replacement files, tapped in Files, is offered by the App installer (it calls offerZip).
     self.ui.menu:registerToMainMenu(self)
+    -- Online: look for a newer kos package a while after start (at most every 12 h, only when online).
+    UIManager:scheduleIn(20, function() self:checkOnline(true) end)
 end
 
 function Updates:addToMainMenu(menu_items)
@@ -176,13 +179,74 @@ function Updates:chooseZip()
         file_filter = function(f) return f:lower():match("%.zip$") ~= nil end,
         path = start,
         onConfirm = function(file)
-            if not Updates.offerZip(file) then
+            -- a one-file package (package.json + files/…): copies every file to its place
+            local pkg = OnlineUpdate.inspect(file)
+            if pkg then
+                UIManager:show(ConfirmBox:new{
+                    text = T(_("Package “%1” (%2) puts %3 files in place. The files it replaces are kept, so it can be undone.\n\nInstall?"), pkg.name, pkg.id, #pkg.files),
+                    ok_text = _("Install"),
+                    ok_callback = function()
+                        local n, skipped = OnlineUpdate.install(file, pkg)
+                        if n then restartNote() else
+                            UIManager:show(InfoMessage:new{ text = T(_("Install failed: %1"), tostring(skipped)), icon = "notice-warning" })
+                        end
+                    end,
+                })
+            elseif not Updates.offerZip(file) then
                 UIManager:show(InfoMessage:new{
                     text = _("This zip has no replacement files.\n\nExpected files like frontend/apps/kos/appwindow.lua inside it. For add-ons (plugins), tap the zip in Files instead."),
                 })
             end
         end,
     })
+end
+
+--- Looks for a newer kos package online and offers it. quiet: automatic check (no messages unless
+-- there is an update, at most every 12 h, never brings Wi-Fi up).
+function Updates:checkOnline(quiet)
+    local NetworkMgr = require("ui/network/manager")
+    local now = os.time()
+    if quiet then
+        if not NetworkMgr:isOnline() then return end
+        local last = G_reader_settings:readSetting("kos_update_checked") or 0
+        if now - last < 12 * 3600 then return end
+    end
+    local function run()
+        G_reader_settings:saveSetting("kos_update_checked", now)
+        local pkg, err = OnlineUpdate.latest()
+        if not pkg then
+            if not quiet then UIManager:show(InfoMessage:new{ text = T(_("Could not check for updates: %1"), tostring(err)) }) end
+            return
+        end
+        if not OnlineUpdate.isNew(pkg) then
+            if not quiet then UIManager:show(InfoMessage:new{ text = T(_("Up to date (%1)."), pkg.id) }) end
+            return
+        end
+        UIManager:show(ConfirmBox:new{
+            text = T(_("A new version is online: %1\n\n%2\n\nDownload and install it? The files it replaces are kept, so it can be undone."), pkg.id, pkg.notes),
+            ok_text = _("Install"),
+            ok_callback = function()
+                UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
+                UIManager:nextTick(function()
+                    local zip, derr = OnlineUpdate.download(pkg)
+                    if not zip then
+                        UIManager:show(InfoMessage:new{ text = T(_("Download failed: %1"), tostring(derr)), icon = "notice-warning" })
+                        return
+                    end
+                    local n, skipped = OnlineUpdate.install(zip)
+                    if not n then
+                        UIManager:show(InfoMessage:new{ text = T(_("Install failed: %1"), tostring(skipped)), icon = "notice-warning" })
+                        return
+                    end
+                    if #skipped > 0 then
+                        UIManager:show(InfoMessage:new{ text = T(_("%1 files installed, %2 skipped (broken):\n%3"), n, #skipped, table.concat(skipped, "\n")) })
+                    end
+                    restartNote()
+                end)
+            end,
+        })
+    end
+    if quiet then run() else NetworkMgr:runWhenOnline(run) end
 end
 
 function Updates:launchApp()
@@ -199,6 +263,19 @@ function Updates:launchApp()
                 })
             end,
         })
+    end
+    table.insert(items, { text = _("Check online for updates"), callback = function() self:checkOnline(false) end })
+    if OnlineUpdate.installed().backup then
+        table.insert(items, { text = T(_("Undo online update (%1)"), OnlineUpdate.installed().id or "?"), callback = function()
+            UIManager:show(ConfirmBox:new{
+                text = _("Put back the files the last online update replaced?"),
+                ok_text = _("Undo"),
+                ok_callback = function()
+                    local n, err = OnlineUpdate.rollback()
+                    if n then restartNote() else UIManager:show(InfoMessage:new{ text = T(_("Undo failed: %1"), tostring(err)) }) end
+                end,
+            })
+        end })
     end
     table.insert(items, { text = _("Install update from a .zip…"), callback = function() self:chooseZip() end })
     table.insert(items, { text = _("Edit a built-in file…"), callback = function() self:chooseBuiltin(reopen) end, separator = true })
