@@ -315,7 +315,12 @@ function Device:init()
                     UIManager:scheduleIn(0.1, self.install)
                 else
                     local new_file = android.getIntent()
-                    if new_file ~= nil and lfs.attributes(new_file, "mode") == "file" then
+                    if new_file == "kos:quicksettings" then
+                        -- KoLauncher's pull-down handle: open the quick settings tiles (quicktoggles)
+                        UIManager:scheduleIn(0.1, function()
+                            UIManager:broadcastEvent(Event:new("ShowQuickToggles"))
+                        end)
+                    elseif new_file ~= nil and lfs.attributes(new_file, "mode") == "file" then
                         -- we cannot blit to a window here since we have no focus yet.
                         local InfoMessage = require("ui/widget/infomessage")
                         local BD = require("ui/bidi")
