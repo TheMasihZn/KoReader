@@ -5,6 +5,7 @@ local order = {
         "navi",
         "typeset",
         "setting",
+        "quick_toggles",
         "tools",
         "search",
         "filemanager",

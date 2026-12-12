@@ -31,12 +31,34 @@ local function qRoot()
     return storage .. "/Q"
 end
 
+-- LaTeX in all text: every non-editable text KOReader draws (menus, dialogs, viewers, notes) goes
+-- through latexsym once, when its widget is built. Text being typed is never changed. On unless
+-- "latex_everywhere" is turned off; `raw` is set while showing LaTeX source on purpose.
+local raw = false
+local function hasLatex(t) return not raw and type(t) == "string" and t:find("\\%a") ~= nil end
+local function patchEverywhere()
+    local TextBoxWidget = require("ui/widget/textboxwidget")
+    if TextBoxWidget._latex_everywhere or not G_reader_settings:nilOrTrue("latex_everywhere") then return end
+    TextBoxWidget._latex_everywhere = true
+    local TextWidget = require("ui/widget/textwidget")
+    local box_init, line_size = TextBoxWidget.init, TextWidget.updateSize
+    TextBoxWidget.init = function(w, ...)
+        if not w.editable and not w.charlist and hasLatex(w.text) then w.text = latexsym.compile(w.text) end
+        return box_init(w, ...)
+    end
+    TextWidget.updateSize = function(w, ...)
+        if not w._updated and hasLatex(w.text) then w.text = latexsym.compile(w.text) end
+        return line_size(w, ...)
+    end
+end
+
 local LatexSymbols = WidgetContainer:extend{
     name = "latexsymbols",
     is_doc_only = false,
 }
 
 function LatexSymbols:init()
+    patchEverywhere()
     self.ui.menu:registerToMainMenu(self)
     if self.ui.highlight then
         self.ui.highlight:addToHighlightDialog("13_latex_symbols", function(this)
@@ -184,12 +206,20 @@ function LatexSymbols:addToMainMenu(menu_items)
             {
                 text = _("Symbol table"),
                 callback = function()
-                    UIManager:show(TextViewer:new{
+                    raw = true   -- the table shows each command next to its symbol
+                    local ok, viewer = pcall(TextViewer.new, TextViewer, {
                         title = _("Supported LaTeX commands"),
                         text = latexsym.cheatsheet(),
                         text_type = "code",
                     })
+                    raw = false
+                    if ok then UIManager:show(viewer) end
                 end,
+            },
+            {
+                text = _("LaTeX as symbols in all text (after restart)"),
+                checked_func = function() return G_reader_settings:nilOrTrue("latex_everywhere") end,
+                callback = function() G_reader_settings:flipNilOrTrue("latex_everywhere") end,
             },
         },
     }

@@ -1,15 +1,21 @@
 --[[--
-Quick Toggles: Android notification-shade style visual toggle panel for KOReader OS.
+Quick settings: Android notification-shade tiles for KOReader / kos features.
 
-Replaces hunting through nested text-only menus with a grid of pill tiles that show
-visual ON/OFF state at a glance (solid dark active pill vs outlined light inactive tile).
-Tap to toggle immediately; long-press for a short explanation.
+A grid of tiles (icon, label, state line), filled when on and outlined when off. Tap toggles, long-press
+opens the feature's full settings (the main-menu item, its app or its dialog). Edit mode reorders tiles,
+hides them and adds more (every plugin can be a tile).
+
+The panel is an AppWindow: it takes its own space (or its own pane in the Workspace), nothing is drawn
+over content, and the bottom bar has its own strip under the tiles. Sizes are Android dp, text sp
+(apps/kos/scaling.lua). The tile model is apps/kos/quicktiles.lua (tested in tools/corridor/test.lua).
+
+Opens from: the Home screen (it is an app), the top menu (its own tab), and the Dispatcher
+(gesture action "Quick settings").
 ]]
 
 local AppWindow = require("apps/kos/appwindow")
 local Blitbuffer = require("ffi/blitbuffer")
 local ButtonTable = require("ui/widget/buttontable")
-local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
 local Dispatcher = require("dispatcher")
 local Event = require("ui/event")
@@ -19,109 +25,155 @@ local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
+local IconWidget = require("ui/widget/iconwidget")
 local InfoMessage = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
-local Size = require("ui/size")
+local LeftContainer = require("ui/widget/container/leftcontainer")
+local QuickTiles = require("apps/kos/quicktiles")
+local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local logger = require("logger")
 local _ = require("gettext")
+local T = require("ffi/util").template
 local Screen = Device.screen
 
-local QuickTiles = require("tiles")
+-- dp / sp ------------------------------------------------------------------------------------------
 
--- Visual Android Quick Settings pill tile widget
-local ToggleTile = InputContainer:extend{
-    tile = nil,
-    state = nil,
+local function pxPerDp()
+    local ok, Scaling = pcall(require, "apps/kos/scaling")
+    if ok and Scaling.installed then return Scaling.dpFactor(Screen) end
+    return Screen:scaleBySize(1000) / 1000
+end
+
+-- Font:getFace scales its size by scaleBySize (and by Text size when kos scaling is installed): hand it
+-- the size that comes out as `sp` Android sp.
+local function face(name, sp, ppd)
+    local per_unit = Screen:scaleBySize(1000) / 1000
+    return Font:getFace(name, math.max(6, sp * ppd / per_unit))
+end
+
+-- One tile ---------------------------------------------------------------------------------------------
+
+local Tile = InputContainer:extend{
+    tile = nil,     -- descriptor from QuickTiles
+    state = nil,    -- QuickTiles.state()
     width = nil,
     height = nil,
+    ppd = 2,
+    selected = false,
     on_tap = nil,
     on_hold = nil,
 }
 
-function ToggleTile:init()
-    local active = self.state and self.state.active
-    local subtitle = (self.state and self.state.subtitle) or ""
-    local ok_t, Theme = pcall(require, "apps/kos/theme")
-    local theme = ok_t and Theme.default() or {}
-    local active_bg = (theme.accent == "gray") and Blitbuffer.COLOR_GRAY or Blitbuffer.COLOR_DARK_GRAY
-    local bg = active and active_bg or Blitbuffer.Color8(0xF4)
-    local fg = active and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
-    local sub_fg = active and Blitbuffer.Color8(0xDD) or Blitbuffer.COLOR_DARK_GRAY
-    local border_col = active and Blitbuffer.COLOR_BLACK or Blitbuffer.Color8(0xB8)
-    local bw = math.max(1, Screen:scaleBySize(math.min(theme.lineWidth or 2, 3)))
-    local radius = Screen:scaleBySize(math.max(theme.cornerRadius or 6, 12))
-    local pad = Size.padding.default
-    local inner_w = math.max(1, self.width - 2 * pad - 2 * bw)
+local function iconArgs(tile, size)
+    if tile.icon_file then return { file = tile.icon_file, width = size, height = size } end
+    return { icon = tile.icon or "kos.qs.plugin", width = size, height = size }
+end
 
-    local pill_dot = active and "● " or (self.tile.kind == "action" and "▸ " or "○ ")
-    local glyph_w = TextWidget:new{
-        text = self.tile.glyph or "●",
-        face = Font:getFace("cfont", 20),
+function Tile:init()
+    local dp = function(v) return math.max(1, math.floor(v * self.ppd + 0.5)) end
+    local D = QuickTiles.DP
+    local active = self.state.active
+    local bg = active and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE
+    local fg = active and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
+    local sub_fg = active and Blitbuffer.Color8(0xD0) or Blitbuffer.COLOR_DARK_GRAY
+    local border = self.selected and dp(3) or dp(1.5)
+    local border_color = (active or self.selected) and Blitbuffer.COLOR_BLACK or Blitbuffer.Color8(0x90)
+    local pad_x = dp(14)
+    local icon_size = dp(D.icon)
+    local text_w = math.max(1, self.width - 2 * border - 2 * pad_x - icon_size - dp(12))
+
+    local args = iconArgs(self.tile, icon_size)
+    args.invert = active -- white strokes on the black fill
+    local ok_icon, icon = pcall(IconWidget.new, IconWidget, args)
+    if not ok_icon then
+        logger.warn("QuickToggles: icon", self.tile.icon, icon)
+        args.icon, args.file = "kos.qs.plugin", nil
+        icon = IconWidget:new(args)
+    end
+
+    local label = TextWidget:new{
+        text = _(self.tile.title),
+        face = face("cfont", 14, self.ppd),
         bold = true,
         fgcolor = fg,
         bgcolor = bg,
+        max_width = text_w,
     }
-    local title_w = TextWidget:new{
-        text = _(self.tile.title),
-        face = Font:getFace("cfont", 15),
-        bold = active and true or false,
-        fgcolor = fg,
-        bgcolor = bg,
-        max_width = inner_w,
-    }
-    local sub_w = TextWidget:new{
-        text = pill_dot .. _(subtitle),
-        face = Font:getFace("smallinfofont", 13),
+    local value_text = _(self.state.value or "")
+    if self.selected then value_text = _("Selected") end
+    local value = TextWidget:new{
+        text = value_text,
+        face = face("cfont", 12, self.ppd),
         fgcolor = sub_fg,
         bgcolor = bg,
-        max_width = inner_w,
+        max_width = text_w,
     }
 
-    local content = VerticalGroup:new{
-        align = "center",
-        glyph_w,
-        VerticalSpan:new{ width = Size.padding.tiny },
-        title_w,
-        sub_w,
-    }
-
+    local inner_h = self.height - 2 * border
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
     self[1] = FrameContainer:new{
         width = self.width,
         height = self.height,
         padding = 0,
+        padding_left = pad_x,
+        padding_right = pad_x,
         margin = 0,
-        bordersize = bw,
-        color = border_col,
+        bordersize = border,
+        color = border_color,
         background = bg,
-        radius = radius,
-        CenterContainer:new{
-            dimen = Geom:new{
-                w = self.width - 2 * bw,
-                h = self.height - 2 * bw,
+        radius = dp(D.radius),
+        LeftContainer:new{
+            dimen = Geom:new{ w = self.width - 2 * border - 2 * pad_x, h = inner_h },
+            HorizontalGroup:new{
+                align = "center",
+                icon,
+                HorizontalSpan:new{ width = dp(12) },
+                VerticalGroup:new{ align = "left", label, value },
             },
-            content,
         },
     }
     self.ges_events = {
-        TapToggleTile = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } },
-        HoldToggleTile = { GestureRange:new{ ges = "hold", range = function() return self.dimen end } },
+        TapTile = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } },
+        HoldTile = { GestureRange:new{ ges = "hold", range = function() return self.dimen end } },
     }
 end
 
-function ToggleTile:onTapToggleTile()
+function Tile:onTapTile()
     if self.on_tap then self.on_tap(self.tile) end
     return true
 end
 
-function ToggleTile:onHoldToggleTile()
+function Tile:onHoldTile()
     if self.on_hold then self.on_hold(self.tile) end
     return true
 end
+
+-- The panel body: catches swipes to change page ----------------------------------------------------------
+
+local Panel = InputContainer:extend{
+    on_swipe = nil,
+}
+
+function Panel:init()
+    self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
+    self.ges_events = {
+        SwipePanel = { GestureRange:new{ ges = "swipe", range = function() return self.dimen end } },
+    }
+end
+
+function Panel:onSwipePanel(_arg, ges)
+    if self.on_swipe and (ges.direction == "west" or ges.direction == "east") then
+        self.on_swipe(ges.direction == "west" and 1 or -1)
+        return true
+    end
+end
+
+-- Plugin ------------------------------------------------------------------------------------------------
 
 local QuickToggles = WidgetContainer:extend{
     name = "quicktoggles",
@@ -137,17 +189,33 @@ function QuickToggles:onDispatcherRegisterActions()
     Dispatcher:registerAction("show_quick_toggles", {
         category = "none",
         event = "ShowQuickToggles",
-        title = _("Quick toggles (Android style)"),
+        title = _("Quick settings"),
         general = true,
     })
 end
 
 function QuickToggles:addToMainMenu(menu_items)
+    -- its own tab in the top menu: one tap opens the tiles
+    menu_items.quick_toggles = {
+        icon = "kos.quicktiles",
+        remember = false,
+        callback = function()
+            self:closeTopMenu()
+            UIManager:nextTick(function() self:launchApp() end)
+        end,
+    }
     menu_items.kos_quick_toggles = {
-        text = _("Quick toggles"),
+        text = _("Quick settings"),
         sorting_hint = "tools",
         callback = function() self:launchApp() end,
     }
+end
+
+function QuickToggles:closeTopMenu()
+    local menu = self.ui and self.ui.menu
+    if not menu then return end
+    if menu.onCloseFileManagerMenu then menu:onCloseFileManagerMenu()
+    elseif menu.onCloseReaderMenu then menu:onCloseReaderMenu() end
 end
 
 function QuickToggles:onShowQuickToggles()
@@ -155,133 +223,340 @@ function QuickToggles:onShowQuickToggles()
     return true
 end
 
-function QuickToggles:_context(win)
+--- Every plugin, enabled or not: { name, fullname, description, icon, icon_file, has_app }.
+function QuickToggles:pluginList()
+    local ok, PluginLoader = pcall(require, "pluginloader")
+    if not ok then return {} end
+    local enabled, disabled = PluginLoader:loadPlugins()
+    local out = {}
+    local function add(p)
+        if type(p) ~= "table" or not p.name then return end
+        local app = type(p.app) == "table" and p.app or nil
+        local icon, icon_file = app and app.icon, nil
+        if icon and (icon:find("/", 1, true) or icon:match("%.%a+$")) then
+            icon_file = (p.path or "") .. "/" .. icon
+            icon = nil
+        end
+        out[#out + 1] = {
+            name = p.name, fullname = p.fullname or p.name, description = p.description,
+            icon = icon, icon_file = icon_file, has_app = app ~= nil,
+        }
+    end
+    for _, p in ipairs(enabled or {}) do add(p) end
+    for _, p in ipairs(disabled or {}) do add(p) end
+    return out
+end
+
+function QuickToggles:context()
     local ok_dbg, Debugger = pcall(require, "apps/kos/debugger")
+    local PluginLoader = require("pluginloader")
+    local function disabledSet() return G_reader_settings:readSetting("plugins_disabled") or {} end
     return {
-        nilOrTrue = function(k) return G_reader_settings:nilOrTrue(k) end,
         isTrue = function(k) return G_reader_settings:isTrue(k) end,
+        nilOrTrue = function(k) return G_reader_settings:nilOrTrue(k) end,
         read = function(k) return G_reader_settings:readSetting(k) end,
         save = function(k, v) G_reader_settings:saveSetting(k, v) end,
-        flipNilOrTrue = function(k) G_reader_settings:flipNilOrTrue(k) end,
-        flipNilOrFalse = function(k) G_reader_settings:flipNilOrFalse(k) end,
+        del = function(k) G_reader_settings:delSetting(k) end,
+        broadcast = function(name) UIManager:broadcastEvent(Event:new(name)) end,
+        has = function(need)
+            if need == "frontlight" then return Device:hasFrontlight() end
+            if need == "gsensor" then return Device:hasGSensor() end
+            local plugin = need:match("^plugin:(.+)$")
+            if plugin then return PluginLoader:isPluginLoaded(plugin) end
+            return true
+        end,
         wifiOn = function()
-            local ok, v = pcall(function() return Device:isWifiEnabled() end)
-            return ok and v or false
+            local ok_n, NetworkMgr = pcall(require, "ui/network/manager")
+            if not ok_n then return false end
+            local ok, on = pcall(NetworkMgr.isWifiOn, NetworkMgr)
+            return ok and on or false
+        end,
+        frontlight = function()
+            local powerd = Device:getPowerDevice()
+            if not powerd or not powerd.frontlightIntensity then return nil end
+            local ok, i = pcall(powerd.frontlightIntensity, powerd)
+            if not ok or not i then return nil end
+            local lo, hi = powerd.fl_min or 0, powerd.fl_max or 100
+            if hi <= lo then return nil end
+            return math.floor(100 * (i - lo) / (hi - lo) + 0.5)
         end,
         boundsOn = function() return ok_dbg and Debugger.boundsOn() or false end,
-        toggleBounds = function()
-            if ok_dbg then Debugger.setBounds(not Debugger.boundsOn()) end
+        toggleBounds = function() if ok_dbg then Debugger.setBounds(not Debugger.boundsOn()) end end,
+        pluginEnabled = function(name) return not disabledSet()[name] end,
+        pluginLoaded = function(name) return PluginLoader:isPluginLoaded(name) end,
+        setPluginEnabled = function(name, on)
+            local set = disabledSet()
+            set[name] = (not on) or nil
+            G_reader_settings:saveSetting("plugins_disabled", set)
+            if not on then PluginLoader:stopPluginInstanceByName(name) end
+            for _, p in ipairs(PluginLoader.all_plugins or {}) do
+                if p.name == name then p.enable = on end -- the plugin manager menu shows the same
+            end
         end,
-        broadcast = function(ev_name)
-            UIManager:broadcastEvent(Event:new(ev_name))
-        end,
-        openApp = function(app_id)
-            if win then win:close() end
-            UIManager:nextTick(function()
-                UIManager:broadcastEvent(Event:new("KosOpenApp", app_id))
-            end)
+        applyScaling = function()
+            local ok_s, Scaling = pcall(require, "apps/kos/scaling")
+            if ok_s then Scaling.apply(Device) end
         end,
     }
 end
 
+function QuickToggles:savedLayout()
+    return G_reader_settings:readSetting(QuickTiles.SETTINGS_KEY)
+end
+
+--- Long-press: the main-menu item `text`, found the way menu search finds it, opened in place.
+function QuickToggles:openMenuAt(text)
+    local menu = self.ui and self.ui.menu
+    if not menu or not menu.onShowMenu then return end
+    menu:onShowMenu(nil, true) -- built, not shown yet
+    local tm = menu.menu_container and menu.menu_container[1]
+    if not tm or not tm.search then
+        if menu.menu_container then UIManager:show(menu.menu_container) end
+        return
+    end
+    local want = _(text):lower()
+    local hits = tm:search(want)
+    local best
+    for _, h in ipairs(hits) do
+        if tostring(h[1]):lower():find(want, 1, true) == 1 then best = h break end
+    end
+    best = best or hits[1]
+    if best then
+        tm:openMenu(best[3], true)
+    else
+        UIManager:show(menu.menu_container)
+    end
+end
+
+function QuickToggles:openSettings(tile, win)
+    local target = QuickTiles.settingsTarget(tile)
+    if target.info then
+        UIManager:show(InfoMessage:new{ text = _(tile.title) .. "\n\n" .. _(target.info) })
+        return
+    end
+    if win then win:close() end
+    UIManager:nextTick(function()
+        if target.menu then
+            self:openMenuAt(target.menu)
+        elseif target.app then
+            UIManager:broadcastEvent(Event:new("KosOpenApp", target.app))
+        elseif target.event then
+            UIManager:broadcastEvent(Event:new(target.event))
+        end
+    end)
+end
+
 function QuickToggles:launchApp()
+    local state = {
+        page = 1,
+        edit = false,      -- edit mode
+        pool_view = false, -- edit mode: showing the tiles to add
+        selected = nil,    -- edit mode: id of the picked tile
+        restart = false,   -- a plugin tile changed: KOReader needs a restart
+    }
+    local ctx = self:context()
+    local catalog = QuickTiles.catalog(ctx, self:pluginList())
+    local lay = QuickTiles.layout(catalog, self:savedLayout())
     local win
+    ctx.openMenu = function(text) self:openSettings({ title = text, settings = { menu = text } }, win) end
+    ctx.openApp = function(id) self:openSettings({ title = id, settings = { app = id } }, win) end
+
+    local function save()
+        G_reader_settings:saveSetting(QuickTiles.SETTINGS_KEY, QuickTiles.serialize(lay, self:savedLayout()))
+    end
+    local function refresh()
+        if win then win:refresh() end
+    end
+    local function indexIn(list, id)
+        for i, t in ipairs(list) do if t.id == id then return i end end
+    end
+
+    local function onTap(tile)
+        if not state.edit then
+            local _st, effect = QuickTiles.toggle(tile, ctx)
+            if effect == "restart" then state.restart = true end
+            if effect ~= "opened" then
+                -- night mode, scaling and Wi-Fi finish on the next tick: redraw after them
+                UIManager:nextTick(refresh)
+            end
+            return
+        end
+        if state.pool_view then
+            QuickTiles.add(lay, tile.id)
+            state.selected = tile.id
+            save()
+            refresh()
+            return
+        end
+        if not state.selected or state.selected == tile.id then
+            state.selected = (state.selected ~= tile.id) and tile.id or nil
+        else
+            QuickTiles.move(lay, state.selected, indexIn(lay.shown, tile.id))
+            save()
+        end
+        refresh()
+    end
+
+    local function onHold(tile)
+        if state.edit then
+            UIManager:show(InfoMessage:new{ text = _(tile.title) .. "\n\n" .. _(tile.help or "") })
+            return
+        end
+        self:openSettings(tile, win)
+    end
+
     local function build(w, width, height)
-        local ctx = self:_context(w)
-        local pad = Size.padding.default
-        local gap = Size.padding.default
+        win = w
+        local ppd = pxPerDp()
+        local dp = function(v) return math.floor(v * ppd + 0.5) end
+        local D = QuickTiles.DP
+        local pad = dp(D.pad)
         local inner_w = width - 2 * pad
-        local cols = QuickTiles.columns(inner_w, Screen:scaleBySize(130))
-        local tile_w = math.floor((inner_w - (cols - 1) * gap) / cols)
-        local rows_count = math.ceil(#QuickTiles.TILES / cols)
+        local list = (state.edit and state.pool_view) and lay.pool or lay.shown
 
-        -- Top quick actions bar (scaling & full settings)
-        local top_bar = ButtonTable:new{
-            width = inner_w,
-            show_parent = w,
-            buttons = {{
-                { text = _("UI Size: ") .. tostring(G_reader_settings:readSetting("kos_ui_scale") or 100) .. "%",
-                  callback = function()
-                      local ok_s, Scaling = pcall(require, "apps/kos/scaling")
-                      if ok_s then
-                          local cur = Scaling.uiPercent()
-                          local nxt = cur >= 120 and 85 or (cur + 10)
-                          G_reader_settings:saveSetting("kos_ui_scale", nxt ~= 100 and nxt or nil)
-                          Scaling.apply(Device)
-                          w:refresh()
-                      end
-                  end },
-                { text = _("All Settings"),
-                  callback = function()
-                      w:close()
-                      UIManager:nextTick(function()
-                          Dispatcher:execute({ show_menu = true })
-                      end)
-                  end },
-            }},
-        }
+        -- Edit mode explains itself in its own line above the tiles.
+        local header
+        if state.edit then
+            local text
+            if state.pool_view then
+                text = #lay.pool > 0 and _("Tap a tile to add it.") or _("Every tile is already shown.")
+            elseif state.selected then
+                text = _("Tap where it goes, or Hide it. Tap it again to let go.")
+            else
+                text = _("Tap a tile to pick it. Hold a tile to read what it does.")
+            end
+            header = TextBoxWidget:new{
+                text = text,
+                face = face("cfont", 13, ppd),
+                width = inner_w,
+            }
+        end
+        local header_h = header and (header:getSize().h + dp(D.gap)) or 0
 
-        local avail_h = height - top_bar:getSize().h - 3 * pad - (rows_count - 1) * gap
-        local ideal_tile_h = Screen:scaleBySize(92)
-        local tile_h = math.max(Screen:scaleBySize(56), math.min(ideal_tile_h, math.floor(avail_h / math.max(1, rows_count))))
+        -- The bottom bar, built first so its real height is known.
+        local g0 = QuickTiles.grid(width, height - header_h, ppd, #list)
+        local pages = g0.pages
+        state.page = math.max(1, math.min(state.page, pages))
+        local function go(delta)
+            local p = state.page + delta
+            if p >= 1 and p <= pages then state.page = p refresh() end
+        end
+        local row = {}
+        local function btn(b) row[#row + 1] = b end
+        if not state.edit then
+            btn{ text = _("Edit"), callback = function()
+                state.edit, state.pool_view, state.selected, state.page = true, false, nil, 1
+                refresh()
+            end }
+        elseif state.pool_view then
+            btn{ text = _("Back to tiles"), callback = function()
+                state.pool_view, state.page = false, 1
+                refresh()
+            end }
+        else
+            btn{ text = _("Hide"), enabled = state.selected ~= nil, callback = function()
+                QuickTiles.hide(lay, state.selected)
+                state.selected = nil
+                save()
+                refresh()
+            end }
+            btn{ text = T(_("Add (%1)"), #lay.pool), enabled = #lay.pool > 0, callback = function()
+                state.pool_view, state.page = true, 1
+                refresh()
+            end }
+            btn{ text = _("Reset"), callback = function()
+                G_reader_settings:delSetting(QuickTiles.SETTINGS_KEY)
+                lay = QuickTiles.layout(catalog, nil)
+                state.selected, state.page = nil, 1
+                refresh()
+            end }
+        end
+        if pages > 1 then
+            btn{ text = "‹", enabled = state.page > 1, callback = function() go(-1) end }
+            btn{ text = T("%1 / %2", state.page, pages), enabled = false, callback = function() end }
+            btn{ text = "›", enabled = state.page < pages, callback = function() go(1) end }
+        end
+        if state.edit then
+            btn{ text = _("Done"), callback = function()
+                state.edit, state.pool_view, state.selected, state.page = false, false, nil, 1
+                save()
+                refresh()
+            end }
+        elseif state.restart then
+            btn{ text = _("Restart"), callback = function() UIManager:restartKOReader() end }
+        else
+            btn{ text = _("All settings"), callback = function()
+                w:close()
+                UIManager:nextTick(function()
+                    local menu = self.ui and self.ui.menu
+                    if menu and menu.onShowMenu then menu:onShowMenu() end
+                end)
+            end }
+        end
+        local bar = ButtonTable:new{ width = inner_w, show_parent = w, buttons = { row } }
+        local bar_h = bar:getSize().h
+
+        local g = QuickTiles.grid(width, height - header_h, ppd, #list, bar_h)
+        pages = g.pages
+        state.page = math.max(1, math.min(state.page, pages))
+        local on_page = QuickTiles.page(list, g, state.page)
 
         local grid = VerticalGroup:new{ align = "left" }
-        for r = 1, rows_count do
-            local row_group = HorizontalGroup:new{ align = "center" }
-            for c = 1, cols do
-                local idx = (r - 1) * cols + c
-                local tile = QuickTiles.TILES[idx]
-                if tile then
-                    local st = QuickTiles.state(tile, ctx)
-                    table.insert(row_group, ToggleTile:new{
-                        tile = tile,
-                        state = st,
-                        width = tile_w,
-                        height = tile_h,
-                        on_tap = function(t)
-                            QuickTiles.toggle(t, ctx)
-                            if t.id == "popup_scale" then
-                                local ok_s, Scaling = pcall(require, "apps/kos/scaling")
-                                if ok_s then Scaling.apply(Device) end
-                            end
-                            if t.kind ~= "action" then
-                                UIManager:nextTick(function() if w then w:refresh() end end)
-                            end
-                        end,
-                        on_hold = function(t)
-                            UIManager:show(InfoMessage:new{
-                                text = _(t.title) .. "\n\n" .. _(t.help or ""),
-                            })
-                        end,
-                    })
-                    if c < cols then
-                        table.insert(row_group, HorizontalSpan:new{ width = gap })
-                    end
+        local rows = math.ceil(#on_page / g.cols)
+        for r = 1, rows do
+            local hg = HorizontalGroup:new{ align = "top" }
+            for c = 1, g.cols do
+                local t = on_page[(r - 1) * g.cols + c]
+                if t then
+                    if c > 1 then hg[#hg + 1] = HorizontalSpan:new{ width = g.gap } end
+                    hg[#hg + 1] = Tile:new{
+                        tile = t,
+                        state = QuickTiles.state(t, ctx),
+                        width = g.tile_w,
+                        height = g.tile_h,
+                        ppd = ppd,
+                        selected = state.edit and state.selected == t.id,
+                        on_tap = onTap,
+                        on_hold = onHold,
+                    }
                 end
             end
-            table.insert(grid, row_group)
-            if r < rows_count then
-                table.insert(grid, VerticalSpan:new{ width = gap })
-            end
+            grid[#grid + 1] = hg
+            if r < rows then grid[#grid + 1] = VerticalSpan:new{ width = g.gap } end
         end
 
-        return FrameContainer:new{
-            padding = pad,
-            margin = 0,
-            bordersize = 0,
-            VerticalGroup:new{
-                align = "left",
-                top_bar,
-                VerticalSpan:new{ width = gap },
-                grid,
+        -- tiles, then empty room, then the bar in its own strip at the bottom
+        local used = header_h + (rows > 0 and (rows * g.tile_h + (rows - 1) * g.gap) or 0)
+        local filler = math.max(0, height - 2 * pad - used - bar_h)
+        local body = VerticalGroup:new{ align = "left" }
+        if header then
+            body[#body + 1] = header
+            body[#body + 1] = VerticalSpan:new{ width = dp(D.gap) }
+        end
+        body[#body + 1] = grid
+        body[#body + 1] = VerticalSpan:new{ width = filler }
+        body[#body + 1] = bar
+
+        return Panel:new{
+            width = width,
+            height = height,
+            on_swipe = go,
+            FrameContainer:new{
+                padding = pad,
+                margin = 0,
+                bordersize = 0,
+                body,
             },
         }
     end
 
     win = AppWindow:open{
-        title = _("Quick Toggles"),
-        subtitle = _("Tap to toggle · Hold for info"),
+        title = _("Quick settings"),
+        subtitle = _("Tap to switch · Hold for settings"),
         build = build,
+        on_close = function()
+            if state.edit then save() end
+        end,
     }
     return win
 end

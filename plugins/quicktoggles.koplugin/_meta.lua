@@ -1,7 +1,7 @@
 local _ = require("gettext")
 return {
     name = "quicktoggles",
-    fullname = _("Quick Toggles"),
-    description = _([[Android notification-shade style visual tile toggles for KOReader & KOReader OS features: Wi-Fi, Night mode, Keyboard dock, Pop-up scaling, Live LaTeX preview, QK layout, Titlebar, Nav bar, and more.]]),
-    app = { icon = "appbar.settings", order = 11 },
+    fullname = _("Quick settings"),
+    description = _([[Android quick-settings tiles for KOReader and kos features: Wi-Fi, night mode, light, rotation lock, Back button, keyboard dock, Q sync, text and interface size, plugins and more. Tap a tile to switch it, hold it for its full settings, Edit to reorder, hide or add tiles.]]),
+    app = { icon = "kos.quicktiles", order = 11 },
 }

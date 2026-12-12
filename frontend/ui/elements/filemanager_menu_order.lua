@@ -4,6 +4,7 @@ local order = {
     ["KOMenu:menu_buttons"] = {
         "filemanager_settings",
         "setting",
+        "quick_toggles",
         "tools",
         "search",
         "reader",
