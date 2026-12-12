@@ -49,6 +49,17 @@ function Updates:init()
         extensions = { "kos" },
         open = function(file) Updates.offerPackage(file) end,
     }
+    -- Compiled files: look inside for what can run and send it to Android / the system underneath.
+    require("apps/kos/filehandlers"):register{
+        id = "kos_runner",
+        title = _("Run what is inside"),
+        extensions = { "kos", "record" },
+        open = function(file)
+            if not require("apps/kos/runner").show(file) then
+                UIManager:show(InfoMessage:new{ text = _("Nothing in this file can run.") })
+            end
+        end,
+    }
     -- Online: look for a newer kos package a while after start (at most every 12 h, only when online).
     UIManager:scheduleIn(20, function() self:checkOnline(true) end)
 end

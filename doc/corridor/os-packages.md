@@ -22,3 +22,9 @@ Several systems side by side, each with a name (e.g. "Friday", "Jarvis"), each i
   (inputOutputVisualizer / tree), screen recordings (screenCam) — one `.record` per session.
   The chat is the main store of what was done and why; `.record` files follow that shape.
 * A `.record` viewer ships inside the system; KOReader opens `.record` by default.
+
+## Running what is inside (built: apps/kos/runner.lua)
+Compiled files stay openable. Tapping a `.kos` or `.record` in KOReader offers "Run what is inside":
+KOReader lists the runnable things in it (.apk, .kos, .sh, .lua, media/html/pdf, or `run:` lines of a
+`.record` header) and, on a tap, sends the run request to Android (installer, Termux RUN_COMMAND,
+default app) or to the Kindle's Linux (sh).
