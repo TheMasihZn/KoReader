@@ -39,6 +39,7 @@ jobs:
           printf '{"name":"kos","id":"%s","branch":"%s","base":"%s","files":%s,"date":"%s"}\n' \
             "$sha" "$GITHUB_REF_NAME" "$(git rev-parse --short "$base")" "$n" "$(date -u +%FT%TZ)" > pkg/package.json
           (cd pkg && zip -qr9 "../kos-package_android-and-kindle_any-firmware_${sha}.zip" .)
+          cp kos-package_*.zip "kos_android-and-kindle_any-firmware_${sha}.kos"
           gh release delete kos-update --cleanup-tag -y 2>/dev/null || true
-          gh release create kos-update kos-package_*.zip --target "$GITHUB_SHA" --title "kos update $sha" \
+          gh release create kos-update kos-package_*.zip kos_*.kos --target "$GITHUB_SHA" --title "kos update $sha" \
             --notes "kos $GITHUB_REF_NAME @ $sha: $n files over KOReader $(git rev-parse --short "$base"). Installed by Updates > Check online for updates."

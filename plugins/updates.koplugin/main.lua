@@ -42,6 +42,13 @@ function Updates:init()
     end
     -- A zip with replacement files, tapped in Files, is offered by the App installer (it calls offerZip).
     self.ui.menu:registerToMainMenu(self)
+    -- .kos = one-file OS package (package.json + files/…): tapping it in Files offers to install it.
+    require("apps/kos/filehandlers"):register{
+        id = "kos_package",
+        title = _("Install package"),
+        extensions = { "kos" },
+        open = function(file) Updates.offerPackage(file) end,
+    }
     -- Online: look for a newer kos package a while after start (at most every 12 h, only when online).
     UIManager:scheduleIn(20, function() self:checkOnline(true) end)
 end
@@ -180,25 +187,35 @@ function Updates:chooseZip()
         path = start,
         onConfirm = function(file)
             -- a one-file package (package.json + files/…): copies every file to its place
-            local pkg = OnlineUpdate.inspect(file)
-            if pkg then
-                UIManager:show(ConfirmBox:new{
-                    text = T(_("Package “%1” (%2) puts %3 files in place. The files it replaces are kept, so it can be undone.\n\nInstall?"), pkg.name, pkg.id, #pkg.files),
-                    ok_text = _("Install"),
-                    ok_callback = function()
-                        local n, skipped = OnlineUpdate.install(file, pkg)
-                        if n then restartNote() else
-                            UIManager:show(InfoMessage:new{ text = T(_("Install failed: %1"), tostring(skipped)), icon = "notice-warning" })
-                        end
-                    end,
-                })
-            elseif not Updates.offerZip(file) then
+            if not Updates.offerPackage(file, true) and not Updates.offerZip(file) then
                 UIManager:show(InfoMessage:new{
                     text = _("This zip has no replacement files.\n\nExpected files like frontend/apps/kos/appwindow.lua inside it. For add-ons (plugins), tap the zip in Files instead."),
                 })
             end
         end,
     })
+end
+
+--- Asks, then installs a one-file package (.kos, or a .zip with package.json + files/).
+-- Returns false if the file isn't a package.
+function Updates.offerPackage(file, quiet)
+    local pkg = OnlineUpdate.inspect(file)
+    if not pkg then
+        if quiet then return false end
+        UIManager:show(InfoMessage:new{ text = _("This is not a kos package: it has no files/ folder inside.") })
+        return false
+    end
+    UIManager:show(ConfirmBox:new{
+        text = T(_("Package “%1” (%2) puts %3 files in place. The files it replaces are kept, so it can be undone.\n\nInstall?"), pkg.name, pkg.id, #pkg.files),
+        ok_text = _("Install"),
+        ok_callback = function()
+            local n, skipped = OnlineUpdate.install(file, pkg)
+            if n then restartNote() else
+                UIManager:show(InfoMessage:new{ text = T(_("Install failed: %1"), tostring(skipped)), icon = "notice-warning" })
+            end
+        end,
+    })
+    return true
 end
 
 --- Looks for a newer kos package online and offers it. quiet: automatic check (no messages unless
