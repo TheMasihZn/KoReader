@@ -331,7 +331,13 @@ function Device:init()
                             })
                         end)
                         UIManager:scheduleIn(0.2, function()
-                            require("apps/reader/readerui"):doShowReader(new_file)
+                            -- .kos / .record and other kos file types go to their app, books to the reader
+                            local ok, FileHandlers = pcall(require, "apps/kos/filehandlers")
+                            if ok and #FileHandlers:forFile(new_file) > 0 then
+                                FileHandlers:open(new_file)
+                            else
+                                require("apps/reader/readerui"):doShowReader(new_file)
+                            end
                         end)
                     else
                         -- check if we're resuming from importing content.
