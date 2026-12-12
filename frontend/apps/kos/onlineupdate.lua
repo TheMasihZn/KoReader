@@ -6,8 +6,8 @@ folder (frontend/…, plugins/…, resources/…). Installing copies every file 
 replaces are kept first in <data>/packages/backup/<name>-<id>/, so `rollback` puts them back.
 The same format can carry a whole OS layer later: KOReader has the storage access to update it all.
 
-Online: the newest package is the asset of release tag `kos-update` in the public fork
-TheMasihZn/koreader (built by .github/workflows/kosUpdate.yml on every push of the kos branch).
+Online: the newest package is in branch `kos-update` of the public fork TheMasihZn/koreader
+(latest.json + the .kos file), else the asset of release tag `kos-update` (kosUpdate.yml).
 ]]
 
 local DataStorage = require("datastorage")
@@ -69,7 +69,17 @@ function OnlineUpdate.get(url, file)
 end
 
 --- The newest online package: { id, name, url, notes } or nil, err.
+-- First the channel branch (raw latest.json, always public), then the release.
 function OnlineUpdate.latest()
+    local raw = ("https://raw.githubusercontent.com/%s/%s/latest.json"):format(OnlineUpdate.REPO, OnlineUpdate.TAG)
+    local jbody = OnlineUpdate.get(raw)
+    if jbody then
+        local ok, j = pcall(require("json").decode, jbody)
+        if ok and type(j) == "table" and j.id and j.file then
+            return { id = j.id, name = j.file, notes = j.notes or "",
+                url = ("https://raw.githubusercontent.com/%s/%s/%s"):format(OnlineUpdate.REPO, OnlineUpdate.TAG, j.file) }
+        end
+    end
     local body, err = OnlineUpdate.get(("https://api.github.com/repos/%s/releases/tags/%s"):format(OnlineUpdate.REPO, OnlineUpdate.TAG))
     if not body then return nil, err end
     local ok, rel = pcall(require("json").decode, body)
