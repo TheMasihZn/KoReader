@@ -17,9 +17,12 @@ local _ = require("gettext")
 return {
     koreaderApps = {
         { action = "show_app_launcher",   label = _("Home screen (Apps)") },
+        { action = "show_kos_gdrive",     label = _("Google Drive (Q Workspace)") },
         { action = "show_service_center", label = _("Service Center (Colab / Actions / Ping-Pong)") },
         { action = "show_colab_ai",       label = _("Colab AI (on-demand chat)") },
         { action = "open_google_colab",   label = _("Open Google Colab (colab.research.google.com)") },
+        { action = "show_zorin_remote",   label = _("Zorin Desktop Touch Remote") },
+        { action = "show_voxel_room",     label = _("Minecraft 3D Voxel Room (1:1 Scan)") },
         { action = "show_formulas",       label = _("Formulas") },
         { action = "show_json_viewer",    label = _("JSON viewer (pretty print)") },
         { action = "show_quick_toggles",  label = _("Quick toggles") },

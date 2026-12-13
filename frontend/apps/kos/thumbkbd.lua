@@ -202,6 +202,212 @@ function ThumbKbd.planGeometry(win_w, win_h, rows_spec, key_pad, frame_pad, dpi)
     }
 end
 
+--- Pure: maps anatomical resting finger / thumb anchors FIRST, before placing keys or alternates.
+-- Returns {
+--   mode = "two_thumb" | "ten_finger",
+--   kb_top = number, kb_h = number,
+--   fingers = {
+--     left_thumb  = { id="L1", hand="left",  pivot={x,y}, rest={x,y}, r_min=..., r_max=... },
+--     right_thumb = { id="R1", hand="right", pivot={x,y}, rest={x,y}, r_min=..., r_max=... },
+--     ... (plus L2..L5, R2..R5 home anchors when mode == "ten_finger")
+--   }
+-- }
+function ThumbKbd.mapRestingFingers(win_w, win_h, dpi, opts)
+    opts = opts or {}
+    win_w = math.max(120, math.floor(win_w or 600))
+    win_h = math.max(200, math.floor(win_h or 800))
+    local env = ThumbKbd.thumbEnvelope(win_w, win_h, dpi)
+    local kb_h = math.min(env.max_kb_h, math.max(108, math.floor(win_h * 0.30)))
+    local kb_top = win_h - kb_h
+    local rest_r = (env.r_min + env.r_max) * 0.52
+    -- Resting thumb angle ~32 deg above bottom edge (natural neutral CMC posture)
+    local theta = 32 * math.pi / 180
+    local dx = math.floor(rest_r * math.cos(theta))
+    local dy = math.floor(rest_r * math.sin(theta))
+    local left_rest = {
+        x = clamp(dx, math.floor(win_w * 0.12), math.floor(win_w * 0.42)),
+        y = clamp(win_h - dy, kb_top + 16, win_h - 16),
+    }
+    local right_rest = {
+        x = clamp(win_w - dx, math.floor(win_w * 0.58), math.floor(win_w * 0.88)),
+        y = left_rest.y,
+    }
+    local mode = opts.mode or "two_thumb"
+    local fingers = {
+        left_thumb = {
+            id = "L_THUMB", hand = "left",
+            pivot = env.left_pivot, rest = left_rest,
+            r_min = env.r_min, r_max = env.r_max,
+        },
+        right_thumb = {
+            id = "R_THUMB", hand = "right",
+            pivot = env.right_pivot, rest = right_rest,
+            r_min = env.r_min, r_max = env.r_max,
+        },
+    }
+    if mode == "ten_finger" then
+        local home_y = kb_top + math.floor(kb_h * 0.50)
+        local cols = {
+            { "L_PINKY",  "left",  0.10, 0.72 },
+            { "L_RING",   "left",  0.19, 0.84 },
+            { "L_MIDDLE", "left",  0.28, 0.94 },
+            { "L_INDEX",  "left",  0.37, 1.00 },
+            { "R_INDEX",  "right", 0.63, 1.00 },
+            { "R_MIDDLE", "right", 0.72, 0.94 },
+            { "R_RING",   "right", 0.81, 0.84 },
+            { "R_PINKY",  "right", 0.90, 0.72 },
+        }
+        for _i, spec in ipairs(cols) do
+            local rx = math.floor(win_w * spec[3])
+            fingers[spec[1]:lower()] = {
+                id = spec[1],
+                hand = spec[2],
+                pivot = { x = rx, y = win_h },
+                rest = { x = rx, y = home_y },
+                r_min = 0,
+                r_max = math.floor(kb_h * 0.62 * spec[4]),
+            }
+        end
+    end
+    return {
+        mode = mode,
+        win_w = win_w,
+        win_h = win_h,
+        kb_top = kb_top,
+        kb_h = kb_h,
+        envelope = env,
+        fingers = fingers,
+    }
+end
+
+--- Pure: extracts ordered alternate key specs from a KOReader `key_chars` table.
+function ThumbKbd.collectAlternates(key_chars)
+    if type(key_chars) ~= "table" then return {} end
+    local order = {
+        "north", "west", "east", "south",
+        "northwest", "northeast", "southwest", "southeast",
+    }
+    local orig = key_chars[1]
+    local seen = {}
+    if type(orig) == "string" then seen[orig] = true end
+    local out = {}
+    local function push(val, fn, dir)
+        if not val then return end
+        local k = type(val) == "table" and (val.key or val.label) or val
+        local lbl = type(val) == "table" and (val.label or val.key) or tostring(k)
+        if not k or seen[tostring(k)] then return end
+        seen[tostring(k)] = true
+        out[#out + 1] = {
+            key = k,
+            label = lbl,
+            func = fn,
+            dir = dir,
+        }
+    end
+    for _i, dir in ipairs(order) do
+        push(key_chars[dir], key_chars[dir .. "_func"], dir)
+    end
+    for idx = 2, 4 do
+        push(key_chars[idx], key_chars[idx + 3], "extra_" .. idx)
+    end
+    return out
+end
+
+--- Pure: assigns hidden alternate keys INLINE onto the closest in-reach neighbor keys
+-- around (row_idx, col_idx) on the SAME thumb side — zero out-of-reach popup dialog,
+-- zero vertical overflow above Row 1, and Principle 6 (zero UI overlap).
+-- `rows_boxes`: array of rows, each an array of `{ x, y, w, h, cx, cy }` (or VirtualKey dimens).
+-- Returns `{ origin = { row, col }, slots = { { row, col, key, label, func, dist }... } }`.
+function ThumbKbd.inlineAlternates(rows_boxes, row_idx, col_idx, key_chars, win_w, win_h, dpi)
+    local alts = ThumbKbd.collectAlternates(key_chars)
+    if #alts == 0 or type(rows_boxes) ~= "table" then
+        return { origin = { row = row_idx, col = col_idx }, slots = {} }
+    end
+    local origin_row = rows_boxes[row_idx]
+    local origin_box = origin_row and origin_row[col_idx]
+    if not origin_box then
+        return { origin = { row = row_idx, col = col_idx }, slots = {} }
+    end
+    local map = ThumbKbd.mapRestingFingers(win_w or 600, win_h or 800, dpi)
+    local ocx = origin_box.cx or (origin_box.x + origin_box.w * 0.5)
+    local ocy = origin_box.cy or (origin_box.y + origin_box.h * 0.5)
+    local is_left_hand = ocx <= (map.win_w * 0.5)
+    local finger = is_left_hand and map.fingers.left_thumb or map.fingers.right_thumb
+
+    local candidates = {}
+    for r = 1, #rows_boxes do
+        local rlist = rows_boxes[r]
+        for c = 1, #rlist do
+            if not (r == row_idx and c == col_idx) then
+                local b = rlist[c]
+                local cx = b.cx or (b.x + b.w * 0.5)
+                local cy = b.cy or (b.y + b.h * 0.5)
+                local in_reach = ThumbKbd.isInsideThumbZone(cx, cy, map.win_w, map.win_h, dpi)
+                if in_reach then
+                    -- Prefer keys on the same thumb's side and near resting anchor + origin key
+                    local d_origin = math.sqrt((cx - ocx) ^ 2 + (cy - ocy) ^ 2)
+                    local d_rest = math.sqrt((cx - finger.rest.x) ^ 2 + (cy - finger.rest.y) ^ 2)
+                    local cross_hand_penalty = ((cx <= map.win_w * 0.5) ~= is_left_hand) and (map.win_w * 0.35) or 0
+                    candidates[#candidates + 1] = {
+                        row = r,
+                        col = c,
+                        dist = d_origin + 0.25 * d_rest + cross_hand_penalty,
+                    }
+                end
+            end
+        end
+    end
+    table.sort(candidates, function(a, b)
+        if math.abs(a.dist - b.dist) > 1e-6 then return a.dist < b.dist end
+        if a.row ~= b.row then return a.row > b.row end -- prefer lower (closer-to-thumb) row on tie
+        return a.col < b.col
+    end)
+
+    local slots = {}
+    local n = math.min(#alts, #candidates)
+    for i = 1, n do
+        slots[i] = {
+            row = candidates[i].row,
+            col = candidates[i].col,
+            key = alts[i].key,
+            label = alts[i].label,
+            func = alts[i].func,
+            dir = alts[i].dir,
+            dist = candidates[i].dist,
+        }
+    end
+    return {
+        origin = { row = row_idx, col = col_idx },
+        finger = finger.id,
+        slots = slots,
+    }
+end
+
+--- Pure: clamps any legacy popup box `{ x, y, w, h }` downward and inward so its center
+-- and top row stay strictly inside the resting finger reach envelope (never floating above kb_top).
+function ThumbKbd.clampBoxToReach(box, win_w, win_h, dpi, kb_top)
+    local map = ThumbKbd.mapRestingFingers(win_w, win_h, dpi)
+    local min_y = kb_top or map.kb_top
+    local w = math.min(box.w or 60, map.win_w)
+    local h = math.min(box.h or 60, map.win_h - min_y)
+    local x = clamp(box.x or 0, 0, math.max(0, map.win_w - w))
+    local y = clamp(box.y or min_y, min_y, math.max(min_y, map.win_h - h))
+    -- Pull horizontally toward the nearer thumb pivot if center falls in a wide split dead-zone
+    local cx = x + w * 0.5
+    local cy = y + h * 0.5
+    if not ThumbKbd.isInsideThumbZone(cx, cy, map.win_w, map.win_h, dpi) then
+        local env = map.envelope
+        local dy = map.win_h - cy
+        local max_dx = math.floor(math.sqrt(math.max(0, env.r_max * env.r_max - dy * dy)))
+        if cx <= map.win_w * 0.5 then
+            x = clamp(math.floor(max_dx - w), 0, math.max(0, map.win_w - w))
+        else
+            x = clamp(math.ceil(map.win_w - max_dx), 0, math.max(0, map.win_w - w))
+        end
+    end
+    return { x = x, y = y, w = w, h = h }
+end
+
 ---------------------------------------------------------------------------
 -- Q-Script v1: 24-Primitive Geometric-Phonetic Writing System for Thumbs
 ---------------------------------------------------------------------------

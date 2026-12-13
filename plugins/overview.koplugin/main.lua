@@ -199,11 +199,31 @@ end
 function Overview:commands()
     return {
         { label = _("KOReader files"), run = function() self:hide() end },
+        { label = _("Google Drive (Q Workspace)"), run = function()
+            self:hide()
+            UIManager:nextTick(function()
+                UIManager:broadcastEvent(require("ui/event"):new("ShowKosGDrive"))
+            end)
+        end },
         { label = _("Colab AI chat (colab.research.google.com)"), run = function()
             self:hide()
             UIManager:nextTick(function()
                 UIManager:broadcastEvent(require("ui/event"):new("ShowColabAI"))
             end)
+        end },
+        { label = _("Lock screen (ambient rotating status)"), run = function()
+            local ok_ow, OledWear = pcall(require, "apps/kos/oledwear")
+            if ok_ow and OledWear then
+                OledWear.state.mode = "ambient_lock"
+                if self.screen then self.screen:clear() end
+            end
+        end },
+        { label = _("Lock screen (pure black OLED)"), run = function()
+            local ok_ow, OledWear = pcall(require, "apps/kos/oledwear")
+            if ok_ow and OledWear then
+                OledWear.state.mode = "black_lock"
+                if self.screen then self.screen:clear() end
+            end
         end },
         { label = _("Wallpaper"), run = function() self:chooseWallpaper() end },
         { label = _("Overview setup"), run = function() self:showSetup() end },

@@ -30,6 +30,8 @@ local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
 if not ok_if then InfiniFrame = nil end
 local ok_vl, VoiceLyrics = pcall(require, "apps/kos/voicelyrics")
 if not ok_vl then VoiceLyrics = nil end
+local ok_fs, FourierSeed = pcall(require, "apps/kos/fourierseed")
+if not ok_fs then FourierSeed = nil end
 
 local Screen = Device.screen
 
@@ -217,6 +219,17 @@ function Strip:paintTo()
                         bb:paintRectRGB32(x0 + s * seg_w, y0 + h - r - bh, math.min(seg_w, w - s * seg_w), bh, glowColor(u, k))
                     end
                 end
+            end
+        end
+
+        -- Fourier-seeded artistic Lissajous ribbon (14 minimal-pixel nodes; signal processing as artistic seed!)
+        if FourierSeed and rt.fseed and rt.fseed.bloom6 and rt.fseed.bloom6 > 0.03 then
+            local ribbon_w = math.min(math.floor(w * 0.42), math.max(96, h * 3))
+            local ribbon_x = x0 + math.floor((w - ribbon_w) / 2)
+            local pts = FourierSeed.artisticRibbon(rt.fseed, ribbon_w, h, 14)
+            for idx, pt in ipairs(pts) do
+                local u = ((idx - 1) / #pts + (rt.fseed.centroid or 0.3)) % 1
+                bb:paintRectRGB32(ribbon_x + pt.x, y0 + pt.y, 2, 2, glowColor(u, pt.intensity * 0.85))
             end
         end
 
@@ -417,6 +430,9 @@ tick = function()
         bands = { 3 * b0 / total / 2, 3 * b1 / total / 2, 3 * b2 / total / 2 }
     end
     local st = Wave.step(Runtime.wave, db, bands, dt)
+    if FourierSeed then
+        Runtime.fseed = FourierSeed.fromBands(st.amp, bands, Runtime.fseed, dt)
+    end
     local targets = st.active and Wave.bars(st, Runtime.t) or { 0, 0, 0, 0 }
 
     -- Advance critically damped springs & compute peak pixel velocity for fewest-frame pacing

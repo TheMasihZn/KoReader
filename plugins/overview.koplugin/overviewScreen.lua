@@ -40,6 +40,10 @@ local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
 if not ok_if then InfiniFrame = nil end
 local ok_vl, VoiceLyrics = pcall(require, "apps/kos/voicelyrics")
 if not ok_vl then VoiceLyrics = nil end
+local ok_ow, OledWear = pcall(require, "apps/kos/oledwear")
+if not ok_ow then OledWear = nil end
+local ok_tc, TouchCache = pcall(require, "apps/kos/touchcache")
+if not ok_tc then TouchCache = nil end
 
 -- Off-screen cached Institutional Gray backdrop: rendered ONCE per (w, h, dark, tint, gradient)
 -- and blitted in a single C call (<0.4 ms) instead of 64 Lua gradient fills every repaint!
@@ -71,12 +75,27 @@ local function getMaterialKit(theme)
     if not Material then return nil end
     if theme and theme.style == "classic" then return nil end
     local dark = (Screen.night_mode == true) or (theme and theme.invert == true)
-    return Material.surfaceKit{
+    local kit = Material.surfaceKit{
         dark = dark,
         contrastMode = (theme and theme.contrastMode) or "balanced",
         grayTint = (theme and theme.grayTint) or "cool",
         elevation = (theme and theme.elevation) or 2,
     }
+    -- Enforce non-black Ambient Home vs pure-black Lock Screen rule (OledWear)
+    if OledWear and kit and kit.dark then
+        local t_top, t_bot = OledWear.backdropTone(OledWear.state, os.time())
+        if OledWear.state.mode == "black_lock" then
+            kit.bg = { 0, 0, 0 }
+            kit.bg_top = { 0, 0, 0 }
+            kit.bg_bot = { 0, 0, 0 }
+        else
+            local tint = (theme and theme.grayTint) or "cool"
+            kit.bg_top = Material.tone(math.max(6, t_top), tint)
+            kit.bg_bot = Material.tone(math.max(8, t_bot), tint)
+            kit.bg = Material.tone(math.max(7, (t_top + t_bot) * 0.5), tint)
+        end
+    end
+    return kit
 end
 
 --- Lightweight 2D futuristic Material Institutional Gray gradient backdrop (zero timers).
@@ -434,6 +453,54 @@ function OverviewScreen:layout()
         dimen = Geom:new{ w = w, h = h },
         self:wallpaper(w, h, kit, chrome.theme),
     }
+
+    -- Lock Screen mode: pure blackness (#000000) OR touch-locked rotating status constellation
+    local lock_mode = OledWear and OledWear.state and OledWear.state.mode or "unlocked"
+    if lock_mode == "black_lock" then
+        self[1] = FrameContainer:new{
+            bordersize = 0, padding = 0, margin = 0,
+            width = w, height = h,
+            background = Screen.night_mode and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK,
+            CenterContainer:new{
+                dimen = Geom:new{ w = w, h = h },
+                TextWidget:new{ text = "", face = Font:getFace("cfont") },
+            },
+        }
+        UIManager:setDirty(self, "ui")
+        return
+    end
+
+    -- Equal-pixel-wear orbiting contextual constellation (active on Home & Ambient Lock; hides while typing results)
+    if OledWear and not (self.results and #self.results > 0) then
+        OledWear.allocateLeastWornZone(OledWear.state.tracker, 1.0)
+        local batt = Device:hasBattery() and Device:getPowerDevice() and Device:getPowerDevice():getCapacity() or nil
+        local status_line = OledWear.contextLine{
+            time_str = os.date("%H:%M"),
+            nodes = G_reader_settings:readSetting("q_node_count") or 3,
+            ai_env = G_reader_settings:readSetting("colab_ai_url") and "Colab/Cluster" or "Local/Ready",
+            battery = batt,
+            locked = (lock_mode == "ambient_lock"),
+        }
+        local muted_col = (Material and kit) and Material.toColor(kit.muted, nm) or Blitbuffer.COLOR_DARK_GRAY
+        local status_w = TextWidget:new{
+            text = status_line,
+            face = Font:getFace("xx_smallinfofont"),
+            fgcolor = muted_col,
+            max_width = math.max(80, w - 2 * margin),
+        }
+        local sw, sh = status_w:getSize().w, status_w:getSize().h
+        local safe_h = math.max(sh + 8, math.floor((field_y - margin * 2) * 0.42))
+        local orb = OledWear.orbitPosition(os.time(), math.max(sw + 8, w - 2 * margin), safe_h, sw, sh, 45)
+        status_w.overlap_offset = { margin + orb.x, margin + orb.y }
+        table.insert(layers, status_w)
+    end
+
+    if lock_mode == "ambient_lock" then
+        self[1] = layers
+        UIManager:setDirty(self, "ui")
+        return
+    end
+
     for _i, pin in ipairs(self:pinnedWidgets(w, h)) do
         table.insert(layers, pin)
     end
@@ -550,6 +617,17 @@ function OverviewScreen:layout()
         table.insert(layers, sb_surf)
     end
     table.insert(layers, search_bar)
+    -- Pre-register the Search touch zone in TouchCache for 0-ms immediate optimistic touch response
+    if TouchCache then
+        TouchCache.registerZone(
+            TouchCache.global,
+            "overview_search_bar",
+            { x = field_x, y = field_y, w = pill_m.bar_w, h = pill_m.bar_h },
+            function(r)
+                return { kind = "search_focus_ready", x = r.x, y = r.y, w = r.w, h = r.h }
+            end
+        )
+    end
     self[1] = layers
     UIManager:setDirty(self, "ui")
 end
@@ -577,6 +655,12 @@ end
 
 -- InputText calls this when the field is tapped (instead of opening the keyboard itself)
 function OverviewScreen:onSwitchFocus()
+    if OledWear and OledWear.state and OledWear.state.mode ~= "unlocked" then
+        return true
+    end
+    if TouchCache then
+        TouchCache.global:commitTouch("overview_search_bar")
+    end
     self.input:onShowKeyboard()
     self:layout()
 end
@@ -586,7 +670,20 @@ function OverviewScreen:onKeyboardClosed()
     self:layout()
 end
 
-function OverviewScreen:onTapBackground()
+function OverviewScreen:onTapBackground(_arg, ges)
+    if OledWear and OledWear.state and OledWear.state.mode ~= "unlocked" then
+        local now = os.time()
+        local in_unlock_corner = (not ges or not ges.pos)
+            or (ges.pos.x >= self.dimen.w * 0.55 and ges.pos.y <= self.dimen.h * 0.30)
+        if in_unlock_corner and (now - (OledWear.state.last_tap_ts or 0)) <= 2 then
+            OledWear.state.mode = "unlocked"
+            OledWear.state.last_tap_ts = 0
+            self:layout()
+        else
+            OledWear.state.last_tap_ts = now
+        end
+        return true
+    end
     if self.input:isKeyboardVisible() then
         self.input:onCloseKeyboard()
         self:layout()
@@ -597,8 +694,13 @@ end
 function OverviewScreen:onHoldAnywhere() return true end
 function OverviewScreen:onHoldReleaseAnywhere() return true end
 
--- Back clears the search; on an empty home screen it does nothing (this is Home)
+-- Back clears the search; if locked, unlocks back to Ambient Home; on an empty home screen it stays Home
 function OverviewScreen:onClearOrStay()
+    if OledWear and OledWear.state and OledWear.state.mode ~= "unlocked" then
+        OledWear.state.mode = "unlocked"
+        self:layout()
+        return true
+    end
     if self.input:getText() ~= "" or self.input:isKeyboardVisible() then
         self.input:onCloseKeyboard()
         self:clear()
