@@ -137,6 +137,11 @@ function Alm:onAlmAsk(text)
 end
 
 function Alm:ask(question)
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if ok_sv and not Services.enabled("llm") then
+        UIManager:show(InfoMessage:new{ text = _("The LLM is switched off in Quick settings.") })
+        return
+    end
     local waiting = InfoMessage:new{ text = _("ALM is thinking…") }
     UIManager:show(waiting)
     UIManager:forceRePaint()

@@ -155,6 +155,13 @@ function QuickTiles.catalog(ctx, plugins)
     for _, t in ipairs(QuickTiles.TILES) do
         if has(ctx, t.needs) then out[#out + 1] = t end
     end
+    -- every service is a switch (apps/kos/services.lua)
+    local ok_s, Services = pcall(require, "apps/kos/services")
+    if ok_s then
+        for _, t in ipairs(Services.tiles()) do
+            if has(ctx, t.needs) then out[#out + 1] = t end
+        end
+    end
     for _, t in ipairs(QuickTiles.pluginTiles(plugins)) do out[#out + 1] = t end
     return out
 end

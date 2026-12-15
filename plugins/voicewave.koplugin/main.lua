@@ -162,6 +162,11 @@ function Strip:onGesture(ges)
         local cx = rect.x + rect.w * 0.5
         local half_hit = math.max(rect.h, rect.w * 0.22)
         if math.abs(ges.pos.x - cx) <= half_hit then
+            local ok_sv, Services = pcall(require, "apps/kos/services")
+            if ok_sv and not Services.enabled("mic") then
+                UIManager:show(InfoMessage:new{ text = _("Microphone is switched off in Quick settings."), timeout = 2 })
+                return true
+            end
             UIManager:nextTick(function()
                 local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
                 VoiceLyrics.state.listening = true

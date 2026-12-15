@@ -190,6 +190,10 @@ end
 
 function Plugin:startMicroAppServer()
     if State.http_server then return true end
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if ok_sv and not Services.enabled("colab_server") then
+        return false, _("The micro-app server is switched off in Quick settings.")
+    end
     local ok, socket = pcall(require, "socket")
     if not ok then return false, "LuaSocket unavailable" end
     local port = (G_reader_settings and G_reader_settings:readSetting("colab_microapp_port")) or ColabAI.DEFAULT_MICROAPP_PORT
@@ -239,6 +243,16 @@ function Plugin:onDispatcherRegisterActions()
         title = _("Open Google Colab"),
         general = true,
     })
+end
+
+--- Quick settings switch: stop the server (and its polling) when it is turned off.
+function Plugin:onKosServiceColabServerChanged()
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if ok_sv and not Services.enabled("colab_server") and State.http_server then
+        pcall(State.http_server.close, State.http_server)
+        State.http_server = nil
+    end
+    return false
 end
 
 function Plugin:init()
@@ -353,6 +367,11 @@ local function formatTranscript()
 end
 
 function Plugin:sendPrompt(prompt)
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if ok_sv and not Services.enabled("llm") then
+        UIManager:show(InfoMessage:new{ text = _("The LLM is switched off in Quick settings.") })
+        return
+    end
     prompt = tostring(prompt or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if prompt == "" then return end
 

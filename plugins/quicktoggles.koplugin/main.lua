@@ -261,6 +261,7 @@ function QuickToggles:context()
         has = function(need)
             if need == "frontlight" then return Device:hasFrontlight() end
             if need == "gsensor" then return Device:hasGSensor() end
+            if need == "android" then return Device:isAndroid() end
             local plugin = need:match("^plugin:(.+)$")
             if plugin then return PluginLoader:isPluginLoaded(plugin) end
             return true
@@ -559,6 +560,31 @@ function QuickToggles:launchApp()
         end,
     }
     return win
+end
+
+--- Wireless debugging tile. Android only lets an app write this setting when it holds
+-- WRITE_SECURE_SETTINGS, which is granted once from a computer or Shizuku:
+--   adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS
+function QuickToggles:onKosWirelessDebugChanged()
+    local Services = require("apps/kos/services")
+    local on = Services.enabled("wireless_debug")
+    if not Device:isAndroid() then return true end
+    local cmd = ("settings put global adb_wifi_enabled %d 2>&1"):format(on and 1 or 0)
+    local p = io.popen(cmd)
+    local out = p and p:read("*a") or ""
+    if p then p:close() end
+    local check = io.popen("settings get global adb_wifi_enabled 2>/dev/null")
+    local now = check and check:read("*l") or ""
+    if check then check:close() end
+    if now ~= (on and "1" or "0") then
+        G_reader_settings:saveSetting(Services.key("wireless_debug"), now == "1")
+        local msg = T(_("Android did not let kos switch wireless debugging.\n\nGrant the permission once (from a computer, or Shizuku):\nadb shell pm grant %1 android.permission.WRITE_SECURE_SETTINGS\n\n%2"),
+            "<package of this app>", out)
+        local ok_inbox, ErrorInbox = pcall(require, "apps/kos/errorinbox")
+        if ok_inbox then ErrorInbox.add{ source = "quicktoggles:wireless_debug", text = msg } end
+        UIManager:show(InfoMessage:new{ text = msg })
+    end
+    return true
 end
 
 return QuickToggles
