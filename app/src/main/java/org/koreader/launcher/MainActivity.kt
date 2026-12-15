@@ -305,6 +305,8 @@ class MainActivity : NativeActivity(), LuaInterface,
     /* Called when the activity is going to be destroyed */
     public override fun onDestroy() {
         Log.v(tag, "onDestroy()")
+        // End the microphone thread before the process goes away (see VoiceMeter.stop).
+        org.koreader.launcher.voice.VoiceMeter.stop()
         unregisterReceiver(event)
         super.onDestroy()
     }

@@ -30,11 +30,16 @@ object VoiceMeter {
         private set
 
     private var thread: Thread? = null
+    /** The recorder the thread reads from; stop() calls stop() on it so a blocked read() returns. */
+    @Volatile private var current: AudioRecord? = null
 
     @SuppressLint("MissingPermission") // checked by the caller (VoiceService)
     @Synchronized
     fun start(): Boolean {
         if (running) return true
+        // A previous thread that has not finished yet must end before a new recorder is opened.
+        thread?.let { if (it.isAlive) it.join(2000) }
+        if (thread?.isAlive == true) return false
         val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) return false
         val record = try {
@@ -49,7 +54,8 @@ object VoiceMeter {
             return false
         }
         running = true
-        thread = Thread({ loop(record) }, "voice-meter").apply { isDaemon = true; start() }
+        current = record
+        thread = Thread({ loop(record) }, "voice-meter").apply { start() }
         Log.i(TAG, "listening")
         return true
     }
@@ -57,8 +63,14 @@ object VoiceMeter {
     @Synchronized
     fun stop() {
         running = false
-        thread?.join(500)
-        thread = null
+        // Unblock a read() that waits for audio (mic taken by another app, focus lost): without this the
+        // thread could still be inside native AudioRecord code when the process ends, which aborted with
+        // "pthread_mutex_lock called on a destroyed mutex" in thread voice-meter (2026-12-15 09:14).
+        current?.let { runCatching { it.stop() } }
+        val t = thread
+        t?.join(2000)
+        if (t?.isAlive == true) Log.w(TAG, "voice-meter thread did not end in 2 s")
+        else thread = null
         levelDb10 = -900
         bands = 0
         Log.i(TAG, "stopped")
@@ -96,7 +108,8 @@ object VoiceMeter {
             Log.e(TAG, "read failed: $e")
         } finally {
             runCatching { record.stop() }
-            record.release()
+            runCatching { record.release() }
+            if (current === record) current = null
             running = false
         }
     }
