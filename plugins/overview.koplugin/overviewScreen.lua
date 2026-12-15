@@ -187,6 +187,7 @@ end
 local OverviewScreen = InputContainer:extend{
     name = "overview_screen",
     covers_fullscreen = true,
+    is_always_active = true, -- receive row & background taps while VirtualKeyboard is on top of _window_stack
     plugin = nil,
     results = nil, -- array of row specs { title, body, bold, callback }
 }

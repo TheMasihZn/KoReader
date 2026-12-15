@@ -13,6 +13,7 @@ The compiler computes what the formulas state; it does not prove a hypothesis.
 local AppWindow = require("apps/kos/appwindow")
 local ButtonTable = require("ui/widget/buttontable")
 local Device = require("device")
+local Dispatcher = require("dispatcher")
 local Font = require("ui/font")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
@@ -34,7 +35,22 @@ local Formulas = WidgetContainer:extend{
     is_doc_only = false,
 }
 
+function Formulas:onDispatcherRegisterActions()
+    Dispatcher:registerAction("show_formulas", {
+        category = "none",
+        event = "ShowFormulas",
+        title = _("Formulas (math compiler)"),
+        general = true,
+    })
+end
+
+function Formulas:onShowFormulas()
+    self:launchApp()
+    return true
+end
+
 function Formulas:init()
+    self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
     local ok, FileHandlers = pcall(require, "apps/kos/filehandlers")
     if ok then
