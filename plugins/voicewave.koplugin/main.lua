@@ -170,7 +170,8 @@ function Strip:onGesture(ges)
             UIManager:nextTick(function()
                 local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
                 VoiceLyrics.state.listening = true
-                if Device:isAndroid() then
+                -- the launcher's always-on speech to text needs no Termux; older APKs fall back to it
+                if Device:isAndroid() and callInt("voiceSttEnabled") ~= 1 then
                     VoiceLyrics.triggerAndroidDictation(q_root)
                 end
                 VoiceLyrics.pollFeed(q_root)
@@ -464,11 +465,18 @@ tick = function()
     end
     Runtime.last_dt = next_dt
     -- Lightweight Q/voice/transcript.jsonl poll (~every 0.8s) for live Spotify-lyrics & voice commands
+    -- and Q/voice/partial.txt (~every 0.25s): the words being spoken right now
     if VoiceLyrics then
+        local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+        VoiceLyrics.q_root = q_root
         Runtime.vl_poll = (Runtime.vl_poll or 0) + dt
+        Runtime.vl_partial = (Runtime.vl_partial or 0) + dt
+        if Runtime.vl_partial >= 0.25 then
+            Runtime.vl_partial = 0
+            if VoiceLyrics.pollPartial then pcall(VoiceLyrics.pollPartial, q_root) end
+        end
         if Runtime.vl_poll >= 0.8 then
             Runtime.vl_poll = 0
-            local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
             pcall(VoiceLyrics.pollFeed, q_root)
         end
     end
@@ -518,9 +526,29 @@ function VoiceWave:addToMainMenu(menu_items)
         sub_item_table = {
             {
                 text = _("Listen and show the voice wave"),
-                help_text = _("The microphone stays open (Android shows its notification and the green dot). Only the loudness is measured: nothing is recorded or sent. While you talk, the strip along the bottom moves with your voice."),
+                help_text = _("The microphone stays open (Android shows its notification and the green dot). What you say is turned into text on this phone (no audio is kept or sent) and written on the screen, and saved in Q/srt. While you talk, the strip along the bottom moves with your voice."),
                 checked_func = function() return Runtime.enabled() and Runtime.on end,
                 callback = function() self:toggle() end,
+            },
+            {
+                text = _("Write what I say"),
+                help_text = _("Off: speech to text keeps listening for your voice buttons only."),
+                checked_func = function()
+                    local ok, VC = pcall(require, "apps/kos/voicecommands")
+                    return ok and VC.state.dictation
+                end,
+                callback = function()
+                    local ok, VC = pcall(require, "apps/kos/voicecommands")
+                    if ok then VC.state.dictation = not VC.state.dictation end
+                end,
+            },
+            {
+                text = _("Voice buttons…"),
+                help_text = _("Your own words or sounds, each bound to a function: an action, an app, writing on/off… Say it at the start of a sentence and it runs instead of being written."),
+                callback = function()
+                    local ok, VC = pcall(require, "apps/kos/voicecommands")
+                    if ok then VC.showList((G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q") end
+                end,
             },
             {
                 text = _("Show Home-return arrow"),
