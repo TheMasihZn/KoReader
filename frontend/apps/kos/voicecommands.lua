@@ -342,7 +342,24 @@ function VoiceCommands.handle(utterance, hooks, q_root)
         return true
     end
     local cmd, rest = VoiceCommands.match(st.commands, utterance)
-    if not cmd then return false end
+    if not cmd then
+        -- the words also go to the trigger stream (apps/kos/triggers.lua): spoken sequences and
+        -- private word codes from Q/triggers.json. Only when there is at least one voice trigger.
+        local ok_t, Triggers = pcall(require, "apps/kos/triggers")
+        if ok_t then
+            local stream = Triggers.stream(q_root)
+            for _, t in ipairs(stream.triggers) do
+                if t.modality == "voice" then
+                    local fired
+                    Triggers.adapters.voice(function(m, s, tm)
+                        fired = stream:emit(m, s, tm) or fired
+                    end, VoiceCommands.normalize).feedWords(utterance, os.time())
+                    return fired ~= nil
+                end
+            end
+        end
+        return false
+    end
     if cmd.confirm then
         local UIManager = require("ui/uimanager")
         local ConfirmBox = require("ui/widget/confirmbox")
