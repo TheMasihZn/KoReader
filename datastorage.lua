@@ -194,7 +194,9 @@ function DataStorage:getDataDir()
     elseif isAndroid then
         -- Every KOReader / UniOS instance lives under <storage>/Q/apps/<app> (zero storage-root pollution).
         local ext_root = android.getExternalStoragePath()
-        pcall(DataStorage.migrateStorageRoot, ext_root)
+        -- Storage-root migration is OFF until reviewed (2026-12-16): on /sdcard, which ignores letter case, the
+        -- app side's Q/Apps -> Q/apps step deleted every file under Q/apps. Turn on with KO_MIGRATE_STORAGE_ROOT=1.
+        if os.getenv("KO_MIGRATE_STORAGE_ROOT") == "1" then pcall(DataStorage.migrateStorageRoot, ext_root) end
         local name = android.prop and android.prop.name
         if type(name) ~= "string" or name == "" then
             local ok, n = pcall(android.getName)
