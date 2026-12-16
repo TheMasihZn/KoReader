@@ -145,4 +145,61 @@ function InfiniFrame.blendRgb(fg, bg, alpha)
     }
 end
 
+--- 6th-Power Rule of Elegance: sextic ease-out `1 - (1 - u)^6` for u in [0, 1].
+-- Rapid initial response with vanishing high-order jerk (d^k/du^k -> 0 up to 5th order at rest).
+function InfiniFrame.easeSixth(u)
+    u = clamp(u or 0, 0, 1)
+    return 1 - (1 - u) ^ 6
+end
+
+--- Symmetric 6th-power smoothstep in [0, 1] with zero derivatives at both endpoints.
+function InfiniFrame.smoothSixth(u)
+    u = clamp(u or 0, 0, 1)
+    if u < 0.5 then
+        return 0.5 * ((2 * u) ^ 6)
+    end
+    return 1 - 0.5 * ((2 * (1 - u)) ^ 6)
+end
+
+--- Minimal-Pixel-Update Solver: compares previous integer span `[prev_y0, prev_y1)` with
+-- next integer span `[next_y0, next_y1)` and emits ONLY the tiny boundary delta strips
+-- (`paint` and `erase`) while leaving all overlapping interior pixels untouched!
+function InfiniFrame.minimalPixelDiff(prev_y0, prev_y1, next_y0, next_y1)
+    prev_y0 = math.floor(prev_y0 or 0)
+    prev_y1 = math.max(prev_y0, math.floor(prev_y1 or prev_y0))
+    next_y0 = math.floor(next_y0 or 0)
+    next_y1 = math.max(next_y0, math.floor(next_y1 or next_y0))
+
+    local paint, erase = {}, {}
+    local function addSpan(list, a, b)
+        if b > a then list[#list + 1] = { y = a, h = b - a } end
+    end
+
+    -- Disjoint intervals: erase all old, paint all new
+    if next_y1 <= prev_y0 or next_y0 >= prev_y1 then
+        addSpan(erase, prev_y0, prev_y1)
+        addSpan(paint, next_y0, next_y1)
+        return { paint = paint, erase = erase, unchanged = 0 }
+    end
+
+    -- Overlapping intervals: leave [max(prev_y0,next_y0), min(prev_y1,next_y1)) untouched!
+    if next_y0 < prev_y0 then
+        addSpan(paint, next_y0, prev_y0)
+    elseif next_y0 > prev_y0 then
+        addSpan(erase, prev_y0, next_y0)
+    end
+    if next_y1 > prev_y1 then
+        addSpan(paint, prev_y1, next_y1)
+    elseif next_y1 < prev_y1 then
+        addSpan(erase, next_y1, prev_y1)
+    end
+    local inter_0 = math.max(prev_y0, next_y0)
+    local inter_1 = math.min(prev_y1, next_y1)
+    return {
+        paint = paint,
+        erase = erase,
+        unchanged = math.max(0, inter_1 - inter_0),
+    }
+end
+
 return InfiniFrame

@@ -211,17 +211,31 @@ end
 
 --- Formats one append-only JSONL log line for reproducible shared LLM memory ("RAM" / CoT).
 -- Stored in Q/ai/memory.jsonl so every entangled device shares the unified LLM context.
+-- Enforces AICluster zero-trash hygiene: returns nil for empty/heartbeat trash turns and
+-- scrubs ephemeral Colab tunnel URLs / sleeping session IDs so digital footprint trash = 0.
 function ColabAI.formatLogLine(entry)
     entry = entry or {}
+    local ok_ac, AICluster = pcall(require, "apps/kos/aicluster")
+    if not ok_ac then
+        local ok2, ac2 = pcall(dofile, "frontend/apps/kos/aicluster.lua")
+        if ok2 then AICluster = ac2 end
+    end
+    local content = tostring(entry.content or "")
+    if AICluster then
+        if AICluster.isTrashTurn({ role = entry.role, content = content, ephemeral = entry.ephemeral }) then
+            return nil, "discarded_zero_info_trash"
+        end
+        content = AICluster.scrubDigitalFootprint(content)
+    end
     return string.format(
         '{"ts":%s,"device":%s,"session":%s,"mode":%s,"model":%s,"role":%s,"content":%s}',
         jsonEscape(entry.ts or os.date("!%Y-%m-%dT%H:%M:%SZ")),
         jsonEscape(entry.device or "koreader"),
-        jsonEscape(entry.session or "main"),
-        jsonEscape(entry.mode or "colab"),
+        jsonEscape("canonical"), -- zero session-over-session accumulation
+        jsonEscape(entry.mode or "cluster"),
         jsonEscape(entry.model or ColabAI.DEFAULT_MODEL),
         jsonEscape(entry.role or "user"),
-        jsonEscape(entry.content or "")
+        jsonEscape(content)
     )
 end
 
@@ -252,6 +266,14 @@ function ColabAI.parseSharedMemory(jsonl_text, max_turns)
                 end
             end
         end
+    end
+    local ok_ac, AICluster = pcall(require, "apps/kos/aicluster")
+    if not ok_ac then
+        local ok2, ac2 = pcall(dofile, "frontend/apps/kos/aicluster.lua")
+        if ok2 then AICluster = ac2 end
+    end
+    if AICluster and AICluster.compactFootprint then
+        turns = AICluster.compactFootprint(turns)
     end
     if #turns > max_turns then
         local sliced = {}
