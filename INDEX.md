@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (57)
+## Plugins and apps (58)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Talk to a language model (any OpenAI-compatible server, e.g. llama.cpp) from the menu, from gestures and from the terminal emulator.
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -55,6 +55,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Pendulums** (app): [plugins/pendulums.koplugin](plugins/pendulums.koplugin) — Double, triple and N pendulums swinging together, drawn as LaTeX art with the equations of each frame below. Change the number, lengths, masses, gravity and start angles under Par…
 - **Phase** (app): [plugins/phase.koplugin](plugins/phase.koplugin) — Where the records of KOReader OS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in…
 - **Preview**: [plugins/preview.koplugin](plugins/preview.koplugin) — Adds "Preview" to a file's long-press menu: a picture for images and book covers, the first lines for text files. Pictures are made only when you ask, and kept in one small shared…
+- **Shell bridge** (app): [plugins/privbridge.koplugin](plugins/privbridge.koplugin) — On-device Android Wireless Debugging pairing and persistent uid-2000 shell bridge (:privbridge). Self-grants WRITE_SECURE_SETTINGS and runs shell-level commands from KOReader OS Lua.
 - **Profiles**: [plugins/profiles.koplugin](plugins/profiles.koplugin) — This plugin allows combining multiple settings to make switchable 'profiles'.
 - **Q**: [plugins/q.koplugin](plugins/q.koplugin) — One shared folder, <storage>/Q, the same on every device. Publishes what this instance holds and shows which files are identical everywhere (entangled), different (diverged) or st…
 - **Q entanglement**: [plugins/qe.koplugin](plugins/qe.koplugin) — Opt-in: shares the clipboard and talks to the qe hub, so KOReader works together with your other devices and apps.
@@ -77,7 +78,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 
-## kos modules (69)
+## kos modules (70)
 
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
@@ -125,6 +126,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
+- **privshell**: [frontend/apps/kos/privshell.lua](frontend/apps/kos/privshell.lua) — UniOS Privileged Shell Bridge client for KOReader OS (`apps/kos/privshell.lua`).
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
 - **recordheader**: [frontend/apps/kos/recordheader.lua](frontend/apps/kos/recordheader.lua) — Lossless .record header construct & centralized custom file-type detection for KOReader OS.
 - **restrouter**: [frontend/apps/kos/restrouter.lua](frontend/apps/kos/restrouter.lua) — REST router. A request is { method, path, body, client, local_ui }, an answer is status, table. Telegram messages, HTTP requests on this device and the laptop bridge all end up he…
@@ -172,7 +174,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/statelessOs.md](doc/statelessOs.md) — Stateless OS: seeds, checkpoints, shared desktop
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (36)
+## Tools and tests (38)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -182,7 +184,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
+- [tools/corridor/privshell_test.lua](tools/corridor/privshell_test.lua)
 - [tools/corridor/quicktiles_test.lua](tools/corridor/quicktiles_test.lua)
+- [tools/corridor/storage_migration_test.lua](tools/corridor/storage_migration_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/describe.sh](tools/describe.sh)
