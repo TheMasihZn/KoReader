@@ -266,7 +266,18 @@ function Workspace:addPane(params, opts)
         self:_insertChild(self.root, #self.root.children, leaf)
     else
         local dir = opts.dir or self:defaultDir(anchor.rect)
-        if parent and parent.dir == dir then
+        if opts.share then
+            -- a sized slot (apps/kos/assistslot.lua: 1/3 beside 2/3): always its own split of the anchor
+            local share = opts.share
+            local split = {
+                dir = dir,
+                children = opts.slot_first and { leaf, anchor_leaf } or { anchor_leaf, leaf },
+                sizes = opts.slot_first and { share, 1 - share } or { 1 - share, share },
+                follow_orientation = opts.follow_orientation,
+                slot = opts.slot_first and 1 or 2,
+            }
+            if parent then parent.children[index] = split else self.root = split end
+        elseif parent and parent.dir == dir then
             -- Same direction as the parent: become a sibling, sharing the anchor's space.
             self:_insertChild(parent, index, leaf)
         else
@@ -440,6 +451,9 @@ function Workspace:onCloseWidget()
 end
 
 function Workspace:onScreenResize()
+    -- sized slots follow the screen: side by side when it is wide enough, stacked when tall
+    local ok, AssistSlot = pcall(require, "apps/kos/assistslot")
+    if ok then AssistSlot.followOrientation(self.root, Screen:getWidth(), Screen:getHeight()) end
     self:relayout()
 end
 
