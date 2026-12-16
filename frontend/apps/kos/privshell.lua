@@ -18,7 +18,11 @@ PrivShell._mock = nil
 
 local function getAndroid()
     local ok, a = pcall(require, "android")
-    if ok and type(a) == "table" then return a end
+    if ok and type(a) == "table" then
+        -- only core modules run shell commands without a yes on screen (apps/kos/privgate.lua)
+        pcall(function() require("apps/kos/privgate").install(a) end)
+        return a
+    end
     return nil
 end
 
@@ -109,7 +113,9 @@ function PrivShell.status()
 end
 
 --- Run `cmd` as `uid 2000` (`shell`) through `unios_privd` or Wireless Debugging TLS ADB.
-function PrivShell.exec(cmd)
+-- Callers outside core KOReader OS get exit_code -13 (backend "needs-confirmation") while a dialog
+-- asks; `on_done(result)`, when given, gets the real result once someone answers.
+function PrivShell.exec(cmd, on_done)
     if type(cmd) ~= "string" or cmd == "" then
         return { ok = false, exit_code = -1, backend = "none", output = "empty command" }
     end
@@ -120,7 +126,9 @@ function PrivShell.exec(cmd)
     end
     local a = getAndroid()
     if a and type(a.privShell) == "function" then
-        local ok, wire = pcall(a.privShell, cmd)
+        local done = type(on_done) == "function"
+            and function(w) on_done(PrivShell.parseWireResult(w)) end or nil
+        local ok, wire = pcall(a.privShell, cmd, done)
         if ok then return PrivShell.parseWireResult(wire) end
         return { ok = false, exit_code = -1, backend = "jni-error", output = tostring(wire) }
     end
@@ -133,7 +141,7 @@ function PrivShell.exec(cmd)
 end
 
 --- Bootstrap `unios_privd` (if paired) and self-grant `WRITE_SECURE_SETTINGS` + `DUMP` + `READ_LOGS`.
-function PrivShell.grantSelf()
+function PrivShell.grantSelf(on_done)
     if PrivShell._mock and PrivShell._mock.grant then
         local raw = PrivShell._mock.grant()
         if type(raw) == "table" then return raw end
@@ -141,7 +149,9 @@ function PrivShell.grantSelf()
     end
     local a = getAndroid()
     if a and type(a.privGrantSelf) == "function" then
-        local ok, wire = pcall(a.privGrantSelf)
+        local done = type(on_done) == "function"
+            and function(w) on_done(PrivShell.parseWireResult(w)) end or nil
+        local ok, wire = pcall(a.privGrantSelf, nil, done)
         if ok then return PrivShell.parseWireResult(wire) end
         return { ok = false, exit_code = -1, backend = "jni-error", output = tostring(wire) }
     end

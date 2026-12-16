@@ -248,6 +248,8 @@ function Device:init()
     self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
     -- the window outside the viewport keeps the theme background, never flashes white
     pcall(function() require("apps/kos/screenfill").install(self.screen) end)
+    -- shell-bridge calls from outside core KOReader OS ask first (apps/kos/privgate.lua)
+    pcall(function() require("apps/kos/privgate").install(android) end)
     self.powerd = require("device/android/powerd"):new{device = self}
 
     local event_map = dofile("frontend/device/android/event_map.lua")
