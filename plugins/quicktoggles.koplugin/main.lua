@@ -578,8 +578,16 @@ function QuickToggles:onKosWirelessDebugChanged()
     if check then check:close() end
     if now ~= (on and "1" or "0") then
         G_reader_settings:saveSetting(Services.key("wireless_debug"), now == "1")
-        local msg = T(_("Android did not let kos switch wireless debugging.\n\nGrant the permission once (from a computer, or Shizuku):\nadb shell pm grant %1 android.permission.WRITE_SECURE_SETTINGS\n\n%2"),
-            "<package of this app>", out)
+        local ok_a, android = pcall(require, "android")
+        local ok_p, pkg = false, nil
+        if ok_a and type(android) == "table" and type(android.getPackageName) == "function" then
+            ok_p, pkg = pcall(android.getPackageName)
+        end
+        if not ok_p or type(pkg) ~= "string" or pkg == "" then
+            pkg = "zn.masih.intellijcommunityandroid"
+        end
+        local msg = T(_("Android did not let kos switch wireless debugging.\n\nGrant the permission once (from a computer, or UniOS Privileged Bridge):\nadb shell pm grant %1 android.permission.WRITE_SECURE_SETTINGS\n\n%2"),
+            pkg, out)
         local ok_inbox, ErrorInbox = pcall(require, "apps/kos/errorinbox")
         if ok_inbox then ErrorInbox.add{ source = "quicktoggles:wireless_debug", text = msg } end
         UIManager:show(InfoMessage:new{ text = msg })
