@@ -60,9 +60,27 @@ end
 
 --- Wraps a widget's handleEvent: priority gestures first, others after the app.
 -- `inner` is the widget's own handleEvent.
+--- The surface a gesture landed on: its own rectangle and id (a split-view pane, or the whole window).
+local function surfaceOf(widget, ges)
+    if widget.gestureSurface then
+        local rect, id = widget:gestureSurface(ges.pos)
+        if rect then return rect, id end
+    end
+    local id = widget.kos_app and widget.kos_app.id or widget.name or "window"
+    return widget.dimen, id
+end
+
 function GestureForward.handle(widget, event, inner)
     if event.handler == "onGesture" then
         local ges = event.args and event.args[1]
+        -- the default edge gestures, measured on this window or pane (apps/kos/gestureset.lua)
+        if ges and ges.ges == "swipe" and ges.pos then
+            local rect, id = surfaceOf(widget, ges)
+            if rect then
+                local ok, ran = pcall(require("apps/kos/gestureset").run, ges, rect, id)
+                if ok and ran then return true end
+            end
+        end
         if ges and GestureForward.isPriority(ges) and GestureForward.forward(ges) then
             return true
         end

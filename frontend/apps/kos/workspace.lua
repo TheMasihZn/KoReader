@@ -604,6 +604,13 @@ function Workspace:_paneAt(pos)
     end
 end
 
+--- Edge gestures work on each pane's own edges (apps/kos/gestureset.lua via gestureforward).
+function Workspace:gestureSurface(pos)
+    local pane = pos and self:_paneAt(pos)
+    if not pane then return nil end
+    return pane.dimen, pane.kos_app and pane.kos_app.id or pane.title or "pane"
+end
+
 -- Which part of `target` a point is over: an edge, or the middle (swap).
 function Workspace:_dropZone(target, pos)
     local r = target.dimen

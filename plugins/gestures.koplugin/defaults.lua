@@ -1,7 +1,7 @@
 -- we can read Lua syntax here!
 local Device = require("device")
 
-return {
+local defaults = {
     gesture_fm = {
         tap_top_left_corner = nil,
         tap_top_right_corner = nil,
@@ -138,3 +138,16 @@ return {
     },
     custom_multiswipes = {},
 }
+
+-- KOReader OS: the edge gestures come from the one default set (apps/kos/gestureset.lua, Q/gestures.json),
+-- the same one every app window and split-view pane uses.
+pcall(function()
+    local GestureSet = require("apps/kos/gestureset")
+    GestureSet.ensureLoaded()
+    local edges = GestureSet.pluginDefaults(Device)
+    for _, set in ipairs({ defaults.gesture_fm, defaults.gesture_reader }) do
+        for id in pairs(GestureSet.DEFAULT) do set[id] = edges[id] end
+    end
+end)
+
+return defaults
