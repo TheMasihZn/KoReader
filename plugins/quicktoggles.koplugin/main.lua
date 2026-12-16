@@ -114,6 +114,24 @@ function Tile:init()
         max_width = text_w,
     }
 
+    local text_column = VerticalGroup:new{ align = "left", label, value }
+    if self.state.fraction then
+        -- slider tile: the value as a bar; tap along the tile to set it
+        local ProgressWidget = require("ui/widget/progresswidget")
+        text_column[#text_column + 1] = VerticalSpan:new{ width = dp(4) }
+        text_column[#text_column + 1] = ProgressWidget:new{
+            width = text_w,
+            height = dp(5),
+            percentage = self.state.fraction,
+            margin_h = 0,
+            margin_v = 0,
+            radius = dp(2),
+            bordersize = 0,
+            bgcolor = active and Blitbuffer.Color8(0x60) or Blitbuffer.Color8(0xC0),
+            fillcolor = fg,
+        }
+    end
+
     local inner_h = self.height - 2 * border
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
     self[1] = FrameContainer:new{
@@ -133,7 +151,7 @@ function Tile:init()
                 align = "center",
                 icon,
                 HorizontalSpan:new{ width = dp(12) },
-                VerticalGroup:new{ align = "left", label, value },
+                text_column,
             },
         },
     }
@@ -143,7 +161,11 @@ function Tile:init()
     }
 end
 
-function Tile:onTapTile()
+function Tile:onTapTile(_arg, ges)
+    if self.tile.kind == "slider" and self.on_slide and ges and ges.pos and self.dimen.w > 0 then
+        self.on_slide(self.tile, (ges.pos.x - self.dimen.x) / self.dimen.w)
+        return true
+    end
     if self.on_tap then self.on_tap(self.tile) end
     return true
 end
@@ -254,7 +276,13 @@ function QuickToggles:context()
     return {
         isTrue = function(k) return G_reader_settings:isTrue(k) end,
         nilOrTrue = function(k) return G_reader_settings:nilOrTrue(k) end,
-        read = function(k) return G_reader_settings:readSetting(k) end,
+        read = function(k)
+            if k == "voice_tts_rate" then -- the Android side may have changed it (notification Slower/Faster)
+                local ok_sp, Speech = pcall(require, "apps/kos/speech")
+                if ok_sp then return Speech.rate() end
+            end
+            return G_reader_settings:readSetting(k)
+        end,
         save = function(k, v) G_reader_settings:saveSetting(k, v) end,
         del = function(k) G_reader_settings:delSetting(k) end,
         broadcast = function(name) UIManager:broadcastEvent(Event:new(name)) end,
@@ -297,6 +325,14 @@ function QuickToggles:context()
         applyScaling = function()
             local ok_s, Scaling = pcall(require, "apps/kos/scaling")
             if ok_s then Scaling.apply(Device) end
+        end,
+        -- slider tiles that act at once
+        apply = function(name, v)
+            if name == "speech" then
+                local ok_sp, Speech = pcall(require, "apps/kos/speech")
+                if ok_sp then return Speech.setRate(v) end
+            end
+            return v
         end,
     }
 end
@@ -518,6 +554,10 @@ function QuickToggles:launchApp()
                         ppd = ppd,
                         selected = state.edit and state.selected == t.id,
                         on_tap = onTap,
+                        on_slide = not state.edit and function(tile, frac)
+                            QuickTiles.slide(tile, ctx, frac)
+                            UIManager:nextTick(refresh)
+                        end or nil,
                         on_hold = onHold,
                     }
                 end
