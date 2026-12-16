@@ -246,6 +246,8 @@ end
 function Device:init()
     installWindowSizeHooks()
     self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
+    -- the window outside the viewport keeps the theme background, never flashes white
+    pcall(function() require("apps/kos/screenfill").install(self.screen) end)
     self.powerd = require("device/android/powerd"):new{device = self}
 
     local event_map = dofile("frontend/device/android/event_map.lua")
