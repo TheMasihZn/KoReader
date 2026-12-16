@@ -41,6 +41,17 @@ function QTree.isSdr(rel)
     return low:match("%.sdr$") ~= nil or low:match("%.sdr/") ~= nil
 end
 
+--- True for ephemeral per-device app runtime caches under `Q/apps/<app>/{cache,ota,clipboard}`.
+function QTree.isVolatileAppCache(rel)
+    local low = rel:lower()
+    return low:match("^apps/[^/]+/cache$") ~= nil
+        or low:match("^apps/[^/]+/cache/") ~= nil
+        or low:match("^apps/[^/]+/ota$") ~= nil
+        or low:match("^apps/[^/]+/ota/") ~= nil
+        or low:match("^apps/[^/]+/clipboard$") ~= nil
+        or low:match("^apps/[^/]+/clipboard/") ~= nil
+end
+
 --[[--
 Scans `root` and returns manifest { [rel] = { md5, size, mtime } }.
 fs.walk(root, cb) must call cb(rel, size, mtime) for every regular file (rel uses "/").
@@ -54,7 +65,7 @@ function QTree.scan(fs, root, cache)
     local manifest, stats = {}, { files = 0, hashed = 0, bytes = 0 }
     local seen = {}
     fs.walk(root, function(rel, size, mtime)
-        if QTree.isMeta(rel) or QTree.isPartial(rel) or QTree.isSdr(rel) then return end
+        if QTree.isMeta(rel) or QTree.isPartial(rel) or QTree.isSdr(rel) or QTree.isVolatileAppCache(rel) then return end
         local c = cache[rel]
         local md5
         if c and c.size == size and c.mtime == mtime then
