@@ -1,0 +1,124 @@
+--[[--
+Settings in Q: starts apps/kos/qsettings.lua once the Q root and this instance's id are known,
+and pulls other Qs' setting changes on start, on resume and every 10 minutes.
+
+The instance id must differ between two phones of the same model (two Folds), so it is
+<model>-<app>-<random tag>; the tag lives in KOReader's own install folder (never in Q, never synced).
+]]
+local DataStorage = require("datastorage")
+local Device = require("device")
+local Dispatcher = require("dispatcher")
+local InfoMessage = require("ui/widget/infomessage")
+local QSettings = require("apps/kos/qsettings")
+local UIManager = require("ui/uimanager")
+local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local logger = require("logger")
+local _ = require("gettext")
+local T = require("ffi/util").template
+
+local PULL_EVERY = 10 * 60
+
+local QSettingsPlugin = WidgetContainer:extend{
+    name = "qsettings",
+    is_doc_only = false,
+}
+
+local function qRoot()
+    local root = G_reader_settings:readSetting("q_root")
+    if root then return root end
+    local home = Device.home_dir or (Device:isAndroid() and require("android").getExternalStoragePath()) or "."
+    return home .. "/Q"
+end
+
+local TAG_FILE = "qsettings_instance.txt" -- relative to KOReader's working dir (app install, not Q)
+
+local function instanceId()
+    local f = io.open(TAG_FILE, "rb")
+    local tag = f and f:read("*l")
+    if f then f:close() end
+    if not tag or not tag:match("^%w+$") then
+        math.randomseed(os.time() + math.floor((os.clock() * 1e6) % 1e6))
+        local chars = {}
+        for i = 1, 6 do
+            local n = math.random(0, 35)
+            chars[i] = n < 10 and string.char(48 + n) or string.char(87 + n)
+        end
+        tag = table.concat(chars)
+        f = io.open(TAG_FILE, "wb")
+        if f then f:write(tag, "\n"); f:close() end
+    end
+    local app = DataStorage:getDataDir():match("([^/\\]+)[/\\]?$") or "koreader"
+    return ((Device.model or "device") .. "-" .. app .. "-" .. tag):gsub("[^%w%.%-_]", "_")
+end
+
+function QSettingsPlugin:init()
+    self:onDispatcherRegisterActions()
+    self.ui.menu:registerToMainMenu(self)
+    if not QSettings.started() then
+        local ok, err = pcall(QSettings.start, qRoot(), instanceId(), logger)
+        if not ok then logger.warn("QSettings: start failed", err) end
+    end
+    self:schedule()
+end
+
+function QSettingsPlugin:onDispatcherRegisterActions()
+    Dispatcher:registerAction("q_settings_pull", {
+        category = "none", event = "QSettingsPull", title = _("Settings in Q: get changes from other Qs now"), general = true,
+    })
+end
+
+function QSettingsPlugin:pull(verbose)
+    local ok, n = pcall(QSettings.applyRemote)
+    n = ok and n or 0
+    if not ok then logger.warn("QSettings: pull failed", n) end
+    if verbose or n > 0 then
+        UIManager:show(InfoMessage:new{
+            text = n > 0 and T(_("%1 setting(s) came from other Qs. Some take effect after a restart."), n)
+                or _("Settings are up to date with every Q."),
+            timeout = 3,
+        })
+    end
+    return n
+end
+
+function QSettingsPlugin:onQSettingsPull()
+    self:pull(true)
+    return true
+end
+
+function QSettingsPlugin:schedule()
+    if self.task then UIManager:unschedule(self.task) end
+    self.task = function()
+        self:pull(false)
+        UIManager:scheduleIn(PULL_EVERY, self.task)
+    end
+    UIManager:scheduleIn(PULL_EVERY, self.task)
+end
+
+function QSettingsPlugin:onResume()
+    self:pull(false)
+end
+
+function QSettingsPlugin:onCloseWidget()
+    if self.task then UIManager:unschedule(self.task) end
+end
+
+function QSettingsPlugin:addToMainMenu(menu_items)
+    menu_items.qsettings = {
+        text = _("Settings in Q"),
+        sorting_hint = "tools",
+        sub_item_table = {
+            {
+                text = _("Save settings in Q and share them with every Q"),
+                checked_func = function() return G_reader_settings:nilOrTrue("q_settings_sync") end,
+                callback = function() G_reader_settings:flipNilOrTrue("q_settings_sync") end,
+            },
+            {
+                text = _("Get changes from other Qs now"),
+                callback = function() self:pull(true) end,
+            },
+        },
+    }
+end
+
+return QSettingsPlugin

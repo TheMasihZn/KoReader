@@ -39,6 +39,9 @@ RCLONE_COMMON=(
     --partial-suffix=.qpart
     --exclude "*.sdr/**"
     --exclude "*.qpart"
+    # settings travel key by key through Q/.q/settings/*.qset (apps/kos/qsettings.lua), never as whole files,
+    # so one device never overwrites another device's own values (screen, window, Q id, caches)
+    --exclude "apps/*/settings.reader.lua*" --exclude "apps/*/settings/**"
     # secrets never leave the device (same list as QSecrets.kt)
     --ignore-case
     --exclude "*.key" --exclude "*.token" --exclude "*.secret" --exclude "*.pem"

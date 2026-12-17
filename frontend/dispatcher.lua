@@ -671,12 +671,30 @@ Adds settings at runtime.
 @param name the key to use in the table
 @param value a table per settingsList above
 --]]--
+-- Actions added at runtime (by plugins and kos apps), in registration order, with the file that
+-- registered each one: apps/kos/shortcuts.lua lists them so nothing we build stays invisible.
+local registered_actions = {}
+
 function Dispatcher:registerAction(name, value)
     if settingsList[name] == nil then
         settingsList[name] = value
         table.insert(dispatcher_menu_order, name)
+        local info = debug.getinfo(2, "S")
+        table.insert(registered_actions, { name = name, source = info and info.source or "" })
     end
     return true
+end
+
+--- Runtime-registered actions: { {name, title, category, source}, ... } (removed ones skipped).
+function Dispatcher:registeredActions()
+    local list = {}
+    for _, a in ipairs(registered_actions) do
+        local value = settingsList[a.name]
+        if value then
+            table.insert(list, { name = a.name, title = value.title, category = value.category, source = a.source })
+        end
+    end
+    return list
 end
 
 --[[--

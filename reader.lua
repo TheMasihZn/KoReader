@@ -41,6 +41,10 @@ G_defaults = require("luadefaults"):open()
 local DataStorage = require("datastorage")
 G_reader_settings = require("luasettings"):open(
     DataStorage:getDataDir().."/settings.reader.lua")
+-- KOReader OS: every settings change is journaled to Q and reaches every other Q (apps/kos/qsettings.lua)
+pcall(function()
+    require("apps/kos/qsettings").hook(require("luasettings"), DataStorage:getDataDir(), G_reader_settings)
+end)
 
 local device_id = G_reader_settings:readSetting("device_id")
 if device_id == nil or device_id == "" then

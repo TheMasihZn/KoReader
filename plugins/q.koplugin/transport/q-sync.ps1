@@ -38,6 +38,8 @@ $CommonFlags = @(
     "--partial-suffix=.qpart",
     "--exclude", "*.sdr/**",
     "--exclude", "*.qpart",
+    # settings travel key by key through Q/.q/settings/*.qset (apps/kos/qsettings.lua), never as whole files
+    "--exclude", "apps/*/settings.reader.lua*", "--exclude", "apps/*/settings/**",
     # secrets never leave the device (same list as QSecrets.kt)
     "--ignore-case",
     "--exclude", "*.key", "--exclude", "*.token", "--exclude", "*.secret", "--exclude", "*.pem",

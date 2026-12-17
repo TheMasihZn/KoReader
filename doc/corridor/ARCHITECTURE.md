@@ -33,6 +33,12 @@ system. The same rule shows up at every level:
    something else: dialogs, menus, keyboards, notifications and rendered math take their own space
    (a pane, a strip, a line), and what was there moves or shrinks instead of being covered. A thing
    that cannot get its own space waits until it can.
+7. **Nothing we build is invisible** (2026-12-17). Every action an app or plugin of ours adds is
+   listed in *What we built* (`whatsbuilt.koplugin`, data from `apps/kos/shortcuts.lua`): tap runs it,
+   hold says which gestures run it. Things that run by themselves (dock, corner long-press -> ALM,
+   settings in Q, ...) are listed there too, with their switch.
+8. **Settings are Q** (2026-12-17). Every setting change is journaled to Q and reaches every other Q,
+   setting by setting, newest change wins; device-only values stay on the device (`apps/kos/qsettings.lua`).
 
 ## Components
 
@@ -63,11 +69,17 @@ Q/
   .q/                                  metadata, synced like everything else
     sessions/<instanceId>/manifest.tsv md5 \t size \t mtime \t path   (sorted, '#' header)
     sessions/<instanceId>/presence.json instanceId, device, app, version, fingerprint, files, bytes, lastSeenDay
+    sessions/<settingsId>/settings_applied.lua  which setting changes this Q already has (per instance)
+    settings/<settingsId>.qset         append-only settings journal, one line per change:
+                                       t (ms, hybrid clock) \t seq \t instance \t file \t key \t set|del \t value (one-line Lua)
     bin/q-sync.sh, bin/q-sync.ps1      transport, copied out of the APK by the Q plugin
 ```
 
 `instanceId` = `<device model>-<data folder name>` (characters outside `[A-Za-z0-9._-]` become `_`).
 Files ending in `.qpart` are half-written by a transport and never listed.
+`settingsId` = `<device model>-<data folder name>-<random tag>`: the tag lives in KOReader's install folder
+(outside Q), so two phones of the same model stay apart. Settings files (`apps/*/settings.reader.lua`,
+`apps/*/settings/**`) are not copied whole by the transport; they travel only through the journals.
 
 **Entanglement** of a path across all instances that published a manifest:
 
