@@ -239,6 +239,15 @@ function Gestures:loadSettings()
             Migration.migrateGestures(self)
             self.updated = true
         end
+        -- Long-press on any corner asks ALM by default; saved settings are
+        -- upgraded once (see almcorners.lua: user-chosen corners stay).
+        if not G_reader_settings:isTrue("gestures_alm_hold_corners") then
+            local AlmCorners = dofile(ffiUtil.joinPath(self.path, "almcorners.lua"))
+            local changed = AlmCorners.apply(Gestures.settings.data)
+            logger.info("Gestures: corner long-press -> ALM on", changed, "corner(s)")
+            G_reader_settings:makeTrue("gestures_alm_hold_corners")
+            self.updated = true
+        end
         Gestures.rtl_applied = {}
     end
 
