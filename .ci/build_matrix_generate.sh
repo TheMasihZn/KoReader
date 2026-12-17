@@ -15,6 +15,9 @@ inputs="$(jq --compact-output --sort-keys . <<<"${inputs}")"
 mkdir -p base
 readarray -t cache_key_build_paths <"${CI_DIR}/build_cache_key_paths.txt"
 cache_key_build_manifest="$(run git -C base ls-files -z "${cache_key_build_paths[@]}" | run '|' xargs -0 git -C base ls-tree @)"
+# Corridor: the 16 KB page patch changes what gets built, so it is part of the key
+# (a cached 4 KB build must never be reused).
+cache_key_build_manifest+=$'\n'"16k-pages $(sha256sum "${CI_DIR}/android_16k_pages.sh" | cut -d\  -f1)"
 cache_key_build="$(sha256sum <<<"${cache_key_build_manifest}" | cut -d\  -f1)"
 printf '%s\n' "${GITHUB_ACTIONS:+::group::}${ANSI_GREEN}build cache key:${ANSI_RESET} ${cache_key_build}" "${cache_key_build_manifest}" "${GITHUB_ACTIONS:+::endgroup::}"
 

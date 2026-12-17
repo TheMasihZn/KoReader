@@ -59,6 +59,11 @@ jobs:
         shell: bash
         run: git submodule update --depth 1 --init --jobs 4 --recursive
 
+      - name: 16 KB page alignment for Android natives
+        # Corridor: NDK r23 links with 4 KB pages; see the script.
+        shell: bash
+        run: ./.ci/android_16k_pages.sh
+
       # }}}
 
       # Setup. {{{
@@ -280,6 +285,12 @@ jobs:
         # Note: ensure the build skeleton is created, so there are no dangling
         # symlinks (e.g. `data/dict`) to trip 7zip during artifact generation…
         run: make --assume-old=all skeleton update
+
+      - name: Check 16 KB page alignment
+        # Corridor: fail instead of shipping an APK whose native libs cannot load on 16 KB-page phones.
+        if: matrix.artifacts && startsWith(matrix.id, 'android-')
+        shell: bash
+        run: ./.ci/android_16k_check.sh koreader-android-*.apk
 
       - name: Upload artifacts
         if: matrix.artifacts
