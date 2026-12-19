@@ -7,7 +7,8 @@ into the menu, and into Q so every connected device gets it.
 What goes to the LLM, in this order:
   1. UniOS's standards: how an app and a web micro-app are built, and the
      `unios-file:` marker every file must carry (so the reply installs itself);
-  2. what this OS already has: the functions registered in Q/functions and the
+  2. what this OS already has: the function packages in Q/functions (each a
+     .zip of same-name files: .description, .functionality, code) and the
      apps already in Q/microapps (read first, so nothing is rebuilt that exists);
   3. the pasted chat, as reference;
   4. what you want from it.
@@ -50,6 +51,25 @@ local function trimTo(text, limit)
     return text:sub(1, limit) .. "\n[… cut at " .. limit .. " characters]"
 end
 
+--- A function package is a .zip (so ordinary phones open it as a zip) holding files
+-- with the same name: <name>.description, <name>.functionality, its code, …
+-- Returns the first line of its .description, read without extracting.
+local function zipDescription(path)
+    local ok, Archiver = pcall(require, "ffi/archiver")
+    if not ok then return "" end
+    local arc = Archiver.Reader:new()
+    if not arc:open(path) then return "" end
+    local text = ""
+    for entry in arc:iterate() do
+        if entry.mode == "file" and entry.path:match("%.description$") then
+            text = (arc:extractToMemory(entry.path) or ""):match("([^\n]+)") or ""
+            break
+        end
+    end
+    arc:close()
+    return text:sub(1, 160)
+end
+
 local function firstLine(path)
     local f = io.open(path, "rb")
     if not f then return "" end
@@ -71,7 +91,15 @@ function ChatToApp.osContext(qRoot, lfs)
         table.sort(names)
         if #names > 0 then lines[#lines + 1] = "Functions registered in Q/functions:" end
         for _, name in ipairs(names) do
-            lines[#lines + 1] = "- " .. name .. ": " .. firstLine(functions .. "/" .. name)
+            local path = functions .. "/" .. name
+            local about = ""
+            if name:match("%.zip$") then
+                local ok, text = pcall(zipDescription, path)   -- [GUESS] Archiver API, untested on device
+                about = ok and text or ""
+            else
+                about = firstLine(path)
+            end
+            lines[#lines + 1] = "- " .. name .. (about ~= "" and (": " .. about) or "")
         end
     end
     local microapps = qRoot .. "/microapps"

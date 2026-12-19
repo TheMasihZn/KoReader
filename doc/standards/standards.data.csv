@@ -1,0 +1,185 @@
+NAME,STANDARD,REASON CHAT,COMMAND,OUTPUT
+noUnderscore,"# Underscore is the placeholder
+
+- **Standard:** The character _ is a reserved keyword meaning a blank that must be filled. It is never a word separator in names, headers or filenames.
+- **Applies to:** Every name: camelCase for words; _ only where something is still to be filled in.
+- **Function (input → output):** my_note.record → myNote.record
+- **Check / run:** `texlua tools/corridor/standards_check.lua ""{path}""` → a list of names that break it (exit 1 if any)
+- **Set in:** memory /topics/naming-conventions.md, /areas/behavioral-standards.md (2026-12-01); https://claude.ai/chat/777561e9-8d60-4517-83b2-89ba6485082f (2026-12-01/02)
+","memory /topics/naming-conventions.md, /areas/behavioral-standards.md (2026-12-01); https://claude.ai/chat/777561e9-8d60-4517-83b2-89ba6485082f (2026-12-01/02)","texlua tools/corridor/standards_check.lua ""{path}""",doc/standards/noUnderscore.md; a list of names that break it (exit 1 if any)
+camelCase,"# camelCase names and suffixes
+
+- **Standard:** Names and file suffixes are camelCase, first letter lowercase unless grammar needs a capital; headers in file formats are ALL CAPS with spaces.
+- **Applies to:** Repos, files, suffixes (.toListen), code identifiers.
+- **Function (input → output):** to_listen / ToListen → .toListen; SOURCE_RESPONSE: → SOURCE RESPONSE:
+- **Check / run:** `texlua tools/corridor/standards_check.lua ""{path}""` → camelCaseSuffix problems
+- **Set in:** memory /topics/naming-conventions.md (2026-11-21, 2026-12-01)
+","memory /topics/naming-conventions.md (2026-11-21, 2026-12-01)","texlua tools/corridor/standards_check.lua ""{path}""",doc/standards/camelCase.md; camelCaseSuffix problems
+fullWordSuffix,"# Suffixes are whole words
+
+- **Standard:** File suffixes are full words, like domain names, never abbreviations; a file can have several suffix parts (fridge.1.latex, x.data.csv).
+- **Applies to:** Every new file type: .formula, .simulation, .action, .record.
+- **Function (input → output):** face.png → face.picture (the original stays inside the package)
+- **Check / run:** `texlua tools/corridor/standards_check.lua ""{path}""` → fullWordSuffix warnings
+- **Set in:** memory /areas/hearth-os-voice-notes.md (2026-11), /areas/memory-format.md
+","memory /areas/hearth-os-voice-notes.md (2026-11), /areas/memory-format.md","texlua tools/corridor/standards_check.lua ""{path}""",doc/standards/fullWordSuffix.md; fullWordSuffix warnings
+selfDescriptiveNames,"# A name says what it does
+
+- **Standard:** Every concept is known by a name that shows what it does inside; no cryptic names.
+- **Applies to:** Naming of apps, functions, formats, folders.
+- **Function (input → output):** nfsStep3 → mountRemoteFolder
+- **Check / run:** manual review → a renamed item (manual review)
+- **Set in:** memory /areas/self-descriptive-naming.md (2026-12-08)
+",memory /areas/self-descriptive-naming.md (2026-12-08),,doc/standards/selfDescriptiveNames.md; a renamed item (manual review)
+noZeroPadding,"# No zero padding; name order is list order
+
+- **Standard:** Records are numbered 1, 2, 3 without leading zeros (the initial state 0000 is the exception); names are lexicographically sortable keys so text order = true order.
+- **Applies to:** Numbered records, snapshots, chats.
+- **Function (input → output):** 0003.record → 3.record
+- **Check / run:** `texlua tools/corridor/standards_check.lua ""{path}""` → noZeroPadding problems
+- **Set in:** memory /areas/memory-format.md (2026-11-29); https://claude.ai/chat/777561e9-8d60-4517-83b2-89ba6485082f (2026-12-01/02)
+",memory /areas/memory-format.md (2026-11-29); https://claude.ai/chat/777561e9-8d60-4517-83b2-89ba6485082f (2026-12-01/02),"texlua tools/corridor/standards_check.lua ""{path}""",doc/standards/noZeroPadding.md; noZeroPadding problems
+dataCsvNaming,"# Data files say what the data is
+
+- **Standard:** A data file is named after what it holds and ends in .data.csv.
+- **Applies to:** Every table of data written by an LLM or an app.
+- **Function (input → output):** export1.csv → heartRateWalk.data.csv
+- **Check / run:** manual review → a .data.csv file
+- **Set in:** memory /areas/memory-format.md (2026-11-29)
+",memory /areas/memory-format.md (2026-11-29),,doc/standards/dataCsvNaming.md; a .data.csv file
+appendOnly,"# Append only, versions after the suffix
+
+- **Standard:** Nothing is deleted; a change is a new version, written as a number after the suffix (fridge.1.latex.2); packages only gain information; garbage collection comes later as its own project.
+- **Applies to:** All storage in Q, records, snapshots, docs.
+- **Function (input → output):** fridge.1.latex edited → fridge.1.latex.2 beside it
+- **Check / run:** manual review → a new version file next to the old one
+- **Set in:** memory /areas/behavioral-standards.md (2026-11-29), /areas/hearth-os-voice-notes.md
+","memory /areas/behavioral-standards.md (2026-11-29), /areas/hearth-os-voice-notes.md",,doc/standards/appendOnly.md; a new version file next to the old one
+shadowFiles,"# Shadow files while working
+
+- **Standard:** A file being worked on gets a shadow with the same name starting with a dot (.0000.record): a temporary workspace; a second correction is a shadow of the shadow (..0000.record), which gives birth to version control. OPEN: a leading dot in a *path* means a step (dottedPaths), so how a shadow file is written inside a path is still to be decided.
+- **Applies to:** Open files, edits in progress.
+- **Function (input → output):** editing 0000.record → .0000.record until it is saved
+- **Check / run:** manual review → a shadow file beside the stable one
+- **Set in:** memory /areas/behavioral-standards.md (2026-11-29)
+",memory /areas/behavioral-standards.md (2026-11-29),,doc/standards/shadowFiles.md; a shadow file beside the stable one
+initialState,"# Initial state and versions folder
+
+- **Standard:** Every project has an initial-state snapshot (0000, called 'the initial state'), the constant C in integral = sum of derivatives + C; next to snapshots there is a versions folder and a timeline folder of changes from creation to now.
+- **Applies to:** Every project, app and the OS itself.
+- **Function (input → output):** Φ_n = Φ_0 + Σ 𝛛(Φ_k), Φ_0 = the initial state
+- **Check / run:** manual review → snapshots/, versions/, timeline/ folders
+- **Set in:** memory /areas/behavioral-standards.md (2026-11-29, 2026-12-04)
+","memory /areas/behavioral-standards.md (2026-11-29, 2026-12-04)",,"doc/standards/initialState.md; snapshots/, versions/, timeline/ folders"
+recordFrames,"# Everything is saved as .record entropy frames
+
+- **Standard:** One format for saving: .record; a frame is written only when information changes: Φ_n = Φ_(n−1) + 𝛛(Φ_n); chats are saved inside it too; state, not pixels.
+- **Applies to:** Recordings, channels (touch, gaze, muscle), chats.
+- **Function (input → output):** a still screen for ten minutes = one frame
+- **Check / run:** `python3 tools/touchChannels/record.py frame ""{path}"" {n}` → Φ_n as JSON
+- **Set in:** memory /areas/framal-entropy.md, /areas/screencam.md; https://claude.ai/chat/0b4a6561-6fb5-4c6f-a7f7-8ae394f165cb (2026-11-27)
+","memory /areas/framal-entropy.md, /areas/screencam.md; https://claude.ai/chat/0b4a6561-6fb5-4c6f-a7f7-8ae394f165cb (2026-11-27)","python3 tools/touchChannels/record.py frame ""{path}"" {n}",doc/standards/recordFrames.md; Φ_n as JSON
+trackFormat,"# One track format for everything physical
+
+- **Standard:** Any number of channels, one format: fingers on screens, joints and their angles, muscles in the order they contract, contact points with 3D space; surface2d or world3d; the gaze channel is shared through Q.
+- **Applies to:** Touch, camera, gaze, muscle channels; future glasses.
+- **Function (input → output):** fingers.fold50.<start>.record with manifest space=surface2d
+- **Check / run:** `python3 -m unittest discover -s tools/touchChannels` → tests pass (12)
+- **Set in:** doc/touchChannels.md; this chat, voice, 2026-12-19
+","doc/touchChannels.md; this chat, voice, 2026-12-19",python3 -m unittest discover -s tools/touchChannels,doc/standards/trackFormat.md; tests pass (12)
+dottedPaths,"# Dotted paths, read forward in time
+
+- **Standard:** No slashes. A single dot steps one layer forward, a double dot one layer back; Uppercase = folder, the first lowercase name starts a file and the rest goes inside it; Q7 = seven nested Q's; -n/+n number forms; every move appends to one trail, every stop makes a record, so it is reproducible.
+- **Applies to:** Every address in Q, in files and in the OS's LLM.
+- **Function (input → output):** ""Apps.Notes..Music"" from Q → Q.Apps.Music
+- **Check / run:** `texlua tools/corridor/kospath.lua ""{address}"" ""{here}""` → active directory, selected, iterated form, folder on disk
+- **Set in:** memory /areas/dotted-paths.md; this chat, voice, 2026-12-19
+","memory /areas/dotted-paths.md; this chat, voice, 2026-12-19","texlua tools/corridor/kospath.lua ""{address}"" ""{here}""","doc/standards/dottedPaths.md; active directory, selected, iterated form, folder on disk"
+activeDirectory,"# The active directory drives the UI
+
+- **Standard:** The cursor frame says where we are: the path and the active directory (his concept: the alley we are in now). When it changes, that folder is loaded and the UI goes there by itself.
+- **Applies to:** The OS's LLM and the file browser.
+- **Function (input → output):** frame:go('Apps.Notes') → the file browser shows /sdcard/Q/Apps/Notes
+- **Check / run:** `texlua tools/corridor/cursorframe_test.lua` → tests pass
+- **Set in:** this chat, voice, 2026-12-19
+","this chat, voice, 2026-12-19",texlua tools/corridor/cursorframe_test.lua,doc/standards/activeDirectory.md; tests pass
+pathMap,"# Reference table across OS versions
+
+- **Standard:** A file in the first-level Q (Q/pathMap.jsonl, append-only) maps every move from one OS version to the next (Q3500 became Q3400), so the LLM can search an older version in one unified namespace.
+- **Applies to:** Whenever Q's move a layer.
+- **Function (input → output):** {""version"":""0.7"",""from"":""Q3500"",""to"":""Q3400""}
+- **Check / run:** `texlua tools/corridor/dotpath_test.lua` → tests pass
+- **Set in:** memory /areas/dotted-paths.md; this chat, voice, 2026-12-19
+","memory /areas/dotted-paths.md; this chat, voice, 2026-12-19",texlua tools/corridor/dotpath_test.lua,doc/standards/pathMap.md; tests pass
+actionFiles,"# Every action is a .action
+
+- **Standard:** Everything the LLM does is written as a .action: went back two Q's, typed this, waited, the output was this. A .chat resolves into several .actions; actions combine and replay (the steps are differences, replay integrates them).
+- **Applies to:** The OS's LLM, scripts, the cursor frame.
+- **Function (input → output):** {""n"":1,""do"":""go"",""address"":""....Apps""}
+- **Check / run:** `texlua tools/corridor/actionfile_test.lua` → tests pass
+- **Set in:** this chat, voice, 2026-12-19
+","this chat, voice, 2026-12-19",texlua tools/corridor/actionfile_test.lua,doc/standards/actionFiles.md; tests pass
+threadsLikeGit,"# Threads of thought like git
+
+- **Standard:** A main thread; branches start from a step of their origin, run in parallel, may branch again, and every branch merges back into its own origin. The tree is shown like IntelliJ's git log. One thought = one file: the command's title is its name, the chat that made it is its content.
+- **Applies to:** The OS's LLM threads; his own idea branches.
+- **Function (input → output):** idea branches from main → merges back into main
+- **Check / run:** `texlua tools/corridor/actionfile_test.lua` → graph of the threads
+- **Set in:** this chat, voice, 2026-12-19
+","this chat, voice, 2026-12-19",texlua tools/corridor/actionfile_test.lua,doc/standards/threadsLikeGit.md; graph of the threads
+functionPackages,"# Functions are packages of same-name files, as .zip
+
+- **Standard:** Every format and function says why it exists: same-name files .description and .functionality (plus its code, input and output); the package ends in .zip so ordinary phones open it as a zip. They live in Q/functions and are read before every app is built.
+- **Applies to:** Q/functions, Chat to app.
+- **Function (input → output):** vibrate.function.zip → vibrate.description, vibrate.functionality, vibrate.lua
+- **Check / run:** `texlua tools/corridor/chattoapp_test.lua` → tests pass
+- **Set in:** memory /areas/skill-format.md (2026-11-29, 2026-12-19); this chat, voice, 2026-12-19
+","memory /areas/skill-format.md (2026-11-29, 2026-12-19); this chat, voice, 2026-12-19",texlua tools/corridor/chattoapp_test.lua,doc/standards/functionPackages.md; tests pass
+pasteInstall,"# Every app is installable by pasting
+
+- **Standard:** Every app Claude writes is in fenced blocks whose first line is unios-file: <app>/<file>; pasting the reply (App installer, clipboard or the search bar) installs it into the menu and Q.
+- **Applies to:** Every reply that contains an app.
+- **Function (input → output):** <!-- unios-file: entropyDice/index.html -->
+- **Check / run:** `texlua tools/corridor/pasteinstall_test.lua` → tests pass
+- **Set in:** doc/touchChannels.md; this chat, voice, 2026-12-19
+","doc/touchChannels.md; this chat, voice, 2026-12-19",texlua tools/corridor/pasteinstall_test.lua,doc/standards/pasteInstall.md; tests pass
+chatToApp,"# Any chat becomes an app to UniOS standards
+
+- **Standard:** A pasted chat goes to the OS's LLM after the standards and what Q already has; the program comes back to these standards and is installed into the menu and Q.
+- **Applies to:** Overview search bar, App installer.
+- **Function (input → output):** paste a ChatGPT chat → Make an app from this chat
+- **Check / run:** `texlua tools/corridor/chattoapp_test.lua` → tests pass
+- **Set in:** doc/chatToApp.md; this chat, voice, 2026-12-19
+","doc/chatToApp.md; this chat, voice, 2026-12-19",texlua tools/corridor/chattoapp_test.lua,doc/standards/chatToApp.md; tests pass
+everyServiceToggle,"# Every service can be switched off
+
+- **Standard:** Every service (always-on microphone, the LLM working, the micro-app server) is a toggle, extractable to the notification bar.
+- **Applies to:** Every service in the OS.
+- **Function (input → output):** Quick settings → LLM off
+- **Check / run:** manual review → a switch in Quick settings
+- **Set in:** memory /areas/koreader-fork.md (2026-12-15); https://claude.ai/chat/586ad0f5-64ed-4060-9088-8e1af78b4b02 (2026-12-15/16)
+",memory /areas/koreader-fork.md (2026-12-15); https://claude.ai/chat/586ad0f5-64ed-4060-9088-8e1af78b4b02 (2026-12-15/16),,doc/standards/everyServiceToggle.md; a switch in Quick settings
+statelessOs,"# The OS is stateless; seeds and checkpoints
+
+- **Standard:** All state lives in Q (.record entropy frames); seed = whatever predicts the next frame with 100% accuracy; outside inputs are always written; a snapshot is small enough for an LLM to regenerate in one shot.
+- **Applies to:** The OS core.
+- **Function (input → output):** power cut → resume from the last checkpoint by integration
+- **Check / run:** manual review → doc/statelessOs.md
+- **Set in:** doc/statelessOs.md; https://claude.ai/chat/586ad0f5-64ed-4060-9088-8e1af78b4b02 (2026-12-15/16)
+",doc/statelessOs.md; https://claude.ai/chat/586ad0f5-64ed-4060-9088-8e1af78b4b02 (2026-12-15/16),,doc/standards/statelessOs.md; doc/statelessOs.md
+llmNeverPushes,"# LLMs commit on their own branch, he pushes
+
+- **Standard:** Claude and Gemini never push to GitHub: each commits locally on claude/… or gemini/…; Claude delivers its commits as a git bundle; he pushes by hand.
+- **Applies to:** Every code change by an LLM.
+- **Function (input → output):** claude/touchChannels → touchChannels.bundle
+- **Check / run:** `git fetch {bundle} {branch}:{branch} && git push origin {branch}` → the branch on GitHub
+- **Set in:** memory preferences (2026-12-09)
+",memory preferences (2026-12-09),git fetch {bundle} {branch}:{branch} && git push origin {branch},doc/standards/llmNeverPushes.md; the branch on GitHub
+neutralWording,"# Neutral wording in write-ups
+
+- **Standard:** In references and write-ups of his work, no religious-sounding phrasing; neutral wording so nobody reads it as religious.
+- **Applies to:** Docs, READMEs, reports.
+- **Function (input → output):** —
+- **Check / run:** manual review → reviewed text
+- **Set in:** memory preferences (2026-12-16)
+",memory preferences (2026-12-16),,doc/standards/neutralWording.md; reviewed text

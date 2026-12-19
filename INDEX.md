@@ -77,8 +77,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 
-## kos modules (71)
+## kos modules (74)
 
+- **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the KOReader OS home screen.
@@ -91,9 +92,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for KOReader OS apps (the Lua layer every app can use).
 - **contextmenu**: [frontend/apps/kos/contextmenu.lua](frontend/apps/kos/contextmenu.lua) — The right-click of a touch screen: hold something and a small menu opens right there, with buttons big enough for a finger.
+- **cursorframe**: [frontend/apps/kos/cursorframe.lua](frontend/apps/kos/cursorframe.lua) — Cursor frame: where we are, at every moment (stated by Masih, 2026-12-19).
 - **debugger**: [frontend/apps/kos/debugger.lua](frontend/apps/kos/debugger.lua) — Debugger for KOReader OS apps.
 - **debugsession**: [frontend/apps/kos/debugsession.lua](frontend/apps/kos/debugsession.lua) — Debug session: breakpoints, stepping, inspection, post-mortem snapshots, call profile, session log. Built on Lua's debug library (LuaJIT has it), so it needs nothing outside the a…
 - **displayprofiles**: [frontend/apps/kos/displayprofiles.lua](frontend/apps/kos/displayprofiles.lua) — A DPI for each screen, for foldables (Galaxy Fold: cover screen vs unfolded).
+- **dotpath**: [frontend/apps/kos/dotpath.lua](frontend/apps/kos/dotpath.lua) — Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
@@ -151,7 +154,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 
-## Documents (22)
+## Documents (48)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -170,25 +173,57 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/handoff.md](doc/handoff.md) — Handoff: who does what (2026-12-15)
 - [doc/osEmbedding.md](doc/osEmbedding.md) — KOReader OS: structures to carry into the OS (Hearth)
 - [doc/osItems.md](doc/osItems.md) — Items for the OS, with where each came from
+- [doc/phonemePipeline.md](doc/phonemePipeline.md) — Speech → IPA → Persian text
+- [doc/plans/2026-12-19.md](doc/plans/2026-12-19.md) — Plan of 2026-12-19 (voice session), extracted and carried out
 - [doc/Porting.md](doc/Porting.md) — Porting
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md) — sharedSpace protocol (v0, draft)
+- [doc/standards/actionFiles.md](doc/standards/actionFiles.md) — Every action is a .action
+- [doc/standards/activeDirectory.md](doc/standards/activeDirectory.md) — The active directory drives the UI
+- [doc/standards/appendOnly.md](doc/standards/appendOnly.md) — Append only, versions after the suffix
+- [doc/standards/camelCase.md](doc/standards/camelCase.md) — camelCase names and suffixes
+- [doc/standards/chatToApp.md](doc/standards/chatToApp.md) — Any chat becomes an app to UniOS standards
+- [doc/standards/dataCsvNaming.md](doc/standards/dataCsvNaming.md) — Data files say what the data is
+- [doc/standards/dottedPaths.md](doc/standards/dottedPaths.md) — Dotted paths, read forward in time
+- [doc/standards/everyServiceToggle.md](doc/standards/everyServiceToggle.md) — Every service can be switched off
+- [doc/standards/fullWordSuffix.md](doc/standards/fullWordSuffix.md) — Suffixes are whole words
+- [doc/standards/functionPackages.md](doc/standards/functionPackages.md) — Functions are packages of same-name files, as .zip
+- [doc/standards/initialState.md](doc/standards/initialState.md) — Initial state and versions folder
+- [doc/standards/llmNeverPushes.md](doc/standards/llmNeverPushes.md) — LLMs commit on their own branch, he pushes
+- [doc/standards/neutralWording.md](doc/standards/neutralWording.md) — Neutral wording in write-ups
+- [doc/standards/noUnderscore.md](doc/standards/noUnderscore.md) — Underscore is the placeholder
+- [doc/standards/noZeroPadding.md](doc/standards/noZeroPadding.md) — No zero padding; name order is list order
+- [doc/standards/pasteInstall.md](doc/standards/pasteInstall.md) — Every app is installable by pasting
+- [doc/standards/pathMap.md](doc/standards/pathMap.md) — Reference table across OS versions
+- [doc/standards/README.md](doc/standards/README.md) — Standards
+- [doc/standards/recordFrames.md](doc/standards/recordFrames.md) — Everything is saved as .record entropy frames
+- [doc/standards/selfDescriptiveNames.md](doc/standards/selfDescriptiveNames.md) — A name says what it does
+- [doc/standards/shadowFiles.md](doc/standards/shadowFiles.md) — Shadow files while working
+- [doc/standards/statelessOs.md](doc/standards/statelessOs.md) — The OS is stateless; seeds and checkpoints
+- [doc/standards/threadsLikeGit.md](doc/standards/threadsLikeGit.md) — Threads of thought like git
+- [doc/standards/trackFormat.md](doc/standards/trackFormat.md) — One track format for everything physical
 - [doc/statelessOs.md](doc/statelessOs.md) — Stateless OS: seeds, checkpoints, shared desktop
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (43)
+## Tools and tests (53)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
+- [tools/corridor/actionfile_test.lua](tools/corridor/actionfile_test.lua)
 - [tools/corridor/chattoapp_test.lua](tools/corridor/chattoapp_test.lua)
+- [tools/corridor/cursorframe_test.lua](tools/corridor/cursorframe_test.lua)
+- [tools/corridor/dotpath_test.lua](tools/corridor/dotpath_test.lua)
 - [tools/corridor/errorinbox_test.lua](tools/corridor/errorinbox_test.lua)
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
 - [tools/corridor/keyboard_test.lua](tools/corridor/keyboard_test.lua)
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
+- [tools/corridor/kospath.lua](tools/corridor/kospath.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
 - [tools/corridor/pasteinstall_test.lua](tools/corridor/pasteinstall_test.lua)
 - [tools/corridor/quicktiles_test.lua](tools/corridor/quicktiles_test.lua)
+- [tools/corridor/standards_check.lua](tools/corridor/standards_check.lua)
+- [tools/corridor/standards_check_test.lua](tools/corridor/standards_check_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/describe.sh](tools/describe.sh)
@@ -211,6 +246,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/logcat.py](tools/logcat.py)
 - [tools/merge_luacov_stats.lua](tools/merge_luacov_stats.lua)
 - [tools/mkrelease.sh](tools/mkrelease.sh)
+- [tools/phonemePipeline/ipaToText.py](tools/phonemePipeline/ipaToText.py)
+- [tools/phonemePipeline/languages.py](tools/phonemePipeline/languages.py)
+- [tools/phonemePipeline/phonetics.py](tools/phonemePipeline/phonetics.py)
+- [tools/phonemePipeline/test_phonemePipeline.py](tools/phonemePipeline/test_phonemePipeline.py)
 - [tools/touchChannels/handTrack.py](tools/touchChannels/handTrack.py)
 - [tools/touchChannels/muscles.py](tools/touchChannels/muscles.py)
 - [tools/touchChannels/record.py](tools/touchChannels/record.py)

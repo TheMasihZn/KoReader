@@ -362,11 +362,26 @@ function AppInstaller.appFromChat(chat_text)
                 local messages = ChatToApp.buildMessages(chat_text, request, ChatToApp.osContext(qRoot(), lfs))
                 local llm = require("pluginloader"):getPluginInstance("colabai")
                 local working = InfoMessage:new{ text = _("The LLM is building the app…") }
+                -- every action of the OS's LLM is written as a .action (apps/kos/actionfile)
+                local Action = require("apps/kos/actionfile")
+                local action = Action.new{ title = (request ~= "" and request or "rebuild the app in this chat"):sub(1, 80),
+                    thread = "main", chat = "pasted chat (" .. #chat_text .. " characters)" }
+                action:add{ ["do"] = "type", text = request, t = os.time() }
+                local function saveAction()
+                    local dir = qRoot() .. "/actions"
+                    util.makePath(dir)
+                    local f = io.open(dir .. "/" .. Action.fileName(os.time(), action.header.title), "wb")
+                    if f then f:write(action:serialize()); f:close() end
+                end
                 local sent = llm and llm.complete and llm:complete(messages, function(reply)
                     UIManager:close(working)
+                    action:add{ ["do"] = "output", value = reply, t = os.time() }
+                    saveAction()
                     AppInstaller.installFromText(reply)
                 end, function(err)
                     UIManager:close(working)
+                    action:add{ ["do"] = "output", value = "error: " .. tostring(err), t = os.time() }
+                    saveAction()
                     UIManager:show(InfoMessage:new{ text = T(_("The LLM could not build it: %1"), err) })
                 end)
                 if sent then
