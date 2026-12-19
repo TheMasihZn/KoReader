@@ -88,5 +88,8 @@ and the app arrives in its menu. **App installer → Paste an app.** Every fence
 `unios-file: <app>/<file>` (in the comment style of that language) is installed:
 `name.koplugin/…` as a KOReader app (after a restart), anything else as a web micro-app in `Q/microapps/<app>/`,
 shared to every device and opened through the local micro-app server (`http://127.0.0.1:8790/<app>/`).
-Nothing is run while installing. Code: `frontend/apps/kos/pasteinstall.lua`, tests `tools/corridor/pasteinstall_test.lua`.
+Three ways in, all the same installer: **App installer → Paste an app**, **App installer → Install from the
+clipboard**, or the **Overview search bar**: paste the reply there (or type "paste" and pick **Paste app: install
+from the clipboard**) and the first result is **Install the apps in this paste**. Text without a marked file goes
+to the search bar's usual **Ask AI** row. Nothing is run while installing. Code: `frontend/apps/kos/pasteinstall.lua`, tests `tools/corridor/pasteinstall_test.lua`.
 First web app in this format: `doc/microapps/entropyDice/index.html`.

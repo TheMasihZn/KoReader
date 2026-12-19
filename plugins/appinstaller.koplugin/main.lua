@@ -292,6 +292,54 @@ function AppInstaller.openMicroApp(name)
     end
 end
 
+--- Installs every marked file in a pasted text (a reply from Claude). Used by
+-- "Paste an app", by the clipboard command and by the Overview search bar.
+function AppInstaller.installFromText(text)
+    local PasteInstall = require("apps/kos/pasteinstall")
+    local files, problems = PasteInstall.parse(text)
+    local units = PasteInstall.group(files)
+    if #units == 0 then
+        UIManager:show(InfoMessage:new{ text = _("No marked files found.") ..
+            (#problems > 0 and ("\n\n" .. table.concat(problems, "\n")) or "") })
+        return
+    end
+    local dirs = { plugins = pluginsDir(), microapps = qRoot() .. "/microapps" }
+    local done, failed, restart, web = {}, {}, false, nil
+    for _, unit in ipairs(units) do
+        local ok, err = PasteInstall.install(unit, dirs, lfs)
+        if ok then
+            table.insert(done, unit.name .. " (" .. #unit.files .. ")")
+            if unit.kind == "plugin" then restart = true else web = web or unit.name end
+        else
+            table.insert(failed, unit.name .. ": " .. tostring(err))
+        end
+    end
+    for _, p in ipairs(problems) do table.insert(failed, p) end
+    local summary = T(_("Installed: %1"), #done > 0 and table.concat(done, ", ") or "-")
+    if #failed > 0 then summary = summary .. "\n\n" .. T(_("Skipped:\n%1"), table.concat(failed, "\n")) end
+    if restart then
+        UIManager:askForRestart(summary .. "\n\n" .. _("Restart KOReader to start the new app."))
+    elseif web then
+        UIManager:show(ConfirmBox:new{
+            text = summary, ok_text = _("Open"),
+            ok_callback = function() AppInstaller.openMicroApp(web) end,
+        })
+    else
+        UIManager:show(InfoMessage:new{ text = summary })
+    end
+end
+
+--- Same, from the clipboard.
+function AppInstaller.installFromClipboard()
+    local Device = require("device")
+    local ok, text = pcall(function() return Device.input.getClipboardText() end)
+    if not ok or type(text) ~= "string" or text == "" then
+        UIManager:show(InfoMessage:new{ text = _("The clipboard is empty. Copy a whole reply from Claude first.") })
+        return
+    end
+    AppInstaller.installFromText(text)
+end
+
 --- "Paste an app": installs every marked file in a pasted reply.
 function AppInstaller:pasteApp(on_done)
     local InputDialog = require("ui/widget/inputdialog")
@@ -308,37 +356,7 @@ function AppInstaller:pasteApp(on_done)
             { text = _("Install"), is_enter_default = true, callback = function()
                 local text = dialog:getInputText()
                 UIManager:close(dialog)
-                local files, problems = PasteInstall.parse(text)
-                local units = PasteInstall.group(files)
-                if #units == 0 then
-                    UIManager:show(InfoMessage:new{ text = _("No marked files found.") ..
-                        (#problems > 0 and ("\n\n" .. table.concat(problems, "\n")) or "") })
-                    return
-                end
-                local dirs = { plugins = pluginsDir(), microapps = qRoot() .. "/microapps" }
-                local done, failed, restart, web = {}, {}, false, nil
-                for _, unit in ipairs(units) do
-                    local ok, err = PasteInstall.install(unit, dirs, lfs)
-                    if ok then
-                        table.insert(done, unit.name .. " (" .. #unit.files .. ")")
-                        if unit.kind == "plugin" then restart = true else web = web or unit.name end
-                    else
-                        table.insert(failed, unit.name .. ": " .. tostring(err))
-                    end
-                end
-                for _, p in ipairs(problems) do table.insert(failed, p) end
-                local summary = T(_("Installed: %1"), #done > 0 and table.concat(done, ", ") or "-")
-                if #failed > 0 then summary = summary .. "\n\n" .. T(_("Skipped:\n%1"), table.concat(failed, "\n")) end
-                if restart then
-                    UIManager:askForRestart(summary .. "\n\n" .. _("Restart KOReader to start the new app."))
-                elseif web then
-                    UIManager:show(ConfirmBox:new{
-                        text = summary, ok_text = _("Open"),
-                        ok_callback = function() AppInstaller.openMicroApp(web) end,
-                    })
-                else
-                    UIManager:show(InfoMessage:new{ text = summary })
-                end
+                AppInstaller.installFromText(text)
                 if on_done then on_done() end
             end },
         }},
@@ -367,6 +385,13 @@ function AppInstaller:launchApp()
             callback = function()
                 UIManager:close(menu)
                 self:pasteApp()
+            end,
+        },
+        {
+            text = _("Install from the clipboard (copied reply)"),
+            callback = function()
+                UIManager:close(menu)
+                AppInstaller.installFromClipboard()
             end,
         },
         {

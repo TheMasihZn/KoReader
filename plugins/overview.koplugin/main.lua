@@ -117,6 +117,22 @@ function Overview:search(text)
     local lq = q:lower()
     local rows = {}
 
+    -- A pasted reply from Claude: offer to install the apps marked in it (apps/kos/pasteinstall.lua)
+    if q:find("unios-file:", 1, true) then
+        table.insert(rows, {
+            title = _("App installer"), body = _("Install the apps in this paste"), bold = true,
+            callback = function()
+                self:hide()
+                UIManager:nextTick(function()
+                    local installer = require("pluginloader"):getPluginInstance("appinstaller")
+                    if installer then installer.installFromText(q)
+                    else UIManager:show(InfoMessage:new{ text = _("The App installer is not loaded.") }) end
+                end)
+            end,
+        })
+        return rows
+    end
+
     for _i, cmd in ipairs(self:commands()) do
         if contains(cmd.label, lq) then
             table.insert(rows, { title = _("Overview"), body = cmd.label, callback = cmd.run })
@@ -203,6 +219,14 @@ function Overview:commands()
             self:hide()
             UIManager:nextTick(function()
                 UIManager:broadcastEvent(require("ui/event"):new("ShowColabAI"))
+            end)
+        end },
+        { label = _("Paste app: install from the clipboard (copied Claude reply)"), run = function()
+            self:hide()
+            UIManager:nextTick(function()
+                local installer = require("pluginloader"):getPluginInstance("appinstaller")
+                if installer then installer.installFromClipboard()
+                else UIManager:show(InfoMessage:new{ text = _("The App installer is not loaded.") }) end
             end)
         end },
         { label = _("Wallpaper"), run = function() self:chooseWallpaper() end },
