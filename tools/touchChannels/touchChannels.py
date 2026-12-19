@@ -63,6 +63,9 @@ class Channel:
     surface: str                       # which screen or camera the coordinates belong to
     folder: Path
     device: str = ""                   # empty = this device (UNIOS_DEVICE or the host name)
+    space: str = "surface2d"           # "surface2d": x, y in 0..1 of a screen or camera image;
+                                       # "world3d": x, y, z in metres in the world (glasses, room, body)
+    camera: str = ""                   # which camera saw it, when it is not the screen's own (e.g. "glasses.eye")
     precision: int = 4                 # 4 decimals ≈ 0.1 px on a 1080 px screen: jitter below it is not news
     writer: record.RecordWriter | None = None
     started: float = 0.0
@@ -70,6 +73,8 @@ class Channel:
     def __post_init__(self):
         if self.kind not in KINDS:
             raise ValueError(f"kind must be one of {KINDS}")
+        if self.space not in ("surface2d", "world3d"):
+            raise ValueError("space must be surface2d or world3d")
         self.device = self.device or deviceName()
         self.started = time.time()
         stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime(self.started))
@@ -77,7 +82,9 @@ class Channel:
         self.writer = record.RecordWriter(path, 1, 1, source=f"touchChannels/{self.kind}")
         self.writer.manifest.update({"channel": self.name, "kind": self.kind, "surface": self.surface,
                                      "device": self.device, "startedEpoch": self.started,
-                                     "coordinates": "x, y in 0..1 of the surface"})
+                                     "space": self.space, "camera": self.camera,
+                                     "coordinates": "x, y in 0..1 of the surface" if self.space == "surface2d"
+                                     else "x, y, z in metres in the world"})
         self.writer._writeManifest()
 
     @property
@@ -113,9 +120,10 @@ class ChannelHub:
         self.qFolder = Path(qFolder) if qFolder else defaultQ()
         self.channels: dict[str, tuple[Channel, callable]] = {}
 
-    def open(self, name: str, kind: str, surface: str, accepts=lambda point: True) -> Channel:
+    def open(self, name: str, kind: str, surface: str, accepts=lambda point: True,
+             space: str = "surface2d", camera: str = "") -> Channel:
         folder = (self.qFolder / "channels") if kind in SHARED_KINDS else (self.localFolder / "channels")
-        channel = Channel(name, kind, surface, folder, device=self.device)
+        channel = Channel(name, kind, surface, folder, device=self.device, space=space, camera=camera)
         self.channels[name] = (channel, accepts)
         return channel
 

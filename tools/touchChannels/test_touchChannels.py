@@ -143,3 +143,23 @@ class MuscleTests(unittest.TestCase):
         bent = list(pose); bent[15] = (0.7, 0.5, 0)                                    # forearm at 90°
         out = tracker.step(0.1, pose=bent)
         self.assertIn("left Biceps brachii muscle", out)
+
+
+class GlassesTests(unittest.TestCase):
+    """Future plan: glasses with an eye camera and a world camera. The format already carries it."""
+    def test_gazeOnTheWorldCameraImage(self):
+        with tempfile.TemporaryDirectory() as root:
+            hub = ChannelHub(Path(root) / "glasses", Path(root) / "Q", device="glasses")
+            gaze = hub.open("gaze", "gaze", "glasses.worldCamera", camera="glasses.eye")
+            gaze.push([Point("gaze", 0.42, 0.61, {"z": 1.8})], gaze.started + 0.5)     # z: metres to the fixation
+            frame = mergeShared(Path(root) / "Q", "gaze")[0]
+            self.assertEqual(frame["surface"], "glasses.worldCamera")
+            self.assertEqual(frame["points"]["gaze"]["z"], 1.8)
+
+    def test_contactPointsInWorld3d(self):
+        with tempfile.TemporaryDirectory() as root:
+            hub = ChannelHub(Path(root) / "room", Path(root) / "Q", device="room")
+            body = hub.open("bodyContacts", "touch", "room", space="world3d")
+            body.push([Point("right.palm", 1.20, 0.85, {"z": 0.40})], body.started + 1)
+            self.assertEqual(readChannel(body.path)[0]["points"]["right.palm"]["z"], 0.4)
+            self.assertEqual(body.writer.manifest["space"], "world3d")

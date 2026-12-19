@@ -15,6 +15,24 @@ Code: `tools/touchChannels/` (Python, runs in Termux or on the laptop). Tests: `
 4. [MASIH] Not only fingers: **body position and the angles between body parts**, and **the muscles that contract**,
    on the face too. A dot where a finger touched is not enough: say *this muscle exists, this muscle contracted*,
    **select the whole muscle**, and select the muscles **in the order they contract**.
+5. [MASIH] **n channels, one format.** It must track any number of channels with **one single format: the track
+   format**, for everything physical of his and every physical controller: a finger's position on a screen, the
+   joints' positions and angles, and the points where the body touches 3D space.
+
+## The track format
+
+[MASIH] One format for every tracked thing. Here it is a `.record` (entropy frames) whose `manifest.json` says:
+
+| Field | Meaning |
+|---|---|
+| `channel`, `kind` | name; `touch`, `camera`, `gaze` or `muscle` |
+| `surface` | what the coordinates belong to: a screen, a camera image (`glasses.worldCamera`), a room, a body |
+| `space` | `surface2d`: x, y in 0…1 of the surface · `world3d`: x, y, z in metres in the world |
+| `camera` | which camera saw it, when it is not the surface's own (`glasses.eye`) |
+| `device`, `startedEpoch` | who wrote it and when, so devices merge by time |
+
+Each point is `{x, y[, z], …}` under a stable name (`right.index.tip`, `left.elbow`, `right.palm`); a muscle is a
+named node `{activation, onset, order}`. A frame is written only when something changed.
 
 ## How it is built
 
@@ -36,6 +54,22 @@ Code: `tools/touchChannels/` (Python, runs in Termux or on the laptop). Tests: `
 - **Muscle mapping:** the muscle channel is the training data for one neural network per muscle.
 - **Stateless OS:** touch, camera and gaze are outside inputs, so by rule 3 of `statelessOs.md` they are part of
   the seed and are always written, append-only.
+
+## Future plan: glasses (camera independent of the screen)
+
+[MASIH] 2026-12-19, written down as a future plan: 3D glasses with **one camera looking at the eye** and **one
+camera looking at the world**, so the gaze is mapped onto the image of the world, not onto a screen. The camera no
+longer has to sit on the display. The records made now must already be able to carry this.
+
+- **Already supported by the track format:** a gaze channel whose `surface` is the world camera
+  (`glasses.worldCamera`) and whose `camera` is the eye camera (`glasses.eye`), with `z` = distance to what is
+  looked at; the same channel shared through Q like every gaze channel. Tested in `GlassesTests`.
+- **The mapping is the same algorithm:** eye-camera features → point on the world-camera image, a calibration map
+  with interpolation (as on the phone), calibrated by looking at points the world camera can see.
+- [KNOWN] **Glue, don't rebuild:** Pupil Labs Core is an open-source head-mounted eye tracker (eye camera + world
+  camera, software on GitHub as `pupil-labs/pupil`); its hardware and gaze mapping are the reference to start from.
+- **Later:** with the world camera, every channel can move from `surface2d` to `world3d`: where in the room the eyes
+  and fingers are, and the body's contact points with 3D space.
 
 ## Honest limits
 
