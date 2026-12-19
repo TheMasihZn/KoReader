@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.record replay — my space</title>
+<style>
+  body { margin:0; background:#0e0f12; color:#e8e9ec; font:14px/1.4 system-ui, sans-serif; }
+  header { padding:10px 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button { background:#17191e; color:#e8e9ec; border:1px solid #2a2d35; border-radius:8px; padding:6px 12px; font:inherit; }
+  input[type=range] { flex:1; min-width:160px; }
+  #info { color:#8b8f99; font-variant-numeric:tabular-nums; }
+  #viewport { padding:0 12px 12px; }
+  .screen { position:relative; background:#fff; color:#111; transform-origin:0 0; overflow:hidden; border-radius:6px; }
+  .node { position:absolute; overflow:hidden; font-size:28px; line-height:1.15; white-space:pre-wrap; }
+  .node.text { color:#111; }
+  .node.button { color:#0b57d0; }
+  .node.input { border-bottom:2px solid #888; }
+  .node.image { background:repeating-linear-gradient(45deg,#eee 0 10px,#f7f7f7 10px 20px); }
+  .node.focused { outline:3px solid #ffb347; }
+  .node.changed { background:rgba(255,179,71,.25); transition:background .6s; }
+  label { color:#8b8f99; }
+</style>
+</head>
+<body>
+<header>
+  <button id="play">Play</button>
+  <input id="seek" type="range" min="0" value="0" step="0.01" aria-label="Seek">
+  <span id="info"></span>
+  <label><input id="showChanges" type="checkbox" checked> show ∂Φ</label>
+</header>
+<div id="viewport"><div class="screen" id="screen"></div></div>
+<script>
+const RECORD = /*RECORD_DATA*/null;
+
+function addDifference(tree, delta) {            // Φ_n = Φ_(n−1) + ∂Φ_n
+  const next = {};
+  for (const id in tree) next[id] = Object.assign({}, tree[id]);
+  for (const id of delta.remove || []) delete next[id];
+  for (const id in delta.add || {}) next[id] = Object.assign({}, delta.add[id]);
+  for (const id in delta.change || {}) {
+    Object.assign(next[id], delta.change[id].set || {});
+    for (const key of delta.change[id].unset || []) delete next[id][key];
+  }
+  return next;
+}
+
+const frames = RECORD.frames, screenSize = RECORD.manifest.screen;
+const trees = [];                                 // every Φ_n, rebuilt once
+frames.forEach((line, n) => trees.push(line.full ? line.full : addDifference(trees[n - 1], line.delta)));
+const duration = Math.max(frames[frames.length - 1].t, 0.001);
+
+const screen = document.getElementById("screen"), seek = document.getElementById("seek");
+screen.style.width = screenSize.width + "px"; screen.style.height = screenSize.height + "px";
+seek.max = duration;
+
+function fit() {
+  const available = document.getElementById("viewport").clientWidth;
+  const scale = Math.min(1, available / screenSize.width, (innerHeight - 70) / screenSize.height);
+  screen.style.transform = `scale(${scale})`;
+  document.getElementById("viewport").style.height = screenSize.height * scale + 12 + "px";
+}
+
+function frameAt(t) { let n = 0; while (n + 1 < frames.length && frames[n + 1].t <= t) n++; return n; }
+
+let shown = -1;
+function render(n) {
+  if (n === shown) return;
+  const tree = trees[n], line = frames[n];
+  const changed = new Set(line.delta ? [...Object.keys(line.delta.add || {}), ...Object.keys(line.delta.change || {})] : []);
+  screen.textContent = "";
+  for (const id in tree) {
+    const node = tree[id], div = document.createElement("div");
+    div.className = `node ${node.kind || "box"}` + (node.focused ? " focused" : "") +
+      (document.getElementById("showChanges").checked && changed.has(id) ? " changed" : "");
+    div.style.cssText = `left:${node.x}px;top:${node.y}px;width:${node.w}px;height:${node.h}px`;
+    div.textContent = node.text || node.description || "";
+    div.title = id;
+    screen.appendChild(div);
+  }
+  shown = n;
+  document.getElementById("info").textContent =
+    `Φ_${n} of ${frames.length - 1} · ${line.t.toFixed(1)} s / ${duration.toFixed(1)} s`;
+}
+
+let playing = false, startedAt = 0, startT = 0;
+document.getElementById("play").onclick = () => {
+  playing = !playing; startedAt = performance.now(); startT = +seek.value >= duration ? 0 : +seek.value;
+  document.getElementById("play").textContent = playing ? "Pause" : "Play";
+};
+seek.oninput = () => { startT = +seek.value; startedAt = performance.now(); render(frameAt(+seek.value)); };
+document.getElementById("showChanges").onchange = () => { const n = shown; shown = -1; render(n); };
+(function loop() {
+  if (playing) {
+    const t = startT + (performance.now() - startedAt) / 1000;
+    seek.value = Math.min(t, duration); render(frameAt(t));
+    if (t >= duration) { playing = false; document.getElementById("play").textContent = "Play"; }
+  }
+  requestAnimationFrame(loop);
+})();
+addEventListener("resize", fit); fit(); render(0);
+</script>
+</body>
+</html>

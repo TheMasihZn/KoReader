@@ -7,6 +7,9 @@ App installer for KOReader OS.
   into koreader/plugins/. Any other zip opens as before.
 * Long-press a .zip: "Install app" is in the file menu too.
 * Open "App installer" from the home screen to see installed apps and remove them.
+* "Paste an app": paste a whole reply from Claude; every file marked
+  `unios-file: <app>/<file>` is installed (apps/kos/pasteinstall.lua).
+  Web apps go to Q/microapps/ (shared to every device) and open at once.
 
 Installing never runs code from the zip: it only extracts files. The new app
 runs after KOReader restarts.
@@ -264,6 +267,86 @@ function AppInstaller:init()
     end
 end
 
+local function qRoot()
+    local saved = G_reader_settings:readSetting("q_root")
+    if type(saved) == "string" and saved ~= "" then return saved end
+    return "/sdcard/Q"
+end
+
+--- Opens a web micro-app from Q/microapps through the local micro-app server (Colab AI plugin).
+function AppInstaller.openMicroApp(name)
+    local Device = require("device")
+    local colab = require("pluginloader"):getPluginInstance("colabai")
+    local port = G_reader_settings:readSetting("colab_microapp_port") or 8790
+    if colab and colab.startMicroAppServer then
+        local ok, err = colab:startMicroAppServer()
+        if not ok then
+            UIManager:show(InfoMessage:new{ text = T(_("Could not start the micro-app server: %1"), tostring(err)) })
+            return
+        end
+    end
+    local url = string.format("http://127.0.0.1:%d/%s/", port, name)
+    local ok, err = pcall(Device.openLink, Device, url)
+    if not ok then
+        UIManager:show(InfoMessage:new{ text = T(_("Open this in a browser:\n%1\n\n(%2)"), url, tostring(err)) })
+    end
+end
+
+--- "Paste an app": installs every marked file in a pasted reply.
+function AppInstaller:pasteApp(on_done)
+    local InputDialog = require("ui/widget/inputdialog")
+    local PasteInstall = require("apps/kos/pasteinstall")
+    local dialog
+    dialog = InputDialog:new{
+        title = _("Paste an app"),
+        description = _("Paste a whole reply. Files marked \"unios-file: app/file\" are installed; everything else is ignored."),
+        input = "",
+        allow_newline = true,
+        fullscreen = true,
+        buttons = {{
+            { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+            { text = _("Install"), is_enter_default = true, callback = function()
+                local text = dialog:getInputText()
+                UIManager:close(dialog)
+                local files, problems = PasteInstall.parse(text)
+                local units = PasteInstall.group(files)
+                if #units == 0 then
+                    UIManager:show(InfoMessage:new{ text = _("No marked files found.") ..
+                        (#problems > 0 and ("\n\n" .. table.concat(problems, "\n")) or "") })
+                    return
+                end
+                local dirs = { plugins = pluginsDir(), microapps = qRoot() .. "/microapps" }
+                local done, failed, restart, web = {}, {}, false, nil
+                for _, unit in ipairs(units) do
+                    local ok, err = PasteInstall.install(unit, dirs, lfs)
+                    if ok then
+                        table.insert(done, unit.name .. " (" .. #unit.files .. ")")
+                        if unit.kind == "plugin" then restart = true else web = web or unit.name end
+                    else
+                        table.insert(failed, unit.name .. ": " .. tostring(err))
+                    end
+                end
+                for _, p in ipairs(problems) do table.insert(failed, p) end
+                local summary = T(_("Installed: %1"), #done > 0 and table.concat(done, ", ") or "-")
+                if #failed > 0 then summary = summary .. "\n\n" .. T(_("Skipped:\n%1"), table.concat(failed, "\n")) end
+                if restart then
+                    UIManager:askForRestart(summary .. "\n\n" .. _("Restart KOReader to start the new app."))
+                elseif web then
+                    UIManager:show(ConfirmBox:new{
+                        text = summary, ok_text = _("Open"),
+                        ok_callback = function() AppInstaller.openMicroApp(web) end,
+                    })
+                else
+                    UIManager:show(InfoMessage:new{ text = summary })
+                end
+                if on_done then on_done() end
+            end },
+        }},
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
 -- The "App installer" app: installed apps, tap one to remove it.
 function AppInstaller:launchApp()
     local dir = pluginsDir()
@@ -277,7 +360,15 @@ function AppInstaller:launchApp()
     end
     table.sort(items)
     local menu
+    local PasteInstall = require("apps/kos/pasteinstall")
     local item_table = {
+        {
+            text = _("Paste an app (a reply from Claude)"),
+            callback = function()
+                UIManager:close(menu)
+                self:pasteApp()
+            end,
+        },
         {
             text = _("How to install: tap a .zip in Files"),
             dim = true,
@@ -297,6 +388,13 @@ function AppInstaller:launchApp()
             end,
         },
     }
+    for _, name in ipairs(PasteInstall.microApps(qRoot() .. "/microapps", lfs)) do
+        table.insert(item_table, {
+            text = T(_("Web app: %1"), name),
+            mandatory = _("Open"),
+            callback = function() AppInstaller.openMicroApp(name) end,
+        })
+    end
     for _, name in ipairs(items) do
         table.insert(item_table, {
             text = name,

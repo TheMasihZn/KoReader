@@ -77,7 +77,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 
-## kos modules (69)
+## kos modules (70)
 
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
@@ -122,6 +122,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **navbar**: [frontend/apps/kos/navbar.lua](frontend/apps/kos/navbar.lua) — Navigation bar, old Android style (4.x): a black bar along the bottom with two buttons only, Back and Home. There is no Recents / Overview button: open windows are reached from Ho…
 - **onlineupdate**: [frontend/apps/kos/onlineupdate.lua](frontend/apps/kos/onlineupdate.lua) — Online updates and "one file" packages.
 - **overrides**: [frontend/apps/kos/overrides.lua](frontend/apps/kos/overrides.lua) — Replacement files for KOReader's own apps (not add-ons).
+- **pasteinstall**: [frontend/apps/kos/pasteinstall.lua](frontend/apps/kos/pasteinstall.lua) — Paste to install: paste a whole reply from Claude (or any LLM) and every file in it that is marked for UniOS is installed.
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
@@ -149,7 +150,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 
-## Documents (20)
+## Documents (21)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -170,9 +171,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Porting.md](doc/Porting.md) — Porting
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md) — sharedSpace protocol (v0, draft)
 - [doc/statelessOs.md](doc/statelessOs.md) — Stateless OS: seeds, checkpoints, shared desktop
+- [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (36)
+## Tools and tests (42)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -182,6 +184,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
+- [tools/corridor/pasteinstall_test.lua](tools/corridor/pasteinstall_test.lua)
 - [tools/corridor/quicktiles_test.lua](tools/corridor/quicktiles_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
@@ -205,6 +208,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/logcat.py](tools/logcat.py)
 - [tools/merge_luacov_stats.lua](tools/merge_luacov_stats.lua)
 - [tools/mkrelease.sh](tools/mkrelease.sh)
+- [tools/touchChannels/handTrack.py](tools/touchChannels/handTrack.py)
+- [tools/touchChannels/muscles.py](tools/touchChannels/muscles.py)
+- [tools/touchChannels/record.py](tools/touchChannels/record.py)
+- [tools/touchChannels/test_touchChannels.py](tools/touchChannels/test_touchChannels.py)
+- [tools/touchChannels/touchChannels.py](tools/touchChannels/touchChannels.py)
 - [tools/trace_require.lua](tools/trace_require.lua)
 - [tools/uiLedger.py](tools/uiLedger.py)
 - [tools/update-metadata.lua](tools/update-metadata.lua)

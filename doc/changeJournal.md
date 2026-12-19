@@ -14,3 +14,4 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-11-17T09:54Z `1c10a2a` tests copied into tests/kos with run.sh (branch kosNine)
 - 2026-11-26T05:23Z `cbf4ec1` pushed all branches and tags to GitHub (TheMasihZn/koreader) (branch kosPreview)
 - 2026-11-30T16:23Z `5b258ae` 0.6.0: LuaJIT fix, Overview merged, Phase, Reminders, Frames, Experiments, numbered snapshots, shadow files, minimize all, Home clock, when (branch kosUpdate)
+- 2026-12-19T19:40Z touch channels (fingers, shared gaze channel via Q, muscles in contraction order), paste to install, Entropy Dice micro-app (branch claude/touchChannels)

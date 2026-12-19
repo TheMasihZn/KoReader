@@ -1,0 +1,185 @@
+<!-- unios-file: entropyDice/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entropy Dice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet instrument, one big number
+   IDEA: a lab counter that is fed by your touches and the machine's timing jitter
+   PICTURE: the giant result inside a ring that fills with collected entropy
+   COLOUR and TYPE: deep ink ground, electric teal ring, one hot coral accent; Space Grotesk
+   LAYOUT: one column: ring + number, range inputs, button, frame log */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6f8,#0c1116);--ink:light-dark(#0c1116,#eef2f5);--muted:light-dark(#5b6670,#8a97a3);
+  --panel:light-dark(#ffffff,#141b22);--line:light-dark(#dde3e8,#24303b);--teal:light-dark(#008f86,#2ee6d6);--coral:#ff5a47}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:clamp(20px,4vw,40px) 16px 40px;display:grid;gap:20px}
+h1{font-size:32px;line-height:1.05;margin:0;text-wrap:balance}
+p.lead{margin:6px 0 0;color:var(--muted)}
+.dial{position:relative;aspect-ratio:1;width:min(100%,380px);margin:0 auto;touch-action:none;user-select:none;cursor:crosshair}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.result{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.result b{font-size:clamp(56px,20vw,120px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.result span{color:var(--muted);font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.go{font:inherit;font-size:18px;font-weight:700;min-height:56px;border:0;border-radius:12px;background:var(--coral);color:#fff;cursor:pointer}
+button.go:active{transform:translateY(1px)}
+.small{display:flex;gap:8px;flex-wrap:wrap}
+.small button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;font-variant-numeric:tabular-nums}
+.log ol{margin:6px 0 0;padding-left:1.4em;max-height:180px;overflow:auto}
+.log li{padding:2px 0}
+.muted{color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){.ring{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Entropy Dice</h1>
+    <p class="lead">Rub the circle. Every touch and every tiny timing wobble of this device goes into the pool, then becomes a number.</p>
+  </header>
+
+  <div class="dial" id="dial" aria-label="Touch area that collects entropy">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="var(--line)" stroke-width="10"/>
+      <circle class="ring" id="ring" cx="100" cy="100" r="88" fill="none" stroke="var(--teal)" stroke-width="10"
+        stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="553" stroke-dashoffset="553"
+        style="transition:stroke-dashoffset .25s"/>
+      <g id="dots"></g>
+    </svg>
+    <div class="result"><b id="out">?</b><span id="bits">0 bits collected</span></div>
+  </div>
+
+  <div class="row">
+    <label>From <input id="min" type="number" inputmode="numeric" value="1"></label>
+    <label>To <input id="max" type="number" inputmode="numeric" value="100"></label>
+    <label>How many <input id="count" type="number" inputmode="numeric" value="1" min="1" max="1000"></label>
+  </div>
+  <button class="go" id="go">Generate</button>
+  <div class="small">
+    <button data-preset="1,6">Die 1–6</button>
+    <button data-preset="0,1">Coin 0–1</button>
+    <button data-preset="1,100">1–100</button>
+    <button id="copy">Copy</button>
+  </div>
+
+  <section class="log">
+    <b>Frames</b> <span class="muted">· each line is one Φ: what changed since the last one</span>
+    <ol id="log" reversed></ol>
+  </section>
+  <p class="muted">Every number is SHA-256 of your touches, the device's timing jitter and the browser's own secure generator (crypto.getRandomValues), so it is safe even with zero touches. A web page can't read /proc; the Termux app in the repo does that.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+let pool = new Uint8Array(32), credit = 0, counter = 0, frame = 0, last = null, lastValues = [];
+
+async function mix(...parts) {
+  const chunks = [pool, ...parts.map(p => typeof p === "string" ? enc.encode(p) : p)];
+  const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  pool = new Uint8Array(await crypto.subtle.digest("SHA-256", all));
+}
+
+function jitter() {                       // how unevenly the clock ticks under a tiny busy loop
+  const marks = [];
+  for (let i = 0; i < 16; i++) { const t = performance.now(); let x = 0; for (let j = 0; j < 200; j++) x += j * t; marks.push(performance.now() - t + x * 0); }
+  return marks.join(",");
+}
+
+let pending = [];
+function touch(e) {
+  const r = $("dial").getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  const now = performance.now();
+  pending.push(`${x.toFixed(5)},${y.toFixed(5)},${now.toFixed(4)},${e.pressure ?? 0}`);
+  if (last) {                              // ∂: how far and how fast it moved since the last touch, conservatively
+    const d = Math.hypot(x - last.x, y - last.y) * 1000, dt = now - last.t;
+    credit += Math.min(2, Math.log2(1 + d) / 4) + Math.min(1, Math.log2(1 + dt) / 8);
+  }
+  last = { x, y, t: now };
+  const g = $("dots"), c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("cx", (x * 200).toFixed(1)); c.setAttribute("cy", (y * 200).toFixed(1));
+  c.setAttribute("r", "1.6"); c.setAttribute("fill", "var(--coral)");
+  g.appendChild(c); if (g.childNodes.length > 120) g.firstChild.remove();
+  show();
+}
+$("dial").addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") touch(e); });
+$("dial").addEventListener("pointerdown", e => { $("dial").setPointerCapture(e.pointerId); touch(e); });
+
+function show() {
+  const full = Math.min(1, credit / 256);
+  $("ring").style.strokeDashoffset = (553 * (1 - full)).toFixed(1);
+  $("bits").textContent = `${Math.floor(credit)} bits collected` + (credit >= 256 ? " · full" : "");
+}
+
+async function bytes(n) {
+  const out = [];
+  while (out.length < n) {
+    const block = new Uint8Array(await crypto.subtle.digest("SHA-256",
+      new Uint8Array([...pool, ...enc.encode("out" + counter++)])));
+    out.push(...block);
+  }
+  await mix("forward");                    // forget what produced this output
+  return out.slice(0, n);
+}
+
+async function integer(min, max) {        // uniform, no modulo bias
+  const range = max - min + 1n, width = Math.ceil(range.toString(2).length / 8) + 1;
+  const space = 1n << BigInt(width * 8), limit = space - space % range;
+  for (;;) {
+    const b = await bytes(width);
+    const v = BigInt("0x" + b.map(x => x.toString(16).padStart(2, "0")).join(""));
+    if (v < limit) return min + v % range;
+  }
+}
+
+async function generate() {
+  let min, max;
+  try { min = BigInt($("min").value || "0"); max = BigInt($("max").value || "0"); }
+  catch { $("out").textContent = "?"; $("bits").textContent = "whole numbers only"; return; }
+  if (max < min) [min, max] = [max, min];
+  const count = Math.max(1, Math.min(1000, parseInt($("count").value) || 1));
+  const kernel = crypto.getRandomValues(new Uint8Array(32));
+  const touches = pending.join(";"); pending = [];
+  await mix(touches, jitter(), kernel, String(Date.now()));
+  frame++;
+  const values = [];
+  for (let i = 0; i < count; i++) values.push((await integer(min, max)).toString());
+  lastValues = values;
+  $("out").textContent = values[0];
+  $("out").style.fontSize = values[0].length > 7 ? "clamp(24px,7vw,44px)" : values[0].length > 4 ? "clamp(36px,12vw,72px)" : "";
+  const li = document.createElement("li");
+  li.textContent = `Φ_${frame}: ${touches ? touches.split(";").length : 0} touches + jitter + kernel → ` +
+    (values.length > 12 ? values.slice(0, 12).join(", ") + ` … (${values.length})` : values.join(", "));
+  $("log").prepend(li);
+  credit = Math.max(0, credit - 32); show();
+}
+
+$("go").addEventListener("click", generate);
+for (const b of document.querySelectorAll("[data-preset]")) b.addEventListener("click", () => {
+  const [a, z] = b.dataset.preset.split(","); $("min").value = a; $("max").value = z; generate();
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(lastValues.join("\n")); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Copy blocked"; }
+  setTimeout(() => $("copy").textContent = "Copy", 1200);
+});
+mix(jitter(), crypto.getRandomValues(new Uint8Array(32)));
+show();
+}
+</script>
+</body>
+</html>

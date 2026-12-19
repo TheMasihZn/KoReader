@@ -103,6 +103,8 @@ Also set `self.settings_file` to that path, so KOReader's plugin manager can del
 
 Zip your plugin folder (the `.zip` must contain `yourapp.koplugin/main.lua`). Anyone with this fork can tap the zip in Files to install it with the **App installer**. A GitHub "Download ZIP" of a repo that contains a `.koplugin` folder works as-is.
 
+**Or paste it.** App installer → **Paste an app**: paste a whole reply from Claude. Every fenced code block whose first line is `unios-file: <app>/<file>` (for example `-- unios-file: notes.koplugin/main.lua` or `<!-- unios-file: entropyDice/index.html -->`) is installed: `.koplugin` folders as apps, anything else as a web micro-app in `Q/microapps/`. See `doc/touchChannels.md` (Paste to install).
+
 The installer only extracts files. It never runs code from the zip, and an existing version is only replaced once the new one has extracted correctly. The app starts after KOReader restarts.
 
 ## Split view (several windows)
