@@ -340,6 +340,50 @@ function AppInstaller.installFromClipboard()
     AppInstaller.installFromText(text)
 end
 
+--- Chat to app: a pasted chat becomes an app built to UniOS's standards by the OS's LLM.
+function AppInstaller.appFromChat(chat_text)
+    local InputDialog = require("ui/widget/inputdialog")
+    local ChatToApp = require("apps/kos/chattoapp")
+    if type(chat_text) ~= "string" or chat_text:match("^%s*$") then
+        UIManager:show(InfoMessage:new{ text = _("Copy the chat first (the whole conversation), then try again.") })
+        return
+    end
+    local dialog
+    dialog = InputDialog:new{
+        title = _("Make an app from this chat"),
+        description = _("What do you want from the program in this chat? (Empty: rebuild it as it is.)"),
+        input = "",
+        allow_newline = true,
+        buttons = {{
+            { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+            { text = _("Make it"), is_enter_default = true, callback = function()
+                local request = dialog:getInputText()
+                UIManager:close(dialog)
+                local messages = ChatToApp.buildMessages(chat_text, request, ChatToApp.osContext(qRoot(), lfs))
+                local llm = require("pluginloader"):getPluginInstance("colabai")
+                local working = InfoMessage:new{ text = _("The LLM is building the app…") }
+                local sent = llm and llm.complete and llm:complete(messages, function(reply)
+                    UIManager:close(working)
+                    AppInstaller.installFromText(reply)
+                end, function(err)
+                    UIManager:close(working)
+                    UIManager:show(InfoMessage:new{ text = T(_("The LLM could not build it: %1"), err) })
+                end)
+                if sent then
+                    UIManager:show(working)
+                else
+                    -- No LLM set up here: hand the whole prompt to any chat (Claude, ChatGPT, Gemini).
+                    local Device = require("device")
+                    pcall(Device.input.setClipboardText, ChatToApp.asOnePrompt(messages))
+                    UIManager:show(InfoMessage:new{ text = _("No LLM is set up on this device (Colab AI → Setup).\n\nThe full prompt is copied: paste it into Claude, ChatGPT or Gemini, copy the reply, and paste that into the search bar to install.") })
+                end
+            end },
+        }},
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
 --- "Paste an app": installs every marked file in a pasted reply.
 function AppInstaller:pasteApp(on_done)
     local InputDialog = require("ui/widget/inputdialog")
@@ -392,6 +436,15 @@ function AppInstaller:launchApp()
             callback = function()
                 UIManager:close(menu)
                 AppInstaller.installFromClipboard()
+            end,
+        },
+        {
+            text = _("Make an app from a chat (copied chat)"),
+            callback = function()
+                UIManager:close(menu)
+                local Device = require("device")
+                local ok, text = pcall(function() return Device.input.getClipboardText() end)
+                AppInstaller.appFromChat(ok and text or nil)
             end,
         },
         {

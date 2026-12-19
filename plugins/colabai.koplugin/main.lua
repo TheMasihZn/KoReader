@@ -366,6 +366,32 @@ local function formatTranscript()
     return table.concat(blocks, "\n\n────────────────────────\n\n")
 end
 
+--- One request to the configured LLM, for other apps (e.g. Chat to app).
+-- Returns false when no LLM endpoint or key is set up on this device.
+function Plugin:complete(messages, on_reply, on_error)
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if ok_sv and not Services.enabled("llm") then
+        if on_error then on_error(_("The LLM is switched off in Quick settings.")) end
+        return true
+    end
+    local cfg = config()
+    local req = ColabAI.buildRequest{
+        endpoint = cfg.endpoint, token = cfg.token, model = cfg.model, api_key = cfg.api_key,
+        messages = messages,
+    }
+    if not req then return false end
+    UIManager:nextTick(function()
+        local reply, err = sendHttpRequest(req)
+        if reply then
+            appendLog("assistant", reply, req.mode, cfg.model)
+            if on_reply then on_reply(reply) end
+        elseif on_error then
+            on_error(tostring(err))
+        end
+    end)
+    return true
+end
+
 function Plugin:sendPrompt(prompt)
     local ok_sv, Services = pcall(require, "apps/kos/services")
     if ok_sv and not Services.enabled("llm") then

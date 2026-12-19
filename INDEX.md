@@ -77,7 +77,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 
-## kos modules (70)
+## kos modules (71)
 
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
@@ -87,6 +87,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **audiopipeline**: [frontend/apps/kos/audiopipeline.lua](frontend/apps/kos/audiopipeline.lua) — One audio pipeline for every app (Gemma, messengers, …): play, repeat, history.
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
+- **chattoapp**: [frontend/apps/kos/chattoapp.lua](frontend/apps/kos/chattoapp.lua) — Chat to app: paste any chat (ChatGPT, Gemini, Claude, …) that led to a program, say what you want from it, and the OS's own LLM rebuilds that program to UniOS's standards. The res…
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for KOReader OS apps (the Lua layer every app can use).
 - **contextmenu**: [frontend/apps/kos/contextmenu.lua](frontend/apps/kos/contextmenu.lua) — The right-click of a touch screen: hold something and a small menu opens right there, with buttons big enough for a finger.
@@ -150,13 +151,14 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 
-## Documents (21)
+## Documents (22)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
 - [doc/Building_targets.md](doc/Building_targets.md) — Building targets
 - [doc/capabilities.md](doc/capabilities.md) — KOReader OS capabilities (generated, do not edit)
 - [doc/changeJournal.md](doc/changeJournal.md) — Change journal
+- [doc/chatToApp.md](doc/chatToApp.md) — Chat to app: any chat becomes a UniOS app
 - [doc/Collaborating_with_Git.md](doc/Collaborating_with_Git.md) — Collaborating with Git
 - [doc/corridor/ARCHITECTURE.md](doc/corridor/ARCHITECTURE.md) — Corridor architecture
 - [doc/corridor/corridor.prompt](doc/corridor/corridor.prompt) — corridor.prompt — regeneration seed
@@ -174,10 +176,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (42)
+## Tools and tests (43)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
+- [tools/corridor/chattoapp_test.lua](tools/corridor/chattoapp_test.lua)
 - [tools/corridor/errorinbox_test.lua](tools/corridor/errorinbox_test.lua)
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
 - [tools/corridor/keyboard_test.lua](tools/corridor/keyboard_test.lua)

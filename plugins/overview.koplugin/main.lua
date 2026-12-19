@@ -133,6 +133,21 @@ function Overview:search(text)
         return rows
     end
 
+    -- A long paste without marked files is probably a chat: offer to turn it into an app (apps/kos/chattoapp.lua)
+    if #q > 200 then
+        table.insert(rows, {
+            title = _("App installer"), body = _("Make an app from this chat"), bold = true,
+            callback = function()
+                self:hide()
+                UIManager:nextTick(function()
+                    local installer = require("pluginloader"):getPluginInstance("appinstaller")
+                    if installer then installer.appFromChat(q)
+                    else UIManager:show(InfoMessage:new{ text = _("The App installer is not loaded.") }) end
+                end)
+            end,
+        })
+    end
+
     for _i, cmd in ipairs(self:commands()) do
         if contains(cmd.label, lq) then
             table.insert(rows, { title = _("Overview"), body = cmd.label, callback = cmd.run })
