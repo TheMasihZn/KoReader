@@ -154,7 +154,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 
-## Documents (48)
+## Documents (49)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -202,10 +202,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/standards/threadsLikeGit.md](doc/standards/threadsLikeGit.md) — Threads of thought like git
 - [doc/standards/trackFormat.md](doc/standards/trackFormat.md) — One track format for everything physical
 - [doc/statelessOs.md](doc/statelessOs.md) — Stateless OS: seeds, checkpoints, shared desktop
+- [doc/thoughtsInIntellij.md](doc/thoughtsInIntellij.md) — Threads of thought in IntelliJ's Git log
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (58)
+## Tools and tests (60)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -225,6 +226,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/standards_check.lua](tools/corridor/standards_check.lua)
 - [tools/corridor/standards_check_test.lua](tools/corridor/standards_check_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
+- [tools/corridor/test_threadsToGit.py](tools/corridor/test_threadsToGit.py)
+- [tools/corridor/threadsToGit.py](tools/corridor/threadsToGit.py)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/describe.sh](tools/describe.sh)
 - [tools/expand-bump-prs.sh](tools/expand-bump-prs.sh)

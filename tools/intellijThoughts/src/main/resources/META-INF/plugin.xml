@@ -1,0 +1,14 @@
+<idea-plugin>
+  <id>io.github.themasihzn.thoughts</id>
+  <name>UniOS Thoughts</name>
+  <vendor>TheMasihZn</vendor>
+  <description>Shows the threads of thought of UniOS's LLM (Q/threads/*.threads.jsonl) as a git history, in IntelliJ's own Git log: which thought branched from which, what merged back, in what order it was saved, thought and done.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>Git4Idea</depends>
+  <actions>
+    <action id="UniOS.ShowThoughts" class="io.github.themasihzn.thoughts.ShowThoughtsAction"
+            text="UniOS: Show Thoughts" description="Turn Q/threads into a git history and open it">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

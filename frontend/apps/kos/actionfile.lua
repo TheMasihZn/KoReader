@@ -35,7 +35,7 @@ local function jsonString(s)
 end
 
 local ORDER = { "type", "n", "t", "do", "title", "thread", "parent", "chat", "address", "from", "to",
-                "selected", "text", "seconds", "value", "trail" }
+                "selected", "text", "seconds", "value", "trail", "kind", "content" }
 
 local function encode(t)
     local parts, seen = {}, {}
@@ -234,11 +234,11 @@ function Threads.new()
     return self
 end
 
-function Threads:step(name, title)
+function Threads:step(name, title, content)
     local th = assert(self.list[name], "no thread " .. tostring(name))
     assert(th.open, "thread " .. name .. " was merged already")
     th.steps = th.steps + 1
-    self.events[#self.events + 1] = { kind = "step", thread = name, title = title, n = th.steps }
+    self.events[#self.events + 1] = { kind = "step", thread = name, title = title, n = th.steps, content = content }
     return th.steps
 end
 
@@ -261,6 +261,18 @@ function Threads:merge(name, title)
     end
     th.open = false
     self.events[#self.events + 1] = { kind = "merge", thread = name, parent = th.parent, title = title }
+end
+
+--- The thread events as JSON lines (Q/threads/<name>.threads.jsonl), the input of
+-- tools/corridor/threadsToGit.py, which turns them into a real git history so
+-- IntelliJ's own Git log shows the threads of thought.
+function Threads:serialize()
+    local lines = {}
+    for i, e in ipairs(self.events) do
+        lines[#lines + 1] = encode{ n = i, kind = e.kind, thread = e.thread, parent = e.parent,
+                                   title = e.title, content = e.content }
+    end
+    return table.concat(lines, "\n") .. "\n"
 end
 
 --- The tree as text, newest at the bottom, one column per open thread (like `git log --graph`).
