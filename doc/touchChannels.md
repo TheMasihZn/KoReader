@@ -45,6 +45,15 @@ named node `{activation, onset, order}`. A frame is written only when something 
 | `tapsWithGaze` | Every finger landing on a screen becomes a calibration pair for Gaze Screen (the eyes were on that spot), joined with the gaze channel of the same device. | 3 |
 | `entropyBits` | Conservative entropy credit of finger movement, the same rule as procRandom: fingers as a randomness source. | 1 |
 
+## Gaze: what to install
+
+- **Laptop (now):** `pip install mediapipe opencv-python`, the model `face_landmarker.task` (once, from Google), then
+  `python3 tools/touchChannels/gazeTrack.py --model face_landmarker.task --calibration gazeMap.json`. One model gives
+  the iris (gaze) and 52 blendshapes (face muscles); gaze goes to the shared gaze channel in Q, muscles to a muscle
+  channel. The calibration map is `tools/touchChannels/gazeCalibration.py`, fitted from taps (`tapsWithGaze`).
+- **Phone, inside UniOS (next):** MediaPipe Tasks for Android (`com.google.mediapipe:tasks-vision`) in the UniOS APK
+  as a camera service writing the same gaze channel. Not built yet.
+
 ## Uses in UniOS (the same algorithm, many places)
 
 - **Gaze Screen:** taps refine the gaze map on every device (`tapsWithGaze` → calibration map with interpolation).

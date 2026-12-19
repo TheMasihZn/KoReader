@@ -8,16 +8,16 @@ is the default. A separate engine (ipaToText.py, Masih's) turns IPA into
 Persian text.
 
     python phonetics.py recording.wav            # → recording.wav.phonetics
-    python phonetics.py recording.wav --languages fas,ita
+    python phonetics.py recording.wav --languages pes,ita
 
 Recognizer: Allosaurus (open source universal phone recognizer, IPA output,
 per-language inventories):  pip install allosaurus   (needs PyTorch; the model
 downloads once on first use).
 
 .phonetics format (text, one header line of JSON, then one phone per line):
-    {"type":"phonetics","source":"recording.wav","languages":["fas","eng"],"default":"fas"}
-    fas	0.210	0.045	s
-    fas	0.255	0.045	ɒ
+    {"type":"phonetics","source":"recording.wav","languages":["pes","eng"],"default":"pes"}
+    pes	0.210	0.045	s
+    pes	0.255	0.045	ɒ
     eng	0.210	0.045	s
 """
 from __future__ import annotations
@@ -33,6 +33,10 @@ import languages  # noqa: E402
 
 def allosaurusRecognizer():
     """recognize(wav_path, lang) -> [(start, duration, phone)] with Allosaurus."""
+    # Allosaurus's model file predates PyTorch's newer safe loader; it comes from the
+    # project's own release, so the old loader is allowed for it.
+    import os
+    os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
     from allosaurus.app import read_recognizer
     model = read_recognizer()
 

@@ -205,7 +205,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (53)
+## Tools and tests (58)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -247,12 +247,17 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/merge_luacov_stats.lua](tools/merge_luacov_stats.lua)
 - [tools/mkrelease.sh](tools/mkrelease.sh)
 - [tools/phonemePipeline/ipaToText.py](tools/phonemePipeline/ipaToText.py)
+- [tools/phonemePipeline/ipaWords.py](tools/phonemePipeline/ipaWords.py)
 - [tools/phonemePipeline/languages.py](tools/phonemePipeline/languages.py)
+- [tools/phonemePipeline/liveIpa.py](tools/phonemePipeline/liveIpa.py)
 - [tools/phonemePipeline/phonetics.py](tools/phonemePipeline/phonetics.py)
 - [tools/phonemePipeline/test_phonemePipeline.py](tools/phonemePipeline/test_phonemePipeline.py)
+- [tools/touchChannels/gazeCalibration.py](tools/touchChannels/gazeCalibration.py)
+- [tools/touchChannels/gazeTrack.py](tools/touchChannels/gazeTrack.py)
 - [tools/touchChannels/handTrack.py](tools/touchChannels/handTrack.py)
 - [tools/touchChannels/muscles.py](tools/touchChannels/muscles.py)
 - [tools/touchChannels/record.py](tools/touchChannels/record.py)
+- [tools/touchChannels/test_gazeCalibration.py](tools/touchChannels/test_gazeCalibration.py)
 - [tools/touchChannels/test_touchChannels.py](tools/touchChannels/test_touchChannels.py)
 - [tools/touchChannels/touchChannels.py](tools/touchChannels/touchChannels.py)
 - [tools/trace_require.lua](tools/trace_require.lua)

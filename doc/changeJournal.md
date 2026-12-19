@@ -20,3 +20,4 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-12-19T20:10Z chat to app: pasted chat + Q functions -> OS LLM -> app to UniOS standards, installed to menu and Q (branch claude/touchChannels)
 - 2026-12-19T20:40Z plan of the session; dotted paths (forward in time, trail, reproducible), cursor frame + active directory, .action files and git-like threads, standards folder + CSV + checker, function packages as .zip (branch claude/touchChannels)
 - 2026-12-19T21:05Z speech pipeline: his languages in priority, audio -> IPA (.phonetics), IPA -> Persian frame (branch claude/touchChannels)
+- 2026-12-19T21:15Z Allosaurus (pes), IPA -> candidate words in his languages, live offline IPA, gaze tracking + calibration in UniOS (branch claude/touchChannels)

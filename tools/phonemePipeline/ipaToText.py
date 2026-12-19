@@ -47,7 +47,7 @@ def toText(phones: list[tuple[float, float, str]], table: dict = STARTER) -> str
 def main():
     for path in sys.argv[1:]:
         header, by_lang = readPhonetics(Path(path).read_text(encoding="utf-8"))
-        print(toText(by_lang.get("fas") or by_lang[header["default"]]))
+        print(toText(by_lang.get("pes") or by_lang[header["default"]]))
 
 
 if __name__ == "__main__":

@@ -163,3 +163,25 @@ class GlassesTests(unittest.TestCase):
             body.push([Point("right.palm", 1.20, 0.85, {"z": 0.40})], body.started + 1)
             self.assertEqual(readChannel(body.path)[0]["points"]["right.palm"]["z"], 0.4)
             self.assertEqual(body.writer.manifest["space"], "world3d")
+
+
+class GazeTrackTests(unittest.TestCase):
+    def test_faceFrameFeedsGazeAndMuscles(self):
+        import gazeTrack
+        from muscles import MuscleTracker
+        landmarks = [(0.5, 0.5, 0.0)] * 478
+        def put(i, x, y): landmarks[i] = (x, y, 0.0)
+        put(33, 0.30, 0.40); put(133, 0.40, 0.40); put(159, 0.35, 0.38); put(145, 0.35, 0.42); put(468, 0.37, 0.41)
+        put(263, 0.70, 0.40); put(362, 0.60, 0.40); put(386, 0.65, 0.38); put(374, 0.65, 0.42); put(473, 0.67, 0.41)
+        put(1, 0.5, 0.5)
+        left = gazeTrack.eyeFeature(landmarks, gazeTrack.LEFT)
+        self.assertAlmostEqual(left[0], 0.7, places=6)
+        with tempfile.TemporaryDirectory() as root:
+            hub = ChannelHub(Path(root) / "laptop", Path(root) / "Q", device="laptop")
+            gaze = hub.open("gaze", "gaze", "screen")
+            face = hub.open("faceMuscles", "muscle", "screen")
+            gazeTrack.step({"landmarks": landmarks, "blendshapes": {"mouthSmileLeft": 0.9}},
+                           None, gaze, face, MuscleTracker(), gaze.started + 1)
+            frame = mergeShared(Path(root) / "Q", "gaze")[0]
+            self.assertIn("leftEye", frame["points"])
+            self.assertIn("left Zygomaticus major muscle", readChannel(face.path)[0]["points"])

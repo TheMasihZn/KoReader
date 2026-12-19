@@ -1,7 +1,7 @@
 """His languages, in priority order, selectable (stated by Masih, 2026-12-19).
 
 Only the languages he knows are extracted. The list is a setting he edits:
-Q/settings/speechLanguages.json, e.g. ["fas", "eng", "ita", "arb", "tur"].
+Q/settings/speechLanguages.json, e.g. ["pes", "eng", "ita", "arb", "tur"].
 Codes are ISO 639-3 (the codes phone recognizers such as Allosaurus use).
 """
 import json
@@ -9,13 +9,13 @@ import os
 from pathlib import Path
 
 KNOWN = {          # code: (name, in his own words where given)
-    "fas": "Persian (Farsi)",
+    "pes": "Persian (Farsi, Iranian)",
     "eng": "English",
     "ita": "Italian",
     "arb": "Arabic (some)",
     "tur": "Turkish (some)",
 }
-DEFAULT_ORDER = ["fas", "eng", "ita", "arb", "tur"]
+DEFAULT_ORDER = ["pes", "eng", "ita", "arb", "tur"]
 
 
 def settingsPath(q_root=None) -> Path:
