@@ -242,7 +242,35 @@ if type(filemanagerutil.openFile) == "function" and not filemanagerutil._appinst
     end
 end
 
+--- Guides in <koreader>/doc/guides are copied into Q/docs at every start (only when changed),
+-- so the documentation of each update is in Q, on every device, ready to be read.
+local function guidesToQ()
+    local DataStorage = require("datastorage")
+    local src
+    for _, dir in ipairs{ "./doc/guides", DataStorage:getDataDir() .. "/doc/guides",
+                          DataStorage:getDataDir() .. "/overrides/files/doc/guides" } do
+        if lfs.attributes(dir, "mode") == "directory" then src = dir; break end
+    end
+    if not src then return end
+    local dst = qRoot() .. "/docs"
+    util.makePath(dst)
+    for name in lfs.dir(src) do
+        if name:match("%.md$") then
+            local a = io.open(src .. "/" .. name, "rb")
+            local text = a and a:read("*a"); if a then a:close() end
+            local b = io.open(dst .. "/" .. name, "rb")
+            local old = b and b:read("*a"); if b then b:close() end
+            if text and text ~= old then
+                local w = io.open(dst .. "/" .. name, "wb")
+                if w then w:write(text); w:close() end
+            end
+        end
+    end
+end
+
 function AppInstaller:init()
+    pcall(guidesToQ)
+    pcall(function() require("apps/kos/toipa").installClipboardHook() end)
     if self.ui.addFileDialogButtons then
         self.ui:addFileDialogButtons("appinstaller", function(file, is_file)
             if is_file and isZip(file) then
@@ -460,6 +488,14 @@ function AppInstaller:launchApp()
                 local Device = require("device")
                 local ok, text = pcall(function() return Device.input.getClipboardText() end)
                 AppInstaller.appFromChat(ok and text or nil)
+            end,
+        },
+        {
+            text = G_reader_settings:isTrue("kos_copy_as_ipa") and _("Copy as IPA: on") or _("Copy as IPA: off"),
+            callback = function()
+                G_reader_settings:flipNilOrFalse("kos_copy_as_ipa")
+                UIManager:close(menu)
+                self:launchApp()
             end,
         },
         {

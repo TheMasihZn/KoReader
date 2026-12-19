@@ -821,6 +821,7 @@ local VirtualKeyboard = FocusManager:extend{
         fr = "fr_keyboard",
         he = "he_keyboard",
         hu = "hu_keyboard",
+        ipa = "ipa_keyboard", -- IPA: UniOS's official script for speech (doc/phonemePipeline.md)
         ja = "ja_keyboard",
         ka = "ka_keyboard",
         ko_KR = "ko_KR_keyboard",

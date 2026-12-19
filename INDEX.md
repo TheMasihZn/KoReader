@@ -77,7 +77,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 
-## kos modules (74)
+## kos modules (75)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -147,6 +147,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
 - **thumbkbd**: [frontend/apps/kos/thumbkbd.lua](frontend/apps/kos/thumbkbd.lua) — Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (KOReader OS).
 - **thumbs**: [frontend/apps/kos/thumbs.lua](frontend/apps/kos/thumbs.lua) — Thumbnails: a small picture of what is inside a file, made only when asked for, kept in ONE shared cache with a size cap, oldest removed first.
+- **toipa**: [frontend/apps/kos/toipa.lua](frontend/apps/kos/toipa.lua) — To IPA: text → IPA, so that what is copied in UniOS is IPA (Masih, 2026-12-19: "IPA becomes our official language … everything I copy, I copy only as IPA").
 - **usearch**: [frontend/apps/kos/usearch.lua](frontend/apps/kos/usearch.lua) — Universal search: type, and the results follow the text. Apps and files, in places that are either fixed (the system ones) or added by the user.
 - **versions**: [frontend/apps/kos/versions.lua](frontend/apps/kos/versions.lua) — Dotted file versions. Every tracked file lives in a folder named after it, together with a change log:
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for KOReader OS.
@@ -154,7 +155,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 
-## Documents (49)
+## Documents (50)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -169,6 +170,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/DataStore.md](doc/DataStore.md) — LuaSettings ##
 - [doc/Development_guide.md](doc/Development_guide.md) — Development Guide
 - [doc/Events.md](doc/Events.md) — Overview ##
+- [doc/guides/unios.2026-12-19.guide.md](doc/guides/unios.2026-12-19.guide.md) — UniOS — what was built on 2026-12-19, and how to use it
 - [doc/Hacking.md](doc/Hacking.md) — How to Debug
 - [doc/handoff.md](doc/handoff.md) — Handoff: who does what (2026-12-15)
 - [doc/osEmbedding.md](doc/osEmbedding.md) — KOReader OS: structures to carry into the OS (Hearth)
@@ -206,7 +208,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (60)
+## Tools and tests (61)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -228,6 +230,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/test.lua](tools/corridor/test.lua)
 - [tools/corridor/test_threadsToGit.py](tools/corridor/test_threadsToGit.py)
 - [tools/corridor/threadsToGit.py](tools/corridor/threadsToGit.py)
+- [tools/corridor/toipa_test.lua](tools/corridor/toipa_test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/describe.sh](tools/describe.sh)
 - [tools/expand-bump-prs.sh](tools/expand-bump-prs.sh)

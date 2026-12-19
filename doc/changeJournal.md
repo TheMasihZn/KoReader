@@ -22,3 +22,4 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-12-19T21:05Z speech pipeline: his languages in priority, audio -> IPA (.phonetics), IPA -> Persian frame (branch claude/touchChannels)
 - 2026-12-19T21:15Z Allosaurus (pes), IPA -> candidate words in his languages, live offline IPA, gaze tracking + calibration in UniOS (branch claude/touchChannels)
 - 2026-12-19T21:25Z threads of thought -> real git history for IntelliJ's Git log; IntelliJ plugin skeleton (branch claude/touchChannels)
+- 2026-12-19T21:40Z IPA keyboard, copy as IPA, guide copied into Q/docs, update package on kos-update (branch claude/touchChannels)
