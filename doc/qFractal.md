@@ -1,8 +1,8 @@
 # Q fractal: Q inside Q
 
-Decided by masih on 2026-12-21. Code: `frontend/apps/kos/qfractal.lua` (pure Lua), menu in
+Decided by masih on 2026-12-21. Code: `frontend/apps/kos/qfractal.lua` and `frontend/apps/kos/qcentral.lua` (pure Lua), menu in
 `plugins/q.koplugin` (Q → Fractal levels / Go one level in / Integrate a level),
-test `tests/kos/qfractaltest.lua`.
+tests `tests/kos/qfractaltest.lua`, `tests/kos/qcentraltest.lua`.
 
 ## Where things live on every device
 
@@ -57,6 +57,40 @@ then `<kodir>/Q` is created. Nothing is moved automatically (see the 2026-12-16 
 - This is how a model's memory is fitted: only the bytes it needs, when it needs them, taken
   straight from the data, and when an integral is not enough it reads the level below
   instead of guessing.
+
+## Central Q on Google Drive, one master
+
+- The heart of the OS is one Q folder on Google Drive: the Q of the main account
+  (the one spelled with two s), shared with every other account that has a device.
+  Every device's Q, and every other Drive's Q, goes into it.
+- Each device keeps the id of that Drive folder in `Q/.q/central.conf` (not in this public
+  repository):
+
+  ```
+  remote = gdrive
+  root_folder_id = <id from the folder's Drive link>
+  ```
+
+  `q-sync.sh` and `q-sync.ps1` then sync against that folder (`gdrive,root_folder_id=<id>:`)
+  instead of `gdrive:Q`. Devices only add (`rclone copy`, never delete).
+- One master shapes Q: `Q/.q/master.json` names it (the first device that goes one level in
+  becomes master). Only the master seals levels, writes integrals and merges duplicates.
+  Other devices only add files; their menu says who the master is.
+- Shift: when the master opens a new level it appends a line to `Q/.q/shift.jsonl`
+  (`phi`, `active`, `clock`, `by`). Any model that connects to Q reads the last line first:
+  that is the current root of the OS for it.
+
+## Dedup into byte-size chunks
+
+- Files are cut into content-defined chunks (rolling hash over 48 bytes; 1 KB min, about
+  4 KB on average, 16 KB max). The same bytes give the same chunk wherever they sit, so an
+  insert at the top of a file changes one chunk, not all of them.
+- A chunk is stored once (`Q/.q/chunks/<2>/<hash>`); a file becomes a recipe
+  (`Q/.q/recipes/<path>.tsv`, one `hash \t size` per line) and can be rebuilt byte for byte.
+- Chunks shared by several files are the overlaps: Q menu → "Overlaps between files"
+  writes `Q/.q/dedup-report.md` (changes nothing). The master, a person or a model, reads it,
+  merges what overlaps and decides where a new Q level fits.
+- Chunks + recipes are also the compact form to publish later as a GitHub repository.
 
 ## Physics frame
 

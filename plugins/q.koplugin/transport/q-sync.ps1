@@ -19,11 +19,25 @@ param(
     [switch]$Watch,
     [int]$WatchSeconds = 20,
     [string]$Q = (Join-Path $env:USERPROFILE "Q"),
-    [string]$Remote = "gdrive:Q",
+    [string]$Remote = "",
     [string]$StateDir = (Join-Path $env:LOCALAPPDATA "Q"),
     [string]$Log = (Join-Path $env:LOCALAPPDATA "Q\q-sync.log")
 )
 $ErrorActionPreference = "Stop"
+# Central Q (doc/qFractal.md): $Q\.q\central.conf with root_folder_id=... makes every device
+# sync against that one Drive folder (the main account's Q, shared with this account).
+if (-not $Remote) {
+    $Remote = "gdrive:Q"
+    $conf = Join-Path $Q ".q\central.conf"
+    if (Test-Path $conf) {
+        $kv = @{}
+        foreach ($line in Get-Content $conf) { if ($line -match '^\s*([\w]+)\s*=\s*([\w-]+)') { $kv[$Matches[1]] = $Matches[2] } }
+        if ($kv["root_folder_id"]) {
+            $rn = if ($kv["remote"]) { $kv["remote"] } else { "gdrive" }
+            $Remote = "${rn},root_folder_id=$($kv["root_folder_id"]):"
+        }
+    }
+}
 New-Item -ItemType Directory -Force -Path (Split-Path $Log), $StateDir, (Join-Path $Q ".q\sessions"), (Join-Path $Q ".q\updates") | Out-Null
 
 function Write-QLog([string]$Text) {
@@ -104,7 +118,7 @@ if ($Setup) {
         winget install --id Rclone.Rclone -e --accept-source-agreements
         $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
     }
-    $remoteName = $Remote.Split(":")[0]
+    $remoteName = $Remote.Split(":")[0].Split(",")[0]
     if (-not ((rclone listremotes) -contains "${remoteName}:")) {
         Write-Output "Google sign-in: a browser opens once; rclone keeps the refresh token."
         rclone config create $remoteName drive scope drive

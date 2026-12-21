@@ -27,10 +27,21 @@ else
     DEFAULT_Q="$HOME/Q"
 fi
 Q="${Q:-$DEFAULT_Q}"
+# Central Q (doc/qFractal.md): when $Q/.q/central.conf names root_folder_id, every device
+# syncs against that one Drive folder (the main account's Q, shared with this account).
+CENTRAL_ID=""
+if [ -f "$Q/.q/central.conf" ]; then
+    CENTRAL_ID="$(sed -n 's/^[[:space:]]*root_folder_id[[:space:]]*=[[:space:]]*\([A-Za-z0-9_-]*\).*/\1/p' "$Q/.q/central.conf" | head -n1)"
+    CENTRAL_REMOTE="$(sed -n 's/^[[:space:]]*remote[[:space:]]*=[[:space:]]*\([A-Za-z0-9_-]*\).*/\1/p' "$Q/.q/central.conf" | head -n1)"
+fi
+if [ -z "${Q_REMOTE:-}" ] && [ -n "$CENTRAL_ID" ]; then
+    Q_REMOTE="${CENTRAL_REMOTE:-gdrive},root_folder_id=${CENTRAL_ID}:"
+fi
 Q_REMOTE="${Q_REMOTE:-gdrive:Q}"
 Q_STATE_DIR="${Q_STATE_DIR:-$HOME/.q-sync}"
 Q_LOG="${Q_LOG:-$HOME/q-sync.log}"
 REMOTE_NAME="${Q_REMOTE%%:*}"
+REMOTE_NAME="${REMOTE_NAME%%,*}"
 JOB_ID=7101
 LOCK_FILE="$Q_STATE_DIR/sync.lock"
 

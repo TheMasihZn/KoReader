@@ -33,6 +33,7 @@ local _ = require("gettext")
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "plugins/q.koplugin"
 local QTree = dofile(plugin_dir .. "/qtree.lua")
 local QFractal = require("apps/kos/qfractal")
+local QCentral = require("apps/kos/qcentral")
 
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
@@ -181,16 +182,64 @@ end
 --- Seal the active level and open a new inner Q (nothing is moved).
 function Q:descendFractal()
     local ConfirmBox = require("ui/widget/confirmbox")
-    local act = QFractal.active(self:fractalFs(), self.root)
+    local fs, me = self:fractalFs(), self:instanceId()
+    local master = QCentral.master(fs, self.root)
+    if master and master ~= me then
+        UIManager:show(InfoMessage:new{ text = ("Only the master (%s) changes the shape of Q. This device adds files; the master seals levels."):format(master) })
+        return
+    end
+    local act = QFractal.active(fs, self.root)
     UIManager:show(ConfirmBox:new{
-        text = ("Seal φ%d (it becomes append-only) and open φ%d inside it as the new active desktop?"):format(act.phi, act.phi + 1),
+        text = ("Seal φ%d (it becomes append-only) and open φ%d inside it as the new active desktop?"):format(act.phi, act.phi + 1)
+            .. (master and "" or ("\n\nNo master yet: this device (%s) becomes the master of Q."):format(me)),
         ok_text = _("Go one level in"),
         ok_callback = function()
-            local lv = QFractal.descend(self:fractalFs(), self.root, os.date("!%Y-%m-%dT%H:%MZ"), "from menu")
+            local clock = os.date("!%Y-%m-%dT%H:%MZ")
+            QCentral.claimMaster(fs, self.root, me, clock)
+            local lv = QFractal.descend(fs, self.root, clock, "from menu")
+            QCentral.signalShift(fs, self.root, me, lv.phi, lv.path:sub(#self.root + 2), clock, "from menu")
             self:schedule(1)
             UIManager:show(InfoMessage:new{ text = ("φ%d open: %s"):format(lv.phi, lv.path), timeout = 3 })
         end,
     })
+end
+
+--- Dedup report: cut every file of Q (up to 8 MB each) into content-defined chunks in memory
+-- and list the chunks that several files share. Nothing is changed; the report goes to
+-- Q/.q/dedup-report.md for the master (a person or a model) to decide what to merge.
+function Q:dedupReport()
+    local fs, recipes, skipped = self:fractalFs(), {}, 0
+    local function hash(sx) local u = md5(); u(sx); return u() end
+    local function walk(dir, prefix)
+        for _, name in ipairs(fs.list(dir)) do
+            local p, rel = dir .. "/" .. name, prefix and (prefix .. "/" .. name) or name
+            local k = fs.kind(p)
+            if k == "directory" and not QTree.isMeta(rel) and not QTree.isSdr(rel) then walk(p, rel)
+            elseif k == "file" and not QTree.isSdr(rel) then
+                if (fs.size(p) or 0) > 8 * 1024 * 1024 then skipped = skipped + 1 else
+                    local data = fs.read(p) or ""
+                    local r = {}
+                    for _, c in ipairs(QCentral.chunk(data)) do
+                        r[#r + 1] = hash(data:sub(c[1], c[1] + c[2] - 1)) .. "\t" .. c[2]
+                    end
+                    recipes[rel] = r
+                end
+            end
+        end
+    end
+    walk(self.root, nil)
+    local ov, tot = QCentral.overlaps(recipes)
+    local lines = { ("# Dedup report %s"):format(os.date("!%Y-%m-%dT%H:%MZ")), "",
+        ("%d bytes in files, %d after dedup, %d saved; %d shared chunks; %d files over 8 MB skipped"):format(
+            tot.logical, tot.stored, tot.saved, #ov, skipped), "" }
+    for i = 1, math.min(#ov, 200) do
+        lines[#lines + 1] = ("- %d B × %d: %s"):format(ov[i].bytes, #ov[i].files, table.concat(ov[i].files, ", "))
+    end
+    local text = table.concat(lines, "\n") .. "\n"
+    util.makePath(self.root .. "/" .. QTree.META_DIR)
+    local h = io.open(self.root .. "/" .. QTree.META_DIR .. "/dedup-report.md", "wb")
+    if h then h:write(text); h:close() end
+    UIManager:show(TextViewer:new{ title = _("Q dedup report"), text = text, text_type = "code" })
 end
 
 --- Write the integrand of φ0 (everything deeper, within 16 KB) for a person or a model to integrate.
@@ -577,6 +626,7 @@ function Q:addToMainMenu(menu_items)
             { text = _("Fractal levels (Q inside Q)"), callback = function() self:showFractal() end },
             { text = _("Go one level in (seal active level)"), callback = function() self:descendFractal() end },
             { text = _("Integrate a level"), callback = function() self:writeIntegrand() end },
+            { text = _("Overlaps between files (dedup report)"), callback = function() self:dedupReport() end },
             {
                 text = _("Share & download ASAP (auto-sync)"),
                 help_text = _("Uploads new local Q files and downloads remote updates asynchronously as soon as KOReader opens, resumes, or detects changes."),

@@ -24,3 +24,4 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-12-19T21:25Z threads of thought -> real git history for IntelliJ's Git log; IntelliJ plugin skeleton (branch claude/touchChannels)
 - 2026-12-19T21:40Z IPA keyboard, copy as IPA, guide copied into Q/docs, update package on kos-update (branch claude/touchChannels)
 - 2026-12-21T13:57Z Q fractal: Q inside the KOReader folder on every device, Q inside Q (φ levels), sealed levels append-only, integrals, lazy resolve, sync Q wherever it sits (branch claude/qFractal)
+- 2026-12-21T14:00Z Central Q: one Drive folder (central.conf root_folder_id), one master (master.json), shift.jsonl for models, content-defined chunk dedup + overlap report (branch claude/qFractal)
