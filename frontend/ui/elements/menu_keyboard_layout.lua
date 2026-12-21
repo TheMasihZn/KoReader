@@ -268,4 +268,29 @@ if Device:isTouchDevice() then
     })
 end
 
+-- The phone's own keyboard (Gboard, Samsung Keyboard, voice typing...): apps/kos/systeminput
+if Device:isAndroid() then
+    local ok_si, SystemInput = pcall(require, "apps/kos/systeminput")
+    if ok_si then
+        table.insert(sub_item_table, {
+            text = _("Use phone keyboard"),
+            help_text = _("Text fields open your phone's own keyboard (with its voice typing, swipe and languages) instead of this one. What you type there appears in the field as you type. Tap ✓ or Back to close it."),
+            enabled_func = function() return SystemInput.available() end,
+            checked_func = function() return SystemInput.isAlways() end,
+            callback = function()
+                G_reader_settings:flipNilOrFalse(SystemInput.SETTING_ALWAYS)
+            end,
+        })
+        table.insert(sub_item_table, {
+            text = _("Phone keyboard strip on this keyboard"),
+            help_text = _("Shows a \"⌨ Phone keyboard…\" strip on top of this keyboard. Tapping it opens your phone's keyboard once. Swiping down on 🌐 does the same."),
+            enabled_func = function() return SystemInput.available() end,
+            checked_func = function() return SystemInput.showStrip() end,
+            callback = function()
+                G_reader_settings:flipNilOrTrue(SystemInput.SETTING_STRIP)
+            end,
+        })
+    end
+end
+
 return sub_item_table

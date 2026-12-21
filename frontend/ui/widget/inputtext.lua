@@ -981,6 +981,13 @@ dbg:guard(InputText, "onTextInput",
     end)
 
 function InputText:onShowKeyboard(ignore_first_hold_release)
+    -- "Use phone keyboard": the phone's own input method instead of UniOS's (apps/kos/systeminput)
+    if G_reader_settings:isTrue("keyboard_use_system_ime") then
+        local ok, SystemInput = pcall(require, "apps/kos/systeminput")
+        if ok and SystemInput.open(self, { hint = self.hint }) then
+            return true
+        end
+    end
     if self.keyboard then
         self.keyboard:showKeyboard(ignore_first_hold_release)
     end
@@ -1021,6 +1028,10 @@ function InputText:lockKeyboard(toggle)
 end
 
 function InputText:onCloseWidget()
+    local ok_si, SystemInput = pcall(require, "apps/kos/systeminput")
+    if ok_si and SystemInput.session and SystemInput.session.input == self then
+        SystemInput.finish()
+    end
     if self.keyboard then
         self.keyboard:free()
     end

@@ -104,7 +104,7 @@ function VirtualKey:init()
         end
         self.hold_callback = function()
             self.keyboard:onSwitchingKeyboardLayout()
-            if util.tableSize(self.key_chars) > 5 then -- 2 or more layouts enabled
+            if util.tableSize(self.key_chars) > 7 then -- 2 or more layouts enabled (+ ⌨ phone keyboard)
                 self.popup = VirtualKeyPopup:new{
                     parent_key = self,
                 }
@@ -343,6 +343,11 @@ function VirtualKey:genKeyboardLayoutKeyChars()
         { label = "🌐",
         },
         east = { label = "⋮", },
+        south = { label = "⌨", },
+        south_func = function()
+            UIManager:close(self.popup)
+            self.keyboard:openSystemInput()
+        end,
         east_func = function ()
             UIManager:close(self.popup)
             self.keyboard_layout_dialog = KeyboardLayoutDialog:new{
@@ -1081,11 +1086,17 @@ function VirtualKeyboard:addKeys()
     end
     local base_key_width = thumb_plan and thumb_plan.key_w
         or math.floor((self.width - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
+    local strip = self:_systemInputStrip()
+    local strip_h = strip and (strip:getSize().h + self.key_padding) or 0
     local base_key_height = thumb_plan and thumb_plan.key_h
-        or math.floor((self.height - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
+        or math.floor((self.height - strip_h - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
     local h_key_padding = HorizontalSpan:new{width = self.key_padding}
     local v_key_padding = VerticalSpan:new{width = self.key_padding}
     local vertical_group = VerticalGroup:new{ allow_mirroring = false, align = thumb_plan and "left" or "center" }
+    if strip then
+        table.insert(vertical_group, strip)
+        table.insert(vertical_group, v_key_padding)
+    end
     for i = 1, #self.KEYS do
         local horizontal_group = HorizontalGroup:new{ allow_mirroring = false }
         local layout_horizontal = {}
@@ -1173,6 +1184,34 @@ function VirtualKeyboard:addKeys()
     -- Point our top-level dimen to the relevant widget, keyboard_frame
     keyboard_frame.dimen = keyboard_frame:getSize()
     self.dimen = keyboard_frame.dimen
+end
+
+--- The phone's own keyboard (apps/kos/systeminput): opens it for this keyboard's field.
+function VirtualKeyboard:openSystemInput()
+    local ok, SystemInput = pcall(require, "apps/kos/systeminput")
+    if not (ok and self.inputbox) then return false end
+    return SystemInput.open(self.inputbox, { hint = self.inputbox.hint, keyboard = self })
+end
+
+--- A field-like strip on top of the keys: tap it to type with the phone's keyboard.
+-- Only where the launcher has the bridge, and unless turned off (keyboard_system_ime_strip).
+function VirtualKeyboard:_systemInputStrip()
+    local ok, SystemInput = pcall(require, "apps/kos/systeminput")
+    if not (ok and SystemInput.showStrip() and SystemInput.available()) then return nil end
+    local Button = require("ui/widget/button")
+    local _ = require("gettext")
+    return Button:new{
+        text = "⌨  " .. _("Phone keyboard…"),
+        align = "left",
+        width = self.width - 2*Size.border.default - 2*self.padding - 2*self.key_padding,
+        bordersize = Size.border.thin,
+        radius = Size.radius.button,
+        padding = Size.padding.small,
+        text_font_size = math.max(12, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * 0.7)),
+        text_font_bold = false,
+        show_parent = self,
+        callback = function() self:openSystemInput() end,
+    }
 end
 
 function VirtualKeyboard:setLayer(key)
