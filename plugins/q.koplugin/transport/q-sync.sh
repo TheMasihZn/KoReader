@@ -16,7 +16,12 @@
 # Q_STATE_DIR (default ~/.q-sync), Q_LOG (default ~/q-sync.log)
 set -euo pipefail
 
-if [ -d /storage/emulated/0 ]; then
+# Sync Q wherever it sits: when this script runs from <Q>/.q/bin, that <Q> is the default
+# (e.g. /sdcard/koreader/Q or /mnt/us/koreader/Q, see doc/qFractal.md).
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+if [ -n "$SELF_DIR" ] && [ "$(basename "$SELF_DIR")" = bin ] && [ "$(basename "$(dirname "$SELF_DIR")")" = .q ]; then
+    DEFAULT_Q="$(dirname "$(dirname "$SELF_DIR")")"
+elif [ -d /storage/emulated/0 ]; then
     DEFAULT_Q=/storage/emulated/0/Q
 else
     DEFAULT_Q="$HOME/Q"

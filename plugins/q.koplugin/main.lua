@@ -32,6 +32,7 @@ local _ = require("gettext")
 
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "plugins/q.koplugin"
 local QTree = dofile(plugin_dir .. "/qtree.lua")
+local QFractal = require("apps/kos/qfractal")
 
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
@@ -124,13 +125,99 @@ function Q:onQCheckUpdates()
     return true
 end
 
+--- Q lives inside the KOReader folder (<kodir>/Q, see doc/qFractal.md). A device that already
+-- has <storage root>/Q keeps using it until <kodir>/Q exists or another folder is chosen.
 function Q:defaultRoot()
-    local root = G_reader_settings:readSetting("q_root")
-    if not root then
-        local home = Device.home_dir or (Device:isAndroid() and require("android").getExternalStoragePath()) or "."
-        root = home .. "/Q"
-    end
+    local home = Device.home_dir or (Device:isAndroid() and require("android").getExternalStoragePath()) or nil
+    local kodir = QFractal.koreaderDir{ data_dir = DataStorage:getDataDir(), cwd = lfs.currentdir() }
+    local root, why = QFractal.resolveRoot(self:fractalFs(), {
+        setting = G_reader_settings:readSetting("q_root"), kodir = kodir, home = home,
+    })
+    self.root_reason = why
     return root
+end
+
+--- File system adapter for QFractal (lfs + io).
+function Q:fractalFs()
+    if self._ffs then return self._ffs end
+    local f = {}
+    function f.kind(p) return lfs.attributes(p, "mode") end
+    function f.mkdir(p) return util.makePath(p) end
+    function f.size(p) return lfs.attributes(p, "size") end
+    function f.read(p)
+        local h = io.open(p, "rb"); if not h then return end
+        local s = h:read("*a"); h:close(); return s
+    end
+    function f.append(p, s)
+        local h = assert(io.open(p, "ab")); h:write(s); h:close()
+    end
+    function f.list(d)
+        local out = {}
+        local ok, iter, obj = pcall(lfs.dir, d)
+        if ok then for n in iter, obj do if n ~= "." and n ~= ".." then out[#out + 1] = n end end end
+        table.sort(out)
+        return out
+    end
+    self._ffs = f
+    return f
+end
+
+--- The fractal levels of Q: φ0 (oldest, most summarized) to the active desktop (deepest).
+function Q:showFractal()
+    local fs = self:fractalFs()
+    local lines = { _("Q: ") .. self.root .. " (" .. tostring(self.root_reason) .. ")", "" }
+    for _, lv in ipairs(QFractal.levels(fs, self.root)) do
+        local span = fs.read(lv.path .. "/" .. QFractal.SPAN) or ""
+        local first = span:match("^%d+\topen\t([^\t]*)") or ""
+        local last = span:match("\tseal\t([^\t]*)\t[^\n]*\n$") or (lv.sealed and "?" or _("now"))
+        local integral = fs.kind(lv.path .. "/" .. QFractal.INTEGRAL) == "file"
+        lines[#lines + 1] = ("φ%d  %s  %s → %s  %d hop(s)%s"):format(lv.phi,
+            lv.sealed and _("sealed, append-only") or _("active, read-write"),
+            first, last, lv.phi + 1, integral and _("  ∫ integral") or "")
+    end
+    UIManager:show(TextViewer:new{ title = _("Q fractal"), text = table.concat(lines, "\n"), text_type = "code" })
+end
+
+--- Seal the active level and open a new inner Q (nothing is moved).
+function Q:descendFractal()
+    local ConfirmBox = require("ui/widget/confirmbox")
+    local act = QFractal.active(self:fractalFs(), self.root)
+    UIManager:show(ConfirmBox:new{
+        text = ("Seal φ%d (it becomes append-only) and open φ%d inside it as the new active desktop?"):format(act.phi, act.phi + 1),
+        ok_text = _("Go one level in"),
+        ok_callback = function()
+            local lv = QFractal.descend(self:fractalFs(), self.root, os.date("!%Y-%m-%dT%H:%MZ"), "from menu")
+            self:schedule(1)
+            UIManager:show(InfoMessage:new{ text = ("φ%d open: %s"):format(lv.phi, lv.path), timeout = 3 })
+        end,
+    })
+end
+
+--- Write the integrand of φ0 (everything deeper, within 16 KB) for a person or a model to integrate.
+function Q:writeIntegrand()
+    local fs = self:fractalFs()
+    local levels = QFractal.levels(fs, self.root)
+    local buttons = {}
+    for i = 1, #levels - 1 do
+        local phi = levels[i].phi
+        buttons[#buttons + 1] = { { text = ("φ%d: integrate φ%d..φ%d"):format(phi, phi + 1, #levels - 1), callback = function()
+            UIManager:close(self._integrand_dialog)
+            local text, st = QFractal.integrand(fs, self.root, phi)
+            local out = self.root .. "/" .. QTree.META_DIR .. "/integrand-phi" .. phi .. ".md"
+            util.makePath(self.root .. "/" .. QTree.META_DIR)
+            local h = io.open(out, "wb"); if h then h:write(text); h:close() end
+            UIManager:show(TextViewer:new{
+                title = ("Integrand φ%d (%d files%s)"):format(phi, st.files, st.truncated and ", cut at 16 KB" or ""),
+                text = text,
+            })
+        end } }
+    end
+    if #buttons == 0 then
+        UIManager:show(InfoMessage:new{ text = _("Q has one level only: nothing deeper to integrate yet.") })
+        return
+    end
+    self._integrand_dialog = ButtonDialog:new{ title = _("Integrate which level?"), buttons = buttons }
+    UIManager:show(self._integrand_dialog)
 end
 
 function Q:instanceId()
@@ -487,6 +574,9 @@ function Q:addToMainMenu(menu_items)
             { text = _("Check update status"), callback = function() self:checkUpdates() end },
             { text = _("Open Q"), callback = function() self:openInFileBrowser() end },
             { text = _("Entanglement status"), callback = function() self:showStatus() end },
+            { text = _("Fractal levels (Q inside Q)"), callback = function() self:showFractal() end },
+            { text = _("Go one level in (seal active level)"), callback = function() self:descendFractal() end },
+            { text = _("Integrate a level"), callback = function() self:writeIntegrand() end },
             {
                 text = _("Share & download ASAP (auto-sync)"),
                 help_text = _("Uploads new local Q files and downloads remote updates asynchronously as soon as KOReader opens, resumes, or detects changes."),
