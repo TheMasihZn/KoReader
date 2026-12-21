@@ -77,7 +77,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 
-## kos modules (77)
+## kos modules (78)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -131,6 +131,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
 - **qcentral**: [frontend/apps/kos/qcentral.lua](frontend/apps/kos/qcentral.lua) — Q central: every device's Q goes into one central Q on Google Drive, one master shapes it. Pure Lua (5.1-5.5, LuaJIT); file system and hash are passed in. Spec: doc/qFractal.md.
+- **qfile**: [frontend/apps/kos/qfile.lua](frontend/apps/kos/qfile.lua) — The .q file: one small text file per Q level, `level.q`, that any person or model reads first. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in. Spec: doc/qFractal.md.
 - **qfractal**: [frontend/apps/kos/qfractal.lua](frontend/apps/kos/qfractal.lua) — Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in, so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
 - **recordheader**: [frontend/apps/kos/recordheader.lua](frontend/apps/kos/recordheader.lua) — Lossless .record header construct & centralized custom file-type detection for KOReader OS.

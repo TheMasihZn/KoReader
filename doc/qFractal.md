@@ -1,8 +1,8 @@
 # Q fractal: Q inside Q
 
-Decided by masih on 2026-12-21. Code: `frontend/apps/kos/qfractal.lua` and `frontend/apps/kos/qcentral.lua` (pure Lua), menu in
+Decided by masih on 2026-12-21. Code: `frontend/apps/kos/qfractal.lua`, `qcentral.lua` and `qfile.lua` (pure Lua), menu in
 `plugins/q.koplugin` (Q → Fractal levels / Go one level in / Integrate a level),
-tests `tests/kos/qfractaltest.lua`, `tests/kos/qcentraltest.lua`.
+tests `tests/kos/qfractaltest.lua`, `qcentraltest.lua`, `qfiletest.lua`.
 
 ## Where things live on every device
 
@@ -87,10 +87,49 @@ then `<kodir>/Q` is created. Nothing is moved automatically (see the 2026-12-16 
   insert at the top of a file changes one chunk, not all of them.
 - A chunk is stored once (`Q/.q/chunks/<2>/<hash>`); a file becomes a recipe
   (`Q/.q/recipes/<path>.tsv`, one `hash \t size` per line) and can be rebuilt byte for byte.
+- Overlaps between temporal neighbours (same level or the next) are listed first and
+  deduplicated first: what sits close in φ was made close together.
 - Chunks shared by several files are the overlaps: Q menu → "Overlaps between files"
   writes `Q/.q/dedup-report.md` (changes nothing). The master, a person or a model, reads it,
   merges what overlaps and decides where a new Q level fits.
 - Chunks + recipes are also the compact form to publish later as a GitHub repository.
+
+## level.q: the small file in every level
+
+Every level has `level.q`, generated (Q menu → "Write level.q in every level", and after
+each "Go one level in"). It is the first thing any person or model reads in that folder.
+
+```
+#!q 1 Q2 clock=2026-12-21T14:10Z pending=1 phi=2 sealed=no
+@prompt
+(the rules below, for any model)
+@csv index
+address,path,kind,bytes,phi,lang,deferred
+Q2.Notes.plan.fa.md,Q/Q/Notes/plan.fa.md,file,812,2,fa,
+Q2.!summarize in Persian.md,Q/Q/!summarize in Persian.md,file,40,2,,pending
+@tsv span
+2	open	2026-12-21T14:10Z	from menu
+@latex
+\phi_{2} : \text{level Q2}, \text{hops} = 3
+```
+
+- One container, typed sections: `@prompt`, `@csv`, `@tsv`, `@latex`, `@md` (more types can
+  be added; unknown ones are kept). A body line starting with `@` is written `@@`.
+- The index is CSV (RFC 4180): dotted address (Masih's dotted paths: `Q2.Notes.plan.fa.md`),
+  path, kind, bytes, φ, language, deferred state. Only the level's own entries; deeper levels
+  have their own `level.q`.
+- Named `level.q`, not `.q`, because `Q/.q/` is already Q's metadata folder.
+
+## Prompts in names: deferred computation
+
+- A file or folder whose name starts with `!` is a task left for whichever model reads Q
+  later. Its name (and its text) is the prompt: `!summarize this level.fa.md`.
+- The model writes the answer, append-only, into the same name with `=`:
+  `=summarize this level.fa.md`. Until then the index marks the task `pending`.
+- Language tags in names: `.fa`, `.en`, `.it`, `.de`, `.ar` before the extension.
+- So giving a model the address of a Q folder is enough: it reads `level.q`, follows the
+  prompt there, does the pending tasks, and goes deeper only when the integral is not enough.
+  `!`, `=` and `.` are allowed in names on FAT, exFAT, ext4 and Android storage.
 
 ## Physics frame
 

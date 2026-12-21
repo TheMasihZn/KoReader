@@ -140,6 +140,30 @@ function QCentral.overlaps(recipes)
     return out, { logical = logical, stored = stored, saved = logical - stored }
 end
 
+--[[--
+Overlaps between temporal neighbours first: keeps the overlaps whose files sit at most `gap`
+levels apart (phiOf(rel) gives a file's level), nearest first. These are deduplicated first,
+because what sits close in φ was made close together.
+]]
+function QCentral.adjacent(overlaps, phiOf, gap)
+    gap = gap or 1
+    local out = {}
+    for _, o in ipairs(overlaps) do
+        local lo, hi
+        for _, rel in ipairs(o.files) do
+            local p = phiOf(rel)
+            lo = (lo == nil or p < lo) and p or lo
+            hi = (hi == nil or p > hi) and p or hi
+        end
+        if hi - lo <= gap then o.spread = hi - lo; out[#out + 1] = o end
+    end
+    table.sort(out, function(a, b)
+        if a.spread ~= b.spread then return a.spread < b.spread end
+        return a.bytes * #a.files > b.bytes * #b.files
+    end)
+    return out
+end
+
 --- Instance id of the master, or nil.
 function QCentral.master(fs, root)
     local s = fs.read(join(root, QCentral.MASTER))

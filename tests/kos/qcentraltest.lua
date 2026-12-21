@@ -51,3 +51,13 @@ local s = C.currentShift(fs, root); assert(s.phi == 2 and s.active == "Q/Q")
 files["/Q/.q/central.conf"] = "remote = gdrive\nroot_folder_id = abc123  \n"
 local conf = C.conf(fs, root); assert(conf.remote == "gdrive" and conf.root_folder_id == "abc123")
 print("q central ok")
+-- temporal neighbours first
+local fake = {
+    { hash = "a", bytes = 100, files = { "x.md", "Q/Q/Q/y.md" } },
+    { hash = "b", bytes = 10, files = { "Q/a.md", "Q/Q/b.md" } },
+    { hash = "c", bytes = 5, files = { "Q/c.md", "Q/d.md" } },
+}
+local phiOf = dofile("frontend/apps/kos/qfractal.lua").phiOf
+local adj = C.adjacent(fake, phiOf, 1)
+assert(#adj == 2 and adj[1].hash == "c" and adj[2].hash == "b", "same level first, far apart dropped")
+print("q central adjacent ok")

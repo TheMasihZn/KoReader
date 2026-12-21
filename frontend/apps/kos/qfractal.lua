@@ -40,6 +40,7 @@ QFractal.INTEGRAL = "integral.md"
 QFractal.SPAN = "span.tsv"
 QFractal.SEALED = ".sealed"
 QFractal.META = ".q"
+QFractal.LEVEL_FILE = "level.q" -- see qfile.lua
 
 --- Files that may grow in a sealed level (append-only).
 QFractal.APPENDABLE = { "%.md$", "%.tsv$", "%.jsonl$", "%.log$", "%.stream$", "%.srt$" }
@@ -132,6 +133,7 @@ function QFractal.canChange(fs, root, rel, mode)
     local rest = rel
     for _ = 1, phi do rest = rest:gsub("^" .. QFractal.LEVEL .. "/", "", 1) end
     if rest == QFractal.META or rest:sub(1, #QFractal.META + 1) == QFractal.META .. "/" then return true end
+    if rest == QFractal.LEVEL_FILE then return true end -- generated index, rewritten on refresh
     local level = QFractal.levelPath(root, phi)
     local sealed = fs.kind(join(level, QFractal.SEALED)) == "file"
     if not sealed then return true end
@@ -192,7 +194,7 @@ function QFractal.integrand(fs, root, phi, budget)
                 local k = fs.kind(p)
                 if k == "directory" and not (prefix == nil and (name == QFractal.LEVEL or name == QFractal.META)) then
                     walk(p, rel)
-                elseif k == "file" and name ~= QFractal.SEALED then
+                elseif k == "file" and name ~= QFractal.SEALED and name ~= QFractal.LEVEL_FILE then
                     local size = fs.size(p) or 0
                     stats.files = stats.files + 1; stats.bytes = stats.bytes + size
                     add(("- %s (%d B)\n"):format(rel, size))

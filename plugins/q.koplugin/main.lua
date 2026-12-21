@@ -34,6 +34,7 @@ local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "plugi
 local QTree = dofile(plugin_dir .. "/qtree.lua")
 local QFractal = require("apps/kos/qfractal")
 local QCentral = require("apps/kos/qcentral")
+local QFile = require("apps/kos/qfile")
 
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
@@ -149,6 +150,9 @@ function Q:fractalFs()
         local h = io.open(p, "rb"); if not h then return end
         local s = h:read("*a"); h:close(); return s
     end
+    function f.write(p, s)
+        local h = assert(io.open(p, "wb")); h:write(s); h:close()
+    end
     function f.append(p, s)
         local h = assert(io.open(p, "ab")); h:write(s); h:close()
     end
@@ -198,10 +202,22 @@ function Q:descendFractal()
             QCentral.claimMaster(fs, self.root, me, clock)
             local lv = QFractal.descend(fs, self.root, clock, "from menu")
             QCentral.signalShift(fs, self.root, me, lv.phi, lv.path:sub(#self.root + 2), clock, "from menu")
+            QFile.refresh(fs, self.root, QFractal.levels(fs, self.root), clock)
             self:schedule(1)
             UIManager:show(InfoMessage:new{ text = ("φ%d open: %s"):format(lv.phi, lv.path), timeout = 3 })
         end,
     })
+end
+
+--- Rewrites level.q in every level: CSV index, pending "!" tasks, span, prompt for models.
+function Q:refreshLevelFiles()
+    local fs = self:fractalFs()
+    local res = QFile.refresh(fs, self.root, QFractal.levels(fs, self.root), os.date("!%Y-%m-%dT%H:%MZ"))
+    local lines = {}
+    for phi = 0, #res do
+        if res[phi] then lines[#lines + 1] = ("φ%d: %d entries, %d pending task(s)"):format(phi, res[phi].entries, res[phi].pending) end
+    end
+    UIManager:show(InfoMessage:new{ text = _("level.q written\n") .. table.concat(lines, "\n") })
 end
 
 --- Dedup report: cut every file of Q (up to 8 MB each) into content-defined chunks in memory
@@ -232,6 +248,15 @@ function Q:dedupReport()
     local lines = { ("# Dedup report %s"):format(os.date("!%Y-%m-%dT%H:%MZ")), "",
         ("%d bytes in files, %d after dedup, %d saved; %d shared chunks; %d files over 8 MB skipped"):format(
             tot.logical, tot.stored, tot.saved, #ov, skipped), "" }
+    local adj = QCentral.adjacent(ov, QFractal.phiOf, 1)
+    lines[#lines + 1] = "## Temporal neighbours first (same or next level)"
+    lines[#lines + 1] = ""
+    for i = 1, math.min(#adj, 100) do
+        lines[#lines + 1] = ("- Δφ=%d, %d B × %d: %s"):format(adj[i].spread, adj[i].bytes, #adj[i].files, table.concat(adj[i].files, ", "))
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "## All overlaps"
+    lines[#lines + 1] = ""
     for i = 1, math.min(#ov, 200) do
         lines[#lines + 1] = ("- %d B × %d: %s"):format(ov[i].bytes, #ov[i].files, table.concat(ov[i].files, ", "))
     end
@@ -627,6 +652,7 @@ function Q:addToMainMenu(menu_items)
             { text = _("Go one level in (seal active level)"), callback = function() self:descendFractal() end },
             { text = _("Integrate a level"), callback = function() self:writeIntegrand() end },
             { text = _("Overlaps between files (dedup report)"), callback = function() self:dedupReport() end },
+            { text = _("Write level.q in every level"), callback = function() self:refreshLevelFiles() end },
             {
                 text = _("Share & download ASAP (auto-sync)"),
                 help_text = _("Uploads new local Q files and downloads remote updates asynchronously as soon as KOReader opens, resumes, or detects changes."),
