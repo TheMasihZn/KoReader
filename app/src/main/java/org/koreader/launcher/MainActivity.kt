@@ -279,6 +279,22 @@ class MainActivity : NativeActivity(), LuaInterface,
     @Suppress("unused")
     fun voiceBands(): Int = org.koreader.launcher.voice.VoiceMeter.bands
 
+    /*---------------------------------------------------------------*
+     *      phone keyboard: the system input method for UniOS        *
+     *---------------------------------------------------------------*/
+
+    /** Opens a field at the bottom with the phone's own keyboard (see input/SystemInput.kt). */
+    @Suppress("unused")
+    fun systemInputOpen(hint: String?) =
+        org.koreader.launcher.input.SystemInput.open(this, hint ?: "")
+
+    /** "seq<TAB>status<TAB>dels<TAB>text", polled by Lua while the field is open. */
+    @Suppress("unused")
+    fun systemInputState(): String = org.koreader.launcher.input.SystemInput.state()
+
+    @Suppress("unused")
+    fun systemInputClose() = org.koreader.launcher.input.SystemInput.close(this)
+
     /* Called on activity result, available from KitKat onwards */
     @TargetApi(19)
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
