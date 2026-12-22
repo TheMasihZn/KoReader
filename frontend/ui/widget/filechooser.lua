@@ -289,6 +289,11 @@ function FileChooser:genItemTable(dirs, files, path)
         end
     end
 
+    if path then -- not for search results, which are shown by another menu
+        local Explorer = require("apps/kos/winexplorer")
+        if Explorer.enabled() then Explorer.decorate(self, item_table) end
+    end
+
     return item_table
 end
 

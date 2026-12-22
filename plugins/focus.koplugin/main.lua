@@ -266,7 +266,7 @@ function Focus:addToMainMenu(menu_items)
                 end,
                 sub_item_table = (function()
                     local items = {}
-                    for _, m in ipairs({ 0, 30, 45, 60, 90 }) do
+                    for _i, m in ipairs({ 0, 30, 45, 60, 90 }) do
                         table.insert(items, {
                             text = m == 0 and _("Off") or T(_("Every %1 minutes"), m),
                             radio = true,

@@ -101,11 +101,25 @@ local function isFront(win)
     return false
 end
 
+--- Files has no app window: it is KOReader's file browser at the bottom of the stack.
+local function filesState()
+    local FileManager = package.loaded["apps/filemanager/filemanager"]
+    local fm = FileManager and FileManager.instance
+    if not fm then return false, false end
+    local stack = require("ui/uimanager")._window_stack or {}
+    for i = #stack, 1, -1 do
+        if stack[i].widget == fm then return true, true end
+        if stack[i].widget.covers_fullscreen then break end
+    end
+    return true, false
+end
+
 local function closeStart() require("apps/kos/winstart").close() end
 
 local function tapEntry(e)
     closeStart()
     local Windows = require("apps/kos/windows")
+    if e.id == "files" and select(2, filesState()) then return Windows.minimizeAll() end
     if #e.windows == 0 then return Style.open(e.app) end
     if #e.windows == 1 then
         local w = e.windows[1]
@@ -212,9 +226,11 @@ local function barClass()
         for i, e in ipairs(Taskbar.fit(all, plan.shown)) do
             local front = false
             for _, win in ipairs(e.windows) do front = front or isFront(win) end
+            local running = #e.windows > 0
+            if e.id == "files" then running, front = filesState() end
             bx, ix = button(i + 2, front)
             p:app(e.app, ix, iy - dp(1), icon)
-            if #e.windows > 0 then
+            if running then
                 local lw = front and dp(16) or dp(6)
                 p:round(bx + math.floor((cell - lw) / 2), h - dp(7), lw, dp(3), dp(1), front and c.accent or c.pill)
             end

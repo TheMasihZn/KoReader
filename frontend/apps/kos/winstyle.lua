@@ -28,12 +28,12 @@ end
 
 local LIGHT = {
     accent = { 0, 95, 184 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
-    footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, active = { 255, 255, 255 },
+    footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 },
     text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
 }
 local DARK = {
     accent = { 96, 205, 255 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
-    footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, active = { 58, 58, 58 },
+    footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 },
     text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 },
 }
 function Style.palette(dark) return dark and DARK or LIGHT end
@@ -126,6 +126,12 @@ function Style.dp(n) return require("device").screen:scaleBySize(n) end
 --- An {r, g, b} colour for painting. Night mode inverts the whole screen, so it is inverted here first.
 function Style.color(rgb)
     return require("apps/kos/material").toColor(rgb, Style.dark())
+end
+
+--- The same as {r, g, b}.
+function Style.trueRGB(rgb)
+    if not Style.dark() then return rgb end
+    return { 255 - rgb[1], 255 - rgb[2], 255 - rgb[3] }
 end
 
 -- Icons are rendered once per size and kept. In night mode a second, pre-inverted copy keeps app colours true.
@@ -290,9 +296,24 @@ function Painter:text(str, x, y, w, rgb, opts)
     return s.h
 end
 
+--- Width of a text drawn with these opts.
+function Painter:measure(str, opts)
+    local TextWidget = require("ui/widget/textwidget")
+    local face = require("ui/font"):getFace("cfont", opts and opts.size or 14)
+    local t = TextWidget:new{ text = str or "", face = face, bold = opts and opts.bold, padding = 0 }
+    local w = t:getSize().w
+    t:free()
+    return w
+end
+
 function Painter:hit(x, y, w, h, tap, hold)
     local hits = self.panel.hits
     hits[#hits + 1] = { x = self.x + x, y = self.y + y, w = w, h = h, tap = tap, hold = hold }
+end
+
+--- A painter for a widget that isn't a Panel.
+function Style.painter(bb, x, y, panel)
+    return setmetatable({ bb = bb, x = x, y = y, panel = panel, c = Style.palette(Style.dark()) }, Painter)
 end
 
 local Panel
@@ -317,7 +338,7 @@ function Style.panel()
     function Panel:paintTo(bb, x, y)
         self.dimen.x, self.dimen.y = x, y
         self.hits = {}
-        self:draw(setmetatable({ bb = bb, x = x, y = y, panel = self, c = Style.palette(Style.dark()) }, Painter))
+        self:draw(Style.painter(bb, x, y, self))
     end
     -- `takes_all` = a touch on no area is swallowed too. (Not called `modal`: UIManager keeps modal widgets on top.)
     function Panel:_touch(ges, kind)
@@ -328,6 +349,44 @@ function Style.panel()
     function Panel:onPanelTap(_, ges) return self:_touch(ges, "tap") end
     function Panel:onPanelHold(_, ges) return self:_touch(ges, "hold") end
     return Panel
+end
+
+--- Makes a button's frame paint itself as a Windows button. Its margin stays clear, unlike FrameContainer's.
+function Style.buttonFrame(frame, accent)
+    local Geom = require("ui/geometry")
+    local Material = require("apps/kos/material")
+    function frame:paintTo(bb, x, y)
+        local size = self:getSize()
+        if self.dimen then self.dimen.x, self.dimen.y = x, y
+        else self.dimen = Geom:new{ x = x, y = y, w = size.w, h = size.h } end
+        local c = Style.palette(Style.dark())
+        local m, b, r = self.margin, self.bordersize, Style.dp(4)
+        local w, h = size.w - 2 * m, size.h - 2 * m
+        Material.paintRoundedRect(bb, x + m, y + m, w, h, r, Style.color(accent and c.accent or c.stroke))
+        if not accent then
+            Material.paintRoundedRect(bb, x + m + b, y + m + b, w - 2 * b, h - 2 * b, math.max(0, r - b), Style.color(c.button))
+        end
+        self[1]:paintTo(bb, x + m + b + self._padding_left, y + m + b + self._padding_top)
+        if self.invert then bb:invertRect(x + m, y + m, w, h) end
+    end
+end
+
+--- The grey band behind the buttons of a message window. `pad` = padding of the dialog's frame.
+function Style.footer(button_table, pad)
+    if not Style.enabled() then return end
+    local grey = Style.color(Style.palette(Style.dark()).footer)
+    button_table.sep_color = grey
+    button_table:free()
+    button_table:init()
+    local paint = button_table.paintTo
+    button_table.paintTo = function(self, bb, x, y)
+        local size = self:getSize()
+        local r = require("ui/size").radius.window
+        local paintRound = require("apps/kos/material").paintRoundedRect
+        paintRound(bb, x - pad, y, size.w + 2 * pad, size.h, r, grey)
+        bb:paintRectRGB32(x - pad, y, size.w + 2 * pad, math.max(0, size.h - r), grey)
+        paint(self, bb, x, y)
+    end
 end
 
 ---------------------------------------------------------------- opening apps
