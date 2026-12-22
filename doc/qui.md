@@ -1,0 +1,38 @@
+# QUI and QState
+
+QUI is the script of the UI: one line of text is one command. QState is what it changes: one active state,
+saved only as its changes. Design and open decisions: the "QUI and kernel" design doc in the Master project.
+
+| File | What it is |
+|---|---|
+| `frontend/apps/kos/qstate.lua` | the state and its log; pure Lua, format described at the top |
+| `frontend/apps/kos/qui.lua` | the commands; pure Lua, list at the top |
+| `plugins/qui.koplugin` | the window, the panels, the files |
+| `tests/kos/qstatetest.lua`, `tests/kos/quitest.lua` | `luajit tests/kos/qstatetest.lua` from the repo root |
+
+## Rules
+
+1. State(n) = State(n − 1) + 𝛛(n), and State(n − 1) = State(n) − 𝛛(n): every change keeps the old value.
+2. Lines are only appended. Undo and "back to a snapshot" append the opposite change.
+3. Each device writes only `Q/.q/state/<stream>/<its instance>.jsonl`. The state is the sum of all files in
+   (phi, by) order, so any transport works and the order of arrival does not matter.
+4. phi is a counter, not a clock. `t` is a label.
+5. A synced file is data. It is parsed, never executed, and QUI has no command that runs Lua or a shell.
+6. Nothing runs while idle: files are read when a command runs.
+7. Undo covers the state, not the world. A sent message or a deleted file outside the state does not come back.
+
+## Streams
+
+`desktop` belongs to QUI (`panel.*`, `corridor.*`). `speech` belongs to the live state of speech (`speech.*`).
+A new program takes its own stream or its own path prefix.
+
+## q.reference and q.0__md
+
+`q.reference` (in any level of Q) names corridors: `id <tab> target <tab> title`. QUI only reads it; names made with
+`panel new` go to the log. `q.0__md` is the state written out for people and models. It is rewritten on `sync` by the
+master of Q (by any device while there is no master). Do not edit it.
+
+## Not done yet
+
+No checkpoint: a device replays the whole log when it starts (20,000 changes took about 0.5 s on a cloud PC; not
+measured on a phone). Windows of panels opened on another device open here only on `resume`. Not tried on Android.
