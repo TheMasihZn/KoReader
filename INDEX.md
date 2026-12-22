@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (132)
+## kos modules (133)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -213,6 +213,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
 - **windows**: [frontend/apps/kos/windows.lua](frontend/apps/kos/windows.lua) — Every open app window, full screen or in the split view: a list, a switcher, and several windows (instances) of the same app.
 - **winexplorer**: [frontend/apps/kos/winexplorer.lua](frontend/apps/kos/winexplorer.lua) — Files dressed as the Windows 11 File Explorer, while the Windows look is on (setting kos_win_look).
+- **winlist**: [frontend/apps/kos/winlist.lua](frontend/apps/kos/winlist.lua) — The Windows look for KOReader's full-screen lists of books and files: History, Favorites, the collections and the results of a file search. The list itself stays KOReader's Menu;…
 - **winstart**: [frontend/apps/kos/winstart.lua](frontend/apps/kos/winstart.lua) — The Windows 11 Start menu: a card above the taskbar with a search field, the apps as a grid (Pinned) or as an A to Z list (All), and power at the bottom. Swipe or use the arrows t…
 - **winstyle**: [frontend/apps/kos/winstyle.lua](frontend/apps/kos/winstyle.lua) — The Windows 11 look of UniOS: colours, icons and a small drawing kit shared by the desktop (windesktop.lua), the taskbar (wintaskbar.lua), the Start menu (winstart.lua) and the ti…
 - **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The Windows 11 taskbar: Start, search, Task View (all windows and desktops) and the apps in the middle; Wi-Fi, battery and the clock on the right. It takes the place of the naviga…
@@ -277,7 +278,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (106)
+## Tools and tests (107)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -380,6 +381,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/wbuilder.lua](tools/wbuilder.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
+- [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)

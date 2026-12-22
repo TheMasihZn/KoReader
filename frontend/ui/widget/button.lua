@@ -172,7 +172,7 @@ function Button:init()
                         height_adjust = true,
                         height_overflow_show_ellipsis = true,
                         fgcolor = fgcolor,
-                        bgcolor = self.background,
+                        bgcolor = self.background or self.windows_look and require("apps/kos/winstyle").buttonColor(self.accent) or nil,
                         bold = self.text_font_bold,
                         face = Font:getFace(self.text_font_face, new_size),
                     }

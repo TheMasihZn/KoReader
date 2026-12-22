@@ -1,3 +1,4 @@
+local BD = require("ui/bidi")
 local Button = require("ui/widget/button")
 local ButtonProgressWidget = require("ui/widget/buttonprogresswidget")
 local Blitbuffer = require("ffi/blitbuffer")
@@ -30,11 +31,15 @@ local VerticalSpan = require("ui/widget/verticalspan")
 local logger = require("logger")
 local serpent = require("ffi/serpent")
 local util = require("util")
+local WinStyle = require("apps/kos/winstyle")
 local _ = require("gettext")
 local Screen = Device.screen
 local T = require("ffi/util").template
 
 local DGENERIC_ICON_SIZE = G_defaults:readSetting("DGENERIC_ICON_SIZE")
+
+--- The line under the chosen option: black, or the accent colour of the Windows look.
+local function selectedColor() return WinStyle.accent() or Blitbuffer.COLOR_BLACK end
 
 local OptionTextItem = InputContainer:extend{}
 
@@ -72,7 +77,7 @@ function OptionTextItem:init()
 end
 
 function OptionTextItem:onFocus()
-    self.underline_container.color = Blitbuffer.COLOR_BLACK
+    self.underline_container.color = selectedColor()
 end
 
 function OptionTextItem:onUnfocus()
@@ -84,7 +89,7 @@ function OptionTextItem:onTapSelect()
     for _, item in pairs(self.items) do
         item.underline_container.color = Blitbuffer.COLOR_WHITE
     end
-    self.underline_container.color = Blitbuffer.COLOR_BLACK
+    self.underline_container.color = selectedColor()
 
     Notification:setNotifySource(Notification.SOURCE_BOTTOM_MENU_ICON)
     self.config:onConfigChoose(self.values, self.name,
@@ -159,7 +164,7 @@ function OptionIconItem:onTapSelect()
         item.underline_container.color = Blitbuffer.COLOR_WHITE
     end
     --self[1][1].invert = true
-    self.underline_container.color = Blitbuffer.COLOR_BLACK
+    self.underline_container.color = selectedColor()
 
     Notification:setNotifySource(Notification.SOURCE_BOTTOM_MENU_ICON)
     self.config:onConfigChoose(self.values, self.name,
@@ -461,7 +466,7 @@ function ConfigOption:init()
                             underline_padding = padding_button,
                             padding_left = d > 1 and horizontal_half_padding,
                             padding_right = d < #self.options[c].item_text and horizontal_half_padding,
-                            color = d == current_item and (enabled and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY) or Blitbuffer.COLOR_WHITE,
+                            color = d == current_item and (enabled and selectedColor() or Blitbuffer.COLOR_DARK_GRAY) or Blitbuffer.COLOR_WHITE,
                             enabled = enabled,
                         }
                     else
@@ -477,7 +482,7 @@ function ConfigOption:init()
                             underline_padding = -padding_button,
                             padding_left = d > 1 and horizontal_half_padding,
                             padding_right = d < #self.options[c].item_text and horizontal_half_padding,
-                            color = d == current_item and (enabled and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY) or Blitbuffer.COLOR_WHITE,
+                            color = d == current_item and (enabled and selectedColor() or Blitbuffer.COLOR_DARK_GRAY) or Blitbuffer.COLOR_WHITE,
                             enabled = enabled,
                         }
                     end
@@ -523,7 +528,7 @@ function ConfigOption:init()
                         underline_padding = underline_padding,
                         padding_left = d > 1 and horizontal_half_padding,
                         padding_right = d < items_count and horizontal_half_padding,
-                        color = d == current_item and (enabled and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY) or Blitbuffer.COLOR_WHITE,
+                        color = d == current_item and (enabled and selectedColor() or Blitbuffer.COLOR_DARK_GRAY) or Blitbuffer.COLOR_WHITE,
                         enabled = enabled,
                     }
                     option_items[d] = option_item
@@ -768,6 +773,11 @@ function MenuBar:init()
     end
     local spacing_width = math.ceil(available_width / (#self.menu_items+1))
 
+    if WinStyle.enabled() then
+        self:initWindowsLook(bar_height, icon_sep_width, spacing_width)
+        return
+    end
+
     local icon_sep_black = LineWidget:new{
         background = Blitbuffer.COLOR_BLACK,
         dimen = Geom:new{
@@ -860,6 +870,44 @@ Widget that displays config menubar and config panel
 
 --]]
 
+--- The tabs as in Windows 11: a grey bar like the taskbar, the open tab lighter with a short line in the accent colour.
+function MenuBar:initWindowsLook(height, side, spacing)
+    local width = Screen:getWidth()
+    local row = HorizontalGroup:new{}
+    local x, open = 0, nil
+    for c, item in ipairs(self.menu_items) do
+        item.image.alpha = true
+        local w = item:getSize().w + 2 * side
+        x = x + spacing
+        if c == self.panel_index then open = { x = x, w = w } end
+        x = x + w
+        table.insert(row, HorizontalSpan:new{ width = spacing + side })
+        table.insert(row, item)
+        table.insert(row, HorizontalSpan:new{ width = side })
+    end
+    local bar = CenterContainer:new{
+        dimen = Geom:new{ w = width, h = height },
+        ignore = "width",
+        row,
+    }
+    local mirrored = BD.mirroredUILayout()
+    function bar:paintTo(bb, bx, by)
+        local p = WinStyle.painter(bb, bx, by)
+        local one = WinStyle.dp(1)
+        p:rect(0, 0, width, height, p.c.bar)
+        p:rect(0, 0, width, one, p.c.bar_line)
+        if open then
+            local ox = mirrored and width - open.x - open.w or open.x
+            local line_w, line_h = WinStyle.dp(16), WinStyle.dp(3)
+            p:round(ox, 3 * one, open.w, height - 6 * one, WinStyle.dp(4), p.c.active)
+            p:round(ox + math.floor((open.w - line_w) / 2), height - 3 * one - line_h, line_w, line_h, one, p.c.accent)
+        end
+        CenterContainer.paintTo(self, bb, bx, by)
+    end
+    self.dimen = Geom:new{ x = 0, y = 0, w = width, h = height }
+    self[1] = bar
+end
+
 local ConfigDialog = FocusManager:extend{
     --is_borderless = false,
     name = "ConfigDialog",
@@ -934,6 +982,7 @@ function ConfigDialog:update()
 
     self.dialog_frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,
+        color = WinStyle.enabled() and Blitbuffer.COLOR_LIGHT_GRAY or nil,
         padding_bottom = 0, -- ensured by MenuBar
         VerticalGroup:new{
             self.config_panel,
