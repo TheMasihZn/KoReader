@@ -53,6 +53,10 @@ local w = Q.merge({ L(10, 1, "foldA", "font", "A"), L(12, 1, "foldB", "font", "B
 check(w["settings.reader.lua\0font"].value == "B", "newest time wins")
 check(w["settings.reader.lua\0lang"].value == "fa", "same second: higher seq wins")
 
+-- the former second instance was merged into the one KOReader: its newer journal does not win again
+local wr = Q.merge({ L(10, 1, "SM-F946B-koreader-aaaaaa", "font", "main"), L(99, 1, "SM-F946B-koreadersecondinstance-aaaaaa", "font", "second") })
+check(wr["settings.reader.lua\0font"].value == "main", "retired second instance is not replayed")
+
 -- two identical phones (same model, different tag) exchange changes
 local A, B = "SM-F946B-koreader-aaaaaa", "SM-F946B-koreader-bbbbbb"
 local journalA = { L(100, 1, A, "font", "serif"), L(105, 2, A, "latex_everywhere", true) }

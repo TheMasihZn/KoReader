@@ -48,10 +48,10 @@ ANDROID_ASSETS = $(ANDROID_LAUNCHER_BUILD)/assets
 # - ZSTD (7z >= 17.02): `-m0=zstd -mhc=off -mx=16`
 ANDROID_ASSETS_COMPRESSION ?= -m0=lzma2 -mx=9
 ANDROID_LIBS = $(ANDROID_LAUNCHER_BUILD)/libs/$(ANDROID_ABI)
-# secondInstance: F-Droid flavor = app id org.koreader.launcher.fdroid, installs next to the main KOReader
+# F-Droid flavor = app id org.koreader.launcher.fdroid
 ANDROID_FLAVOR ?= Fdroid
-# The name is also the data folder (/sdcard/<name lowercased>), so this instance keeps its own settings
-ANDROID_PROJECT_NAME ?= koReaderSecondInstance
+# One KOReader: the launcher writes crash.log to /sdcard/<name lowercased>, the same folder datastorage.lua uses
+ANDROID_PROJECT_NAME ?= KOReader
 
 ifneq (,$(CI))
   GRADLE_FLAGS ?= --console=plain --no-daemon -x lintVital$(ANDROID_ARCH)$(ANDROID_FLAVOR)Release
