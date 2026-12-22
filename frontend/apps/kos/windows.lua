@@ -10,6 +10,10 @@ and several windows (instances) of the same app.
 * Windows.place(win, place): floats a window or docks it left, right or bottom, or puts it in the
   centre beside the others, keeping its state (the app keeps talking to the same window object).
 * Windows.toSplit(win): the same, into the centre.
+* Windows.gatherAll(): all windows side by side in one screen. Windows.spreadAll(): each one floating on its own.
+* Desktops: Windows.desktops() → { count, current }, switchDesktop(n), newDesktop(), closeDesktop(n), moveToDesktop(win, n).
+* Windows.workArea(): the space left by stripes and open docks; the event WorkAreaChanged(Geom) follows a change.
+* Setting kos_open_as = "window": apps open floating instead of full screen, unless they have a place of their own.
 
 AppWindow and Workspace call add/remove themselves; apps do nothing.
 ]]
@@ -41,6 +45,8 @@ function Windows.add(win, app)
         end
         win.kos_instance = highest + 1
     end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    win.desk = win.desk or Workspace and Workspace.current or 1
     table.insert(Windows.list, win)
 end
 
@@ -84,6 +90,8 @@ local function raiseWidget(widget)
     return false
 end
 
+Windows.toFront = raiseWidget
+
 --- Closes the keyboard if it types into this window, so it doesn't stay behind when the window goes.
 function Windows.closeKeyboardOf(win)
     local KbdPlace = package.loaded["apps/kos/kbdplace"]
@@ -108,6 +116,8 @@ end
 
 --- Brings a window to the front (and focuses it, in the split view).
 function Windows.raise(win)
+    local Workspace = package.loaded["apps/kos/workspace"]
+    if Workspace and win.desk and win.desk ~= Workspace.current then Windows.switchDesktop(win.desk) end
     if win._minimized and not isPane(win) then
         win._minimized = nil
         -- Closing the window freed the pictures of its texts: build the content again, or painting it crashes.
@@ -141,7 +151,7 @@ end
 
 --- `new` takes the place of `old` in the window list (a window that moves between full screen and the workspace).
 function Windows.replace(old, new)
-    new.kos_app, new.kos_instance = old.kos_app, old.kos_instance
+    new.kos_app, new.kos_instance, new.desk = old.kos_app, old.kos_instance, old.desk
     for i, w in ipairs(Windows.list) do
         if w == old then Windows.list[i] = new return end
     end
@@ -177,7 +187,7 @@ function Windows.place(win, place, opts)
         win[method] = function(_, ...) return pane[method](pane, ...) end
     end
     win.moved_to = pane
-    Windows.rememberPlace(pane, place)
+    if not ws.batch then Windows.rememberPlace(pane, place) end
     return pane
 end
 
@@ -196,17 +206,225 @@ function Windows.rememberPlace(win, place, shares)
     else G_reader_settings:saveSetting(key, { place = place, shares = shares }) end
 end
 
+--- Maximized is remembered too, for apps that have a place to come back to.
+function Windows.rememberMax(win, max)
+    local app = win.kos_app
+    if not (app and app.id and G_reader_settings) then return end
+    local key = "kos_place_" .. app.id
+    local saved = G_reader_settings:readSetting(key)
+    if type(saved) ~= "table" then return end
+    saved.max = max or nil
+    G_reader_settings:saveSetting(key, saved)
+end
+
 --- Where a new window goes: nil = full screen, or addPane options for the workspace.
 -- The app's own saved place first. Otherwise, a window opened while the workspace is in front joins it
 -- (setting kos_open_in_layout, default on), so opening an app never covers docked and floating windows.
 function Windows.targetFor(app)
     if not G_reader_settings then return nil end
     local saved = app and app.id and G_reader_settings:readSetting("kos_place_" .. app.id)
-    if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares } end
+    if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares, max = saved.max, auto = true } end
+    if app and G_reader_settings:readSetting("kos_open_as") == "window" then return { place = "float", auto = true } end
     if not G_reader_settings:nilOrTrue("kos_open_in_layout") then return nil end
     local Workspace = package.loaded["apps/kos/workspace"]
     local ws = Workspace and Workspace.instance
-    if ws and ws:isInFront() and ws:hasSideWindows() then return { place = app and "tile" or "float" } end
+    if ws and ws:isInFront() and ws:hasSideWindows() then return { place = app and "tile" or "float", auto = true } end
+end
+
+--- The space for full-screen windows: the screen above the bar, without the stripes and open docks beside them.
+function Windows.workArea()
+    local Workspace = require("apps/kos/workspace")
+    local ws = Workspace.instance
+    if ws and ws.shown then return ws:workArea() end
+    local Screen = require("device").screen
+    local NavBar = require("apps/kos/navbar")
+    return require("ui/geometry"):new{ x = 0, y = 0, w = Screen:getWidth(),
+        h = Screen:getHeight() - (NavBar.enabled() and NavBar.height() or 0) }
+end
+
+local announced
+function Windows.announceWorkArea()
+    local area = Windows.workArea()
+    local key = table.concat({ area.x, area.y, area.w, area.h }, ",")
+    if key == announced then return end
+    announced = key
+    UIManager:broadcastEvent(Event:new("WorkAreaChanged", area))
+end
+
+--- Is this full-screen window behind the workspace's docks?
+function Windows.isBehindWorkspace(win)
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    if not (ws and ws.shown) or ws.covers_fullscreen then return false end
+    for _, entry in ipairs(UIManager._window_stack) do
+        if entry.widget == ws then return false end
+        if entry.widget == win then return true end
+    end
+    return false
+end
+
+------------------------------------------------------------------------
+-- All windows at once
+------------------------------------------------------------------------
+
+local function allInto(fn)
+    local ws = require("apps/kos/workspace"):getInstance()
+    ws:inBatch(function()
+        local full = {}
+        for _, w in ipairs(Windows.list) do
+            if not isPane(w) and w.desk == ws.desk then table.insert(full, w) end
+        end
+        for _, w in ipairs(full) do Windows.place(w, "tile") end
+        fn(ws)
+    end)
+end
+
+function Windows.gatherAll() allInto(function(ws) ws:gather() end) end
+function Windows.spreadAll() allInto(function(ws) ws:spread() end) end
+
+------------------------------------------------------------------------
+-- Desktops
+------------------------------------------------------------------------
+
+function Windows.desktops()
+    local Workspace = require("apps/kos/workspace")
+    return { count = Workspace.desktop_count, current = Workspace.current }
+end
+
+--- Shows desktop n: its windows as they were left; the others keep theirs.
+function Windows.switchDesktop(n)
+    local Workspace = require("apps/kos/workspace")
+    if n == Workspace.current or n < 1 or n > Workspace.desktop_count then return end
+    local old = Workspace.instance
+    for _, w in ipairs(Windows.list) do
+        if not isPane(w) and w.desk == Workspace.current then
+            w._shown_on_desk = not w._minimized or nil
+            if not w._minimized then
+                Windows.closeKeyboardOf(w)
+                w._minimized, w._keep_in_list = true, true
+                UIManager:close(w)
+            end
+        end
+    end
+    if old then
+        old._shown_on_desk = old.shown
+        for _, p in ipairs(old:allPanes()) do Windows.closeKeyboardOf(p) end
+        old:hideWorkspace()
+    end
+    Workspace.current = n
+    Workspace.instance = Workspace.desktops[n]
+    local any = false
+    for _, w in ipairs(Windows.list) do
+        if not isPane(w) and w.desk == n and w._shown_on_desk then
+            w._shown_on_desk = nil
+            Windows.raise(w)
+            any = true
+        end
+    end
+    local ws = Workspace.instance
+    if ws and ws._shown_on_desk then
+        ws._shown_on_desk = nil
+        ws:show()
+        any = true
+    end
+    if not any then UIManager:broadcastEvent(Event:new("ShowAppLauncher")) end
+end
+
+function Windows.newDesktop()
+    local Workspace = require("apps/kos/workspace")
+    Workspace.desktop_count = Workspace.desktop_count + 1
+    Windows.switchDesktop(Workspace.desktop_count)
+end
+
+--- Sends a window to desktop n, which stays in the background.
+function Windows.moveToDesktop(win, n)
+    local Workspace = require("apps/kos/workspace")
+    win = win.moved_to or win
+    if n > Workspace.desktop_count then Workspace.desktop_count = n end
+    if win.desk == n then return end
+    local other = isPane(win) and Workspace.onDesktop(n)
+    if other then
+        win.workspace:handOver(win, other)
+        other._shown_on_desk = true
+    else
+        win.desk = n
+        if not win._minimized then
+            Windows.closeKeyboardOf(win)
+            win._minimized, win._keep_in_list, win._shown_on_desk = true, true, true
+            UIManager:close(win)
+        end
+    end
+end
+
+--- Closes a desktop; its windows go to the one before it (from the first: to the second).
+function Windows.closeDesktop(n)
+    local Workspace = require("apps/kos/workspace")
+    if Workspace.desktop_count < 2 then return end
+    local into = n > 1 and n - 1 or 2
+    if Workspace.current == n then Windows.switchDesktop(into) end
+    for _, w in ipairs({ unpack(Windows.list) }) do
+        if w.desk == n then Windows.moveToDesktop(w, into) end
+    end
+    local moved = {}
+    for i, ws in pairs(Workspace.desktops) do
+        ws.desk = i > n and i - 1 or i
+        moved[ws.desk] = ws
+    end
+    Workspace.desktops = moved
+    for _, w in ipairs(Windows.list) do if w.desk > n then w.desk = w.desk - 1 end end
+    if Workspace.current > n then Workspace.current = Workspace.current - 1 end
+    Workspace.desktop_count = Workspace.desktop_count - 1
+end
+
+--- Where to send `win`: one of the other desktops, or a new one.
+function Windows.desktopMenu(win)
+    local d, dialog = Windows.desktops(), nil
+    local rows = {}
+    for n = 1, d.count + 1 do
+        if n ~= win.desk then
+            rows[#rows + 1] = {{ text = n > d.count and _("New desktop") or T(_("Desktop %1"), n), callback = function()
+                UIManager:close(dialog)
+                Windows.moveToDesktop(win, n)
+            end }}
+        end
+    end
+    dialog = ButtonDialog:new{ title = _("Move to another desktop"), buttons = rows }
+    UIManager:show(dialog)
+end
+
+------------------------------------------------------------------------
+-- Three fingers (apps/kos/threefinger.lua)
+------------------------------------------------------------------------
+
+local pinched -- the full-screen window under the fingers
+
+function Windows.threeFinger(phase, x, y, scale)
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    if ws and ws:isInFront() and ws:threeFinger(phase, x, y, scale) then return end
+    if phase == "start" then
+        pinched = nil
+        for _, w in ipairs(Windows.list) do
+            if not isPane(w) and (Windows.isActive(w) or Windows.isBehindWorkspace(w)) then pinched = w end
+        end
+    elseif phase == "end" and pinched then
+        local win = pinched
+        pinched = nil
+        if scale > 0.92 then return end
+        local Screen = require("device").screen
+        ws = require("apps/kos/workspace"):getInstance()
+        local want = require("apps/kos/docklayout").scale(ws:area(), scale, 0, 0, ws.min_size or Screen:scaleBySize(140))
+        Windows.place(win, "float", { want = want })
+    end
+end
+
+--- All fingers left the screen: a drag that is still going lost its end.
+function Windows.fingersUp()
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    if ws and ws:_dragging() then
+        UIManager:nextTick(function() ws:_cancelDrag() end)
+    end
 end
 
 --- Is this the window the user is working in? (for a taskbar)
@@ -298,6 +516,7 @@ local function windowMenu(win, after)
               { text = _("Dock right"), callback = act(function() Windows.place(win, "right") end) } },
             { { text = _("Float"), callback = act(function() Windows.place(win, "float") end) },
               { text = _("Beside the others"), callback = act(function() Windows.place(win, "tile") end) } },
+            {{ text = _("Move to another desktop…"), callback = act(function() Windows.desktopMenu(win) end) }},
             {{ text = _("Another window in the 1/3 slot"), enabled = win.kos_app ~= nil,
                callback = act(function() require("apps/kos/assistslot").openApp(win.kos_app) end) }},
             {{ text = _("New window of this app"), enabled = win.kos_app ~= nil, callback = act(function() Windows.newInstance(win) end) }},
@@ -311,11 +530,8 @@ Windows.windowMenu = windowMenu
 
 --- All open windows: tap one to bring it to the front, hold it for more.
 function Windows.showSwitcher()
-    if #Windows.list == 0 then
-        UIManager:show(InfoMessage:new{ text = _("No app windows are open."), timeout = 2 })
-        return
-    end
     local Menu = require("ui/widget/menu")
+    local desk = Windows.desktops()
     local menu
     local function items()
         local t = {}
@@ -323,19 +539,32 @@ function Windows.showSwitcher()
             local w = Windows.list[i]
             table.insert(t, {
                 text = Windows.displayTitle(w),
-                mandatory = w._minimized and _("minimized") or (isPane(w) and (PLACES[w.place] or _("split view")) or _("full screen")),
+                mandatory = (desk.count > 1 and T(_("Desktop %1"), w.desk or 1) .. " · " or "") .. (w._minimized and _("minimized") or (isPane(w) and (PLACES[w.place] or _("split view")) or _("full screen"))),
                 win = w,
             })
         end
         table.insert(t, {
-            text = _("Put all full-screen windows side by side"),
+            text = _("Gather all windows into one screen"),
             separator_before = true,
-            all = true,
+            run = Windows.gatherAll,
         })
+        table.insert(t, { text = _("Spread all windows out"), run = Windows.spreadAll })
         table.insert(t, {
             text = _("Minimize all"),
-            minimize_all = true,
+            run = Windows.minimizeAll,
         })
+        for n = 1, desk.count do
+            table.insert(t, {
+                text = T(_("Desktop %1"), n), mandatory = n == desk.current and "✓" or nil, desk = n,
+                run = function() Windows.switchDesktop(n) end,
+            })
+        end
+        table.insert(t, { text = _("New desktop"), run = Windows.newDesktop })
+        local windowed = G_reader_settings:readSetting("kos_open_as") == "window"
+        table.insert(t, { text = _("Apps open"), mandatory = windowed and _("in a window") or _("full screen"), run = function()
+            G_reader_settings:saveSetting("kos_open_as", windowed and "full" or "window")
+            Windows.showSwitcher()
+        end })
         return t
     end
     menu = Menu:new{
@@ -346,16 +575,21 @@ function Windows.showSwitcher()
         is_popout = false,
         onMenuSelect = function(_, item)
             UIManager:close(menu)
-            if item.minimize_all then
-                Windows.minimizeAll()
-            elseif item.all then
-                Windows.allToSplit()
+            if item.run then
+                item.run()
             else
                 Windows.raise(item.win)
             end
         end,
         onMenuHold = function(_, item)
             if item.win then windowMenu(item.win, function() UIManager:close(menu) end) end
+            if item.desk and desk.count > 1 then
+                UIManager:show(require("ui/widget/confirmbox"):new{
+                    text = T(_("Close desktop %1? Its windows move to the desktop next to it."), item.desk),
+                    ok_text = _("Close"),
+                    ok_callback = function() UIManager:close(menu) Windows.closeDesktop(item.desk) end,
+                })
+            end
             return true
         end,
         close_callback = function() UIManager:close(menu) end,

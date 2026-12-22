@@ -36,20 +36,6 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local logger = require("logger")
 local Screen = Device.screen
 
-
--- On wide screens, keep content at a readable width instead of stretching it
--- (Android's "expanded" layouts): max_content_dp, centred.
-local function contentWidth(width, max_dp)
-    if not max_dp then return width end
-    return math.min(width, Screen:scaleBySize(max_dp))
-end
-
-local function centred(content, width, content_w, height)
-    if not content or content_w >= width then return content end
-    local CenterContainer = require("ui/widget/container/centercontainer")
-    return CenterContainer:new{ dimen = Geom:new{ w = width, h = height }, ignore_if_over = "height", content }
-end
-
 local AppWindow = InputContainer:extend{
     title = "",
     subtitle = nil,
@@ -103,6 +89,11 @@ AppWindow.pending_target = nil
 --- Creates and shows a window. Returns it.
 -- (Inside a split view this returns a Workspace pane, which has the same methods.)
 function AppWindow:open(params)
+    return require("apps/kos/subscreen").outside(AppWindow._open, self, params)
+end
+
+function AppWindow:_open(params)
+    require("apps/kos/threefinger").install()
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
     if not target and params.in_switcher ~= false then
@@ -135,14 +126,18 @@ end
 
 function AppWindow:_layout()
     local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
-    local width, height = screen_w, screen_h
+    -- Behind docked windows it gets the space beside them; the bar at the bottom is the workspace's then.
+    local place = require("apps/kos/windows").isBehindWorkspace(self) and require("apps/kos/windows").workArea() or nil
+    self._place = place
+    local avail_w, avail_h = place and place.w or screen_w, place and place.h or screen_h
+    local width, height = avail_w, avail_h
     -- Any aspect ratio: the window keeps its shape and sits centred on a quiet backdrop.
     local ratio = self.ratio
     if ratio and ratio > 0 then
-        if screen_w / screen_h > ratio then
-            width = math.floor(screen_h * ratio)
+        if avail_w / avail_h > ratio then
+            width = math.floor(avail_h * ratio)
         else
-            height = math.floor(screen_w / ratio)
+            height = math.floor(avail_w / ratio)
         end
     end
     self.dimen = Geom:new{ x = 0, y = 0, w = screen_w, h = screen_h }
@@ -154,7 +149,7 @@ function AppWindow:_layout()
     -- Old Android navigation bar at the bottom (Back, Home; no Recents). With it, the title bar has no Home.
     local NavBar = require("apps/kos/navbar")
     local nav
-    if NavBar.enabled() and not self.no_navbar then
+    if NavBar.enabled() and not self.no_navbar and not place then
         local ok, bar = pcall(NavBar.new, NavBar, {
             width = width,
             on_back = function() self:close() end,
@@ -209,17 +204,7 @@ function AppWindow:_layout()
         }
     end
     local content_height = height - self.title_bar:getHeight() - (nav and nav:getSize().h or 0)
-    local content
-    local content_w = contentWidth(width, self.max_content_dp)
-    if self.build then
-        local ok, result = pcall(self.build, self, content_w, content_height)
-        if ok then
-            content = centred(result, width, content_w, content_height)
-        else
-            logger.err("AppWindow: build failed for", self.title, result)
-        end
-    end
-    self.content_width, self.content_height = content_w, content_height
+    local content = require("apps/kos/windowcontent").build(self, width, content_height)
     local frame = FrameContainer:new{
         width = width,
         height = height,
@@ -243,17 +228,23 @@ function AppWindow:_layout()
             require("ui/widget/container/bottomcontainer"):new{ dimen = Geom:new{ w = width, h = height }, nav },
         }
     end
-    if width < screen_w or height < screen_h then
+    if width < avail_w or height < avail_h then
         local CenterContainer = require("ui/widget/container/centercontainer")
         local back = Blitbuffer.Color8(0xE6)
         pcall(function() back = require("apps/kos/flatstyle").surface_back end)
         self[1] = FrameContainer:new{
-            width = screen_w, height = screen_h, padding = 0, margin = 0, bordersize = 0,
+            width = avail_w, height = avail_h, padding = 0, margin = 0, bordersize = 0,
             background = back,
-            CenterContainer:new{ dimen = Geom:new{ w = screen_w, h = screen_h }, frame },
+            CenterContainer:new{ dimen = Geom:new{ w = avail_w, h = avail_h }, frame },
         }
     else
         self[1] = frame
+    end
+    if place then
+        self[1].overlap_offset = { place.x, place.y }
+        self[1] = require("ui/widget/overlapgroup"):new{
+            dimen = Geom:new{ w = screen_w, h = screen_h }, allow_mirroring = false, self[1],
+        }
     end
 end
 
@@ -278,6 +269,17 @@ function AppWindow:setTitle(title, subtitle)
         self.title_bar:setSubTitle(subtitle, true)
     end
     UIManager:setDirty(self, "ui", self.title_bar.dimen)
+end
+
+--- Docks opened, closed or changed their size (apps/kos/windows.lua).
+function AppWindow:onWorkAreaChanged(area)
+    local behind = require("apps/kos/windows").isBehindWorkspace(self)
+    local old = self._place
+    if behind and old and old.x == area.x and old.y == area.y and old.w == area.w and old.h == area.h then return end
+    if behind or old then
+        self:_layout()
+        UIManager:setDirty(self, "ui")
+    end
 end
 
 function AppWindow:onScreenResize()
