@@ -179,7 +179,8 @@ end
 
 local function loadIcon(file, size, keep_colour)
     local invert = keep_colour and Style.dark()
-    local key = file .. ":" .. size .. (invert and ":n" or "")
+    local stamp = file:sub(1, 1) == "/" and require("libs/libkoreader-lfs").attributes(file, "modification") or ""
+    local key = file .. ":" .. stamp .. ":" .. size .. (invert and ":n" or "")
     local hit = icon_cache[key]
     if hit then return hit end
     local RenderImage = require("ui/renderimage")
@@ -489,6 +490,7 @@ end
 -- Apps without a window of their own (Files, History…) show underneath app windows, so those are minimized.
 function Style.open(app)
     local UIManager = require("ui/uimanager")
+    if app.tap_only then return require("apps/kos/appregistry"):launch(app) end -- its own Android window; UniOS stays as it is
     if app.action or app.event then
         for _, w in ipairs(require("apps/kos/windows").list) do
             if not w.workspace and not w._minimized then

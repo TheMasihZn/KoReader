@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (128)
+## kos modules (129)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -104,6 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
 - **chattoapp**: [frontend/apps/kos/chattoapp.lua](frontend/apps/kos/chattoapp.lua) — Chat to app: paste any chat (ChatGPT, Gemini, Claude, …) that led to a program, say what you want from it, and the OS's own LLM rebuilds that program to UniOS's standards. The res…
 - **chronicle**: [frontend/apps/kos/chronicle.lua](frontend/apps/kos/chronicle.lua) — Chronicle: what ALM was asked, what was being said at that moment, and which way it fell.
+- **claudeprograms**: [frontend/apps/kos/claudeprograms.lua](frontend/apps/kos/claudeprograms.lua) — Programs the user made in Claude Code, as apps of UniOS (desktop, Start, taskbar, Home and search).
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for KOReader OS apps (the Lua layer every app can use).
 - **contextmenu**: [frontend/apps/kos/contextmenu.lua](frontend/apps/kos/contextmenu.lua) — The right-click of a touch screen: hold something and a small menu opens right there, with buttons big enough for a finger.

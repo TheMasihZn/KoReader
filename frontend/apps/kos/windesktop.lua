@@ -85,7 +85,9 @@ local function windowClass()
             local zone = G_defaults:readSetting("DTAP_ZONE_TOP_LEFT")
             left = math.max(left, math.ceil((zone.x + zone.w) * self.width) + dp(2) - math.floor((cw - ic) / 2))
         end
-        local shown = Style.pick(Style.apps(), Style.pins("kos_win_desktop"))
+        local apps = Style.apps()
+        require("apps/kos/claudeprograms").toDesktop(apps)
+        local shown = Style.pick(apps, Style.pins("kos_win_desktop"))
         for i, app in ipairs(shown) do
             local x, y = Desktop.place(area.x + area.w - left - m, area.h - 2 * m, cw, ch, i)
             if not x then break end

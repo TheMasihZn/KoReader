@@ -34,6 +34,17 @@ local function run(check)
     check(#picked == 2 and picked[1].id == "c" and picked[2].id == "a", "pick keeps the order, skips missing apps")
     check(#Style.unique(apps) == 3, "an app listed twice is shown once")
 
+    -- programs from Claude Code
+    local Programs = require("apps/kos/claudeprograms")
+    local list = Programs.parse("Dice\tPython\tproject:claude/dice\nFirefox\tLinux\tlinux:firefox\n\tWeb\tproject:claude/my-page\r\nBad\tWeb\tproject:claude/../x\nDice 2\tWeb\tproject:claude/dice\nbroken\n")
+    check(#list == 2 and list[1].name == "dice" and list[1].label == "Dice" and list[1].project == "project:claude/dice", "Claude programs: parsed")
+    check(list[2].label == "my-page", "Claude programs: without a label the folder name is shown")
+    check(#Programs.parse(nil) == 0 and #Programs.apps() == 0, "Claude programs: none without the list")
+    local mine = { { id = "files" }, { id = "claude.dice", tap_only = true } }
+    local pins, seen = Programs.newPins(mine, { "files" }, {})
+    check(#pins == 2 and pins[2] == "claude.dice" and #seen == 1, "Claude programs: a new one goes on the desktop")
+    check(Programs.newPins(mine, { "files" }, seen) == nil, "Claude programs: one taken off the desktop stays off")
+
     -- window buttons: close always stays, one-tap float nearly always, the title keeps room to drag by
     local every = {}
     for _, name in ipairs(Style.CAPTION) do
