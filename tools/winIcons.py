@@ -26,7 +26,7 @@ APPS = {
     "wikipedia": ("globe", SLATE), "audio": ("speaker_2", PINK), "windows": ("window_multiple", BLUE),
     "settings": ("settings", SLATE), "focus": ("timer", GREEN), "gemma": ("chat_sparkle", BLUE),
     "canvas": ("draw_shape", PINK), "logcat": ("document_text", GREEN), "debugger": ("bug", RED),
-    "share": ("share_android", TEAL), "phase": ("data_trending", PURPLE), "restbot": ("bot", TEAL),
+    "share": ("share_android", TEAL), "phase": ("data_trending", PURPLE), "livestate": ("globe_arrow_forward", BLUE), "restbot": ("bot", TEAL),
     "entropy": ("scales", PURPLE), "alphabet": ("text_font", ORANGE), "formulas": ("math_formula", BLUE),
     "themes": ("paint_brush", PINK), "quicktoggles": ("options", BLUE), "reminders": ("alert", ORANGE),
     "servicecenter": ("server", SLATE), "terminal": ("code", ("#3A3F47", "#15181C")),
