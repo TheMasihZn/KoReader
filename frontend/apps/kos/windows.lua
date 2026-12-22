@@ -84,11 +84,20 @@ local function raiseWidget(widget)
     return false
 end
 
+--- Closes the keyboard if it types into this window, so it doesn't stay behind when the window goes.
+function Windows.closeKeyboardOf(win)
+    local KbdPlace = package.loaded["apps/kos/kbdplace"]
+    local keyboard = KbdPlace and KbdPlace.keyboard
+    local parent = keyboard and keyboard.visible and keyboard.inputbox and keyboard.inputbox.parent
+    if parent and (parent == win or parent.moved_to == win) then keyboard.inputbox:onCloseKeyboard() end
+end
+
 --- Takes a window off the screen but keeps it in the window list, then shows the app launcher.
 -- Bring it back from the window switcher (Windows.raise).
 function Windows.minimize(win)
     if isPane(win) then win.workspace:hidePane(win) return end
     if win._minimized then return end
+    Windows.closeKeyboardOf(win)
     win._minimized = true
     win._keep_in_list = true
     UIManager:close(win)

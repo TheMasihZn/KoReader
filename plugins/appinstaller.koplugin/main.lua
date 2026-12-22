@@ -20,7 +20,6 @@ local BD = require("ui/bidi")
 local ConfirmBox = require("ui/widget/confirmbox")
 local DataStorage = require("datastorage")
 local InfoMessage = require("ui/widget/infomessage")
-local Menu = require("ui/widget/menu")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local ffiUtil = require("ffi/util")
@@ -453,8 +452,7 @@ function AppInstaller:pasteApp(on_done)
 end
 
 -- The "App installer" app: installed apps, tap one to remove it.
-function AppInstaller:launchApp()
-    local dir = pluginsDir()
+local function installedApps(dir)
     local items = {}
     if lfs.attributes(dir, "mode") == "directory" then
         for entry in lfs.dir(dir) do
@@ -464,27 +462,38 @@ function AppInstaller:launchApp()
         end
     end
     table.sort(items)
-    local menu
+    return items
+end
+
+function AppInstaller:launchApp()
+    local dir = pluginsDir()
+    require("apps/kos/listwindow").list{
+        title = _("App installer"),
+        subtitle = T(_("%1 installed in %2"), #installedApps(dir), BD.dirpath(dir)),
+        items = function() return self:items() end,
+    }
+end
+
+function AppInstaller:items()
+    local dir = pluginsDir()
+    local items = installedApps(dir)
     local PasteInstall = require("apps/kos/pasteinstall")
     local item_table = {
         {
             text = _("Paste an app (a reply from Claude)"),
             callback = function()
-                UIManager:close(menu)
                 self:pasteApp()
             end,
         },
         {
             text = _("Install from the clipboard (copied reply)"),
             callback = function()
-                UIManager:close(menu)
                 AppInstaller.installFromClipboard()
             end,
         },
         {
             text = _("Make an app from a chat (copied chat)"),
             callback = function()
-                UIManager:close(menu)
                 local Device = require("device")
                 local ok, text = pcall(function() return Device.input.getClipboardText() end)
                 AppInstaller.appFromChat(ok and text or nil)
@@ -494,8 +503,6 @@ function AppInstaller:launchApp()
             text = G_reader_settings:isTrue("kos_copy_as_ipa") and _("Copy as IPA: on") or _("Copy as IPA: off"),
             callback = function()
                 G_reader_settings:flipNilOrFalse("kos_copy_as_ipa")
-                UIManager:close(menu)
-                self:launchApp()
             end,
         },
         {
@@ -512,8 +519,6 @@ function AppInstaller:launchApp()
                 and _("Tapping a zip offers to install: on") or _("Tapping a zip offers to install: off"),
             callback = function()
                 G_reader_settings:flipNilOrTrue("appinstaller_on_tap")
-                UIManager:close(menu)
-                self:launchApp()
             end,
         },
     }
@@ -534,7 +539,6 @@ function AppInstaller:launchApp()
                     ok_text = _("Remove"),
                     ok_callback = function()
                         local ok = ffiUtil.purgeDir(dir .. "/" .. name .. ".koplugin")
-                        UIManager:close(menu)
                         if ok then
                             UIManager:askForRestart(T(_("%1 was removed.\n\nRestart KOReader to finish."), name))
                         else
@@ -545,17 +549,7 @@ function AppInstaller:launchApp()
             end,
         })
     end
-    menu = Menu:new{
-        title = _("App installer"),
-        subtitle = T(_("%1 installed in %2"), #items, BD.dirpath(dir)),
-        item_table = item_table,
-        covers_fullscreen = true,
-        is_borderless = true,
-        is_popout = false,
-        title_bar_fm_style = true,
-        close_callback = function() UIManager:close(menu) end,
-    }
-    UIManager:show(menu)
+    return item_table
 end
 
 return AppInstaller

@@ -149,7 +149,14 @@ end
 -- KOReader OS: home screen tile
 function IdeOutputs:launchApp()
     local ButtonDialog = require("ui/widget/buttondialog")
-    local Menu = require("ui/widget/menu")
+    require("apps/kos/listwindow").list{
+        title = _("IntelliJ builds"),
+        subtitle = T(_("%1 outputs"), #self:scan()),
+        items = function() return self:windowItems(ButtonDialog) end,
+    }
+end
+
+function IdeOutputs:windowItems(ButtonDialog)
     local list = self:scan()
     local item_table = {}
     for _, item in ipairs(list) do
@@ -172,18 +179,7 @@ function IdeOutputs:launchApp()
     if #item_table == 0 then
         item_table[1] = { text = T(_("Nothing built yet. Put build outputs in %1"), qRoot() .. "/builds"), dim = true }
     end
-    local menu
-    menu = Menu:new{
-        title = _("IntelliJ builds"),
-        subtitle = T(_("%1 outputs"), #list),
-        item_table = item_table,
-        covers_fullscreen = true,
-        is_borderless = true,
-        is_popout = false,
-        title_bar_fm_style = true,
-        close_callback = function() UIManager:close(menu) end,
-    }
-    UIManager:show(menu)
+    return item_table
 end
 
 function IdeOutputs:onShowIdeOutputs()

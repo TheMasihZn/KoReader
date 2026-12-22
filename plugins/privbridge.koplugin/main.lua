@@ -83,7 +83,8 @@ function Plugin:onPrivShellGrantPermissions()
     return true
 end
 
-function Plugin:promptRunCommand()
+--- @param show optional function(text): where the output goes (default: a text viewer)
+function Plugin:promptRunCommand(show)
     local dialog
     dialog = InputDialog:new{
         title = _("Run command as uid 2000 (shell)"),
@@ -99,9 +100,14 @@ function Plugin:promptRunCommand()
                 UIManager:close(dialog)
                 if cmd and cmd:match("%S") then
                     local res = PrivShell.exec(cmd)
+                    local text = "$ " .. cmd .. "\n\n" .. tostring(res.output or "")
+                    if show then
+                        show(text .. "\n" .. T(_("uid-2000 [%1] exit=%2"), tostring(res.backend), tostring(res.exit_code)))
+                        return
+                    end
                     UIManager:show(TextViewer:new{
                         title = T(_("uid-2000 [%1] exit=%2"), tostring(res.backend), tostring(res.exit_code)),
-                        text = "$ " .. cmd .. "\n\n" .. tostring(res.output or ""),
+                        text = text,
                     })
                 end
             end },
@@ -112,7 +118,22 @@ function Plugin:promptRunCommand()
 end
 
 function Plugin:launchApp()
-    self:promptRunCommand()
+    local text = self:formatStatusText()
+    local window
+    local function show(output)
+        text = text .. "\n\n" .. output
+        if window then (window.moved_to or window):refresh() end
+    end
+    window = require("apps/kos/listwindow").text{
+        title = _("Shell bridge"),
+        text = function() return text end,
+        monospace = true,
+        buttons = {{
+            { text = _("Run…"), callback = function() self:promptRunCommand(show) end },
+            { text = _("Pairing"), callback = function() PrivShell.openBridge() end },
+            { text = _("Clear"), callback = function() text = "" show(self:formatStatusText()) end },
+        }},
+    }
 end
 
 function Plugin:addToMainMenu(menu_items)

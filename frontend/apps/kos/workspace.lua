@@ -576,6 +576,7 @@ end
 
 --- Takes a window off the screen; it stays open, in the window list and on its stripe.
 function Workspace:hidePane(pane)
+    require("apps/kos/windows").closeKeyboardOf(pane)
     if self.maximized == pane then self.maximized = nil end
     if pane.place == "tile" then
         if not self:_detach(pane) then return end
@@ -647,6 +648,7 @@ end
 function Workspace:closePane(pane)
     if self.maximized == pane then self.maximized = nil end
     if not self:_release(pane) then return end
+    require("apps/kos/windows").closeKeyboardOf(pane)
     require("apps/kos/windows").remove(pane)
     if pane.on_close then
         pcall(pane.on_close, pane)
@@ -724,7 +726,20 @@ function Workspace:area()
     local w, h = Screen:getWidth(), Screen:getHeight()
     local NavBar = require("apps/kos/navbar")
     local bar_h = NavBar.enabled() and NavBar.height() or 0
-    return Geom:new{ x = 0, y = 0, w = w, h = h - bar_h }
+    return Geom:new{ x = 0, y = 0, w = w, h = math.min(h - bar_h, self:_keyboardTop() or h) }
+end
+
+--- The top of a keyboard that lies over the bottom of the screen, so windows can end above it. nil when
+-- there is none, when it floats or has a slot, or when ui/dock.lua already made the screen smaller for it.
+function Workspace:_keyboardTop()
+    local KbdPlace = package.loaded["apps/kos/kbdplace"]
+    local info = KbdPlace and KbdPlace.get()
+    if not (info and info.visible and info.rect) or info.mode == "floating" or info.mode == "slot" then return nil end
+    if self.keyboardSlot() then return nil end
+    local ok, Dock = pcall(require, "ui/dock")
+    if ok and Dock.isDocked(KbdPlace.keyboard) then return nil end
+    local top = info.rect.y
+    return top >= Screen:getHeight() * 0.25 and top or nil
 end
 
 function Workspace:_bottomBar()
@@ -786,6 +801,7 @@ function Workspace:relayout()
     local solved = self:_solve()
     self.solved = solved
     local area = self:area()
+    self._kbd_top = self:_keyboardTop()
     if self.maximized then
         local max = area
         if solved.keyboard then -- maximised still leaves the docked keyboard its place
@@ -840,7 +856,13 @@ end
 
 --- The keyboard opened, closed or changed its height (apps/kos/kbdplace.lua sends this).
 function Workspace:onKeyboardPlacementChanged(info)
-    if not (self.shown and self.keyboardSlot() and info) then return end
+    if not (self.shown and info) then return end
+    if not self.keyboardSlot() then
+        UIManager:nextTick(function()
+            if self.shown and self:_keyboardTop() ~= self._kbd_top then self:relayout() end
+        end)
+        return
+    end
     local visible = info.visible and true or false
     local h = visible and info.mode == "slot" and info.rect and info.rect.h or nil
     -- The slot is exactly as tall as the keyboard; the next opening starts from its natural height again.
