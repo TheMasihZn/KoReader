@@ -4,11 +4,17 @@ One section per version. The release script copies the section matching `kos/VER
 Write what changed in plain facts, one line each.
 
 ## Unreleased
+- Live state app (`plugins/livestate.koplugin`, `frontend/apps/kos/livestate.lua`): everything said or typed joins one active state, an arrow on the unit sphere. Later sentences can change earlier ones, in Persian and English: "go back two words and replace it with …", "دو کلمه برو عقب و با … عوضش کن", delete, undo, "go back three words and run that" (runs voice buttons and triggers). Three views: Sphere, Letters (word codes, 51 cells), Numbers (the vector, its turn, qubit 0). Step or play through the frames; a snapshot is marked good, bad or other.
+- The stream is append-only and saves only the change of each frame, so a frame minus its change is the one before: `Q/.q/state/speech/<day>/<device>.jsonl`, written with `qstate.lua`. Devices share one state; a new one starts each day or after 500 words. Setting `kos_live_state`, on by default. Word codes follow spelling, not meaning.
 - Windows look (setting `kos_win_look`, on by default; Home menu > "Windows look", Settings, or hold the desktop): a desktop with wallpaper and icons is Home, a taskbar replaces the Back and Home bar in every app window, and a Start menu lists all apps (Pinned, All, power). Hold an app to pin it. Dark in night mode. Overview opens from the search button on the taskbar.
 - The Windows look uses no Windows code or artwork: sizes follow Microsoft's published design guidance, glyphs are the Fluent UI System Icons (MIT, `resources/icons/FLUENT_LICENSE`, made by `tools/winIcons.py`), the wallpaper is drawn by UniOS.
 - Title bar: the app's icon before its name, thinner glyphs; a button without a callback is left out; optional menu button at the far left.
 - Files looks like the Windows File Explorer (`frontend/apps/kos/winexplorer.lua`): caption, back/forward/up, address bar, search, a command row, a left pane on wide screens, file type icons, sortable date, type and size columns, and the taskbar. The first start switches the list to plain rows; covers are back under View.
 - Menus and message windows follow the Windows look: menu entries without lines, bordered buttons, the main button in the accent colour, coloured notice icons, Fluent icons in the top menu.
+- One bar at the bottom: with the Windows look the voice strip is part of the taskbar. The back arrow and the four voice dots stand at its left end (tap the dots to dictate); while someone speaks only that part is redrawn. On Android the taskbar has its own rows of the screen (`ui/dock.lua`), so it stays in books, lists and under the keyboard, and windows no longer draw one each. Without the Windows look, or with the navigation bar off, the voice strip is as before.
+- Window and dialog buttons follow Windows 11: thin glyphs, a pressed button turns grey, close turns red. Pop-up lists have the same small corners as dialogs.
+- Files and the desktop keep clear of a bar at the side and of docked windows (`Windows.workArea()`, event `WorkAreaChanged`).
+- Files on the taskbar, tapped inside a book, opens Files instead of the desktop. Switching the Windows look inside a book no longer raises an error.
 - Themes: a list longer than the window scrolls, so the taskbar stays on screen.
 - Fix: opening the top menu failed when the Focus plugin was on (a loop variable hid the translate function).
 - Fix: bringing back a minimized window that holds a text box closed KOReader.

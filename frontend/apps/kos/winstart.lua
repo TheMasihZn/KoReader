@@ -87,7 +87,7 @@ local function menuClass()
 
     function Menu:draw(p)
         local dp, c = Style.dp, p.c
-        local bar_h = require("apps/kos/wintaskbar").height()
+        local bar_h = require("apps/kos/wintaskbar").heightInWindow()
         local gap = dp(10)
         local w = math.min(self.width - 2 * gap, dp(560))
         local h = math.min(self.height - bar_h - 2 * gap, dp(600))
@@ -202,7 +202,7 @@ local function menuClass()
     end
     -- The taskbar stays usable while the menu is open: a touch there closes the menu and goes through.
     function Menu:_touch(ges, kind)
-        if ges.pos.y >= self.height - require("apps/kos/wintaskbar").height() then
+        if ges.pos.y >= self.height - require("apps/kos/wintaskbar").heightInWindow() then
             local start_tap = kind == "tap"
             UIManager:nextTick(function()
                 Start.close()

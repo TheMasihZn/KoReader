@@ -18,6 +18,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local time = require("ui/time")
 local util = require("util")
@@ -1306,9 +1307,23 @@ function VirtualKeyboard:_headerRow(inner_w)
     local fs = math.max(10, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * 0.7))
     local btn_w = math.max(Screen:scaleBySize(28), math.floor(inner_w * 0.09))
     local current = KbdPlace.slot and "slot" or KbdPlace.mode()
+    -- Windows 11 glyphs from the Windows look (resources/icons/mdlight/kos.win.kbd.*), the characters otherwise
+    local win_look = G_reader_settings:nilOrTrue("kos_win_look")
+    local icon_px = Screen:scaleBySize(18)
+    local function iconFor(mode)
+        if not (win_look and mode) then return nil end
+        local name = "kos.win.kbd." .. mode
+        for _, ext in ipairs({ ".svg", ".png" }) do
+            if lfs.attributes("resources/icons/mdlight/" .. name .. ext, "mode") == "file" then return name end
+        end
+    end
     local function small(text, callback, mode)
+        local icon = iconFor(mode)
         return Button:new{
-            text = text,
+            text = not icon and text or nil,
+            icon = icon,
+            icon_width = icon and icon_px or nil,
+            icon_height = icon and icon_px or nil,
             width = btn_w,
             bordersize = 0,
             padding = Size.padding.small,

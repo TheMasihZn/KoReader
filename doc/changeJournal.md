@@ -26,3 +26,4 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-12-21T13:57Z Q fractal: Q inside the KOReader folder on every device, Q inside Q (φ levels), sealed levels append-only, integrals, lazy resolve, sync Q wherever it sits (branch claude/qFractal)
 - 2026-12-21T14:00Z Central Q: one Drive folder (central.conf root_folder_id), one master (master.json), shift.jsonl for models, content-defined chunk dedup + overlap report (branch claude/qFractal)
 - 2026-12-21T14:07Z level.q in every level (prompt + CSV index + TSV/LaTeX/MD sections), prompts in names (! task, = answer), temporal neighbours deduplicated first (branch claude/qFractal)
+- 2026-12-22T16:40Z QState: one active state as an append-only log of reversible changes; QUI commands (panel, delta, sync, snapshot, back, resume) and the QUI app; doc/qui.md (branch claude/quiState)

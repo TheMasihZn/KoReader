@@ -40,6 +40,7 @@ APPS = [  # id, label, needs
     ("terminal", "Terminal emulator with minimize", "bundle"),
     ("alphabet", "Alphabet (your own drawn characters: magic charset)", "bundle"),
     ("phase", "Phase (where the fork stands on t0 to t-0, zoom level)", "bundle"),
+    ("livestate", "Live state (what you say as one arrow on the unit sphere)", "bundle"),
     ("reminders", "Reminders (fire on events, not times)", "bundle"),
     ("frames", "Frames (raw values now, labels later)", "bundle"),
     ("experiments", "Experiments (Archimedes volume and density)", "bundle"),

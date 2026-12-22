@@ -13,6 +13,9 @@ A button whose callback is nil is left out. Dragging the bar is not handled here
     }
     bar:getHeight(); bar:setTitle(t); bar:setSubTitle(t)
 
+Where Android's camera strip shows these buttons for a window (apps/kos/androidbars.lua), the bar leaves them out:
+    WinTitleBar.caption_elsewhere = function(show_parent) return true end
+
 It has the same few methods AppWindow used from KOReader's TitleBar, so nothing else changes.
 ]]
 
@@ -24,6 +27,7 @@ local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local IconButton = require("ui/widget/iconbutton")
+local Style = require("apps/kos/winstyle")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local Size = require("ui/size")
@@ -38,7 +42,6 @@ local Screen = Device.screen
 local AppIcon = Widget:extend{ app = nil, size = 0 }
 function AppIcon:getSize() return Geom:new{ w = self.size, h = self.size } end
 function AppIcon:paintTo(bb, x, y)
-    local Style = require("apps/kos/winstyle")
     local file, colour = Style.appIcon(self.app)
     Style.paintIcon(bb, file, x, y, self.size, colour)
 end
@@ -62,9 +65,10 @@ function WinTitleBar:init()
 end
 
 function WinTitleBar:_button(icon, callback, hold, size_dp)
+    local caption = icon:match("^kos%.win%.")
     local size = Screen:scaleBySize(size_dp or ICON_DP)
     local w = Screen:scaleBySize(BUTTON_DP)
-    return IconButton:new{
+    local opts = {
         icon = icon,
         width = size,
         height = size,
@@ -77,7 +81,9 @@ function WinTitleBar:_button(icon, callback, hold, size_dp)
         callback = callback,
         hold_callback = hold,
         show_parent = self.show_parent or self,
+        danger = icon == "kos.win.close",
     }
+    return caption and Style.captionButton(opts) or IconButton:new(opts)
 end
 
 function WinTitleBar:_build()
@@ -95,11 +101,14 @@ function WinTitleBar:_build()
     end
     -- a button without a callback is left out, and the title gets its space
     local right = {}
-    if self.on_minimize then right[#right + 1] = self:_button("kos.win.minimize", self.on_minimize) end
-    if self.on_maximize then
-        right[#right + 1] = self:_button(self.maximized and "kos.win.restore" or "kos.win.maximize", self.on_maximize)
+    local elsewhere = WinTitleBar.caption_elsewhere
+    if not (elsewhere and elsewhere(self.show_parent)) then
+        if self.on_minimize then right[#right + 1] = self:_button("kos.win.minimize", self.on_minimize) end
+        if self.on_maximize then
+            right[#right + 1] = self:_button(self.maximized and "kos.win.restore" or "kos.win.maximize", self.on_maximize)
+        end
+        if self.on_close then right[#right + 1] = self:_button("kos.win.close", self.on_close) end
     end
-    if self.on_close then right[#right + 1] = self:_button("kos.win.close", self.on_close) end
 
     -- a window learns its app just after its first layout; until then it is the one being launched
     local parent = self.show_parent
