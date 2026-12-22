@@ -98,7 +98,8 @@ function FrameLog.install(UIManager, Screen)
         local t0 = now_ms()
         local ok, r = pcall(orig_repaint, self, ...)
         local ms = now_ms() - t0
-        for _, p in ipairs(wrapped) do p[1].paintTo = p[2] end
+        -- last first: a window that is twice in the stack gets its own method back, not our wrapper
+        for i = #wrapped, 1, -1 do wrapped[i][1].paintTo = wrapped[i][2] end
         if not ok then error(r, 0) end
         if ms >= FrameLog.SLOW_MS then
             local m = math.floor(os.time() / 60)
