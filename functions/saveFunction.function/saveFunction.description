@@ -1,0 +1,9 @@
+Saves a piece of finished work as a function, so that a later model can do it again or write it in another language.
+
+Why: Masih, 2026-12-22: everything we do is saved as a function, in our own files and in the shared Q, so that later
+LLMs can carry it out and translate our source code into any language they need. The code is one translation of the
+function; the function is what stays.
+
+- Kind: work
+- Code: tools/functionPack.py
+- Check: python3 tools/functionPack.py --cases; python3 tools/functionPack.py

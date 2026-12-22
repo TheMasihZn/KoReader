@@ -9,6 +9,8 @@ saved only as its changes. Design and open decisions: the "QUI and kernel" desig
 | `frontend/apps/kos/qui.lua` | the commands; pure Lua, list at the top |
 | `plugins/qui.koplugin` | the window, the panels, the files |
 | `tests/kos/qstatetest.lua`, `tests/kos/quitest.lua` | `luajit tests/kos/qstatetest.lua` from the repo root |
+| `kernel/qcore` | the same state in Rust, for programs outside Lua; C interface in `qcore.h` |
+| `functions/qState.function` | the behaviour in plain words, with cases that every version must answer the same |
 
 ## Rules
 
@@ -32,7 +34,24 @@ A new program takes its own stream or its own path prefix.
 `panel new` go to the log. `q.0__md` is the state written out for people and models. It is rewritten on `sync` by the
 master of Q (by any device while there is no master). Do not edit it.
 
+## The kernel
+
+`kernel/qcore` (Masih chose a Rust library on Android on 2026-12-22) has no dependencies and reads and writes no files:
+the caller appends the lines it returns and feeds them back. Build and compare with the Lua version:
+
+    cargo build --release --manifest-path kernel/qcore/Cargo.toml
+    luajit tests/kos/qcoretest.lua            # saved cases, then 3000 random ones; [cases] [seed] to repeat a run
+
+For the phone: `rustup target add aarch64-linux-android`, then in kernel/qcore
+`cargo rustc --release --target aarch64-linux-android --lib --crate-type staticlib`. The shared library needs the NDK's
+linker, and `-C link-arg=-Wl,-z,max-page-size=16384` for phones with 16 KB pages.
+
+One difference is allowed: a number whose exact value lies halfway between two 17-digit texts is rounded up by LuaJIT
+and to even by C and Rust. Both texts read back as the same number.
+
 ## Not done yet
+
+The kernel is not in the APK; UniOS still runs `qstate.lua`. The kernel has not run on a phone.
 
 No checkpoint: a device replays the whole log when it starts (20,000 changes took about 0.5 s on a cloud PC; not
 measured on a phone). Windows of panels opened on another device open here only on `resume`. Not tried on Android.
