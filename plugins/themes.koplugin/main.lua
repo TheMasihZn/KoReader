@@ -3,11 +3,14 @@ local AppWindow = require("apps/kos/appwindow")
 local ButtonDialog = require("ui/widget/buttondialog")
 local ButtonTable = require("ui/widget/buttontable")
 local Font = require("ui/font")
+local Geom = require("ui/geometry")
 local InputDialog = require("ui/widget/inputdialog")
+local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local Theme = require("apps/kos/theme")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local VerticalSpan = require("ui/widget/verticalspan")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 
@@ -58,7 +61,26 @@ function Plugin:launchApp()
             if #r == 0 then r[1] = {{ text = _("None saved yet"), enabled = false }} end
             dlg = ButtonDialog:new{ title = _("Saved themes"), buttons = r }; UIManager:show(dlg)
         end }}
-        table.insert(group, ButtonTable:new{ buttons = rows, width = width, show_parent = w })
+        local list = ButtonTable:new{ buttons = rows, width = width, show_parent = w }
+        local room = height - group:getSize().h
+        w.cropping_widget = nil
+        if math.max(0, list:getSize().h - room) > 0 then -- longer than the window: scroll, so that the taskbar stays on screen
+            list:free()
+            list = ButtonTable:new{ buttons = rows, width = width - ScrollableContainer:getScrollbarWidth(), show_parent = w }
+            list:setupGridScrollBehaviour()
+            w.cropping_widget = ScrollableContainer:new{
+                dimen = Geom:new{ w = width, h = room }, show_parent = w,
+                step_scroll_grid = list:getStepScrollGrid(), list,
+            }
+            list = w.cropping_widget
+        end
+        table.insert(group, list)
+        group:resetLayout() -- it was measured without the list
+        local rest = math.max(0, height - group:getSize().h)
+        if rest > 0 then -- shorter than the window: keep the taskbar at the bottom
+            table.insert(group, VerticalSpan:new{ width = rest })
+            group:resetLayout()
+        end
         return group
     end
     win = AppWindow:open{ title = _("Themes"), build = build }

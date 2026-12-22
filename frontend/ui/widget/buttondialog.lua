@@ -157,7 +157,7 @@ function ButtonDialog:init()
                 table.insert(title_group, widget)
                 if widget.separator then
                     table.insert(title_group, LineWidget:new{
-                        background = Blitbuffer.COLOR_GRAY,
+                        background = self.buttontable.windows_look and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_GRAY,
                         dimen = Geom:new{
                             w = self.title_group_width,
                             h = Size.line.medium,
@@ -234,7 +234,7 @@ function ButtonDialog:init()
     local separator
     if self.title or self._added_widgets then
         separator = LineWidget:new{
-            background = Blitbuffer.COLOR_GRAY,
+            background = self.buttontable.windows_look and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_GRAY,
             dimen = Geom:new{
                 w = buttontable_width + (scrollbar_width or 0),
                 h = Size.line.medium,

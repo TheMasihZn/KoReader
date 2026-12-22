@@ -220,7 +220,10 @@ FileManager.onPathChanged = FileManager.updateTitleBarPath
 
 function FileManager:setupLayout()
     self.show_parent = self.show_parent or self
-    self.title_bar = TitleBar:new{
+    local Explorer = require("apps/kos/winexplorer")
+    local windows_look = Explorer.enabled()
+    self.windows_look = windows_look
+    self.title_bar = windows_look and Explorer.header(self) or TitleBar:new{
         show_parent = self.show_parent,
         fullscreen = "true",
         align = "center",
@@ -245,7 +248,7 @@ function FileManager:setupLayout()
         right_icon_hold_callback = false, -- propagate long-press to dispatcher
     }
 
-    local file_chooser = FileChooser:new{
+    local options = {
         name = "filemanager",
         path = self.root_path,
         focused_path = self.focused_file,
@@ -262,6 +265,7 @@ function FileManager:setupLayout()
             self.filesearcher:onShowFileSearch(search_string)
         end,
     }
+    local file_chooser = FileChooser:new(windows_look and Explorer.listOptions(self, options) or options)
     self.file_chooser = file_chooser
     self.focused_file = nil -- use it only once
 
@@ -457,7 +461,7 @@ function FileManager:setupLayout()
         padding = 0,
         bordersize = 0,
         background = Blitbuffer.COLOR_WHITE,
-        file_chooser,
+        windows_look and Explorer.frame(self, file_chooser) or file_chooser,
     }
 
     self[1] = fm_ui
@@ -922,6 +926,18 @@ function FileManager:reinit(path, focused_file)
 end
 
 FileManager.rotate = FileManager.reinit
+
+--- The parts of the Windows look (apps/kos/winexplorer.lua) have fixed sizes, so they are built again when
+-- the screen changes (a foldable opens) and when the look is switched on or off, which sends the same event.
+function FileManager:onScreenResize()
+    if self.windows_look or require("apps/kos/winexplorer").enabled() then
+        UIManager:nextTick(function()
+            if FileManager.instance ~= self then return end
+            self:reinit()
+            UIManager:setDirty(self, "ui")
+        end)
+    end
+end
 
 -- So that the key navigation shortcuts apply right away.
 -- This will also naturally call registerKeyEvents

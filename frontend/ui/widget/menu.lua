@@ -192,7 +192,8 @@ function MenuItem:init()
         -- Smaller padding when ellipsis for better visual feeling
         text_ellipsis_mandatory_padding = Size.span.horizontal_small
     end
-    local mandatory_widget = TextWidget:new{
+    -- an item can bring its own widget (Explorer's columns, apps/kos/winexplorer.lua)
+    local mandatory_widget = self.entry.mandatory_widget and self.entry.mandatory_widget() or TextWidget:new{
         text = mandatory or "",
         face = self.info_face,
         bold = self.bold,

@@ -1,0 +1,608 @@
+--[[--
+Files dressed as the Windows 11 File Explorer, while the Windows look is on (setting kos_win_look).
+
+    caption        folder name, minimize and close (both show the desktop)
+    address row    back, forward, up, refresh, the path as buttons, search
+    command row    New folder, Paste, Select, Sort, View, …(all actions), menu
+    left pane      Home, recent, favourites, folder shortcuts, folders of the device (wide screens only)
+    list           type icons; date, type and size columns on wide screens; tap a heading to sort
+    taskbar        as in every app window
+
+The list itself stays KOReader's FileChooser, so covers, selection, collections and plugins work as before.
+FileManager:setupLayout() puts the parts together:
+
+    self.title_bar = Explorer.header(self)      has the TitleBar methods other code calls
+    FileChooser:new(Explorer.listOptions(self, {…}))
+    Explorer.frame(self, file_chooser)          the whole screen
+    Explorer.decorate(file_chooser, items)      called by FileChooser for each folder it lists
+
+The top part is plain Lua, tested in tools/corridor/winexplorer_test.lua.
+]]
+
+local Explorer = {}
+
+---------------------------------------------------------------- pure
+
+--- History of visited folders. nav = { cur = path, back = {…}, fwd = {…} }
+function Explorer.visit(nav, path)
+    if path == nav.cur then return end
+    if nav.cur then nav.back[#nav.back + 1] = nav.cur end
+    if #nav.back > 50 then table.remove(nav.back, 1) end
+    nav.cur, nav.fwd = path, {}
+end
+
+--- One step in the history: from = "back" | "fwd". Returns the folder to show, or nil.
+function Explorer.step(nav, from)
+    local list = nav[from]
+    local path = table.remove(list)
+    if not path then return nil end
+    local other = from == "back" and nav.fwd or nav.back
+    other[#other + 1] = nav.cur
+    nav.cur = path
+    return path
+end
+
+local KINDS = {
+    pdf = "pdf", djvu = "pdf", xps = "pdf",
+    epub = "book", epub3 = "book", fb2 = "book", mobi = "book", azw = "book", azw3 = "book", prc = "book", chm = "book", cbz = "book", cbr = "book", cbt = "book", pdb = "book",
+    png = "image", jpg = "image", jpeg = "image", gif = "image", svg = "image", webp = "image", bmp = "image", tif = "image", tiff = "image",
+    txt = "text", md = "text", log = "text", rtf = "text", doc = "text", docx = "text", tex = "text",
+    lua = "code", py = "code", js = "code", json = "code", html = "code", htm = "code", xhtml = "code", xml = "code", css = "code", sh = "code", kt = "code", java = "code", csv = "code", tsv = "code", yml = "code", yaml = "code",
+    mp3 = "audio", m4a = "audio", ogg = "audio", opus = "audio", wav = "audio", flac = "audio",
+    mp4 = "video", mkv = "video", webm = "video", avi = "video", mov = "video",
+    zip = "archive", ["7z"] = "archive", rar = "archive", tar = "archive", gz = "archive", apk = "archive",
+}
+
+--- Kind (icon) and extension of a file name.
+function Explorer.kind(name)
+    local ext = name:match("[^/]%.([%w]+)$")
+    return ext and KINDS[ext:lower()] or "other", ext and ext:upper() or ""
+end
+
+--- Is there room for the left pane? Sizes in dp; a folded phone is tall and narrow, an unfolded one isn't.
+function Explorer.paneWidth(w_dp, h_dp)
+    if w_dp < 540 or w_dp / h_dp < 0.6 then return 0 end
+    return math.max(150, math.min(230, math.floor(w_dp * 0.26)))
+end
+
+--- Widths in dp of the date and type columns for a list this wide (0 = column not shown).
+function Explorer.columns(w_dp)
+    if w_dp >= 540 then return { date = 120, type = 56, size = 82 } end
+    if w_dp >= 380 then return { date = 120, type = 0, size = 82 } end
+    return { date = 0, type = 0, size = 82 }
+end
+
+--- Which path segments fit: drops the first ones. widths = width of each, more = width of the "…" button.
+-- Returns the index of the first one shown.
+function Explorer.firstSegment(widths, room, more)
+    local total = 0
+    for _, w in ipairs(widths) do total = total + w end
+    local first = 1
+    while first < #widths and total + (first > 1 and more or 0) > room do
+        total = total - widths[first]
+        first = first + 1
+    end
+    return first
+end
+
+---------------------------------------------------------------- on the device
+
+local Style = require("apps/kos/winstyle")
+
+local function ui() return require("ui/uimanager") end
+local function event(...) ui():broadcastEvent(require("ui/event"):new(...)) end
+local function redraw(fm) ui():setDirty(fm.show_parent or fm, "ui") end
+
+local function widthDp(px) return math.floor(px / Style.dp(100) * 100) end
+
+function Explorer.enabled() return Style.enabled() end
+
+-- Heights in dp. The pane and the list lie between header and taskbar.
+local CAPTION, ADDRESS, COMMANDS, HEADINGS = 40, 46, 42, 28
+
+local function sizes(fm)
+    local dp = Style.dp
+    local w, h = fm.dimen and fm.dimen.w, fm.dimen and fm.dimen.h
+    if not w then
+        local s = require("device").screen:getSize()
+        w, h = s.w, s.h
+    end
+    local head = dp(CAPTION) + dp(ADDRESS) + dp(COMMANDS)
+    local bar = require("apps/kos/wintaskbar").height()
+    local pane_dp = Explorer.paneWidth(widthDp(w), widthDp(h))
+    local pane = pane_dp > 0 and dp(pane_dp) or 0
+    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head - bar }
+end
+
+local function choice(title, rows)
+    local dialog
+    local buttons = {}
+    for _, r in ipairs(rows) do
+        buttons[#buttons + 1] = {{
+            text = r.text, align = "left", checked_func = r.checked and function() return r.checked() end or nil,
+            callback = function()
+                ui():close(dialog)
+                r.tap()
+            end,
+        }}
+    end
+    dialog = require("ui/widget/buttondialog"):new{ title = title, width_factor = 0.7, buttons = buttons }
+    ui():show(dialog)
+end
+
+function Explorer.sortMenu(fm)
+    local _ = require("gettext")
+    local rows = {}
+    for id, collate in pairs(fm.file_chooser.collates) do
+        rows[#rows + 1] = {
+            text = collate.text, order = collate.menu_order or 1000,
+            checked = function() return select(2, fm.file_chooser:getCollate()) == id end,
+            tap = function() fm:onSetSortBy(id); redraw(fm) end,
+        }
+    end
+    table.sort(rows, function(a, b) return a.order < b.order end)
+    rows[#rows + 1] = {
+        text = _("Reverse sorting"),
+        checked = function() return G_reader_settings:isTrue("reverse_collate") end,
+        tap = function() fm:onSetReverseSorting(not G_reader_settings:isTrue("reverse_collate")); redraw(fm) end,
+    }
+    choice(_("Sort"), rows)
+end
+
+function Explorer.viewMenu(fm)
+    local _ = require("gettext")
+    local rows = {}
+    local cover = fm.coverbrowser
+    if cover and cover.modes then
+        local now = require("ui/widget/filechooser").display_mode_type
+        for _i, m in ipairs(cover.modes) do
+            rows[#rows + 1] = {
+                text = m[2] and m[1] or _("Details"),
+                checked = not m[2] and function() return now == nil end or nil,
+                tap = function() cover:setDisplayMode(m[2]); redraw(fm) end,
+            }
+        end
+    end
+    rows[#rows + 1] = {
+        text = _("Show hidden files"),
+        checked = function() return require("ui/widget/filechooser").show_hidden and true or false end,
+        tap = function() require("ui/widget/filechooser"):toggleShowFilesMode("show_hidden"); redraw(fm) end,
+    }
+    choice(_("View"), rows)
+end
+
+---------------------------------------------------------------- header
+
+local Header
+local function headerClass()
+    if Header then return Header end
+    Header = Style.panel():extend{ fm = nil, title = "", select_mode = false }
+
+    -- the TitleBar methods FileManager, search and collections call
+    function Header:getHeight() return self.height end
+    function Header:setTitle() end
+    function Header:setSubTitle() self:setPath(self.fm.file_chooser and self.fm.file_chooser.path) end
+    function Header:setSubTitleSegments() self:setSubTitle() end
+    function Header:setLeftIcon() end
+    function Header:setRightIcon(icon)
+        self.select_mode = icon == "check"
+        redraw(self.fm)
+    end
+    function Header:generateHorizontalLayout() return {} end
+    function Header:generateVerticalLayout() return {} end
+
+    function Header:setPath(path)
+        if not path then return end
+        Explorer.visit(self.fm._nav, path)
+        self.path = path
+        redraw(self.fm)
+    end
+
+    function Header:go(from)
+        local path = Explorer.step(self.fm._nav, from)
+        if path then self.fm.file_chooser:changeToPath(path) end
+    end
+
+    --- An icon button. o: icon, x, y, w, h, tap, hold, off (greyed), label
+    function Header:button(p, o)
+        local dp = Style.dp
+        local ic = dp(18)
+        local ix = o.label and o.x + dp(10) or o.x + math.floor((o.w - ic) / 2)
+        local iy = o.y + math.floor((o.h - ic) / 2)
+        p:icon(o.icon, ix, iy, ic)
+        if o.label then p:text(o.label, ix + ic + dp(7), o.y, o.w - ic - dp(20), p.c.text, { size = 14, middle = o.h }) end
+        if o.off then -- a veil in the colour of the row
+            local r, g, b = unpack(Style.trueRGB(p.c.card))
+            p.bb:blendRectRGB32(p.x + o.x, p.y + o.y, o.w, o.h, require("ffi/blitbuffer").ColorRGB32(r, g, b, 166))
+        end
+        p:hit(o.x, o.y, o.w, o.h, not o.off and o.tap or function() end, o.hold)
+    end
+
+    function Header:address(p, x, y, w, h)
+        local dp, c, fm = Style.dp, p.c, self.fm
+        p:card(x, y, w, h, dp(4), c.field, c.stroke)
+        local anchor = require("ui/geometry"):new{ x = p.x + x, y = p.y + y, w = w, h = h }
+        self.left_button = { image = { dimen = anchor } } -- FileManager hangs its folder menu here
+        p:hit(x, y, w, h, function() fm:showGoToPathDialog() end)
+        local ic, sep = dp(18), dp(16)
+        p:icon("file.folder", x + dp(8), y + math.floor((h - ic) / 2), ic, true)
+        local segments = fm:getPathSegments(self.path or "/")
+        local widths = {}
+        for i, s in ipairs(segments) do
+            widths[i] = math.min(p:measure(s.text, { size = 14 }), math.floor(w * 0.6)) + sep + dp(8)
+        end
+        local px, more = x + dp(30), dp(28)
+        local first = Explorer.firstSegment(widths, x + w - dp(6) - px, more)
+        if first > 1 then
+            p:text("…", px, y, more, c.text, { size = 14, align = "center", middle = h })
+            p:hit(px, y, more, h, function() fm:onShowFolderMenu() end)
+            px = px + more
+        end
+        for i = first, #segments do
+            local s, sw = segments[i], widths[i]
+            p:icon("right", px + dp(2), y + math.floor((h - dp(12)) / 2), dp(12))
+            p:text(s.text, px + sep + dp(3), y, math.min(sw - sep - dp(4), x + w - px - sep - dp(6)), s.path and c.text or c.text2, { size = 14, middle = h })
+            if s.path and i < #segments then
+                p:hit(px, y, sw, h, function() fm:onBreadcrumbTap(s.path) end, function() fm:showGoToPathDialog() end)
+            end
+            px = px + sw
+        end
+    end
+
+    function Header:draw(p)
+        local _ = require("gettext")
+        local dp, c, fm = Style.dp, p.c, self.fm
+        local w = self.width
+        self.path = self.path or fm.file_chooser.path -- built again for another screen size: no folder change was reported
+        local function menu() if fm.menu then fm.menu:onShowMenu() end end
+        local function desktop() event("ShowAppLauncher") end
+
+        -- caption
+        local h = dp(CAPTION)
+        local bw = dp(46)
+        p:rect(0, 0, w, h, c.bar)
+        local app = Style.pick(Style.apps(), { "files" })[1]
+        local ic = dp(20)
+        if app then p:app(app, dp(12), math.floor((h - ic) / 2), ic) end
+        local name = self.path == "/" and "/" or (self.path or ""):match("([^/]+)$") or ""
+        if self.path and self.path == require("apps/filemanager/filemanagerutil").getHomeFolder() then name = _("Home") end
+        p:text(name, dp(42), 0, w - 2 * bw - dp(50), c.text, { size = 15, middle = h })
+        self:button(p, { icon = "minimize", x = w - 2 * bw, y = 0, w = bw, h = h, tap = desktop })
+        self:button(p, { icon = "close", x = w - bw, y = 0, w = bw, h = h, tap = desktop })
+        -- the free part of the caption opens KOReader's menu, as the top of the screen always did
+
+        -- address row
+        local y = h
+        h = dp(ADDRESS)
+        p:rect(0, y, w, h, c.card)
+        local x, cell = dp(4), dp(38)
+        local wide = w >= dp(520)
+        local list = fm.file_chooser
+        self:button(p, { icon = "back", x = x, y = y, w = cell, h = h, off = #fm._nav.back == 0, tap = function() self:go("back") end })
+        x = x + cell
+        if wide then
+            self:button(p, { icon = "forward", x = x, y = y, w = cell, h = h, off = #fm._nav.fwd == 0, tap = function() self:go("fwd") end })
+            x = x + cell
+        end
+        self:button(p, { icon = "up", x = x, y = y, w = cell, h = h, off = self.path == "/", tap = function() list:onFolderUp() end })
+        x = x + cell
+        if wide then
+            self:button(p, { icon = "refresh", x = x, y = y, w = cell, h = h, tap = function() list:refreshPath() end })
+            x = x + cell
+        end
+        local bh = dp(32)
+        local by = y + math.floor((h - bh) / 2)
+        local function search() fm.filesearcher:onShowFileSearch() end
+        local sw = wide and math.min(dp(190), math.floor(w * 0.26)) or cell
+        self:address(p, x + dp(4), by, w - x - dp(4) - sw - dp(16), bh)
+        if wide then
+            p:card(w - sw - dp(8), by, sw, bh, dp(4), c.field, c.stroke)
+            p:text(_("Search"), w - sw + dp(4), by, sw - dp(40), c.text2, { size = 14, middle = bh })
+            p:icon("search", w - dp(34), by + math.floor((bh - dp(16)) / 2), dp(16))
+            p:hit(w - sw - dp(8), y, sw + dp(8), h, search)
+        else
+            self:button(p, { icon = "search", x = w - sw - dp(4), y = y, w = sw, h = h, tap = search })
+        end
+
+        -- command row
+        y = y + h
+        h = dp(COMMANDS)
+        p:rect(0, y, w, h, c.card)
+        p:rect(0, y + h - math.max(1, dp(1)), w, math.max(1, dp(1)), c.stroke)
+        local function all() fm:onShowPlusMenu() end
+        local left
+        if self.select_mode then
+            local n = fm.selected_files and require("util").tableSize(fm.selected_files) or 0
+            left = {
+                { icon = "select", label = require("ffi/util").template(_("Selected: %1"), n), tap = all },
+                { icon = "more", label = _("Actions"), tap = all },
+                { icon = "close", label = _("Cancel"), tap = function() fm:onToggleSelectMode(true) end },
+            }
+        else
+            left = {
+                { icon = "new", label = _("New folder"), tap = function() fm:createFolder() end },
+                { icon = "paste", label = _("Paste"), off = not fm.clipboard, tap = function() fm:pasteFileFromClipboard() end },
+                { icon = "select", label = _("Select"), tap = function() fm:onToggleSelectMode() end },
+                { icon = "sort", label = _("Sort"), tap = function() Explorer.sortMenu(fm) end },
+                { icon = "view", label = _("View"), tap = function() Explorer.viewMenu(fm) end },
+            }
+        end
+        local icon_w = dp(42)
+        local room, need = w - 2 * icon_w - dp(8), 0
+        for _i, b in ipairs(left) do
+            b.w = p:measure(b.label, { size = 14 }) + dp(40)
+            need = need + b.w
+        end
+        x = dp(4)
+        for _i, b in ipairs(left) do
+            if need > room and not self.select_mode then b.label, b.w = nil, icon_w + dp(4) end
+            b.x, b.y, b.h = x, y, h - dp(1)
+            self:button(p, b)
+            x = x + b.w
+        end
+        self:button(p, { icon = "more", x = w - 2 * icon_w - dp(4), y = y, w = icon_w, h = h - dp(1), tap = all })
+        self:button(p, { icon = "settings", x = w - icon_w - dp(4), y = y, w = icon_w, h = h - dp(1), tap = menu })
+    end
+    return Header
+end
+
+function Explorer.header(fm)
+    local s = sizes(fm)
+    fm._nav = fm._nav or { back = {}, fwd = {} }
+    return headerClass():new{ fm = fm, width = s.w, height = s.head, select_mode = fm.selected_files ~= nil }
+end
+
+---------------------------------------------------------------- list
+
+--- Adds what the list needs to the options of FileChooser: its size, and no title bar of its own.
+function Explorer.listOptions(fm, options)
+    local s = sizes(fm)
+    local none = require("ui/widget/widget"):new{}
+    none.dimen = require("ui/geometry"):new{ x = 0, y = 0, w = s.list_w, h = 0 }
+    function none:getSize() return self.dimen end
+    function none:getHeight() return 0 end
+    function none:paintTo() end
+    function none:setTitle() end
+    function none:setSubTitle() end
+    function none:generateVerticalLayout() return {} end
+    options.custom_title_bar = none
+    options.width = s.list_w
+    options.height = s.body_h - Style.dp(HEADINGS)
+    options.line_color = require("ffi/blitbuffer").COLOR_WHITE
+    return options
+end
+
+local function painterFor(bb, x, y)
+    return Style.painter(bb, x, y, { hits = {} })
+end
+
+local row_icons = {}
+--- The icon in front of a row; one widget per kind, shared by all rows.
+local function rowIcon(kind)
+    if row_icons[kind] then return row_icons[kind] end
+    local Widget = require("ui/widget/widget")
+    local icon = Widget:new{}
+    function icon:getSize()
+        return require("ui/geometry"):new{ w = Style.dp(24), h = Style.dp(24) }
+    end
+    function icon:paintTo(bb, x, y)
+        painterFor(bb, x, y):icon("file." .. kind, 0, 0, Style.dp(24), true)
+    end
+    row_icons[kind] = icon
+    return icon
+end
+
+--- The date, type and size columns of one row, in place of the single text at its right end.
+local function details(item, cols, last)
+    local widget = require("ui/widget/widget"):new{}
+    local dp = Style.dp
+    local w, h = dp(cols.date) + dp(cols.type) + dp(cols.size), dp(20)
+    function widget:getWidth() return w end
+    function widget:getSize() return require("ui/geometry"):new{ w = w, h = h } end
+    function widget:paintTo(bb, x, y)
+        local p = painterFor(bb, x, y)
+        local o = { size = 13, middle = h }
+        local at = 0
+        if cols.date > 0 then
+            local time = item.attr and item.attr.modification
+            if time then p:text(os.date("%d/%m/%Y %H:%M", time), 0, 0, dp(cols.date) - dp(6), p.c.text2, o) end
+            at = dp(cols.date)
+        end
+        if cols.type > 0 then
+            if item.is_file then p:text(select(2, Explorer.kind(item.path)), at, 0, dp(cols.type) - dp(4), p.c.text2, o) end
+            at = at + dp(cols.type)
+        end
+        p:text(last or "", at, 0, dp(cols.size), p.c.text2, { size = 13, middle = h, align = "right" })
+    end
+    return widget
+end
+
+--- Called for each folder FileChooser lists: icons, plain folder names, columns.
+function Explorer.decorate(chooser, items)
+    local BD = require("ui/bidi")
+    local Device = require("device")
+    local dp = Style.dp
+    chooser.state_w = dp(34)
+    local cols = chooser.is_fm and Explorer.columns(widthDp(chooser.width or Device.screen:getWidth()))
+    local _collate, collate_id = chooser:getCollate()
+    if chooser.is_fm and items[1] and items[1].is_go_up and Device:isTouchDevice() and not Device:hasDPad() then
+        table.remove(items, 1) -- the address row has an Up button
+    end
+    -- unread books in bold only for those who chose that
+    local plain = G_reader_settings:hasNot("show_file_in_bold")
+    for _, item in ipairs(items) do
+        if item.is_file then
+            item.state = rowIcon((Explorer.kind(item.path)))
+            if plain then item.bold = nil end
+        elseif item.is_go_up or item.attr then
+            item.state = rowIcon("folder")
+            if item.attr then
+                item.bidi_wrap_func = function(text) return BD.directory((text:gsub("/$", ""))) end
+            end
+        end
+        if cols and item.attr then
+            local last = item.mandatory
+            if item.is_file and collate_id == "date" then last = require("util").getFriendlySize(item.attr.size or 0) end
+            item.mandatory_widget = function() return details(item, cols, last) end
+        end
+    end
+end
+
+---------------------------------------------------------------- headings of the list
+
+local Headings
+local function headingsClass()
+    if Headings then return Headings end
+    Headings = Style.panel():extend{ fm = nil }
+    function Headings:draw(p)
+        local _ = require("gettext")
+        local dp, c, fm = Style.dp, p.c, self.fm
+        local w, h = self.width, self.height
+        p:rect(0, 0, w, h, c.field)
+        local list = fm.file_chooser
+        if list.display_mode_type then return end -- covers have no columns
+        local pad = require("ui/size").padding.fullscreen
+        local cols = Explorer.columns(widthDp(w))
+        local collate, id = list:getCollate()
+        local reverse = G_reader_settings:isTrue("reverse_collate")
+        local function sortBy(key)
+            if id == key then fm:onSetReverseSorting(not reverse) else fm:onSetSortBy(key) end
+            redraw(fm)
+        end
+        local function heading(text, x, cw, key, align)
+            if cw <= 0 then return end
+            p:text(text, x, 0, cw - dp(6), c.text2, { size = 12, middle = h, align = align })
+            if id == key then p:icon(reverse and "sort_down" or "sort_up", x + math.floor(cw / 2) - dp(5), 0, dp(10)) end
+            p:rect(x - dp(6), dp(6), math.max(1, dp(1)), h - dp(12), c.stroke)
+            p:hit(x - dp(6), 0, cw, h, function() sortBy(key) end)
+        end
+        local right = w - pad
+        local size_x = right - dp(cols.size)
+        local type_x = size_x - dp(cols.type)
+        local date_x = type_x - dp(cols.date)
+        p:text(_("Name"), pad + dp(34), 0, dp(100), c.text2, { size = 12, middle = h })
+        if id == "strcoll" or id == "natural" then
+            p:icon(reverse and "sort_down" or "sort_up", pad + dp(80), 0, dp(10))
+        end
+        p:hit(0, 0, date_x - dp(6), h, function() sortBy(id == "natural" and "natural" or "strcoll") end)
+        heading(_("Date modified"), date_x, dp(cols.date), "date")
+        heading(_("Type"), type_x, dp(cols.type), "type")
+        local own = collate.mandatory_func and id ~= "date"
+        heading(own and collate.text or _("Size"), size_x, dp(cols.size) + dp(6), own and id or "size", "right")
+        p:rect(0, h - math.max(1, dp(1)), w, math.max(1, dp(1)), c.stroke)
+    end
+    return Headings
+end
+
+---------------------------------------------------------------- left pane
+
+--- What the pane lists: { { text, icon, path | tap }, { line = true }, … }
+function Explorer.places(fm)
+    local _ = require("gettext")
+    local lfs = require("libs/libkoreader-lfs")
+    local Device = require("device")
+    local home = require("apps/filemanager/filemanagerutil").getHomeFolder()
+    local out = {
+        { text = _("Home"), icon = "home", path = home },
+        { text = _("Recent"), icon = "history", tap = function() fm.history:onShowHist() end },
+        { text = _("Favorites"), icon = "star", tap = function() fm.collections:onShowColl() end },
+    }
+    local seen = { [home] = true }
+    local function folder(path, text)
+        if seen[path] or lfs.attributes(path, "mode") ~= "directory" then return end
+        seen[path] = true
+        out[#out + 1] = { text = text or path:match("([^/]+)$") or path, icon = "file.folder", colour = true, path = path }
+    end
+    -- folder shortcuts of the user
+    local pins = {}
+    for path, s in pairs(G_reader_settings:readSetting("folder_shortcuts") or {}) do
+        if s.text then pins[#pins + 1] = { path = path, text = s.text, time = s.time or 0 } end
+    end
+    table.sort(pins, function(a, b) return a.time < b.time end)
+    if #pins > 0 then out[#out + 1] = { line = true } end
+    for _i, s in ipairs(pins) do folder(s.path, s.text) end
+    -- the device; not when the reader is kept inside the home folder
+    if not G_reader_settings:isTrue("lock_home_folder") then
+        out[#out + 1] = { line = true }
+        local base = Device.home_dir
+        if base and base ~= "" and lfs.attributes(base, "mode") == "directory" then
+            out[#out + 1] = { text = _("This device"), icon = "phone", path = base }
+            seen[base] = true
+            for _i, name in ipairs({ "Documents", "Download", "Downloads", "Books", "Pictures", "DCIM", "Music" }) do
+                folder(base .. "/" .. name)
+            end
+        end
+        local ok, has, sd = pcall(function() return Device:hasExternalSD() end)
+        if ok and has and sd then out[#out + 1] = { text = _("SD card"), icon = "storage", path = sd } end
+        out[#out + 1] = { text = _("All files"), icon = "storage", path = "/" }
+    end
+    if out[#out].line then table.remove(out) end
+    return out
+end
+
+local Pane
+local function paneClass()
+    if Pane then return Pane end
+    Pane = Style.panel():extend{ fm = nil, takes_all = false }
+    function Pane:draw(p)
+        local dp, c, fm = Style.dp, p.c, self.fm
+        local w, h = self.width, self.height
+        p:rect(0, 0, w, h, c.card)
+        p:rect(w - math.max(1, dp(1)), 0, math.max(1, dp(1)), h, c.stroke)
+        local y, row, ic = dp(8), dp(36), dp(18)
+        for _, place in ipairs(Explorer.places(fm)) do
+            if y + row > h then break end
+            if place.line then
+                p:rect(dp(12), y + dp(6), w - dp(24), math.max(1, dp(1)), c.stroke)
+                y = y + dp(13)
+            else
+                if place.path and place.path == fm.file_chooser.path then
+                    p:round(dp(5), y + dp(2), w - dp(10), row - dp(4), dp(4), c.bar_line)
+                    p:round(dp(5), y + dp(10), dp(3), row - dp(20), dp(1), c.accent)
+                end
+                p:icon(place.icon, dp(16), y + math.floor((row - ic) / 2), ic, place.colour)
+                p:text(place.text, dp(44), y, w - dp(54), c.text, { size = 14, middle = row })
+                p:hit(0, y, w, row, place.tap or function() fm.file_chooser:changeToPath(place.path) end)
+                y = y + row
+            end
+        end
+    end
+    return Pane
+end
+
+---------------------------------------------------------------- the whole screen
+
+--- The first time, the list is switched to plain rows with columns, as in Explorer. Covers are one tap away in View.
+local function detailsOnce(fm)
+    if G_reader_settings:isTrue("kos_win_details") then return end
+    ui():nextTick(function() -- plugins are loaded after the layout
+        if not fm.coverbrowser then return end
+        G_reader_settings:makeTrue("kos_win_details")
+        fm.coverbrowser:setDisplayMode(nil)
+    end)
+end
+
+function Explorer.frame(fm, file_chooser)
+    detailsOnce(fm)
+    local HorizontalGroup = require("ui/widget/horizontalgroup")
+    local VerticalGroup = require("ui/widget/verticalgroup")
+    local s = sizes(fm)
+    local list = VerticalGroup:new{
+        align = "left",
+        headingsClass():new{ fm = fm, width = s.list_w, height = Style.dp(HEADINGS) },
+        file_chooser,
+    }
+    local body = list
+    if s.pane > 0 then
+        body = HorizontalGroup:new{ align = "top", paneClass():new{ fm = fm, width = s.pane, height = s.body_h }, list }
+    end
+    return VerticalGroup:new{
+        align = "left",
+        allow_mirroring = false,
+        fm.title_bar,
+        body,
+        require("apps/kos/wintaskbar"):new{ width = s.w },
+    }
+end
+
+return Explorer
