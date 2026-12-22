@@ -1,0 +1,71 @@
+# Function: saveFunction.function
+
+## Input Contract
+
+A finished piece of work: a feature, a format, a protocol, a fix with a rule behind it, or a procedure such as a build.
+One function is one thing with an input and an output. Small fixes to it update its function; they do not make a new one.
+
+## Output Contract
+
+A folder `functions/<name>.function/` in the repository of the code, with four text files. `<name>` is camelCase.
+
+| File | What it says |
+|---|---|
+| `<name>.description` | Line 1: what it does, one sentence, at most 160 characters. Then `Why: …`. Then the fields below. |
+| `<name>.functionality` | How it behaves, in plain words, exact enough to write it again without seeing the code. |
+| `<name>.input` | Real examples, one per line (JSON when it has structure). |
+| `<name>.output` | The right answer to each example, on the same line number. |
+
+Fields in the description, one per line:
+
+- `- Kind: code` (behaviour of a program) or `- Kind: work` (steps that someone carries out)
+- `- Code: <path>, <path>` the source it was written from; needed for code
+- `- Translations: …` other languages it already exists in
+- `- Check: <command>` how to see that it is right
+
+Headings in the functionality, in this order; add others where they help:
+
+- `# Function: <name>.function`
+- `## Input Contract` what comes in: every field, its type, its limits
+- `## Output Contract` what comes out, exactly
+- `## Execution Behavior` numbered steps
+- `## Rules` what must always hold
+- `## Translate` what the next model does to write it in another language, and how it proves that it is right
+
+The same function is also in the big Q, in `functions/`: `<name>.function.zip` (the four files and the code) and
+`<name>.function` (the four files as one text, for a model that cannot open a zip).
+
+## Execution Behavior
+
+1. Look in `functions/` for a function that already covers the work. If there is one, change that one.
+2. Write the four files. Take the examples from real runs. Include the edges: empty, wrong, repeated, very large.
+3. Say every rule that the code depends on: order, rounding, encoding, limits, error texts. Name no language feature
+   where a plain description works. Leave out keys, private data and ids of private folders.
+4. Run `python3 tools/functionPack.py` and correct what it reports. For code, also run the examples on the code.
+5. Commit the function together with the change that it describes.
+6. Run `python3 tools/functionPack.py out/ <name>` after the commit and put both files into `functions/` of the big Q.
+   Work without its own repository uses the KoReader repository.
+7. When the behaviour changes later, change the function in the same commit and put it into the big Q again.
+
+## Rules
+
+- The function and the code say the same thing. When they differ, one of them has a mistake: find out which.
+- An example is never changed to make a translation pass.
+- In the big Q nothing is deleted. A new version is put beside the old one with the same name; the newest counts.
+
+## Translate
+
+For a function of kind code:
+
+1. Read the `.description`, then the `.functionality`. Look at the code only when the text is not enough, and then add
+   what was missing to the text.
+2. Write it in the target language, using that language's own ways.
+3. Run every line of `.input` and compare with the same line of `.output`, exactly.
+4. Add the new version to `- Translations:`.
+
+For a function of kind work: carry out the steps with the tools you have, and compare with the example.
+
+## Cases
+
+Each line of saveFunction.input is a package, { "name": …, "files": { file name: text } }. The same line of
+saveFunction.output is the list of problems that the check reports; `[]` means that the package is right.
