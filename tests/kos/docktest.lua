@@ -54,6 +54,19 @@ local back = D.fromShares(a, D.toShares(a, { x = 100, y = 80, w = 500, h = 400 }
 check(math.abs(back.x - 100) <= 1 and math.abs(back.w - 500) <= 1, "shares round trip")
 for i = 0, 20 do local c = D.cascade(a, i, 40); check(c.x + c.w <= 1000 and c.y + c.h <= 800, "cascade inside") end
 check(D.gripAt({ x = 50, y = 50, w = 100, h = 100 }, { x = 100, y = 45 }, 8, 20).t, "from just above")
+-- the bar at the bottom of the windows: the same, the other way up
+local w100 = { x = 0, y = 0, w = 100, h = 100 }
+check(D.gripAt(w100, { x = 50, y = 94 }, 8, 20, true) == nil, "low: the bar moves the window")
+check(D.gripAt(w100, { x = 50, y = 105 }, 8, 20, true).b and D.gripAt(w100, { x = 50, y = 5 }, 8, 20, true).t, "low: edges")
+local lc, uc = D.gripAt(w100, { x = 95, y = 94 }, 8, 20, true), D.gripAt(w100, { x = 95, y = 10 }, 8, 20, true)
+check(lc.r and lc.b and uc.r and uc.t, "low: corners")
+check(D.gripAt(w100, { x = 50, y = 50 }, 8, 20, true) == nil and D.gripAt(w100, { x = 98, y = 50 }, 8, 20, true).r)
+check(D.edgeAt(a, { x = 500, y = 780 }, 30, true) == nil and D.edgeAt(a, { x = 500, y = 795 }, 30, true) == "bottom")
+for i = 0, 20 do
+    local c, d = D.cascade(a, i, 40, true), D.cascade(a, i + 1, 40, true)
+    check(c.x >= 0 and c.y >= 0 and c.x + c.w <= 1000 and c.y + c.h <= 800, "low cascade inside")
+    check(d.y <= c.y - 39 or d.x < c.x, "low cascade leaves the bar below free")
+end
 for k = 1, 12 do
     local p = D.spread({ x = 0, y = 0, w = 1400, h = 900 }, k, 10, 150, 40)
     check(#p == k)

@@ -135,10 +135,11 @@ function DockLayout.sizeAt(side, inner, p)
 end
 
 --- Pure: which edge of the area a dragged window is dropped on: "left", "right", "bottom", "top" (maximize) or nil.
-function DockLayout.edgeAt(area, pos, edge)
+-- `low`: the finger holds the window at its lower edge, so near the bottom it may just be putting it down there.
+function DockLayout.edgeAt(area, pos, edge, low)
     if pos.x <= area.x + edge then return "left" end
     if pos.x >= area.x + area.w - edge then return "right" end
-    if pos.y >= area.y + area.h - edge then return "bottom" end
+    if pos.y >= area.y + area.h - (low and edge / 3 or edge) then return "bottom" end
     if pos.y <= area.y + edge / 3 then return "top" end
 end
 
@@ -151,13 +152,15 @@ function DockLayout.fitFloat(area, want, min)
 end
 
 --- Pure: where the n-th new floating window opens: a cascade, so none hides another's title bar.
-function DockLayout.cascade(area, n, step)
+-- `low`: the bars are at the bottom of the windows, so the cascade goes upwards.
+function DockLayout.cascade(area, n, step, low)
     local portrait = area.h > area.w
     local w = area.w * (portrait and 0.8 or 0.5)
     local h = area.h * (portrait and 0.5 or 0.7)
     local room = math.max(1, math.floor(0.75 * math.min(area.w - w, area.h - h) / step))
     local k = n % room
-    return rect(area.x + (area.w - w) / 4 + k * step, area.y + (area.h - h) / 4 + k * step, w, h)
+    local down = (area.h - h) / 4 + k * step
+    return rect(area.x + (area.w - w) / 4 + k * step, area.y + (low and area.h - h - down or down), w, h)
 end
 
 --- Pure: a drag of an edge or corner. `grip` = { l, r, t, b } booleans; the opposite sides stay put.
@@ -188,20 +191,27 @@ function DockLayout.grid(n, w, h)
 end
 
 --- Pure: places for n floating windows: side by side while each stays usable, a cascade otherwise.
-function DockLayout.spread(area, n, gap, min, step)
+function DockLayout.spread(area, n, gap, min, step, low)
     local cols, rows = DockLayout.grid(n, area.w, area.h)
     local w, h = (area.w - gap * (cols + 1)) / cols, (area.h - gap * (rows + 1)) / rows
     local out = {}
     for i = 0, n - 1 do
         out[i + 1] = w >= min and h >= min
             and rect(area.x + gap + (i % cols) * (w + gap), area.y + gap + math.floor(i / cols) * (h + gap), w, h)
-            or DockLayout.cascade(area, i, step)
+            or DockLayout.cascade(area, i, step, low)
     end
     return out
 end
 
 --- Pure: the edge or corner of `r` under `pos`, or nil. Below its upper edge begins the title bar, which moves the window.
-function DockLayout.gripAt(r, pos, edge, corner)
+-- `low`: the bar is at the lower edge instead; all is the other way up, and the lower corners stay a little larger.
+function DockLayout.gripAt(r, pos, edge, corner, low)
+    if low then
+        local g = DockLayout.gripAt(r, { x = pos.x, y = 2 * r.y + r.h - pos.y }, edge, corner)
+        if not g then return nil end
+        local b = g.t or (g.l or g.r) and not g.b and pos.y >= r.y + r.h - edge or nil
+        return { l = g.l, r = g.r, t = g.b, b = b }
+    end
     if pos.x < r.x - edge or pos.x > r.x + r.w + edge or pos.y < r.y - edge or pos.y > r.y + r.h + edge then return nil end
     if pos.y < r.y + edge / 4 then return { t = true, l = pos.x <= r.x + corner or nil, r = pos.x >= r.x + r.w - corner or nil } end
     local low = pos.y >= r.y + r.h - corner

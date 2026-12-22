@@ -100,6 +100,160 @@ function Windows.closeKeyboardOf(win)
     if parent and (parent == win or parent.moved_to == win) then keyboard.inputbox:onCloseKeyboard() end
 end
 
+------------------------------------------------------------------------
+-- The window bar (apps/kos/wintitlebar.lua): where it lies, and what its buttons do
+------------------------------------------------------------------------
+
+--- Is the bar at the lower edge of the windows, in reach of the thumb? (setting kos_win_controls)
+function Windows.barAtBottom()
+    local WinTitleBar = require("apps/kos/wintitlebar")
+    return WinTitleBar.atBottom and WinTitleBar.atBottom() and true or false
+end
+
+--- Changes when a window's bar has to be built again although the window kept its size.
+function Windows.barKey(win)
+    local ws = win.workspace
+    local other = ws and ws:neighbour(win)
+    return table.concat({ "", tostring(Windows.barAtBottom()), tostring(other ~= nil), tostring(win.opacity) }, "|")
+end
+
+--- Adds the window options that suit where `win` is now. A button without a callback is left out.
+function Windows.barOptions(win, opts)
+    if win.in_switcher == false then return opts end -- Home stays where it is
+    local ws = win.workspace
+    if win.kos_app and win.kos_app.id then opts.on_pair = function() Windows.pair(win) end end
+    if not ws then
+        opts.on_float = function() Windows.place(win, "float") end
+        opts.on_split = function()
+            local pane = Windows.place(win, "tile")
+            if not pane.workspace:isSplit(pane) then pane.workspace:toggleSplit(pane) end
+        end
+        return opts
+    end
+    opts.floating = win.place == "float" and ws.maximized ~= win
+    opts.split = ws:isSplit(win)
+    opts.on_float = function() ws:toggleFloat(win) end
+    opts.on_split = function() ws:toggleSplit(win) end
+    if opts.split then
+        opts.on_swap = function() ws:swapNeighbour(win) end
+        opts.on_rotate = function() ws:rotateSplit(win) end
+    end
+    if opts.floating then
+        opts.opacity = win.opacity or 1
+        opts.on_opacity = function() ws:cycleOpacity(win) end
+    end
+    return opts
+end
+
+------------------------------------------------------------------------
+-- App pairs: two apps that open together, side by side. They are listed on Home like apps (apps/kos/appregistry.lua).
+------------------------------------------------------------------------
+
+function Windows.pairs()
+    return G_reader_settings and G_reader_settings:readSetting("kos_app_pairs") or {}
+end
+
+local function savePairs(list)
+    G_reader_settings:saveSetting("kos_app_pairs", list)
+    G_reader_settings:flush()
+end
+
+local function pairOf(a, b)
+    for i, p in ipairs(Windows.pairs()) do
+        if p.a == a and p.b == b or p.a == b and p.b == a then return p, i end
+    end
+end
+
+function Windows.savePair(a, b, dir, share)
+    local list = Windows.pairs()
+    if pairOf(a.id, b.id) then return end
+    table.insert(list, { a = a.id, b = b.id, title = a.title .. " + " .. b.title, dir = dir or "row", share = share or 0.5 })
+    savePairs(list)
+    UIManager:show(InfoMessage:new{ text = T(_("%1 is on Home now and opens both."), list[#list].title), timeout = 3 })
+end
+
+local function askRemovePair(p, i)
+    UIManager:show(require("ui/widget/confirmbox"):new{
+        text = T(_("Remove the pair %1 from Home? The apps stay."), p.title),
+        ok_text = _("Remove"),
+        ok_callback = function()
+            local list = Windows.pairs()
+            table.remove(list, i)
+            savePairs(list)
+        end,
+    })
+end
+
+--- The pair button. Beside another window: keeps the two as a pair (or offers to remove it).
+-- Otherwise: a list of the other open windows and of the saved pairs.
+function Windows.pair(win)
+    local app = win.kos_app
+    local ws = win.workspace
+    local other, split, i, j
+    if ws then other, split, i, j = ws:neighbour(win) end
+    if other and other.kos_app and other.kos_app.id ~= app.id then
+        local p, at = pairOf(app.id, other.kos_app.id)
+        if p then askRemovePair(p, at) return end
+        local first, second, k = win, other, i
+        if j < i then first, second, k = other, win, j end
+        Windows.savePair(first.kos_app, second.kos_app, split.dir, split.sizes[k] / (split.sizes[i] + split.sizes[j]))
+        return
+    end
+    local dialog
+    local rows, seen = {}, { [app.id] = true }
+    local function row(text, fn, hold)
+        rows[#rows + 1] = {{ text = text, callback = function() UIManager:close(dialog) fn() end,
+            hold_callback = hold and function() UIManager:close(dialog) hold() end or nil }}
+    end
+    for _, w in ipairs(Windows.list) do
+        local o = w.kos_app
+        if o and o.id and not seen[o.id] and not pairOf(app.id, o.id) then
+            seen[o.id] = true
+            row(T(_("New pair with %1"), o.title), function()
+                Windows.savePair(app, o)
+                Windows.openPair(pairOf(app.id, o.id))
+            end)
+        end
+    end
+    for at, p in ipairs(Windows.pairs()) do
+        row(T(_("Open %1"), p.title), function() Windows.openPair(p) end, function() askRemovePair(p, at) end)
+    end
+    if #rows == 0 then
+        UIManager:show(InfoMessage:new{ text = _("Open a second app, then tap this again to keep both as a pair."), timeout = 4 })
+        return
+    end
+    dialog = ButtonDialog:new{ title = _("App pairs"), buttons = rows }
+    UIManager:show(dialog)
+end
+
+--- Opens both apps of a pair, or brings their windows back.
+function Windows.openPair(p)
+    local AppRegistry = require("apps/kos/appregistry")
+    local desk = Windows.desktops().current
+    local function windowOf(id)
+        local function find()
+            for i = #Windows.list, 1, -1 do
+                local w = Windows.list[i]
+                if w.kos_app and w.kos_app.id == id and w.desk == desk then return w end
+            end
+        end
+        local win = find()
+        if not win then
+            for _, app in ipairs(AppRegistry:getApps()) do
+                if app.id == id then AppRegistry:launch(app, { split = { place = "tile" } }) break end
+            end
+            win = find()
+        end
+        return win and (isPane(win) and win or Windows.place(win, "tile"))
+    end
+    local a = windowOf(p.a)
+    local b = windowOf(p.b)
+    if a and b then
+        raiseWidget(a.workspace)
+        a.workspace:showPair(a, b, p.dir, p.share)
+    end
+end
+
 --- Takes a window off the screen but keeps it in the window list, then shows the app launcher.
 -- Bring it back from the window switcher (Windows.raise).
 function Windows.minimize(win)
@@ -199,11 +353,12 @@ end
 
 --- An app's windows open again where the last one was put. The centre is the default, so it is not saved.
 function Windows.rememberPlace(win, place, shares)
+    local opacity = place == "float" and win.opacity or nil
     local app = win.kos_app
     if not (app and app.id and G_reader_settings) then return end
     local key = "kos_place_" .. app.id
     if place == "tile" then G_reader_settings:delSetting(key)
-    else G_reader_settings:saveSetting(key, { place = place, shares = shares }) end
+    else G_reader_settings:saveSetting(key, { place = place, shares = shares, opacity = opacity }) end
 end
 
 --- Maximized is remembered too, for apps that have a place to come back to.
@@ -223,7 +378,8 @@ end
 function Windows.targetFor(app)
     if not G_reader_settings then return nil end
     local saved = app and app.id and G_reader_settings:readSetting("kos_place_" .. app.id)
-    if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares, max = saved.max, auto = true } end
+    if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares, max = saved.max,
+        opacity = saved.opacity, auto = true } end
     if app and G_reader_settings:readSetting("kos_open_as") == "window" then return { place = "float", auto = true } end
     if not G_reader_settings:nilOrTrue("kos_open_in_layout") then return nil end
     local Workspace = package.loaded["apps/kos/workspace"]

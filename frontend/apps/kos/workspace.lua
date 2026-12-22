@@ -50,7 +50,6 @@ local SubScreen = require("apps/kos/subscreen")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Size = require("ui/size")
 local UIManager = require("ui/uimanager")
-local VerticalGroup = require("ui/widget/verticalgroup")
 local logger = require("logger")
 local _ = require("gettext")
 local Screen = Device.screen
@@ -80,7 +79,8 @@ function Pane:setRect(rect)
     local old = self.rect
     self.rect = Geom:new{ x = rect.x, y = rect.y, w = rect.w, h = rect.h }
     local maximized = self.workspace.maximized == self
-    local key = Resources.key() -- another DPI or language asks for other contents at the same size
+    -- Another DPI or language asks for other contents at the same size, another neighbour for other buttons.
+    local key = Resources.key() .. require("apps/kos/windows").barKey(self)
     if self[1] and old and old.w == rect.w and old.h == rect.h and self._laid_key == key
             and self._laid_place == self.place and self._laid_max == maximized then
         -- Only moved: the content stays as it is.
@@ -96,9 +96,10 @@ end
 function Pane:_titleBar(width)
     local ws = self.workspace
     local wide = width >= Screen:scaleBySize(260)
-    return require("apps/kos/wintitlebar"):new{
+    local Windows = require("apps/kos/windows")
+    return require("apps/kos/wintitlebar"):new(Windows.barOptions(self, {
         width = width,
-        title = require("apps/kos/windows").displayTitle(self),
+        title = Windows.displayTitle(self),
         subtitle = self.subtitle,
         app = self.kos_app,
         menu_icon = "appbar.menu",
@@ -108,7 +109,7 @@ function Pane:_titleBar(width)
         on_close = function() self:close() end,
         maximized = ws.maximized == self,
         show_parent = ws,
-    }
+    }))
 end
 
 function Pane:_layout()
@@ -125,7 +126,9 @@ function Pane:_layout()
     local inner_h = rect.h - 2 * border
     self.title_bar = self:_titleBar(inner_w)
     local content_h = inner_h - self.title_bar:getHeight()
-    local content = require("apps/kos/windowcontent").build(self, inner_w, content_h)
+    self.bar_low = require("apps/kos/windows").barAtBottom()
+    local WindowContent = require("apps/kos/windowcontent")
+    local content = WindowContent.build(self, inner_w, content_h)
     self[1] = FrameContainer:new{
         width = rect.w,
         height = rect.h,
@@ -133,7 +136,7 @@ function Pane:_layout()
         margin = 0,
         bordersize = border,
         background = Blitbuffer.COLOR_WHITE,
-        VerticalGroup:new{ align = "left", self.title_bar, content },
+        WindowContent.withBar(self.title_bar, content, content_h, self.bar_low),
     }
     self.dimen = Geom:new{ x = rect.x, y = rect.y, w = rect.w, h = rect.h }
 end
@@ -158,8 +161,14 @@ function Pane:paintTo(bb, x, y)
     self[1]:paintTo(spare, x, y)
     local w, h, border = self.rect.w, self.rect.h, self[1].bordersize
     local Style = require("apps/kos/winstyle")
+    -- A floating window can let what is behind it show through.
+    local opacity = self.place == "float" and self.workspace.maximized ~= self and self.opacity or 1
+    local function put(px, py, pw, ph)
+        if opacity < 1 then bb:addblitFrom(spare, px, py, px, py, pw, ph, opacity)
+        else bb:blitFrom(spare, px, py, px, py, pw, ph) end
+    end
     if not Style.enabled() then
-        bb:blitFrom(spare, x, y, x, y, w, h)
+        put(x, y, w, h)
         bb:paintBorder(x, y, w, h, border, self[1].color) -- over content that is too long
         return
     end
@@ -167,11 +176,11 @@ function Pane:paintTo(bb, x, y)
     local r = self.place == "float" and self.workspace.maximized ~= self and Screen:scaleBySize(8) or 0
     local line = Blitbuffer.Color8(focused and 0xA8 or 0xD0)
     if r == 0 then
-        bb:blitFrom(spare, x, y, x, y, w, h)
+        put(x, y, w, h)
         bb:paintBorder(x, y, w, h, border, line)
         return
     end
-    if not Device:hasEinkScreen() then
+    if not Device:hasEinkScreen() and opacity == 1 then
         local s = Screen:scaleBySize(focused and 10 or 5)
         local step = math.max(1, math.floor(s / 5))
         for d = s, step, -step do bb:darkenRect(x - d, y - math.floor(d / 2), w + 2 * d, h + d + math.floor(d / 2), 0.025) end
@@ -179,10 +188,10 @@ function Pane:paintTo(bb, x, y)
     for row = 0, r - 1 do -- the rows of the round corners are shorter
         local dy = r - row - 0.5
         local inset = math.ceil(r - math.sqrt(r * r - dy * dy))
-        bb:blitFrom(spare, x + inset, y + row, x + inset, y + row, w - 2 * inset, 1)
-        bb:blitFrom(spare, x + inset, y + h - 1 - row, x + inset, y + h - 1 - row, w - 2 * inset, 1)
+        put(x + inset, y + row, w - 2 * inset, 1)
+        put(x + inset, y + h - 1 - row, w - 2 * inset, 1)
     end
-    bb:blitFrom(spare, x, y + r, x, y + r, w, h - 2 * r)
+    put(x, y + r, w, h - 2 * r)
     bb:paintBorder(x, y, w, h, border, line, r)
 end
 
@@ -225,7 +234,7 @@ local NOT_MOVED = {
     dimen = true, title_bar = true, key_events = true, ges_events = true, content_width = true, content_height = true,
     ratio = true, moved_to = true, covers_fullscreen = true, _minimized = true, _keep_in_list = true, _drag = true,
     config = true, cropping_widget = true, _scroller = true, _place = true, desk = true,
-    refresh = true, setTitle = true, close = true, goHome = true, no_navbar = true,
+    refresh = true, setTitle = true, close = true, goHome = true, no_navbar = true, bar_low = true, bar_rect = true,
 }
 
 local Workspace = InputContainer:extend{
@@ -389,11 +398,13 @@ function Workspace:addPane(params, opts)
             if type(k) == "string" and pane[k] == nil and not NOT_MOVED[k] then pane[k] = v end
         end
         pane.origin = opts.window
+        pane.float_from = "max"
         require("apps/kos/windows").replace(opts.window, pane)
     else
         require("apps/kos/windows").add(pane)
     end
     pane.desk = self.desk
+    pane.opacity = opts.opacity
     local place = opts.place or "tile"
     if place == "tile" and not self:_roomForTile(opts) then place = "float" end
     if place == "float" and opts.shares then
@@ -564,7 +575,8 @@ function Workspace:_attach(pane, place, opts)
         self:_attachTile(pane, opts or {})
     elseif place == "float" then
         if not pane.float_want then
-            pane.float_want = DockLayout.cascade(self:area(), #self.floats, Screen:scaleBySize(36))
+            pane.float_want = DockLayout.cascade(self:area(), #self.floats, Screen:scaleBySize(36),
+                require("apps/kos/windows").barAtBottom())
         end
         table.insert(self.floats, pane)
     else
@@ -590,6 +602,9 @@ end
 -- @param place "tile" | "float" | "left" | "right" | "bottom"
 function Workspace:placePane(pane, place, opts)
     if not self:_release(pane) then return end
+    if place == "float" and pane.place ~= "float" then -- one tap on the float button brings it back there
+        pane.float_from = self.maximized == pane and "max" or pane.place
+    end
     if self.maximized == pane then self.maximized = nil end
     if place == "float" and opts and opts.want then pane.float_want = opts.want end
     self:_attach(pane, place, opts)
@@ -714,6 +729,88 @@ function Workspace:_replaceNode(old, new)
         end
     end
     walk(self.root)
+end
+
+------------------------------------------------------------------------
+-- The buttons of the window bar (apps/kos/wintitlebar.lua)
+------------------------------------------------------------------------
+
+--- Floats a window, or puts a floating one back where it was.
+function Workspace:toggleFloat(pane)
+    if pane.place ~= "float" then
+        self:placePane(pane, "float")
+    elseif self.maximized == pane then
+        self:toggleMaximize(pane)
+    elseif pane.float_from and pane.float_from ~= "max" then
+        self:placePane(pane, pane.float_from)
+    else
+        self:toggleMaximize(pane)
+    end
+end
+
+--- Is this window one of several in the centre, on the screen now?
+function Workspace:isSplit(pane)
+    if self.maximized or not self.root or not self.root.children then return false end
+    return leafOf(self.root, pane) ~= nil
+end
+
+--- Shares the centre with other windows; in a split already: this window alone.
+function Workspace:toggleSplit(pane)
+    if self:isSplit(pane) then self:toggleMaximize(pane) return end
+    if self.maximized == pane and pane.place == "tile" then self:toggleMaximize(pane)
+    elseif pane.place ~= "tile" or not (self.root and leafOf(self.root, pane)) then self:placePane(pane, "tile") end
+    if not self:isSplit(pane) then -- alone there: choose the app for the other half
+        UIManager:broadcastEvent(Event:new("ShowAppLauncher", { split = { next_to = pane } }))
+    end
+end
+
+--- The windows this one shares its split with, nearest first. Also returns the split and the positions of both.
+function Workspace:neighbour(pane)
+    if not self:isSplit(pane) then return end
+    local _leaf, split, i = leafOf(self.root, pane)
+    local j = i < #split.children and i + 1 or i - 1
+    local other = split.children[j]
+    while not other.pane do other = other.children[1] end
+    return other.pane, split, i, j
+end
+
+--- Swaps a window with the one beside it; each half of the screen keeps its size.
+function Workspace:swapNeighbour(pane)
+    local _other, split, i, j = self:neighbour(pane)
+    if not split then return end
+    split.children[i], split.children[j] = split.children[j], split.children[i]
+    self:relayout()
+end
+
+--- Side by side ↔ one above the other.
+function Workspace:rotateSplit(pane)
+    local _other, split = self:neighbour(pane)
+    if not split then return end
+    split.dir = split.dir == "row" and "column" or "row"
+    split.follow_orientation = nil -- the user chose
+    self:relayout()
+end
+
+local OPACITY = { [1] = 0.75, [0.75] = 0.5 }
+
+function Workspace:cycleOpacity(pane)
+    pane.opacity = OPACITY[pane.opacity or 1] -- after 50% it is solid again
+    self:_remember(pane)
+    pane:refresh()
+end
+
+--- Two windows alone in the centre; the others there stay in the window list, hidden.
+function Workspace:showPair(a, b, dir, share)
+    self:_release(a)
+    self:_release(b)
+    for _, p in ipairs(self:getPanes()) do
+        require("apps/kos/windows").closeKeyboardOf(p)
+        table.insert(self.hidden, p)
+    end
+    a.place, b.place, a.off, b.off = "tile", "tile", nil, nil
+    self.root = { dir = dir, children = { { pane = a }, { pane = b } }, sizes = { share, 1 - share } }
+    self.maximized, self.focused = nil, a
+    self:show()
 end
 
 ------------------------------------------------------------------------
@@ -1164,7 +1261,7 @@ function Workspace:paintTo(bb, x, y)
     end
     for _, pane in ipairs(self) do
         pane:paintTo(bb, x + pane.rect.x, y + pane.rect.y)
-        if pane.place == "float" and pane ~= self.maximized then self:_paintGrip(bb, x, y, pane.rect) end
+        if pane.place == "float" and pane ~= self.maximized then self:_paintGrip(bb, x, y, pane.rect, pane.bar_low) end
     end
     if self.bar_widget then
         self.bar_widget:paintTo(bb, x, y + self.dimen.h - self.bar_widget:getSize().h)
@@ -1201,12 +1298,16 @@ function Workspace:paintTo(bb, x, y)
     end
 end
 
--- Three short strokes in the lower right corner: the window can be resized there.
-function Workspace:_paintGrip(bb, x, y, r)
+-- Three short strokes in the right corner away from the title bar: the window can be resized there.
+function Workspace:_paintGrip(bb, x, y, r, low)
     local step, t = Screen:scaleBySize(4), Size.line.medium
     local bx, by = x + r.x + r.w - Size.border.thick * 2 - step, y + r.y + r.h - Size.border.thick * 2 - step
     for i = 1, 3 do
-        for k = 0, i * step do bb:paintRect(bx - k, by - i * step + k, t, t, Blitbuffer.COLOR_DARK_GRAY) end
+        for k = 0, i * step do
+            local py = by - i * step + k
+            if low then py = 2 * (y + r.y) + r.h - py end
+            bb:paintRect(bx - k, py, t, t, Blitbuffer.COLOR_DARK_GRAY)
+        end
     end
 end
 
@@ -1354,7 +1455,12 @@ function Workspace:_titleBarAt(pos)
     if not pos then return end
     local pane = self:_paneAt(pos)
     local tb_h = pane and pane.title_bar and pane.title_bar:getHeight() or 0
-    if pane and pos.y <= pane.dimen.y + tb_h + Size.border.thick * 2 then return pane end
+    if not pane then return end
+    if pane.bar_low then
+        if pos.y >= pane.dimen.y + pane.dimen.h - tb_h - Size.border.thick * 2 then return pane end
+    elseif pos.y <= pane.dimen.y + tb_h + Size.border.thick * 2 then
+        return pane
+    end
 end
 
 -- What a finger that went down at `pos` drags: a title bar or a stripe button.
@@ -1368,6 +1474,14 @@ end
 function Workspace:beginMove(pane, pos)
     local d = pane.dimen or pane.rect
     self.move = { pane = pane, dx = pos.x - d.x, dy = pos.y - d.y }
+    -- A bar at the bottom of the screen is taken hold of right where windows are dropped to dock at the bottom:
+    -- that counts only once the finger has been somewhere else.
+    local edge = pane.bar_low and self:_edgeAt(pane, pos)
+    if edge == "bottom" and pane.place ~= "bottom" then self.move.from_edge = edge end
+end
+
+function Workspace:_edgeAt(pane, pos)
+    return DockLayout.edgeAt(self:area(), pos, Screen:scaleBySize(24), pane.bar_low)
 end
 
 -- Follows the finger: which edge or window would take the drop. Floating windows move along,
@@ -1376,7 +1490,10 @@ function Workspace:_updateMove(pos)
     local m = self.move
     local area = self:area()
     m.pos = pos
-    m.edge = DockLayout.edgeAt(area, pos, Screen:scaleBySize(24))
+    m.edge = self:_edgeAt(m.pane, pos)
+    if m.from_edge then
+        if m.edge == m.from_edge then m.edge = nil else m.from_edge = nil end
+    end
     m.target, m.zone = nil, nil
     if m.pane.place == "float" and self.maximized ~= m.pane then
         m.pane.float_want = { x = pos.x - m.dx, y = pos.y - m.dy, w = m.pane.float_want.w, h = m.pane.float_want.h }
@@ -1426,7 +1543,8 @@ function Workspace:_drop(pos)
         -- pulled out of a dock or off the whole screen, onto nothing: it floats under the finger
         local area = self:area()
         local want = pane.float_want or DockLayout.cascade(area, 0, 1)
-        self:placePane(pane, "float", { want = { x = pos.x - math.floor(want.w / 2), y = pos.y - m.dy, w = want.w, h = want.h } })
+        local dy = pane.bar_low and want.h - (pane.dimen.h - m.dy) or m.dy -- the finger stays on the bar
+        self:placePane(pane, "float", { want = { x = pos.x - math.floor(want.w / 2), y = pos.y - dy, w = want.w, h = want.h } })
     else
         self:dirty("ui")
     end
@@ -1479,7 +1597,7 @@ function Workspace:_handleResizeGesture(ges)
         local edge, corner = Screen:scaleBySize(12), Screen:scaleBySize(28)
         for i = #self, 1, -1 do
             local p = self[i]
-            local grip = p.place == "float" and DockLayout.gripAt(p.rect, start, edge, corner)
+            local grip = p.place == "float" and DockLayout.gripAt(p.rect, start, edge, corner, p.bar_low)
             if grip then self.sizing = { pane = p, grip = grip, from = p.rect, start = start } break end
             if p.dimen:contains(start) then return false end -- another window lies on top
         end
@@ -1708,6 +1826,7 @@ function Workspace:_routeGesture(ges, event)
     if pane then
         -- Touching a window focuses it (the touch still reaches the window).
         if ges.ges == "tap" and self.focused ~= pane then self:_focus(pane) end
+        if pane.bar_low and self:_titleBarAt(at) == pane and pane.title_bar:handleEvent(event) then return true end
         return pane:handleEvent(event)
     end
     -- An empty centre: the touch goes to what shows through.
@@ -1807,7 +1926,8 @@ end
 function Workspace:spread()
     self.maximized = nil
     local all = self:allPanes()
-    local places = DockLayout.spread(self:area(), #all, self.divider_w, self.min_size * 1.3, Screen:scaleBySize(36))
+    local places = DockLayout.spread(self:area(), #all, self.divider_w, self.min_size * 1.3, Screen:scaleBySize(36),
+        require("apps/kos/windows").barAtBottom())
     for i, p in ipairs(all) do
         self:_release(p)
         p.float_want = places[i]
