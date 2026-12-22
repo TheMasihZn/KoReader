@@ -268,6 +268,38 @@ if Device:isTouchDevice() then
     })
 end
 
+-- Where the keyboard sits: docked, split or floating (apps/kos/kbdplace)
+do
+    local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if ok_kp then
+        local function modeItem(mode, text)
+            return {
+                text = text,
+                radio = true,
+                checked_func = function() return KbdPlace.mode() == mode end,
+                callback = function() KbdPlace.setMode(mode) end,
+            }
+        end
+        table.insert(sub_item_table, {
+            text_func = function()
+                local names = { docked = _("docked"), split = _("split"), floating = _("floating") }
+                return T(_("Keyboard position: %1"), names[KbdPlace.mode()])
+            end,
+            help_text = _("Docked: full width at the bottom, everything else moves up. Split: the keys in two halves for your thumbs. Floating: a smaller keyboard over the windows; drag ⠿ to move it, drop it at the bottom to dock it again. The buttons ▁ ⫼ ⧉ on the keyboard switch too."),
+            sub_item_table = {
+                modeItem("docked", _("Docked")),
+                modeItem("split", _("Split")),
+                modeItem("floating", _("Floating")),
+                {
+                    text = _("Show the handle on the keyboard"),
+                    checked_func = function() return G_reader_settings:nilOrTrue("keyboard_handle") end,
+                    callback = function() G_reader_settings:flipNilOrTrue("keyboard_handle") end,
+                },
+            },
+        })
+    end
+end
+
 -- The phone's own keyboard (Gboard, Samsung Keyboard, voice typing...): apps/kos/systeminput
 if Device:isAndroid() then
     local ok_si, SystemInput = pcall(require, "apps/kos/systeminput")
