@@ -9,14 +9,14 @@ arranges them. Pure geometry: no widgets, no state, tested on a desktop Lua (tes
     │ │ bottom                      │ │
     └─┴─────────────────────────────┴─┘
 
-When the screen is too narrow for a side dock and the centre together (a folded phone), the dock
-becomes a drawer: it slides over the centre instead of squeezing it.
+When the screen is too narrow for a side dock and the centre together, the dock goes under the centre instead, so
+nothing is covered. Only when there is no height for that either does it become a drawer over the centre.
 ]]
 
 local DockLayout = {}
 
 DockLayout.SIDES = { "left", "right", "bottom" }
-DockLayout.SIZES = { left = 0.3, right = 0.3, bottom = 0.35 }
+DockLayout.SIZES = { left = 0.3, right = 0.3, bottom = 0.35, left_low = 0.4, right_low = 0.4 } -- _low: under the centre
 
 local function rect(x, y, w, h)
     return { x = math.floor(x), y = math.floor(y), w = math.max(0, math.floor(w)), h = math.max(0, math.floor(h)) }
@@ -35,7 +35,8 @@ end
 --   sizes = { left = 0..1, right = 0..1, bottom = 0..1 },
 --   center = bool,                           -- is there anything in the centre?
 --   keyboard = { side = "bottom"|"left"|"right", h = px|nil } or nil }
--- @return { stripes = {side→rect}, docks = {side→{rect, overlay}}, dividers = {{side, rect}}, center = rect, keyboard = rect|nil }
+-- @return { stripes = {side→rect}, docks = {side→{rect, overlay, low}}, center = rect, keyboard = rect|nil,
+--   dividers = {{side, rect, along = "x"|"y", key, inner}} }  -- dragging one sets sizes[key] = sizeAt(edge, inner, p)
 function DockLayout.solve(area, s)
     local out = { stripes = {}, docks = {}, dividers = {} }
     local c = rect(area.x, area.y, area.w, area.h)
@@ -73,7 +74,8 @@ function DockLayout.solve(area, s)
         local h = math.max(min, math.floor(c.h * (sizes.bottom or DockLayout.SIZES.bottom)))
         if c.h - h - gap >= min then
             out.docks.bottom = { rect = rect(c.x, c.y + c.h - h, c.w, h) }
-            table.insert(out.dividers, { side = "bottom", rect = rect(c.x, c.y + c.h - h - gap, c.w, gap) })
+            table.insert(out.dividers, { side = "bottom", key = "bottom", edge = "bottom", along = "y",
+                inner = rect(c.x, c.y, c.w, c.h), rect = rect(c.x, c.y + c.h - h - gap, c.w, gap) })
             c.h = c.h - h - gap
         else
             h = math.min(h, math.floor(c.h * 0.7))
@@ -94,10 +96,18 @@ function DockLayout.solve(area, s)
                     out.keyboard = rect(x, c.y + h, w, kb_h)
                 end
                 out.docks[side] = { rect = rect(x, c.y, w, h) }
-                table.insert(out.dividers, { side = side,
+                table.insert(out.dividers, { side = side, key = side, edge = side, along = "x",
+                    inner = rect(full_x, c.y, full_w, c.h),
                     rect = rect(side == "left" and x + w or x - gap, c.y, gap, c.h) })
                 c.w = c.w - w - gap
                 if side == "left" then c.x = c.x + w + gap end
+            elseif c.h - math.max(min, math.floor(c.h * (sizes[side .. "_low"] or DockLayout.SIZES[side .. "_low"]))) - gap >= min then
+                local key = side .. "_low"
+                local h = math.max(min, math.floor(c.h * (sizes[key] or DockLayout.SIZES[key])))
+                out.docks[side] = { rect = rect(c.x, c.y + c.h - h, c.w, h), low = true }
+                table.insert(out.dividers, { side = side, key = key, edge = "bottom", along = "y",
+                    inner = rect(c.x, c.y, c.w, c.h), rect = rect(c.x, c.y + c.h - h - gap, c.w, gap) })
+                c.h = c.h - h - gap
             else
                 -- a drawer over the centre; two open drawers share the width
                 local other = side == "left" and "right" or "left"
@@ -125,10 +135,11 @@ function DockLayout.sizeAt(side, inner, p)
 end
 
 --- Pure: which edge of the area a dragged window is dropped on: "left", "right", "bottom", "top" (maximize) or nil.
-function DockLayout.edgeAt(area, pos, edge)
+-- `low`: the finger holds the window at its lower edge, so near the bottom it may just be putting it down there.
+function DockLayout.edgeAt(area, pos, edge, low)
     if pos.x <= area.x + edge then return "left" end
     if pos.x >= area.x + area.w - edge then return "right" end
-    if pos.y >= area.y + area.h - edge then return "bottom" end
+    if pos.y >= area.y + area.h - (low and edge / 3 or edge) then return "bottom" end
     if pos.y <= area.y + edge / 3 then return "top" end
 end
 
@@ -141,13 +152,15 @@ function DockLayout.fitFloat(area, want, min)
 end
 
 --- Pure: where the n-th new floating window opens: a cascade, so none hides another's title bar.
-function DockLayout.cascade(area, n, step)
+-- `low`: the bars are at the bottom of the windows, so the cascade goes upwards.
+function DockLayout.cascade(area, n, step, low)
     local portrait = area.h > area.w
     local w = area.w * (portrait and 0.8 or 0.5)
     local h = area.h * (portrait and 0.5 or 0.7)
-    local room = math.max(1, math.floor(0.75 * math.min(area.w - w, area.h - h) / step))
-    local k = n % room
-    return rect(area.x + (area.w - w) / 4 + k * step, area.y + (area.h - h) / 4 + k * step, w, h)
+    -- Across and down each start again on their own, so windows stay apart also where one way is narrow.
+    local function at(free) return free / 4 + n % math.max(1, math.floor(0.75 * free / step)) * step end
+    local across, down = at(area.w - w), at(area.h - h)
+    return rect(area.x + across, area.y + (low and area.h - h - down or down), w, h)
 end
 
 --- Pure: a drag of an edge or corner. `grip` = { l, r, t, b } booleans; the opposite sides stay put.
@@ -160,9 +173,47 @@ function DockLayout.resize(r, grip, dx, dy, min)
     return rect(x1, y1, x2 - x1, y2 - y1)
 end
 
---- Pure: the edge or corner of `r` under `pos`, or nil. The top edge belongs to the title bar.
-function DockLayout.gripAt(r, pos, edge, corner)
-    if pos.x < r.x - edge or pos.x > r.x + r.w + edge or pos.y < r.y or pos.y > r.y + r.h + edge then return nil end
+--- Pure: `r` seen through three fingers: scaled around its middle and moved along.
+function DockLayout.scale(r, scale, dx, dy, min)
+    local w, h = math.max(min, r.w * scale), math.max(min, r.h * scale)
+    return rect(r.x + (r.w - w) / 2 + dx, r.y + (r.h - h) / 2 + dy, w, h)
+end
+
+--- Pure: n windows as an even grid whose cells are closest to square. Returns columns, rows.
+function DockLayout.grid(n, w, h)
+    local best_cols, best_score = 1, math.huge
+    for cols = 1, n do
+        local rows = math.ceil(n / cols)
+        local score = math.abs(math.log((w / cols) / (h / rows))) + (cols * rows - n) * 0.3
+        if score < best_score then best_cols, best_score = cols, score end
+    end
+    return best_cols, math.ceil(n / best_cols)
+end
+
+--- Pure: places for n floating windows: side by side while each stays usable, a cascade otherwise.
+function DockLayout.spread(area, n, gap, min, step, low)
+    local cols, rows = DockLayout.grid(n, area.w, area.h)
+    local w, h = (area.w - gap * (cols + 1)) / cols, (area.h - gap * (rows + 1)) / rows
+    local out = {}
+    for i = 0, n - 1 do
+        out[i + 1] = w >= min and h >= min
+            and rect(area.x + gap + (i % cols) * (w + gap), area.y + gap + math.floor(i / cols) * (h + gap), w, h)
+            or DockLayout.cascade(area, i, step, low)
+    end
+    return out
+end
+
+--- Pure: the edge or corner of `r` under `pos`, or nil. Below its upper edge begins the title bar, which moves the window.
+-- `low`: the bar is at the lower edge instead; all is the other way up, and the lower corners stay a little larger.
+function DockLayout.gripAt(r, pos, edge, corner, low)
+    if low then
+        local g = DockLayout.gripAt(r, { x = pos.x, y = 2 * r.y + r.h - pos.y }, edge, corner)
+        if not g then return nil end
+        local b = g.t or (g.l or g.r) and not g.b and pos.y >= r.y + r.h - edge or nil
+        return { l = g.l, r = g.r, t = g.b, b = b }
+    end
+    if pos.x < r.x - edge or pos.x > r.x + r.w + edge or pos.y < r.y - edge or pos.y > r.y + r.h + edge then return nil end
+    if pos.y < r.y + edge / 4 then return { t = true, l = pos.x <= r.x + corner or nil, r = pos.x >= r.x + r.w - corner or nil } end
     local low = pos.y >= r.y + r.h - corner
     if low and pos.x >= r.x + r.w - corner then return { r = true, b = true } end
     if low and pos.x <= r.x + corner then return { l = true, b = true } end

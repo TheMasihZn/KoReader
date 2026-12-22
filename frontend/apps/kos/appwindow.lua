@@ -32,23 +32,8 @@ local Geom = require("ui/geometry")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
-local VerticalGroup = require("ui/widget/verticalgroup")
 local logger = require("logger")
 local Screen = Device.screen
-
-
--- On wide screens, keep content at a readable width instead of stretching it
--- (Android's "expanded" layouts): max_content_dp, centred.
-local function contentWidth(width, max_dp)
-    if not max_dp then return width end
-    return math.min(width, Screen:scaleBySize(max_dp))
-end
-
-local function centred(content, width, content_w, height)
-    if not content or content_w >= width then return content end
-    local CenterContainer = require("ui/widget/container/centercontainer")
-    return CenterContainer:new{ dimen = Geom:new{ w = width, h = height }, ignore_if_over = "height", content }
-end
 
 local AppWindow = InputContainer:extend{
     title = "",
@@ -71,7 +56,9 @@ local AppWindow = InputContainer:extend{
 -- (apps/kos/workspace.lua takes the rest of the drag, so it can be dropped on an edge to dock).
 function AppWindow:_pullOff(ges)
     if ges.ges ~= "pan" or self.in_switcher == false or not (ges.start_pos and ges.pos and self.title_bar) then return false end
-    if ges.start_pos.y > self.title_bar:getHeight() or (self.ratio and self.ratio > 0) then return false end
+    local bar = self.bar_rect
+    if (self.ratio and self.ratio > 0) or ges.start_pos.y < bar.y or ges.start_pos.y > bar.y + bar.h
+        or ges.start_pos.x < bar.x or ges.start_pos.x > bar.x + bar.w then return false end
     if math.abs(ges.pos.x - ges.start_pos.x) + math.abs(ges.pos.y - ges.start_pos.y) < Screen:scaleBySize(32) then
         return true -- not far enough yet
     end
@@ -79,8 +66,9 @@ function AppWindow:_pullOff(ges)
     local r = require("apps/kos/docklayout").cascade(area, 0, 1)
     local pos = ges.pos
     -- The finger keeps its relative place on the title bar.
-    r.x = math.floor(pos.x - r.w * (ges.start_pos.x / Screen:getWidth()))
-    r.y = pos.y - math.floor(self.title_bar:getHeight() / 2)
+    r.x = math.floor(pos.x - r.w * ((ges.start_pos.x - bar.x) / bar.w))
+    r.y = pos.y - math.floor(bar.h / 2)
+    if self.bar_low then r.y = r.y + bar.h - r.h end
     local pane = require("apps/kos/windows").place(self, "float", { want = r })
     pane.workspace:beginMove(pane, pos)
     return true
@@ -90,9 +78,10 @@ end
 function AppWindow:handleEvent(event)
     local ges = event.handler == "onGesture" and event.args and event.args[1]
     if ges and self:_pullOff(ges) then return true end
-    -- The bar lies above the content, so it gets its touches first.
+    -- The bars lie above the content, so they get their touches first.
     local bar = self.nav_bar
     if ges and ges.pos and bar and bar.dimen and bar.dimen:contains(ges.pos) and bar:handleEvent(event) then return true end
+    if ges and ges.pos and self.bar_low and self.bar_rect:contains(ges.pos) and self.title_bar:handleEvent(event) then return true end
     return require("apps/kos/gestureforward").handle(self, event, InputContainer.handleEvent)
 end
 
@@ -103,6 +92,11 @@ AppWindow.pending_target = nil
 --- Creates and shows a window. Returns it.
 -- (Inside a split view this returns a Workspace pane, which has the same methods.)
 function AppWindow:open(params)
+    return require("apps/kos/subscreen").outside(AppWindow._open, self, params)
+end
+
+function AppWindow:_open(params)
+    require("apps/kos/threefinger").install()
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
     if not target and params.in_switcher ~= false then
@@ -135,14 +129,18 @@ end
 
 function AppWindow:_layout()
     local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
-    local width, height = screen_w, screen_h
+    -- Behind docked windows it gets the space beside them; the bar at the bottom is the workspace's then.
+    local place = require("apps/kos/windows").isBehindWorkspace(self) and require("apps/kos/windows").workArea() or nil
+    self._place = place
+    local avail_w, avail_h = place and place.w or screen_w, place and place.h or screen_h
+    local width, height = avail_w, avail_h
     -- Any aspect ratio: the window keeps its shape and sits centred on a quiet backdrop.
     local ratio = self.ratio
     if ratio and ratio > 0 then
-        if screen_w / screen_h > ratio then
-            width = math.floor(screen_h * ratio)
+        if avail_w / avail_h > ratio then
+            width = math.floor(avail_h * ratio)
         else
-            height = math.floor(screen_w / ratio)
+            height = math.floor(avail_w / ratio)
         end
     end
     self.dimen = Geom:new{ x = 0, y = 0, w = screen_w, h = screen_h }
@@ -154,7 +152,7 @@ function AppWindow:_layout()
     -- Old Android navigation bar at the bottom (Back, Home; no Recents). With it, the title bar has no Home.
     local NavBar = require("apps/kos/navbar")
     local nav
-    if NavBar.enabled() and not self.no_navbar then
+    if NavBar.enabled() and not self.no_navbar and not place then
         local ok, bar = pcall(NavBar.new, NavBar, {
             width = width,
             on_back = function() self:close() end,
@@ -170,7 +168,7 @@ function AppWindow:_layout()
     if G_reader_settings and G_reader_settings:readSetting("kos_win11_titlebar") == false then use_win11 = false end
     if use_win11 then
         local ok, bar = pcall(function()
-            return require("apps/kos/wintitlebar"):new{
+            return require("apps/kos/wintitlebar"):new(Windows.barOptions(self, {
                 width = width,
                 title = Windows.displayTitle(self),
                 subtitle = self.subtitle,
@@ -185,10 +183,11 @@ function AppWindow:_layout()
                 on_close = function() self:close() end,
                 maximized = not (self.ratio and self.ratio > 0),
                 show_parent = self,
-            }
+            }))
         end)
         if ok then
             self.title_bar = bar
+            self.bar_low = Windows.barAtBottom()
         else
             logger.err("AppWindow: Windows 11 title bar failed, using the classic one:", bar)
         end
@@ -208,18 +207,13 @@ function AppWindow:_layout()
             show_parent = self,
         }
     end
-    local content_height = height - self.title_bar:getHeight() - (nav and nav:getSize().h or 0)
-    local content
-    local content_w = contentWidth(width, self.max_content_dp)
-    if self.build then
-        local ok, result = pcall(self.build, self, content_w, content_height)
-        if ok then
-            content = centred(result, width, content_w, content_height)
-        else
-            logger.err("AppWindow: build failed for", self.title, result)
-        end
-    end
-    self.content_width, self.content_height = content_w, content_height
+    local bar_h = self.title_bar:getHeight()
+    local content_height = height - bar_h - (nav and nav:getSize().h or 0)
+    -- Where the title bar is on the screen: dragging it pulls the window off.
+    self.bar_rect = Geom:new{ x = place and place.x or 0, y = (place and place.y or 0) + (self.bar_low and content_height or 0),
+        w = width, h = bar_h }
+    local WindowContent = require("apps/kos/windowcontent")
+    local content = WindowContent.build(self, width, content_height)
     local frame = FrameContainer:new{
         width = width,
         height = height,
@@ -227,11 +221,7 @@ function AppWindow:_layout()
         margin = 0,
         bordersize = 0,
         background = Blitbuffer.COLOR_WHITE,
-        VerticalGroup:new{
-            align = "left",
-            self.title_bar,
-            content or require("ui/widget/verticalspan"):new{ width = content_height },
-        },
+        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low),
     }
     self.nav_bar = nav
     if nav then
@@ -243,17 +233,23 @@ function AppWindow:_layout()
             require("ui/widget/container/bottomcontainer"):new{ dimen = Geom:new{ w = width, h = height }, nav },
         }
     end
-    if width < screen_w or height < screen_h then
+    if width < avail_w or height < avail_h then
         local CenterContainer = require("ui/widget/container/centercontainer")
         local back = Blitbuffer.Color8(0xE6)
         pcall(function() back = require("apps/kos/flatstyle").surface_back end)
         self[1] = FrameContainer:new{
-            width = screen_w, height = screen_h, padding = 0, margin = 0, bordersize = 0,
+            width = avail_w, height = avail_h, padding = 0, margin = 0, bordersize = 0,
             background = back,
-            CenterContainer:new{ dimen = Geom:new{ w = screen_w, h = screen_h }, frame },
+            CenterContainer:new{ dimen = Geom:new{ w = avail_w, h = avail_h }, frame },
         }
     else
         self[1] = frame
+    end
+    if place then
+        self[1].overlap_offset = { place.x, place.y }
+        self[1] = require("ui/widget/overlapgroup"):new{
+            dimen = Geom:new{ w = screen_w, h = screen_h }, allow_mirroring = false, self[1],
+        }
     end
 end
 
@@ -278,6 +274,17 @@ function AppWindow:setTitle(title, subtitle)
         self.title_bar:setSubTitle(subtitle, true)
     end
     UIManager:setDirty(self, "ui", self.title_bar.dimen)
+end
+
+--- Docks opened, closed or changed their size (apps/kos/windows.lua).
+function AppWindow:onWorkAreaChanged(area)
+    local behind = require("apps/kos/windows").isBehindWorkspace(self)
+    local old = self._place
+    if behind and old and old.x == area.x and old.y == area.y and old.w == area.w and old.h == area.h then return end
+    if behind or old then
+        self:_layout()
+        UIManager:setDirty(self, "ui")
+    end
 end
 
 function AppWindow:onScreenResize()

@@ -30,7 +30,11 @@ stub("socket.http", { request = function(r) r.sink("x"); return 1, 200, {}, "OK"
 stub("ltn12", { source = { string = function() end }, sink = { table = function(t) return function(c) t[#t + 1] = c end end } })
 stub("socket", { skip = function(n, ...) return select(n + 1, ...) end })
 stub("socketutil", { set_timeout = function() end, reset_timeout = function() end })
+stub("device", { model = "test", isAndroid = function() return true end })
+local tmp = os.tmpname(); os.remove(tmp); os.execute("mkdir -p " .. tmp)
+stub("util", { makePath = function(p) os.execute("mkdir -p '" .. p .. "'") end })
 stub("apps/kos/services", { enabled = function() return switch end })
+settings.q_root = tmp
 G_reader_settings = { readSetting = function(_s, k) return settings[k] end,
     saveSetting = function(_s, k, v) settings[k] = v end, delSetting = function(_s, k) settings[k] = nil end }
 
@@ -49,7 +53,9 @@ check(starts == 1, "ALM starts the model")
 
 status = "starting"
 alm:onAlmAsk("hello")
-check(sent == nil and shown[#shown].text:find("starting"), "not ready: says so, sends nothing")
+local w = shown[#shown]
+check(sent == nil and w.title:find("^ALM #%d+$") and w.text:find("starting") and w.text:find("▸ hello"),
+    "not ready: the first ALM answers and says why, nothing is sent")
 check(starts == 2, "asking starts it again if Android ended it")
 
 status = "ready"
@@ -65,5 +71,6 @@ alm:onKosServiceLlmChanged(); check(stops == 2, "another server: the model on th
 status = "none"; sent = nil
 alm:onAlmAsk("x"); check(sent and sent.max_tokens == nil and #sent.messages > 9, "another server gets everything")
 
+os.execute("rm -r " .. tmp)
 print(string.format("localmodel: %d checks, %d failed", checks, failed))
 os.exit(failed == 0 and 0 or 1)

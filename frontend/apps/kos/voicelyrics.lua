@@ -362,7 +362,12 @@ function VoiceLyrics.pollFeed(q_root, st)
     f:close()
     st.file_offset = size
     local lines = VoiceLyrics.parseChunk(chunk)
+    -- the same sentences also join the one active state (Live state app, apps/kos/livestate.lua)
+    local ok_ls, LiveState = pcall(require, "apps/kos/livestate")
     for _i, line in ipairs(lines) do
+        if ok_ls and (not G_reader_settings or G_reader_settings:nilOrTrue("kos_live_state")) then
+            pcall(LiveState.said, line, q_root)
+        end
         VoiceLyrics.ingest(line, st)
     end
     return #lines

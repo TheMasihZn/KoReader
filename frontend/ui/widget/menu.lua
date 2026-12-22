@@ -694,7 +694,8 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
     self.item_dimen = Geom:new{
         x = 0, y = 0,
         w = self.inner_dimen.w,
-        h = math.floor(self.available_height / perpage),
+        -- A window squeezed by docks and the keyboard can leave no room at all: a row still needs a height to be built.
+        h = math.max(math.floor(self.available_height / perpage), Screen:scaleBySize(16)),
     }
 
     if self.items_max_lines then
@@ -945,7 +946,8 @@ function Menu:init()
         bordersize = self.border_size,
         padding = 0,
         margin = 0,
-        radius = self.is_popout and math.floor(self.dimen.w * (1/20)) or 0,
+        radius = self.is_popout and (G_reader_settings:nilOrTrue("kos_win_look") and Size.radius.window
+            or math.floor(self.dimen.w * (1/20))) or 0,
         content
     }
 

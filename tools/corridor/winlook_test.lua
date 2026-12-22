@@ -34,6 +34,21 @@ local function run(check)
     check(#picked == 2 and picked[1].id == "c" and picked[2].id == "a", "pick keeps the order, skips missing apps")
     check(#Style.unique(apps) == 3, "an app listed twice is shown once")
 
+    -- window buttons: close always stays, one-tap float nearly always, the title keeps room to drag by
+    local every = {}
+    for _, name in ipairs(Style.CAPTION) do
+        every[name] = true
+        local f = io.open("resources/icons/mdlight/kos.win." .. name .. ".svg", "r")
+        check(f ~= nil, "icon of the window button " .. name)
+        if f then f:close() end
+    end
+    for room = 130, 1300, 10 do
+        local names, cell = Style.captionPlan(room, every)
+        check(names[#names] == "close" and room - #names * cell >= 80, "window buttons at " .. room .. " dp")
+        if room >= 210 then check(table.concat(names, " "):find("float", 1, true) ~= nil, "float is shown at " .. room .. " dp") end
+    end
+    check(#Style.captionPlan(560, every) == 9 and #Style.captionPlan(560, { close = true, float = true }) == 2, "all buttons fit an unfolded phone")
+
     -- the area drawn last wins
     local hits = { { x = 0, y = 0, w = 100, h = 100, n = 1 }, { x = 10, y = 10, w = 20, h = 20, n = 2 } }
     check(Style.hitAt(hits, 15, 15).n == 2 and Style.hitAt(hits, 50, 50).n == 1 and Style.hitAt(hits, 100, 5) == nil, "hit test")
@@ -61,6 +76,14 @@ local function run(check)
         ok = ok and p.x >= 0 and p.shown <= count and (p.shown == 0 or p.x + (2 + p.shown) * cell <= w - tray)
     end end
     check(ok, "taskbar buttons stay off the tray")
+    ok = true
+    for w = 300, 2400, 37 do for count = 0, 12 do
+        local tray, left, cell = 150, 104, 46 -- the back arrow and the voice stand at the left end
+        local p = Taskbar.plan(w, cell, 2, count, tray, left)
+        ok = ok and p.x >= left and (p.shown == 0 or p.x + (2 + p.shown) * cell <= w - tray)
+    end end
+    check(ok, "taskbar buttons stay off the back arrow and the voice too")
+    check(Taskbar.plan(1000, 50, 2, 4, 200, 100).x == 350, "the group stays centred beside a left end that leaves room")
     check(Taskbar.plan(1000, 50, 2, 4, 200).x == 350, "the group is centred when there is room")
 
     local g = Start.grid(500, 400, 84, 80, 47)

@@ -4,7 +4,8 @@ screen) and ENERGY (power). The classic settings menu stays underneath; search f
 has ever had (`aliases`), so "brightness" still leads somewhere.
 
 An entry:  { id, group, title, aliases = {...}, kind = "choice" | "toggle" | "event",
-             key = G_reader_settings key, default, choices = { {value, label}, ... }, event = "EventName", note }
+             key = G_reader_settings key, default, choices = { {value, label}, ... }, event = "EventName", note,
+             relayout = true if windows must be laid out again }
 
 Order inside a group comes from entropy (see docs/osEmbedding.md, section 17): a setting that can change more
 futures sits nearer the top.
@@ -47,8 +48,14 @@ SettingsMap.entries = {
       default = true, aliases = { "windows", "desktop", "taskbar", "start menu", "theme" } },
     { id = "titlebar", group = "space", title = "Windows 11 title bar", kind = "toggle", key = "kos_win11_titlebar",
       default = true, aliases = { "title bar", "window buttons", "minimize", "maximize", "close button" } },
+    { id = "wincontrols", group = "space", title = "Window controls", kind = "choice", key = "kos_win_controls", default = "bottom", relayout = true,
+      aliases = { "title bar", "window buttons", "thumb", "drag handle", "bottom", "top" },
+      choices = { { "bottom", "At the bottom" }, { "top", "At the top" } } },
     { id = "openinlayout", group = "space", title = "Open apps beside docked windows", kind = "toggle", key = "kos_open_in_layout",
       default = true, aliases = { "dock", "docking", "tool windows", "layout", "floating windows", "split view", "tile" } },
+    { id = "openas", group = "space", title = "Apps open", kind = "choice", key = "kos_open_as", default = "full",
+      aliases = { "full screen", "window", "floating windows", "desktop" },
+      choices = { { "full", "Full screen" }, { "window", "In a window" } } },
     { id = "thumbs", group = "space", title = "Thumbnail cache", kind = "choice", key = "kos_thumb_cache_mb", default = 100,
       aliases = { "cache", "thumbnails", "previews", "storage" },
       choices = { { 25, "25 MB" }, { 50, "50 MB" }, { 100, "100 MB" }, { 250, "250 MB" }, { 500, "500 MB" } } },
