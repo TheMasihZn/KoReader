@@ -339,6 +339,9 @@ function FileChooser:refreshPath()
         and (self.ui.folder_shortcuts:getShortcutFullName(self.path) or BD.directory(filemanagerutil.abbreviate(self.path)))
     local items, readable = self:genItemTableFromPath(self.path)
     self:switchItemTable(nil, items, self.path_items[self.path], itemmatch, subtitle)
+    if self.is_fm and FileChooser.on_browser_refresh then -- Files windows follow (apps/kos/fileswindow.lua)
+        FileChooser.on_browser_refresh()
+    end
     if readable then
         self.unreadable_path_warned = nil
     elseif self.unreadable_path_warned ~= self.path then

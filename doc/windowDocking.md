@@ -24,6 +24,9 @@ Side docks that would leave the centre too narrow become drawers over it, one at
   `Windows.minimize`, `Windows.isActive`. `win._minimized` is true for anything not on the screen.
 - `AppRegistry:launch(app, { split = { place = "left" } })` opens an app in a place.
 - `apps/kos/listwindow.lua`: a list, buttons or a text as an ordinary window, for apps whose main screen was a Menu or dialog.
+- `apps/kos/fileswindow.lua`: Files in a window. The full-screen file browser is the bottom of the window stack and stays there;
+  Files opens as a window when it is launched into a place, has a remembered place, or docked or floating windows are in front.
+- Not dockable: open books and the Text editor.
 - The keyboard: `Workspace:setKeyboardSlot("bottom"|"left"|"right"|nil)` through `apps/kos/kbdplace.lua`. On a side it
   sits under the window docked there; with that dock closed, along the bottom.
 
