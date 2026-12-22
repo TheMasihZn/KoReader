@@ -19,7 +19,7 @@ Write what changed in plain facts, one line each.
 - Window and dialog buttons follow Windows 11: thin glyphs, a pressed button turns grey, close turns red. Pop-up lists have the same small corners as dialogs.
 - Files and the desktop keep clear of a bar at the side and of docked windows (`Windows.workArea()`, event `WorkAreaChanged`).
 - Files on the taskbar, tapped inside a book, opens Files instead of the desktop. Switching the Windows look inside a book no longer raises an error.
-- Programs made in Claude Code (`frontend/apps/kos/claudeprograms.lua`): they are listed in Start, Home and search, and each new one gets an icon on the desktop. A tap opens it in its sandbox; voice, REST calls and QUI cannot start one. Needs an APK with the "Claude" tab in All apps.
+- Programs made in Claude Code or with another AI (`frontend/apps/kos/claudeprograms.lua`): they are listed in Start, Home and search, and each new one gets an icon on the desktop. A tap opens it in its sandbox; voice, REST calls and QUI cannot start one. Needs an APK with the "Claude" or "AI" tab in All apps.
 - Themes: a list longer than the window scrolls, so the taskbar stays on screen.
 - Fix: opening the top menu failed when the Focus plugin was on (a loop variable hid the translate function).
 - Fix: bringing back a minimized window that holds a text box closed KOReader.
