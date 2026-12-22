@@ -16,7 +16,7 @@ Elsewhere every window draws the bar itself.
     Taskbar.enabled(); Taskbar.height(); Taskbar:new{ width = w }
     Taskbar.heightInWindow()        0 while the bar is hosted at the bottom of the screen
     Taskbar.voice = { shown = fn, paint = fn(bb, rect, background), tap = fn }     set by the voice wave plugin
-    Taskbar.entries(pins, windows, apps), Taskbar.plan(…)     pure, tested in tools/corridor/winlook_test.lua
+    Taskbar.entries(pins, windows, apps), Taskbar.layout(…), Taskbar.plan(…)     pure, tested in tools/corridor/winlook_test.lua
 ]]
 
 local Taskbar = {}
@@ -57,6 +57,32 @@ function Taskbar.plan(w, cell, fixed, count, tray_w, left_w)
     local x = math.floor((w - group) / 2)
     x = math.max(left_w, math.min(x, left_w + room - group))
     return { x = x, shown = shown }
+end
+
+--- What the bar shows when it is `w` wide. A narrow bar (a folded phone) gives up the least needed parts, one step at
+-- a time, until Start and `count` apps fit (counted up to 5): the date, Wi-Fi and battery, Task View (still on
+-- holding Start), search (still in Start), and last some width of the back arrow and the voice.
+-- dp(n) = n units in pixels; has = { arrow, voice, battery, twelve } = what there is to show, twelve = 12-hour clock.
+-- Returns { arrow, voice, clock = widths (0 = not shown), date, status, tasks, search = shown or not, left, tray = widths
+-- of the two ends, fixed = buttons before the apps, cell = least width of a button }.
+function Taskbar.layout(w, count, dp, has)
+    local l
+    for step = 0, 5 do
+        local small = step == 5
+        l = {
+            arrow = has.arrow and dp(small and 36 or 44) or 0,
+            voice = has.voice and dp(small and 48 or 60) or 0,
+            clock = dp(step == 0 and 76 or has.twelve and 62 or 42),
+            date = step == 0, status = step < 2, tasks = step < 3, search = step < 4,
+            cell = dp(small and 36 or 38),
+        }
+        l.left = l.arrow + l.voice
+        l.tray = dp(12) + l.clock + dp(8) + dp(8)
+        if l.status then l.tray = l.tray + dp(20) + (has.battery and dp(20) + dp(6) or 0) end
+        l.fixed = 1 + (l.search and 1 or 0) + (l.tasks and 1 or 0)
+        if l.left + l.tray + (l.fixed + math.min(count, 5)) * l.cell <= w then break end
+    end
+    return l
 end
 
 --- Keeps running apps when space is short: drops pinned apps that have no window first, from the end.
@@ -185,60 +211,60 @@ local function barClass()
         p:rect(0, 0, w, h, c.bar)
         p:rect(0, 0, w, math.max(1, dp(1)), c.bar_line)
 
+        local Windows = require("apps/kos/windows")
+        local StartPage = require("apps/kos/startpage")
+        local apps = Style.apps()
+        local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), Windows.list, apps)
+        local twelve = G_reader_settings:isTrue("twelve_hour_clock")
+        local level = battery()
+        local voice = Taskbar.voice
+        voice = voice and voice.shown() and voice or nil
+        local l = Taskbar.layout(w, #all, dp, { arrow = StartPage.arrowEnabled(), voice = voice ~= nil, battery = level ~= nil, twelve = twelve })
+
         -- tray, from the right
         local datetime = require("datetime")
-        local twelve = G_reader_settings:isTrue("twelve_hour_clock")
-        local ends, clock_w, ic = dp(12), dp(76), dp(20)
+        local ends, ic = dp(12), dp(20)
         local x = w - ends
         p:rect(x + math.floor(ends / 3), math.floor(h * 0.3), math.max(1, dp(1)), math.floor(h * 0.4), c.pill)
-        x = x - clock_w
+        x = x - l.clock
         local line = math.floor(h * 0.36)
-        p:text(datetime.secondsToHour(os.time(), twelve), x, math.floor(h * 0.14), clock_w, c.text, { size = 13, align = "right", middle = line })
-        p:text(os.date("%d/%m/%Y"), x, math.floor(h * 0.50), clock_w, c.text, { size = 13, align = "right", middle = line })
-        local level = battery()
+        p:text(datetime.secondsToHour(os.time(), twelve), x, math.floor(h * (l.date and 0.14 or 0.32)), l.clock, c.text, { size = 13, align = "right", middle = line })
+        if l.date then p:text(os.date("%d/%m/%Y"), x, math.floor(h * 0.50), l.clock, c.text, { size = 13, align = "right", middle = line }) end
         x = x - dp(8)
-        if level then
+        if l.status then
+            if level then
+                x = x - ic
+                p:icon("battery" .. math.max(0, math.min(10, math.floor(level / 10 + 0.5))), x, math.floor((h - ic) / 2), ic)
+                x = x - dp(6)
+            end
             x = x - ic
-            p:icon("battery" .. math.max(0, math.min(10, math.floor(level / 10 + 0.5))), x, math.floor((h - ic) / 2), ic)
-            x = x - dp(6)
+            p:icon(wifiOn() and "wifi" or "wifi_off", x, math.floor((h - ic) / 2), ic)
         end
-        x = x - ic
-        p:icon(wifiOn() and "wifi" or "wifi_off", x, math.floor((h - ic) / 2), ic)
-        local tray_x = x - dp(8)
+        local tray_x = w - l.tray
         p:hit(tray_x, 0, w - ends - tray_x, h, function()
             closeStart()
             for _, a in ipairs(Style.apps()) do if a.id == "quicktoggles" then return Style.open(a) end end
         end)
-        p:hit(w - ends, 0, ends, h, function() closeStart(); require("apps/kos/windows").minimizeAll() end)
+        p:hit(w - ends, 0, ends, h, function() closeStart(); Windows.minimizeAll() end)
 
         -- left end: back to the start page, the voice
-        local left_w = 0
-        local StartPage = require("apps/kos/startpage")
-        if StartPage.arrowEnabled() then
-            local bw = dp(44)
-            p:icon("back", math.floor((bw - ic) / 2), math.floor((h - ic) / 2), ic)
-            p:hit(0, 0, bw, h, function() closeStart(); StartPage.go() end)
-            left_w = bw
+        if l.arrow > 0 then
+            p:icon("back", math.floor((l.arrow - ic) / 2), math.floor((h - ic) / 2), ic)
+            p:hit(0, 0, l.arrow, h, function() closeStart(); StartPage.go() end)
         end
         self.voice_rect = nil
-        local voice = Taskbar.voice
-        if voice and voice.shown() then
-            local vw, top = dp(60), math.max(1, dp(1))
-            self.voice_rect = { x = p.x + left_w, y = p.y + top, w = vw, h = h - top }
+        if voice then
+            local top = math.max(1, dp(1))
+            self.voice_rect = { x = p.x + l.arrow, y = p.y + top, w = l.voice, h = h - top }
             self:paintVoice(p.bb)
-            p:hit(left_w, 0, vw, h, function() closeStart(); voice.tap() end)
-            left_w = left_w + vw
+            p:hit(l.arrow, 0, l.voice, h, function() closeStart(); voice.tap() end)
         end
 
-        -- Start, search, apps
-        local Windows = require("apps/kos/windows")
-        local apps = Style.apps()
-        local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), Windows.list, apps)
+        -- Start, search, Task View, apps
         local icon = dp(26)
-        local fixed = 3 -- Start, search, Task View
         -- the buttons move closer together before an app is left out
-        local cell = math.max(dp(38), math.min(dp(46), math.floor((tray_x - left_w) / (fixed + #all))))
-        local plan = Taskbar.plan(w, cell, fixed, #all, w - tray_x, left_w)
+        local cell = math.max(l.cell, math.min(dp(46), math.floor((tray_x - l.left) / (l.fixed + #all))))
+        local plan = Taskbar.plan(w, cell, l.fixed, #all, l.tray, l.left)
         local iy = math.floor((h - icon) / 2)
         local function button(i, front)
             local bx = plan.x + (i - 1) * cell
@@ -249,21 +275,28 @@ local function barClass()
         local bx, ix = button(1, Start.isOpen())
         p:icon("start", ix, iy, icon, true)
         p:hit(bx, 0, cell, h, function() Start.toggle() end, function() closeStart(); Windows.showSwitcher() end)
-        bx, ix = button(2)
-        p:icon("search", ix + dp(1), iy + dp(1), icon - dp(2))
-        p:hit(bx, 0, cell, h, function()
-            closeStart()
-            require("ui/uimanager"):broadcastEvent(require("ui/event"):new("ShowOverview"))
-        end)
-        bx, ix = button(3)
-        p:icon("tasks", ix + dp(1), iy + dp(1), icon - dp(2))
-        p:hit(bx, 0, cell, h, function() closeStart(); Windows.showSwitcher() end)
+        local at = 1
+        if l.search then
+            at = at + 1
+            bx, ix = button(at)
+            p:icon("search", ix + dp(1), iy + dp(1), icon - dp(2))
+            p:hit(bx, 0, cell, h, function()
+                closeStart()
+                require("ui/uimanager"):broadcastEvent(require("ui/event"):new("ShowOverview"))
+            end)
+        end
+        if l.tasks then
+            at = at + 1
+            bx, ix = button(at)
+            p:icon("tasks", ix + dp(1), iy + dp(1), icon - dp(2))
+            p:hit(bx, 0, cell, h, function() closeStart(); Windows.showSwitcher() end)
+        end
         for i, e in ipairs(Taskbar.fit(all, plan.shown)) do
             local front = false
             for _, win in ipairs(e.windows) do front = front or isFront(win) end
             local running = #e.windows > 0
             if e.id == "files" then running, front = filesState() end
-            bx, ix = button(i + fixed, front)
+            bx, ix = button(i + l.fixed, front)
             p:app(e.app, ix, iy - dp(1), icon)
             if running then
                 local lw = front and dp(16) or dp(6)
