@@ -3,7 +3,7 @@ Live state: a window on the one active state of everything said (apps/kos/livest
 
 Three pictures of the same frame:
   * Sphere   the state as an arrow on the unit sphere, its path so far, and its newest words as points
-  * Letters  the encoding: one row of 51 cells per word, and the sum below
+  * Codes    the encoding: one row of 51 cells per word, and the sum below
   * Numbers  the state vector itself, 51 bars, with the frame before it as outlines, and its qubit 0
 
 Sentences come from the microphone (Voice wave, "Write everything I say") or are typed here. "Example" plays a short
@@ -234,7 +234,8 @@ function Picture:letters(bb, x, y, w, h)
     self:rect(bb, x + 4 * dp, top - 4 * dp, w - 8 * dp, 1, gray(0x80))
     self:text(bb, x + label - 6 * dp, top, from > 1 and T(_("sum of %1"), #L.words) or _("sum"), 13, BLACK, "right", label - 10 * dp)
     cells(L.sum, top)
-    self:text(bb, x + w / 2, top + row + 4 * dp, _("The code follows the spelling of a word, not its meaning."), 12, gray(0x60), "center", w - 8 * dp)
+    self:text(bb, x + w / 2, top + row + 4 * dp, LiveState.vectorKind() == "meaning"
+        and _("Words that mean similar things have similar codes (Gemma).") or _("The code follows the spelling of a word, not its meaning."), 12, gray(0x60), "center", w - 8 * dp)
 end
 
 function Picture:numbers(bb, x, y, w, h)
@@ -345,6 +346,7 @@ function Plugin:launchApp()
     local store = LiveState.today()
     local st = { L = store.live, view = "sphere", yaw = 0.5, pitch = 0.35, playing = false }
     local win, closed
+    local why -- there are no vectors by meaning: "nofile", "notgguf", "othermodel"
 
     local function refresh() if win and not closed then win:refresh() end end
     local function follow() -- the store makes a new object when another device wrote or a new state began
@@ -385,8 +387,16 @@ function Plugin:launchApp()
         local text = oki and Ipa.text(Ipa.state, 24) or ""
         return text ~= "" and "/" .. text .. "/" or nil
     end
+    local ticks = 0
     local function tick()
         if closed then return end
+        -- the model may still be being unpacked from the APK
+        if ticks % 15 == 0 and LiveState.vectorKind() == "spelling" then
+            local kind
+            kind, why = LiveState.findVectors()
+            if kind == "meaning" then refresh() end
+        end
+        ticks = ticks + 1
         local now = rightNow()
         if not st.demo and store:sync() then
             follow()
@@ -434,6 +444,7 @@ function Plugin:launchApp()
     local function build(w, width, height)
         local pad = Screen:scaleBySize(6)
         local L = st.L
+        L:seek(L.pos) -- adds the state up again when its vectors changed
         local f = L.frames[L.pos]
         local rows = {
             {}, {
@@ -471,7 +482,7 @@ function Plugin:launchApp()
                 end },
             },
         }
-        for _i, v in ipairs({ { "sphere", _("Sphere") }, { "letters", _("Letters") }, { "numbers", _("Numbers") } }) do
+        for _i, v in ipairs({ { "sphere", _("Sphere") }, { "letters", _("Codes") }, { "numbers", _("Numbers") } }) do
             rows[1][#rows[1] + 1] = { text = (st.view == v[1] and "● " or "") .. v[2], callback = function()
                 st.view = v[1]
                 refresh()
@@ -483,7 +494,9 @@ function Plugin:launchApp()
         local info = VerticalGroup:new{ align = "left",
             row(T(_("φ = %1 of %2"), L.pos, #L.frames) .. (st.demo and "  ·  " .. _("example, not saved") or "") .. "  ·  " .. describe(f)),
             row(f and f.say and f.say ~= "" and "« " .. BD.wrap(f.say) .. " »" or " "),
-            row(st.now and not st.demo and T(_("hearing: %1"), st.now) or " "),
+            row(st.now and not st.demo and T(_("hearing: %1"), st.now) or LiveState.vectorKind() == "meaning"
+                and _("Vectors: by meaning, from Gemma") or why == "othermodel" and _("Vectors: by spelling (this model file is not Gemma 3 1B)")
+                or _("Vectors: by spelling (Gemma is not on this device yet)")),
         }
         local text_h = line * 3
         local pic_h = math.max(Screen:scaleBySize(120), height - buttons:getSize().h - info:getSize().h - text_h - 3 * pad)
@@ -507,7 +520,7 @@ function Plugin:launchApp()
         LiveState.unlisten(heard)
         st.L:seek(#st.L.frames)
     end }
-    UIManager:scheduleIn(2, tick)
+    UIManager:scheduleIn(0.2, tick) -- after the window is drawn
 end
 
 return Plugin

@@ -232,11 +232,50 @@ end
 ---------------------------------------------------------------- vectors
 
 local cache, cached = {}, 0
+local generation = 0 -- grows when the source of the vectors changes; a state then adds up its sum again
+LiveState.source = nil -- { word = fn(self, word) -> DIM numbers of length 1, or nil }; nil: vectors by spelling
 
---- The vector of a word: whole numbers, length SCALE. Replaceable, same shape.
+--- Takes the word vectors from `source` (apps/kos/gemmavectors.lua), or from the spelling when it is nil.
+function LiveState.useVectors(source)
+    if source == LiveState.source then return end
+    LiveState.source = source
+    cache, cached, generation = {}, 0, generation + 1
+end
+
+--- What the vectors follow now: "meaning" or "spelling".
+function LiveState.vectorKind() return LiveState.source and "meaning" or "spelling" end
+
+--- Looks for the model on this device. Takes about a sixth of a second on a computer, so only a window that shows
+-- vectors asks for it. Returns the kind, and why it is not "meaning": "nofile", "notgguf" or "othermodel".
+function LiveState.findVectors(q_root)
+    if LiveState.source then return "meaning" end
+    local ok, source, why = pcall(function()
+        return require("apps/kos/gemmavectors").find(q_root or (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q")
+    end)
+    if ok and source then LiveState.useVectors(source) end
+    return LiveState.vectorKind(), ok and why or "failed"
+end
+
+local function whole(v, len)
+    for i = 1, LiveState.DIM do v[i] = math.floor(v[i] * (1 / len) * LiveState.SCALE + 0.5) end
+    return v
+end
+
+local function remember(n, v)
+    if cached > 5000 then cache, cached = {}, 0 end
+    cache[n], cached = v, cached + 1
+    return v
+end
+
+--- The vector of a word: whole numbers, length SCALE. By meaning with a source, else by spelling. A word that
+-- the source does not know gets its spelling vector.
 function LiveState.embed(n)
     local v = cache[n]
     if v then return v end
+    if LiveState.source then
+        local ok, by_meaning = pcall(LiveState.source.word, LiveState.source, n)
+        if ok and by_meaning then return remember(n, whole(by_meaning, 1)) end
+    end
     local chars = { "^" }
     for ch in n:gmatch("[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
     chars[#chars + 1] = "$"
@@ -254,11 +293,7 @@ function LiveState.embed(n)
     local len = 0
     for i = 1, LiveState.DIM do len = len + v[i] * v[i] end
     if len == 0 then v[1], len = 1, 1 end
-    len = math.sqrt(len)
-    for i = 1, LiveState.DIM do v[i] = math.floor(v[i] * (1 / len) * LiveState.SCALE + 0.5) end
-    if cached > 5000 then cache, cached = {}, 0 end
-    cache[n], cached = v, cached + 1
-    return v
+    return remember(n, whole(v, math.sqrt(len)))
 end
 
 function LiveState.length(v)
@@ -330,7 +365,7 @@ end
 function LiveState.new()
     local v = {}
     for i = 1, LiveState.DIM do v[i] = 0 end
-    return setmetatable({ words = {}, sum = v, frames = {}, pos = 0 }, LiveState)
+    return setmetatable({ words = {}, sum = v, frames = {}, pos = 0, generation = generation }, LiveState)
 end
 
 local function shift(self, words, sign)
@@ -351,6 +386,11 @@ end
 
 --- Shows the state as it was after frame `phi`, by adding or taking away the changes in between.
 function LiveState:seek(phi)
+    if self.generation ~= generation then -- the vectors come from somewhere else now
+        for i = 1, LiveState.DIM do self.sum[i] = 0 end
+        shift(self, self.words, 1)
+        self.generation = generation
+    end
     phi = math.max(0, math.min(#self.frames, phi))
     while self.pos < phi do
         local f = self.frames[self.pos + 1]

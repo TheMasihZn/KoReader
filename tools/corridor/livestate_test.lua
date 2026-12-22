@@ -147,5 +147,28 @@ S.LONGEST = 3
 A:said("two three"); A:said("four")
 check("starts anew when long", A.live:text() == "four", A.live:text())
 
+do -- vectors from elsewhere: the sum follows, stepping back stays exact, unknown words keep their spelling vector
+    local L = S.new()
+    L:hear("cat dog"); L:hear("replace dog with xyz")
+    local spelled = table.concat(L.sum, ",")
+    check("kind: spelling", S.vectorKind() == "spelling")
+    local axis = { cat = 1, dog = 2 }
+    S.useVectors({ word = function(_, w)
+        if not axis[w] then return nil end
+        local v = {}
+        for i = 1, S.DIM do v[i] = i == axis[w] and 1 or 0 end
+        return v
+    end })
+    check("kind: meaning", S.vectorKind() == "meaning")
+    L:seek(1)
+    check("sum by the new vectors", L.sum[1] == 1000 and L.sum[2] == 1000 and L.sum[3] == 0, table.concat(L.sum, ","))
+    L:seek(0)
+    check("back to nothing", S.length(L.sum) == 0)
+    check("unknown word: spelling", math.abs(S.length(S.embed("xyz")) - 1000) < 5)
+    S.useVectors(nil)
+    L:seek(2)
+    check("spelling again", table.concat(L.sum, ",") == spelled)
+end
+
 print(string.format("livestate: %d passed, %d failed", checks - failures, failures))
 os.exit(failures == 0 and 0 or 1)
