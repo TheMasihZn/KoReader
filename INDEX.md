@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (131)
+## kos modules (132)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -93,6 +93,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (KOReader OS).
 - **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 - **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always asks ALM, whatever screen is open and whatever the gesture settings say.
+- **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the KOReader OS home screen.
 - **appwindow**: [frontend/apps/kos/appwindow.lua](frontend/apps/kos/appwindow.lua) — A full-screen window for KOReader OS apps.
@@ -276,13 +277,14 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (105)
+## Tools and tests (106)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
 - [tools/bwIcons.py](tools/bwIcons.py)
 - [tools/corridor/actionfile_test.lua](tools/corridor/actionfile_test.lua)
 - [tools/corridor/alm_test.lua](tools/corridor/alm_test.lua)
+- [tools/corridor/androidbars_test.lua](tools/corridor/androidbars_test.lua)
 - [tools/corridor/appicons_test.lua](tools/corridor/appicons_test.lua)
 - [tools/corridor/assistslot_test.lua](tools/corridor/assistslot_test.lua)
 - [tools/corridor/azarnava_test.lua](tools/corridor/azarnava_test.lua)
