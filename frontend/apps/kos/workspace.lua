@@ -370,7 +370,20 @@ function Workspace:_installDirty()
             local ws = rawget(pane, "workspace")
             if ws and ws.dirty then
                 if not ws:isVisible(pane) then return end
+                local rect = SubScreen.rectOf(widget)
                 widget = ws.covers_fullscreen and ws or "all"
+                if rect then -- a guest measures from its own corner: refresh its whole part
+                    local mode, _region, dither = ...
+                    if type(mode) == "function" then
+                        local ask = mode
+                        mode = function()
+                            local m, r, d = ask()
+                            return m, r and rect:copy(), d
+                        end
+                        return setDirty(um, widget, mode, nil, dither)
+                    end
+                    return setDirty(um, widget, mode, rect:copy(), dither)
+                end
             end
         end
         return setDirty(um, widget, ...)
@@ -655,6 +668,10 @@ function Workspace:showPane(pane)
 end
 
 function Workspace:toggleMaximize(pane)
+    if pane.kos_app and pane.kos_app.id == "book" then -- a book has the whole screen without a window
+        require("apps/kos/guestwindow").bookFullScreen()
+        return
+    end
     if self.maximized == pane then self.maximized = nil else self.maximized = pane end
     self.focused = pane
     require("apps/kos/windows").rememberMax(pane, self.maximized == pane)
@@ -964,7 +981,7 @@ function Workspace:_widgetBelow()
     local seen
     for i = #stack, 1, -1 do
         local w = stack[i].widget
-        if seen and w.covers_fullscreen then return w end
+        if seen and w.covers_fullscreen and not w._hosted then return w end
         if w == self then seen = true end
     end
 end
@@ -993,20 +1010,16 @@ end
 
 --- A book opened from (or the file browser shown behind) docked windows goes beside them, not over them.
 function SubScreen.before_show(widget)
-    if not (widget.name == "ReaderUI" or widget.file_chooser and widget.covers_fullscreen) then return end
+    if not SubScreen.isMain(widget) then return end
+    require("apps/kos/guestwindow").beforeShow(widget)
     local ws = Workspace.instance
-    if not (ws and ws.shown and not ws.root and not ws.maximized and ws:hasOpenDock() and ws:isInFront()) then return end
+    if not (ws and ws.shown and not ws.root and not ws.maximized and #ws > 0 and ws:isInFront()) then return end
     UIManager:nextTick(function()
         if ws.shown and not ws.root then
             require("apps/kos/windows").toFront(ws)
             ws:relayout()
         end
     end)
-end
-
-function Workspace:hasOpenDock()
-    for _, side in ipairs(DockLayout.SIDES) do if self.docks[side].open then return true end end
-    return false
 end
 
 function Workspace:relayout()
@@ -1053,6 +1066,7 @@ function Workspace:relayout()
         end
     end
     self.covers_fullscreen = self.maximized ~= nil or self.root ~= nil
+    self:_passEvents()
     self.bar_widget = self:_bottomBar()
     -- For the window switcher and the taskbar.
     for _, p in ipairs(self:allPanes()) do p._minimized = nil end
@@ -1834,8 +1848,15 @@ function Workspace:_routeGesture(ges, event)
     return false
 end
 
+-- Actions sent to the front window (turn the page, show the contents…) go on to a book in the focused window.
+function Workspace:_passEvents()
+    local guest = self.focused and self.focused.guest
+    self.active_widgets = guest and guest.name == "ReaderUI" and { guest } or nil
+end
+
 function Workspace:_focus(pane)
     self.focused = pane
+    self:_passEvents()
     if pane.place == "float" and self.floats[#self.floats] ~= pane then
         removeFrom(self.floats, pane)
         table.insert(self.floats, pane)
@@ -1851,7 +1872,7 @@ function Workspace:_passBelow(event)
     local seen
     for i = #stack, 1, -1 do
         local w = stack[i].widget
-        if seen and not w.toast then return w:handleEvent(event) end
+        if seen and not w.toast and not w._hosted then return w:handleEvent(event) end
         if w == self then seen = true end
     end
     return false

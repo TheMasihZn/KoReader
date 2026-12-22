@@ -47,6 +47,13 @@ function SubScreen.translate(ges, rect)
     return out
 end
 
+--- The reader or the file browser.
+function SubScreen.isMain(widget)
+    return widget.name == "ReaderUI" or widget.file_chooser ~= nil and widget.covers_fullscreen == true
+end
+
+local tell
+
 local function install()
     if SubScreen.installed then return end
     SubScreen.installed = true
@@ -84,6 +91,12 @@ local function install()
     local show = UIManager.show
     UIManager.show = function(um, widget, ...)
         if type(widget) == "table" then
+            if scope and SubScreen.isMain(widget) then -- made from inside a part, but it is for the whole screen
+                local result = call(nil, show, um, widget, ...)
+                call(nil, tell, widget)
+                if SubScreen.before_show then call(nil, SubScreen.before_show, widget) end
+                return result
+            end
             if scope and scope.rect and not widget.is_whole_screen then
                 SubScreen.place(widget, scope.rect, true)
             elseif rawget(widget, "_sub_popup") then
@@ -129,7 +142,7 @@ function SubScreen.rectOf(widget)
 end
 
 -- Tells a widget the size it now has.
-local function tell(widget)
+function tell(widget)
     local Event = require("ui/event")
     local size = require("device").screen:getSize()
     telling = true
@@ -154,7 +167,7 @@ function SubScreen.place(widget, rect, quiet)
     widget._sub_popup = quiet or nil
     if not old then
         local saved = {}
-        for _, name in ipairs{ "paintTo", "handleEvent", "reinit" } do saved[name] = rawget(widget, name) or false end
+        for _, name in ipairs{ "paintTo", "handleEvent", "reinit", "init" } do saved[name] = rawget(widget, name) or false end
         widget._sub_saved = saved
         local paintTo, handleEvent, reinit = widget.paintTo, widget.handleEvent, widget.reinit
         local function inside(fn, ...)
@@ -182,11 +195,14 @@ function SubScreen.place(widget, rect, quiet)
             end
             -- The screen's size is not this widget's: the workspace gives it a new rectangle.
             if name == "onSetDimensions" or name == "onScreenResize" then return false end
+            -- In a window (apps/kos/guestwindow.lua) all it opens stays there.
+            if self._hosted and name ~= "onCloseWidget" then return inside(handleEvent, self, event) end
             return call(nil, handleEvent, self, event)
         end
-        if reinit then
-            widget.reinit = function(...) return inside(reinit, ...) end
-        end
+        -- A dialog lays itself out again for other reasons than its size, such as the keyboard.
+        local init = widget.init
+        if reinit then widget.reinit = function(...) return inside(reinit, ...) end end
+        if init then widget.init = function(...) return inside(init, ...) end end
     end
     if not quiet and not (old and old.w == rect.w and old.h == rect.h) then
         call({ w = rect.w, h = rect.h, rect = rect }, tell, widget)

@@ -1,5 +1,4 @@
 local BD = require("ui/bidi")
-local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
 local DataStorage = require("datastorage")
 local Device = require("device")
@@ -21,7 +20,6 @@ local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local util = require("util")
 local _ = require("gettext")
-local Screen = require("device").screen
 local T = ffiUtil.template
 
 local TextEditor = WidgetContainer:extend{
@@ -473,7 +471,8 @@ end
 function TextEditor:saveFileContent(file_path, content, caller_callback)
     local ok, err = util.writeToFile(content, file_path)
     if ok then
-        if self.ui.file_chooser then
+        local FileManager = package.loaded["apps/filemanager/filemanager"]
+        if self.ui.file_chooser and FileManager and FileManager.instance == self.ui then -- it may have closed since
             self.ui.file_chooser:refreshPath()
         end
         self.caller_callback = caller_callback -- will be called in self.input.close_callback
@@ -496,6 +495,14 @@ end
 
 function TextEditor:editFile(file_path, readonly, caller_callback)
     self:addToHistory(file_path)
+    -- Each file has a window of its own; one that is open already comes to the front.
+    local GuestWindow = require("apps/kos/guestwindow")
+    self.inputs = self.inputs or {}
+    if self.inputs[file_path] then
+        require("apps/kos/windows").raise(self.inputs[file_path].moved_to)
+        return
+    end
+    local input
     local directory, filename = util.splitFilePathName(file_path) -- luacheck: no unused
     local filename_without_suffix, filetype = util.splitFileNameSuffix(filename) -- luacheck: no unused
     local is_lua = filetype:lower() == "lua"
@@ -508,7 +515,7 @@ function TextEditor:editFile(file_path, readonly, caller_callback)
         table.insert(buttons_first_row, {
             text = _("Lua check"),
             callback = function()
-                local parse_error = util.checkLuaSyntax(self.input:getInputText())
+                local parse_error = util.checkLuaSyntax(input:getInputText())
                 if parse_error then
                     UIManager:show(InfoMessage:new{
                         text = T(_("Lua syntax check failed:\n\n%1"), parse_error)
@@ -525,14 +532,16 @@ function TextEditor:editFile(file_path, readonly, caller_callback)
         table.insert(buttons_first_row, {
             text = _("QR"),
             enabled_func = function()
-                return self.input:getInputText() ~= ""
+                return input:getInputText() ~= ""
             end,
             callback = function()
+                self.input = input
                 self:showQRExport()
             end,
         })
     end
-    self.input = InputDialog:new{
+    input = InputDialog:new{
+        in_window = true,
         title =  filename,
         input = util.readFromFile(file_path, "rb"),
         input_face = Font:getFace(self.font_face, self.font_size),
@@ -544,9 +553,6 @@ function TextEditor:editFile(file_path, readonly, caller_callback)
         cursor_at_end = false,
         readonly = readonly,
         add_nav_bar = true,
-        title_bar_left_icon = "appbar.menu",
-        title_bar_left_icon_tap_callback = function() self:showMenu() end,
-        rotation_enabled = true,
         keyboard_visible = self.show_keyboard_on_start, -- InputDialog will enforce false if readonly
         scroll_by_pan = true,
         buttons = {buttons_first_row},
@@ -570,9 +576,7 @@ function TextEditor:editFile(file_path, readonly, caller_callback)
         end,
         -- Close callback
         close_callback = function()
-            if self.input.rotation_mode_backup and self.input.rotation_mode_backup ~= Screen:getRotationMode() then
-                Screen:setRotationMode(self.input.rotation_mode_backup)
-            end
+            self.inputs[file_path] = nil
             if self.caller_callback then
                 self.caller_callback(file_path)
                 self.caller_callback = nil
@@ -649,9 +653,17 @@ Do you want to keep this file as empty, or do you prefer to delete it?
         end,
 
     }
-    UIManager:show(self.input)
+    self.input, self.inputs[file_path] = input, input
+    local target = self.next_window
+    self.next_window = nil
+    local app
+    for _, a in ipairs(require("apps/kos/appregistry"):getApps()) do if a.id == "texteditor" then app = a end end
+    GuestWindow.open(input, {
+        app = app, title = filename, target = target,
+        close = function(w) w:onCloseDialog() end, -- asks about unsaved changes
+    })
     if self.show_keyboard_on_start and not readonly then
-        self.input:onShowKeyboard()
+        input:onShowKeyboard()
     end
     -- Note about readonly:
     -- We might have liked to still show keyboard even if readonly, just
@@ -679,34 +691,6 @@ function TextEditor:quickEditFile(file_path, done_callback, possible_new_file)
         self.whenDoneFunc = done_callback
     end
     self:checkEditFile(file_path, possible_new_file or false)
-end
-
--- TitleBar left button tap
-function TextEditor:showMenu()
-    local dialog
-    local buttons = {}
-    local optionsutil = require("ui/data/optionsutil")
-    for i, mode in ipairs(optionsutil.rotation_modes) do
-        buttons[i] = {{
-            text = optionsutil.rotation_labels[i],
-            enabled_func = function()
-                return optionsutil.rotation_modes[i] ~= Screen:getRotationMode()
-            end,
-            callback = function()
-                UIManager:close(dialog)
-                self.input:onSetRotationMode(optionsutil.rotation_modes[i])
-            end,
-        }}
-    end
-    dialog = ButtonDialog:new{
-        shrink_unneeded_width = true,
-        buttons = buttons,
-        anchor = function()
-            return self.input.title_bar.left_button.image.dimen
-        end,
-        modal = true,
-    }
-    UIManager:show(dialog)
 end
 
 -- Returns lines from..to (1-based, inclusive) of text, joined with "\n".

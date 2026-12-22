@@ -1054,6 +1054,18 @@ function VirtualKeyboard:_announceVisibility()
     if ok then KbdPlace.visibilityChanged(self) end
 end
 
+--- Goes on typing into another InputText (the same text, laid out again).
+function VirtualKeyboard:setInputBox(inputbox)
+    if self.uwrap_func then
+        self.uwrap_func()
+        self.uwrap_func = nil
+    end
+    self.inputbox = inputbox
+    local layout = self.lang_to_keyboard_layout[self:getKeyboardLayout()] or self.lang_to_keyboard_layout["en"]
+    local keyboard = require("ui/data/keyboardlayouts/" .. layout)
+    if keyboard.wrapInputBox then self.uwrap_func = keyboard.wrapInputBox(inputbox) end
+end
+
 function VirtualKeyboard:onShow()
     self:_refresh(true)
     self.visible = true

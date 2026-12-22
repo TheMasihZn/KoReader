@@ -1,0 +1,33 @@
+# Function: windowTests.function
+
+## Input Contract
+
+- This repository, and a KOReader release for Linux (koreader-linux-x86_64, from github.com/koreader/koreader/releases)
+  unpacked into a folder: the folder that holds `luajit` and `reader.lua`. Its path is in KO_RUN.
+- Xvfb. Which test: bookAndEditor, windows, bar, or none for all.
+
+## Output Contract
+
+One line for each test and size, "<test> <width>x<height>: N checks, M failed", and FAIL lines that name what is wrong.
+Logs and pictures are in the output folder (OUT, default /tmp/windowTests).
+
+## Execution Behavior
+
+1. Copy frontend, plugins, the Lua files of the root and resources/icons over the unpacked release. The compiled parts
+   stay those of the release.
+2. Start Xvfb on a free display when DISPLAY is not set.
+3. For each size (1812x2000 at 320 dpi, 720x1700 at 320, 1400x900 at 200): a new home folder with a user patch that
+   starts the test 4 seconds after UniOS.
+4. The test sends touches as events, one step every 0.35 seconds, checks rectangles and states, takes pictures, and quits.
+5. Count the checks. Look at the pictures too: a wrong picture can pass every check.
+
+## Rules
+
+- It says nothing about Android: camera cutout, system bars, real touches and the phone's keyboard need the phone or an emulator.
+- The release is older than this branch: the test replaces CreDocument:getEPubCFIFromXPointer, which it does not have.
+- An app can open a dialog of its own (a new version, say); the test closes what lies above before it starts.
+
+## Translate
+
+Carry the steps out as they are. For another program: the same three parts, a start without a screen, touches as events,
+and checks on rectangles, are enough.
