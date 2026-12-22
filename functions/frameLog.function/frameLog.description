@@ -1,0 +1,10 @@
+Logs every screen repaint slower than 150 ms, with time per window and per blit, to find where the UI lags.
+
+Why: masih, 2026-12-22: when the keyboard opens, about 7 fps turns into seconds per frame. It did not happen on the
+desktop emulator, so the phone itself writes down which window or blit is slow.
+
+- Kind: code
+- Code: frontend/apps/kos/framelog.lua, reader.lua
+- Translations: none yet
+- Used by: reader.lua (installed at start), read later from Q/logs/frames on the PC
+- Check: luajit tools/corridor/framelog_test.lua

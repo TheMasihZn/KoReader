@@ -1,0 +1,10 @@
+Turns a finger's path across the keyboard into the likeliest words, and learns from what is kept or corrected.
+
+Why: masih, 2026-12-22: typing like SwiftKey, by sliding over the letters; predictions learn: a word left alone
+gains weight, a correction fixes it, saved only as events (what changed). Both keyboards share the same log.
+
+- Kind: code
+- Code: frontend/apps/kos/swipetype.lua, frontend/ui/widget/virtualkeyboard.lua
+- Translations: Kotlin in IntellijCommunityAndroid app/src/main/java/zn/masih/intellijcommunityandroid/keyboard/ime/SwipeDecoder.kt, WordModel.kt, WordComposer.kt (the phone keyboard)
+- Used by: UniOS's keyboard (VirtualKeyboard, setting keyboard_swipe_typing) and the Android phone keyboard
+- Check: luajit tools/corridor/swipetype_test.lua (needs data/keyboard/words/en.tsv or /tmp/swt/en.tsv)
