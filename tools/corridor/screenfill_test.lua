@@ -57,5 +57,28 @@ G_reader_settings = { readSetting = function(_, k) if k == "kos_themes" then ret
 package.loaded["apps/kos/theme"] = nil
 check("classic style -> white", SF.color(false).white == true)
 
+-- quiet setViewport: a buffer that can make viewports gets no white fill and no refresh
+G_reader_settings = { readSetting = function() return nil end, saveSetting = function() end, isTrue = function() return false end }
+package.loaded["apps/kos/theme"] = nil
+local fb2 = { bb = fakeBB(1000, 2000), screen_size = { w = 1000, h = 2000 }, refreshed = 0, orig = 0 }
+fb2.bb.viewport = function(self, x, y, w, h) return { vp = { x, y, w, h } } end
+function fb2:setViewport() self.orig = self.orig + 1 end
+function fb2:refreshFull() self.refreshed = self.refreshed + 1 end
+SF.install(fb2)
+fb2:setViewport({ x = 0, y = 0, w = 1000, h = 1400 })
+check("quiet: KOReader's white-filling setViewport not called", fb2.orig == 0)
+check("quiet: no immediate refresh", fb2.refreshed == 0)
+check("quiet: viewport set", fb2.viewport.h == 1400 and fb2.bb.vp[4] == 1400 and fb2.full_bb.w == 1000)
+local only = fb2.full_bb.painted
+check("quiet: only the strip below painted", #only == 1 and only[1][2] == 1400 and only[1][4] == 600)
+check("quiet: bad viewport still an error", not pcall(fb2.setViewport, fb2, { x = 0, y = 0, w = 1000, h = 2001 }))
+-- outside(): all four sides
+local r = SF.outside(100, 100, { x = 10, y = 20, w = 70, h = 50 })
+check("outside: four strips", #r == 4)
+local area = 0
+for _, q in ipairs(r) do area = area + q[3] * q[4] end
+check("outside: strips cover exactly the rest", area == 100 * 100 - 70 * 50)
+check("outside: full viewport -> nothing", #SF.outside(100, 100, { x = 0, y = 0, w = 100, h = 100 }) == 0)
+
 print(string.format("screenfill_test: %d checks, %d failures", checks, failures))
 os.exit(failures == 0 and 0 or 1)
