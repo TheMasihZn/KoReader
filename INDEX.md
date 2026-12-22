@@ -83,7 +83,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (100)
+## kos modules (101)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -125,6 +125,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **inputlayer**: [frontend/apps/kos/inputlayer.lua](frontend/apps/kos/inputlayer.lua) — Input layer: the one door the OS's local model (or any script) uses to act like a user.
 - **johndoe**: [frontend/apps/kos/johndoe.lua](frontend/apps/kos/johndoe.lua) — John Doe: the unnamed starter app. A new project starts with a generated placeholder name and the default look; you name it later, once you know what it is.
 - **jsonpretty**: [frontend/apps/kos/jsonpretty.lua](frontend/apps/kos/jsonpretty.lua) — JsonPretty: pure-Lua RFC 8259 JSON & JSONL/NDJSON parser, lossless pretty-printer, minifier, stats counter, and search helper for KOReader OS.
+- **kbdplace**: [frontend/apps/kos/kbdplace.lua](frontend/apps/kos/kbdplace.lua) — Where UniOS's keyboard sits: docked, floating or split (like Samsung Keyboard), or in a slot that the window layout manager gives it (like an IntelliJ tool window).
 - **keyboardmodel**: [frontend/apps/kos/keyboardmodel.lua](frontend/apps/kos/keyboardmodel.lua) — How far a finger travels over a keyboard, and where it should wait.
 - **keyboardtoolbar**: [frontend/apps/kos/keyboardtoolbar.lua](frontend/apps/kos/keyboardtoolbar.lua) — The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds.
 - **keyjump**: [frontend/apps/kos/keyjump.lua](frontend/apps/kos/keyjump.lua) — Key jump: a key press is a way to press what you are looking at.
@@ -241,7 +242,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 
-## Tools and tests (81)
+## Tools and tests (82)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -256,6 +257,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
 - [tools/corridor/gestures_alm_test.lua](tools/corridor/gestures_alm_test.lua)
 - [tools/corridor/gestureset_test.lua](tools/corridor/gestureset_test.lua)
+- [tools/corridor/kbdplace_test.lua](tools/corridor/kbdplace_test.lua)
 - [tools/corridor/keyboard_test.lua](tools/corridor/keyboard_test.lua)
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
 - [tools/corridor/kospath.lua](tools/corridor/kospath.lua)
