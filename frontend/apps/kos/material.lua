@@ -213,6 +213,20 @@ function Material.surfaceKit(opts)
     }
 end
 
+--- The surface kit as plain gray levels (0..255), for painters that use Blitbuffer.gray.
+function Material.palette(dark, mode)
+    local kit = Material.surfaceKit{ dark = dark, contrastMode = mode, grayTint = "neutral" }
+    return {
+        bg = kit.bg[1],
+        surface_mid = kit.surface[1],
+        surface_hi = kit.surface_high[1],
+        surface_top = kit.surface_top[1],
+        ink = kit.fg[1],
+        ink_muted = kit.muted[1],
+        outline = kit.border[1],
+    }
+end
+
 ---------------------------------------------------------------- 2D blitbuffer painters
 
 --- Converts an RGB triple {r, g, b} to Blitbuffer.ColorRGB32.
