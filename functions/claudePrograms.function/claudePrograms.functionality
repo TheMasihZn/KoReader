@@ -3,6 +3,9 @@
 Copying the programs from the person's repository to the device is not part of this; another part does that and writes
 the list that is read here.
 
+Programs from other models (Gemini, ChatGPT and so on) arrive in the same list with the same kind of id, so they are shown
+in the same way. Texts on the screen therefore say "made with an AI" and do not name one.
+
 ## Input Contract
 
 - **The list**: a text file `apps.tsv` in the app's own external files folder. One program per line, three fields with a
