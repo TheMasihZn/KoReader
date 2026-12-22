@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (64)
+## Plugins and apps (65)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -51,6 +51,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **LaTeX symbols** (app): [plugins/latexsymbols.koplugin](plugins/latexsymbols.koplugin) — Turns LaTeX commands such as \alpha, \leq or \resistance into Unicode symbols, for typed text, selected text in a book, or whole .tex files saved to Q/latex. For whole formatted .…
 - **LaTeX view** (app): [plugins/latexview.koplugin](plugins/latexview.koplugin) — Read .tex files as formatted pages: sections, lists, tables, footnotes and math (shown with Unicode symbols, fractions, sub- and superscripts). Not a full TeX engine: unusual pack…
 - **Light lab** (app): [plugins/lightlab.koplugin](plugins/lightlab.koplugin) — Young's experiment: photons arrive one frame at a time through one slit or two, and the pattern builds up on the screen. Each frame shows its own formulas. Change wavelength, slit…
+- **Live state** (app): [plugins/livestate.koplugin](plugins/livestate.koplugin) — Watch what you say become one state. Every sentence is added to an append-only stream; "go back three words and replace it with…" changes the state without changing the stream. Se…
 - **Logcat** (app): [plugins/logcat.koplugin](plugins/logcat.koplugin) — A colour-coded log viewer like Android Studio's Logcat: errors red, warnings orange, debug grey. Reads the Android log, forkPreview.log and crash.log, filters by level and text, a…
 - **Overview**: [plugins/overview.koplugin](plugins/overview.koplugin) — Home screen: one search field over a wallpaper. Search a name to see the contact and every message with them, from every app, in time order.
 - **Pendulums** (app): [plugins/pendulums.koplugin](plugins/pendulums.koplugin) — Double, triple and N pendulums swinging together, drawn as LaTeX art with the equations of each frame below. Change the number, lengths, masses, gravity and start angles under Par…
@@ -84,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (120)
+## kos modules (121)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -146,6 +147,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **lazyframes**: [frontend/apps/kos/lazyframes.lua](frontend/apps/kos/lazyframes.lua) — Lazy frames: store raw values now, give them labels later (lazy evaluation; every value ends up as a value–label pair). Example from 30 Nov 2026: "5, 1.5, 10, 10, 10" was typed fi…
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
+- **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
 - **localmodel**: [frontend/apps/kos/localmodel.lua](frontend/apps/kos/localmodel.lua) — The language model inside this APK (`apps/kos/localmodel.lua`).
 - **magiccharset**: [frontend/apps/kos/magiccharset.lua](frontend/apps/kos/magiccharset.lua) — magicCharset in Lua: the same personal stroke alphabet as TheMasihZn/magicCharset (Python), line for line, so both read and write one alphabet file (magic.jsonl) and compute the s…
 - **material**: [frontend/apps/kos/material.lua](frontend/apps/kos/material.lua) — Material + Institutional Gray + Background-Invariant Dynamic Contrast engine for KOReader OS.
@@ -264,7 +266,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (93)
+## Tools and tests (94)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -291,6 +293,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/kospath.lua](tools/corridor/kospath.lua)
 - [tools/corridor/layoutmap_test.lua](tools/corridor/layoutmap_test.lua)
 - [tools/corridor/librosa_seed.py](tools/corridor/librosa_seed.py)
+- [tools/corridor/livestate_test.lua](tools/corridor/livestate_test.lua)
 - [tools/corridor/localmodel_test.lua](tools/corridor/localmodel_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
