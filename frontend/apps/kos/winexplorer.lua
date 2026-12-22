@@ -282,7 +282,11 @@ local function headerClass()
         local app = Style.pick(Style.apps(), { "files" })[1]
         local ic = dp(20)
         if app then p:app(app, dp(12), math.floor((h - ic) / 2), ic) end
-        p:text(Explorer.folderName(self.path), dp(42), 0, w - 2 * bw - dp(50), c.text, { size = 15, middle = h })
+        p:text(Explorer.folderName(self.path), dp(42), 0, w - (w >= dp(400) and 4 or 3) * bw - dp(50), c.text, { size = 15, middle = h })
+        if w >= dp(400) then
+            self:button(p, { icon = "split", x = w - 4 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "tile") end })
+        end
+        self:button(p, { icon = "float", x = w - 3 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "float") end })
         self:button(p, { icon = "minimize", x = w - 2 * bw, y = 0, w = bw, h = h, tap = desktop })
         self:button(p, { icon = "close", x = w - bw, y = 0, w = bw, h = h, tap = desktop })
         -- the free part of the caption opens KOReader's menu, as the top of the screen always did
@@ -611,7 +615,7 @@ local function detailsOnce(fm)
 end
 
 --- Files leaves the full screen: a window with the same folder (apps/kos/fileswindow.lua), floating or beside others.
-local function asWindow(fm, place, opts)
+function Explorer.asWindow(fm, place, opts)
     local Windows = require("apps/kos/windows")
     Windows.launching_app = Style.pick(Style.apps(), { "files" })[1] -- its icon, on the bar and the taskbar
     local ok, win = pcall(require("apps/kos/fileswindow").open, fm.file_chooser.path)
@@ -631,10 +635,10 @@ function Explorer.windowBar(fm, width)
         app = Style.pick(Style.apps(), { "files" })[1],
         show_parent = fm,
         maximized = true,
-        on_split = function() asWindow(fm, "tile") end,
-        on_float = function() asWindow(fm, "float") end,
+        on_split = function() Explorer.asWindow(fm, "tile") end,
+        on_float = function() Explorer.asWindow(fm, "float") end,
         on_minimize = desktop,
-        on_maximize = function() asWindow(fm, "float") end,
+        on_maximize = function() Explorer.asWindow(fm, "float") end,
         on_close = desktop,
     }
     local holder = InputContainer:new{ bar }
@@ -653,7 +657,7 @@ function Explorer.windowBar(fm, width)
         local r = require("apps/kos/docklayout").cascade(ws:area(), 0, 1)
         r.x = math.floor(pos.x - r.w * (from.x - self.dimen.x) / self.dimen.w)
         r.y = math.floor(pos.y - r.h + bar:getHeight() / 2)
-        local pane = asWindow(fm, "float", { want = r })
+        local pane = Explorer.asWindow(fm, "float", { want = r })
         pane.workspace:beginMove(pane, pos)
         return true
     end
