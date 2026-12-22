@@ -2,11 +2,17 @@
 The Windows 11 style title bar of every app window: the app's icon and name on the left, then
 minimize, maximize (or restore) and close on the right. Home stays at the far left.
 A button whose callback is nil is left out. Dragging the bar is not handled here.
+The bar stands at the bottom of the window, where the thumb is, or at the top: setting kos_win_controls
+("bottom", the default, or "top"). WinTitleBar.atBottom() tells the window where to put it.
 
     local bar = WinTitleBar:new{
         width = 800, title = "Gemma", subtitle = nil, show_parent = window,
         home = true, on_home = fn, on_home_hold = fn,
         on_minimize = fn, on_maximize = fn, on_close = fn,
+        on_float = fn, floating = false,    -- one tap: pop the window out, or put it back
+        on_split = fn, split = false,       -- beside the others
+        on_swap = fn, on_rotate = fn,       -- two windows change places; side by side or one above the other
+        on_opacity = fn, on_pair = fn,      -- see through it; save two apps that open together
         maximized = false,          -- which icon the middle button shows
         on_menu = fn, menu_icon = "kos.win.menu",   -- optional button at the far left
         app = win.kos_app,          -- optional; default: the app of show_parent
@@ -56,18 +62,29 @@ local WinTitleBar = WidgetContainer:extend{
 }
 
 local BAR_DP = 40     -- height of the bar
+local BOTTOM_DP = 46  -- its height at the bottom, where it is also held to drag the window
 local BUTTON_DP = 46  -- width of one caption button (the tap area)
 local ICON_DP = 16    -- caption glyphs are small in Windows 11; the tap area is not
 
+function WinTitleBar.atBottom()
+    return G_reader_settings:readSetting("kos_win_controls") ~= "top"
+end
+
+local function barHeight() return Screen:scaleBySize(WinTitleBar.atBottom() and BOTTOM_DP or BAR_DP) end
+
+--- The height any of these bars has now, for layouts that need it before the bar exists.
+function WinTitleBar.heightFor() return barHeight() + Size.line.medium end
+
 function WinTitleBar:init()
-    self.bar_h = Screen:scaleBySize(BAR_DP)
+    self.bottom = WinTitleBar.atBottom()
+    self.bar_h = barHeight()
     self:_build()
 end
 
-function WinTitleBar:_button(icon, callback, hold, size_dp)
+function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
     local caption = icon:match("^kos%.win%.")
     local size = Screen:scaleBySize(size_dp or ICON_DP)
-    local w = Screen:scaleBySize(BUTTON_DP)
+    local w = Screen:scaleBySize(width_dp or BUTTON_DP)
     local opts = {
         icon = icon,
         width = size,
@@ -82,6 +99,7 @@ function WinTitleBar:_button(icon, callback, hold, size_dp)
         hold_callback = hold,
         show_parent = self.show_parent or self,
         danger = icon == "kos.win.close",
+        active = active,
     }
     return caption and Style.captionButton(opts) or IconButton:new(opts)
 end
@@ -100,15 +118,21 @@ function WinTitleBar:_build()
         left_w = left_w + button_w
     end
     -- a button without a callback is left out, and the title gets its space
-    local right = {}
+    local right, cell_dp = {}, BUTTON_DP
     local elsewhere = WinTitleBar.caption_elsewhere
-    if not (elsewhere and elsewhere(self.show_parent)) then
-        if self.on_minimize then right[#right + 1] = self:_button("kos.win.minimize", self.on_minimize) end
-        if self.on_maximize then
-            right[#right + 1] = self:_button(self.maximized and "kos.win.restore" or "kos.win.maximize", self.on_maximize)
+    if self.bottom or not (elsewhere and elsewhere(self.show_parent)) then
+        local has = {}
+        for _, name in ipairs(Style.CAPTION) do has[name] = self["on_" .. name] ~= nil end
+        local dp100 = Screen:scaleBySize(100)
+        local names
+        names, cell_dp = Style.captionPlan(math.floor((self.width - left_w) * 100 / dp100), has)
+        for _, name in ipairs(names) do
+            local icon = name == "maximize" and self.maximized and "restore" or name
+            local active = name == "float" and self.floating or name == "split" and self.split
+            right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, cell_dp, active)
         end
-        if self.on_close then right[#right + 1] = self:_button("kos.win.close", self.on_close) end
     end
+    local right_w = #right * Screen:scaleBySize(cell_dp)
 
     -- a window learns its app just after its first layout; until then it is the one being launched
     local parent = self.show_parent
@@ -116,7 +140,7 @@ function WinTitleBar:_build()
         or parent.in_switcher ~= false and require("apps/kos/windows").launching_app))
     local app_size = app and Screen:scaleBySize(20) or 0
     local app_w = app and app_size + pad or 0
-    local title_w = math.max(0, self.width - left_w - #right * button_w)
+    local title_w = math.max(0, self.width - left_w - right_w)
     local text_w = math.max(1, title_w - 2 * pad - app_w)
 
     local lines = VerticalGroup:new{ align = "left" }
@@ -151,8 +175,23 @@ function WinTitleBar:_build()
         dimen = Geom:new{ w = self.width, h = Size.line.medium },
         background = Blitbuffer.Color8(0xE0),
     }
-    self[1] = VerticalGroup:new{ align = "left", row, line }
+    self[1] = self.bottom and VerticalGroup:new{ align = "left", line, row } or VerticalGroup:new{ align = "left", row, line }
+    -- the grip: a short bar in the free part, which says that the window can be dragged by it
+    local used = left_w + pad + app_w + lines:getSize().w + pad
+    local free = self.width - right_w - used
+    local grip = Screen:scaleBySize(36)
+    self.grip = self.bottom and free >= grip + 2 * pad and { x = used + math.floor((free - grip) / 2), w = grip } or nil
     self.dimen = Geom:new{ w = self.width, h = self.bar_h + Size.line.medium }
+end
+
+function WinTitleBar:paintTo(bb, x, y)
+    WidgetContainer.paintTo(self, bb, x, y)
+    local g = self.grip
+    if g then
+        local h = Screen:scaleBySize(4)
+        require("apps/kos/material").paintRoundedRect(bb, x + g.x, y + math.floor((self.dimen.h - h) / 2), g.w, h,
+            math.floor(h / 2), Style.color(Style.palette(Style.dark()).pill))
+    end
 end
 
 function WinTitleBar:getHeight()

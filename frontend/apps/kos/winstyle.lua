@@ -38,6 +38,28 @@ local DARK = {
 }
 function Style.palette(dark) return dark and DARK or LIGHT end
 
+--- Window buttons from left to right, and the order in which a narrow window leaves them out (first goes first;
+-- close always stays). What is left out is still in the window's menu.
+Style.CAPTION = { "pair", "opacity", "rotate", "swap", "split", "float", "minimize", "maximize", "close" }
+Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize", "minimize", "float" }
+
+--- Which window buttons fit on a bar with `room` dp for them and the title. has = { float = true, … }.
+-- Returns the names from left to right and the width of one button in dp. The title, which is what a finger
+-- drags the window by, keeps at least 84 dp.
+function Style.captionPlan(room, has)
+    local names = {}
+    for _, name in ipairs(Style.CAPTION) do if has[name] then names[#names + 1] = name end end
+    room = math.max(0, room - 84)
+    local drop = 1
+    while #names > 1 and #names * 40 > room and Style.CAPTION_DROP[drop] do
+        for i, name in ipairs(names) do
+            if name == Style.CAPTION_DROP[drop] then table.remove(names, i) break end
+        end
+        drop = drop + 1
+    end
+    return names, math.max(40, math.min(46, math.floor(room / math.max(1, #names))))
+end
+
 --- Default apps on the desktop, on the taskbar and first in Start. Changed by holding an app.
 Style.DEFAULTS = {
     kos_win_desktop = { "files", "continue", "history", "gemma", "terminal", "texteditor", "settings" },
@@ -318,7 +340,15 @@ function Style.captionButton(opts)
     if not CaptionButton then
         local IconButton = require("ui/widget/iconbutton")
         local UIManager = require("ui/uimanager")
-        CaptionButton = IconButton:extend{ allow_flash = false, cell_h = nil }
+        CaptionButton = IconButton:extend{ allow_flash = false, cell_h = nil, active = false }
+        function CaptionButton:paintTo(bb, x, y)
+            IconButton.paintTo(self, bb, x, y)
+            if self.active then -- this mode is on: a short line below, as under a running app on the taskbar
+                local w, h = Style.dp(16), Style.dp(3)
+                bb:paintRectRGB32(x + math.floor((self.dimen.w - w) / 2), y + self.dimen.h - 2 * h, w, h,
+                    Style.color(Style.palette(Style.dark()).accent))
+            end
+        end
         function CaptionButton:onTapIconButton()
             if not self.callback then return end
             local d = self.dimen
