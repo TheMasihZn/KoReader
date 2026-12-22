@@ -15,9 +15,9 @@ G_reader_settings = {
     nilOrTrue = function(_, k) return settings[k] == nil or settings[k] == true end,
 }
 -- scheduler stub: polls run when the test says so
-local scheduled = {}
+local scheduled, later = {}, {} -- later: a second or more
 package.loaded["ui/uimanager"] = {
-    scheduleIn = function(_, _, fn) table.insert(scheduled, fn) end,
+    scheduleIn = function(_, s, fn) table.insert(s < 1 and scheduled or later, fn) end,
     unschedule = function(_, fn)
         for i = #scheduled, 1, -1 do if scheduled[i] == fn then table.remove(scheduled, i) end end
     end,
@@ -109,6 +109,40 @@ SI.open(field, {})
 launcher.set("z", nil, 2); tick()
 check(field:value() == "xokz" and kb.visible == false, "always mode never shows UniOS keyboard")
 settings.keyboard_use_system_ime = nil
+
+-- the launcher makes room: UniOS's keyboard makes way, and a field that is built anew keeps the session
+local now = 100
+SI.now = function() return now end
+SI.makesRoom = function() return true end
+local function newField(text, hint) return { text = text, hint = hint, keyboard = kb, chars = SI.utf8chars(text),
+    addChars = field.addChars, delChar = field.delChar, value = field.value } end
+kb.visible = true
+local before = newField("ab")
+SI.open(before, {})
+check(kb.visible == false, "room: UniOS's keyboard makes way")
+launcher.set("c"); tick()
+before.text = before:value()
+SI.leave(before)
+check(SI.isOpen(), "room: closed by the resize, the session waits")
+launcher.set("cd"); tick()
+check(before:value() == "abc", "room: nothing typed into the old field")
+check(SI.adopt(newField("other")) == false, "room: another field is not taken")
+local after = newField("abc")
+check(SI.adopt(after), "room: the same field again")
+tick()
+check(after:value() == "abcd", "room: typed meanwhile, applied to the new field")
+launcher.set("cd", nil, 2); tick()
+check(not SI.isOpen() and kb.visible, "room: Done brings UniOS's keyboard back")
+SI.open(after, {})
+now = now + 5
+SI.leave(after)
+check(not SI.isOpen() and not kb.visible, "field closed by the user: session over, no keyboard")
+SI.open(after, {})
+SI.resized()
+SI.leave(after)
+for _, fn in ipairs(later) do fn() end
+check(not SI.isOpen(), "room: no field came back, the session ends")
+SI.makesRoom = function() return false end
 
 -- no bridge: open says no, nothing changes
 SI.bridge.available = function() return false end

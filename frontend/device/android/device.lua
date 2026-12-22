@@ -261,6 +261,8 @@ function Device:_checkWindowSize()
         return false
     end
     if size_changed then
+        local SystemInput = package.loaded["apps/kos/systeminput"]
+        if SystemInput then SystemInput.resized() end
         self.screen:resize()
     end
     -- Pop-up / freeform window resize: check if proportional window-fit scaling changed,
