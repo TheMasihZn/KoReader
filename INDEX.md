@@ -83,7 +83,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (109)
+## kos modules (110)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -137,6 +137,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **lazyframes**: [frontend/apps/kos/lazyframes.lua](frontend/apps/kos/lazyframes.lua) — Lazy frames: store raw values now, give them labels later (lazy evaluation; every value ends up as a value–label pair). Example from 30 Nov 2026: "5, 1.5, 10, 10, 10" was typed fi…
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
+- **localmodel**: [frontend/apps/kos/localmodel.lua](frontend/apps/kos/localmodel.lua) — The language model inside this APK (`apps/kos/localmodel.lua`).
 - **magiccharset**: [frontend/apps/kos/magiccharset.lua](frontend/apps/kos/magiccharset.lua) — magicCharset in Lua: the same personal stroke alphabet as TheMasihZn/magicCharset (Python), line for line, so both read and write one alphabet file (magic.jsonl) and compute the s…
 - **material**: [frontend/apps/kos/material.lua](frontend/apps/kos/material.lua) — Material + Institutional Gray + Background-Invariant Dynamic Contrast engine for KOReader OS.
 - **mathc**: [frontend/apps/kos/mathc.lua](frontend/apps/kos/mathc.lua) — Math compiler for KOReader OS (.formulas files).
@@ -251,7 +252,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (86)
+## Tools and tests (87)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -272,6 +273,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/kospath.lua](tools/corridor/kospath.lua)
 - [tools/corridor/layoutmap_test.lua](tools/corridor/layoutmap_test.lua)
 - [tools/corridor/librosa_seed.py](tools/corridor/librosa_seed.py)
+- [tools/corridor/localmodel_test.lua](tools/corridor/localmodel_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
 - [tools/corridor/onlineupdate_test.lua](tools/corridor/onlineupdate_test.lua)

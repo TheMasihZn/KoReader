@@ -14,6 +14,7 @@ local Dispatcher = require("dispatcher")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local JSON = require("json")
+local LocalModel = require("apps/kos/localmodel")
 local TextViewer = require("ui/widget/textviewer")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
@@ -21,8 +22,9 @@ local logger = require("logger")
 local _ = require("gettext")
 local T = require("ffi/util").template
 
-local DEFAULT_ENDPOINT = "http://127.0.0.1:8080/v1/chat/completions"
+local DEFAULT_ENDPOINT = LocalModel.ENDPOINT -- the model inside the APK
 local DEFAULT_MODEL = "local"
+local LOCAL_HISTORY = 8 -- messages of the conversation sent along; the local model remembers 4096 tokens
 
 local Alm = WidgetContainer:extend{
     name = "alm",
@@ -36,6 +38,22 @@ local conversation = {}
 function Alm:init()
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
+    self:onKosServiceLlmChanged()
+end
+
+function Alm:isLocal()
+    return self:getSetting("alm_endpoint", DEFAULT_ENDPOINT) == LocalModel.ENDPOINT
+end
+
+-- The model on this phone runs while the LLM switch is on and ALM asks it (not another server).
+function Alm:onKosServiceLlmChanged()
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if self:isLocal() and not (ok_sv and not Services.enabled("llm")) then
+        LocalModel.start()
+    else
+        LocalModel.stop()
+    end
+    return false
 end
 
 function Alm:onDispatcherRegisterActions()
@@ -90,11 +108,13 @@ function Alm:settingItem(title, key, default, secret)
                     { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
                     { text = _("Default"), callback = function()
                         G_reader_settings:delSetting(key)
+                        self:onKosServiceLlmChanged()
                         UIManager:close(dialog)
                         if touchmenu_instance then touchmenu_instance:updateItems() end
                     end },
                     { text = _("Save"), is_enter_default = true, callback = function()
                         G_reader_settings:saveSetting(key, dialog:getInputText())
+                        self:onKosServiceLlmChanged()
                         UIManager:close(dialog)
                         if touchmenu_instance then touchmenu_instance:updateItems() end
                     end },
@@ -142,6 +162,14 @@ function Alm:ask(question)
         UIManager:show(InfoMessage:new{ text = _("The LLM is switched off in Quick settings.") })
         return
     end
+    if self:isLocal() then
+        local wait_text = LocalModel.waitText()
+        LocalModel.start() -- also after Android ended it in the background
+        if wait_text then
+            UIManager:show(InfoMessage:new{ text = wait_text })
+            return
+        end
+    end
     local waiting = InfoMessage:new{ text = _("ALM is thinking…") }
     UIManager:show(waiting)
     UIManager:forceRePaint()
@@ -162,8 +190,10 @@ function Alm:buildMessages(question)
     if system_prompt ~= "" then
         table.insert(messages, { role = "system", content = system_prompt })
     end
-    for _i, m in ipairs(conversation) do
-        table.insert(messages, m)
+    -- an even number, so what is sent still starts with a question
+    local first = self:isLocal() and math.max(1, #conversation - LOCAL_HISTORY + 1) or 1
+    for i = first, #conversation do
+        table.insert(messages, conversation[i])
     end
     table.insert(messages, { role = "user", content = question })
     return messages
@@ -180,6 +210,7 @@ function Alm:request(question)
         model = self:getSetting("alm_model", DEFAULT_MODEL),
         messages = self:buildMessages(question),
         stream = false,
+        max_tokens = self:isLocal() and LocalModel.MAX_TOKENS or nil,
     })
     local headers = {
         ["Content-Type"] = "application/json",
@@ -225,6 +256,11 @@ function Alm:showAnswer(question, answer)
             { text = _("New conversation"), callback = function()
                 UIManager:close(viewer)
                 self:onAlmReset()
+            end },
+            { text = _("Read aloud"), callback = function()
+                if not require("apps/kos/speech").say(answer) then
+                    UIManager:show(InfoMessage:new{ text = _("This device has no speech engine.") })
+                end
             end },
             { text = _("Follow up"), callback = function()
                 UIManager:close(viewer)
