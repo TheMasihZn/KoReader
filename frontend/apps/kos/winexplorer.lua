@@ -116,11 +116,19 @@ local function sizes(fm)
     local screen_w = w
     w, h = area.w, area.h
     local short = Explorer.isShort(widthDp(h))
-    local head = dp(CAPTION) + dp(ADDRESS) + (short and 0 or dp(COMMANDS))
+    local bottom = require("apps/kos/wintitlebar").atBottom() -- the window's buttons and name, in thumb reach
+    local foot = bottom and require("apps/kos/wintitlebar").heightFor() or 0
+    local head = (bottom and 0 or dp(CAPTION)) + dp(ADDRESS) + (short and 0 or dp(COMMANDS))
     local pane_dp = Explorer.paneWidth(widthDp(w), widthDp(h))
     local pane = pane_dp > 0 and dp(pane_dp) or 0
-    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head,
+    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head - foot, bottom = bottom,
         headings = short and 0 or dp(HEADINGS), short = short, x = area.x, y = area.y, screen_w = screen_w }
+end
+
+--- The name of a folder as a window title.
+function Explorer.folderName(path)
+    if path and path == require("apps/filemanager/filemanagerutil").getHomeFolder() then return require("gettext")("Home") end
+    return path == "/" and "/" or (path or ""):match("([^/]+)/*$") or ""
 end
 
 local function choice(title, rows)
@@ -204,6 +212,7 @@ local function headerClass()
         if not path then return end
         Explorer.visit(self.fm._nav, path)
         self.path = path
+        if self.fm._win_bar then self.fm._win_bar:setTitle(Explorer.folderName(path), true) end
         redraw(self.fm)
     end
 
@@ -265,19 +274,19 @@ local function headerClass()
         self.path = self.path or fm.file_chooser.path -- built again for another screen size: no folder change was reported
         local function desktop() event("ShowAppLauncher") end
 
-        -- caption
-        local h = dp(CAPTION)
+        -- caption, unless it stands at the bottom
+        local h = self.bottom and 0 or dp(CAPTION)
+        if not self.bottom then
         local bw = dp(46)
         p:rect(0, 0, w, h, c.bar)
         local app = Style.pick(Style.apps(), { "files" })[1]
         local ic = dp(20)
         if app then p:app(app, dp(12), math.floor((h - ic) / 2), ic) end
-        local name = self.path == "/" and "/" or (self.path or ""):match("([^/]+)$") or ""
-        if self.path and self.path == require("apps/filemanager/filemanagerutil").getHomeFolder() then name = _("Home") end
-        p:text(name, dp(42), 0, w - 2 * bw - dp(50), c.text, { size = 15, middle = h })
+        p:text(Explorer.folderName(self.path), dp(42), 0, w - 2 * bw - dp(50), c.text, { size = 15, middle = h })
         self:button(p, { icon = "minimize", x = w - 2 * bw, y = 0, w = bw, h = h, tap = desktop })
         self:button(p, { icon = "close", x = w - bw, y = 0, w = bw, h = h, tap = desktop })
         -- the free part of the caption opens KOReader's menu, as the top of the screen always did
+        end
 
         local y = h
         if self.short and self.select_mode then return self:commands(p, y, dp(ADDRESS)) end
@@ -368,7 +377,7 @@ end
 function Explorer.header(fm)
     local s = sizes(fm)
     fm._nav = fm._nav or { back = {}, fwd = {} }
-    return headerClass():new{ fm = fm, width = s.w, height = s.head, short = s.short, select_mode = fm.selected_files ~= nil }
+    return headerClass():new{ fm = fm, width = s.w, height = s.head, short = s.short, bottom = s.bottom, select_mode = fm.selected_files ~= nil }
 end
 
 ---------------------------------------------------------------- list
@@ -601,6 +610,56 @@ local function detailsOnce(fm)
     end)
 end
 
+--- Files leaves the full screen: a window with the same folder (apps/kos/fileswindow.lua), floating or beside others.
+local function asWindow(fm, place, opts)
+    local Windows = require("apps/kos/windows")
+    Windows.launching_app = Style.pick(Style.apps(), { "files" })[1] -- its icon, on the bar and the taskbar
+    local ok, win = pcall(require("apps/kos/fileswindow").open, fm.file_chooser.path)
+    Windows.launching_app = nil
+    if not ok then error(win, 0) end
+    return Windows.place(win, place, opts)
+end
+
+--- The bar at the bottom of Files, like that of the other windows. Held and moved, it pulls Files off the full screen.
+function Explorer.windowBar(fm, width)
+    local Geom = require("ui/geometry")
+    local InputContainer = require("ui/widget/container/inputcontainer")
+    local function desktop() event("ShowAppLauncher") end
+    local bar = require("apps/kos/wintitlebar"):new{
+        width = width,
+        title = Explorer.folderName(fm.path or fm.root_path or fm.file_chooser and fm.file_chooser.path),
+        app = Style.pick(Style.apps(), { "files" })[1],
+        show_parent = fm,
+        maximized = true,
+        on_split = function() asWindow(fm, "tile") end,
+        on_float = function() asWindow(fm, "float") end,
+        on_minimize = desktop,
+        on_maximize = function() asWindow(fm, "float") end,
+        on_close = desktop,
+    }
+    local holder = InputContainer:new{ bar }
+    holder.dimen = Geom:new{ x = 0, y = 0, w = width, h = bar:getHeight() }
+    function holder:getSize() return self.dimen end
+    function holder:setTitle(...) bar:setTitle(...) end
+    --- Explorer.frame asks this before the list, which would take the finger as soon as it left the bar.
+    function holder:takesPan(ev)
+        local ges = ev.handler == "onGesture" and ev.args and ev.args[1]
+        return ges and ges.ges == "pan" and ges.start_pos and self.dimen:contains(ges.start_pos) and self:pullOff(ges)
+    end
+    function holder:pullOff(ges)
+        local from, pos = ges.start_pos, ges.pos
+        if math.abs(pos.x - from.x) + math.abs(pos.y - from.y) < Style.dp(32) then return true end
+        local ws = require("apps/kos/workspace"):getInstance()
+        local r = require("apps/kos/docklayout").cascade(ws:area(), 0, 1)
+        r.x = math.floor(pos.x - r.w * (from.x - self.dimen.x) / self.dimen.w)
+        r.y = math.floor(pos.y - r.h + bar:getHeight() / 2)
+        local pane = asWindow(fm, "float", { want = r })
+        pane.workspace:beginMove(pane, pos)
+        return true
+    end
+    return holder
+end
+
 function Explorer.frame(fm, file_chooser)
     detailsOnce(fm)
     local HorizontalGroup = require("ui/widget/horizontalgroup")
@@ -619,8 +678,16 @@ function Explorer.frame(fm, file_chooser)
     local VerticalSpan = require("ui/widget/verticalspan")
     -- beside a bar at the left the whole window moves over; the taskbar keeps the width of the screen
     local window = VerticalGroup:new{ align = "left", allow_mirroring = false, fm.title_bar, body }
+    fm._win_bar = nil
+    if s.bottom then
+        fm._win_bar = Explorer.windowBar(fm, s.w)
+        table.insert(window, fm._win_bar)
+    end
     if s.x > 0 then window = HorizontalGroup:new{ align = "top", allow_mirroring = false, HorizontalSpan:new{ width = s.x }, window } end
     local page = VerticalGroup:new{ align = "left", allow_mirroring = false }
+    function page:handleEvent(ev)
+        return fm._win_bar and fm._win_bar:takesPan(ev) or VerticalGroup.handleEvent(self, ev)
+    end
     if s.y > 0 then table.insert(page, VerticalSpan:new{ width = s.y }) end
     table.insert(page, window)
     if s.bar > 0 then
