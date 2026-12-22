@@ -14,6 +14,6 @@ local order = {} for _, it in ipairs(tree[3].items) do order[#order+1] = it.entr
 local pos = {} for i,id in ipairs(order) do pos[id]=i end
 assert(pos.wifi < pos.sleep, table.concat(order, ","))
 assert(#M.search("brightness")==1 and M.search("brightness")[1].id=="light")
-assert(#M.search("menu look")==2 and #M.search("zzz")==0)
+assert(#M.search("menu look")==3 and #M.search("zzz")==0)
 local seen = {} for _, e in ipairs(M.entries) do assert(not seen[e.id]); seen[e.id]=true; assert(e.group=="time" or e.group=="space" or e.group=="energy") end
 print("settingsmap ok")
