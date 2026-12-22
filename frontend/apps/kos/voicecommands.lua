@@ -279,6 +279,8 @@ local function jniString(method, arg)
     end)
 end
 
+VoiceCommands.jniString = jniString
+
 --- Installed apps: { {label=, package=}, ... } (empty off Android).
 function VoiceCommands.listApps()
     local out = {}
