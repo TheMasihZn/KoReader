@@ -971,7 +971,9 @@ function UIManager:sendEvent(event)
         if widget.toast then
             -- We never stop event propagation on toasts, but we still want to send the event to them.
             -- (In particular, because we want them to close on user input).
-            widget:handleEvent(event)
+            -- The one exception is a touch on a bar that has the bottom of the screen to itself (the taskbar):
+            -- nothing below it is under the finger.
+            if widget:handleEvent(event) and widget.owns_touch then return end
         else
             -- The first widget to consume events as designed is the topmost non-toast one
             top_widget = widget
@@ -1344,7 +1346,8 @@ function UIManager:_repaint()
             -- NOTE: Nothing actually seems to use the final argument?
             --       Could be used by widgets to know whether they're being repainted because they're actually dirty (it's true),
             --       or because something below them was (it's nil).
-            widget:paintTo(Screen.bb, window.x, window.y, self._dirty[widget])
+            -- The last argument: was something below it painted in this round? (the taskbar redraws only what moves)
+            widget:paintTo(Screen.bb, window.x, window.y, self._dirty[widget], dirty)
 
             -- and remove from list after painting
             self._dirty[widget] = nil

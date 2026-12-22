@@ -53,6 +53,8 @@ GLYPHS = {
     "minimize": ("subtract_24_regular", INK), "maximize": ("maximize_24_regular", INK),
     "restore": ("square_multiple_24_regular", INK), "close": ("dismiss_24_regular", INK),
     "menu": ("panel_left_24_regular", INK),
+    "kbd.docked": ("keyboard_dock_20_regular", INK), "kbd.split": ("keyboard_layout_split_20_regular", INK),
+    "kbd.floating": ("keyboard_layout_float_20_regular", INK),
 }
 for ours, theirs in {
     "back": "arrow_left", "forward": "arrow_right", "up": "arrow_up", "refresh": "arrow_clockwise", "new": "add",
