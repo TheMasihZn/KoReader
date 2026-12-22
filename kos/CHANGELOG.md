@@ -3,6 +3,12 @@
 One section per version. The release script copies the section matching `kos/VERSION` into the release notes.
 Write what changed in plain facts, one line each.
 
+## Unreleased
+- Windows look (setting `kos_win_look`, on by default; Home menu > "Windows look", Settings, or hold the desktop): a desktop with wallpaper and icons is Home, a taskbar replaces the Back and Home bar in every app window, and a Start menu lists all apps (Pinned, All, power). Hold an app to pin it. Dark in night mode. Overview opens from the search button on the taskbar.
+- The Windows look uses no Windows code or artwork: sizes follow Microsoft's published design guidance, glyphs are the Fluent UI System Icons (MIT, `resources/icons/FLUENT_LICENSE`, made by `tools/winIcons.py`), the wallpaper is drawn by UniOS.
+- Title bar: the app's icon before its name, thinner glyphs; a button without a callback is left out; optional menu button at the far left.
+- Fix: bringing back a minimized window that holds a text box closed KOReader.
+
 ## 0.6.0 (2026-11-30)
 - Fix (found while building this): five apps used Lua 5.3 operators (`//`, `&`, `~`, `<<`) and `string.pack`, which LuaJIT (what KOReader runs) cannot parse: John Doe, sandbox policy, keyboard model, adapters and kosLink would not load on the phone. Rewritten in plain arithmetic; same results (keyboard travel 3.046 → 1.759, kosLink still agrees with the C version). The release check now parses with LuaJIT instead of luac 5.1, and `tests/kos/run.sh` does too.
 - Overview home screen (branch overviewLauncher, 20 Nov) merged into the main line: Android home app, one search field over the wallpaper, a contact plus every message with them in time order.

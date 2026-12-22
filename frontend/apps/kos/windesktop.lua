@@ -1,0 +1,113 @@
+--[[--
+The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns
+from the top left, and the taskbar. The launcher plugin opens it (event ShowAppLauncher).
+
+Tap an icon to open the app; hold it to pin or remove it; hold an empty spot for wallpaper and settings.
+The wallpaper is the one chosen in Overview (setting overview_wallpaper), or a drawn one.
+Icons that don't fit are left out; every app is in the Start menu.
+
+    Desktop.open(on_close) -> window with close() and refresh(), like an AppWindow
+    Desktop.place(w, h, cell_w, cell_h, i)      pure, tested in tools/corridor/winlook_test.lua
+]]
+
+local Desktop = {}
+
+--- Pure: where icon number i goes (columns, top to bottom, then right). nil when the desktop is full.
+function Desktop.place(w, h, cell_w, cell_h, i)
+    local rows = math.max(1, math.floor(h / cell_h))
+    local col, row = math.floor((i - 1) / rows), (i - 1) % rows
+    if (col + 1) * cell_w > w and col > 0 then return nil end
+    return col * cell_w, row * cell_h
+end
+
+local Style = require("apps/kos/winstyle")
+
+local function desktopMenu()
+    local UIManager = require("ui/uimanager")
+    local Event = require("ui/event")
+    local _ = require("gettext")
+    local dialog
+    local function row(text, fn)
+        return {{ text = text, align = "left", callback = function() UIManager:close(dialog); fn() end }}
+    end
+    local rows = {
+        row(_("Change wallpaper"), function()
+            local overview = require("pluginloader"):getPluginInstance("overview")
+            if overview then overview:chooseWallpaper() end
+        end),
+    }
+    if G_reader_settings:readSetting("overview_wallpaper") then
+        rows[#rows + 1] = row(_("Default wallpaper"), function()
+            G_reader_settings:delSetting("overview_wallpaper")
+            UIManager:setDirty("all", "full")
+        end)
+    end
+    rows[#rows + 1] = row(_("Open windows"), function() require("apps/kos/windows").showSwitcher() end)
+    rows[#rows + 1] = row(_("Turn off the Windows look"), function()
+        G_reader_settings:saveSetting("kos_win_look", false)
+        UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
+    end)
+    dialog = require("ui/widget/buttondialog"):new{ title = _("Desktop"), buttons = rows }
+    UIManager:show(dialog)
+end
+
+local Window
+local function windowClass()
+    if Window then return Window end
+    local Screen = require("device").screen
+    local UIManager = require("ui/uimanager")
+    local Geom = require("ui/geometry")
+    Window = Style.panel():extend{ name = "kos_desktop", covers_fullscreen = true, takes_all = true, in_switcher = false }
+
+    function Window:init()
+        self.width, self.height = Screen:getWidth(), Screen:getHeight()
+        Style.panel().init(self)
+        -- the taskbar is a child, so its touches reach it first
+        self[1] = require("apps/kos/navbar").enabled() and require("apps/kos/wintaskbar"):new{ width = self.width } or nil
+    end
+
+    function Window:draw(p)
+        local bar_h = self[1] and self[1].height or 0
+        local h = self.height - bar_h
+        p.bb:blitFrom(Style.wallpaper(self.width, h), p.x, p.y, 0, 0, self.width, h)
+        p:hit(0, 0, self.width, h, nil, desktopMenu)
+        local dp = Style.dp
+        local m, cw, ch, ic = dp(8), dp(88), dp(92), dp(44)
+        local shown = Style.pick(Style.apps(), Style.pins("kos_win_desktop"))
+        for i, app in ipairs(shown) do
+            local x, y = Desktop.place(self.width - 2 * m, h - 2 * m, cw, ch, i)
+            if not x then break end
+            x, y = x + m, y + m
+            p:app(app, x + math.floor((cw - ic) / 2), y + dp(8), ic)
+            p:text(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
+            p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
+        end
+        if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end
+    end
+
+    function Window:refresh() UIManager:setDirty(self, "ui") end
+    function Window:setTitle() end -- the launcher sets the clock this way; the taskbar has its own
+    function Window:close() UIManager:close(self) end
+    function Window:onCloseWidget() if self.on_close then self.on_close() end end
+    function Window:onScreenResize()
+        if not Style.enabled() then -- switched off while open: show the plain Home
+            UIManager:nextTick(function() UIManager:broadcastEvent(require("ui/event"):new("ShowAppLauncher")) end)
+            return
+        end
+        self.width, self.height = Screen:getWidth(), Screen:getHeight()
+        self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
+        if self[1] then self[1] = require("apps/kos/wintaskbar"):new{ width = self.width } end
+        UIManager:setDirty(self, "full")
+    end
+    Window.onSetDimensions = Window.onScreenResize
+    return Window
+end
+
+function Desktop.open(on_close)
+    local UIManager = require("ui/uimanager")
+    local window = windowClass():new{ on_close = on_close }
+    UIManager:show(window, "full")
+    return window
+end
+
+return Desktop

@@ -1,0 +1,91 @@
+--[[--
+Checks for the Windows look (apps/kos/winstyle, wintaskbar, winstart, windesktop). Run by tools/corridor/test.lua,
+or alone from the repository root:  luajit tools/corridor/winlook_test.lua
+]]
+local function run(check)
+    package.path = "frontend/?.lua;" .. package.path
+    local Style = require("apps/kos/winstyle")
+    local Taskbar = require("apps/kos/wintaskbar")
+    local Start = require("apps/kos/winstart")
+    local Desktop = require("apps/kos/windesktop")
+
+    local function settings(store)
+        return {
+            nilOrTrue = function(_, k) return store[k] == nil or store[k] == true end,
+            readSetting = function(_, k) return store[k] end,
+            saveSetting = function(_, k, v) store[k] = v end,
+        }
+    end
+
+    -- on by default, off by setting; no settings at all (plain Lua) = off
+    check(Style.enabled(settings{}) == true, "Windows look: on by default")
+    check(Style.enabled(settings{ kos_win_look = false }) == false, "Windows look: can be switched off")
+
+    -- pins: defaults until changed, then the saved list; the defaults stay untouched
+    local s = settings{}
+    local before = #Style.DEFAULTS.kos_win_taskbar
+    check(Style.isPinned("kos_win_taskbar", "files", s), "Files is pinned by default")
+    check(Style.togglePin("kos_win_taskbar", "canvas", s) == true and Style.isPinned("kos_win_taskbar", "canvas", s), "pin an app")
+    check(Style.togglePin("kos_win_taskbar", "files", s) == false and not Style.isPinned("kos_win_taskbar", "files", s), "unpin an app")
+    check(#Style.DEFAULTS.kos_win_taskbar == before, "default pins are not changed")
+
+    local apps = { { id = "a" }, { id = "b" }, { id = "c" }, { id = "b" } }
+    local picked = Style.pick(apps, { "c", "missing", "a" })
+    check(#picked == 2 and picked[1].id == "c" and picked[2].id == "a", "pick keeps the order, skips missing apps")
+    check(#Style.unique(apps) == 3, "an app listed twice is shown once")
+
+    -- the area drawn last wins
+    local hits = { { x = 0, y = 0, w = 100, h = 100, n = 1 }, { x = 10, y = 10, w = 20, h = 20, n = 2 } }
+    check(Style.hitAt(hits, 15, 15).n == 2 and Style.hitAt(hits, 50, 50).n == 1 and Style.hitAt(hits, 100, 5) == nil, "hit test")
+
+    -- wallpaper colours are bytes everywhere
+    local ok = true
+    for i = 0, 20 do for j = 0, 20 do for _, dark in ipairs{ true, false } do
+        for _, v in ipairs{ Style.wallpaperAt(i / 20, j / 20, dark) } do ok = ok and v >= 0 and v <= 255 end
+    end end end
+    check(ok, "wallpaper colours stay within 0..255")
+
+    -- taskbar: pinned first, running apps grouped, unknown windows kept
+    local w1, w2, w3, w4 = { kos_app = { id = "b" } }, { kos_app = { id = "c" } }, { kos_app = { id = "b" } }, {}
+    local e = Taskbar.entries({ { id = "a" }, { id = "b" } }, { w1, w2, w3, w4 }, apps)
+    check(#e == 4 and e[2].id == "b" and #e[2].windows == 2 and e[3].id == "c" and not e[3].pinned and #e[4].windows == 1, "taskbar entries")
+    local fit = Taskbar.fit(e, 3)
+    check(#fit == 3 and fit[1].id == "b", "short of space: pinned apps without a window go first")
+    check(#Taskbar.fit(e, 1) == 1 and #e == 4, "fit never exceeds the space and leaves its input alone")
+
+    -- buttons never reach the tray, on any width
+    ok = true
+    for w = 200, 2400, 37 do for count = 0, 12 do
+        local tray, cell = 180, 46
+        local p = Taskbar.plan(w, cell, 2, count, tray)
+        ok = ok and p.x >= 0 and p.shown <= count and (p.shown == 0 or p.x + (2 + p.shown) * cell <= w - tray)
+    end end
+    check(ok, "taskbar buttons stay off the tray")
+    check(Taskbar.plan(1000, 50, 2, 4, 200).x == 350, "the group is centred when there is room")
+
+    local g = Start.grid(500, 400, 84, 80, 47)
+    check(g.cols == 5 and g.rows == 5 and g.pages == 2, "Start grid")
+    check(Start.grid(10, 10, 84, 80, 0).pages == 1, "Start grid: tiny and empty")
+
+    local x, y = Desktop.place(300, 300, 100, 100, 4)
+    check(x == 100 and y == 0, "desktop icons go down, then right")
+    check(Desktop.place(300, 300, 100, 100, 10) == nil, "a full desktop stops")
+
+    -- every tile is shipped, and its licence with it
+    for _, name in ipairs{ "app.files", "app.windows", "app.gemma", "start", "search", "battery0", "battery10", "wifi_off", "close" } do
+        local f = io.open("resources/icons/mdlight/kos.win." .. name .. ".svg", "r")
+        check(f ~= nil, "icon kos.win." .. name .. " exists")
+        if f then f:close() end
+    end
+    local f = io.open("resources/icons/FLUENT_LICENSE", "r")
+    check(f ~= nil, "the licence of the Fluent icons is shipped")
+    if f then f:close() end
+end
+
+if arg and arg[0] and arg[0]:find("winlook_test", 1, true) then
+    local bad, n = 0, 0
+    run(function(ok, msg) n = n + 1; if not ok then bad = bad + 1; print("FAIL: " .. msg) end end)
+    print(("%d checks, %d failed"):format(n, bad))
+    os.exit(bad == 0 and 0 or 1)
+end
+return run

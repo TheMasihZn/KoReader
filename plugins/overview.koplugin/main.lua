@@ -40,7 +40,8 @@ function Overview:isHomeContext()
 end
 
 function Overview:isEnabledAsHome()
-    return G_reader_settings:nilOrTrue("overview_as_home")
+    -- the Windows look has a desktop of its own; Overview then opens from the search button on the taskbar
+    return G_reader_settings:nilOrTrue("overview_as_home") and not G_reader_settings:nilOrTrue("kos_win_look")
 end
 
 function Overview:onDispatcherRegisterActions()
@@ -64,6 +65,8 @@ end
 function Overview:show()
     -- one Overview on screen at a time, even if the file manager re-creates this plugin
     if Overview.shared_screen then return end
+    -- the desktop would cover what Overview opens (files, KOReader apps)
+    UIManager:broadcastEvent(require("ui/event"):new("KosCloseHome"))
     if not self.store and Bridge.isAndroid() then
         local db = Bridge.dbPath() -- nil when this APK's launcher has no Overview side
         if db then self.store = Store.open(db) end
@@ -339,6 +342,7 @@ function Overview:addToMainMenu(menu_items)
             { text = _("Show Overview"), callback = function() self:show() end },
             {
                 text = _("Show Overview when KOReader opens"),
+                enabled_func = function() return not G_reader_settings:nilOrTrue("kos_win_look") end,
                 checked_func = function() return self:isEnabledAsHome() end,
                 callback = function() G_reader_settings:flipNilOrTrue("overview_as_home") end,
             },

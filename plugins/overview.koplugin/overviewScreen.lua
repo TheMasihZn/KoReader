@@ -695,7 +695,8 @@ end
 function OverviewScreen:onHoldAnywhere() return true end
 function OverviewScreen:onHoldReleaseAnywhere() return true end
 
--- Back clears the search; if locked, unlocks back to Ambient Home; on an empty home screen it stays Home
+-- Back clears the search; if locked, unlocks back to Ambient Home; on an empty home screen it stays Home,
+-- or goes back to the desktop when that is Home (Windows look)
 function OverviewScreen:onClearOrStay()
     if OledWear and OledWear.state and OledWear.state.mode ~= "unlocked" then
         OledWear.state.mode = "unlocked"
@@ -705,6 +706,9 @@ function OverviewScreen:onClearOrStay()
     if self.input:getText() ~= "" or self.input:isKeyboardVisible() then
         self.input:onCloseKeyboard()
         self:clear()
+    elseif G_reader_settings:nilOrTrue("kos_win_look") then
+        self.plugin:hide()
+        UIManager:broadcastEvent(require("ui/event"):new("ShowAppLauncher"))
     end
     return true
 end

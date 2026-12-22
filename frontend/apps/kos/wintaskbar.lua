@@ -1,0 +1,232 @@
+--[[--
+The Windows 11 taskbar: Start, search and the apps in the middle; Wi-Fi, battery and the clock on the right.
+It takes the place of the navigation bar (navbar.lua hands over to it while the Windows look is on),
+so every app window and the desktop have it.
+
+An app on the bar: tap opens it, brings its window to the front, or minimizes it when it is already in front.
+Several windows of one app: tap lists them. Hold: pin or unpin, new window, close.
+A short line under an icon = the app has a window; a longer blue one = that window is in front.
+The clock area opens Quick settings; the narrow end at the far right shows the desktop.
+
+    Taskbar.enabled(); Taskbar.height(); Taskbar:new{ width = w }
+    Taskbar.entries(pins, windows, apps), Taskbar.plan(…)     pure, tested in tools/corridor/winlook_test.lua
+]]
+
+local Taskbar = {}
+
+---------------------------------------------------------------- pure
+
+--- What stands on the bar: pinned apps in order, then running apps that aren't pinned.
+-- Returns { { id, app, windows = {…}, pinned }, … }. Windows of no known app get an entry each.
+function Taskbar.entries(pinned_apps, windows, apps)
+    local out, by, known = {}, {}, {}
+    for _, a in ipairs(apps or {}) do known[a.id] = known[a.id] or a end
+    for _, a in ipairs(pinned_apps) do
+        local e = { id = a.id, app = a, windows = {}, pinned = true }
+        by[a.id] = e
+        out[#out + 1] = e
+    end
+    for _, w in ipairs(windows) do
+        local id = w.kos_app and w.kos_app.id
+        local e = id and by[id]
+        if not e then
+            e = { id = id, app = id and (known[id] or w.kos_app) or nil, windows = {}, pinned = false }
+            if id then by[id] = e end
+            out[#out + 1] = e
+        end
+        e.windows[#e.windows + 1] = w
+    end
+    return out
+end
+
+--- Positions for a bar `w` wide: `count` app buttons of width `cell` after `fixed` buttons (Start, search).
+-- Centred on the bar when that leaves the tray free, otherwise pushed left; apps that don't fit are dropped.
+-- Returns { x = first button, shown = number of apps }.
+function Taskbar.plan(w, cell, fixed, count, tray_w)
+    local room = math.max(0, w - tray_w)
+    local shown = math.max(0, math.min(count, math.floor(room / cell) - fixed))
+    local group = (fixed + shown) * cell
+    local x = math.floor((w - group) / 2)
+    if x + group > room then x = math.max(0, room - group) end
+    return { x = x, shown = shown }
+end
+
+--- Keeps running apps when space is short: drops pinned apps that have no window first, from the end.
+function Taskbar.fit(entries, n)
+    local out = {}
+    for i, e in ipairs(entries) do out[i] = e end
+    for i = #out, 1, -1 do
+        if #out <= n then break end
+        if #out[i].windows == 0 then table.remove(out, i) end
+    end
+    while #out > n do table.remove(out) end
+    return out
+end
+
+---------------------------------------------------------------- on the device
+
+local Style = require("apps/kos/winstyle")
+
+function Taskbar.enabled() return Style.enabled() end
+function Taskbar.height() return Style.dp(48) end
+
+local net = { at = 0 }
+local function wifiOn() -- asking Android on every repaint would be slow
+    if os.time() - net.at >= 10 then
+        local ok, on = pcall(function() return require("ui/network/manager"):isWifiOn() end)
+        net.on, net.at = ok and on, os.time()
+    end
+    return net.on
+end
+
+local function battery()
+    local Device = require("device")
+    if not Device:hasBattery() then return nil end
+    local ok, level = pcall(function() return Device:getPowerDevice():getCapacity() end)
+    return ok and tonumber(level) or nil
+end
+
+--- Is this window the one in front?
+local function isFront(win)
+    local Windows = require("apps/kos/windows")
+    if Windows.isActive then return Windows.isActive(win) end
+    if win._minimized then return false end
+    local stack = require("ui/uimanager")._window_stack or {}
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w == win then return true end
+        if w == win.workspace then return w.focused == win end
+        if w.covers_fullscreen then return false end
+    end
+    return false
+end
+
+local function closeStart() require("apps/kos/winstart").close() end
+
+local function tapEntry(e)
+    closeStart()
+    local Windows = require("apps/kos/windows")
+    if #e.windows == 0 then return Style.open(e.app) end
+    if #e.windows == 1 then
+        local w = e.windows[1]
+        if isFront(w) then Windows.minimize(w) else Windows.raise(w) end
+        return
+    end
+    local UIManager = require("ui/uimanager")
+    local dialog
+    local rows = {}
+    for _, w in ipairs(e.windows) do
+        rows[#rows + 1] = {{ text = Windows.displayTitle(w), align = "left", callback = function()
+            UIManager:close(dialog)
+            Windows.raise(w)
+        end }}
+    end
+    dialog = require("ui/widget/buttondialog"):new{ title = e.app and e.app.title, buttons = rows }
+    UIManager:show(dialog)
+end
+
+local function holdEntry(e)
+    closeStart()
+    if #e.windows > 0 then return require("apps/kos/windows").windowMenu(e.windows[#e.windows]) end
+    Style.appMenu(e.app)
+end
+
+-- One timer for all bars: at each full minute the bar on screen is redrawn, so the clock stays right.
+local current, ticking
+local function tick()
+    local UIManager = require("ui/uimanager")
+    local stack = UIManager._window_stack or {}
+    for i = #stack, 1, -1 do -- the bar painted last belongs to the topmost full-screen window
+        local w = stack[i].widget
+        if w.covers_fullscreen then
+            if current and current.dimen then UIManager:setDirty(w, "ui", current.dimen) end
+            break
+        end
+    end
+    UIManager:scheduleIn(60 - tonumber(os.date("%S")), tick)
+end
+
+local Bar
+local function barClass()
+    if Bar then return Bar end
+    Bar = Style.panel():extend{}
+    function Bar:draw(p)
+        current = self
+        if not ticking then
+            ticking = true
+            require("ui/uimanager"):scheduleIn(60 - tonumber(os.date("%S")), tick)
+        end
+        local dp, c = Style.dp, p.c
+        local w, h = self.width, self.height
+        p:rect(0, 0, w, h, c.bar)
+        p:rect(0, 0, w, math.max(1, dp(1)), c.bar_line)
+
+        -- tray, from the right
+        local datetime = require("datetime")
+        local twelve = G_reader_settings:isTrue("twelve_hour_clock")
+        local ends, clock_w, ic = dp(12), dp(76), dp(20)
+        local x = w - ends
+        p:rect(x + math.floor(ends / 3), math.floor(h * 0.3), math.max(1, dp(1)), math.floor(h * 0.4), c.pill)
+        x = x - clock_w
+        local line = math.floor(h * 0.36)
+        p:text(datetime.secondsToHour(os.time(), twelve), x, math.floor(h * 0.14), clock_w, c.text, { size = 13, align = "right", middle = line })
+        p:text(os.date("%d/%m/%Y"), x, math.floor(h * 0.50), clock_w, c.text, { size = 13, align = "right", middle = line })
+        local level = battery()
+        x = x - dp(8)
+        if level then
+            x = x - ic
+            p:icon("battery" .. math.max(0, math.min(10, math.floor(level / 10 + 0.5))), x, math.floor((h - ic) / 2), ic)
+            x = x - dp(6)
+        end
+        x = x - ic
+        p:icon(wifiOn() and "wifi" or "wifi_off", x, math.floor((h - ic) / 2), ic)
+        local tray_x = x - dp(8)
+        p:hit(tray_x, 0, w - ends - tray_x, h, function()
+            closeStart()
+            for _, a in ipairs(Style.apps()) do if a.id == "quicktoggles" then return Style.open(a) end end
+        end)
+        p:hit(w - ends, 0, ends, h, function() closeStart(); require("apps/kos/windows").minimizeAll() end)
+
+        -- Start, search, apps
+        local Windows = require("apps/kos/windows")
+        local apps = Style.apps()
+        local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), Windows.list, apps)
+        local cell, icon = dp(46), dp(26)
+        local plan = Taskbar.plan(w, cell, 2, #all, w - tray_x)
+        local iy = math.floor((h - icon) / 2)
+        local function button(i, front)
+            local bx = plan.x + (i - 1) * cell
+            if front then p:round(bx + dp(2), dp(4), cell - dp(4), h - dp(8), dp(4), c.active) end
+            return bx, bx + math.floor((cell - icon) / 2)
+        end
+        local Start = require("apps/kos/winstart")
+        local bx, ix = button(1, Start.isOpen())
+        p:icon("start", ix, iy, icon, true)
+        p:hit(bx, 0, cell, h, function() Start.toggle() end, function() closeStart(); Windows.showSwitcher() end)
+        bx, ix = button(2)
+        p:icon("search", ix + dp(1), iy + dp(1), icon - dp(2))
+        p:hit(bx, 0, cell, h, function()
+            closeStart()
+            require("ui/uimanager"):broadcastEvent(require("ui/event"):new("ShowOverview"))
+        end)
+        for i, e in ipairs(Taskbar.fit(all, plan.shown)) do
+            local front = false
+            for _, win in ipairs(e.windows) do front = front or isFront(win) end
+            bx, ix = button(i + 2, front)
+            p:app(e.app, ix, iy - dp(1), icon)
+            if #e.windows > 0 then
+                local lw = front and dp(16) or dp(6)
+                p:round(bx + math.floor((cell - lw) / 2), h - dp(7), lw, dp(3), dp(1), front and c.accent or c.pill)
+            end
+            p:hit(bx, 0, cell, h, function() tapEntry(e) end, function() holdEntry(e) end)
+        end
+    end
+    return Bar
+end
+
+--- opts: width. (The other options of NavBar are accepted and not needed.)
+function Taskbar:new(opts)
+    return barClass():new{ width = opts.width, height = Taskbar.height() }
+end
+
+return Taskbar

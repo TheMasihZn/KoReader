@@ -13,6 +13,9 @@ Icons are drawn with rectangles only (white on black), so they look the same on 
     NavBar.height()                   -- bar height for this screen (48 dp)
     NavBar.enabled()                  -- setting kos_navbar (default on)
 
+While the Windows look is on (setting kos_win_look, apps/kos/winstyle.lua) the bar is the Windows taskbar
+(apps/kos/wintaskbar.lua) instead: same height() and new{}, so windows don't need to know.
+
 Settings: kos_navbar (on/off), kos_navbar_style ("dark" default, "light" = black icons on white with a top line).
 The shapes are plain functions (NavBar.backSpans, NavBar.homeRects) so they can be tested without a screen.
 ]]
@@ -91,12 +94,22 @@ function NavBar.enabled()
     return not G_reader_settings or G_reader_settings:nilOrTrue("kos_navbar")
 end
 
+--- The Windows taskbar when that look is on, else nil.
+local function taskbar()
+    local ok, Taskbar = pcall(require, "apps/kos/wintaskbar")
+    if ok and Taskbar.enabled() then return Taskbar end
+end
+
 function NavBar.height()
+    local Taskbar = taskbar()
+    if Taskbar then return Taskbar.height() end
     local Screen = require("device").screen
     return Screen:scaleBySize(48)
 end
 
 function NavBar:new(o)
+    local Taskbar = taskbar()
+    if Taskbar then return Taskbar:new(o) end
     local Blitbuffer = require("ffi/blitbuffer")
     local Geom = require("ui/geometry")
     local GestureRange = require("ui/gesturerange")

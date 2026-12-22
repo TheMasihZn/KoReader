@@ -365,6 +365,15 @@ function AppLauncher:addToMainMenu(menu_items)
                 callback = function() G_reader_settings:flipNilOrTrue("kos_keyboard_toolbar") end,
             },
             {
+                text = _("Windows look"),
+                help_text = _("A Windows 11 style desktop, taskbar and Start menu instead of the plain Home screen and the Back and Home bar. Hold an app to pin it. Off brings the old Home back."),
+                checked_func = function() return G_reader_settings:nilOrTrue("kos_win_look") end,
+                callback = function()
+                    G_reader_settings:flipNilOrTrue("kos_win_look")
+                    UIManager:broadcastEvent(require("ui/event"):new("ScreenResize"))
+                end,
+            },
+            {
                 text = _("Navigation bar: Back and Home"),
                 help_text = _("Old Android bar at the bottom of every app window: Back closes the window, Home goes Home (on Home: the first page), hold Home for open windows. No Recents button."),
                 checked_func = function() return G_reader_settings:nilOrTrue("kos_navbar") end,
@@ -440,6 +449,12 @@ function AppLauncher:onShowAppLauncher(args)
         UIManager:close(self.window)
         self.window = nil
     end
+    if not self.split_target and require("apps/kos/winstyle").enabled() then
+        -- Windows look: the desktop is Home (it keeps its own clock, on the taskbar)
+        self.window = require("apps/kos/windesktop").open(function() self.window = nil end)
+        self:listenForTyping(self.window)
+        return true
+    end
     self.page = 1
     -- With an offset the clock is drawn in the page (buildHome), the bar keeps the date.
     self.clock_in_page = clockOffset() > 0 and not self.split_target
@@ -468,6 +483,20 @@ function AppLauncher:onShowAppLauncher(args)
     UIManager:unschedule(self.tick)
     UIManager:scheduleIn(60 - tonumber(os.date("%S")), self.tick)
     return true
+end
+
+--- Takes Home off the screen, so that what is underneath (file browser, a book) can be used.
+function AppLauncher:onKosCloseHome()
+    if self.window then self.window:close() end
+end
+
+--- Android sends Resume when the activity comes back, e.g. after its Home button: land on the desktop,
+-- as Overview does when it is Home.
+function AppLauncher:onResume()
+    if not self.window and not self.ui.document and require("apps/kos/winstyle").enabled()
+            and G_reader_settings:nilOrTrue("overview_as_home") then
+        self:onShowAppLauncher()
+    end
 end
 
 function AppLauncher:updateClock()

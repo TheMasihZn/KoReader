@@ -95,6 +95,8 @@ end
 function Windows.raise(win)
     if win._minimized then
         win._minimized = nil
+        -- Closing the window freed the pictures of its texts: build the content again, or painting it crashes.
+        if win._layout then win:_layout() end
         UIManager:show(win)
         UIManager:setDirty(win, "full")
         return
