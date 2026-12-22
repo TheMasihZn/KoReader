@@ -1344,6 +1344,19 @@ function VirtualKeyboard:_headerRow(inner_w)
     }
     local middle_w = inner_w - 4 * btn_w
     local middle = self:_systemInputStrip(middle_w)
+    if self:_swipeOn() then -- word suggestions (apps/kos/swipetype.lua) next to the phone-keyboard strip
+        local strip_w = middle and math.floor(middle_w * 0.35) or 0
+        if middle then middle = self:_systemInputStrip(strip_w) end
+        local group = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
+        self._sugg = { group = group, width = middle_w - strip_w, height = Screen:scaleBySize(30), btn_fs = fs }
+        self:_fillSuggestions(self._sugg_words or {})
+        local both = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
+        if middle then table.insert(both, middle) end
+        table.insert(both, group)
+        middle = both
+    else
+        self._sugg = nil
+    end
     local row = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
     table.insert(row, grip)
     table.insert(row, middle or HorizontalSpan:new{ width = middle_w })
@@ -1500,12 +1513,207 @@ end
 
 function VirtualKeyboard:addChar(key)
     logger.dbg("add char", key)
+    self:_wordAddChar(key)
     self.inputbox:addChars(key)
 end
 
 function VirtualKeyboard:delChar()
     logger.dbg("delete char")
+    if self:_wordDelChar() then return end
     self.inputbox:delChar()
+end
+
+---------------------------------------------------------------- swipe typing and suggestions
+
+--- On unless switched off, and only for layouts with a word list (en, fa, de, it).
+function VirtualKeyboard:_swipeOn()
+    if G_reader_settings:isFalse("keyboard_swipe_typing") then return false end
+    if self.inputbox and self.inputbox.text_type == "password" then return false end
+    local ok, SwipeType = pcall(require, "apps/kos/swipetype")
+    if not ok then return false end
+    local lang = tostring(self:getKeyboardLayout() or ""):sub(1, 2)
+    return SwipeType.LANGS[lang] == true
+end
+
+function VirtualKeyboard:_wordModel()
+    if not self:_swipeOn() then return nil end
+    return require("apps/kos/swipetype").model(self:getKeyboardLayout())
+end
+
+--- Letter keys of the current layer: char -> centre and width (screen coordinates).
+function VirtualKeyboard:_letterKeys()
+    local SwipeType = require("apps/kos/swipetype")
+    local keys = {}
+    for _, row in ipairs(self.layout or {}) do
+        for _, k in ipairs(row) do
+            local d = k.dimen
+            local c = k.key
+            if d and d.x and type(c) == "string" and #SwipeType.chars(c) == 1 and SwipeType.isLetter(c) then
+                local lc = SwipeType.lower(c)
+                if not keys[lc] then keys[lc] = { x = d.x + d.w / 2, y = d.y + d.h / 2, w = d.w } end
+            end
+        end
+    end
+    return keys
+end
+
+function VirtualKeyboard:_fillSuggestions(words)
+    self._sugg_words = words
+    local sg = self._sugg
+    if not sg then return end
+    local Button = require("ui/widget/button")
+    local group = sg.group
+    for i = #group, 1, -1 do group[i] = nil end
+    local w = math.floor(sg.width / 3)
+    for i = 1, 3 do
+        local word = words[i]
+        -- always a button of the same size, so the row never changes height or shifts
+        table.insert(group, Button:new{
+            text = word or " ", width = w, bordersize = 0, padding = Size.padding.small,
+            text_font_size = sg.btn_fs, text_font_bold = i == 1 and self._sw_last ~= nil,
+            enabled = word ~= nil, show_parent = self,
+            callback = function() self:_pickSuggestion(i) end,
+        })
+    end
+    group:resetLayout()
+end
+
+function VirtualKeyboard:_showSuggestions(words)
+    self:_fillSuggestions(words or {})
+    UIManager:setDirty(self, "ui")
+end
+
+local function utf8len(s) return #require("apps/kos/swipetype").chars(s) end
+
+--- A word ends: the composing word (tapped) or the swiped one is kept, so it is learnt as used.
+function VirtualKeyboard:_wordFinish()
+    local m = self._sw_model
+    if self._sw_last then
+        if m then m:used(self._sw_last.word) end
+    elseif self._sw_typed and self._sw_typed ~= "" then
+        if m then m:used(self._sw_typed) end
+    end
+    self._sw_last, self._sw_typed = nil, ""
+    if self._sugg_words and #self._sugg_words > 0 then self:_showSuggestions({}) end
+end
+
+function VirtualKeyboard:_wordAddChar(key)
+    local m = self:_wordModel()
+    self._sw_model = m
+    if not m then return end
+    local SwipeType = require("apps/kos/swipetype")
+    if type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key) and not self._sw_last then
+        self._sw_typed = (self._sw_typed or "") .. key
+        self:_showSuggestions(m:complete(self._sw_typed))
+    else
+        self:_wordFinish()
+    end
+end
+
+--- Backspace: a swiped word goes as a whole, as it came. True when handled.
+function VirtualKeyboard:_wordDelChar()
+    if self._sw_last then
+        for _ = 1, utf8len(self._sw_last.word) do self.inputbox:delChar() end
+        self._sw_last = nil
+        self:_showSuggestions({})
+        return true
+    end
+    if self._sw_typed and self._sw_typed ~= "" then
+        local cs = require("apps/kos/swipetype").chars(self._sw_typed)
+        cs[#cs] = nil
+        self._sw_typed = table.concat(cs)
+        local m = self._sw_model
+        self:_showSuggestions(m and m:complete(self._sw_typed) or {})
+    end
+    return false
+end
+
+function VirtualKeyboard:_pickSuggestion(i)
+    local word = self._sugg_words and self._sugg_words[i]
+    if not word then return end
+    local m = self._sw_model
+    if self._sw_last then
+        if word ~= self._sw_last.word then
+            for _ = 1, utf8len(self._sw_last.word) do self.inputbox:delChar() end
+            self.inputbox:addChars(word)
+            if m then m:corrected(self._sw_last.word, word) end
+        elseif m then
+            m:used(word)
+        end
+    else
+        for _ = 1, utf8len(self._sw_typed or "") do self.inputbox:delChar() end
+        self.inputbox:addChars(word)
+        if m then m:used(word) end
+    end
+    self.inputbox:addChars(" ")
+    self._sw_last, self._sw_typed = nil, ""
+    self:_showSuggestions({})
+end
+
+--- Collects a finger's path across the letters; at the end, writes the word it spelled.
+-- True when the gesture was swipe typing (then the keys don't see it).
+function VirtualKeyboard:_swipeGesture(ges)
+    if not ges or not ges.ges then return false end
+    local kind = ges.ges
+    if kind ~= "pan" and kind ~= "swipe" and kind ~= "pan_release" then
+        self._sw_path = nil
+        return false
+    end
+    if not self:_swipeOn() then return false end
+    local SwipeType = require("apps/kos/swipetype")
+    if kind == "pan" then
+        if not self._sw_path then
+            local start = ges.start_pos or ges.pos
+            local keys = self:_letterKeys()
+            local on_letter = false
+            for _, k in pairs(keys) do
+                if math.abs(start.x - k.x) <= k.w / 2 and math.abs(start.y - k.y) <= k.w then on_letter = true break end
+            end
+            if not on_letter then return false end
+            self._sw_keys = keys
+            self._sw_path = { { x = start.x, y = start.y } }
+        end
+        table.insert(self._sw_path, { x = ges.pos.x, y = ges.pos.y })
+        return true
+    end
+    -- the finger lifted
+    local path, keys = self._sw_path, self._sw_keys
+    self._sw_path = nil
+    if kind == "swipe" then
+        if not path then
+            keys = self:_letterKeys()
+            path = { { x = ges.pos.x, y = ges.pos.y } }
+        end
+        if ges.end_pos then table.insert(path, { x = ges.end_pos.x, y = ges.end_pos.y }) end
+    end
+    if not (path and keys and #path >= 2 and SwipeType.isSwipe(keys, path)) then return false end
+    local m = self:_wordModel()
+    if not m then return false end
+    local words = SwipeType.decode(keys, path, m, 3)
+    if #words == 0 then return true end
+    self:_wordFinish()
+    self._sw_model = m
+    local before = self.inputbox.charpos and self.inputbox.charlist and self.inputbox.charlist[self.inputbox.charpos - 1]
+    if before and not tostring(before):match("^%s$") and not tostring(before):match("^[%(%[{«\"']$") then
+        self.inputbox:addChars(" ")
+    end
+    local word = words[1]
+    if self.shiftmode and not self.symbolmode then -- shift on: Capitalised
+        local cs = SwipeType.chars(word)
+        cs[1] = cs[1]:upper()
+        word = table.concat(cs)
+        words[1] = word
+    end
+    self.inputbox:addChars(word)
+    self._sw_last = { word = word }
+    self:_showSuggestions(words)
+    Device:performHapticFeedback("KEYBOARD_TAP")
+    return true
+end
+
+function VirtualKeyboard:handleEvent(event)
+    if event.handler == "onGesture" and self:_swipeGesture(event.args and event.args[1]) then return true end
+    return FocusManager.handleEvent(self, event)
 end
 
 function VirtualKeyboard:delWord(left_to_cursor)

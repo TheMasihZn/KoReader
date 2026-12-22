@@ -303,6 +303,22 @@ end
 -- The phone's own keyboard (Gboard, Samsung Keyboard, voice typing...): apps/kos/systeminput
 if Device:isAndroid() then
     local ok_si, SystemInput = pcall(require, "apps/kos/systeminput")
+    local ok_sw, SwipeType = pcall(require, "apps/kos/swipetype")
+    if ok_sw then
+        table.insert(sub_item_table, {
+            text = _("Swipe typing and word suggestions"),
+            help_text = _("Slide a finger across the letters to write a whole word; the row above the keys shows the likeliest words, or the rest of the word while you tap. English, Persian, German and Italian. What you write is learnt (Q/keyboard/words-<language>.events), shared with the phone keyboard; never in password fields."),
+            checked_func = function() return G_reader_settings:nilOrTrue("keyboard_swipe_typing") end,
+            callback = function() G_reader_settings:flipNilOrTrue("keyboard_swipe_typing") end,
+        })
+        table.insert(sub_item_table, {
+            text = _("Also learn words from what I say"),
+            help_text = _("Words in Q/voice/transcript.jsonl (speech to text) count too. Off by default: that file also holds what other people near the phone said. Applies to this keyboard and the phone keyboard the next time their words load."),
+            checked_func = function() return SwipeType.learnFromSpeech() end,
+            callback = function() SwipeType.setLearnFromSpeech(not SwipeType.learnFromSpeech()) end,
+            separator = true,
+        })
+    end
     if ok_si then
         table.insert(sub_item_table, {
             text = _("Use phone keyboard"),
