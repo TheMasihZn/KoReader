@@ -230,4 +230,27 @@ function DockLayout.fromShares(area, s)
     return rect(area.x + s.x * area.w, area.y + s.y * area.h, s.w * area.w, s.h * area.h)
 end
 
+--- Pure: the parts of `r` that none of `covers` hides, as rectangles that don't overlap each other. Left to right in
+-- rows as long as the covers allow; {} when nothing is left.
+function DockLayout.visible(r, covers)
+    local parts = r.w > 0 and r.h > 0 and { rect(r.x, r.y, r.w, r.h) } or {}
+    for _, c in ipairs(covers) do
+        local left = {}
+        for _, p in ipairs(parts) do
+            local x1, y1 = math.max(p.x, c.x), math.max(p.y, c.y)
+            local x2, y2 = math.min(p.x + p.w, c.x + c.w), math.min(p.y + p.h, c.y + c.h)
+            if x1 >= x2 or y1 >= y2 then
+                left[#left + 1] = p
+            else
+                if y1 > p.y then left[#left + 1] = rect(p.x, p.y, p.w, y1 - p.y) end
+                if x1 > p.x then left[#left + 1] = rect(p.x, y1, x1 - p.x, y2 - y1) end
+                if x2 < p.x + p.w then left[#left + 1] = rect(x2, y1, p.x + p.w - x2, y2 - y1) end
+                if y2 < p.y + p.h then left[#left + 1] = rect(p.x, y2, p.w, p.y + p.h - y2) end
+            end
+        end
+        parts = left
+    end
+    return parts
+end
+
 return DockLayout

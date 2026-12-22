@@ -1,0 +1,99 @@
+-- Android screens in windows (apps/kos/nativewindow.lua) against a launcher that only writes down what it is told.
+dofile(DIR .. "/pre.lua")
+local U = require("ui/uimanager")
+local Reg = require("apps/kos/appregistry")
+local W = require("apps/kos/windows")
+local WS = require("apps/kos/workspace")
+local N = require("apps/kos/nativewindow")
+local Geom = require("ui/geometry")
+local Screen = require("device").screen
+local n, f = 0, 0
+local function L(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(c, m) n = n + 1 if not c then f = f + 1 L("FAIL", m) end end
+local function shot(k) Screen:shot(OUT .. "/" .. TAG .. "-" .. k .. ".png") end
+
+local opened, closed, plan, events = {}, {}, "", {}
+N.attach(function(name, text)
+    if name == "nativeState" then return "1"
+    elseif name == "nativeOpen" then opened[#opened + 1] = require("apps/kos/qstate").decode(text)
+    elseif name == "nativePlace" then plan = text
+    elseif name == "nativeClose" then closed[#closed + 1] = text
+    elseif name == "nativeTake" then local s = table.concat(events, "\n") events = {} return s end
+end)
+local function say(id, name, text) events[#events + 1] = id .. "\t" .. name .. "\t" .. (text or "") N.wake() end
+local function line(id)
+    for l in plan:gmatch("[^\n]+") do
+        local i, rect, flags, opacity, parts = l:match("^(.-);(.-);(.-);(.-);(.*)$")
+        if i == id then
+            local x, y, w, h = rect:match("(%d+),(%d+),(%d+),(%d+)")
+            return { rect = Geom:new{ x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) }, flags = flags,
+                opacity = tonumber(opacity), parts = parts, whole = parts == rect }
+        end
+    end
+end
+local function app(id) for _, a in ipairs(Reg:getApps()) do if a.id == id then return a end end end
+local function win() return W.list[#W.list] end
+local function inside(a, b) return a.x >= b.x and a.y >= b.y and a.x + a.w <= b.x + b.w and a.y + a.h <= b.y + b.h end
+
+local steps = {}
+local function add(x) steps[#steps + 1] = x end
+local I, S, id, dialog
+add(function() check(app("intellij"), "IntelliJ is an app now") Reg:launch(app("intellij"), { split = { place = "float" }, force = true }) end)
+add(function() end)
+add(function()
+    I = win() id = opened[1] and opened[1].id
+    check(#opened == 1 and opened[1].component == "dev.apkintellij.MainActivity", "opened once")
+    local l = line(id)
+    check(l and l.parts:find("|") and not l.parts:find("|.*|") and l.flags == "tf", "in front, all but the grip: " .. plan)
+    check(l and inside(l.rect, I.rect) and l.rect.w > I.rect.w * 0.9, "on the content area")
+    check(l and I.title_bar.dimen and not l.rect:intersect(I.title_bar.dimen):contains(I.title_bar.dimen), "the bar stays free")
+    shot("alone")
+    Reg:launch(app("intellij")) check(#opened == 1 and win() == I, "one IntelliJ")
+end)
+add(function() S = Reg:launch(app("studio"), { split = { place = "float" }, force = true }) S = win() end)
+add(function() end)
+add(function()
+    local l = line(id)
+    check(l and not l.whole and l.flags == "t", "behind another window: " .. plan)
+    shot("covered")
+    say(id, "focus")
+end)
+add(function() end)
+add(function() local l = line(id) check(l and l.flags == "tf" and I.workspace.focused == I, "touched inside: in front " .. plan)
+    dialog = require("ui/widget/confirmbox"):new{ text = "A question over everything" } U:show(dialog) end)
+add(function() end)
+add(function() local l = line(id) check(l and l.flags == "" and not l.whole, "a question takes the touches " .. plan) U:close(dialog) end)
+add(function() end)
+add(function() check(line(id) and line(id).flags == "tf", "back " .. plan) S:close(true)
+    local r = I.rect:copy() say(id, "three-start", (r.x + 100) .. "," .. (r.y + 100) .. ",1")
+    say(id, "three-move", (r.x + 100) .. "," .. (r.y + 100) .. ",0.9") say(id, "three-end", (r.x + 100) .. "," .. (r.y + 100) .. ",0.8") I._was = r end)
+add(function() end)
+add(function() check(I.rect.w < I._was.w, "three fingers inside resize it " .. I._was.w .. " " .. I.rect.w)
+    local l = line(id) check(l and inside(l.rect, I.rect), "the screen follows") W.place(I, "left") end)
+add(function() end)
+add(function() local l = line(id) check(I.place == "left" and l and inside(l.rect, I.rect), "docked " .. plan) shot("docked") say(id, "hide") end)
+add(function() end)
+add(function() check(plan == "", "hidden " .. plan) W.raise(I) end)
+add(function() end)
+add(function() check(line(id), "shown again") W.newDesktop() end)
+add(function() end)
+add(function() check(plan == "", "not on another desktop " .. plan) W.switchDesktop(1) end)
+add(function() end)
+add(function() check(line(id), "back on its desktop") I:close() check(closed[1] == id, "closed by the bar") end)
+add(function() end)
+add(function() check(plan == "", "gone") Reg:launch(app("intellij"), { force = true }) end)
+add(function() end)
+add(function() check(#opened == 2 and opened[2].id ~= id, "opens again under a new name") local l = line(opened[2].id)
+    check(l and l.whole, "full size " .. plan) say(opened[2].id, "closed") end)
+add(function() end)
+add(function() check(not N.find("intellij") and #closed == 1, "closed from inside") for _, w in ipairs(W.list) do check(w.kos_app.id ~= "intellij", "out of the list") end end)
+
+local i = 0
+local function step()
+    i = i + 1
+    if not steps[i] then L(n .. " checks, " .. f .. " failed") U:quit(0) return end
+    local ok, err = xpcall(steps[i], debug.traceback)
+    if not ok then f = f + 1 L("ERROR step " .. i, err) end
+    U:scheduleIn(0.3, step)
+end
+step()

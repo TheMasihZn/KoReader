@@ -295,7 +295,7 @@ end
 function Windows.newInstance(win)
     local app = win.kos_app
     if app and app.single then
-        UIManager:show(InfoMessage:new{ text = _("Only one book can be open at a time."), timeout = 3 })
+        UIManager:show(InfoMessage:new{ text = app.id == "book" and _("Only one book can be open at a time.") or T(_("%1 can be open only once."), app.title), timeout = 3 })
         return
     end
     if not app then

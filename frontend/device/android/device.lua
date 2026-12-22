@@ -229,6 +229,7 @@ function Device:_installAndroidBars()
     backend.waitForEvent = function(sec, usec)
         local ok, ev, timer = waitForEvent(sec, usec)
         if ok == false and ev == C.EINTR then
+            require("apps/kos/nativewindow").wake()
             local events = AndroidBars.wake(function() self:_checkWindowSize() end, key)
             if events and not android.isBackButtonIgnored() then return true, events end
         end
@@ -301,6 +302,7 @@ end
 
 function Device:init()
     AndroidBars.attach(callLauncher)
+    require("apps/kos/nativewindow").attach(callLauncher)
     installWindowSizeHooks()
     if AndroidBars.available() then -- set before the hooks, from the whole display
         android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
