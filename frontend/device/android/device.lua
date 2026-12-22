@@ -169,6 +169,8 @@ local function callLauncher(name, text)
 end
 
 local function getWindowSize()
+    local bars_w, bars_h = AndroidBars.size()
+    if bars_w then return bars_w, bars_h end
     local window = android.app.window
     if window == nil then return end
     local ok, w, h = pcall(function()

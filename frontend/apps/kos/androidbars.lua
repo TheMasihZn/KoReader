@@ -25,14 +25,15 @@ local AndroidBars = {}
 
 ---------------------------------------------------------------- pure
 
---- What the launcher reports: "l,t,r,b;strip;keyboard;x:name,x:name;size" -> table, or nil.
+--- What the launcher reports: "l,t,r,b;strip;keyboard;x:name,x:name;button size;w,h" -> table, or nil.
 function AndroidBars.parseState(s)
-    local l, t, r, b, strip, keyboard, buttons, size =
-        (s or ""):match("^(%d+),(%d+),(%d+),(%d+);(%d+);(%d+);([^;]*);(%d+)$")
+    local l, t, r, b, strip, keyboard, buttons, size, w, h =
+        (s or ""):match("^(%d+),(%d+),(%d+),(%d+);(%d+);(%d+);([^;]*);(%d+);(%d+),(%d+)$")
     if not l then return nil end
     local st = {
         left = tonumber(l), top = tonumber(t), right = tonumber(r), bottom = tonumber(b),
         strip = tonumber(strip), keyboard = tonumber(keyboard), size = tonumber(size), buttons = {},
+        w = tonumber(w), h = tonumber(h),
     }
     for x, name in buttons:gmatch("(%-?%d+):(%a+)") do
         st.buttons[#st.buttons + 1] = { x = tonumber(x), name = name }
@@ -95,6 +96,12 @@ function AndroidBars.taken()
     return state.left + state.right, state.top + state.bottom
 end
 
+--- Size of the surface as the launcher last heard it from Android; nil before there is one. (The native
+-- window itself keeps its old size until something is drawn on it.)
+function AndroidBars.size()
+    if state and state.w > 0 and state.h > 0 then return state.w, state.h end
+end
+
 --- Height of the phone's own keyboard while it is open, 0 otherwise.
 function AndroidBars.phoneKeyboardHeight() return state and state.keyboard or 0 end
 
@@ -133,9 +140,12 @@ local function placeOf(win)
     return app and app.id and "app:" .. app.id or nil
 end
 
---- Which buttons stand beside the camera for this window: only a full-screen app window has all four.
+--- Which buttons stand beside the camera for this window: only a full-screen app window has all four,
+-- and only while the user has the window controls at the top (kos_win_controls, wintitlebar.lua).
 local function buttonsFor(win)
     if not G_reader_settings:nilOrTrue("kos_camera_buttons") then return {} end
+    local bar = require("apps/kos/wintitlebar")
+    if bar.atBottom and bar.atBottom() then return { "home" } end
     local Windows = package.loaded["apps/kos/windows"]
     for _, w in ipairs(Windows and Windows.list or {}) do
         if w == win and not w.workspace and w.title_bar and not (w.ratio and w.ratio > 0) then

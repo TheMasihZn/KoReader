@@ -41,9 +41,9 @@ local B = require("apps/kos/androidbars")
 
 -- the launcher's report
 check(B.parseState("") == nil and B.parseState(nil) == nil and B.parseState("junk") == nil, "no report")
-local st = B.parseState("0,90,0,126;90;0;1180:home,1380:min,1500:restore,1620:close;120")
+local st = B.parseState("0,90,0,126;90;0;1180:home,1380:min,1500:restore,1620:close;120;1812,1960")
 check(st.top == 90 and st.bottom == 126 and st.strip == 90 and #st.buttons == 4 and st.size == 120, "report")
-check(B.parseState("0,0,0,0;0;0;;0") ~= nil, "report before the first layout")
+check(B.parseState("0,0,0,0;0;0;;0;0,0") ~= nil, "report before the first layout")
 check(B.buttonAt(st, 1200, -40) == "home" and B.buttonAt(st, 1700, -1) == "close", "buttons in the strip")
 check(B.buttonAt(st, 1340, -40) == nil, "the camera is not a button")
 check(B.buttonAt(st, 1200, 5) == nil and B.buttonAt(st, 1200, -91) == nil, "outside the strip")
@@ -58,7 +58,7 @@ check(B.wish{ status = true, nav = false, buttons = { "home" }, home = true, cam
     == "status=1;nav=0;buttons=home;bg=ff000000;dark=0;home=1;recents=0;camera=0.750", "wish text")
 
 -- with a launcher
-local report, wish, keys = "0,100,0,126;0;0;;120", nil, ""
+local report, wish, keys = "0,100,0,126;0;0;;120;1812,1950", nil, ""
 check(B.attach(function() return nil end) == false and not B.available(), "an older launcher: nothing happens")
 check(B.attach(function(name, text)
     if name == "screenState" then return report end
@@ -67,6 +67,8 @@ check(B.attach(function(name, text)
 end), "attach")
 local w, h = B.taken()
 check(w == 0 and h == 226, "share of the bars")
+w, h = B.size()
+check(w == 1812 and h == 1950, "size of the surface")
 local ev_hook, ges_hook
 B.install({
     registerEventAdjustHook = function(_, f) ev_hook = f end,
@@ -92,7 +94,7 @@ check(wish:find("buttons=home,min,restore,close", 1, true) and wish:find("recent
 check(not WinTitleBar.caption_elsewhere(win), "with the status bar the title bar keeps its buttons")
 
 -- the status bar goes away: strip beside the camera
-report = "0,90,0,126;90;0;1180:home,1380:min,1500:restore,1620:close;120"
+report = "0,90,0,126;90;0;1180:home,1380:min,1500:restore,1620:close;120;1812,1960"
 local sized = 0
 B.wake(function() sized = sized + 1 end, function(v) return v end)
 flush()
@@ -113,6 +115,13 @@ ges = { ges = "tap", pos = { x = 1700, y = 30 } }
 ges_hook(nil, ges)
 flush()
 check(ges.ges == "tap", "a tap below is the window's")
+
+-- window controls at the bottom: only Home stays beside the camera
+WinTitleBar.atBottom = function() return true end
+B.sync()
+check(wish:find("buttons=home;", 1, true) and not WinTitleBar.caption_elsewhere(win), "controls at the bottom")
+WinTitleBar.atBottom = function() return false end
+B.sync()
 
 -- Android's keys
 keys = "back"
