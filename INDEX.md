@@ -19,7 +19,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 
 ## Plugins and apps (63)
 
-- **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Talk to a language model (any OpenAI-compatible server, e.g. llama.cpp) from the menu, from gestures and from the terminal emulator.
+- **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
 - **App installer** (app): [plugins/appinstaller.koplugin](plugins/appinstaller.koplugin) — Install apps and plugins from .zip files: tap a zip in the file browser. Also lists installed apps so you can remove them.
 - **Home screen**: [plugins/applauncher.koplugin](plugins/applauncher.koplugin) — A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
@@ -83,13 +83,15 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (111)
+## kos modules (117)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (KOReader OS).
+- **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 - **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always asks ALM, whatever screen is open and whatever the gesture settings say.
+- **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the KOReader OS home screen.
 - **appwindow**: [frontend/apps/kos/appwindow.lua](frontend/apps/kos/appwindow.lua) — A full-screen window for KOReader OS apps.
 - **archimedes**: [frontend/apps/kos/archimedes.lua](frontend/apps/kos/archimedes.lua) — Archimedes: volume (and density) of an object from what a kitchen scale or a hanging scale reads. Written in Masih notation: full entity names, every product with ·, division as ·…
@@ -99,6 +101,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
 - **chattoapp**: [frontend/apps/kos/chattoapp.lua](frontend/apps/kos/chattoapp.lua) — Chat to app: paste any chat (ChatGPT, Gemini, Claude, …) that led to a program, say what you want from it, and the OS's own LLM rebuilds that program to UniOS's standards. The res…
+- **chronicle**: [frontend/apps/kos/chronicle.lua](frontend/apps/kos/chronicle.lua) — Chronicle: what ALM was asked, what was being said at that moment, and which way it fell.
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for KOReader OS apps (the Lua layer every app can use).
 - **contextmenu**: [frontend/apps/kos/contextmenu.lua](frontend/apps/kos/contextmenu.lua) — The right-click of a touch screen: hold something and a small menu opens right there, with buttons big enough for a finger.
@@ -112,6 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
 - **filehandlers**: [frontend/apps/kos/filehandlers.lua](frontend/apps/kos/filehandlers.lua) — KOReader OS "Open with": apps claim file types.
+- **filepicker**: [frontend/apps/kos/filepicker.lua](frontend/apps/kos/filepicker.lua) — Choose files with Android's own file picker, any type, from any app that offers files (Drive included).
 - **fileswindow**: [frontend/apps/kos/fileswindow.lua](frontend/apps/kos/fileswindow.lua) — Files in an ordinary app window, so it docks, floats and tiles like the others.
 - **flatstyle**: [frontend/apps/kos/flatstyle.lua](frontend/apps/kos/flatstyle.lua) — Flat, Material-style look for KOReader OS: calm "paper" tones, soft lines, nothing that shouts. Meant for e-paper-like reading and developer tools.
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
@@ -121,11 +125,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **gestureset**: [frontend/apps/kos/gestureset.lua](frontend/apps/kos/gestureset.lua) — One default set of edge gestures (`apps/kos/gestureset.lua`), applied to every surface that is placed on screen: the file browser and reader (through the Gestures plugin's default…
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 - **httpadapter**: [frontend/apps/kos/httpadapter.lua](frontend/apps/kos/httpadapter.lua) — Plain HTTP in and out for the REST router: turns the text of one request into a router request, and the router's answer into the text of a response. The socket loop lives in the p…
+- **iconeditor**: [frontend/apps/kos/iconeditor.lua](frontend/apps/kos/iconeditor.lua) — The icon window: hold any icon of UniOS and it opens for that icon.
 - **idehandoff**: [frontend/apps/kos/idehandoff.lua](frontend/apps/kos/idehandoff.lua) — Open a file in an IDE (IntelliJ, Android Studio, or any app the user names) with an Android intent.
 - **infiniframe**: [frontend/apps/kos/infiniframe.lua](frontend/apps/kos/infiniframe.lua) — InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for KOReader OS.
 - **infocore**: [frontend/apps/kos/infocore.lua](frontend/apps/kos/infocore.lua) — InfoCore: Biological Core Information Factorizer for D:\Q & KOReader OS.
 - **inputhistory**: [frontend/apps/kos/inputhistory.lua](frontend/apps/kos/inputhistory.lua) — What was typed into the Home input line, newest last, so "when" can look back ("what was I about to say?").
 - **inputlayer**: [frontend/apps/kos/inputlayer.lua](frontend/apps/kos/inputlayer.lua) — Input layer: the one door the OS's local model (or any script) uses to act like a user.
+- **ipastream**: [frontend/apps/kos/ipastream.lua](frontend/apps/kos/ipastream.lua) — IpaStream: reads the always-on IPA layer and turns sounds into actions.
 - **johndoe**: [frontend/apps/kos/johndoe.lua](frontend/apps/kos/johndoe.lua) — John Doe: the unnamed starter app. A new project starts with a generated placeholder name and the default look; you name it later, once you know what it is.
 - **jsonpretty**: [frontend/apps/kos/jsonpretty.lua](frontend/apps/kos/jsonpretty.lua) — JsonPretty: pure-Lua RFC 8259 JSON & JSONL/NDJSON parser, lossless pretty-printer, minifier, stats counter, and search helper for KOReader OS.
 - **kbdplace**: [frontend/apps/kos/kbdplace.lua](frontend/apps/kos/kbdplace.lua) — Where UniOS's keyboard sits: docked, floating or split (like Samsung Keyboard), or in a slot that the window layout manager gives it (like an IntelliJ tool window).
@@ -253,11 +259,14 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (87)
+## Tools and tests (92)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
+- [tools/bwIcons.py](tools/bwIcons.py)
 - [tools/corridor/actionfile_test.lua](tools/corridor/actionfile_test.lua)
+- [tools/corridor/alm_test.lua](tools/corridor/alm_test.lua)
+- [tools/corridor/appicons_test.lua](tools/corridor/appicons_test.lua)
 - [tools/corridor/assistslot_test.lua](tools/corridor/assistslot_test.lua)
 - [tools/corridor/azarnava_test.lua](tools/corridor/azarnava_test.lua)
 - [tools/corridor/chattoapp_test.lua](tools/corridor/chattoapp_test.lua)
@@ -265,9 +274,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/dotpath_test.lua](tools/corridor/dotpath_test.lua)
 - [tools/corridor/elf16k.lua](tools/corridor/elf16k.lua)
 - [tools/corridor/errorinbox_test.lua](tools/corridor/errorinbox_test.lua)
+- [tools/corridor/export_ime_layouts.lua](tools/corridor/export_ime_layouts.lua)
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
 - [tools/corridor/gestures_alm_test.lua](tools/corridor/gestures_alm_test.lua)
 - [tools/corridor/gestureset_test.lua](tools/corridor/gestureset_test.lua)
+- [tools/corridor/ipastream_test.lua](tools/corridor/ipastream_test.lua)
 - [tools/corridor/kbdplace_test.lua](tools/corridor/kbdplace_test.lua)
 - [tools/corridor/keyboard_test.lua](tools/corridor/keyboard_test.lua)
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
