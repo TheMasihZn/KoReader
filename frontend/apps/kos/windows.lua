@@ -116,8 +116,8 @@ end
 
 --- Brings a window to the front (and focuses it, in the split view).
 function Windows.raise(win)
-    local Workspace = require("apps/kos/workspace")
-    if win.desk and win.desk ~= Workspace.current then Windows.switchDesktop(win.desk) end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    if Workspace and win.desk and win.desk ~= Workspace.current then Windows.switchDesktop(win.desk) end
     if win._minimized and not isPane(win) then
         win._minimized = nil
         -- Closing the window freed the pictures of its texts: build the content again, or painting it crashes.

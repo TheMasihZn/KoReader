@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (121)
+## kos modules (125)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -172,6 +172,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **qui**: [frontend/apps/kos/qui.lua](frontend/apps/kos/qui.lua) — QUI: the script of the UI. Lines of text in, changes of the one active state out. Pure Lua (5.1-5.4, LuaJIT); windows and the network are passed in as hooks. Design: doc/qui.md.
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
 - **recordheader**: [frontend/apps/kos/recordheader.lua](frontend/apps/kos/recordheader.lua) — Lossless .record header construct & centralized custom file-type detection for KOReader OS.
+- **resources**: [frontend/apps/kos/resources.lua](frontend/apps/kos/resources.lua) — Which variant of a layout, text or picture fits here and now, the way Android picks resources.
 - **restrouter**: [frontend/apps/kos/restrouter.lua](frontend/apps/kos/restrouter.lua) — REST router. A request is { method, path, body, client, local_ui }, an answer is status, table. Telegram messages, HTTP requests on this device and the laptop bridge all end up he…
 - **routesview**: [frontend/apps/kos/routesview.lua](frontend/apps/kos/routesview.lua) — Shows the REST routes (built-in and added) on screen, beside the IDE and the embedded model. A route that waits for approval gets Approve and Remove buttons: approval can only hap…
 - **runner**: [frontend/apps/kos/runner.lua](frontend/apps/kos/runner.lua) — Runner: tap a compiled file (.kos, .zip, .record) and KOReader looks inside it for what can run, then sends the run request to the system underneath (Android, or the Kindle's Linu…
@@ -186,9 +187,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **snapshot**: [frontend/apps/kos/snapshot.lua](frontend/apps/kos/snapshot.lua) — Snapshot file: where an unfinished discussion stands, as one plain Markdown file. Plain KOReader can open it, nothing else is needed; hand it to an agent and it continues from the…
 - **speech**: [frontend/apps/kos/speech.lua](frontend/apps/kos/speech.lua) — Spoken replies for every app (`apps/kos/speech.lua`), at one speed that is always in force.
 - **startpage**: [frontend/apps/kos/startpage.lua](frontend/apps/kos/startpage.lua) — StartPage: one unmistakable Home-return arrow that always brings you back to the start page (Overview when overview_as_home is on, otherwise AppLauncher) from anywhere in KOReader…
+- **subscreen**: [frontend/apps/kos/subscreen.lua](frontend/apps/kos/subscreen.lua) — A part of the screen that a widget takes for the whole screen.
 - **systeminput**: [frontend/apps/kos/systeminput.lua](frontend/apps/kos/systeminput.lua) — The phone's own keyboard for UniOS text fields.
 - **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — Telegram bot as a front door to the REST router. The device asks Telegram for new messages (long polling from the device outwards), so nothing on the device is open to the interne…
 - **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
+- **threefinger**: [frontend/apps/kos/threefinger.lua](frontend/apps/kos/threefinger.lua) — Three fingers on a window: pull them together or apart to resize it, move them to move it.
 - **thumbkbd**: [frontend/apps/kos/thumbkbd.lua](frontend/apps/kos/thumbkbd.lua) — Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (KOReader OS).
 - **thumbs**: [frontend/apps/kos/thumbs.lua](frontend/apps/kos/thumbs.lua) — Thumbnails: a small picture of what is inside a file, made only when asked for, kept in ONE shared cache with a size cap, oldest removed first.
 - **toipa**: [frontend/apps/kos/toipa.lua](frontend/apps/kos/toipa.lua) — To IPA: text → IPA, so that what is copied in UniOS is IPA (Masih, 2026-12-19: "IPA becomes our official language … everything I copy, I copy only as IPA").
@@ -200,6 +203,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for KOReader OS.
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (KOReader OS).
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns from the top left, and the taskbar. The launcher plugin opens it (event ShowA…
+- **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
 - **windows**: [frontend/apps/kos/windows.lua](frontend/apps/kos/windows.lua) — Every open app window, full screen or in the split view: a list, a switcher, and several windows (instances) of the same app.
 - **winexplorer**: [frontend/apps/kos/winexplorer.lua](frontend/apps/kos/winexplorer.lua) — Files dressed as the Windows 11 File Explorer, while the Windows look is on (setting kos_win_look).
 - **winstart**: [frontend/apps/kos/winstart.lua](frontend/apps/kos/winstart.lua) — The Windows 11 Start menu: a card above the taskbar with a search field, the apps as a grid (Pinned) or as an A to Z list (All), and power at the bottom. Swipe or use the arrows t…
