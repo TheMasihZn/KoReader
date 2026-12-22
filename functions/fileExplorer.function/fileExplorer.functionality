@@ -1,0 +1,71 @@
+# Function: fileExplorer.function
+
+## Input Contract
+
+- A folder: its path and its items, each with name, whether it is a folder, size in bytes and time of last change.
+- The size of the window in dp (density independent pixels).
+- What the user does: open a folder, back, forward, up, sort, select, search.
+
+## Output Contract
+
+The parts that are drawn around the list and in its rows, and the folder to show after each action.
+
+## Execution Behavior
+
+1. **Parts, from the top**: address row (back, forward, up, refresh, the path as buttons, search); command row (new
+   folder, paste, select, sort, view, all actions); left pane (home, recent, favourites, shortcuts, folders of the
+   device); the list with its headings; the window's own bar with title and window buttons (see windowsLook).
+   In a low window (step `short`: height below 340) there is one row of buttons, no headings and no left pane.
+2. **Left pane** (step `pane`, width and height of the window): 0 = none, when the width is below 540, or
+   width / height is below 0.6, or the window is low. Otherwise 26 % of the width, rounded down, kept in 150 to 230.
+3. **Columns** (step `columns`, width of the list): date, type, size. From 540: 120, 56, 82. From 380: 120, 0, 82.
+   Below: 0, 0, 82. 0 = not shown. The name gets the rest. A tap on a heading sorts by it, a second tap turns the
+   order round.
+4. **Path** (step `first`): the widths of the path's buttons, the room, and the width of the "…" button. When all of
+   them fit, all are shown. Otherwise leave out buttons from the start, one by one, until the rest and "…" fit. The
+   last one, the folder itself, is always shown. The answer is the number (from 1) of the first one shown.
+5. **Kind of a file** (step `kind`): the letters and digits after the last dot, when something other than "/" stands
+   before that dot. The kind follows from them in lowercase; the type column shows them in capitals.
+   - pdf: pdf djvu xps
+   - book: epub epub3 fb2 mobi azw azw3 prc chm cbz cbr cbt pdb
+   - image: png jpg jpeg gif svg webp bmp tif tiff
+   - text: txt md log rtf doc docx tex
+   - code: lua py js json html htm xhtml xml css sh kt java csv tsv yml yaml
+   - audio: mp3 m4a ogg opus wav flac
+   - video: mp4 mkv webm avi mov
+   - archive: zip 7z rar tar gz apk
+   - other: everything else. Without such an ending the type is empty text.
+6. **Back and forward**: two lists and the folder shown now; all empty at first.
+   - `visit` path: the same folder again changes nothing. Otherwise the folder shown now goes to the end of back (the
+     oldest is dropped when there are more than 50), forward becomes empty, and path is shown.
+   - `back`: take the last one from back, put the folder shown now at the end of forward, and show it. Nothing in back:
+     nothing happens. `forward` is the same the other way round.
+
+## Rules
+
+- The name always keeps the most space: at least 150 on every list from 240 wide.
+- Going back does not lose the way forward; opening another folder does.
+- The list reports each folder it shows, also after back and forward. That report must not count as a new step.
+- No code and no artwork of Windows (see windowsLook).
+
+## Cases
+
+Each line of fileExplorer.input is a list of steps on a new, empty history; the same line of fileExplorer.output is the
+list of answers.
+
+| Step | Answer |
+|---|---|
+| ["visit", path] | [folders in back, folders in forward] |
+| ["back"], ["forward"] | the folder to show, or false |
+| ["kind", file name] | [kind, type] |
+| ["pane", width, height] | width of the left pane |
+| ["short", height] | true or false |
+| ["columns", width] | [date, type, size] |
+| ["first", widths, room, width of "…"] | number of the first button shown |
+
+## Translate
+
+1. Write the steps of the table first and compare every line with fileExplorer.output, exactly.
+2. Put the parts around the file list that the target system already has; do not write a second list.
+3. Look at it at 402 x 1029, 805 x 967 and 805 x 300 dp.
+4. Add its path to Translations in fileExplorer.description.

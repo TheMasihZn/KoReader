@@ -1,0 +1,6 @@
+[["back"],["visit","/a"],["visit","/a/b"],["visit","/a/b"],["visit","/a/b/c"],["back"],["visit","/a/b"],["forward"],["back"],["visit","/z"],["forward"],["back"],["back"],["back"]]
+[["kind","a.PDF"],["kind","x.tar.gz"],["kind",".hidden"],["kind","noext"],["kind","/d.x/file"],["kind","n.md"],["kind","a.xyz"],["kind","a."],["kind","s.opus"],["kind","film.mkv"],["kind","p.JPEG"],["kind","نامه.docx"],["kind",""]]
+[["pane",805,967],["pane",402,1029],["pane",805,300],["pane",540,400],["pane",1200,800],["pane",540,1000]]
+[["short",339],["short",340]]
+[["columns",800],["columns",540],["columns",539],["columns",380],["columns",379]]
+[["first",[50,50,50],150,20],["first",[50,50,50],125,20],["first",[50,50,50],110,20],["first",[50,50,500],100,20],["first",[70],10,20]]

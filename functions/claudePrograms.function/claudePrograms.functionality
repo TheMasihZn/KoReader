@@ -1,0 +1,54 @@
+# Function: claudePrograms.function
+
+Copying the programs from the person's repository to the device is not part of this; another part does that and writes
+the list that is read here.
+
+## Input Contract
+
+- **The list**: a text file `apps.tsv` in the app's own external files folder. One program per line, three fields with a
+  tab between them: label, kind, id. Lines end with a newline, with or without a carriage return. The list also holds
+  other programs. No file means no programs.
+- **Pictures**: `Q/Apps/Claude/<name>/icon.png`, optional.
+- Two saved lists: the app ids on the desktop, and the program ids seen before (setting kos_claude_seen).
+
+## Output Contract
+
+- One app per program: id `claude.<name>`, the label as title, its picture, and an action that opens it.
+- The new desktop list and the new list of ids seen, or nothing when no program is new.
+
+## Execution Behavior
+
+1. **Read** (step `parse`). Keep a line when it has exactly three fields, the id starts with `project:claude/`, and the
+   rest of the id, the name, starts with a-z or 0-9 and has only a-z, 0-9 and "-". The first line of a name counts, later
+   ones are skipped. A label with nothing but spaces is replaced by the name. Keep the order of the file.
+   Read the file again only when its time or size changed.
+2. **Picture**: the one the user chose for this app, else the program's own, else one from the system's set. A picture
+   with colours is not inverted at night.
+3. **New programs** (step `arrive`), each time the desktop is drawn: every program whose id was not seen before is added
+   to the end of the ids seen, and to the end of the desktop list unless it is there already.
+4. **Open**, only on a tap: start the Android screen `zn.masih.apps.AppsActivity` of the same package, in a task of its
+   own, with the text extra `zn.masih.apps.PLAY` = the full id from the list. That screen makes the sandbox and runs the
+   program. When Android refuses, say that the program could not be opened and that the system needs an update.
+
+## Rules
+
+- A program starts only when the user taps it. Voice, network calls and other programs cannot start one.
+- A program the user took off the desktop stays off, also after the next copy.
+- The name becomes part of a path: anything but the allowed characters is refused, so it cannot leave its folder.
+- The app id has no ":" and no "/", because it is also part of a file name.
+
+## Cases
+
+Each line of claudePrograms.input is a list of steps; the same line of claudePrograms.output is the list of answers.
+
+| Step | Answer |
+|---|---|
+| ["parse", text of the list] | list of { name, label, kind, project = the full id } |
+| ["arrive", program ids now, desktop ids, ids seen] | [new desktop ids, new ids seen], or false when nothing is new |
+
+## Translate
+
+1. Write `parse` and `arrive` and compare every line with claudePrograms.output (fields sorted by name, no spaces).
+2. Use the target system's own way to open another screen.
+3. Try it: a new program appears on the desktop, a tap opens it, one taken off stays off, a call from outside is refused.
+4. Add its path to Translations in claudePrograms.description.

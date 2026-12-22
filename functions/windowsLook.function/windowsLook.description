@@ -1,0 +1,9 @@
+Gives a touch system a Windows 11 style desktop: one bar at the bottom, Start, icons, and window buttons in thumb reach.
+
+Why: Masih, 2026-12-22: the system's own interface should look like Windows, without Windows itself and without Wine.
+The bar with the voice animation and the back arrow has to be the same bar as the taskbar, and the window buttons and
+the drag handle belong at the bottom, where the thumb is.
+
+- Kind: code
+- Code: frontend/apps/kos/winstyle.lua, frontend/apps/kos/wintaskbar.lua, frontend/apps/kos/winstart.lua, frontend/apps/kos/windesktop.lua, frontend/apps/kos/wintitlebar.lua, tools/winIcons.py
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winlook_test.lua
