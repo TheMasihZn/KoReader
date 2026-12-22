@@ -3,8 +3,8 @@ Runs the cases of the function qState (functions/qState.function) on qstate.lua.
 A case is a list of steps; its result is the list of their answers. The steps are described in
 qState.functionality; tests/kos/qcoretest.lua runs the same cases on the Rust kernel.
 ]]
-package.path = "frontend/apps/kos/?.lua;" .. package.path
-local QState = require("qstate")
+package.path = "frontend/?.lua;" .. package.path
+local QState = require("apps/kos/qstate")
 local Cases = { DIR = "functions/qState.function/qState" }
 
 function Cases.lines(path)

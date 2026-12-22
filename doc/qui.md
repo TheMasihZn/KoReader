@@ -49,9 +49,13 @@ linker, and `-C link-arg=-Wl,-z,max-page-size=16384` for phones with 16 KB pages
 One difference is allowed: a number whose exact value lies halfway between two 17-digit texts is rounded up by LuaJIT
 and to even by C and Rust. Both texts read back as the same number.
 
+In UniOS, `frontend/apps/kos/qcore.lua` loads it. The APK workflow (repository IntellijCommunityAndroid) builds it as
+`libqcore.so`. `QUI kernel` replays this device's log in both versions, runs the same commands in both on a copy in
+memory, and says whether they agree and how long each took. It writes nothing.
+
 ## Not done yet
 
-The kernel is not in the APK; UniOS still runs `qstate.lua`. The kernel has not run on a phone.
+UniOS still runs `qstate.lua`. It can move to the kernel once `QUI kernel` agrees on the phone.
 
 No checkpoint: a device replays the whole log when it starts (20,000 changes took about 0.5 s on a cloud PC; not
 measured on a phone). Windows of panels opened on another device open here only on `resume`. Not tried on Android.

@@ -5,6 +5,6 @@ shown at any past moment, and carried to another device, without saving full cop
 
 - Kind: code
 - Code: frontend/apps/kos/qstate.lua
-- Translations: kernel/qcore (Rust, C interface in kernel/qcore/qcore.h)
+- Translations: kernel/qcore (Rust, C interface in kernel/qcore/qcore.h; from Lua: frontend/apps/kos/qcore.lua)
 - Used by: frontend/apps/kos/qui.lua (stream desktop), the live state of speech (stream speech)
-- Check: luajit tests/kos/qstatetest.lua; luajit tests/kos/qcoretest.lua
+- Check: luajit tests/kos/qstatetest.lua; luajit tests/kos/qcoretest.lua; on a device: the command QUI kernel
