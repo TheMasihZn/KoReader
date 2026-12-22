@@ -1,5 +1,5 @@
 --[[--
-The Windows 11 taskbar: Start, search and the apps in the middle; Wi-Fi, battery and the clock on the right.
+The Windows 11 taskbar: Start, search, Task View (all windows and desktops) and the apps in the middle; Wi-Fi, battery and the clock on the right.
 It takes the place of the navigation bar (navbar.lua hands over to it while the Windows look is on),
 so every app window and the desktop have it.
 
@@ -234,8 +234,11 @@ local function barClass()
         local Windows = require("apps/kos/windows")
         local apps = Style.apps()
         local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), Windows.list, apps)
-        local cell, icon = dp(46), dp(26)
-        local plan = Taskbar.plan(w, cell, 2, #all, w - tray_x, left_w)
+        local icon = dp(26)
+        local fixed = 3 -- Start, search, Task View
+        -- the buttons move closer together before an app is left out
+        local cell = math.max(dp(38), math.min(dp(46), math.floor((tray_x - left_w) / (fixed + #all))))
+        local plan = Taskbar.plan(w, cell, fixed, #all, w - tray_x, left_w)
         local iy = math.floor((h - icon) / 2)
         local function button(i, front)
             local bx = plan.x + (i - 1) * cell
@@ -252,12 +255,15 @@ local function barClass()
             closeStart()
             require("ui/uimanager"):broadcastEvent(require("ui/event"):new("ShowOverview"))
         end)
+        bx, ix = button(3)
+        p:icon("tasks", ix + dp(1), iy + dp(1), icon - dp(2))
+        p:hit(bx, 0, cell, h, function() closeStart(); Windows.showSwitcher() end)
         for i, e in ipairs(Taskbar.fit(all, plan.shown)) do
             local front = false
             for _, win in ipairs(e.windows) do front = front or isFront(win) end
             local running = #e.windows > 0
             if e.id == "files" then running, front = filesState() end
-            bx, ix = button(i + 2, front)
+            bx, ix = button(i + fixed, front)
             p:app(e.app, ix, iy - dp(1), icon)
             if running then
                 local lw = front and dp(16) or dp(6)
