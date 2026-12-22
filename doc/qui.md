@@ -42,16 +42,18 @@ the caller appends the lines it returns and feeds them back. Build and compare w
     cargo build --release --manifest-path kernel/qcore/Cargo.toml
     luajit tests/kos/qcoretest.lua            # saved cases, then 3000 random ones; [cases] [seed] to repeat a run
 
-For the phone: `rustup target add aarch64-linux-android`, then in kernel/qcore
-`cargo rustc --release --target aarch64-linux-android --lib --crate-type staticlib`. The shared library needs the NDK's
-linker, and `-C link-arg=-Wl,-z,max-page-size=16384` for phones with 16 KB pages.
+For the phone: `kernel/qcore/android.sh <folder>` makes `libqcore.so` with the Android NDK.
 
 One difference is allowed: a number whose exact value lies halfway between two 17-digit texts is rounded up by LuaJIT
 and to even by C and Rust. Both texts read back as the same number.
 
+In UniOS, `frontend/apps/kos/qcore.lua` loads it. The APK workflow (repository IntellijCommunityAndroid) runs
+`android.sh`. `QUI kernel` replays this device's log in both versions, runs the same commands in both on a copy in
+memory, and says whether they agree and how long each took. It writes nothing.
+
 ## Not done yet
 
-The kernel is not in the APK; UniOS still runs `qstate.lua`. The kernel has not run on a phone.
+UniOS still runs `qstate.lua`. It can move to the kernel once `QUI kernel` agrees on the phone.
 
 No checkpoint: a device replays the whole log when it starts (20,000 changes took about 0.5 s on a cloud PC; not
 measured on a phone). Windows of panels opened on another device open here only on `resume`. Not tried on Android.

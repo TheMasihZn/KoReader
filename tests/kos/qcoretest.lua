@@ -3,60 +3,37 @@ The Rust kernel (kernel/qcore) must answer byte for byte like qstate.lua.
     cargo build --release --manifest-path kernel/qcore/Cargo.toml && luajit tests/kos/qcoretest.lua [cases] [seed]
 Other builds: QCORE=<path of libqcore.so>.
 ]]
-package.path = "tests/kos/?.lua;frontend/apps/kos/?.lua;" .. package.path
-local ffi = require("ffi")
-local QState = require("qstate")
+package.path = "tests/kos/?.lua;frontend/?.lua;" .. package.path
+local QCore = require("apps/kos/qcore")
+local QState = require("apps/kos/qstate")
 local Cases = require("qstatecases")
 
-local header = assert(io.open("kernel/qcore/qcore.h")):read("*a")
-header = header:gsub("/%*.-%*/", ""):gsub('#ifdef __cplusplus.-#endif', ""):gsub("#[^\n]*", "")
-ffi.cdef(header)
-local lib = ffi.load(os.getenv("QCORE") or "./kernel/qcore/target/release/libqcore.so")
+local library = os.getenv("QCORE") or "./kernel/qcore/target/release/libqcore.so"
+assert(QCore.load(library))
 
-local function take(b)
-    local text, ok = ffi.string(b.ptr, b.len), b.ok == 1
-    lib.qcore_buf_free(b)
-    return text, ok
-end
+-- the declarations are the ones of the header
+local function words(s) return (s:gsub("/%*.-%*/", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
+local header = assert(io.open("kernel/qcore/qcore.h")):read("*a")
+header = header:gsub("#ifdef __cplusplus.-#endif", ""):gsub("#[^\n]*", "")
+assert(words(header) == words(QCore.CDEF), "apps/kos/qcore.lua and qcore.h declare different functions")
 
 local function runRust(steps)
-    local s = lib.qcore_new()
-    local answers, used = {}, ffi.new("size_t[1]")
-    -- Lines to write: appended to the device's file by a real caller, then fed back.
-    local function written(b)
-        local text, ok = take(b)
-        if not ok then return QState.encode({ error = text }) end
-        assert(lib.qcore_feed(s, text, #text, used) >= 0 and used[0] == #text)
-        return QState.encode(text)
+    local core, answers = QCore.new(), {}
+    for i, s in ipairs(steps) do
+        if s[1] == "state" then
+            answers[i] = core:state(s[2]) -- already JSON
+        elseif s[1] == "feed" then
+            answers[i] = QState.encode({ core:feed(s[2]) })
+        else
+            local text, why = core[s[1]](core, s[2], s[3], s[4], s[5])
+            answers[i] = QState.encode(text or { error = why })
+        end
     end
-    local run = {
-        feed = function(text)
-            local fresh = tonumber(lib.qcore_feed(s, text, #text, used))
-            return QState.encode({ fresh, tonumber(used[0]), tonumber(lib.qcore_damaged(s)) })
-        end,
-        commit = function(by, changes, labels, t)
-            local c, l = QState.encode(changes), QState.encode(labels or {})
-            return written(lib.qcore_commit(s, by, #by, c, #c, l, #l, t or -1))
-        end,
-        undo = function(by, id, labels, t)
-            local l = QState.encode(labels or {})
-            return written(lib.qcore_undo(s, by, #by, id, #id, l, #l, t or -1))
-        end,
-        restore = function(by, name, labels, t)
-            local l = QState.encode(labels or {})
-            return written(lib.qcore_restore(s, by, #by, name, #name, l, #l, t or -1))
-        end,
-        state = function(n) return (take(lib.qcore_state(s, n or -1))) end,
-    }
-    for i, st in ipairs(steps) do answers[i] = run[st[1]](st[2] or "", st[3] or "", st[4], st[5]) end
-    lib.qcore_free(s)
+    core:free()
     return "[" .. table.concat(answers, ",") .. "]"
 end
--- `state` takes a number, so an absent one must stay nil.
-local saved = Cases.check(function(steps)
-    for _, s in ipairs(steps) do if s[1] == "state" and not s[2] then s[2] = -1 end end
-    return runRust(steps)
-end, "rust")
+
+local saved = Cases.check(runRust, "rust")
 
 ---------------------------------------------------------------- random cases: Lua and Rust side by side
 
@@ -155,4 +132,37 @@ for i = 1, total do
         error(("seed %d, random case %d\n%s\nlua:  %s\nrust: %s"):format(seed, i, table.concat(parts, "\n"), a, b))
     end
 end
+-- the command "QUI kernel": the same comparison on a device's own log, without writing to it
+local files = { ["/s/laptop.jsonl"] = '{"phi":3,"by":"laptop","op":"set","path":"a","new":1}\nbroken\n{"phi":9' }
+local fs = {
+    read = function(p, o) return files[p] and files[p]:sub((o or 0) + 1) end,
+    append = function(p, s) files[p] = (files[p] or "") .. s end,
+    size = function(p) return files[p] and #files[p] end,
+    mkdir = function() end,
+    list = function()
+        local out = {}
+        for p in pairs(files) do out[#out + 1] = p:match("[^/]+$") end
+        table.sort(out)
+        return out
+    end,
+}
+local qui = require("apps/kos/qui").new{ store = QState.open(fs, { dir = "/s", instance = "fold" }) }
+qui.kernel = library
+local function agrees(changes)
+    local before = QState.encode(files)
+    local report = assert(qui:run("QUI kernel"))
+    assert(report:find((": %d changes, 1 damaged"):format(changes), 1, true), report)
+    assert(QState.encode(files) == before, "the check writes nothing")
+end
+agrees(1)
+assert(qui:script("panel new notes panel Notes\npanel open notes\ndelta notes + one\nback\nsnapshot"))
+agrees(#qui.store.hist)
+files["/s/fold.jsonl"] = files["/s/fold.jsonl"] .. '{"phi":50,"by"'
+assert(qui:run("QUI kernel"))
+local real = QCore.commit
+QCore.commit = function(...) local t, why = real(...) return t and t:gsub("one", "ONE"), why end
+local ok, why = qui:run("QUI kernel")
+assert(not ok and why:find("differs in commit"), "a difference is reported")
+QCore.commit = real
+
 print(("qcore: %d saved cases and %d random cases equal (seed %d)"):format(saved, total, seed))
