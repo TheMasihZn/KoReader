@@ -287,7 +287,7 @@ local function mergeSource(fs, source, target, aliases, state)
             elseif there or (db and not copied[db]) then
                 note("kept", rel) -- a database journal only goes along with its own database
             elseif not db and not name:match("%.sqlite3?$") and ((fs.attributes(src, "size") or 0) > Unify.BIG
-                    or total + fs.attributes(src, "size") > Unify.AT_START) then
+                    or total + (fs.attributes(src, "size") or 0) > Unify.AT_START) then
                 table.insert(state.pending, { src, dst })
             elseif mkdirs(fs, dst:match("^(.+)/")) and copyFile(fs, src, dst) then
                 copied[name] = true
