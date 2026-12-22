@@ -1,6 +1,10 @@
 --[[--
 Keeps the parts of the window that no widget lays out in the theme's background colour.
 
+Also: KOReader's setViewport filled the buffer white and pushed it to the screen at once, so
+every keyboard dock/undock (tapping a text field) showed a white screen for up to a second;
+ScreenFill.install replaces it with a quiet one (see quietSetViewport).
+
 Why: the framebuffer fills its whole buffer with white every time the viewport changes
 (keyboard docking, pop-up / split window resize on the Fold) and a resized buffer starts out
 blank. Widgets only repaint inside the viewport, so the strip outside it (for example the space
@@ -46,20 +50,71 @@ end
 function ScreenFill.paint(fb)
     local bb = fb.full_bb or fb.bb
     if not bb then return end
+    ScreenFill.paintRects(fb, { { 0, 0, bb:getWidth(), bb:getHeight() } })
+end
+
+--- Pure: the strips of a w x h buffer around the viewport vp (up to four rectangles {x, y, w, h}).
+function ScreenFill.outside(w, h, vp)
+    local rects = {}
+    local function add(x, y, rw, rh) if rw > 0 and rh > 0 then rects[#rects + 1] = { x, y, rw, rh } end end
+    add(0, 0, w, vp.y)                                   -- above
+    add(0, vp.y + vp.h, w, h - vp.y - vp.h)              -- below
+    add(0, vp.y, vp.x, vp.h)                             -- left
+    add(vp.x + vp.w, vp.y, w - vp.x - vp.w, vp.h)        -- right
+    return rects
+end
+
+function ScreenFill.paintRects(fb, rects)
+    local bb = fb.full_bb or fb.bb
+    if not bb then return end
     local col, rgb = ScreenFill.color(fb.night_mode)
     if not col then return end
-    local w, h = bb:getWidth(), bb:getHeight()
-    if rgb and bb.paintRectRGB32 then
-        bb:paintRectRGB32(0, 0, w, h, col)
-    else
-        bb:paintRect(0, 0, w, h, col)
+    for _, r in ipairs(rects) do
+        if rgb and bb.paintRectRGB32 then
+            bb:paintRectRGB32(r[1], r[2], r[3], r[4], col)
+        else
+            bb:paintRect(r[1], r[2], r[3], r[4], col)
+        end
     end
+end
+
+--- KOReader's fb:setViewport without its white fill and its immediate full refresh.
+-- Those two showed a blank white screen every time a keyboard docked or undocked (tapping a
+-- text field), until the windows were laid out again for the new size (up to a second).
+-- Here the last picture stays on screen, only the strips outside the new viewport get the
+-- theme background, and the windows' own repaint (UIManager "full") shows the new layout.
+local function quietSetViewport(self, viewport)
+    local size = self.screen_size
+    if size and (viewport.x < 0 or viewport.x > size.w or viewport.y < 0 or viewport.y > size.h
+            or viewport.w < 0 or viewport.x + viewport.w > size.w
+            or viewport.h < 0 or viewport.y + viewport.h > size.h) then
+        error("fb:setViewport() bad viewport")
+    end
+    if not self.full_bb then self.full_bb = self.bb end
+    self.bb = self.full_bb:viewport(viewport.x, viewport.y, viewport.w, viewport.h)
+    self.viewport = viewport
+    pcall(ScreenFill.paintRects, self,
+        ScreenFill.outside(self.full_bb:getWidth(), self.full_bb:getHeight(), viewport))
 end
 
 function ScreenFill.install(fb)
     if not fb or fb._screenfill then return end
     fb._screenfill = true
-    for _, name in ipairs({ "setViewport", "resize" }) do
+    local orig_vp = fb.setViewport
+    if type(orig_vp) == "function" then
+        fb.setViewport = function(self, viewport, ...)
+            local bb = self.full_bb or self.bb
+            -- a buffer that can't make a viewport (tests, other backends): KOReader's own, then paint
+            if not (bb and type(bb.viewport) == "function") or G_reader_settings and
+                    G_reader_settings:isTrue("screenfill_classic_viewport") then
+                local r1, r2 = orig_vp(self, viewport, ...)
+                pcall(ScreenFill.paint, self)
+                return r1, r2
+            end
+            return quietSetViewport(self, viewport)
+        end
+    end
+    for _, name in ipairs({ "resize" }) do
         local orig = fb[name]
         if type(orig) == "function" then
             fb[name] = function(self, ...)
