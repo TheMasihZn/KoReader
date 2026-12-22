@@ -900,6 +900,29 @@ function VirtualKeyboard:_computeMetrics()
         self.key_padding = base_pad
         self.scaled_label_size = base_font
     end
+    self:_applyPlacementMetrics(win_w, win_h)
+end
+
+--- Floating keyboard or a slot from the window layout manager (apps/kos/kbdplace): smaller
+-- keys, same rows. Docked and split keep the full width.
+function VirtualKeyboard:_applyPlacementMetrics(win_w, win_h)
+    local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if not ok then return end
+    local w
+    if KbdPlace.slot then
+        w = KbdPlace.slot.w
+    elseif KbdPlace.mode() == "floating" then
+        local r = KbdPlace.floatRect(win_w, win_h, self.height, KbdPlace.floatFrac())
+        w = r.w
+    else
+        return
+    end
+    local ratio = math.min(1, w / math.max(1, self.width))
+    local shrink = 0.6 + 0.4 * ratio -- keys get narrower faster than they get shorter
+    self.width = w
+    self.height = math.floor(self.height * shrink)
+    if KbdPlace.slot then self.height = math.min(self.height, KbdPlace.slot.h) end
+    self.scaled_label_size = math.max(10, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * shrink))
 end
 
 function VirtualKeyboard:onScreenResize()
@@ -1025,15 +1048,23 @@ function VirtualKeyboard:_refresh(want_flash, fullscreen)
     end)
 end
 
+function VirtualKeyboard:_announceVisibility()
+    local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if ok then KbdPlace.visibilityChanged(self) end
+end
+
 function VirtualKeyboard:onShow()
     self:_refresh(true)
     self.visible = true
+    self:_announceVisibility()
     return true
 end
 
 function VirtualKeyboard:onCloseWidget()
     self:_refresh(true)
     self.visible = false
+    local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if ok then KbdPlace.forget(self) end
 end
 
 function VirtualKeyboard:lockVisibility(toggle)
@@ -1108,7 +1139,14 @@ function VirtualKeyboard:addKeys()
     end
     local base_key_width = thumb_plan and thumb_plan.key_w
         or math.floor((self.width - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
-    local strip = self:_systemInputStrip()
+    local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if not ok_kp then KbdPlace = nil end
+    local split_gap = 0
+    if KbdPlace and not thumb_plan and not KbdPlace.slot and KbdPlace.mode() == "split" then
+        split_gap = math.floor(self.width * KbdPlace.SPLIT_GAP)
+        base_key_width = math.floor((self.width - split_gap - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
+    end
+    local strip = self:_headerRow(self.width - 2*Size.border.default - 2*self.padding - 2*self.key_padding)
     local strip_h = strip and (strip:getSize().h + self.key_padding) or 0
     local base_key_height = thumb_plan and thumb_plan.key_h
         or math.floor((self.height - strip_h - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
@@ -1125,6 +1163,15 @@ function VirtualKeyboard:addKeys()
         local rplan = thumb_plan and thumb_plan.rows[i]
         if rplan and rplan.left_pad > 0 then
             table.insert(horizontal_group, HorizontalSpan:new{ width = rplan.left_pad })
+        end
+        local split_after
+        if split_gap > 0 then
+            local widths = {}
+            for j = 1, #self.KEYS[i] do
+                local kc = self.KEYS[i][j][self.keyboard_layer]
+                widths[j] = (type(kc) == "table" and kc.width) or self.KEYS[i][j].width or self.KEYS[i].width or 1.0
+            end
+            split_after = #widths > 1 and KbdPlace.splitIndex(widths) or nil
         end
         for j = 1, #self.KEYS[i] do
             local key
@@ -1171,6 +1218,8 @@ function VirtualKeyboard:addKeys()
             if j ~= #self.KEYS[i] then
                 if rplan and rplan.center_gap > 0 and j == rplan.split_after then
                     table.insert(horizontal_group, HorizontalSpan:new{ width = self.key_padding + rplan.center_gap })
+                elseif split_after and j == split_after then
+                    table.insert(horizontal_group, HorizontalSpan:new{ width = self.key_padding + split_gap })
                 else
                     table.insert(horizontal_group, h_key_padding)
                 end
@@ -1201,13 +1250,41 @@ function VirtualKeyboard:addKeys()
             vertical_group,
         }
     }
-    self[1] = BottomContainer:new{
-        dimen = Screen:getSize(),
-        keyboard_frame,
-    }
     -- Point our top-level dimen to the relevant widget, keyboard_frame
     keyboard_frame.dimen = keyboard_frame:getSize()
     self.dimen = keyboard_frame.dimen
+    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local at -- top-left corner when the keyboard is not at the bottom
+    if KbdPlace and KbdPlace.slot then
+        local r = KbdPlace.slot
+        at = { x = r.x + math.floor((r.w - self.dimen.w) / 2), y = r.y + r.h - self.dimen.h }
+    elseif KbdPlace and KbdPlace.mode() == "floating" then
+        local r = self.float_live or KbdPlace.floatRect(sw, sh, self.dimen.h, KbdPlace.floatFrac())
+        r.h = self.dimen.h
+        self.float_rect = r
+        at = { x = r.x, y = r.y }
+    end
+    if at then
+        self[1] = WidgetContainer:new{
+            dimen = Screen:getSize(),
+            keyboard_frame,
+        }
+        self.placement_at = at
+        local keyboard = self
+        self[1].paintTo = function(container, bb, x, y)
+            local p = keyboard.placement_at or at
+            container[1]:paintTo(bb, x + p.x, y + p.y)
+        end
+        self.placement_rect = { x = at.x, y = at.y, w = self.dimen.w, h = self.dimen.h }
+    else
+        self[1] = BottomContainer:new{
+            dimen = Screen:getSize(),
+            keyboard_frame,
+        }
+        self.placement_rect = { x = math.floor((sw - self.dimen.w) / 2), y = sh - self.dimen.h,
+            w = self.dimen.w, h = self.dimen.h }
+    end
+    if KbdPlace then KbdPlace.announce(self, self.placement_rect) end
 end
 
 --- The phone's own keyboard (apps/kos/systeminput): opens it for this keyboard's field.
@@ -1217,9 +1294,102 @@ function VirtualKeyboard:openSystemInput()
     return SystemInput.open(self.inputbox, { hint = self.inputbox.hint, keyboard = self })
 end
 
+--- The handle on top of the keys (apps/kos/kbdplace): ⠿ drag it to move or float the keyboard,
+-- the phone-keyboard field, and the mode buttons ▁ docked, ⫼ split, ⧉ floating.
+-- G_reader_settings "keyboard_handle" = false hides the handle (the phone strip stays).
+function VirtualKeyboard:_headerRow(inner_w)
+    local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if not ok_kp or G_reader_settings:isFalse("keyboard_handle") then
+        return self:_systemInputStrip(inner_w)
+    end
+    local Button = require("ui/widget/button")
+    local fs = math.max(10, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * 0.7))
+    local btn_w = math.max(Screen:scaleBySize(28), math.floor(inner_w * 0.09))
+    local current = KbdPlace.slot and "slot" or KbdPlace.mode()
+    local function small(text, callback, mode)
+        return Button:new{
+            text = text,
+            width = btn_w,
+            bordersize = 0,
+            padding = Size.padding.small,
+            text_font_size = fs,
+            text_font_bold = mode ~= nil and mode == current,
+            enabled = mode == nil or (mode ~= current and current ~= "slot"),
+            show_parent = self,
+            callback = callback,
+        }
+    end
+    local grip = small("⠿", function()
+        if current ~= "slot" then KbdPlace.setMode(KbdPlace.nextMode(current)) end
+    end)
+    local modes = {
+        small("▁", function() KbdPlace.setMode("docked") end, "docked"),
+        small("⫼", function() KbdPlace.setMode("split") end, "split"),
+        small("⧉", function() KbdPlace.setMode("floating") end, "floating"),
+    }
+    local middle_w = inner_w - 4 * btn_w
+    local middle = self:_systemInputStrip(middle_w)
+    local row = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
+    table.insert(row, grip)
+    table.insert(row, middle or HorizontalSpan:new{ width = middle_w })
+    for _, b in ipairs(modes) do table.insert(row, b) end
+    local handle = InputContainer:new{ keyboard = self, row }
+    local function range()
+        if self.drag then return Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } end
+        return handle.dimen
+    end
+    handle.ges_events = {
+        PanHandle = { GestureRange:new{ ges = "pan", range = range } },
+        PanReleaseHandle = { GestureRange:new{ ges = "pan_release", range = range } },
+    }
+    handle.onPanHandle = function(_, _, ges) return self:_dragTo(ges) end
+    handle.onPanReleaseHandle = function() return self:_dragEnd() end
+    return handle
+end
+
+--- Dragging the handle: up from docked/split floats the keyboard; a floating one follows the finger.
+function VirtualKeyboard:_dragTo(ges)
+    local KbdPlace = require("apps/kos/kbdplace")
+    if KbdPlace.slot or not ges.relative then return true end
+    if KbdPlace.mode() ~= "floating" then
+        if ges.relative.y < -Screen:scaleBySize(40) then
+            self.drag = nil
+            KbdPlace.setMode("floating")
+        end
+        return true
+    end
+    if not self.drag then
+        self.drag = { origin = self.float_rect }
+        if not self.drag.origin then self.drag = nil return true end
+    end
+    local r = KbdPlace.moved(self.drag.origin, ges.relative.x, ges.relative.y,
+        Screen:getWidth(), Screen:getHeight())
+    self.float_live = r
+    self.placement_at = { x = r.x, y = r.y } -- just moves the painted keyboard, no rebuild
+    self.placement_rect = { x = r.x, y = r.y, w = r.w, h = r.h }
+    UIManager:setDirty("all", "fast")
+    return true
+end
+
+function VirtualKeyboard:_dragEnd()
+    local KbdPlace = require("apps/kos/kbdplace")
+    local live = self.float_live
+    self.drag, self.float_live = nil, nil
+    if not live then return true end
+    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    if KbdPlace.shouldSnap(live, sh) then
+        KbdPlace.setMode("docked")
+    else
+        KbdPlace.saveFloat(live, sw, sh)
+        self:initLayer(self.keyboard_layer) -- rebuild once, at the saved place
+        UIManager:setDirty("all", "ui")
+    end
+    return true
+end
+
 --- A field-like strip on top of the keys: tap it to type with the phone's keyboard.
 -- Only where the launcher has the bridge, and unless turned off (keyboard_system_ime_strip).
-function VirtualKeyboard:_systemInputStrip()
+function VirtualKeyboard:_systemInputStrip(width)
     local ok, SystemInput = pcall(require, "apps/kos/systeminput")
     if not (ok and SystemInput.showStrip() and SystemInput.available()) then return nil end
     local Button = require("ui/widget/button")
@@ -1227,7 +1397,7 @@ function VirtualKeyboard:_systemInputStrip()
     return Button:new{
         text = "⌨  " .. _("Phone keyboard…"),
         align = "left",
-        width = self.width - 2*Size.border.default - 2*self.padding - 2*self.key_padding,
+        width = width,
         bordersize = Size.border.thin,
         radius = Size.radius.button,
         padding = Size.padding.small,

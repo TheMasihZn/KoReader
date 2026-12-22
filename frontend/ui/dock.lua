@@ -116,6 +116,9 @@ function Dock.attach(keyboard)
     local Geom = require("ui/geometry")
     local Screen = Device.screen
     if state or not (keyboard and keyboard.visible and keyboard.dimen) then return end
+    -- A floating keyboard, or one in the window layout manager's slot, is placed by apps/kos/kbdplace.
+    local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    if ok_kp and KbdPlace.overlays() then return end
     if not supported(Device, Screen) then
         logger.info("Dock: not here (setting off, e-ink, rotated or a foreign viewport): keyboard overlays")
         return
