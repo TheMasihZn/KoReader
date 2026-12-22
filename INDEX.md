@@ -275,7 +275,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (99)
+## Tools and tests (100)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -353,6 +353,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/kosBundle/make_report.py](tools/kosBundle/make_report.py)
 - [tools/kosBundle/template.lua](tools/kosBundle/template.lua)
 - [tools/kosSim/sim.lua](tools/kosSim/sim.lua)
+- [tools/livestate.py](tools/livestate.py)
 - [tools/logcat.py](tools/logcat.py)
 - [tools/merge_luacov_stats.lua](tools/merge_luacov_stats.lua)
 - [tools/mkrelease.sh](tools/mkrelease.sh)

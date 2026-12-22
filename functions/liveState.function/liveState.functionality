@@ -1,0 +1,190 @@
+# Function: liveState.function
+
+state(φ) = state(φ - 1) + change(φ), and state(φ - 1) = state(φ) - change(φ).
+
+## Input Contract
+
+Finished sentences, one at a time: text in Persian or English, from speech to text or typed. Instructions are
+understood in these two languages only; any other text is ordinary speech. Two buttons also exist: undo, and snapshot with
+a verdict `good`, `bad` or `other`.
+
+## Output Contract
+
+**The state** is a list of words. Each word has `w` (as said) and `n` (normalized, used for every comparison). The state also has a vector:
+the sum of its words' vectors, 51 whole numbers.
+
+**A frame** is what one step changed:
+
+| Field | Meaning |
+|---|---|
+| phi | 1, 2, 3 …: the order |
+| kind | `add`, `replace`, `delete`, `run`, `undo`, `snapshot` or `note` |
+| at | 0-based place in the list; when nothing changes, the length of the list |
+| old, new | the words taken out there, the words put in there |
+| say | the whole sentence; empty for a button |
+| of | undo: the phi that it undoes |
+| run | run: the text to run |
+| verdict | snapshot |
+| note | note: `tooFarBack`, `notFound` or `nothingToUndo`; the state did not change |
+
+## Execution Behavior
+
+### 1. Words
+
+Normalize a text: trim; ASCII letters to lowercase; remove Arabic vowel marks (U+064B to U+0652, U+0670), the
+tatweel U+0640 and U+200C, U+200E, U+200F; ي ى to ی, ك to ک, ة ۀ to ه, أ إ آ to ا, ؤ to و, ئ to ی; à á â ä to a, è é ê ë to e,
+ì í î ï to i, ò ó ô ö to o, ù ú û ü to u; each of `، ؛ ؟ « » … . , ; : ! ? " ' ( ) [ ] -` to a space; several spaces to one; trim.
+
+Cut the sentence at white space. For each piece take n = normalize(piece). Nothing left: skip it. A space inside n: each part is
+a word of its own, with w = n = the part. Otherwise w is the piece without `. , ; : ! ? " ' ( ) [ ]` at its two ends and
+without `، ؛ ؟ « » …` anywhere, and it is n when nothing is left.
+
+A count is 1 to 10 in words (یک یه one a; دو two; سه three; چهار چار four; پنج five; شش شیش six; هفت seven; هشت eight; نه nine;
+ده ten), or a whole number above 0 in ASCII, Persian or Arabic digits.
+
+### 2. Is it an instruction?
+
+Compare n with these sets. Normalize the sets too.
+
+| Set | Meaning | Words |
+|---|---|---|
+| WORD | the thing counted | کلمه کلمه‌ی کلمات کلمه‌ها word words |
+| BACK | backwards | قبل قبلی قبلتر عقب عقبتر پیش back ago earlier before |
+| LAST | last | آخر آخری last |
+| GO | go | go برو برگرد بیا |
+| RETURN | go back, in one word | برگرد |
+| RUN | run | اجرا run execute |
+| DELETE | delete | پاک پاکش حذف حذفش delete remove erase |
+| REPLACE | replace | جایگزین جاگزین جایگزینش عوض عوضش replace change swap |
+| SAY | say | بگو بنویس say write |
+| WITH | with | با with to by |
+| HELPER | filler | کن بکن کنید بکنید کنیم بکنیم بده بذار بزار please |
+| OBJ | marks the thing before it | رو را |
+| THAT | that | اون اونو این اینو همون همونو فلان فلانو آن it that this them those the |
+| JOIN | and, then | و and then بعد بعدش |
+| MARK | an instruction can start here inside a sentence | نه no برو برگرد go |
+| LEAD | can stand before an instruction | نه no مثلا بیا well sorry ببخشید actually not |
+
+"Strip" a list = remove words of HELPER, OBJ, THAT and JOIN from its two ends.
+
+**Parse** a list of words into an instruction, or nothing. The first rule that fits decides:
+
+1. Drop words of LEAD from the front, but keep at least one word.
+2. The whole list, joined with spaces, is one of: undo; undo that; برگردون; برگردان; اینو برگردون; آخری رو برگردون;
+   تغییر آخر رو برگردون → **undo**.
+3. Look for a reference. For each word of WORD, from left to right, with n = the count in the word before it, if there is one. "Before" is the
+   word before that count, or before the word itself when there is no count; "after" is the word after it. The first that fits:
+   - after is LAST → whole, includes after
+   - the word right before is LAST → whole, n = 1, includes it
+   - before is LAST → whole, includes before
+   - after is BACK → includes after
+   - before is BACK → includes before
+   - after is GO and the next one is BACK → includes both
+   - there is a count and after is RETURN → includes after
+   - there is a count and before is RETURN → does not include before
+   Then, when the word before the reference is GO or `the`, include it. n is 1 without a count. "Whole" means all of the last n words; not whole
+   means the one word that stands n from the end.
+4. A reference that starts at the first or second word: rest = the words before it (in their order), then the words after it. In rest:
+   - has REPLACE: needs a WITH; with = strip(what follows the first WITH, without the REPLACE word) → **replace**; empty or no WITH: nothing
+   - else has SAY: with = strip(what follows it) → **replace**; empty: nothing
+   - else has DELETE → **delete**
+   - else has RUN: target = strip(rest without that word) → **run**, with the target when it is not empty
+   - else: nothing
+   In all these cases stop here.
+5. The list starts with به جای, or `instead of`: with v = the first SAY, when v is at least the 4th word and not the last one →
+   **replace** target strip(words 3 to v - 1) with strip(words after v). Otherwise nothing. Stop here.
+6. The first REPLACE is word 1: the first WITH from word 3 on, when it is not the last word → **replace** target strip(words between)
+   with strip(words after). The first REPLACE is at word 5 or later, and is the last word or is followed only by one HELPER: with o = the first OBJ,
+   not word 1, WITH right after it, and at least one word between that WITH and REPLACE → **replace** the words before o with those words.
+7. The first DELETE is word 1 and more words follow → **delete** target strip(the rest). It is at word 3 or later, right after an OBJ, and is the last
+   word or is followed only by one HELPER → **delete** the words before that OBJ.
+8. Otherwise nothing.
+
+### 3. A sentence (hear)
+
+1. Go to the newest frame. No words: no frames.
+2. For i = 1, and for each i where word i is in MARK: parse the words from i to the end. An instruction with a target, other than run, whose target is
+   neither in the state nor among the words before i is ordinary speech. The first instruction found is used.
+3. With i > 1, the words before i are an `add` frame of their own, at the end of the state. Then the instruction is carried out.
+4. No instruction: one `add` frame with all words, at the end of the state.
+
+Carrying out:
+
+- **undo**: see 4.
+- With a reference: n larger than the number of words → a note `tooFarBack`. Otherwise at = length - n; count = n when whole, else 1.
+- **run**: the target, or without one all words from `at` to the end, joined with spaces, is `run`. The state does not change.
+- With a target: its last place in the state (compare n); not there → a note `notFound`.
+- **replace**, **delete**: old = the count words at `at`; new = with, or nothing.
+
+Replacing takes out one word but may put in several.
+
+### 4. Undo and snapshot
+
+Undo: from the newest frame to the oldest, remember the `of` of every undo frame that has one. The first other frame that changed words and is not among the remembered ones is undone:
+a new frame with the same `at`, old and new exchanged, and `of`. None: a note `nothingToUndo`. A snapshot is a frame that only marks the moment with its verdict.
+
+### 5. Looking back (seek)
+
+To show the state after frame k, add or take away the changes in between: take old out at `at` and put new in, or the other way round. The next sentence
+always continues from the newest frame.
+
+### 6. Vectors
+
+A word has 51 whole numbers: its vector of length 1 from wordVectors.function, each number times 1000 and rounded with floor(x + 0.5).
+Without that model, or for a word it does not know, the vector follows the spelling of n:
+
+1. Take `^`, the characters of n, `$`. For every group of 2, then of 3 neighbours: h = 5381; for each byte: h = (h × 33 + byte) mod 2^32;
+   then h = (h × 69069 + 1) mod 2^32, computed in 64-bit floats, which are exact here.
+2. d = floor(h / 65536) mod 51. Add 1 to number d when h mod 65536 ≥ 32768, otherwise subtract 1.
+3. All zero: number 0 becomes 1. Divide by the length, times 1000, floor(x + 0.5).
+
+When the source of the vectors changes, compute the sum again from the words. The unit vector is sum × 1/|sum|; an empty state has none.
+
+**Point on the sphere** you can see: for i = 1 to 51: z = 1 - (i - 0.5) × 2/51, r = √(1 - z²), a = i × 2.399963, axis (r cos a, r sin a, z).
+The point is the sum of number i × axis i, made length 1; none when shorter than 1e-9. It is a projection: far things can look near.
+
+**Qubit 0**: u = the unit vector, filled with zeros to 64. For pairs (u1, u2), (u3, u4) …: p = Σ first², c = Σ first × second. x = 2c, y = 0,
+z = 2p - 1, r = min(1, √(x² + z²)), S = -Σ l log2 l for l = (1 ± r)/2, skipping l ≤ 1e-12.
+
+### 7. On disk and between devices
+
+A stream of qState.function: `Q/.q/state/speech/<YYYY-MM-DD>/<device>.jsonl`. add, replace, delete and undo are a `splice` of the path `speech.words` (values: w);
+run and note are a `set` of `speech.run` or `speech.note` to { phi, words }; a snapshot is a `mark`. Labels: kind, say, note, verdict, undoes. Vectors are not written. When reading, what really
+stood at the place counts, not `old`. A state with 500 words or more gets a `start` before the next sentence, and each day is a new stream. The text of `run` goes
+to the voice commands, which ask before anything dangerous.
+
+### 8. The window
+
+Three views of the same frame: the sphere (black arrow = state, red = the last change along the sphere, grey = the 12 changes before, the newest 12 words as points,
+drag to turn it), the codes (51 cells for each word and for the sum) and the numbers (51 bars, red lines = one frame before, |S|, the angle turned, qubit 0). Step back, play, step forward,
+now; type, undo, snapshot, new, example (not saved). It always says whether the vectors follow meaning or spelling.
+
+## Rules
+
+- No frame is ever changed or removed. Correcting and undoing add a frame.
+- The sum is made of whole numbers, so going back gives exactly the earlier state.
+- In doubt, it is ordinary speech: a sentence is never lost.
+- Nothing said is run unless the sentence asks for it.
+
+## Cases
+
+Each line of liveState.input is a list of steps on a new, empty state, with vectors by spelling; the same line of liveState.output is the list of their answers.
+
+| Step | Answer |
+|---|---|
+| ["hear", sentence] | the new frames; old and new as lists of w; fields that do not apply are absent |
+| ["undo"], ["snapshot", verdict] | the new frame |
+| ["seek", phi] | the text of the state after that frame |
+| ["text"] | the text of the state shown now |
+| ["tokens", sentence] | [w, n] of every word |
+| ["spelling", n] | the 51 numbers |
+| ["sum"] | the 51 numbers of the state |
+| ["point"] | the point on the sphere, each number times 1000, floor(x + 0.5); [] when there is none |
+| ["qubit"] | x, y, z, r, S in the same way |
+
+## Translate
+
+1. Write it in the target language from this file. Characters are Unicode code points; the hash runs over UTF-8 bytes.
+2. Compare every line of liveState.input with liveState.output. Compare maps by their fields, not by their order.
+3. Add another spoken language by adding its words to the sets, and examples for it.
+4. Add the new version to Translations in liveState.description.

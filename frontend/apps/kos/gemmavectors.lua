@@ -10,6 +10,7 @@ The model's first layer is a table with one row per word piece. A word is cut in
 are averaged, and 51 directions (gemmabasis.lua) are kept. Only the few rows needed are read, so the model does not
 have to run: no gigabyte of memory, no waiting. The server's own embeddings of a single word are both slower
 and worse at telling words by meaning, because the last layer is about the word that comes next.
+Saved as a function, to write it in another language: functions/wordVectors.function. Change both together.
 ]]
 
 local bit = require("bit")

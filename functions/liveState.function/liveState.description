@@ -1,0 +1,12 @@
+Turns a stream of spoken sentences into one active state: a list of words and the vector they add up to.
+
+Why: Masih, 2026-12-22: sounds come in one after another and are never taken back, but a later one can be an instruction
+about an earlier one ("go three words back and run that", "replace that"). There must be only one active state, and it
+is watched as a unit vector, a point on the unit sphere.
+
+- Kind: code
+- Code: frontend/apps/kos/livestate.lua, plugins/livestate.koplugin/main.lua, plugins/livestate.koplugin/_meta.lua, frontend/apps/kos/voicecommands.lua, tools/corridor/livestate_test.lua
+- Uses: qState.function (the log on disk), wordVectors.function (word vectors by meaning)
+- Used by: the app Live state; frontend/apps/kos/voicelyrics.lua hands every finished sentence to it
+- Translations: Python, tools/livestate.py (standard library only; gave the same answers as the Lua on 3500 random conversations)
+- Check: python3 tools/livestate.py; luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/livestate_test.lua
