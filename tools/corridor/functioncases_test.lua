@@ -72,7 +72,7 @@ function STEPS.windowsLook()
 end
 
 function STEPS.fileExplorer()
-    local X = require("apps/kos/winexplorer")
+    local X, WinList = require("apps/kos/winexplorer"), require("apps/kos/winlist")
     local nav = { back = {}, fwd = {} }
     return {
         visit = function(path) X.visit(nav, path) return { #nav.back, #nav.fwd } end,
@@ -86,6 +86,15 @@ function STEPS.fileExplorer()
             return { c.date, c.type, c.size }
         end,
         first = X.firstSegment,
+        row = function(path, is_file, name)
+            if is_file == "" then is_file = nil else is_file = is_file == "yes" end
+            return WinList.kind{ path = path ~= "" and path or nil, is_file = is_file, name = name ~= "" and name or nil } or false
+        end,
+        list = WinList.appId,
+        date = function(y1, m1, d1, h1, y2, m2, d2, h2)
+            return WinList.dateForm(os.time{ year = y1, month = m1, day = d1, hour = h1 },
+                os.time{ year = y2, month = m2, day = d2, hour = h2 })
+        end,
     }
 end
 

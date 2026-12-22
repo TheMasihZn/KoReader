@@ -442,6 +442,12 @@ function Style.panel()
     return Panel
 end
 
+--- What a button's text stands on, for text in two lines, which paints its own background.
+function Style.buttonColor(accent)
+    local c = Style.palette(Style.dark())
+    return Style.color(accent and c.accent or c.button)
+end
+
 --- Makes a button's frame paint itself as a Windows button. Its margin stays clear, unlike FrameContainer's.
 function Style.buttonFrame(frame, accent)
     local Geom = require("ui/geometry")
@@ -459,6 +465,51 @@ function Style.buttonFrame(frame, accent)
         end
         self[1]:paintTo(bb, x + m + b + self._padding_left, y + m + b + self._padding_top)
         if self.invert then bb:invertRect(x + m, y + m, w, h) end
+    end
+end
+
+--- The accent colour, ready to paint with, or nil while the Windows look is off.
+function Style.accent()
+    return Style.enabled() and Style.color(Style.palette(Style.dark()).accent) or nil
+end
+
+--- Makes the frame of a text field paint itself as in Windows 11: a hairline with round corners and a darker lower
+-- edge, which is a thick line in the accent colour while the field is the one being typed in.
+function Style.textField(frame, input)
+    local paint = frame.paintTo
+    function frame:paintTo(bb, x, y)
+        local border = self.bordersize
+        self.bordersize = 0 -- KOReader's own black border; the space for it stays
+        self._padding_left, self._padding_top = self._padding_left + border, self._padding_top + border
+        local size = self:getSize()
+        local c, one = Style.palette(Style.dark()), math.max(1, Style.dp(1))
+        local m = self.margin
+        local fx, fy, fw, fh, r = x + m, y + m, size.w + 2 * border - 2 * m, size.h + 2 * border - 2 * m, Style.dp(4)
+        local round = require("apps/kos/material").paintRoundedRect
+        round(bb, fx, fy, fw, fh, r, Style.color(c.stroke))
+        local white = require("ffi/blitbuffer").COLOR_WHITE -- what the text itself is painted on
+        round(bb, fx + one, fy + one, fw - 2 * one, fh - 2 * one, r - one, white)
+        paint(self, bb, x, y)
+        self.bordersize = border
+        self._padding_left, self._padding_top = self._padding_left - border, self._padding_top - border
+        if self.dimen then self.dimen.w, self.dimen.h = size.w + 2 * border, size.h + 2 * border end
+        local line = input.focused and 2 * one or one
+        bb:paintRectRGB32(fx + r, fy + fh - line, fw - 2 * r, line, Style.color(input.focused and c.accent or c.pill))
+    end
+end
+
+--- A check box as in Windows 11, `size` pixels wide: an empty box, or a white tick on the accent colour.
+function Style.checkBox(bb, x, y, size, checked, enabled)
+    local c, one = Style.palette(Style.dark()), math.max(1, Style.dp(1))
+    local round = require("apps/kos/material").paintRoundedRect
+    local r = math.max(1, math.floor(size / 5))
+    if checked then
+        round(bb, x, y, size, size, r, Style.color(enabled and c.accent or c.pill))
+        local tick = math.floor(size * 0.8)
+        Style.paintIcon(bb, iconFile("kos.win.tick"), x + math.floor((size - tick) / 2), y + math.floor((size - tick) / 2), tick)
+    else
+        round(bb, x, y, size, size, r, Style.color(enabled and c.pill or c.stroke))
+        round(bb, x + one, y + one, size - 2 * one, size - 2 * one, math.max(0, r - one), Style.color(c.field))
     end
 end
 

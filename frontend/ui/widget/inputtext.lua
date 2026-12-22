@@ -734,6 +734,8 @@ function InputText:initTextBox(text, char_added)
         color = self.focused and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY,
         self.text_widget,
     }
+    local Style = require("apps/kos/winstyle")
+    if self.bordersize > 0 and Style.enabled() then Style.textField(self._frame_textwidget, self) end
     self._frame = FrameContainer:new{
         bordersize = 0,
         margin = 0,

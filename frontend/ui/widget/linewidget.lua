@@ -31,7 +31,8 @@ function LineWidget:paintTo(bb, x, y)
                          self.dimen.h,
                          self.background)
         else
-            bb:paintRect(x, y, self.dimen.w, self.dimen.h, self.background)
+            local paint = Blitbuffer.isColor8(self.background) and bb.paintRect or bb.paintRectRGB32
+            paint(bb, x, y, self.dimen.w, self.dimen.h, self.background)
         end
     end
 end

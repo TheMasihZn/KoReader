@@ -82,9 +82,17 @@ function CheckMark:init()
     end
     self[1] = widget
     self.dimen = unchecked_widget:getSize()
+    self.windows_look = self.checkable and require("apps/kos/winstyle").enabled()
 end
 
 function CheckMark:paintTo(bb, x, y)
+    if self.windows_look then
+        local size = math.floor(self.face.size * 0.95)
+        local bx = BD.mirroredUILayout() and x + self.dimen.w - size or x
+        require("apps/kos/winstyle").checkBox(bb, bx, y + math.floor((self.dimen.h - size) / 2), size, self.checked, self.enabled)
+        self.dimen.x, self.dimen.y = x, y
+        return
+    end
     -- NOTE: Account for alignment/offsets computation being tacked on to self.dimen...
     --       This is dumb and probably means we're doing something wonky... somewhere, but it works,
     --       and allows us to keep sensible coordinates in dimen, so that they can be used for hitbox checks.

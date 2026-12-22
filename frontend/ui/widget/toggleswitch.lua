@@ -42,6 +42,7 @@ local ToggleSwitch = FocusManager:extend{
 
 function ToggleSwitch:init()
     self.layout = {{}}
+    self.fgcolor = require("apps/kos/winstyle").accent() or self.fgcolor
     -- Item count per row
     self.n_pos = math.ceil(#self.toggle / self.row_count)
     self.position = nil

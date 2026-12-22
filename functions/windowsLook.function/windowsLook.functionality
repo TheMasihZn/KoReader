@@ -66,7 +66,9 @@ What is drawn, and which touch area does what. Nothing else on the screen change
      below 0. While there is more than one button and buttons * 40 > space, leave one out, in this order: pair,
      rotate, swap, opacity, split, maximize, minimize, float. Close always stays. Button width = space / buttons,
      rounded down, kept between 40 and 46. What is left out is still in the window's menu.
-   - float is one tap: the window comes loose, and a second tap puts it back.
+   - float is one tap: the window comes loose, and a second tap puts it back. While it is loose the button shows a
+     window with a pane at its side ("dock") instead.
+   - UniOS gives its windows no minimize and no maximize (Masih, 2026-12-22); both stay possible for other systems.
    - A pressed button turns to the pressed colour; close turns to 196,43,28 with a white cross. A mode that is on has a
      mark 16 wide in the accent colour under its button.
 7. **Touch** (step `hit`): areas are kept in the order in which they were drawn. The last one that holds the point gets
@@ -81,6 +83,15 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    - round to the nearest whole number, halves up.
 9. **Pictures**: glyphs come from Microsoft's Fluent UI System Icons (MIT licence; ship the licence text).
    tools/winIcons.py turns them into the files the interface uses.
+10. **Controls**, wherever they stand:
+   - Text field: white (at night black), corners 4, a border 1 wide in the border colour, a lower edge 1 wide in the
+     colour of marks. While it is the one being typed in, the lower edge is 2 wide in the accent colour.
+   - Check box: a square with corners a fifth of its size; empty with a border in the colour of marks, or accent colour
+     with a white tick.
+   - One choice of several: the chosen one stands on the accent colour, or has a line in the accent colour under it.
+   - Tabs, as in the panel at the bottom of a book: the bar's colours; the open tab on the active colour with a mark
+     16 x 3 in the accent colour at its lower edge.
+   - Text in two lines on a button stands on the button's own colour, or white text on white cannot be read.
 
 ## Rules
 
