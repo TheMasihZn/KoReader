@@ -32,7 +32,6 @@ local Geom = require("ui/geometry")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
-local VerticalGroup = require("ui/widget/verticalgroup")
 local logger = require("logger")
 local Screen = Device.screen
 
@@ -57,7 +56,9 @@ local AppWindow = InputContainer:extend{
 -- (apps/kos/workspace.lua takes the rest of the drag, so it can be dropped on an edge to dock).
 function AppWindow:_pullOff(ges)
     if ges.ges ~= "pan" or self.in_switcher == false or not (ges.start_pos and ges.pos and self.title_bar) then return false end
-    if ges.start_pos.y > self.title_bar:getHeight() or (self.ratio and self.ratio > 0) then return false end
+    local bar = self.bar_rect
+    if (self.ratio and self.ratio > 0) or ges.start_pos.y < bar.y or ges.start_pos.y > bar.y + bar.h
+        or ges.start_pos.x < bar.x or ges.start_pos.x > bar.x + bar.w then return false end
     if math.abs(ges.pos.x - ges.start_pos.x) + math.abs(ges.pos.y - ges.start_pos.y) < Screen:scaleBySize(32) then
         return true -- not far enough yet
     end
@@ -65,8 +66,9 @@ function AppWindow:_pullOff(ges)
     local r = require("apps/kos/docklayout").cascade(area, 0, 1)
     local pos = ges.pos
     -- The finger keeps its relative place on the title bar.
-    r.x = math.floor(pos.x - r.w * (ges.start_pos.x / Screen:getWidth()))
-    r.y = pos.y - math.floor(self.title_bar:getHeight() / 2)
+    r.x = math.floor(pos.x - r.w * ((ges.start_pos.x - bar.x) / bar.w))
+    r.y = pos.y - math.floor(bar.h / 2)
+    if self.bar_low then r.y = r.y + bar.h - r.h end
     local pane = require("apps/kos/windows").place(self, "float", { want = r })
     pane.workspace:beginMove(pane, pos)
     return true
@@ -76,9 +78,10 @@ end
 function AppWindow:handleEvent(event)
     local ges = event.handler == "onGesture" and event.args and event.args[1]
     if ges and self:_pullOff(ges) then return true end
-    -- The bar lies above the content, so it gets its touches first.
+    -- The bars lie above the content, so they get their touches first.
     local bar = self.nav_bar
     if ges and ges.pos and bar and bar.dimen and bar.dimen:contains(ges.pos) and bar:handleEvent(event) then return true end
+    if ges and ges.pos and self.bar_low and self.bar_rect:contains(ges.pos) and self.title_bar:handleEvent(event) then return true end
     return require("apps/kos/gestureforward").handle(self, event, InputContainer.handleEvent)
 end
 
@@ -165,7 +168,7 @@ function AppWindow:_layout()
     if G_reader_settings and G_reader_settings:readSetting("kos_win11_titlebar") == false then use_win11 = false end
     if use_win11 then
         local ok, bar = pcall(function()
-            return require("apps/kos/wintitlebar"):new{
+            return require("apps/kos/wintitlebar"):new(Windows.barOptions(self, {
                 width = width,
                 title = Windows.displayTitle(self),
                 subtitle = self.subtitle,
@@ -180,10 +183,11 @@ function AppWindow:_layout()
                 on_close = function() self:close() end,
                 maximized = not (self.ratio and self.ratio > 0),
                 show_parent = self,
-            }
+            }))
         end)
         if ok then
             self.title_bar = bar
+            self.bar_low = Windows.barAtBottom()
         else
             logger.err("AppWindow: Windows 11 title bar failed, using the classic one:", bar)
         end
@@ -203,8 +207,13 @@ function AppWindow:_layout()
             show_parent = self,
         }
     end
-    local content_height = height - self.title_bar:getHeight() - (nav and nav:getSize().h or 0)
-    local content = require("apps/kos/windowcontent").build(self, width, content_height)
+    local bar_h = self.title_bar:getHeight()
+    local content_height = height - bar_h - (nav and nav:getSize().h or 0)
+    -- Where the title bar is on the screen: dragging it pulls the window off.
+    self.bar_rect = Geom:new{ x = place and place.x or 0, y = (place and place.y or 0) + (self.bar_low and content_height or 0),
+        w = width, h = bar_h }
+    local WindowContent = require("apps/kos/windowcontent")
+    local content = WindowContent.build(self, width, content_height)
     local frame = FrameContainer:new{
         width = width,
         height = height,
@@ -212,11 +221,7 @@ function AppWindow:_layout()
         margin = 0,
         bordersize = 0,
         background = Blitbuffer.COLOR_WHITE,
-        VerticalGroup:new{
-            align = "left",
-            self.title_bar,
-            content or require("ui/widget/verticalspan"):new{ width = content_height },
-        },
+        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low),
     }
     self.nav_bar = nav
     if nav then

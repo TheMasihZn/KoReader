@@ -67,4 +67,18 @@ function WindowContent.build(win, width, height)
     }
 end
 
+--- The title bar with the content below it, or above it (`low`) with the bar pinned to the bottom edge.
+function WindowContent.withBar(bar, content, height, low)
+    local VerticalGroup = require("ui/widget/verticalgroup")
+    local VerticalSpan = require("ui/widget/verticalspan")
+    if not low then
+        return VerticalGroup:new{ align = "left", bar, content or VerticalSpan:new{ width = height } }
+    end
+    local group = VerticalGroup:new{ align = "left" }
+    if content then table.insert(group, content) end
+    table.insert(group, VerticalSpan:new{ width = height - (content and heightOf(content) or 0) })
+    table.insert(group, bar)
+    return group
+end
+
 return WindowContent

@@ -145,6 +145,18 @@ function AppRegistry:getApps()
             })
         end
     end
+    -- Two apps saved as a pair open together (apps/kos/windows.lua).
+    for _i, p in ipairs(require("apps/kos/windows").pairs()) do
+        table.insert(apps, {
+            id = "pair:" .. p.a .. "+" .. p.b,
+            title = p.title,
+            description = _("Opens both apps beside each other."),
+            icon_args = resolveIcon("windows", "column.two"),
+            icon_file = function() return resolveIcon("windows", "column.two").file end,
+            order = 60,
+            wrapper_launch = function() require("apps/kos/windows").openPair(p) end,
+        })
+    end
     table.sort(apps, function(a, b)
         if a.order ~= b.order then return a.order < b.order end
         return tostring(a.title) < tostring(b.title)
