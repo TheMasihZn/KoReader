@@ -405,7 +405,8 @@ function Runtime.stop()
     end
     Runtime.on = false
     UIManager:unschedule(tick)
-    callVoid("voiceStop")
+    -- the IPA layer keeps the microphone open when it is on
+    if not G_reader_settings:isTrue("voice_ipa_stream") then callVoid("voiceStop") end
     if needsStrip() then
         if Runtime.strip then UIManager:setDirty(Runtime.strip, "ui") end
     else
@@ -506,11 +507,39 @@ local VoiceWave = WidgetContainer:extend{
     is_doc_only = false,
 }
 
+---------------------------------------------------------------- always-on IPA layer
+
+--- Every sound the microphone hears, written as IPA in Q/voice/ipa/<device>.stream (launcher's IpaStream).
+local Ipa = { tries = 0 }
+
+function Ipa.start()
+    local state = callInt("ipaStreamStart")
+    if state == nil then
+        UIManager:show(InfoMessage:new{ text = _("This APK has no IPA layer yet."), timeout = 3 })
+    elseif state == -1 then
+        UIManager:show(InfoMessage:new{ text = _("Microphone permission was refused. Allow it in Android Settings > Apps > Permissions."), timeout = 4 })
+    elseif state == 1 and Ipa.tries < 20 then
+        -- Android is asking for the microphone: try again once it is answered
+        Ipa.tries = Ipa.tries + 1
+        UIManager:scheduleIn(3, function()
+            if G_reader_settings:isTrue("voice_ipa_stream") then Ipa.start() end
+        end)
+    else
+        Ipa.tries = 0
+    end
+end
+
+function Ipa.stop()
+    callVoid("ipaStreamStop")
+    if not Runtime.on then callVoid("voiceStop") end
+end
+
 function VoiceWave:init()
     self.ui.menu:registerToMainMenu(self)
     if Device:isAndroid() then
         -- after the first screen is up: the dock needs a laid-out UI
         UIManager:nextTick(function() UIManager:scheduleIn(1, function()
+            if G_reader_settings:isTrue("voice_ipa_stream") then Ipa.start() end
             if Runtime.enabled() and not Runtime.on then
                 Runtime.start()
             elseif StartPage and StartPage.arrowEnabled() and not Runtime.strip then
@@ -556,6 +585,16 @@ function VoiceWave:addToMainMenu(menu_items)
                 callback = function()
                     local ok, VC = pcall(require, "apps/kos/voicecommands")
                     if ok then VC.state.dictation = not VC.state.dictation end
+                end,
+            },
+            {
+                text = _("Write sounds (IPA)"),
+                help_text = _("Always on: every sound the microphone hears is written down as IPA, on this phone, in Q/voice/ipa/<phone>.stream (a short pause is |, the end of speech is ‖). Nothing is decided about language or words here, so nothing is cut. Audio is not kept.\n\nModel: Allosaurus (GPL-3.0) inside the APK. Put your own *.uipa model in Q/.q/models/ipa/ and the newest one is used instead."),
+                checked_func = function() return G_reader_settings:isTrue("voice_ipa_stream") end,
+                callback = function()
+                    local on = not G_reader_settings:isTrue("voice_ipa_stream")
+                    G_reader_settings:saveSetting("voice_ipa_stream", on)
+                    if on then Ipa.start() else Ipa.stop() end
                 end,
             },
             {
