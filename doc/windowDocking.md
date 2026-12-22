@@ -13,7 +13,6 @@ bottom, or floating. The app itself changes nothing.
 | Drag the gap beside a dock | the dock gets wider or narrower (kept) |
 | Drag an edge or lower corner of a floating window | it is resized |
 | ☰ in the title bar | Dock left / bottom / right, Float, In the centre, Maximize, Hide, Close, Keyboard place |
-
 | Pull three fingers together or apart on a window | it gets smaller or larger; one that filled its place floats |
 
 A side dock that would leave the centre too narrow goes under the centre. Only without height for that either does it
@@ -25,6 +24,15 @@ After unfolding the phone or changing the window's size, floating windows keep t
 
 The window list (hold Home, or ☰ > All windows…) also has: Gather all windows into one screen, Spread all windows out,
 the desktops (tap to switch, hold to close), New desktop, and whether apps open full screen or in a window.
+
+## Books and the Text editor
+
+- An open book goes into a window when you hold its row in the window list, pull three fingers together on it, or use the
+  gesture action "Book in a window / on the whole screen". From then on it floats, docks and splits like every other
+  window, and the next book opens there too. Maximize gives it the whole screen again, without a bar.
+- The Text editor always opens in a window, one for each file. Opening an open file brings its window to the front.
+- One book can be open at a time. A book and the Text editor can't be part of a saved pair. A menu that a book has open
+  stays where it was when its window is moved.
 
 ## Code
 
@@ -38,18 +46,20 @@ the desktops (tap to switch, hold to close), New desktop, and whether apps open 
 - `apps/kos/resources.lua`: variants by width, height, orientation, DPI, language and region. In `build`:
   `Resources.pick({ { 1 }, { 2, width = "medium" }, { 3, width = "expanded" } }, window.config)`.
 - `apps/kos/subscreen.lua`: gives a widget a part of the screen as its whole screen (books behind docks).
+- `apps/kos/guestwindow.lua`: a full-screen widget (the reader, the editor's dialog) in a window, while it stays in
+  UIManager's stack. `GuestWindow.open(widget, { app, title, target, close })`, `GuestWindow.placeBook(place)`,
+  `GuestWindow.book()`, `GuestWindow.bookFullScreen()`. How it works: `functions/guestWindow.function`.
 - `apps/kos/threefinger.lua`: three-finger resizing, before the gesture detector.
 - `Windows.workArea()` and the event `WorkAreaChanged(Geom)`: the space the stripes and open docks leave.
 - `Windows.desktops()`, `switchDesktop(n)`, `newDesktop()`, `closeDesktop(n)`, `moveToDesktop(win, n)`, `gatherAll()`, `spreadAll()`.
 - `apps/kos/fileswindow.lua`: Files in a window. The full-screen file browser is the bottom of the window stack and stays there;
   Files opens as a window when it is launched into a place, has a remembered place, or docked or floating windows are in front.
-- Not a window of its own yet: open books (they go beside the docks) and the Text editor.
 - The keyboard: `Workspace:setKeyboardSlot("bottom"|"left"|"right"|nil)` through `apps/kos/kbdplace.lua`. On a side it
   sits under the window docked there; with that dock closed, along the bottom.
 
 Settings: `kos_place_<app id>` (last place, as shares of the screen), `kos_dock_sizes`, `kos_keyboard_slot`,
 `kos_open_in_layout` (an app opened while docked or floating windows are in front joins them; default on).
-`kos_open_as` ("full" or "window").
+`kos_open_as` ("full" or "window"), `kos_place_book` (a table: books open in a window).
 
 ## The window bar
 
@@ -71,3 +81,6 @@ With the bar at the bottom, a floating window is resized from its upper corners 
 sides, and just below its lower edge.
 
 Code: `Windows.barOptions(win, opts)` gives the bar its callbacks; pairs are in `kos_app_pairs`, opacity in `kos_place_<app id>`.
+
+Tests: `tests/kos/docktest.lua`, `tests/kos/windowlayouttest.lua`, and `tools/windowTests/run.sh`, which runs UniOS without a
+screen at three sizes.

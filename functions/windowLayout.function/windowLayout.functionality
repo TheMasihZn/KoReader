@@ -1,0 +1,87 @@
+# Function: windowLayout.function
+
+## Input Contract
+
+All lengths are pixels; an area or rectangle is { x, y, w, h }. Results are rounded down; w and h are never negative.
+
+`solve(area, s)`; what is absent in s counts as 0, false or empty:
+
+| Field | Meaning |
+|---|---|
+| stripe, divider, min | width of the button strip at a side; gap between windows; smallest side of a window |
+| stripes | { left, right }: is there a strip (one button per docked window)? |
+| open | { left, right, bottom }: does that dock show a window? |
+| sizes | shares 0 to 1: left, right (of the width), bottom, left_low, right_low (of the height). Defaults 0.3, 0.3, 0.35, 0.4, 0.4 |
+| keyboard | { side: bottom, left or right; h } when the keyboard has a place in the layout. h defaults to 0.35 of the height |
+
+Other questions: `sizeAt(edge, inner, p)`, `edgeAt(area, pos, edge, low)`, `fitFloat(area, want, min)`,
+`cascade(area, n, step, low)`, `resize(r, grip, dx, dy, min)`, `scale(r, scale, dx, dy, min)`, `grid(n, w, h)`,
+`spread(area, n, gap, min, step, low)`, `gripAt(r, pos, edge, corner, low)`, `toShares(area, r)`, `fromShares(area, shares)`.
+`low` = the window's bar, which moves it, is at its bottom.
+
+## Output Contract
+
+solve gives { center, stripes: {side: rect}, docks: {side: {rect, low?, overlay?}}, keyboard?, dividers }. A divider is
+{ side, key, edge, along (x or y), inner, rect }: dragging it to p sets sizes[key] = sizeAt(edge, inner, p).
+The other answers are a rectangle, a number, a side, a set of sides {l, r, t, b}, or nothing.
+
+## Execution Behavior
+
+solve, on what is left of the area (c), in this order:
+
+1. Keyboard: height at most 0.6 of c. At a side whose dock is open, when dock (at least 0.4 of the width) and centre
+   both keep `min`, it goes below that dock's window. Otherwise it takes the whole width at the bottom of c.
+2. Strips: left, then right, each takes `stripe` from c.
+3. Bottom dock: height = max(min, share of c). When at least `min` stays for the centre it takes that and a gap from c.
+   Otherwise it is an overlay of at most 0.7 of c.
+4. Left dock, then right dock: width = max(min, share of the width after step 3, the same width for both).
+   - When `min` stays for the centre: beside it, with a gap.
+   - Otherwise, when the height allows it: under the centre (`low`), full width, share left_low or right_low.
+   - Otherwise an overlay (drawer) at its side: at most 0.85 of the width, 0.5 when both sides are open, and at least
+     0.8 of that.
+5. What is left is the centre. When the dock that should hold the keyboard became an overlay, start again with the
+   keyboard at the bottom.
+
+The others:
+
+- sizeAt: the share measured from its edge, kept in 0.1 to 0.8.
+- edgeAt: left, right, bottom, top in this order, within `edge` of it; top, and bottom when low, only within a third.
+- fitFloat: size between min and the area, then moved inside.
+- cascade: 0.8 x 0.5 of a tall area, else 0.5 x 0.7. Starts at a quarter of the free space and moves by `step` for each n,
+  across and down counted separately, each starting again when its free space is used. low: measured from the bottom, going up.
+- resize: the sides in `grip` move by dx, dy; the opposite sides stay; no side under min.
+- scale: around the middle, then moved by dx, dy.
+- grid: columns 1 to n; the best has the smallest |log(cell w / cell h)| + 0.3 for each empty cell. Gives columns, rows.
+- spread: the cells of the grid with gaps, or the cascade when a cell is smaller than min.
+- gripAt: more than `edge` outside: nothing. Above y + edge/4: top (with left or right within `corner`). Within `corner` of a
+  lower corner: that corner. Within `edge` of a side: that side. low: the same upside down, and within `edge` of both a
+  side and the bottom also the lower corner.
+
+Around it, in the window manager:
+
+1. A window is in the centre (a tree of splits), docked, or floating. Each app remembers its place as shares of the screen.
+2. The centre is announced as the free work area when it changes. A full-screen app, a book or the file browser behind
+   the docks is laid out again in it: the screen's size getters give that size, touches are measured from its corner, and
+   it is painted on a buffer of its own. Nothing continues under a dock.
+3. When the whole screen changes size, floating windows keep their shares. A keyboard is no such change: windows move
+   up for it and return.
+4. Content is built for the window's size, with variants chosen by width and height class, orientation, DPI, language
+   and region. Content taller than its window scrolls, and keeps its position when it is built again.
+5. Three fingers scale a window around their middle. A window that filled its place then floats; a dock changes its share.
+6. A drag belongs to one finger. Another gesture, another finger, or all fingers up ends it, and its marks disappear.
+7. Gather puts all windows of a desktop into the grid; spread floats them all; each desktop has its own windows. An app's
+   remembered place does not change by these.
+
+## Rules
+
+- Rectangles that are not `overlay` never intersect, and with the gaps they fill the area.
+- The wanted rectangle of a floating window is kept apart from the one it gets, so it can return.
+- Opening one side dock never changes the size of the other.
+
+## Translate
+
+1. Write the pure part from this text. It needs no user interface.
+2. Run every line of windowLayout.input, [name, argument, …]. Compare with the same line of windowLayout.output: JSON with
+   sorted keys, whole numbers without a point, others with at most 4 decimals, an empty table as [], nothing as null, and
+   grid as [columns, rows].
+3. Then connect it to the window system of the target and check the rules above on its screens.

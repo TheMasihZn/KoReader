@@ -1,0 +1,9 @@
+Decides where a window's bar lies, which buttons it offers now, and what each one does to the window.
+
+Why: masih holds the phone in one hand: the bar that moves a window must be under the thumb, and floating, splitting and
+Samsung's other window options must be one tap away.
+
+- Kind: code
+- Code: frontend/apps/kos/windows.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/appwindow.lua, frontend/apps/kos/wintitlebar.lua
+- Translations: none
+- Check: tools/windowTests/run.sh bar

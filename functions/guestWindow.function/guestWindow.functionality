@@ -1,0 +1,47 @@
+# Function: guestWindow.function
+
+## Input Contract
+
+- The guest: a full-screen widget that is, and stays, an entry of the window stack.
+- Its app (icon, name, remembered place), a title, a way to ask it to close, and where the window goes. Without a place: the
+  one remembered for the app, otherwise filling the screen.
+- For the book: a place (float, left, right, bottom, centre). There is one open book, so one book window.
+
+## Output Contract
+
+An ordinary window (windowLayout, windowBar) that shows the guest. For the program around it the guest is where it was.
+
+## Execution Behavior
+
+1. **Size.** The guest is told the size of the window's content as if it were the screen. While its code runs, asking for the
+   screen's size gives that size. The size of texts and icons still comes from the real screen.
+2. **Paint.** The window paints the guest on a buffer of its own and copies it into the content area. The guest's own entry in
+   the stack paints nothing. When it is the lowest entry it paints the wallpaper, because nothing else would.
+3. **Refresh.** A refresh asked for by the guest becomes one of its window's whole content area; nothing while hidden.
+4. **Touches** in the content area go to the guest, measured from its corner. **Keys and typed text** go to it only while its
+   window has the focus. Neither reaches it through the stack.
+5. **Other events** reach it through the stack, once. An action sent to the front window that nobody handled goes on to the
+   book in the focused window.
+6. **Menus and dialogs** that the guest opens stay inside its window. The file browser or another book gets the whole screen.
+7. **Close.** The window's close button asks the guest (the editor asks about unsaved text). When the guest closes, for any
+   reason, its window goes.
+8. **Book.** When a book closes, its window waits: another book appears in the same window; the file browser means that no
+   book follows, and the window goes. Maximize gives the book the whole screen without a window. A book opens in its
+   window next time too, until it was put back on the whole screen.
+9. **Editor.** Each file has its own window; opening an open file brings it to the front. It has no title of its own, and
+   long button rows are divided to fit. When only the size changes, text, cursor, changed mark and keyboard stay: the same
+   keyboard types into the new text field. Closing and opening it would change the window's size again, without end.
+
+## Rules
+
+- The guest's code does not know about windows, except the editor's flag `in_window`.
+- Everything changed on the guest is put back when it leaves the window.
+- Unsaved text is never lost without a question, except when the program closes the window by force.
+- Not done: two books at once; pairs with a book or the editor.
+
+## Translate
+
+1. Find in the target what stands for screen size, painting, touches, keys, refresh and the window stack. The guest gets its
+   own version of each while it is in a window.
+2. Repeat the lines of guestWindow.input and compare with guestWindow.output. They were taken from the runs of
+   tools/windowTests/bookAndEditor.lua at 1812x2000, 720x1700 and 1400x900.

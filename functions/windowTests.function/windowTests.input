@@ -1,0 +1,3 @@
+KO_RUN=/tmp/run tools/windowTests/run.sh bookAndEditor
+KO_RUN=/tmp/run tools/windowTests/run.sh windows
+KO_RUN=/tmp/run tools/windowTests/run.sh bar

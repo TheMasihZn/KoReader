@@ -1,5 +1,5 @@
 --[[--
-Programs the user made in Claude Code, as apps of UniOS (desktop, Start, taskbar, Home and search).
+Programs the user made with an AI (Claude Code, Gemini, ChatGPT…; all have ids "project:claude/<name>"), as apps of UniOS (desktop, Start, taskbar, Home and search).
 
 The Android side ("All apps", zn.masih.apps) copies them into Q/Apps/Claude/<name>/ and lists them in apps.tsv in the
 app's external files folder, one per line: label, kind, id ("project:claude/<name>"), separated by tabs. This module
@@ -134,7 +134,7 @@ function Programs.apps()
         out[i] = {
             id = id,
             title = p.label,
-            description = _("A program you made in Claude Code. It runs in its own sandbox."),
+            description = _("A program you made with an AI. It runs in its own sandbox."),
             icon_args = { file = icon() },
             icon_file = icon,
             order = 55,

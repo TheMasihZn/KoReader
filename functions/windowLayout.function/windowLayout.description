@@ -1,0 +1,9 @@
+Says where docked, centre and floating windows, the keyboard and the grips between them lie on a screen of any size.
+
+Why: every UniOS window must dock beside the others like a tool window in IntelliJ, or float, and nothing may overlap or
+continue under a docked window, on a phone folded or open, on e-ink and on a PC.
+
+- Kind: code
+- Code: frontend/apps/kos/docklayout.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/windows.lua, frontend/apps/kos/appwindow.lua, frontend/apps/kos/windowcontent.lua, frontend/apps/kos/subscreen.lua, frontend/apps/kos/resources.lua, frontend/apps/kos/threefinger.lua
+- Translations: none
+- Check: luajit tests/kos/windowlayouttest.lua; luajit tests/kos/docktest.lua; tools/windowTests/run.sh

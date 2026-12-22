@@ -756,6 +756,13 @@ end
 
 function InputText:initKeyboard()
     self.key_events = {}
+    if self.keyboard_from ~= nil then -- a keyboard that is there already, on the screen or not; false: none needed
+        self.keyboard = self.keyboard_from or nil
+        self.keyboard_from = nil
+        if self.keyboard and self.keyboard.setInputBox then self.keyboard:setInputBox(self)
+        elseif self.keyboard then self.keyboard.inputbox = self end
+        return
+    end
     self.keyboard = Keyboard:new{
         keyboard_layer = self.input_type == "number" and 4 or 2,
         inputbox = self,

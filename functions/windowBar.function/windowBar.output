@@ -1,0 +1,17 @@
+pair, split, float, minimize, maximize, close; no swap, rotate or opacity
+it floats, with the bar under the finger
+it floats under the finger and no dock is offered
+it docks at the bottom
+it floats and float is marked
+it is docked at the bottom again and float is not marked
+opacity 50%, kept for the app
+solid again, 100%
+it is in the centre and Home asks for the second app
+the two change places; both halves keep their sizes
+side by side becomes one above the other, or back
+one saved pair, shown on Home
+no saved pair; both windows stay open
+Studio alone
+both in the split again
+both apps fill the centre; the third is hidden and stays in the window list
+each is higher than the one before, and the bar of the lowest one can be touched

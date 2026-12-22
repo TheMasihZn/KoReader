@@ -22,7 +22,8 @@ end
 
 --- A place asked for or remembered, or a layout in front that the window would join.
 function FilesWindow.wanted(app, split)
-    return split ~= nil or require("apps/kos/windows").targetFor(app) ~= nil
+    return split ~= nil or require("apps/kos/guestwindow").bookPane() ~= nil -- the browser would close the book
+        or require("apps/kos/windows").targetFor(app) ~= nil
 end
 
 local function refreshAll()

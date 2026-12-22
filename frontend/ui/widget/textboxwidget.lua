@@ -876,7 +876,7 @@ function TextBoxWidget:_renderText(start_row_idx, end_row_idx)
                 if line.width > line.targeted_width then
                     -- The ellipsis would overflow: we need to re-makeLine()
                     -- this line with a smaller targeted_width
-                    line = self._xtext:makeLine(line.offset, line.targeted_width - ellipsis_width, false, self._tabstop_width)
+                    line = self._xtext:makeLine(line.offset, math.max(1, line.targeted_width - ellipsis_width), false, self._tabstop_width)
                     self.vertical_string_list[i] = line -- replace the former one
                 end
                 if line.end_offset and line.end_offset < #self._xtext then

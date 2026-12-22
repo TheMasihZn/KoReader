@@ -227,6 +227,15 @@ function AppLauncher:onDispatcherRegisterActions()
     Dispatcher:registerAction("kos_minimize_all", {
         category = "none", event = "KosMinimizeAll", title = _("Minimize all windows"), general = true,
     })
+    Dispatcher:registerAction("kos_book_window", {
+        category = "none", event = "KosBookWindow", title = _("Book in a window / on the whole screen"), reader = true,
+    })
+end
+
+function AppLauncher:onKosBookWindow()
+    local GuestWindow = require("apps/kos/guestwindow")
+    if GuestWindow.book() then GuestWindow.placeBook("float") else GuestWindow.bookFullScreen() end
+    return true
 end
 
 function AppLauncher:onKosMinimizeAll()
