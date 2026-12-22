@@ -63,7 +63,7 @@ end
 
 function WhatsBuilt:automaticItems()
     local items = {}
-    for _, a in ipairs(Shortcuts.AUTOMATIC) do
+    for _i, a in ipairs(Shortcuts.AUTOMATIC) do
         table.insert(items, {
             text = a.title,
             mandatory = a.key and (isOn(a) and _("on") or _("off")) or _("always"),
@@ -89,7 +89,7 @@ local function details(it)
     if #it.ways > 0 then
         table.insert(lines, "")
         table.insert(lines, _("Runs from:"))
-        for _, w in ipairs(it.ways) do table.insert(lines, "  • " .. w) end
+        for _i, w in ipairs(it.ways) do table.insert(lines, "  • " .. w) end
     else
         table.insert(lines, "")
         table.insert(lines, _("No gesture runs it yet: only this list (and Settings > Gestures, where you can give it one)."))
@@ -109,9 +109,9 @@ function WhatsBuilt:show()
     local top = {
         { text = _("Works by itself (no button)"), mandatory = tostring(#auto), sub_item_table = auto },
     }
-    for _, g in ipairs(groups) do
+    for _i, g in ipairs(groups) do
         local sub = {}
-        for _, it in ipairs(g.items) do
+        for _i, it in ipairs(g.items) do
             table.insert(sub, {
                 text = it.title,
                 mandatory = it.only_here and _("only here") or tostring(#it.ways),
