@@ -1,0 +1,11 @@
+Answers every question put to ALM: a language model when one can, else one of 302 fixed answers with a verse and a verdict.
+
+Why: ALM must always answer, also with an empty question, without a server and without a network. The fixed answers
+are the first ALM (an estekhareh); the model came later and must not take their place.
+
+- Kind: code
+- Code: frontend/apps/kos/almanswers.lua, plugins/alm.koplugin/main.lua, plugins/alm.koplugin/source.csv
+- Translations: rand.sh (bash, the first version; it does not run in Android's own sh)
+- Used by: menu Tools > ALM, a long press on a corner, gestures alm_ask and alm_run_script, `ko alm <question>` in the terminal
+- See also: almChronicle.function (what is kept of every answer), newFiles.function, pickFile.function
+- Check: luajit tests/kos/almfunctionstest.lua; luajit tools/corridor/alm_test.lua

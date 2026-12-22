@@ -112,4 +112,8 @@ files["/d/fold.jsonl"] = files["/d/fold.jsonl"] .. S.line({ phi = nextphi, by = 
 a = open("/d", "fold")
 a:commit({ { op = "set", path = "after", new = 3 } })
 a = open("/d", "x"); assert(a:get("whole") == 2 and a:get("after") == 3 and a.damaged == 1)
-print("qstate ok")
+
+-- the cases of the function qState
+package.path = "tests/kos/?.lua;" .. package.path
+local Cases = require("qstatecases")
+print("qstate ok, " .. Cases.check(Cases.runLua, "lua") .. " cases of functions/qState.function")
