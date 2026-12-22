@@ -508,6 +508,8 @@ function Runtime.start()
     Runtime.on = true
     -- speech to text rides on the open microphone unless switched off ("Write everything I say")
     if state == 2 and G_reader_settings:nilOrTrue("voice_stt_stream") then callInt("speechStreamStart") end
+    -- keeping the sound around speech is off unless switched on ("Keep the sound around speech")
+    if state == 2 and G_reader_settings:isTrue("voice_record") then callInt("recordingStart") end
     Runtime.wave = Wave.new()
     Runtime.showStrip()
     logger.info("VoiceWave: on (start state", state, ")")
@@ -523,6 +525,7 @@ function Runtime.stop()
     Runtime.on = false
     UIManager:unschedule(tick)
     callVoid("speechStreamStop")
+    callVoid("recordingStop")
     -- the IPA layer keeps the microphone open when it is on
     if not G_reader_settings:isTrue("voice_ipa_stream") then callVoid("voiceStop") end
     if needsStrip() then
@@ -731,13 +734,24 @@ function VoiceWave:addToMainMenu(menu_items)
             },
             {
                 text = _("Write everything I say (speech to text)"),
-                help_text = _("While the voice wave listens, every sentence is written down on this phone by Whisper (inside the APK; Persian, English, Italian, German… detected by itself) into Q/voice/transcript.jsonl and the day's subtitles in Q/srt. Audio is not kept."),
+                help_text = _("While the voice wave listens, every sentence is written down on this phone by Whisper (inside the APK; Persian, English, Italian, German… detected by itself) into Q/voice/transcript.jsonl and the day's subtitles in Q/srt.\n\nIt is tidied: \"um\", \"اِم\" and repeated words go, your own terms stay and are written your way. List them in Q/voice/glossary.txt, one per line (\"KOReader\", or \"intel ij => IntelliJ\" for what Whisper mishears). What was heard exactly is kept as \"raw\". Audio is not kept unless \"Keep the sound around speech\" is on."),
                 checked_func = function() return G_reader_settings:nilOrTrue("voice_stt_stream") end,
                 callback = function()
                     local on = not G_reader_settings:nilOrTrue("voice_stt_stream")
                     G_reader_settings:saveSetting("voice_stt_stream", on)
                     if not on then callVoid("speechStreamStop")
                     elseif Runtime.on then callInt("speechStreamStart") end
+                end,
+            },
+            {
+                text = _("Keep the sound around speech"),
+                help_text = _("When someone speaks, the sound is kept in Q/rec/<day>/<time>.wav, from 30 seconds before until 30 seconds without speech (speech in those 30 seconds keeps it going), with what was said in a .srt beside it. Q/rec/sessions.jsonl notes each start, extension and end.\n\nOff by default: it keeps the voices of everyone near the phone. About 2 MB a minute."),
+                checked_func = function() return G_reader_settings:isTrue("voice_record") end,
+                callback = function()
+                    local on = not G_reader_settings:isTrue("voice_record")
+                    G_reader_settings:saveSetting("voice_record", on)
+                    if not on then callVoid("recordingStop")
+                    elseif Runtime.on then callInt("recordingStart") end
                 end,
             },
             {
