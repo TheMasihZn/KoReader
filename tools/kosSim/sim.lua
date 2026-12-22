@@ -113,7 +113,7 @@ end
 local function lfsStub() return { dir = function() return function() return nil end end, attributes = function() return nil end, mkdir = function() return true end, currentdir = function() return "/tmp" end } end
 special["libs/libkoreader-lfs"] = lfsStub
 special["lfs"] = lfsStub
-special["datastorage"] = function() return { getDataDir = function() return "/tmp/kosSimData" end, getSettingsDir = function() return "/tmp/kosSimData/settings" end } end
+special["datastorage"] = function() return { getDataDir = function() return "/tmp/kosSimData" end, getFullDataDir = function() return "/tmp/kosSimData" end, getSettingsDir = function() return "/tmp/kosSimData/settings" end } end
 
 local pathsTried = {}
 function real.require(name, from)

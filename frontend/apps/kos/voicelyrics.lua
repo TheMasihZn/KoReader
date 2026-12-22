@@ -246,6 +246,26 @@ end
 -- any "type ..." or "paste" / "clear" / "send" voice command immediately.
 function VoiceLyrics.ingest(utterance, st)
     st = st or VoiceLyrics.state
+    -- your own voice buttons first (Q/voice/commands.json); they are run, not written
+    local ok_vc, VoiceCommands = pcall(require, "apps/kos/voicecommands")
+    if ok_vc and VoiceCommands then
+        local hooks = {
+            clear = function() VoiceLyrics.ingest("clear lyrics", st) end,
+            enter = function() VoiceLyrics.ingest("send it", st) end,
+            cancel = function()
+                table.remove(st.lines)
+                refreshOverviewIfVisible()
+            end,
+        }
+        local ok_h, handled = pcall(VoiceCommands.handle, utterance, hooks, VoiceLyrics.q_root)
+        if ok_h and handled then
+            st.last_action = "command"
+            return { action = "command", text = utterance }
+        end
+        if not VoiceCommands.state.dictation then
+            return { action = "noop", text = "" } -- writing is off: only commands are heard
+        end
+    end
     local cmd = VoiceLyrics.parseCommand(utterance)
     if cmd.action == "noop" then return cmd end
 
@@ -260,11 +280,8 @@ function VoiceLyrics.ingest(utterance, st)
     if cmd.action == "lyric" then
         VoiceLyrics.pushLine(st, cmd.text)
         st.last_action = "lyric"
-        -- Keep latest lyric ready on clipboard for instant paste anywhere
-        local ok_d, Device = pcall(require, "device")
-        if ok_d and Device and Device:hasClipboard() then
-            pcall(Device.input.setClipboardText, cmd.text)
-        end
+        -- (no longer copied to the clipboard: with always-on speech to text that would
+        -- overwrite whatever you copied every few seconds; "paste"/"type it" use lastLyric)
         refreshOverviewIfVisible()
         return cmd
     end
@@ -326,6 +343,13 @@ function VoiceLyrics.pollFeed(q_root, st)
     local f = io.open(path, "rb")
     if not f then return 0 end
     local size = f:seek("end") or 0
+    if not st.feed_started then
+        -- start at the end: what was said before KOReader started is history, not new commands
+        st.feed_started = true
+        st.file_offset = size
+        f:close()
+        return 0
+    end
     if size < (st.file_offset or 0) then
         st.file_offset = 0 -- file rotated/truncated
     end
@@ -342,6 +366,20 @@ function VoiceLyrics.pollFeed(q_root, st)
         VoiceLyrics.ingest(line, st)
     end
     return #lines
+end
+
+--- Reads the words being spoken right now (Q/voice/partial.txt, written by the launcher's
+-- SpeechEngine) into st.interim. Returns true when it changed.
+function VoiceLyrics.pollPartial(q_root, st)
+    st = st or VoiceLyrics.state
+    local f = io.open((q_root or "/sdcard/Q") .. "/voice/partial.txt", "rb")
+    local text = ""
+    if f then text = trim(f:read("*a") or ""); f:close() end
+    local new = (text ~= "") and text or nil
+    if new == st.interim then return false end
+    st.interim = new
+    refreshOverviewIfVisible()
+    return true
 end
 
 --- Triggers one-shot Termux speech-to-text capture on Android (appends to Q/voice/transcript.jsonl).

@@ -13,6 +13,7 @@ ctx (all optional):
   wifiOn() -> bool  frontlight() -> percent|nil  boundsOn() toggleBounds()
   pluginEnabled(name) pluginLoaded(name) setPluginEnabled(name, on)
   applyScaling()                                        after interface / text size changed
+  apply(name, value) -> value                           slider tiles: e.g. "speech" sets the reply speed
 
 Tile descriptor:
   id, title, icon (svg name), kind, help, needs, hidden (not shown until added in edit mode),
@@ -22,6 +23,8 @@ Tile descriptor:
   kind "wifi" | "night" | "rotation" | "bounds"           device toggles
   kind "action": event | app, value = "frontlight"        tap opens something, state line shows a value
   kind "plugin": plugin (name)                            on/off in plugins_disabled
+  kind "slider": key, min, max, step, default, unit, apply   a value along the tile: tap where you want it
+                 (left edge = min, right edge = max); ctx.apply(apply, v) makes it live
 ]]
 
 local QuickTiles = {}
@@ -63,6 +66,9 @@ QuickTiles.TILES = {
     { id = "frontlight", title = "Light", icon = "kos.qs.light", kind = "action", event = "ShowFlDialog",
       value = "frontlight", needs = "frontlight", settings = { event = "ShowFlDialog" },
       help = "Brightness and warmth." },
+    { id = "voice_speed", title = "Voice speed", icon = "kos.qs.voice", kind = "slider", key = "voice_tts_rate",
+      min = 0.5, max = 3, step = 0.05, default = 1, unit = "×", apply = "speech",
+      help = "How fast spoken replies are read out (0.5× to 3×). Tap along the tile: left is slower, right is faster. It applies at once, to every reply." },
     { id = "rotation", title = "Rotation lock", icon = "kos.qs.rotation", kind = "rotation",
       settings = { menu = "Rotation" },
       help = "Keeps the current rotation: nothing turns the screen behind your back. With a rotation sensor this is Android's auto-rotate." },
@@ -225,6 +231,10 @@ function QuickTiles.state(tile, ctx)
         return onoff(ctx.isTrue and ctx.isTrue("lock_rotation"), "Locked", "Follows view")
     elseif kind == "bounds" then
         return onoff(ctx.boundsOn and ctx.boundsOn())
+    elseif kind == "slider" then
+        local v = QuickTiles.snap(tile, ctx.read and ctx.read(tile.key))
+        return { active = true, value = QuickTiles.sliderLabel(tile, v), tone = "on",
+            fraction = (v - tile.min) / (tile.max - tile.min) }
     elseif kind == "plugin" then
         local enabled = ctx.pluginEnabled and ctx.pluginEnabled(tile.plugin)
         local loaded = ctx.pluginLoaded and ctx.pluginLoaded(tile.plugin)
@@ -241,6 +251,30 @@ function QuickTiles.state(tile, ctx)
         if pct then value = ("%d%%"):format(pct) end
     end
     return { active = false, value = value, tone = "action" }
+end
+
+--- A slider's value, clamped to its range and snapped to its step.
+function QuickTiles.snap(tile, v)
+    v = tonumber(v) or tile.default or tile.min
+    if v < tile.min then v = tile.min elseif v > tile.max then v = tile.max end
+    local step = tile.step or 0.01
+    v = tile.min + math.floor((v - tile.min) / step + 0.5) * step
+    return math.min(tile.max, v)
+end
+
+function QuickTiles.sliderLabel(tile, v)
+    local s = string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", "")
+    return s .. (tile.unit or "")
+end
+
+--- Tap at `fraction` (0 = left edge, 1 = right edge) of a slider tile: sets and applies the value.
+function QuickTiles.slide(tile, ctx, fraction)
+    ctx = ctx or {}
+    fraction = math.max(0, math.min(1, tonumber(fraction) or 0))
+    local v = QuickTiles.snap(tile, tile.min + fraction * (tile.max - tile.min))
+    if tile.apply and ctx.apply then v = QuickTiles.snap(tile, ctx.apply(tile.apply, v) or v) end
+    if ctx.save then ctx.save(tile.key, v) end
+    return QuickTiles.state(tile, ctx), "changed"
 end
 
 --- The value after `v` in a cycle tile.
@@ -280,6 +314,12 @@ function QuickTiles.toggle(tile, ctx)
         end
     elseif kind == "bounds" then
         if ctx.toggleBounds then ctx.toggleBounds() end
+    elseif kind == "slider" then
+        -- tapped without a position (keys, voice): one big step up, back to the start after the end
+        local v = QuickTiles.snap(tile, ctx.read and ctx.read(tile.key))
+        local nxt = v + 0.25 * (tile.max - tile.min) / 2.5
+        if v >= tile.max - 1e-9 then nxt = tile.min end
+        return QuickTiles.slide(tile, ctx, (math.min(nxt, tile.max) - tile.min) / (tile.max - tile.min))
     elseif kind == "plugin" then
         local enabled = ctx.pluginEnabled and ctx.pluginEnabled(tile.plugin)
         if ctx.setPluginEnabled then ctx.setPluginEnabled(tile.plugin, not enabled) end

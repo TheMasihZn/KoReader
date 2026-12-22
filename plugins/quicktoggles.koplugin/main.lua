@@ -114,6 +114,24 @@ function Tile:init()
         max_width = text_w,
     }
 
+    local text_column = VerticalGroup:new{ align = "left", label, value }
+    if self.state.fraction then
+        -- slider tile: the value as a bar; tap along the tile to set it
+        local ProgressWidget = require("ui/widget/progresswidget")
+        text_column[#text_column + 1] = VerticalSpan:new{ width = dp(4) }
+        text_column[#text_column + 1] = ProgressWidget:new{
+            width = text_w,
+            height = dp(5),
+            percentage = self.state.fraction,
+            margin_h = 0,
+            margin_v = 0,
+            radius = dp(2),
+            bordersize = 0,
+            bgcolor = active and Blitbuffer.Color8(0x60) or Blitbuffer.Color8(0xC0),
+            fillcolor = fg,
+        }
+    end
+
     local inner_h = self.height - 2 * border
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
     self[1] = FrameContainer:new{
@@ -133,7 +151,7 @@ function Tile:init()
                 align = "center",
                 icon,
                 HorizontalSpan:new{ width = dp(12) },
-                VerticalGroup:new{ align = "left", label, value },
+                text_column,
             },
         },
     }
@@ -143,7 +161,11 @@ function Tile:init()
     }
 end
 
-function Tile:onTapTile()
+function Tile:onTapTile(_arg, ges)
+    if self.tile.kind == "slider" and self.on_slide and ges and ges.pos and self.dimen.w > 0 then
+        self.on_slide(self.tile, (ges.pos.x - self.dimen.x) / self.dimen.w)
+        return true
+    end
     if self.on_tap then self.on_tap(self.tile) end
     return true
 end
@@ -254,7 +276,13 @@ function QuickToggles:context()
     return {
         isTrue = function(k) return G_reader_settings:isTrue(k) end,
         nilOrTrue = function(k) return G_reader_settings:nilOrTrue(k) end,
-        read = function(k) return G_reader_settings:readSetting(k) end,
+        read = function(k)
+            if k == "voice_tts_rate" then -- the Android side may have changed it (notification Slower/Faster)
+                local ok_sp, Speech = pcall(require, "apps/kos/speech")
+                if ok_sp then return Speech.rate() end
+            end
+            return G_reader_settings:readSetting(k)
+        end,
         save = function(k, v) G_reader_settings:saveSetting(k, v) end,
         del = function(k) G_reader_settings:delSetting(k) end,
         broadcast = function(name) UIManager:broadcastEvent(Event:new(name)) end,
@@ -297,6 +325,14 @@ function QuickToggles:context()
         applyScaling = function()
             local ok_s, Scaling = pcall(require, "apps/kos/scaling")
             if ok_s then Scaling.apply(Device) end
+        end,
+        -- slider tiles that act at once
+        apply = function(name, v)
+            if name == "speech" then
+                local ok_sp, Speech = pcall(require, "apps/kos/speech")
+                if ok_sp then return Speech.setRate(v) end
+            end
+            return v
         end,
     }
 end
@@ -518,6 +554,10 @@ function QuickToggles:launchApp()
                         ppd = ppd,
                         selected = state.edit and state.selected == t.id,
                         on_tap = onTap,
+                        on_slide = not state.edit and function(tile, frac)
+                            QuickTiles.slide(tile, ctx, frac)
+                            UIManager:nextTick(refresh)
+                        end or nil,
                         on_hold = onHold,
                     }
                 end
@@ -562,27 +602,61 @@ function QuickToggles:launchApp()
     return win
 end
 
---- Wireless debugging tile. Android only lets an app write this setting when it holds
--- WRITE_SECURE_SETTINGS, which is granted once from a computer or Shizuku:
---   adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS
+--- Wireless debugging tile. Uses WRITE_SECURE_SETTINGS directly when already granted, or self-grants
+-- and toggles via UniOS Shell Bridge (`apps/kos/privshell.lua` -> `:privbridge` uid 2000 daemon).
 function QuickToggles:onKosWirelessDebugChanged()
     local Services = require("apps/kos/services")
+    local ok_ps, PrivShell = pcall(require, "apps/kos/privshell")
     local on = Services.enabled("wireless_debug")
+    local target = on and "1" or "0"
     if not Device:isAndroid() then return true end
+
     local cmd = ("settings put global adb_wifi_enabled %d 2>&1"):format(on and 1 or 0)
     local p = io.popen(cmd)
     local out = p and p:read("*a") or ""
     if p then p:close() end
-    local check = io.popen("settings get global adb_wifi_enabled 2>/dev/null")
-    local now = check and check:read("*l") or ""
-    if check then check:close() end
-    if now ~= (on and "1" or "0") then
+
+    local function readNow()
+        local check = io.popen("settings get global adb_wifi_enabled 2>/dev/null")
+        local v = check and check:read("*l") or ""
+        if check then check:close() end
+        if (v == "0" or v == "1") then return v end
+        if ok_ps and PrivShell.isBridgeAvailable() then
+            local r = PrivShell.exec("settings get global adb_wifi_enabled")
+            if r.ok then
+                local line = (r.output or ""):match("([01])")
+                if line then return line end
+            end
+        end
+        return v
+    end
+
+    local now = readNow()
+    if now ~= target and ok_ps and PrivShell.isBridgeAvailable() then
+        -- Self-grant WRITE_SECURE_SETTINGS and execute via uid-2000 Shell Bridge!
+        PrivShell.grantSelf()
+        local r = PrivShell.exec(cmd)
+        if r.output and r.output ~= "" then out = r.output end
+        now = readNow()
+    end
+
+    if now ~= target then
         G_reader_settings:saveSetting(Services.key("wireless_debug"), now == "1")
-        local msg = T(_("Android did not let kos switch wireless debugging.\n\nGrant the permission once (from a computer, or Shizuku):\nadb shell pm grant %1 android.permission.WRITE_SECURE_SETTINGS\n\n%2"),
-            "<package of this app>", out)
+        local pkg = (ok_ps and PrivShell.packageName()) or "zn.masih.intellijcommunityandroid"
+        local msg = T(_("Android did not let kos switch wireless debugging yet.\n\nPair once in UniOS Shell Bridge (Menu > Tools > Shell bridge), or grant from USB:\nadb shell sh /sdcard/Q/apps/unios/privd-start.sh\n(or: adb shell pm grant %1 android.permission.WRITE_SECURE_SETTINGS)\n\n%2"),
+            pkg, out)
         local ok_inbox, ErrorInbox = pcall(require, "apps/kos/errorinbox")
         if ok_inbox then ErrorInbox.add{ source = "quicktoggles:wireless_debug", text = msg } end
-        UIManager:show(InfoMessage:new{ text = msg })
+        local ok_cb, ConfirmBox = pcall(require, "ui/widget/confirmbox")
+        if ok_cb and ok_ps and PrivShell.isBridgeAvailable() then
+            UIManager:show(ConfirmBox:new{
+                text = msg,
+                ok_text = _("Open Shell Bridge"),
+                ok_callback = function() PrivShell.openBridge() end,
+            })
+        else
+            UIManager:show(InfoMessage:new{ text = msg })
+        end
     end
     return true
 end

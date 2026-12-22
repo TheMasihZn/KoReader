@@ -221,6 +221,8 @@ local function windowMenu(win, after)
         buttons = {
             {{ text = _("Bring to front"), callback = act(function() Windows.raise(win) end) }},
             {{ text = _("Put in split view"), enabled = not isPane(win), callback = act(function() Windows.toSplit(win) end) }},
+            {{ text = _("Another window in the 1/3 slot"), enabled = win.kos_app ~= nil,
+               callback = act(function() require("apps/kos/assistslot").openApp(win.kos_app) end) }},
             {{ text = _("New window of this app"), enabled = win.kos_app ~= nil, callback = act(function() Windows.newInstance(win) end) }},
             {{ text = _("Window shape…"), callback = act(function() Windows.shapeMenu(win.kos_app and win.kos_app.id, win) end) }},
             {{ text = _("Close"), callback = act(function() win:close() end) }},

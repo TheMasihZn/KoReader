@@ -1,6 +1,6 @@
 # Q transport for Windows: lossless upload of Q + append-only ledger & update scripts
 # to Google Drive folder Q, and asynchronous local download of new/updated files.
-# Excludes *.sdr/** and *.qpart; never deletes on conflict.
+# Excludes *.sdr/**, *.qpart and secret files (*.key, *.token, .env, secrets/ ...); never deletes on conflict.
 #
 #   .\q-sync.ps1 -Setup       once: install rclone, Google sign-in, first sync, 15-min scheduled task
 #   .\q-sync.ps1 -Push        upload local Q files + ledger + update scripts to Google Drive Q
@@ -52,6 +52,15 @@ $CommonFlags = @(
     "--partial-suffix=.qpart",
     "--exclude", "*.sdr/**",
     "--exclude", "*.qpart",
+    # settings travel key by key through Q/.q/settings/*.qset (apps/kos/qsettings.lua), never as whole files
+    "--exclude", "apps/*/settings.reader.lua*", "--exclude", "apps/*/settings/**",
+    # secrets never leave the device (same list as QSecrets.kt)
+    "--ignore-case",
+    "--exclude", "*.key", "--exclude", "*.token", "--exclude", "*.secret", "--exclude", "*.pem",
+    "--exclude", "*.p12", "--exclude", "*.pfx", "--exclude", "*.jks", "--exclude", "*.keystore",
+    "--exclude", ".env", "--exclude", ".env.*", "--exclude", "credentials.json",
+    "--exclude", "id_rsa*", "--exclude", "id_ed25519*", "--exclude", "id_ecdsa*",
+    "--exclude", "secrets/**", "--exclude", ".secrets/**",
     "--log-file", $Log, "--log-level", "INFO"
 )
 

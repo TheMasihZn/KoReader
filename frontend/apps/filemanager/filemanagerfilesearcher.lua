@@ -221,6 +221,16 @@ function FileSearcher:getList()
         end
     end
 
+    -- kos: plain searches also find names typed on the wrong keyboard layout (apps/kos/layoutmap.lua)
+    self._layout_variants = nil
+    if search_string ~= "*" and not self.use_patterns and not self.case_sensitive then
+        local ok_lm, LayoutMap = pcall(require, "apps/kos/layoutmap")
+        if ok_lm then
+            self._layout_map = LayoutMap
+            self._layout_variants = LayoutMap.variants(search_string)
+        end
+    end
+
     local dirs, files = {}, {}
     local scan_dirs = { FileSearcher.search_path }
     while #scan_dirs ~= 0 do
@@ -282,6 +292,9 @@ function FileSearcher:isFileMatch(filename, fullpath, search_string, is_file)
         end
     else
         if string.find(filename, search_string, 1, true) then
+            return true
+        end
+        if self._layout_variants and self._layout_map.find(filename, self._layout_variants) then
             return true
         end
     end

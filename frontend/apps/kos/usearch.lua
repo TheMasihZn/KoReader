@@ -91,16 +91,27 @@ end
 --- Every word of the query must appear in the name. Better first: name starts with the query, then
 -- word starts, then shorter names. Apps rank above files when equal. Returns at most `max`.
 function Search.match(items, query, max)
+    -- each word is also read as if typed on another keyboard layout (apps/kos/layoutmap.lua)
+    local ok_lm, LayoutMap = pcall(require, "apps/kos/layoutmap")
+    if not ok_lm then LayoutMap = nil end
     local words = {}
-    for w in (query or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+    for w in (query or ""):lower():gmatch("%S+") do
+        words[#words + 1] = LayoutMap and LayoutMap.variants(w) or { w }
+    end
     if #words == 0 then return {} end
     local scored = {}
     for _, it in ipairs(items) do
         local hay = it.lname or (it.name or ""):lower()
+        if LayoutMap then hay = LayoutMap.fold(hay) end
         local score, ok = 0, true
-        for _, w in ipairs(words) do
-            local at = hay:find(w, 1, true)
+        for _, variants in ipairs(words) do
+            local at, which
+            for i, w in ipairs(variants) do
+                at = hay:find(w, 1, true)
+                if at then which = i; break end
+            end
             if not at then ok = false; break end
+            if which > 1 then score = score - 1 end -- as typed ranks above a re-read layout
             if at == 1 then score = score + 3
             elseif hay:sub(at - 1, at - 1):match("[%s%._%-]") then score = score + 2
             else score = score + 1 end

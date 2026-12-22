@@ -151,7 +151,19 @@ function OnlineUpdate.install(zip_file, info)
     local root = lfs.currentdir()
     local backup = ("%s/backup/%s-%s"):format(dataDir(), info.name, info.id)
     local count, skipped, replaced = 0, {}, {}
+    -- the shell-bridge gate: packages never replace it, and their files are remembered as theirs
+    local Gate = require("apps/kos/privgate")
+    local provenance = G_reader_settings:readSetting(Gate.PACKAGE_FILES_KEY) or {}
+    local files = {}
     for _, f in ipairs(info.files) do
+        if Gate.PROTECTED[f.path] then
+            logger.warn("kos package: refused to replace protected file", f.path)
+            table.insert(skipped, f.path)
+        else
+            table.insert(files, f)
+        end
+    end
+    for _, f in ipairs(files) do
         local dest = root .. "/" .. f.path
         local tmp = dest .. ".kosnew"
         mkdirs(dest:match("^(.*)/[^/]+$"))
@@ -170,6 +182,7 @@ function OnlineUpdate.install(zip_file, info)
                     table.insert(replaced, f.path)
                 end
                 os.rename(tmp, dest)
+                provenance[f.path] = info.name
                 count = count + 1
             else
                 os.remove(tmp)
@@ -178,6 +191,8 @@ function OnlineUpdate.install(zip_file, info)
         end
     end
     arc:close()
+    -- kept after a rollback too: a file once from a package keeps asking (the safe side)
+    G_reader_settings:saveSetting(Gate.PACKAGE_FILES_KEY, provenance)
     G_reader_settings:saveSetting(OnlineUpdate.SETTINGS_KEY, { name = info.name, id = info.id, time = os.time(), backup = backup })
     logger.info("kos package installed:", info.name, info.id, count, "files,", #replaced, "replaced")
     return count, skipped

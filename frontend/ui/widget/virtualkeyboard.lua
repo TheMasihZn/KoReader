@@ -178,6 +178,13 @@ function VirtualKey:init()
         end
         self.hold_callback = function()
             if not self.key_chars then return end
+            if self.keyboard and self.keyboard.thumb_arc and self.keyboard.activateInlineAlternates
+                    and G_reader_settings:nilOrTrue("keyboard_inline_alternates") then
+                self.ignore_key_release = true
+                if self.keyboard:activateInlineAlternates(self) then
+                    return
+                end
+            end
 
             VirtualKeyPopup:new{
                 parent_key = self,
@@ -776,6 +783,21 @@ function VirtualKeyPopup:init()
         position_container.dimen.y = Screen:getHeight() - keyboard_frame.dimen.h
         parent_key.ignore_key_release = true
     end
+    -- Keep popup strictly inside resting finger reach (never rising out of thumb reach above keyboard)
+    local ok_tk, ThumbKbd = pcall(require, "apps/kos/thumbkbd")
+    if ok_tk and ThumbKbd.clampBoxToReach and parent_key.keyboard and parent_key.keyboard.dimen then
+        local clamped = ThumbKbd.clampBoxToReach({
+            x = position_container.dimen.x,
+            y = position_container.dimen.y,
+            w = keyboard_frame.dimen.w,
+            h = keyboard_frame.dimen.h,
+        }, Screen:getWidth(), Screen:getHeight(), Screen:getDPI(), parent_key.keyboard.dimen.y)
+        if clamped.x ~= position_container.dimen.x or clamped.y ~= position_container.dimen.y then
+            position_container.dimen.x = clamped.x
+            position_container.dimen.y = clamped.y
+            parent_key.ignore_key_release = true
+        end
+    end
 
     self[1] = position_container
 
@@ -1136,6 +1158,8 @@ function VirtualKeyboard:addKeys()
                 alt_label = alt_label,
                 bold = self.KEYS[i][j].bold,
                 keyboard = self,
+                row_idx = i,
+                col_idx = j,
                 width = key_width,
                 height = key_height,
             }
@@ -1212,6 +1236,69 @@ function VirtualKeyboard:_systemInputStrip()
         show_parent = self,
         callback = function() self:openSystemInput() end,
     }
+end
+
+function VirtualKeyboard:activateInlineAlternates(origin_key)
+    local ok_tk, ThumbKbd = pcall(require, "apps/kos/thumbkbd")
+    if not ok_tk or not ThumbKbd.inlineAlternates or not self.layout then
+        return false
+    end
+    local r0, c0 = origin_key.row_idx, origin_key.col_idx
+    if not r0 or not c0 then return false end
+    local boxes = {}
+    for r = 1, #self.layout do
+        boxes[r] = {}
+        for c = 1, #self.layout[r] do
+            local vk = self.layout[r][c]
+            local d = (vk and vk.dimen) or { x = 0, y = 0, w = vk and vk.width or 40, h = vk and vk.height or 40 }
+            boxes[r][c] = { x = d.x or 0, y = d.y or 0, w = d.w or 40, h = d.h or 40 }
+        end
+    end
+    local plan = ThumbKbd.inlineAlternates(
+        boxes, r0, c0, origin_key.key_chars,
+        Screen:getWidth(), Screen:getHeight(), Screen:getDPI()
+    )
+    if not plan or not plan.slots or #plan.slots == 0 then
+        return false
+    end
+    local function restore()
+        self._inline_alt_active = nil
+        self:initLayer(self.keyboard_layer)
+        self:_refresh(false)
+    end
+    self._inline_alt_active = true
+    -- Morph origin key into an in-reach cancel/original tap target
+    origin_key.label = "✕ " .. tostring(origin_key.label or origin_key.key or "")
+    origin_key.alt_label = nil
+    origin_key.icon = nil
+    origin_key:init()
+    origin_key[1].background = Blitbuffer.COLOR_LIGHT_GRAY
+    origin_key.callback = restore
+    origin_key.hold_callback = restore
+
+    for _i, slot in ipairs(plan.slots) do
+        local vk = self.layout[slot.row] and self.layout[slot.row][slot.col]
+        if vk then
+            vk.key = slot.key
+            vk.label = tostring(slot.label or slot.key)
+            vk.alt_label = "·"
+            vk.icon = nil
+            vk.bold = true
+            vk:init()
+            vk[1].background = Blitbuffer.COLOR_GRAY_E
+            vk.callback = function()
+                if slot.func then
+                    slot.func()
+                elseif slot.key then
+                    self:addChar(tostring(slot.key))
+                end
+                restore()
+            end
+            vk.hold_callback = restore
+        end
+    end
+    self:_refresh(false)
+    return true
 end
 
 function VirtualKeyboard:setLayer(key)

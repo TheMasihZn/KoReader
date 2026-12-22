@@ -246,6 +246,10 @@ end
 function Device:init()
     installWindowSizeHooks()
     self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
+    -- the window outside the viewport keeps the theme background, never flashes white
+    pcall(function() require("apps/kos/screenfill").install(self.screen) end)
+    -- shell-bridge calls from outside core KOReader OS ask first (apps/kos/privgate.lua)
+    pcall(function() require("apps/kos/privgate").install(android) end)
     self.powerd = require("device/android/powerd"):new{device = self}
 
     local event_map = dofile("frontend/device/android/event_map.lua")
@@ -763,10 +767,11 @@ end
 
 -- todo: Wouldn't we like an android.deviceIdentifier() method, so we can use better default paths?
 function Device:getDefaultCoverPath()
+    local DataStorage = require("datastorage")
     if android.prop.product == "ntx_6sl" then -- Tolino HD4 and other
-        return android.getExternalStoragePath() .. "/suspend_others.jpg"
+        return DataStorage:getDataDir() .. "/suspend_others.jpg"
     else
-        return android.getExternalStoragePath() .. "/cover.jpg"
+        return DataStorage:getDataDir() .. "/cover.jpg"
     end
 end
 

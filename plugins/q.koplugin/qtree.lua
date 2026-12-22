@@ -41,6 +41,43 @@ function QTree.isSdr(rel)
     return low:match("%.sdr$") ~= nil or low:match("%.sdr/") ~= nil
 end
 
+--- Files that hold secrets (API keys, tokens, private keys) never leave the device: not scanned,
+--- not in the ledger, excluded from every rclone copy. Same list as QSecrets.kt in the Q app.
+local SECRET_EXT = { key = true, token = true, secret = true, pem = true, p12 = true, pfx = true, jks = true, keystore = true }
+local SECRET_NAMES = { [".env"] = true, ["credentials.json"] = true }
+local SECRET_PREFIXES = { "id_rsa", "id_ed25519", "id_ecdsa", ".env." }
+
+function QTree.isSecret(rel)
+    local low = rel:lower():gsub("\\", "/")
+    local dir, name = low:match("^(.*)/([^/]*)$")
+    if not name then dir, name = "", low end
+    if ("/" .. dir .. "/"):find("/%.?secrets/") then return true end
+    if SECRET_NAMES[name] then return true end
+    for _i, p in ipairs(SECRET_PREFIXES) do
+        if name:sub(1, #p) == p then return true end
+    end
+    local ext = name:match("%.([^.]+)$")
+    return ext ~= nil and SECRET_EXT[ext] == true
+end
+
+--- rclone filter flags for the secret list (patterns are matched case-insensitively).
+QTree.SECRET_EXCLUDES = '--ignore-case --exclude "*.key" --exclude "*.token" --exclude "*.secret"'
+    .. ' --exclude "*.pem" --exclude "*.p12" --exclude "*.pfx" --exclude "*.jks" --exclude "*.keystore"'
+    .. ' --exclude ".env" --exclude ".env.*" --exclude "credentials.json"'
+    .. ' --exclude "id_rsa*" --exclude "id_ed25519*" --exclude "id_ecdsa*"'
+    .. ' --exclude "secrets/**" --exclude ".secrets/**"'
+
+--- True for ephemeral per-device app runtime caches under `Q/apps/<app>/{cache,ota,clipboard}`.
+function QTree.isVolatileAppCache(rel)
+    local low = rel:lower()
+    return low:match("^apps/[^/]+/cache$") ~= nil
+        or low:match("^apps/[^/]+/cache/") ~= nil
+        or low:match("^apps/[^/]+/ota$") ~= nil
+        or low:match("^apps/[^/]+/ota/") ~= nil
+        or low:match("^apps/[^/]+/clipboard$") ~= nil
+        or low:match("^apps/[^/]+/clipboard/") ~= nil
+end
+
 --[[--
 Scans `root` and returns manifest { [rel] = { md5, size, mtime } }.
 fs.walk(root, cb) must call cb(rel, size, mtime) for every regular file (rel uses "/").
@@ -54,7 +91,8 @@ function QTree.scan(fs, root, cache)
     local manifest, stats = {}, { files = 0, hashed = 0, bytes = 0 }
     local seen = {}
     fs.walk(root, function(rel, size, mtime)
-        if QTree.isMeta(rel) or QTree.isPartial(rel) or QTree.isSdr(rel) then return end
+        if QTree.isMeta(rel) or QTree.isPartial(rel) or QTree.isSdr(rel) or QTree.isVolatileAppCache(rel)
+            or QTree.isSecret(rel) then return end
         local c = cache[rel]
         local md5
         if c and c.size == size and c.mtime == mtime then
@@ -393,7 +431,7 @@ function QTree.renderUpdateStepSh(seq, ts, instance_id, fingerprint, diff)
         '    --files-from - \\',
         '    --transfers=6 --checkers=8 \\',
         '    --partial-suffix=.qpart \\',
-        '    --exclude "*.sdr/**" --exclude "*.qpart" <<\'__Q_FILES__\'',
+        '    --exclude "*.sdr/**" --exclude "*.qpart" ' .. QTree.SECRET_EXCLUDES .. ' <<\'__Q_FILES__\'',
     }
     for _i, p in ipairs(paths) do
         lines[#lines + 1] = p
@@ -427,7 +465,7 @@ function QTree.renderUpdateStepPs1(seq, ts, instance_id, fingerprint, diff)
     lines[#lines + 1] = '$TmpList = [System.IO.Path]::GetTempFileName()'
     lines[#lines + 1] = 'try {'
     lines[#lines + 1] = '    Set-Content -Path $TmpList -Value $Files -Encoding utf8'
-    lines[#lines + 1] = '    & rclone copy $Remote $Q --files-from $TmpList --transfers=6 --checkers=8 --partial-suffix=.qpart --exclude "*.sdr/**" --exclude "*.qpart"'
+    lines[#lines + 1] = '    & rclone copy $Remote $Q --files-from $TmpList --transfers=6 --checkers=8 --partial-suffix=.qpart --exclude "*.sdr/**" --exclude "*.qpart" ' .. QTree.SECRET_EXCLUDES
     lines[#lines + 1] = '    if ($LASTEXITCODE -ne 0) { throw "rclone copy failed for step $StepSeq (exit $LASTEXITCODE)" }'
     lines[#lines + 1] = '    Set-Content -Path $SeqFile -Value $StepSeq -NoNewline -Encoding ascii'
     lines[#lines + 1] = '    Set-Content -Path (Join-Path $StateDir "last_fp") -Value $StepFp -NoNewline -Encoding ascii'

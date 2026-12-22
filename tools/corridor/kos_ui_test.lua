@@ -683,5 +683,196 @@ do
     check(#parsed == 2 and parsed[1] == "first lyric" and parsed[2] == "type hello", "parseChunk reads both JSONL and plain lines")
 end
 
+-- 17. 6th-Power Rule of Elegance & Minimal-Pixel-Update Solver ----------------
+do
+    local IF = dofile("frontend/apps/kos/infiniframe.lua")
+    check(IF.easeSixth(0) == 0 and IF.easeSixth(1) == 1, "easeSixth endpoints exact 0 and 1")
+    check(math.abs(IF.easeSixth(0.5) - (1 - 0.5 ^ 6)) < 1e-9, "easeSixth follows exact 1 - (1 - u)^6 law")
+    check(IF.smoothSixth(0) == 0 and math.abs(IF.smoothSixth(0.5) - 0.5) < 1e-9 and IF.smoothSixth(1) == 1,
+        "smoothSixth symmetric sextic curve passes through 0, 0.5, 1")
+    local diff = IF.minimalPixelDiff(10, 50, 12, 54)
+    check(diff.unchanged == 38, "minimalPixelDiff leaves 38 overlapping interior pixels untouched")
+    check(#diff.erase == 1 and diff.erase[1].y == 10 and diff.erase[1].h == 2, "minimalPixelDiff erases only 2 vacated rows")
+    check(#diff.paint == 1 and diff.paint[1].y == 50 and diff.paint[1].h == 4, "minimalPixelDiff paints only 4 newly entered rows")
+end
+
+-- 18. FourierSeed (Signal Processing Strictly as Generative Artistic Seed) ----
+do
+    local FS = dofile("frontend/apps/kos/fourierseed.lua")
+    local samples = {}
+    for n = 0, 63 do
+        samples[n + 1] = 0.8 * math.sin(2 * math.pi * 5 * n / 64)
+    end
+    local seed = FS.fromSamples(samples)
+    check(seed.energy > 0.1 and seed.bloom6 > seed.energy, "6th-power bloom amplifies real harmonic signal")
+    check(seed.harmonic > 0.4, "pure sine signal yields high harmonic tonality ratio")
+    local bseed = FS.fromBands(0.6, { 0.2, 0.7, 0.9 }, nil, 0.05)
+    local ribbon = FS.artisticRibbon(bseed, 200, 60, 14)
+    check(#ribbon == 14 and ribbon[1].x >= 0 and ribbon[1].x < 200 and ribbon[1].y >= 0 and ribbon[1].y < 60,
+        "artisticRibbon generates bounded 14-node Lissajous ribbon")
+end
+
+-- 19. PngToSvg (Closest Vector SVG Transformation Rule of Thumb) --------------
+do
+    local PS = dofile("frontend/apps/kos/pngtosvg.lua")
+    local grid = {
+        { "#112233", "#112233", "#eeeeee", "#eeeeee" },
+        { "#112233", "#112233", "#eeeeee", "#eeeeee" },
+        { "#112233", "#112233", nil,       nil       },
+    }
+    local svg, stats = PS.gridToSvg(grid, 4, 3, { quantize_step = 1 })
+    check(svg:find("<svg", 1, true) ~= nil and svg:find("<path", 1, true) ~= nil, "gridToSvg emits clean vector <svg><path> markup")
+    check(stats.color_count == 2 and stats.rect_count == 2, "2D maximal rectangle merger collapses 10 pixels into 2 exact rectangles")
+    local hdr = PS.parsePngHeader("\137PNG\r\n\26\n\0\0\0\13IHDR\0\0\1\0\0\0\0\128\8\6\0\0\0")
+    check(hdr and hdr.width == 256 and hdr.height == 128 and hdr.color_type == 6, "parsePngHeader reads exact PNG IHDR dimensions")
+end
+
+-- 20. OledWear (Non-Black Ambient Home vs Black Lock & Equal Pixel Wear) ------
+do
+    local OW = dofile("frontend/apps/kos/oledwear.lua")
+    local st = OW.newScreenState()
+    local t1, t2 = OW.backdropTone(st, 10)
+    check(t1 > 0 and t2 > 0, "Ambient Home screen is NEVER total dead blackness (#000000)")
+    st.mode = "black_lock"
+    local b1, b2 = OW.backdropTone(st, 10)
+    check(b1 == 0 and b2 == 0, "Black Lock Screen owns total pure blackness (0, 0)")
+
+    local tr = OW.newWearTracker(4, 4)
+    for _k = 1, 64 do
+        OW.allocateLeastWornZone(tr, 1.0)
+    end
+    check(math.abs(OW.uniformity(tr) - 1.0) < 1e-9, "Equal Pixel-Wear law converges to 1.000 uniformity (all pixels age equally)")
+    local orb = OW.orbitPosition(22.5, 400, 200, 80, 20, 45)
+    check(orb.x >= 0 and orb.x <= 320 and orb.y >= 0 and orb.y <= 180, "orbitPosition stays strictly inside safe bounds")
+end
+
+-- 21. TouchCache (Pre-Rendered Immediate-Touch Optimistic Frame Cache) --------
+do
+    local TC = dofile("frontend/apps/kos/touchcache.lua")
+    local cache = TC.new(8)
+    local events = {}
+    TC.registerZone(cache, "btn_drive", { x = 10, y = 20, w = 100, h = 40 },
+        function() return "CACHED_FRAME_T0" end,
+        function(_r, done) done("LIVE_FRAME_T1") end
+    )
+    local hit = TC.hitZone(cache, 50, 35)
+    check(hit and hit.id == "btn_drive", "TouchCache hitZone locates pre-rendered touch target")
+    TC.triggerTouch(cache, hit, function(frame, stage)
+        events[#events + 1] = stage .. ":" .. tostring(frame)
+    end)
+    check(#events == 2 and events[1] == "cached:CACHED_FRAME_T0" and events[2] == "live:LIVE_FRAME_T1",
+        "TouchCache presents pre-rendered cached frame FIRST at t=0, then patches live update")
+end
+
+-- 22. ThumbKbd Resting-Finger Pre-Mapping & Inline In-Reach Alternates --------
+do
+    local TK = dofile("frontend/apps/kos/thumbkbd.lua")
+    local map = TK.mapRestingFingers(1812, 2176, 374) -- Fold 5 unfolded inner screen
+    check(map.fingers.left_thumb and map.fingers.right_thumb, "mapRestingFingers maps left & right resting thumbs first")
+    check(TK.isInsideThumbZone(map.fingers.left_thumb.rest.x, map.fingers.left_thumb.rest.y, 1812, 2176, 374),
+        "resting left thumb anchor lies inside comfortable reach envelope")
+    local layout = dofile("frontend/ui/data/keyboardlayouts/thumb_keyboard.lua")
+    local plan = TK.planGeometry(1812, 2176, layout.keys, 4, 6, 374)
+    local boxes = {}
+    for r = 1, #plan.rows do boxes[r] = plan.rows[r].keys end
+    local inline = TK.inlineAlternates(boxes, 1, 2, { "w", north = "2", east = "@", south = "◇", west = "~" }, 1812, 2176, 374)
+    check(#inline.slots == 4, "inlineAlternates maps all 4 hidden keys onto existing neighbor slots")
+    local all_inline_reachable = true
+    for _i, s in ipairs(inline.slots) do
+        local b = boxes[s.row][s.col]
+        if not TK.isInsideThumbZone(b.cx, b.cy, 1812, 2176, 374) then all_inline_reachable = false end
+    end
+    check(all_inline_reachable, "100% of inline alternate keys remain inside resting thumb reach (no out-of-reach popup!)")
+    local clamped = TK.clampBoxToReach({ x = 900, y = 200, w = 160, h = 120 }, 1812, 2176, 374, plan.rows[1].keys[1].y)
+    check(clamped.y >= plan.rows[1].keys[1].y and TK.isInsideThumbZone(clamped.x + clamped.w * 0.5, clamped.y + clamped.h * 0.5, 1812, 2176, 374),
+        "clampBoxToReach pulls out-of-reach floating popup back inside resting thumb zone")
+end
+
+-- 23. InfoCore (Biological `.embedded` + `.partial` Fixed-Point Factorizer) ---
+do
+    local IC = dofile("frontend/apps/kos/infocore.lua")
+    local sample = table.concat({
+        "KOReader OS entangles Q across devices. ",
+        "KOReader OS entangles Q across devices. ",
+        "Information DNA folds recurring motifs into embedded vocabulary until delta equals zero!\n",
+        "Information DNA folds recurring motifs into embedded vocabulary until delta equals zero!\n",
+        "پارسی و ریاضی و کد لوآ به صورت کاملا بدون اتلاف بازسازی می‌شوند.\n",
+        "پارسی و ریاضی و کد لوآ به صورت کاملا بدون اتلاف بازسازی می‌شوند.\n",
+    }, "")
+    local emb, part = IC.converge(sample, { max_passes = 32, min_pair_count = 4 })
+    check(emb.converged == true and emb.unique_words > 10, "InfoCore converges to delta=0 fixed point and counts unique words")
+    check(#part.stream < emb.total_initial_tokens, "InfoCore motif passes compress partial symbol stream")
+    local emb_str = IC.encodeEmbedded(emb)
+    local part_str = IC.encodePartial(part)
+    local rebuilt, err = IC.reconstruct(emb_str, part_str)
+    check(rebuilt == sample, "Raw == Embedded (x) Partial byte-exact lossless reconstruction (" .. tostring(err) .. ")")
+end
+
+-- 24. AICluster (Transparent Environment Failover & Zero-Trash Hygiene) -------
+do
+    local AC = dofile("frontend/apps/kos/aicluster.lua")
+    local CA = dofile("frontend/apps/kos/colabai.lua")
+    local raw_turns = {
+        { role = "user", content = "   " },
+        { role = "user", content = "[colab_wakeup]" },
+        { role = "user", content = "Connect via https://random-vm-99.trycloudflare.com/chat with Bearer secret123", session_id = "old_vm_1", cookie = "xyz" },
+        { role = "user", content = "Connect via https://random-vm-99.trycloudflare.com/chat with Bearer secret123", session_id = "old_vm_2" },
+        { role = "assistant", content = "Unified cluster context ready.", vm_id = "t4-gpu-8" },
+    }
+    local clean, stats = AC.compactFootprint(raw_turns)
+    check(#clean == 2 and stats.discarded_trash == 3, "compactFootprint discards empty, wakeup, and retry-duplicate trash")
+    check(not clean[1].content:find("trycloudflare", 1, true) and not clean[1].content:find("secret123", 1, true) and clean[1].session_id == nil,
+        "compactFootprint scrubs ephemeral tunnel URLs, bearer tokens, and transient session fields")
+
+    local cluster = AC.new({ self_device = "fold5-a" })
+    cluster:registerNode({ id = "colab-1", kind = "colab_ephemeral", endpoint = "https://vm1.trycloudflare.com" })
+    cluster:registerNode({ id = "colab-2", kind = "colab_ephemeral", endpoint = "https://vm2.trycloudflare.com" })
+    check(cluster.nodes["colab-1"] == nil and cluster.nodes["colab-2"] ~= nil,
+        "registering new Colab session automatically purges stale Colab session (zero session accumulation)")
+    cluster:registerNode({ id = "fold5-b", kind = "cluster_peer", endpoint = "http://192.168.1.22:8080/v1/chat/completions", model = "gemma-2-2b" })
+    local pkt1 = cluster:buildUnifiedRequest(CA, raw_turns, "Explain Q entanglement")
+    check(pkt1 and pkt1.node.id == "fold5-b", "cluster router prefers LAN peer Gemma node over remote Colab")
+    cluster:markUnhealthy("fold5-b")
+    local pkt2 = cluster:buildUnifiedRequest(CA, raw_turns, "Explain Q entanglement")
+    check(pkt2 and pkt2.node.id == "colab-2" and #pkt2.canonical_messages == #pkt1.canonical_messages,
+        "switching AI environments preserves identical canonical context window seamlessly")
+    local manifest = cluster:exportClusterManifestJson()
+    check(not manifest:find("trycloudflare", 1, true), "on-disk cluster manifest leaks zero ephemeral Colab URLs")
+end
+
+-- 25. GDriveUI (Sidebar-Free Google Drive Workspace & Suggest File Moves) -----
+do
+    local GD = dofile("frontend/apps/kos/gdriveui.lua")
+    check(GD.isHiddenName("book.sdr") and not GD.isHiddenName("binary_operations.md"), "GDriveUI hides .sdr clutter")
+    local crumbs = GD.buildBreadcrumbs("projects/quantum/notebooks", "() Q")
+    check(#crumbs == 3 and crumbs[1].label == "…" and crumbs[3].is_current, "deep path collapses to '... > quantum > notebooks ▾'")
+    local remote = GD.parseRcloneLsJson('[{"Name":"0.note.png","Size":52224,"IsDir":false,"ModTime":"2025-12-17T10:00:00Z"},{"Name":"junk.sdr","IsDir":true}]')
+    local merged = GD.mergeEntries({ { name = "binary_operations.md", size = 3072, mtime = 1765584000 } }, remote)
+    check(#merged == 2, "mergeEntries combines local Q + remote rclone entries while filtering .sdr")
+    local moves = GD.suggestFileMoves(merged, "")
+    check(#moves == 2, "suggestFileMoves proposes Notebooks/ and Media/ organization for loose files")
+end
+
+-- 26. ZorinRemote & VoxelRoom (PC Touch Transfer & 1:1 Minecraft Voxel Room) --
+do
+    local ZR = dofile("frontend/apps/kos/zorinremote.lua")
+    check(ZR.normalizeHost("192.168.1.40") == "http://192.168.1.40:8794", "normalizeHost adds http and default port 8794")
+    local u, v = ZR.touchToNormalized(500, 300, 100, 100, 800, 400, 1600, 800)
+    check(math.abs(u - 0.5) < 1e-6 and math.abs(v - 0.5) < 1e-6, "touchToNormalized maps viewport center to exact (0.5, 0.5)")
+    local req = ZR.buildInputRequest("192.168.1.40", { kind = "drag", u = 0.1, v = 0.2, u2 = 0.6, v2 = 0.7 }, "tok")
+    check(req.url == "http://192.168.1.40:8794/input" and req.headers["X-Zorin-Token"] == "tok", "buildInputRequest formats POST /input")
+
+    local VR = dofile("frontend/apps/kos/voxelroom.lua")
+    local room = VR.scanRoom({ width_m = 3.0, height_m = 2.0, depth_m = 3.0, res_m = 0.5 })
+    check(room.dims.nx == 6 and room.dims.ny == 4 and room.dims.nz == 6, "1:1 room scan at 0.5m resolution creates 6x4x6 voxel grid")
+    VR.applyInputAction(room, { kind = "move", dx = 1, dz = -1 })
+    VR.applyInputAction(room, { kind = "place", r = 240, g = 175, b = 21 })
+    local mcf = VR.exportMcFunction(room)
+    local svg = VR.toIsometricSvg(room, 360, 240)
+    check(mcf:find("setblock ~", 1, true) ~= nil and mcf:find("minecraft:yellow_concrete", 1, true) ~= nil,
+        "OS input action maps directly into runnable Minecraft .mcfunction setblock commands")
+    check(svg:find("<polygon", 1, true) ~= nil, "VoxelRoom renders isometric vector SVG preview")
+end
+
 print(string.format("kos_ui_test: %d checks, %d failures", checks, failures))
 if failures > 0 then os.exit(1) end

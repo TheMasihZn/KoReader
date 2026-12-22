@@ -107,4 +107,10 @@ function Audio.showRecent()
     UIManager:show(menu)
 end
 
+--- Speaks a reply (text to speech) at the one reply speed (apps/kos/speech.lua, Quick settings "Voice speed").
+-- Every spoken reply goes through here or Speech.say, so the speed always applies.
+function Audio.say(text)
+    return require("apps/kos/speech").say(text)
+end
+
 return Audio

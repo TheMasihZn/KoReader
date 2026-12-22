@@ -1,16 +1,16 @@
 -- we can read Lua syntax here!
 local Device = require("device")
 
-return {
+local defaults = {
     gesture_fm = {
         tap_top_left_corner = nil,
         tap_top_right_corner = nil,
         tap_right_bottom_corner = nil,
         tap_left_bottom_corner = Device:hasFrontlight() and {toggle_frontlight = true,} or nil,
-        hold_top_left_corner = nil,
-        hold_top_right_corner = {refresh_content = true,},
-        hold_bottom_left_corner = nil,
-        hold_bottom_right_corner = nil,
+        hold_top_left_corner = {alm_ask = true,},
+        hold_top_right_corner = {alm_ask = true,},
+        hold_bottom_left_corner = {alm_ask = true,},
+        hold_bottom_right_corner = {alm_ask = true,},
         one_finger_swipe_left_edge_down = Device:hasFrontlight() and {decrease_frontlight = 0,} or nil,
         one_finger_swipe_left_edge_up = Device:hasFrontlight() and {increase_frontlight = 0,} or nil,
         one_finger_swipe_right_edge_down = Device:hasNaturalLight() and {decrease_frontlight_warmth = 0,} or nil,
@@ -74,10 +74,10 @@ return {
         tap_top_right_corner = {toggle_bookmark = true,},
         tap_right_bottom_corner = nil,
         tap_left_bottom_corner = Device:hasFrontlight() and {toggle_frontlight = true,} or nil,
-        hold_top_left_corner = nil,
-        hold_top_right_corner = nil,
-        hold_bottom_left_corner = nil,
-        hold_bottom_right_corner = nil,
+        hold_top_left_corner = {alm_ask = true,},
+        hold_top_right_corner = {alm_ask = true,},
+        hold_bottom_left_corner = {alm_ask = true,},
+        hold_bottom_right_corner = {alm_ask = true,},
         one_finger_swipe_left_edge_down = Device:hasFrontlight() and {decrease_frontlight = 0,} or nil,
         one_finger_swipe_left_edge_up = Device:hasFrontlight() and {increase_frontlight = 0,} or nil,
         one_finger_swipe_right_edge_down = Device:hasNaturalLight() and {decrease_frontlight_warmth = 0,} or nil,
@@ -138,3 +138,16 @@ return {
     },
     custom_multiswipes = {},
 }
+
+-- KOReader OS: the edge gestures come from the one default set (apps/kos/gestureset.lua, Q/gestures.json),
+-- the same one every app window and split-view pane uses.
+pcall(function()
+    local GestureSet = require("apps/kos/gestureset")
+    GestureSet.ensureLoaded()
+    local edges = GestureSet.pluginDefaults(Device)
+    for _, set in ipairs({ defaults.gesture_fm, defaults.gesture_reader }) do
+        for id in pairs(GestureSet.DEFAULT) do set[id] = edges[id] end
+    end
+end)
+
+return defaults

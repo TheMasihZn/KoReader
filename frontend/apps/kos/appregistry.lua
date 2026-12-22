@@ -56,6 +56,9 @@ AppRegistry.builtins = {
     { id = "windows", title = _("Windows"), icon = "column.two", order = 10,
       description = _("All open app windows: switch between them, open another window of an app, or put them side by side."),
       launch = function() require("apps/kos/windows").showSwitcher() end },
+    { id = "assistant", title = _("Azar-Nava"), icon = "column.two", order = 11,
+      description = _("The assistant's panel, in a third of the screen beside the app you are using (side by side, or stacked when the screen is tall)."),
+      launch = function() require("apps/kos/assistslot").openAssistant() end },
     { id = "settings", title = _("Settings"), icon = "appbar.settings", action = "show_menu", order = 20,
       description = _("The KOReader menu.") },
 }

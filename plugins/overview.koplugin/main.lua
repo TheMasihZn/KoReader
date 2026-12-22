@@ -101,8 +101,33 @@ function Overview:runKoreaderApp(app)
     end)
 end
 
-local function contains(haystack, needle)
-    return haystack and haystack:lower():find(needle, 1, true) ~= nil
+-- the query is also read as typed on another keyboard layout (apps/kos/layoutmap.lua)
+local ok_lm, LayoutMap = pcall(require, "apps/kos/layoutmap")
+if not ok_lm then LayoutMap = nil end
+
+local function queryVariants(q)
+    return LayoutMap and LayoutMap.variants(q) or { q:lower() }
+end
+
+--- needles: the list from queryVariants (as typed first)
+local function contains(haystack, needles)
+    if not haystack then return false end
+    if LayoutMap then return LayoutMap.find(haystack, needles) ~= nil end
+    return haystack:lower():find(needles[1], 1, true) ~= nil
+end
+
+--- Runs a store query for each reading of the query (as typed first), without duplicates.
+local function storeAll(fn, raw, variants, key)
+    local out, seen = {}, {}
+    local list = { raw } -- as typed (the database is not folded), then the re-readings
+    for i = 2, math.min(#variants, 4) do list[#list + 1] = variants[i] end -- likely ones; fast
+    for _, v in ipairs(list) do
+        for _, row in ipairs(fn(v) or {}) do
+            local k = key(row)
+            if not seen[k] then seen[k] = true; out[#out + 1] = row end
+        end
+    end
+    return out
 end
 
 local function when(ms)
@@ -114,7 +139,7 @@ end
 function Overview:search(text)
     local q = util.trim(text or "")
     if q == "" then return nil end
-    local lq = q:lower()
+    local lq = queryVariants(q)
     local rows = {}
 
     -- A pasted reply from Claude: offer to install the apps marked in it (apps/kos/pasteinstall.lua)
@@ -154,7 +179,8 @@ function Overview:search(text)
         end
     end
 
-    local contacts = self.store and self.store:contacts(q) or {}
+    local contacts = self.store and storeAll(function(v) return self.store:contacts(v) end, q, lq,
+        function(c) return (c.name or "") .. "\0" .. (c.phones or "") end) or {}
     for _i, c in ipairs(contacts) do
         table.insert(rows, {
             title = c.phones ~= "" and c.phones or _("Contact"),
@@ -200,7 +226,9 @@ function Overview:search(text)
         end,
     })
 
-    local messages = self.store and self.store:messages(q) or {}
+    local messages = self.store and storeAll(function(v) return self.store:messages(v) end, q, lq,
+        function(m) return m.id or ((m.app or "") .. (m.time or 0) .. (m.body or "")) end) or {}
+    table.sort(messages, function(a, b) return (a.time or 0) < (b.time or 0) end) -- oldest first
     for _i, m in ipairs(messages) do
         table.insert(rows, {
             title = string.format("%s  ·  %s  ·  %s", m.app, m.conversation, when(m.time)),
@@ -230,6 +258,12 @@ end
 function Overview:commands()
     return {
         { label = _("KOReader files"), run = function() self:hide() end },
+        { label = _("Google Drive (Q Workspace)"), run = function()
+            self:hide()
+            UIManager:nextTick(function()
+                UIManager:broadcastEvent(require("ui/event"):new("ShowKosGDrive"))
+            end)
+        end },
         { label = _("Colab AI chat (colab.research.google.com)"), run = function()
             self:hide()
             UIManager:nextTick(function()
@@ -243,6 +277,20 @@ function Overview:commands()
                 if installer then installer.installFromClipboard()
                 else UIManager:show(InfoMessage:new{ text = _("The App installer is not loaded.") }) end
             end)
+        end },
+        { label = _("Lock screen (ambient rotating status)"), run = function()
+            local ok_ow, OledWear = pcall(require, "apps/kos/oledwear")
+            if ok_ow and OledWear then
+                OledWear.state.mode = "ambient_lock"
+                if self.screen then self.screen:clear() end
+            end
+        end },
+        { label = _("Lock screen (pure black OLED)"), run = function()
+            local ok_ow, OledWear = pcall(require, "apps/kos/oledwear")
+            if ok_ow and OledWear then
+                OledWear.state.mode = "black_lock"
+                if self.screen then self.screen:clear() end
+            end
         end },
         { label = _("Wallpaper"), run = function() self:chooseWallpaper() end },
         { label = _("Overview setup"), run = function() self:showSetup() end },
