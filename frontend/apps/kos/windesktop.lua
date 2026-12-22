@@ -2,7 +2,7 @@
 The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns
 from the top left, and the taskbar. The launcher plugin opens it (event ShowAppLauncher).
 
-Tap an icon to open the app; hold it to pin or remove it; hold an empty spot for wallpaper and settings.
+Tap an icon to open the app; hold it to change the icon (apps/kos/iconeditor.lua); hold the name to pin or remove it; hold an empty spot for wallpaper and settings.
 The wallpaper is the one chosen in Overview (setting overview_wallpaper), or a drawn one.
 Icons that don't fit are left out; every app is in the Start menu.
 
@@ -81,6 +81,10 @@ local function windowClass()
             p:app(app, x + math.floor((cw - ic) / 2), y + dp(8), ic)
             p:text(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
             p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
+            -- hold the picture itself: change it; hold the name: the app's menu
+            p:hit(x + math.floor((cw - ic) / 2), y + dp(8), ic, ic, function() Style.open(app) end, function()
+                require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
+            end)
         end
         if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end
     end

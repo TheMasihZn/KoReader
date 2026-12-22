@@ -103,8 +103,14 @@ function TouchMenuItem:init()
 
     -- text_max_width should be the TouchMenuItem width minus the below
     -- FrameContainer default paddings minus the checked widget width
-    local text_max_width = self.dimen.w - 2*Size.padding.default - checked_widget:getSize().w
     local text = getMenuText(self.item)
+    -- every line has its own icon (apps/kos/appicons.lua); holding it opens the icon window
+    local AppIcons = require("apps/kos/appicons")
+    local icon_size = Screen:scaleBySize(23)
+    local icon_widget = AppIcons.widget(AppIcons.line(self.item.id, text), icon_size, item_enabled == false)
+    local icon_gap = Size.padding.large
+    self.icon_right = self.checkmark_tap_width + icon_size + math.floor(icon_gap / 2)
+    local text_max_width = self.dimen.w - 2*Size.padding.default - checked_widget:getSize().w - icon_size - icon_gap
     local face = self.face
     local forced_baseline, forced_height
     if self.item.font_func then
@@ -141,6 +147,8 @@ function TouchMenuItem:init()
                 dimen = Geom:new{ w = checked_widget:getSize().w },
                 checkmark_widget,
             },
+            icon_widget,
+            HorizontalSpan:new{ width = icon_gap },
             text_widget,
         },
     }
@@ -235,6 +243,15 @@ function TouchMenuItem:onTapSelect(arg, ges)
 end
 
 function TouchMenuItem:onHoldSelect(arg, ges)
+    if ges and ges.pos and ges.pos.x and self.icon_right then
+        local x = BD.mirroredUILayout() and self.dimen.w - ges.pos.x - 1 or ges.pos.x
+        if x > self.checkmark_tap_width - Size.padding.default and x <= self.icon_right then
+            local id, text = self.item.id, getMenuText(self.item)
+            self.menu:closeMenu()
+            UIManager:nextTick(function() require("apps/kos/appicons").editLine(id, text) end)
+            return true
+        end
+    end
     local enabled = self.item.enabled
     if self.item.enabled_func then
         enabled = self.item.enabled_func()

@@ -180,7 +180,7 @@ function Canvas:init()
     if s.reference then
         local ok, IconWidget = pcall(require, "ui/widget/iconwidget")
         if ok then
-            local ok2, w = pcall(IconWidget.new, IconWidget, { icon = s.reference, width = self.size, height = self.size, alpha = true })
+            local ok2, w = pcall(IconWidget.new, IconWidget, { icon = s.reference, file = s.reference_file, width = self.size, height = self.size, alpha = true })
             if ok2 then self.reference_widget = w end
         end
     end
@@ -638,6 +638,11 @@ function Icons:save(window)
                 if ok1 and ok2 then
                     s.name, s.dirty = name, false
                     window:refresh()
+                    if name:match("^kos%.app%.") or name:match("^kos%.line%.") then -- these are read again at once
+                        require("apps/kos/appicons").changed()
+                        UIManager:show(InfoMessage:new{ text = _("Saved. The icon is in use now."), timeout = 3 })
+                        return
+                    end
                     UIManager:askForRestart(T(_("Saved “%1”.\n\nRestart KOReader to see it in the menus and on the Home screen."), name))
                 else
                     UIManager:show(InfoMessage:new{ text = _("Could not save the icon."), icon = "notice-warning" })
@@ -649,7 +654,25 @@ function Icons:save(window)
     dialog:onShowKeyboard()
 end
 
-function Icons:launchApp()
+--- Called by the icon window (apps/kos/iconeditor.lua): the drawing sheet for one icon of UniOS. Starts from the
+-- user's earlier drawing, from a Holy Cart suit, or with the icon as it is now as a faint guide.
+function Icons:editIcon(name, suit)
+    local s = newSession()
+    s.name = name
+    local text = not suit and readFile(sourceDir() .. "/" .. name .. ".lua")
+    local drawn = text and Model.fromLua(text)
+    if suit then
+        s.model, s.dirty = Model.fromSuit(suit), true
+    elseif drawn then
+        s.model = drawn
+    else
+        s.reference_file = require("apps/kos/appicons").file(name)
+        s.reference = name
+    end
+    self:launchApp(s)
+end
+
+function Icons:launchApp(session)
     local AppWindow = require("apps/kos/appwindow")
     local plugin = self
     local window
@@ -668,7 +691,7 @@ function Icons:launchApp()
             end
         end,
         build = function(win, width, height)
-            win.icon_session = win.icon_session or newSession()
+            win.icon_session = win.icon_session or session or newSession()
             return plugin:build(win, width, height)
         end,
     }

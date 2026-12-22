@@ -142,17 +142,17 @@ local function iconFile(name)
     return "resources/icons/mdlight/" .. name .. ".svg"
 end
 
---- File of an app's icon: the Windows-style tile if there is one, else the app's own icon.
+--- File of an app's icon, and whether it has a colour of its own (apps/kos/appicons.lua).
 function Style.appIcon(app)
-    local lfs = require("libs/libkoreader-lfs")
-    if app and app.id then
-        local file = iconFile("kos.win.app." .. app.id)
-        if lfs.attributes(file, "mode") == "file" then return file, true end
-    end
-    local args = app and app.icon_args or {}
-    if args.file then return args.file, false end
-    if args.icon and lfs.attributes(iconFile(args.icon), "mode") == "file" then return iconFile(args.icon), false end
-    return iconFile("kos.win.app.windows"), true
+    local AppIcons = require("apps/kos/appicons")
+    local file = AppIcons.app(app)
+    return file, AppIcons.isColoured(file)
+end
+
+--- After an icon was changed: read the files again.
+function Style.forgetIcons()
+    for _, v in pairs(icon_cache) do v.bb:free() end
+    icon_cache, icon_px = {}, 0
 end
 
 local function loadIcon(file, size, keep_colour)
@@ -426,13 +426,18 @@ function Style.appMenu(app, after)
         end)
     end
     dialog = require("ui/widget/buttondialog"):new{
-        title = app.title,
+        title = app.title .. "\n" .. require("apps/kos/appicons").opens(app),
         buttons = {
             button(_("Open"), function() if after then after("open") end Style.open(app) end),
             pin("kos_win_taskbar", _("Pin to taskbar"), _("Unpin from taskbar")),
             pin("kos_win_desktop", _("Add to desktop"), _("Remove from desktop")),
+            button(_("Change icon"), function()
+                if after then after("open") end
+                require("apps/kos/appicons").editApp(app)
+            end),
             button(_("About this app"), function()
-                UIManager:show(require("ui/widget/infomessage"):new{ text = app.title .. "\n\n" .. (app.description or "") })
+                UIManager:show(require("ui/widget/infomessage"):new{
+                    text = app.title .. "\n\n" .. (app.description or "") .. "\n\n" .. require("apps/kos/appicons").opens(app) })
             end),
         },
     }

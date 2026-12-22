@@ -22,6 +22,8 @@ local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
+local HorizontalGroup = require("ui/widget/horizontalgroup")
+local HorizontalSpan = require("ui/widget/horizontalspan")
 local IconWidget = require("ui/widget/iconwidget")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
@@ -47,6 +49,7 @@ local Button = InputContainer:extend{
     icon_height = Screen:scaleBySize(DGENERIC_ICON_SIZE),
     icon_rotation_angle = 0,
     align = "center", -- or "left"
+    line_icon = nil, -- true: a line of a menu, with its icon on the left (apps/kos/appicons.lua)
     preselect = false,
     callback = nil,
     enabled = true,
@@ -106,6 +109,9 @@ function Button:init()
     end
 
     local outer_pad_width = 2*self.padding_h + 2*self.margin + 2*self.bordersize -- unscaled_size_check: ignore
+    local icon_size = self.line_icon and self.text and Screen:scaleBySize(18) or nil
+    local icon_gap = Size.padding.large
+    if icon_size then outer_pad_width = outer_pad_width + icon_size + icon_gap end
 
     -- If this button could be made smaller while still not needing truncation
     -- or a smaller font size, we'll set this: it may allow an upper widget to
@@ -201,11 +207,21 @@ function Button:init()
         }
         self._min_needed_width = self.icon_width + outer_pad_width
     end
+    local content = self.label_widget -- what is shown: the label, for a line of a menu with its icon before it
+    if icon_size then
+        local AppIcons = require("apps/kos/appicons")
+        content = HorizontalGroup:new{
+            align = "center",
+            AppIcons.widget(AppIcons.line(nil, self.text), icon_size, not self.enabled),
+            HorizontalSpan:new{ width = icon_gap },
+            self.label_widget,
+        }
+    end
     local widget_size = self.label_widget:getSize()
     local label_container_height = reference_height or widget_size.h
     local inner_width
     if self.width then
-        inner_width = self.width - outer_pad_width
+        inner_width = self.width - outer_pad_width + (icon_size and icon_size + icon_gap or 0)
     else
         inner_width = widget_size.w
     end
@@ -216,7 +232,7 @@ function Button:init()
                 w = inner_width,
                 h = label_container_height,
             },
-            self.label_widget,
+            content,
         }
     else
         self.label_container = CenterContainer:new{
@@ -600,7 +616,15 @@ function Button:refresh()
     end)
 end
 
-function Button:onHoldSelectButton()
+function Button:onHoldSelectButton(_arg, ges)
+    if self.line_icon and self.text and ges and ges.pos and self.frame.dimen
+            and ges.pos.x < self.frame.dimen.x + self.padding_h + Screen:scaleBySize(18) + math.floor(Size.padding.large / 2) then
+        self._hold_handled = true
+        local text, parent = self.text, self.show_parent
+        if parent and parent.onClose then parent:onClose() end
+        UIManager:nextTick(function() require("apps/kos/appicons").editLine(nil, text) end)
+        return true
+    end
     -- If we're going to process this hold, we must make
     -- sure to also handle its hold_release below, so it's
     -- not propagated up to a MovableContainer

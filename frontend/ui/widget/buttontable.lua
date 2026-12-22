@@ -96,6 +96,7 @@ function ButtonTable:init()
                 icon_width = btn_entry.icon_width,
                 icon_height = btn_entry.icon_height,
                 align = align,
+                line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false or nil,
                 enabled = btn_entry.enabled,
                 enabled_func = btn_entry.enabled_func,
                 callback = function()
