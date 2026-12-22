@@ -32,7 +32,6 @@ local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
-local IconButton = require("ui/widget/iconbutton")
 local Style = require("apps/kos/winstyle")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
@@ -82,7 +81,6 @@ function WinTitleBar:init()
 end
 
 function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
-    local caption = icon:match("^kos%.win%.")
     local size = Screen:scaleBySize(size_dp or ICON_DP)
     local w = Screen:scaleBySize(width_dp or BUTTON_DP)
     local opts = {
@@ -101,7 +99,7 @@ function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
         danger = icon == "kos.win.close",
         active = active,
     }
-    return caption and Style.captionButton(opts) or IconButton:new(opts)
+    return Style.captionButton(opts)
 end
 
 function WinTitleBar:_build()

@@ -342,7 +342,10 @@ function Style.captionButton(opts)
         local UIManager = require("ui/uimanager")
         CaptionButton = IconButton:extend{ allow_flash = false, cell_h = nil, active = false }
         function CaptionButton:paintTo(bb, x, y)
-            IconButton.paintTo(self, bb, x, y)
+            self.dimen.x, self.dimen.y = x, y
+            -- drawn with its transparency: the bar is grey in a window without focus
+            local left = require("ui/bidi").mirroredUILayout() and self.padding_right or self.padding_left
+            Style.paintIcon(bb, self.image.file, x + left, y + self.padding_top, self.width)
             if self.active then -- this mode is on: a short line below, as under a running app on the taskbar
                 local w, h = Style.dp(16), Style.dp(3)
                 bb:paintRectRGB32(x + math.floor((self.dimen.w - w) / 2), y + self.dimen.h - 2 * h, w, h,
