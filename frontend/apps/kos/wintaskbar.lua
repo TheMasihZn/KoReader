@@ -7,8 +7,15 @@ An app on the bar: tap opens it, brings its window to the front, or minimizes it
 Several windows of one app: tap lists them. Hold: pin or unpin, new window, close.
 A short line under an icon = the app has a window; a longer blue one = that window is in front.
 The clock area opens Quick settings; the narrow end at the far right shows the desktop.
+At the left end: the arrow back to the start page, and the four dots that move with your voice (tap: dictate).
+
+One bar for the whole screen: where ui/dock.lua can keep rows free at the bottom (Android), the voice wave plugin
+hosts the bar there, under every window, books included. Taskbar.hosted is then true and no window has its own bar.
+Elsewhere every window draws the bar itself.
 
     Taskbar.enabled(); Taskbar.height(); Taskbar:new{ width = w }
+    Taskbar.heightInWindow()        0 while the bar is hosted at the bottom of the screen
+    Taskbar.voice = { shown = fn, paint = fn(bb, rect, background), tap = fn }     set by the voice wave plugin
     Taskbar.entries(pins, windows, apps), Taskbar.plan(…)     pure, tested in tools/corridor/winlook_test.lua
 ]]
 
@@ -40,14 +47,15 @@ function Taskbar.entries(pinned_apps, windows, apps)
 end
 
 --- Positions for a bar `w` wide: `count` app buttons of width `cell` after `fixed` buttons (Start, search).
--- Centred on the bar when that leaves the tray free, otherwise pushed left; apps that don't fit are dropped.
--- Returns { x = first button, shown = number of apps }.
-function Taskbar.plan(w, cell, fixed, count, tray_w)
-    local room = math.max(0, w - tray_w)
+-- Centred on the bar when that leaves the tray and the left end free, otherwise pushed aside; apps that don't
+-- fit are dropped. Returns { x = first button, shown = number of apps }.
+function Taskbar.plan(w, cell, fixed, count, tray_w, left_w)
+    left_w = left_w or 0
+    local room = math.max(0, w - tray_w - left_w)
     local shown = math.max(0, math.min(count, math.floor(room / cell) - fixed))
     local group = (fixed + shown) * cell
     local x = math.floor((w - group) / 2)
-    if x + group > room then x = math.max(0, room - group) end
+    x = math.max(left_w, math.min(x, left_w + room - group))
     return { x = x, shown = shown }
 end
 
@@ -69,6 +77,7 @@ local Style = require("apps/kos/winstyle")
 
 function Taskbar.enabled() return Style.enabled() end
 function Taskbar.height() return Style.dp(48) end
+function Taskbar.heightInWindow() return Taskbar.hosted and 0 or Taskbar.height() end
 
 local net = { at = 0 }
 local function wifiOn() -- asking Android on every repaint would be slow
@@ -150,7 +159,8 @@ local current, ticking
 local function tick()
     local UIManager = require("ui/uimanager")
     local stack = UIManager._window_stack or {}
-    for i = #stack, 1, -1 do -- the bar painted last belongs to the topmost full-screen window
+    if current and current.host then current.host:refresh() end
+    for i = Taskbar.hosted and 0 or #stack, 1, -1 do -- the bar painted last belongs to the topmost full-screen window
         local w = stack[i].widget
         if w.covers_fullscreen then
             if current and current.dimen then UIManager:setDirty(w, "ui", current.dimen) end
@@ -201,12 +211,31 @@ local function barClass()
         end)
         p:hit(w - ends, 0, ends, h, function() closeStart(); require("apps/kos/windows").minimizeAll() end)
 
+        -- left end: back to the start page, the voice
+        local left_w = 0
+        local StartPage = require("apps/kos/startpage")
+        if StartPage.arrowEnabled() then
+            local bw = dp(44)
+            p:icon("back", math.floor((bw - ic) / 2), math.floor((h - ic) / 2), ic)
+            p:hit(0, 0, bw, h, function() closeStart(); StartPage.go() end)
+            left_w = bw
+        end
+        self.voice_rect = nil
+        local voice = Taskbar.voice
+        if voice and voice.shown() then
+            local vw, top = dp(60), math.max(1, dp(1))
+            self.voice_rect = { x = p.x + left_w, y = p.y + top, w = vw, h = h - top }
+            self:paintVoice(p.bb)
+            p:hit(left_w, 0, vw, h, function() closeStart(); voice.tap() end)
+            left_w = left_w + vw
+        end
+
         -- Start, search, apps
         local Windows = require("apps/kos/windows")
         local apps = Style.apps()
         local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), Windows.list, apps)
         local cell, icon = dp(46), dp(26)
-        local plan = Taskbar.plan(w, cell, 2, #all, w - tray_x)
+        local plan = Taskbar.plan(w, cell, 2, #all, w - tray_x, left_w)
         local iy = math.floor((h - icon) / 2)
         local function button(i, front)
             local bx = plan.x + (i - 1) * cell
@@ -237,12 +266,19 @@ local function barClass()
             p:hit(bx, 0, cell, h, function() tapEntry(e) end, function() holdEntry(e) end)
         end
     end
+    --- The voice alone, where it was drawn last (while someone speaks this runs many times a second).
+    function Bar:paintVoice(bb)
+        local r, bg = self.voice_rect, Style.palette(Style.dark()).bar
+        bb:paintRectRGB32(r.x, r.y, r.w, r.h, Style.color(bg))
+        Taskbar.voice.paint(bb, r, bg)
+    end
     return Bar
 end
 
---- opts: width. (The other options of NavBar are accepted and not needed.)
+--- opts: width; host = the widget to refresh when the bar changes by itself (it needs a method refresh).
+-- (The other options of NavBar are accepted and not needed.)
 function Taskbar:new(opts)
-    return barClass():new{ width = opts.width, height = Taskbar.height() }
+    return barClass():new{ width = opts.width, height = Taskbar.height(), host = opts.host }
 end
 
 return Taskbar

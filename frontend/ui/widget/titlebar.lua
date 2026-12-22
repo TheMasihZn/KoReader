@@ -384,7 +384,27 @@ function TitleBar:init()
         }
         table.insert(self, self.left_button)
     end
-    if self.has_right_icon then
+    if self.has_right_icon and self.right_icon == "close" and G_reader_settings:nilOrTrue("kos_win_look") then
+        -- the close button of a Windows 11 window, on the same spot and with the same tap zone
+        local size = Screen:scaleBySize(16)
+        local pad = self.button_padding + math.floor((right_icon_size - size) / 2)
+        self.right_button = require("apps/kos/winstyle").captionButton{
+            icon = "kos.win.close",
+            width = size,
+            height = size,
+            padding = pad,
+            padding_left = pad + right_icon_size,
+            padding_bottom = pad + right_icon_size,
+            overlap_align = "right",
+            callback = self.right_icon_tap_callback,
+            hold_callback = self.right_icon_hold_callback,
+            show_parent = self.show_parent,
+            danger = true,
+            cell_w = size + 2 * pad,
+            cell_h = math.min(size + 2 * pad, self.titlebar_height),
+        }
+        table.insert(self, self.right_button)
+    elseif self.has_right_icon then
         self.right_button = IconButton:new{
             icon = self.right_icon,
             icon_rotation_angle = self.right_icon_rotation_angle,

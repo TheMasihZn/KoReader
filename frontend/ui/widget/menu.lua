@@ -945,7 +945,8 @@ function Menu:init()
         bordersize = self.border_size,
         padding = 0,
         margin = 0,
-        radius = self.is_popout and math.floor(self.dimen.w * (1/20)) or 0,
+        radius = self.is_popout and (G_reader_settings:nilOrTrue("kos_win_look") and Size.radius.window
+            or math.floor(self.dimen.w * (1/20))) or 0,
         content
     }
 

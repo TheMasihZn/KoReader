@@ -108,10 +108,14 @@ local function sizes(fm)
         w, h = s.w, s.h
     end
     local head = dp(CAPTION) + dp(ADDRESS) + dp(COMMANDS)
-    local bar = require("apps/kos/wintaskbar").height()
+    local area = Style.workArea(w, h)
+    local bar = require("apps/kos/navbar").enabled() and require("apps/kos/wintaskbar").height() or 0
+    local screen_w = w
+    w, h = area.w, area.h
     local pane_dp = Explorer.paneWidth(widthDp(w), widthDp(h))
     local pane = pane_dp > 0 and dp(pane_dp) or 0
-    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head - bar }
+    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head,
+        x = area.x, y = area.y, screen_w = screen_w }
 end
 
 local function choice(title, rows)
@@ -596,13 +600,21 @@ function Explorer.frame(fm, file_chooser)
     if s.pane > 0 then
         body = HorizontalGroup:new{ align = "top", paneClass():new{ fm = fm, width = s.pane, height = s.body_h }, list }
     end
-    return VerticalGroup:new{
-        align = "left",
-        allow_mirroring = false,
-        fm.title_bar,
-        body,
-        require("apps/kos/wintaskbar"):new{ width = s.w },
-    }
+    local HorizontalSpan = require("ui/widget/horizontalspan")
+    local VerticalSpan = require("ui/widget/verticalspan")
+    -- beside a bar at the left the whole window moves over; the taskbar keeps the width of the screen
+    local window = VerticalGroup:new{ align = "left", allow_mirroring = false, fm.title_bar, body }
+    if s.x > 0 then window = HorizontalGroup:new{ align = "top", allow_mirroring = false, HorizontalSpan:new{ width = s.x }, window } end
+    local page = VerticalGroup:new{ align = "left", allow_mirroring = false }
+    if s.y > 0 then table.insert(page, VerticalSpan:new{ width = s.y }) end
+    table.insert(page, window)
+    if s.bar > 0 then
+        local rest = fm.dimen and fm.dimen.h or require("device").screen:getHeight()
+        rest = rest - s.bar - s.y - s.h -- what a window docked at the bottom covers
+        if rest > 0 then table.insert(page, VerticalSpan:new{ width = rest }) end
+        table.insert(page, require("apps/kos/wintaskbar"):new{ width = s.screen_w })
+    end
+    return page
 end
 
 return Explorer

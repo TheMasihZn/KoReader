@@ -90,8 +90,11 @@ end
 
 ---------------------------------------------------------------- widget (device)
 
+--- Do windows draw a bar of their own?
 function NavBar.enabled()
-    return not G_reader_settings or G_reader_settings:nilOrTrue("kos_navbar")
+    if G_reader_settings and not G_reader_settings:nilOrTrue("kos_navbar") then return false end
+    local Taskbar = package.loaded["apps/kos/wintaskbar"]
+    return not (Taskbar and Taskbar.hosted) -- one taskbar for the whole screen: windows need none
 end
 
 --- The Windows taskbar when that look is on, else nil.
@@ -102,7 +105,7 @@ end
 
 function NavBar.height()
     local Taskbar = taskbar()
-    if Taskbar then return Taskbar.height() end
+    if Taskbar then return Taskbar.heightInWindow() end
     local Screen = require("device").screen
     return Screen:scaleBySize(48)
 end

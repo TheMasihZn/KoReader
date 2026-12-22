@@ -939,6 +939,11 @@ function FileManager:onScreenResize()
     end
 end
 
+--- A bar at the side or a docked window took or gave back space (apps/kos/windows.lua).
+function FileManager:onWorkAreaChanged()
+    if self.windows_look then self:onScreenResize() end
+end
+
 -- So that the key navigation shortcuts apply right away.
 -- This will also naturally call registerKeyEvents
 FileManager.onPhysicalKeyboardConnected = FileManager.reinit
