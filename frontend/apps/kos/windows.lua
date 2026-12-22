@@ -59,7 +59,7 @@ end
 --- The title to draw: "Gemma" for the first window, "Gemma 2" for the next…
 function Windows.displayTitle(win)
     local title = win.title or ""
-    if win.kos_instance and win.kos_instance > 1 then
+    if win.kos_instance and win.kos_instance > 1 and not (win.kos_app and win.kos_app.id == "texteditor") then -- a file's own name tells enough
         title = title .. " " .. win.kos_instance
     end
     return title
@@ -68,6 +68,8 @@ end
 local PLACES = {
     float = _("floating"), left = _("docked left"), right = _("docked right"), bottom = _("docked at the bottom"),
 }
+
+local function GuestWindow() return require("apps/kos/guestwindow") end
 
 local function isPane(win)
     return win.workspace ~= nil
@@ -122,7 +124,7 @@ function Windows.barOptions(win, opts)
     if win.in_switcher == false then return opts end -- Home stays where it is
     local ws = win.workspace
     local app = win.kos_app or Windows.launching_app -- a window learns its app just after its first layout
-    if app and app.id then opts.on_pair = function() Windows.pair(win) end end
+    if app and app.id and not app.no_pair then opts.on_pair = function() Windows.pair(win) end end
     if not ws then
         opts.on_float = function() Windows.place(win, "float") end
         opts.on_split = function()
@@ -192,7 +194,7 @@ function Windows.pair(win)
     local ws = win.workspace
     local other, split, i, j
     if ws then other, split, i, j = ws:neighbour(win) end
-    if other and other.kos_app and other.kos_app.id ~= app.id then
+    if other and other.kos_app and not other.kos_app.no_pair and other.kos_app.id ~= app.id then
         local p, at = pairOf(app.id, other.kos_app.id)
         if p then askRemovePair(p, at) return end
         local first, second, k = win, other, i
@@ -208,7 +210,7 @@ function Windows.pair(win)
     end
     for _, w in ipairs(Windows.list) do
         local o = w.kos_app
-        if o and o.id and not seen[o.id] and not pairOf(app.id, o.id) then
+        if o and o.id and not o.no_pair and not seen[o.id] and not pairOf(app.id, o.id) then
             seen[o.id] = true
             row(T(_("New pair with %1"), o.title), function()
                 Windows.savePair(app, o)
@@ -292,6 +294,10 @@ end
 --- Another window of the same app. In the split view it opens beside `win`.
 function Windows.newInstance(win)
     local app = win.kos_app
+    if app and app.single then
+        UIManager:show(InfoMessage:new{ text = _("Only one book can be open at a time."), timeout = 3 })
+        return
+    end
     if not app then
         UIManager:show(InfoMessage:new{ text = _("This window wasn't opened from the Home screen, so I don't know its app."), timeout = 3 })
         return
@@ -432,6 +438,7 @@ local function allInto(fn)
             if not isPane(w) and w.desk == ws.desk then table.insert(full, w) end
         end
         for _, w in ipairs(full) do Windows.place(w, "tile") end
+        if ws.desk == 1 and GuestWindow().book() then GuestWindow().placeBook("tile", { auto = true }) end
         fn(ws)
     end)
 end
@@ -564,6 +571,8 @@ function Windows.threeFinger(phase, x, y, scale)
         for _, w in ipairs(Windows.list) do
             if not isPane(w) and (Windows.isActive(w) or Windows.isBehindWorkspace(w)) then pinched = w end
         end
+        local book = not pinched and GuestWindow().book()
+        if book and (Windows.isActive(book) or Windows.isBehindWorkspace(book)) then pinched = book end
     elseif phase == "end" and pinched then
         local win = pinched
         pinched = nil
@@ -571,6 +580,7 @@ function Windows.threeFinger(phase, x, y, scale)
         local Screen = require("device").screen
         ws = require("apps/kos/workspace"):getInstance()
         local want = require("apps/kos/docklayout").scale(ws:area(), scale, 0, 0, ws.min_size or Screen:scaleBySize(140))
+        if win == GuestWindow().book() then GuestWindow().placeBook("float", { want = want }) return end
         Windows.place(win, "float", { want = want })
     end
 end
@@ -700,6 +710,11 @@ function Windows.showSwitcher()
                 win = w,
             })
         end
+        local book, title = GuestWindow().book()
+        if book then
+            table.insert(t, { text = title, mandatory = _("full screen") .. " · " .. _("hold: put in a window"), book = true,
+                run = function() raiseWidget(book) end })
+        end
         table.insert(t, {
             text = _("Gather all windows into one screen"),
             separator_before = true,
@@ -739,6 +754,7 @@ function Windows.showSwitcher()
             end
         end,
         onMenuHold = function(_, item)
+            if item.book then GuestWindow().bookMenu(function() UIManager:close(menu) end) end
             if item.win then windowMenu(item.win, function() UIManager:close(menu) end) end
             if item.desk and desk.count > 1 then
                 UIManager:show(require("ui/widget/confirmbox"):new{

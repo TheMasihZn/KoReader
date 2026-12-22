@@ -66,7 +66,7 @@ AppRegistry.builtins = {
 -- Plugins that ship with KOReader but don't declare an `app` table themselves.
 -- Wrapped here so their code stays untouched (easier to merge upstream).
 AppRegistry.plugin_wrappers = {
-    texteditor = { title = _("Text editor"), icon = "edit", order = 40,
+    texteditor = { title = _("Text editor"), icon = "edit", order = 40, no_pair = true,
         launch = function(p) p:chooseFile() end },
     terminal = { title = _("Terminal"), icon = "appbar.tools", order = 41, event = "TerminalStart" },
     SSH = { title = _("SSH server"), icon = "wifi", order = 42, event = "ToggleSSHServer",
@@ -142,6 +142,7 @@ function AppRegistry:getApps()
                 action = app.action,
                 needs = app.needs,
                 status = app.status,
+                no_pair = app.no_pair,
             })
         end
     end
@@ -223,7 +224,7 @@ end
 
 --- Can this app run in a split-view window? (Only apps that open an AppWindow, and Files.)
 function AppRegistry:canSplit(app)
-    if app.id == "files" then return true end -- apps/kos/fileswindow.lua
+    if app.id == "files" or app.id == "texteditor" then return true end -- apps/kos/fileswindow.lua, guestwindow.lua
     return app.plugin ~= nil and not app.wrapper_launch and not app.event and not app.action
         and type(app.plugin.launchApp) == "function"
 end
@@ -260,6 +261,7 @@ function AppRegistry:launch(app, opts)
     -- Event-driven reminders (and anything else) can react to an app opening.
     UIManager:broadcastEvent(Event:new("KosAppOpened", app.id))
     AppWindow.pending_target = split
+    if app.id == "texteditor" then app.plugin.next_window = split end -- its window opens once a file is chosen
     local Windows = require("apps/kos/windows")
     local files_window = app.id == "files" and require("apps/kos/fileswindow").wanted(app, split)
     Windows.launching_app = (app.plugin or files_window) and app or nil

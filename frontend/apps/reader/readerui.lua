@@ -803,6 +803,9 @@ function ReaderUI:doShowReader(file, provider, seamless)
         FileManager.instance:onClose()
     end
 
+    -- The book's window (apps/kos/guestwindow.lua); once windows were used, UIManager:show tells it.
+    local SubScreen = require("apps/kos/subscreen")
+    if not (SubScreen.installed and SubScreen.before_show) then require("apps/kos/guestwindow").beforeShow(reader) end
     UIManager:show(reader, seamless and "ui" or "full")
 end
 

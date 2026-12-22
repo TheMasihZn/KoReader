@@ -139,6 +139,7 @@ local InputDialog = FocusManager:extend{
     cursor_at_end = true, -- starts with cursor at end of text, ready for appending
     use_available_height = false, -- adjust input box to fill available height on screen
     fullscreen = false, -- adjust to full screen minus keyboard
+    in_window = nil, -- with fullscreen: shown by a window (apps/kos/guestwindow.lua) that has the title and ends above the keyboard
     condensed = false, -- true will prevent adding air and balance between elements
     add_scroll_buttons = false, -- add scroll Up/Down buttons to first row of buttons
     add_nav_bar = false, -- append a row of page navigation buttons
@@ -207,7 +208,7 @@ function InputDialog:init(reinit)
     self.layout = {{}}
     -- Use full window buffer dimensions when Dock has shrunk Screen.viewport for the keyboard
     -- in upright mode, so InputDialog never double-subtracts keyboard_height.
-    local use_full_bb = self.keyboard_visible
+    local use_full_bb = self.keyboard_visible and not self.in_window
         and Screen.full_bb
         and Screen.viewport
         and Screen:getRotationMode() == 0
@@ -233,7 +234,7 @@ function InputDialog:init(reinit)
         self.is_movable = false
         self.border_size = 0
         self.width = self.screen_width - 2*self.border_size
-        self.covers_fullscreen = true -- hint for UIManager:_repaint()
+        self.covers_fullscreen = not self.in_window -- hint for UIManager:_repaint()
     else
         if not self._explicit_width and self.width ~= nil and not reinit then
             self._explicit_width = true
@@ -291,6 +292,10 @@ function InputDialog:init(reinit)
         left_icon_tap_callback = self.title_bar_left_icon_tap_callback,
         show_parent = self,
     }
+    if self.in_window then
+        self.title_bar = VerticalSpan:new{ width = 0 }
+        function self.title_bar:getHeight() return 0 end
+    end
 
     -- Vertical spaces added before and after InputText
     -- (these will be adjusted later to center the input text if needed)
@@ -322,9 +327,22 @@ function InputDialog:init(reinit)
         end
     end
     -- Buttons Table
+    local rows = self.buttons
+    if self.in_window and rows then -- a narrow window gets more, shorter rows
+        local most = math.max(2, math.floor(self.width / Screen:scaleBySize(52)))
+        rows = {}
+        for _i, row in ipairs(self.buttons) do
+            local lines, first = math.ceil(#row / most), 1
+            for left = lines, 1, -1 do
+                local n = math.ceil((#row - first + 1) / left)
+                rows[#rows + 1] = { unpack(row, first, first + n - 1) }
+                first = first + n
+            end
+        end
+    end
     self.button_table = ButtonTable:new{
         width = self.width - 2*self.button_padding,
-        buttons = self.buttons,
+        buttons = rows,
         zero_sep = true,
         show_parent = self,
     }
@@ -374,12 +392,13 @@ function InputDialog:init(reinit)
             lang = self.lang, -- these might influence height
             para_direction_rtl = self.para_direction_rtl,
             auto_para_direction = self.auto_para_direction,
+            keyboard_from = not self.in_window and nil, -- in a window: false, none
             for_measurement_only = true, -- flag it as a dummy, so it won't trigger any bogus repaint/refresh...
         }
         local text_height = input_widget:getTextHeight()
         local line_height = input_widget:getLineHeight()
         local input_pad_height = input_widget:getSize().h - text_height
-        local keyboard_height = self.keyboard_visible and input_widget:getKeyboardDimen().h or 0
+        local keyboard_height = self.keyboard_visible and not self.in_window and input_widget:getKeyboardDimen().h or 0
         input_widget:onCloseKeyboard() -- we don't want multiple VKs, as the show/hide tracking assumes there's only one
         input_widget:onCloseWidget() -- free() textboxwidget and keyboard
         -- Find out available height
@@ -475,6 +494,7 @@ function InputDialog:init(reinit)
         scroll_by_pan = self.scroll_by_pan,
         cursor_at_end = self.cursor_at_end,
         readonly = self.readonly,
+        keyboard_from = self._keep_keyboard,
         parent = self,
         is_text_edited = self._text_modified,
         top_line_num = self._top_line_num,
@@ -554,7 +574,7 @@ function InputDialog:init(reinit)
         }
         frame = self.movable
     end
-    local keyboard_height = self.keyboard_visible and self._input_widget:getKeyboardDimen().h or 0
+    local keyboard_height = self.keyboard_visible and not self.in_window and self._input_widget:getKeyboardDimen().h or 0
     self[1] = CenterContainer:new{
         dimen = Geom:new{
             w = self.screen_width,
@@ -598,7 +618,30 @@ function InputDialog:onScreenResize()
     self:reinit()
 end
 
+-- Another size for the same text. The keyboard stays: closing it would change the window's size again.
+function InputDialog:_reinitInWindow()
+    local old = self._input_widget
+    local keyboard, visible = old.keyboard, old:isKeyboardVisible()
+    self.input = self:getInputText()
+    old:resyncPos()
+    self._top_line_num, self._charpos = old.top_line_num, old.charpos
+    if self.view_pos_callback then self.view_pos_callback(self._top_line_num, self._charpos) end
+    self._keep_keyboard, old.keyboard = keyboard, nil
+    local ok, SystemInput = pcall(require, "apps/kos/systeminput")
+    local session = ok and SystemInput.session
+    session = session and session.input == old and session
+    if session then session.input = nil end -- the phone's keyboard stays too
+    self:free()
+    self.text_height = self.orig_text_height or nil
+    self.keyboard_visible = visible and true or false
+    self:init(true)
+    self._keep_keyboard = nil
+    if session then session.input = self._input_widget end
+    UIManager:setDirty(self, "ui")
+end
+
 function InputDialog:reinit()
+    if self.in_window then return self:_reinitInWindow() end
     local visible = self:isKeyboardVisible()
     self.input = self:getInputText() -- re-init with up-to-date text
     self:onClose() -- will close keyboard and save view position
