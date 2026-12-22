@@ -90,38 +90,36 @@ local function stroke(bb, ax, ay, bx, by, w, color)
     end
 end
 
--- Fills a polygon (points in pixels) one row at a time. `more`: extra rings (holes or islands), even-odd.
+-- Fills a polygon (points in pixels) one row at a time. `more`: extra rings; a hole runs
+-- the other way round than the outline (non-zero rule, as in Holy Cart). Without `more`: even-odd.
 local function fillPolygon(bb, pts, color, more)
+    local rings = { pts }
+    for _, ring in ipairs(more or {}) do rings[#rings + 1] = ring end
     local miny, maxy = math.huge, -math.huge
-    for _, p in ipairs(pts) do
-        miny, maxy = math.min(miny, p[2]), math.max(maxy, p[2])
+    for _, ring in ipairs(rings) do
+        for _, p in ipairs(ring) do miny, maxy = math.min(miny, p[2]), math.max(maxy, p[2]) end
     end
     for y = math.floor(miny), math.ceil(maxy) do
         local xs = {}
-        local j = #pts
-        for i = 1, #pts do
-            local yi, yj = pts[i][2], pts[j][2]
-            if (yi <= y + 0.5) ~= (yj <= y + 0.5) then
-                local t = (y + 0.5 - yi) / (yj - yi)
-                xs[#xs + 1] = pts[i][1] + t * (pts[j][1] - pts[i][1])
-            end
-            j = i
-        end
-        for _, ring in ipairs(more or {}) do
-            local rj = #ring
+        for _, ring in ipairs(rings) do
+            local j = #ring
             for i = 1, #ring do
-                local yi, yj = ring[i][2], ring[rj][2]
+                local yi, yj = ring[i][2], ring[j][2]
                 if (yi <= y + 0.5) ~= (yj <= y + 0.5) then
                     local t = (y + 0.5 - yi) / (yj - yi)
-                    xs[#xs + 1] = ring[i][1] + t * (ring[rj][1] - ring[i][1])
+                    xs[#xs + 1] = { ring[i][1] + t * (ring[j][1] - ring[i][1]), yi < yj and 1 or -1 }
                 end
-                rj = i
+                j = i
             end
         end
-        table.sort(xs)
-        for k = 1, #xs - 1, 2 do
-            local x1, x2 = math.floor(xs[k]), math.ceil(xs[k + 1])
-            if x2 > x1 then bb:paintRect(x1, y, x2 - x1, 1, color) end
+        table.sort(xs, function(a, b) return a[1] < b[1] end)
+        local wind = 0
+        for k = 1, #xs - 1 do
+            wind = more and wind + xs[k][2] or 1 - wind
+            if wind ~= 0 then
+                local x1, x2 = math.floor(xs[k][1]), math.ceil(xs[k + 1][1])
+                if x2 > x1 then bb:paintRect(x1, y, x2 - x1, 1, color) end
+            end
         end
     end
 end

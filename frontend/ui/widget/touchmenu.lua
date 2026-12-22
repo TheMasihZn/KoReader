@@ -106,8 +106,9 @@ function TouchMenuItem:init()
     local text = getMenuText(self.item)
     -- every line has its own icon (apps/kos/appicons.lua); holding it opens the icon window
     local AppIcons = require("apps/kos/appicons")
+    self.icon_file = self.icon_file or AppIcons.line(self.item.id, text)
     local icon_size = Screen:scaleBySize(23)
-    local icon_widget = AppIcons.widget(AppIcons.line(self.item.id, text), icon_size, item_enabled == false)
+    local icon_widget = AppIcons.widget(self.icon_file, icon_size, item_enabled == false)
     local icon_gap = Size.padding.large
     self.icon_right = self.checkmark_tap_width + icon_size + math.floor(icon_gap / 2)
     local text_max_width = self.dimen.w - 2*Size.padding.default - checked_widget:getSize().w - icon_size - icon_gap
@@ -246,9 +247,9 @@ function TouchMenuItem:onHoldSelect(arg, ges)
     if ges and ges.pos and ges.pos.x and self.icon_right then
         local x = BD.mirroredUILayout() and self.dimen.w - ges.pos.x - 1 or ges.pos.x
         if x > self.checkmark_tap_width - Size.padding.default and x <= self.icon_right then
-            local id, text = self.item.id, getMenuText(self.item)
+            local id, text, file = self.item.id, getMenuText(self.item), self.icon_file
             self.menu:closeMenu()
-            UIManager:nextTick(function() require("apps/kos/appicons").editLine(id, text) end)
+            UIManager:nextTick(function() require("apps/kos/appicons").editLine(id, text, file) end)
             return true
         end
     end
@@ -724,6 +725,12 @@ function TouchMenu:updateItems(target_page, target_item_id)
     table.insert(self.item_group, self.bar)
     table.insert(self.layout, self.bar.icon_widgets) -- for the focusmanager
 
+    -- chosen for the whole menu, not page by page, so that no two lines get the same one
+    local icon_files, used = {}, {}
+    for i, item in ipairs(self.item_table) do
+        icon_files[i] = require("apps/kos/appicons").line(item.id, getMenuText(item), used)
+    end
+
     local idx_offset = (self.page - 1) * self.perpage
     for c = 1, self.perpage do
         -- calculate index in item_table
@@ -733,6 +740,7 @@ function TouchMenu:updateItems(target_page, target_item_id)
             item.idx = i
             local item_tmp = TouchMenuItem:new{
                 item = item,
+                icon_file = icon_files[i],
                 menu = self,
                 dimen = Geom:new{
                     w = self.item_width,

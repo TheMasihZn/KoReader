@@ -49,7 +49,7 @@ local Button = InputContainer:extend{
     icon_height = Screen:scaleBySize(DGENERIC_ICON_SIZE),
     icon_rotation_angle = 0,
     align = "center", -- or "left"
-    line_icon = nil, -- true: a line of a menu, with its icon on the left (apps/kos/appicons.lua)
+    line_icon = nil, -- a line of a menu, with its icon on the left (apps/kos/appicons.lua): the set of icons already in that menu
     preselect = false,
     callback = nil,
     enabled = true,
@@ -210,9 +210,10 @@ function Button:init()
     local content = self.label_widget -- what is shown: the label, for a line of a menu with its icon before it
     if icon_size then
         local AppIcons = require("apps/kos/appicons")
+        self.icon_file = self.icon_file or AppIcons.line(nil, self.text, self.line_icon)
         content = HorizontalGroup:new{
             align = "center",
-            AppIcons.widget(AppIcons.line(nil, self.text), icon_size, not self.enabled),
+            AppIcons.widget(self.icon_file, icon_size, not self.enabled),
             HorizontalSpan:new{ width = icon_gap },
             self.label_widget,
         }
@@ -620,9 +621,9 @@ function Button:onHoldSelectButton(_arg, ges)
     if self.line_icon and self.text and ges and ges.pos and self.frame.dimen
             and ges.pos.x < self.frame.dimen.x + self.padding_h + Screen:scaleBySize(18) + math.floor(Size.padding.large / 2) then
         self._hold_handled = true
-        local text, parent = self.text, self.show_parent
+        local text, file, parent = self.text, self.icon_file, self.show_parent
         if parent and parent.onClose then parent:onClose() end
-        UIManager:nextTick(function() require("apps/kos/appicons").editLine(nil, text) end)
+        UIManager:nextTick(function() require("apps/kos/appicons").editLine(nil, text, file) end)
         return true
     end
     -- If we're going to process this hold, we must make

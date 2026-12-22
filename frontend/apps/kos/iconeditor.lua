@@ -113,7 +113,7 @@ local function drawPanel(state, window, w, h)
 
         -- what is being changed: its icon now, or the picked symbol
         local big = dp(64)
-        local file = picked and AppIcons.suitFile(state.pick, look()) or AppIcons.file(state.name, state.text)
+        local file = picked and AppIcons.suitFile(state.pick, look()) or AppIcons.userFile(state.name) or state.now or AppIcons.file(state.name, state.text)
         if file then Style.paintIcon(p.bb, file, p.x + pad, p.y + pad, big, AppIcons.isColoured(file)) end
         local tx, tw = pad + big + dp(12), inner - big - dp(12)
         p:text(state.title, tx, pad, tw, c.text, { size = 18, bold = true })
@@ -223,7 +223,7 @@ function IconEditor.open(opts)
     local _ = require("gettext")
     local suits = AppIcons.suits()
     local state = {
-        name = opts.name, title = opts.title, about = opts.about or "", text = opts.text, menu = opts.menu,
+        name = opts.name, title = opts.title, about = opts.about or "", text = opts.text, now = opts.now, menu = opts.menu,
         tile = opts.tile or "black", color = COLOURS[1], page = 1, shown = IconEditor.filter(suits),
     }
     local Windows = require("apps/kos/windows")

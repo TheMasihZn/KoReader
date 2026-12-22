@@ -10,7 +10,7 @@ A shape: { kind = "path"|"line"|"rect"|"ellipse"|"poly", points = { {x, y}, … 
   ellipse  two opposite corners of its box
   path     a freehand line through the points
   poly     a closed shape through the points (stamps are polys)
-A poly may also carry `rings`: more closed outlines (holes or islands), filled even-odd.
+A poly may also carry `rings`: more closed outlines (holes run the other way round), filled with the non-zero rule.
 The library suits use this. Erasing and hit tests use the main outline only.
 ]]
 
@@ -298,7 +298,7 @@ function Model:toSVG()
                 end
                 d[#d + 1] = "Z"
             end
-            if s.rings then attrs = attrs .. ' fill-rule="evenodd"' end
+            if s.rings then attrs = attrs .. ' fill-rule="nonzero"' end
             out[#out + 1] = string.format('<path d="%s" %s/>\n', table.concat(d, " "), attrs)
         end
     end

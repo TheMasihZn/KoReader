@@ -46,14 +46,12 @@ local AppTile = InputContainer:extend{
 }
 
 function AppTile:init()
-    local icon_args = { width = self.icon_size, height = self.icon_size }
-    for k, v in pairs(self.app.icon_args) do icon_args[k] = v end
     local icon_box = FrameContainer:new{
         bordersize = Size.border.thick,
         radius = Size.radius.window * 2,
         padding = math.floor(self.icon_size / 4),
         margin = 0,
-        IconWidget:new(icon_args),
+        require("apps/kos/appicons").widget(self.app.icon_file or self.app.icon_args.file, self.icon_size),
     }
     self.icon_box = icon_box
     -- Readable names: a proper size, up to two lines, centred, "…" only if longer.
@@ -122,7 +120,7 @@ function ChatRow:init()
     if first ~= "" then
         table.insert(group, TextWidget:new{ text = first, face = sub_face, max_width = text_w, fgcolor = Blitbuffer.COLOR_DARK_GRAY })
     end
-    self.app_icon = require("apps/kos/appicons").widget(self.app.icon_args.file, icon_size)
+    self.app_icon = require("apps/kos/appicons").widget(self.app.icon_file, icon_size)
     local h = math.max(icon_size, group:getSize().h) + 2 * Size.padding.default
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = h + Size.line.thin }
     self[1] = VerticalGroup:new{
@@ -962,7 +960,7 @@ function AppLauncher:buildGrid(window, width, height)
 
     -- Measure one tile to know how many rows fit.
     local nav_h = Screen:scaleBySize(28)
-    local probe = make_tile(apps[1] or { title = "", icon_args = { icon = "appbar.tools" } })
+    local probe = make_tile(apps[1] or { title = "", icon_args = { file = "resources/icons/mdlight/appbar.tools.svg" } })
     local tile_h = probe:getSize().h
     probe:free()
     local rows = math.max(1, math.floor((height - 2 * margin - nav_h) / tile_h))

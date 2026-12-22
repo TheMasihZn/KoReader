@@ -10,7 +10,7 @@ Names: "kos.app.<app id>" for apps, "kos.line.<menu id or number>" for the lines
 screen (kolauncher) reads the same files in /sdcard/koreader/icons, so an icon changed in one place changes in both.
 
     AppIcons.app(app)               -> file
-    AppIcons.line(id, text)         -> file, name        icon of a menu line
+    AppIcons.line(id, text, used)   -> file, name        icon of a menu line
     AppIcons.suitSVG(suit, look)    -> SVG text          look = { tile = "black"|"white"|"none", color = "#rrggbb" }
     AppIcons.save(name, svg), AppIcons.reset(name)
     AppIcons.opens(app)             -> what the app really starts, as text
@@ -31,7 +31,7 @@ local function num(v)
     return (("%.2f"):format(v):gsub("0+$", ""):gsub("%.$", ""))
 end
 
---- SVG path of a Holy Cart suit (rings on a 100 x 100 sheet), scaled and moved. Drawn with the even-odd rule.
+--- SVG path of a Holy Cart suit (rings on a 100 x 100 sheet), scaled and moved. Holes run the other way round than outlines (non-zero rule).
 function AppIcons.suitPath(suit, scale, move)
     local out = {}
     for _, ring in ipairs(suit.rings) do
@@ -48,7 +48,7 @@ function AppIcons.suitSVG(suit, look)
     look = look or {}
     local color, tile = look.color or "#000000", look.tile or "none"
     local paths = {}
-    local function path(fill, d) paths[#paths + 1] = ('<path fill="%s" fill-rule="evenodd" d="%s"/>'):format(fill, d) end
+    local function path(fill, d) paths[#paths + 1] = ('<path fill="%s" d="%s"/>'):format(fill, d) end
     if tile == "none" then
         path(color, AppIcons.suitPath(suit, 0.44, 2))
     else
@@ -105,16 +105,21 @@ AppIcons.WORDS = {
     { "open", "open" }, { "show", "view" }, { "view", "view" }, { "hide", "handmade_hidden_flows" }, { "settings", "setting" }, { "option", "quick_toggles" },
 }
 
---- The icon a line's words stand for, or nil. A word counts only from its beginning ("tap" is not in "metaphor").
-function AppIcons.word(text)
+--- The icons a line's words stand for, best first. A word counts only from its beginning ("tap" is not in "metaphor").
+function AppIcons.words(text)
+    local out, had = {}, {}
     local padded = " " .. AppIcons.stem(text):gsub("[%p]", function(c) return c == "-" and c or " " end)
     for _, w in ipairs(AppIcons.WORDS) do
         if padded:find(" " .. w[1], 1, true) then
             -- short words must stand alone: "ai" is not in "aim"
-            if #w[1] > 3 or (padded .. " "):find(" " .. w[1] .. "s? ") then return w[2] end
+            if #w[1] > 3 or (padded .. " "):find(" " .. w[1] .. "s? ") then
+                if not had[w[2]] then had[w[2]] = true; out[#out + 1] = w[2] end
+            end
         end
     end
+    return out
 end
+function AppIcons.word(text) return AppIcons.words(text)[1] end
 
 --- Name under which the user's own icon of a menu line is kept.
 function AppIcons.lineName(id, text)
@@ -209,26 +214,31 @@ function AppIcons.suitFile(n, look)
 end
 
 --- The icon used while the user has none of their own.
-function AppIcons.standard(name, text)
+-- `used` (optional): set of icons already on other lines of the same menu; the line then gets a different one.
+function AppIcons.standard(name, text, used)
     local app = name:match("^kos%.app%.(.+)$")
     if app then
         return builtIn(name) or AppIcons.suitFile(AppIcons.hash(app) % AppIcons.SUITS + 1, { tile = "black" }) or builtIn("kos.app.app")
     end
     local id = name:match("^kos%.line%.(.+)$")
-    local word = text and AppIcons.word(text)
-    return id and (builtIn("kos.menu." .. id) or builtIn("kos.app." .. id)) or word and builtIn("kos.menu." .. word)
-        or AppIcons.suitFile(AppIcons.hash(name) % AppIcons.SUITS + 1) or builtIn("kos.menu.app")
+    local file = id and (builtIn("kos.menu." .. id) or builtIn("kos.app." .. id))
+    for _, word in ipairs(not file and text and AppIcons.words(text) or {}) do
+        local f = builtIn("kos.menu." .. word)
+        if f and not (used and used[f]) then file = f; break end
+    end
+    if file and used then used[file] = true end
+    return file or AppIcons.suitFile(AppIcons.hash(name) % AppIcons.SUITS + 1) or builtIn("kos.menu.app")
 end
 
-function AppIcons.file(name, text) return AppIcons.userFile(name) or AppIcons.standard(name, text) end
+function AppIcons.file(name, text, used) return AppIcons.userFile(name) or AppIcons.standard(name, text, used) end
 
 function AppIcons.app(app)
     return app and app.icon_args and app.icon_args.file or AppIcons.file("kos.app." .. tostring(app and app.id or "app"))
 end
 
-function AppIcons.line(id, text)
+function AppIcons.line(id, text, used)
     local name = AppIcons.lineName(id, text)
-    return AppIcons.file(name, text), name
+    return AppIcons.file(name, text, used), name
 end
 
 local coloured = {}
@@ -269,13 +279,14 @@ AppIcons.changed = changed
 
 ---------------------------------------------------------------- on the screen
 
---- A widget that draws an icon file.
-function AppIcons.widget(file, size, dim)
+--- A widget that draws an icon. `source`: a file, or a function that returns one (then a changed icon shows at once).
+function AppIcons.widget(source, size, dim)
     local Geom = require("ui/geometry")
     local w = require("ui/widget/widget"):new{ dimen = Geom:new{ x = 0, y = 0, w = size, h = size } }
     function w:getSize() return self.dimen end
     function w:paintTo(bb, x, y)
         self.dimen.x, self.dimen.y = x, y
+        local file = type(source) == "function" and source() or source
         require("apps/kos/winstyle").paintIcon(bb, file, x, y, size, AppIcons.isColoured(file))
         if dim then bb:lightenRect(x, y, size, size, 0.6) end
     end
@@ -300,9 +311,9 @@ function AppIcons.editApp(app, menu)
     require("apps/kos/iconeditor").open{ name = "kos.app." .. app.id, title = app.title, about = AppIcons.opens(app), menu = menu }
 end
 
-function AppIcons.editLine(id, text)
+function AppIcons.editLine(id, text, file)
     local _ = require("gettext")
-    require("apps/kos/iconeditor").open{ name = AppIcons.lineName(id, text), title = text, text = text, about = _("A line in a menu"), tile = "none" }
+    require("apps/kos/iconeditor").open{ name = AppIcons.lineName(id, text), title = text, now = file, text = text, about = _("A line in a menu"), tile = "none" }
 end
 
 return AppIcons

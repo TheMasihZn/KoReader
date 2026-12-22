@@ -48,6 +48,7 @@ local function run(check)
     -- words, and lines that keep their icon when their value changes
     check(Icons.word("Pin to taskbar") == "pin" and Icons.word("Unpin from taskbar") == "unpin", "pin and unpin")
     check(Icons.word("Metaphor") == nil and Icons.word("Aim") == nil, "a word in the middle of another doesn't count")
+    check(#Icons.words("Home layout: folder") == 1 and #Icons.words("Home folder") == 2, "all words of a line count")
     check(Icons.lineName(nil, "Font size: 12") == Icons.lineName(nil, "Font size: 14"), "a line keeps its icon when its value changes")
     check(Icons.lineName(nil, "Font size") ~= Icons.lineName(nil, "Line height"), "different lines, different names")
     check(Icons.lineName("night_mode", "x") == "kos.line.night_mode", "a line with an id is named by it")
