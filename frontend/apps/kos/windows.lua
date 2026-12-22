@@ -7,8 +7,9 @@ and several windows (instances) of the same app.
 * Windows.showSwitcher(): all open windows. Tap = bring to front.
   Hold = bring to front / put in the split view / new window of that app / close.
 * Windows.newInstance(win): another window of the same app (beside it in split view).
-* Windows.toSplit(win): moves a full-screen window into the split view, keeping
-  its state (the app keeps talking to the same window object).
+* Windows.place(win, place): floats a window or docks it left, right or bottom, or puts it in the
+  centre beside the others, keeping its state (the app keeps talking to the same window object).
+* Windows.toSplit(win): the same, into the centre.
 
 AppWindow and Workspace call add/remove themselves; apps do nothing.
 ]]
@@ -58,6 +59,10 @@ function Windows.displayTitle(win)
     return title
 end
 
+local PLACES = {
+    float = _("floating"), left = _("docked left"), right = _("docked right"), bottom = _("docked at the bottom"),
+}
+
 local function isPane(win)
     return win.workspace ~= nil
 end
@@ -82,7 +87,8 @@ end
 --- Takes a window off the screen but keeps it in the window list, then shows the app launcher.
 -- Bring it back from the window switcher (Windows.raise).
 function Windows.minimize(win)
-    if isPane(win) or win._minimized then return end
+    if isPane(win) then win.workspace:hidePane(win) return end
+    if win._minimized then return end
     win._minimized = true
     win._keep_in_list = true
     UIManager:close(win)
@@ -93,7 +99,7 @@ end
 
 --- Brings a window to the front (and focuses it, in the split view).
 function Windows.raise(win)
-    if win._minimized then
+    if win._minimized and not isPane(win) then
         win._minimized = nil
         -- Closing the window freed the pictures of its texts: build the content again, or painting it crashes.
         if win._layout then win:_layout() end
@@ -102,11 +108,8 @@ function Windows.raise(win)
         return
     end
     if isPane(win) then
-        local ws = win.workspace
-        ws.focused = win
-        if ws.maximized and ws.maximized ~= win then ws.maximized = nil end
-        if not raiseWidget(ws) then ws:show() end
-        ws:relayout()
+        raiseWidget(win.workspace)
+        win.workspace:showPane(win)
     else
         raiseWidget(win)
     end
@@ -127,28 +130,87 @@ function Windows.newInstance(win)
     end
 end
 
---- Moves a full-screen window into the split view, without restarting the app.
-function Windows.toSplit(win)
-    if isPane(win) then return win end
+--- `new` takes the place of `old` in the window list (a window that moves between full screen and the workspace).
+function Windows.replace(old, new)
+    new.kos_app, new.kos_instance = old.kos_app, old.kos_instance
+    for i, w in ipairs(Windows.list) do
+        if w == old then Windows.list[i] = new return end
+    end
+    table.insert(Windows.list, new)
+end
+
+--- Moves any window, without restarting its app: "tile" (centre, beside the others), "float",
+-- or docked "left", "right", "bottom" (apps/kos/workspace.lua). Returns the window's pane.
+-- @param opts optional { want = {x,y,w,h} } where a floating window goes, in pixels
+function Windows.place(win, place, opts)
+    win = win.moved_to or win
     local Workspace = require("apps/kos/workspace")
+    local ws = Workspace:getInstance()
+    if isPane(win) then
+        win.workspace:placePane(win, place, opts)
+        return win
+    end
     local params = {
         title = win.title, subtitle = win.subtitle, build = win.build,
         on_close = win.on_close, confirm_close = win.confirm_close,
         max_content_dp = win.max_content_dp,
     }
     win.on_close = nil
-    Windows.remove(win)
-    UIManager:close(win)
-    local pane = Workspace:getInstance():addPane(params, {})
-    pane.kos_app = win.kos_app
-    pane.kos_instance = win.kos_instance
-    pane:refresh()
+    if not win._minimized then
+        win._keep_in_list = true -- its entry in the list goes to the pane
+        UIManager:close(win)
+    end
+    local shares
+    if opts and opts.want then shares = require("apps/kos/docklayout").toShares(ws:area(), opts.want) end
+    local pane = ws:addPane(params, { place = place, window = win, shares = shares })
     -- The app still holds the old window: send its calls to the pane.
     for _, method in ipairs{ "refresh", "setTitle", "close", "goHome" } do
         win[method] = function(_, ...) return pane[method](pane, ...) end
     end
     win.moved_to = pane
+    Windows.rememberPlace(pane, place)
     return pane
+end
+
+--- Moves a full-screen window into the split view, without restarting the app.
+function Windows.toSplit(win)
+    if isPane(win) then return win end
+    return Windows.place(win, "tile")
+end
+
+--- An app's windows open again where the last one was put. The centre is the default, so it is not saved.
+function Windows.rememberPlace(win, place, shares)
+    local app = win.kos_app
+    if not (app and app.id and G_reader_settings) then return end
+    local key = "kos_place_" .. app.id
+    if place == "tile" then G_reader_settings:delSetting(key)
+    else G_reader_settings:saveSetting(key, { place = place, shares = shares }) end
+end
+
+--- Where a new window goes: nil = full screen, or addPane options for the workspace.
+-- The app's own saved place first. Otherwise, a window opened while the workspace is in front joins it
+-- (setting kos_open_in_layout, default on), so opening an app never covers docked and floating windows.
+function Windows.targetFor(app)
+    if not G_reader_settings then return nil end
+    local saved = app and app.id and G_reader_settings:readSetting("kos_place_" .. app.id)
+    if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares } end
+    if not G_reader_settings:nilOrTrue("kos_open_in_layout") then return nil end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    if ws and ws:isInFront() and ws:hasSideWindows() then return { place = app and "tile" or "float" } end
+end
+
+--- Is this the window the user is working in? (for a taskbar)
+function Windows.isActive(win)
+    if win._minimized then return false end
+    if isPane(win) then return win.workspace.focused == win and win.workspace:isInFront() end
+    local stack = UIManager._window_stack
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w == win then return true end
+        if w.covers_fullscreen then return false end
+    end
+    return false
 end
 
 --- Puts every full-screen app window into the split view.
@@ -222,7 +284,11 @@ local function windowMenu(win, after)
         title = Windows.displayTitle(win),
         buttons = {
             {{ text = _("Bring to front"), callback = act(function() Windows.raise(win) end) }},
-            {{ text = _("Put in split view"), enabled = not isPane(win), callback = act(function() Windows.toSplit(win) end) }},
+            { { text = _("Dock left"), callback = act(function() Windows.place(win, "left") end) },
+              { text = _("Dock bottom"), callback = act(function() Windows.place(win, "bottom") end) },
+              { text = _("Dock right"), callback = act(function() Windows.place(win, "right") end) } },
+            { { text = _("Float"), callback = act(function() Windows.place(win, "float") end) },
+              { text = _("Beside the others"), callback = act(function() Windows.place(win, "tile") end) } },
             {{ text = _("Another window in the 1/3 slot"), enabled = win.kos_app ~= nil,
                callback = act(function() require("apps/kos/assistslot").openApp(win.kos_app) end) }},
             {{ text = _("New window of this app"), enabled = win.kos_app ~= nil, callback = act(function() Windows.newInstance(win) end) }},
@@ -248,7 +314,7 @@ function Windows.showSwitcher()
             local w = Windows.list[i]
             table.insert(t, {
                 text = Windows.displayTitle(w),
-                mandatory = w._minimized and _("minimized") or (isPane(w) and _("split view") or _("full screen")),
+                mandatory = w._minimized and _("minimized") or (isPane(w) and (PLACES[w.place] or _("split view")) or _("full screen")),
                 win = w,
             })
         end
@@ -288,7 +354,7 @@ function Windows.showSwitcher()
     UIManager:show(menu)
 end
 
---- Minimize every full-screen window at once (panes in the split view stay). Works while windows are being
+--- Minimize every window at once; the workspace hides with its docked, floating and centre windows. Works while windows are being
 -- resized: a window in the middle of a resize is minimized like the others. Returns how many were minimized.
 function Windows.minimizeAll()
     local n = 0
@@ -300,6 +366,12 @@ function Windows.minimizeAll()
             UIManager:close(w)
             n = n + 1
         end
+    end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    if ws and ws.shown then
+        n = n + #ws:allPanes()
+        ws:hideWorkspace()
     end
     -- One Home for all of them, not one per window.
     UIManager:nextTick(function()
