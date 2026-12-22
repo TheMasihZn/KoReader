@@ -202,6 +202,8 @@ function MenuItem:init()
     local mandatory_w = mandatory_widget:getWidth()
 
     local available_width = self.content_width - state_width - text_mandatory_padding - mandatory_w
+    -- In a narrow window (docked, apps/kos/workspace.lua) nothing may be left, and a width below 1 crashes.
+    available_width = math.max(available_width, math.floor(self.content_width / 4), 1)
     local text_fgcolor = self.dim and Blitbuffer.COLOR_DARK_GRAY or nil
     local text_bgcolor = self.text_bgcolor
     local item_name

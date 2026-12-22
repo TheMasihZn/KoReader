@@ -212,8 +212,9 @@ function AppRegistry:moveApp(id, before_id)
     G_reader_settings:flush()
 end
 
---- Can this app run in a split-view window? (Only apps that open an AppWindow.)
+--- Can this app run in a split-view window? (Only apps that open an AppWindow, and Files.)
 function AppRegistry:canSplit(app)
+    if app.id == "files" then return true end -- apps/kos/fileswindow.lua
     return app.plugin ~= nil and not app.wrapper_launch and not app.event and not app.action
         and type(app.plugin.launchApp) == "function"
 end
@@ -251,9 +252,12 @@ function AppRegistry:launch(app, opts)
     UIManager:broadcastEvent(Event:new("KosAppOpened", app.id))
     AppWindow.pending_target = split
     local Windows = require("apps/kos/windows")
-    Windows.launching_app = app.plugin and app or nil
+    local files_window = app.id == "files" and require("apps/kos/fileswindow").wanted(app, split)
+    Windows.launching_app = (app.plugin or files_window) and app or nil
     local ok, err = pcall(function()
-        if app.wrapper_launch then
+        if files_window then
+            require("apps/kos/fileswindow").open()
+        elseif app.wrapper_launch then
             app.wrapper_launch(app.plugin)
         elseif app.plugin and type(app.plugin.launchApp) == "function" then
             app.plugin:launchApp()
