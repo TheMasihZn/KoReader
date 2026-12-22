@@ -171,9 +171,11 @@ function Strip:onGesture(ges)
             end
             UIManager:nextTick(function()
                 local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+                -- the speech model inside the APK; an APK without it falls back to Termux
+                local dictating = Device:isAndroid() and callInt("voiceDictate")
+                if dictating == 2 then return end -- Android is asking for the microphone: tap again afterwards
                 VoiceLyrics.state.listening = true
-                -- the launcher's always-on speech to text needs no Termux; older APKs fall back to it
-                if Device:isAndroid() and callInt("voiceSttEnabled") ~= 1 then
+                if Device:isAndroid() and dictating ~= 1 then
                     VoiceLyrics.triggerAndroidDictation(q_root)
                 end
                 VoiceLyrics.pollFeed(q_root)
