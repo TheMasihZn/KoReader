@@ -17,6 +17,7 @@ Kinds of "do":
     builtin:dictation  turn writing on/off      builtin:clear   clear the screen
     builtin:enter      Enter / send             builtin:cancel  forget the last line
     builtin:learn      teach a new voice button
+    builtin:qui        the words after it are a sentence for QUI (apps/kos/quisentence.lua)
     dispatcher:<name>  any Dispatcher action, e.g. dispatcher:show_search
     app:<package>      open an Android app, e.g. app:com.google.android.apps.bard
     event:<Name>       send a UI event
@@ -39,6 +40,7 @@ VoiceCommands.BUILTINS = {
     { id = "builtin:enter", title = "Enter / send" },
     { id = "builtin:cancel", title = "Forget the last line" },
     { id = "builtin:learn", title = "Teach a new voice button" },
+    { id = "builtin:qui", title = "The rest is a command for QUI" },
 }
 
 ---------------------------------------------------------------- text
@@ -313,6 +315,9 @@ function VoiceCommands.run(cmd, rest, hooks)
             notify(VoiceCommands.state.dictation and "✎ Writing on" or "✎ Writing off")
         elseif arg == "learn" then
             VoiceCommands.showTeach()
+        elseif arg == "qui" then
+            local UIManager = require("ui/uimanager")
+            UIManager:broadcastEvent(require("ui/event"):new("QuiSentence", rest))
         elseif hooks[arg] then
             hooks[arg](rest)
         end

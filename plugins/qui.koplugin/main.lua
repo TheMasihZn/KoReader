@@ -4,10 +4,13 @@ The language is apps/kos/qui.lua, the state apps/kos/qstate.lua, the design doc/
 Nothing here runs on a timer: files are read when a command runs or KOReader comes back.
 
 Other code sends Event "QuiRun" with a script, or uses the Dispatcher action "QUI commands".
+Event "QuiSentence" takes a sentence in plain language (apps/kos/quisentence.lua), without one it asks for it.
+A sentence never runs by itself: its commands are shown first.
 ]]
 local AppWindow = require("apps/kos/appwindow")
 local ButtonTable = require("ui/widget/buttontable")
 local DataStorage = require("datastorage")
+local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
 local Dispatcher = require("dispatcher")
 local Font = require("ui/font")
@@ -17,6 +20,7 @@ local QCentral = require("apps/kos/qcentral")
 local QFractal = require("apps/kos/qfractal")
 local QState = require("apps/kos/qstate")
 local QUI = require("apps/kos/qui")
+local QuiSentence = require("apps/kos/quisentence")
 local Snapshot = require("apps/kos/snapshot")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
@@ -58,6 +62,7 @@ end
 
 function Qui:init()
     Dispatcher:registerAction("qui_commands", { category = "none", event = "ShowQui", title = _("QUI commands"), general = true })
+    Dispatcher:registerAction("qui_sentence", { category = "none", event = "QuiSentence", title = _("QUI: say it in a sentence"), general = true })
     shared.plugin = self
 end
 
@@ -195,10 +200,10 @@ function Qui:buildPanel(id, win, width)
     return group
 end
 
-function Qui:ask(title, multi, done)
+function Qui:ask(title, multi, done, text)
     local d
     d = InputDialog:new{
-        title = title, allow_newline = multi, input_height = multi and 5 or nil,
+        title = title, allow_newline = multi, input_height = multi and 5 or nil, input = text,
         input_hint = multi and "panel open terminal right" or nil,
         buttons = {{
             { text = _("Cancel"), id = "close", callback = function() UIManager:close(d) end },
@@ -214,8 +219,9 @@ function Qui:ask(title, multi, done)
 end
 
 --- Runs a script, refreshes what is on the screen, returns the report.
-function Qui:run(text)
-    local fine, report, ok = pcall(function() return self:engine():script(text) end)
+-- sentence: what the person said, when the script was made from it; the log keeps it.
+function Qui:run(text, sentence)
+    local fine, report, ok = pcall(function() return self:engine():script(text, sentence) end)
     if not fine then report, ok = "✗ " .. tostring(report), false end
     shared.report = report
     for _i, w in pairs(shared.windows) do
@@ -228,6 +234,105 @@ function Qui:run(text)
         UIManager:show(InfoMessage:new{ text = report })
     end
     return report, ok
+end
+
+--- Shows the commands for a sentence; nothing has run yet.
+function Qui:propose(sentence, lines)
+    local text = table.concat(lines, "\n")
+    local d
+    d = ButtonDialog:new{
+        title = sentence .. "\n\n" .. QuiSentence.explain(lines, self:engine()),
+        buttons = {
+            { { text = _("Run"), callback = function() UIManager:close(d); self:run(text, sentence) end } },
+            { { text = _("Correct"), callback = function() UIManager:close(d); self:correct(sentence, text) end },
+              { text = _("Cancel"), id = "close", callback = function() UIManager:close(d) end } },
+        },
+    }
+    UIManager:show(d)
+end
+
+--- The person writes the commands for a sentence; the next time it is known.
+function Qui:correct(sentence, text)
+    self:ask(sentence, true, function(t) self:run(t, sentence) end, text)
+end
+
+function Qui:notUnderstood(sentence, why)
+    local d
+    d = ButtonDialog:new{
+        title = sentence .. "\n\n" .. why,
+        buttons = {
+            { { text = _("Write the commands"), callback = function() UIManager:close(d); self:correct(sentence) end } },
+            { { text = _("Close"), id = "close", callback = function() UIManager:close(d) end } },
+        },
+    }
+    UIManager:show(d)
+end
+
+--- Asks the model's server; runs in a subprocess, so it returns text only: "+" and the answer, or "-" and why not.
+local function askModel(body)
+    local JSON = require("json")
+    local http = require("socket.http")
+    local ltn12 = require("ltn12")
+    local socketutil = require("socketutil")
+    local sink = {}
+    socketutil:set_timeout(10, 180)
+    local ok, code = http.request{
+        url = require("apps/kos/localmodel").ENDPOINT, method = "POST",
+        headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body) },
+        source = ltn12.source.string(body), sink = ltn12.sink.table(sink),
+    }
+    socketutil:reset_timeout()
+    if not ok or code ~= 200 then return "-" .. tostring(code) end
+    local fine, data = pcall(JSON.decode, table.concat(sink))
+    local answer = fine and type(data) == "table" and data.choices and data.choices[1]
+        and data.choices[1].message and data.choices[1].message.content
+    return type(answer) == "string" and "+" .. answer or "-" .. _("could not read the answer")
+end
+
+function Qui:sentence(sentence)
+    sentence = sentence:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    local qui = self:engine()
+    local lines, how = QuiSentence.known(sentence, qui)
+    if lines then return self:propose(sentence, lines) end
+    if how == "not" then return self:notUnderstood(sentence, _("This says what not to do, so nothing was done.")) end
+
+    local LocalModel = require("apps/kos/localmodel")
+    if not require("apps/kos/services").enabled("llm") or LocalModel.state() == "none" then
+        return self:notUnderstood(sentence, _("Not understood, and the model on this device is not available."))
+    end
+    local wait = LocalModel.waitText()
+    if wait then
+        LocalModel.start()
+        return self:notUnderstood(sentence, wait)
+    end
+    local request, why = QuiSentence.request(sentence, qui)
+    if not request then return self:notUnderstood(sentence, why) end
+    local body = require("json").encode(request)
+    local Trapper = require("ui/trapper")
+    Trapper:wrap(function()
+        local completed, answer = Trapper:dismissableRunInSubprocess(function() return askModel(body) end,
+            _("Reading the sentence… (tap to stop)"), true)
+        Trapper:clear()
+        if not completed then return end
+        answer = answer or "-"
+        if answer:sub(1, 1) == "-" then
+            return self:notUnderstood(sentence, _("The model did not answer: ") .. answer:sub(2))
+        end
+        local found, reason = QuiSentence.read(answer:sub(2), qui, sentence)
+        if found then return self:propose(sentence, found) end
+        self:notUnderstood(sentence, reason == "none" and _("There is no command for this.")
+            or _("Not understood: ") .. tostring(reason))
+    end)
+end
+
+function Qui:onQuiSentence(sentence)
+    if shared.plugin ~= self then return end -- one copy answers
+    if type(sentence) == "string" and sentence:find("%S") then
+        self:sentence(sentence)
+    else
+        self:ask(_("What should be done?"), false, function(t) self:sentence(t) end)
+    end
+    return true
 end
 
 function Qui:onQuiRun(text)
@@ -249,6 +354,7 @@ function Qui:launchApp()
         return VerticalGroup:new{
             align = "left",
             ButtonTable:new{ width = width, show_parent = win, buttons = {
+                { { text = _("Sentence…"), callback = function() self:onQuiSentence() end } },
                 { { text = _("Command…"), callback = function() self:ask(_("QUI commands"), true, function(t) self:run(t) end) end },
                   { text = _("Back"), callback = function() self:run("back") end } },
                 { { text = _("Snapshot"), callback = function() self:run("snapshot") end },

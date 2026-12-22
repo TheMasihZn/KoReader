@@ -4,6 +4,7 @@ One section per version. The release script copies the section matching `kos/VER
 Write what changed in plain facts, one line each.
 
 ## Unreleased
+- QUI understands a sentence (`frontend/apps/kos/quisentence.lua`, button "Sentence…"): plain sentences in Persian, English, Italian and German by their words, the others with the model on the phone. The commands are shown before they run and can be corrected; a confirmed sentence is known the next time. By voice through a voice button of your own ("The rest is a command for QUI").
 - Live state and its word vectors are saved as functions (`functions/liveState.function`, `functions/wordVectors.function`), with a Python version (`tools/livestate.py`).
 - Live state app (`plugins/livestate.koplugin`, `frontend/apps/kos/livestate.lua`): everything said or typed joins one active state, an arrow on the unit sphere. Later sentences can change earlier ones, in Persian and English: "go back two words and replace it with …", "دو کلمه برو عقب و با … عوضش کن", delete, undo, "go back three words and run that" (runs voice buttons and triggers). Three views: Sphere, Codes (word codes, 51 cells), Numbers (the vector, its turn, qubit 0). Step or play through the frames; a snapshot is marked good, bad or other.
 - The stream is append-only and saves only the change of each frame, so a frame minus its change is the one before: `Q/.q/state/speech/<day>/<device>.jsonl`, written with `qstate.lua`. Devices share one state; a new one starts each day or after 500 words. Setting `kos_live_state`, on by default.
