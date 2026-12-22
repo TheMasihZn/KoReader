@@ -57,7 +57,7 @@ MENUS = {
     "autoturn": "arrow_autofit_width", "autowarmth": "temperature", "back_in_filemanager": "folder_arrow_left",
     "back_in_reader": "book_arrow_clockwise", "back_to_exit": "sign_out", "backspace_as_back": "backspace",
     "battery_statistics": "battery_charge", "book_info": "book_information", "book_map": "map", "book_shortcuts": "book_star",
-    "book_status": "book_pulse", "bookmark_browser": "bookmark_multiple", "bookmark_browsing_mode": "bookmark_search",
+    "android_bars": "phone_status_bar", "book_status": "book_pulse", "bookmark_browser": "bookmark_multiple", "bookmark_browsing_mode": "bookmark_search",
     "bookmark_search": "document_search", "bookmarks": "bookmark", "bookmarks_settings": "book_toolbox",
     "calibre": "library", "change_font": "text_font", "charging_led": "battery_warning", "cloudstorage": "cloud",
     "collections": "collections", "color_rendering": "color", "cover_events": "tablet", "coverimage": "image",

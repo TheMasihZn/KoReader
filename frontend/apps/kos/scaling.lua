@@ -132,12 +132,22 @@ function Scaling.calibration(fb)
     return c
 end
 
+--- Size of our Android window: the buffer plus what Android's bars and the camera take of the window
+-- (apps/kos/androidbars.lua). Without that share, showing the bars would look like a smaller window
+-- and shrink the whole interface.
+function Scaling.windowSize(fb)
+    local bb = fb.full_bb or fb
+    local ok, Bars = pcall(require, "apps/kos/androidbars")
+    local w, h = 0, 0
+    if ok then w, h = Bars.taken() end
+    return bb:getWidth() + w, bb:getHeight() + h
+end
+
 --- Pixels for one KOReader size unit (dp), all factors included.
 -- Uses full window buffer dimensions (full_bb) when available so Dock's viewport shrink
 -- does not create a scaling feedback loop while the keyboard is open.
 function Scaling.factor(fb)
-    local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
-    local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
+    local win_w, win_h = Scaling.windowSize(fb)
     local disp_w, disp_h
     if fb.device and fb.device.getDisplaySize then
         local ok, dw, dh = pcall(fb.device.getDisplaySize, fb.device)
@@ -150,8 +160,7 @@ end
 --- Pixels per real Android dp (density * uiPercent * popup fit), WITHOUT legacy
 -- kos_dp_calibration inflation. Use this for exact dp layouts (search bar, dialogs).
 function Scaling.dpFactor(fb)
-    local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
-    local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
+    local win_w, win_h = Scaling.windowSize(fb)
     local disp_w, disp_h
     if fb.device and fb.device.getDisplaySize then
         local ok, dw, dh = pcall(fb.device.getDisplaySize, fb.device)

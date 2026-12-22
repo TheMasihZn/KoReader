@@ -97,6 +97,15 @@ local function quietSetViewport(self, viewport)
         ScreenFill.outside(self.full_bb:getWidth(), self.full_bb:getHeight(), viewport))
 end
 
+--- Before a resize: back to the whole buffer. KOReader's resize replaces only `bb`, so a viewport
+-- (the docked keyboard, Dock.setReserve) kept showing the old buffer after folding or rotating.
+function ScreenFill.dropViewport(fb)
+    if not fb.full_bb then return end
+    fb.bb = fb.full_bb
+    fb.full_bb = nil
+    fb.viewport = nil
+end
+
 function ScreenFill.install(fb)
     if not fb or fb._screenfill then return end
     fb._screenfill = true
@@ -118,7 +127,9 @@ function ScreenFill.install(fb)
         local orig = fb[name]
         if type(orig) == "function" then
             fb[name] = function(self, ...)
+                ScreenFill.dropViewport(self)
                 local r1, r2 = orig(self, ...)
+                if self.screen_size and self.getRawSize then self.screen_size = self:getRawSize() end
                 pcall(ScreenFill.paint, self)
                 return r1, r2
             end

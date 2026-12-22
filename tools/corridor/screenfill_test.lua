@@ -68,6 +68,27 @@ SF.install(fb2)
 fb2:setViewport({ x = 0, y = 0, w = 1000, h = 1400 })
 check("quiet: KOReader's white-filling setViewport not called", fb2.orig == 0)
 check("quiet: no immediate refresh", fb2.refreshed == 0)
+
+-- folding: resize only replaces `bb` (as framebuffer_android does), the old viewport must go
+local function vp(_, x, y, w, h) return { vp = { x, y, w, h } } end
+local fb3 = { bb = fakeBB(1812, 2176), screen_size = { w = 1812, h = 2176 } }
+fb3.bb.viewport = vp
+function fb3:setViewport() end
+function fb3:getRawSize() return { w = self.bb:getWidth(), h = self.bb:getHeight() } end
+function fb3:resize()
+    self.resized_from = self.bb
+    self.bb = fakeBB(904, 2316)
+    self.bb.viewport = vp
+end
+SF.install(fb3)
+local unfolded = fb3.bb
+fb3:setViewport({ x = 0, y = 0, w = 1812, h = 2006 })
+fb3:resize()
+check("folded: the old buffer is what gets replaced", fb3.resized_from == unfolded)
+check("folded: no old buffer or viewport left", fb3.full_bb == nil and fb3.viewport == nil)
+check("folded: new screen size", fb3.screen_size.w == 904 and fb3.screen_size.h == 2316)
+check("folded: a taller viewport fits", pcall(fb3.setViewport, fb3, { x = 0, y = 0, w = 904, h = 2146 })
+    and fb3.full_bb:getHeight() == 2316)
 check("quiet: viewport set", fb2.viewport.h == 1400 and fb2.bb.vp[4] == 1400 and fb2.full_bb.w == 1000)
 local only = fb2.full_bb.painted
 check("quiet: only the strip below painted", #only == 1 and only[1][2] == 1400 and only[1][4] == 600)

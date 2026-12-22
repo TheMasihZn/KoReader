@@ -156,6 +156,7 @@ local order = {
         "----------------------------",
         "screen_timeout",
         "fullscreen",
+        "android_bars",
         "----------------------------",
         "screen_notification",
     },
