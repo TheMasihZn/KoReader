@@ -83,7 +83,7 @@ field.keyboard = kb
 launcher.set("old text", 0, 2)
 check(SI.open(field, {}) == true, "open")
 check(launcher.opened == 1 and SI.isOpen(), "launcher opened")
-check(kb.visible == false, "UniOS keyboard hidden while phone keyboard is open")
+check(kb.visible == true, "UniOS keyboard stays put (no re-tiling) while the phone keyboard is open")
 tick()
 check(field:value() == "xy", "old text ignored")
 launcher.set("سل"); tick()
@@ -99,15 +99,15 @@ check(field:value() == "x", "backspace on empty deletes UniOS text")
 launcher.set("ok", 1, 2); tick()
 check(field:value() == "xok", "final text applied on Done")
 check(not SI.isOpen() and launcher.closed == 1, "session closed after Done")
-check(kb.visible == true, "UniOS keyboard back")
+check(kb.visible == true, "UniOS keyboard still there after Done")
 check(#scheduled == 0, "no polling after close")
 
--- "always" mode: the UniOS keyboard does not come back
+-- "always" mode: UniOS's keyboard was never shown, and opening/closing never shows it
 settings.keyboard_use_system_ime = true
-kb.visible = true
+kb.visible = false
 SI.open(field, {})
 launcher.set("z", nil, 2); tick()
-check(field:value() == "xokz" and kb.visible == false, "always mode keeps UniOS keyboard hidden")
+check(field:value() == "xokz" and kb.visible == false, "always mode never shows UniOS keyboard")
 settings.keyboard_use_system_ime = nil
 
 -- no bridge: open says no, nothing changes
