@@ -1,0 +1,8 @@
+Shows a folder like the Windows 11 File Explorer, on a screen that may be a folded phone, an unfolded one or a low window.
+
+Why: Masih, 2026-12-22: the interface should look like Windows. The list of files stays the one the system already has,
+so selecting, covers and collections keep working; only what stands around it is new.
+
+- Kind: code
+- Code: frontend/apps/kos/winexplorer.lua
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winexplorer_test.lua

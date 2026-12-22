@@ -1,0 +1,15 @@
+{"files":{"settings.reader.lua":{"font":22,"theme":"dark"},"settings.reader.lua.before-unify":{"font":22}},"waiting":[]}
+{"files":{"plugins/y.koplugin/main.lua":"y","settings.reader.lua":{"font":30}},"waiting":[]}
+{"files":{"settings.reader.lua":{"a":1,"b":2},"settings.reader.lua.before-unify":{"a":1}},"waiting":[]}
+{"files":{"history.lua":[{"file":"/b","time":99},{"file":"/c","time":70},{"file":"/a","time":50}],"history.lua.before-unify":[{"file":"/a","time":50},{"file":"/b","time":10}]},"waiting":[]}
+{"files":{"settings/collection.lua":{"favorites":[{"file":"/a","order":1},{"file":"/z","order":2}],"work":[{"file":"/w","order":1}]},"settings/collection.lua.before-unify":{"favorites":[{"file":"/a","order":1}]}},"waiting":[]}
+{"files":{"plugins/x.koplugin/main.lua":"main x"},"waiting":[]}
+{"files":{"settings/new.sqlite3":"n","settings/new.sqlite3-wal":"nw","settings/statistics.sqlite3":"main"},"waiting":[]}
+{"files":{"settings/broken.lua":"return { oops"},"waiting":[]}
+{"files":{"notes.txt":"kept"},"waiting":[]}
+{"files":{"settings.reader.lua":{"dir":"$MAIN","other":"/sdcard/x","wall":"$MAIN/pic.png"}},"waiting":[]}
+{"files":{"data/dict/a.ifo":"ifo","data/dict/edge.dict":"size:8388608"},"waiting":["$MAIN/data/dict/big.dict"]}
+{"files":{"data/dict/big.dict":"size:8388609"},"waiting":["$MAIN/data/dict/big.dict"]}
+{"files":{"data/a":"xx"},"waiting":["$MAIN/data/b","$MAIN/data/c"]}
+{"files":{"settings.reader.lua":{"font":22,"theme":"dark"},"settings.reader.lua.before-unify":{"font":22}},"waiting":[]}
+{"files":[],"waiting":[]}

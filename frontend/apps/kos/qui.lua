@@ -15,6 +15,7 @@ Pure Lua (5.1-5.4, LuaJIT); windows and the network are passed in as hooks. Desi
     QUI back                        undo the last command of this device
     QUI back <snapshot>             return to a snapshot
     QUI resume                      open here every panel that is open in the state
+    QUI kernel                      does the Rust kernel give the same as Lua on this device's log?
 
 "QUI" at the start may be left out; lines starting with # are comments. There is no command that
 runs Lua or a shell: a script from another device or a model can only do what is listed above.
@@ -252,6 +253,13 @@ function verbs.sync(self)
     end
     local sent = self.send and self.send()
     return out .. (sent and "; " .. sent or "")
+end
+
+function verbs.kernel(self)
+    local QCore = require("apps/kos/qcore")
+    local ok, why = QCore.load(self.kernel)
+    if not ok then return nil, "the Rust kernel is not in this build: " .. why end
+    return QCore.compare(self.store)
 end
 
 --- Opens a panel's window from the state, without a change.

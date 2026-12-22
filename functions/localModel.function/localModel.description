@@ -1,0 +1,10 @@
+Runs a language model on the phone itself: a file inside the app, unpacked once, answered by a local server that ALM asks.
+
+Why: Masih, 2026-12-22: everything UniOS needs is inside its one install file, and nothing depends on another machine.
+A question must be answered without internet, without an account and without Termux.
+
+- Kind: code
+- Code: frontend/apps/kos/localmodel.lua, tools/corridor/localmodel_test.lua, tools/corridor/localmodel_cases.lua
+- Translations: none; the Android half (the part called "the host" below) is Kotlin: org/koreader/launcher/ai/LocalModel.kt and BundledFile.kt in the UniOS app
+- Used by: plugins/alm.koplugin/main.lua, frontend/apps/kos/livestate.lua (reads word vectors from the unpacked file)
+- Check: luajit tools/corridor/localmodel_cases.lua; luajit tools/corridor/localmodel_test.lua

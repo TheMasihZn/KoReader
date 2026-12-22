@@ -157,6 +157,7 @@ function AppRegistry:getApps()
             wrapper_launch = function() require("apps/kos/windows").openPair(p) end,
         })
     end
+    for _i, app in ipairs(require("apps/kos/claudeprograms").apps()) do table.insert(apps, app) end
     table.sort(apps, function(a, b)
         if a.order ~= b.order then return a.order < b.order end
         return tostring(a.title) < tostring(b.title)

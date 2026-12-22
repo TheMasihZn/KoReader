@@ -552,7 +552,7 @@ end
 function AppLauncher:onKosOpenApp(name)
     local want = tostring(name):lower()
     for _i, a in ipairs(AppRegistry:getApps()) do
-        if a.id == name or a.title:lower() == want then
+        if not a.tap_only and (a.id == name or a.title:lower() == want) then
             self.moving = nil
             self:launch(a)
             return true

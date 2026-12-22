@@ -1,0 +1,10 @@
+Finds the one black-and-white vector icon of any UniOS app or menu line, and turns a Holy Cart symbol into an icon.
+
+Why: Masih, 2026-12-22: every program and every line of every menu has its own black-and-white vector icon on its left,
+holding a program shows what it really opens, and holding an icon opens the Holy Cart window to change it.
+
+- Kind: code
+- Code: frontend/apps/kos/appicons.lua, frontend/apps/kos/iconeditor.lua, tools/bwIcons.py, tests/kos/uniicontest.lua
+- Translations: UniIcons.kt in the Android start screen (Kotlin; repository IntellijCommunityAndroid, kolauncher), partly: see "Android start screen". A Python version written from the text alone gave the same answers (examples, 4000 random lists, all 302 symbols)
+- Used by: desktop, Start, taskbar, window titles, every menu, the Icons app, the Android start screen
+- Check: luajit tests/kos/uniicontest.lua; luajit tools/corridor/appicons_test.lua

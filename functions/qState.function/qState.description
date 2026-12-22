@@ -1,0 +1,10 @@
+Keeps one active state saved only as its changes, so any earlier state is the state minus the later changes.
+
+Why: the whole system (UI, speech, a virtual machine, a remote process) has one state that can be stepped back,
+shown at any past moment, and carried to another device, without saving full copies and without a server.
+
+- Kind: code
+- Code: frontend/apps/kos/qstate.lua
+- Translations: kernel/qcore (Rust, C interface in kernel/qcore/qcore.h; from Lua: frontend/apps/kos/qcore.lua)
+- Used by: frontend/apps/kos/qui.lua (stream desktop), the live state of speech (stream speech)
+- Check: luajit tests/kos/qstatetest.lua; luajit tests/kos/qcoretest.lua; on a device: the command QUI kernel

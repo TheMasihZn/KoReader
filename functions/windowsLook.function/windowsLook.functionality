@@ -1,0 +1,109 @@
+# Function: windowsLook.function
+
+## Input Contract
+
+- The screen: width and height in pixels, and its scale. dp = density independent pixel; every size below is in dp and
+  is turned into pixels once, when drawing.
+- The apps: for each an id, a title, a picture and an action that opens it.
+- The open windows, each with the id of its app (or none), and which one is in front.
+- Two saved lists of app ids: pinned to the bar, and on the desktop. Until the user changes one, the defaults count:
+  bar = files, gemma, terminal, settings; desktop = files, continue, history, gemma, terminal, texteditor, settings.
+- Day or night, the time, battery level, Wi-Fi on or off, and the user's wallpaper if there is one.
+- Settings: kos_win_look (on by default), kos_win_controls ("bottom" by default, or "top").
+
+## Output Contract
+
+What is drawn, and which touch area does what. Nothing else on the screen changes.
+
+## Execution Behavior
+
+1. **Colours** (red, green, blue). Night in brackets.
+   accent 0,95,184 (96,205,255); bar 238,243,250 (32,32,32); line above the bar 211,217,226 (56,56,56);
+   card 249,249,251 (44,44,44); card foot 238,240,245 (36,36,36); border 208,211,218 (66,66,66);
+   field 255,255,255 (31,31,31); active 255,255,255 (58,58,58); pressed 229,229,229 (61,61,61);
+   text 27,27,27 (255,255,255); second text 93,93,93 (200,200,200); marks 134,138,145 (150,150,150).
+   Corners are 8 round for cards, 4 for controls.
+2. **Bar**: 48 high, along the whole bottom edge, once for the whole screen: below windows, books and the keyboard.
+   Where the system cannot keep that strip free, each window draws the same bar at its own bottom.
+   - Left end: a back arrow 44 wide (to the desktop), then the voice, 60 wide (tap: dictate). While someone speaks only
+     the voice part is drawn again, not the bar.
+   - Right end, from the edge: a 12 wide strip (tap: show the desktop), clock over date 76 wide, battery, Wi-Fi.
+     Clock, battery and Wi-Fi open the quick settings. The bar is redrawn at each full minute.
+   - Middle: Start, search, Task View (all windows), then the apps.
+   - **Which apps** (step `bar`): the pinned ones in their order, then each open app that is not pinned, in the order of
+     its first window. All windows of one app share one button; a window of no known app gets its own button. When
+     there is room for only n: from the end, leave out pinned apps without a window; then cut the rest at n.
+   - **Button width** = (free width) / (3 + number of apps), rounded down, kept between 38 and 46.
+   - **Where** (step `place`): width w, button width cell, `fixed` buttons before the apps, `count` apps, tray width,
+     left width (0 when absent). room = w - tray - left, not below 0. shown = floor(room / cell) - fixed, kept
+     between 0 and count. group = (fixed + shown) * cell. x = floor((w - group) / 2), then not above
+     left + room - group, then not below left. The answer is x and shown.
+   - Tap an app: open it; bring its only window to the front; minimize it when it already is in front; with several
+     windows, list them. Hold: its menu (open, pin, change picture).
+   - Under an open app a mark 6 wide; under the one in front a mark 16 wide in the accent colour.
+3. **Pins** (step `toggle`): an id that is in the list is taken out; one that is not is added at the end.
+   Ids of apps that no longer exist are skipped when drawing, and stay in the list.
+4. **Desktop icons** (step `icon`): cells go down, then to the next column at the right. rows = floor(h / cell height),
+   at least 1. An icon whose column does not fit is not drawn, except that the first column always is.
+   Tap opens, hold on the picture changes it, hold on the name opens the app's menu, hold on nothing opens the
+   desktop's menu. The icons stay inside the area that side bars and docked windows leave free.
+5. **Start** (step `start`): a card above the bar, at most 560 wide and 600 high: search field, the apps as a grid with
+   cells 84 x 82 or, under "All", as an A to Z list, page dots, and a foot with settings and power.
+   columns = floor(w / cell width) and rows = floor(h / cell height), each at least 1; pages = count / (columns *
+   rows), rounded up, at least 1. A tap outside closes it.
+6. **Window bar**: the app's picture and title at the left, the buttons at the right. It stands at the bottom of the
+   window (or at the top, by the setting), and it is the handle that the window is dragged by.
+   - Buttons from left to right: pair, opacity, rotate, swap, split, float, minimize, maximize, close. A window has
+     only those that can do something for it.
+   - **Which fit** (step `caption`): room for title and buttons in dp. The title keeps 84, so space = room - 84, not
+     below 0. While there is more than one button and buttons * 40 > space, leave one out, in this order: pair,
+     rotate, swap, opacity, split, maximize, minimize, float. Close always stays. Button width = space / buttons,
+     rounded down, kept between 40 and 46. What is left out is still in the window's menu.
+   - float is one tap: the window comes loose, and a second tap puts it back.
+   - A pressed button turns to the pressed colour; close turns to 196,43,28 with a white cross. A mode that is on has a
+     mark 16 wide in the accent colour under its button.
+7. **Touch** (step `hit`): areas are kept in the order in which they were drawn. The last one that holds the point gets
+   the touch. Left and top edge belong to an area, right and bottom edge do not. 0 = none.
+8. **Wallpaper** (step `wallpaper`): the user's picture, or this one, for each point u (left to right), v (top to
+   bottom), both 0 to 1:
+   - ground: from 214,230,247 at the top to 150,190,232 at the bottom; at night from 10,16,32 to 14,30,66; straight.
+   - for i = 1 to 5, one fold over the other:
+     edge = 0.98 - 0.075 i - (0.34 - 0.03 i) sin(pi (0.9 u + 0.06 i)) + 0.05 sin(6 u + 1.3 i); d = v - edge.
+     When d > 0: shade = exp(-5.5 d); fold colour = 18 + 70 shade, 84 + 96 shade, 190 + 60 shade, at night times
+     0.45, 0.45, 0.62; cover = min(1, 60 d) * (0.30 + 0.30 shade); colour = colour + (fold colour - colour) * cover.
+   - round to the nearest whole number, halves up.
+9. **Pictures**: glyphs come from Microsoft's Fluent UI System Icons (MIT licence; ship the licence text).
+   tools/winIcons.py turns them into the files the interface uses.
+
+## Rules
+
+- No code and no artwork of Windows. Its source is not public, and leaked copies are not used. Only published design
+  guidance and openly licensed pictures.
+- There is one bar, not two. Whatever used to have a strip of its own at the bottom moves into it.
+- Nothing lies over the bar and the bar lies over nothing: windows get the area that is left.
+- The buttons of the bar never reach the back arrow and the voice, and never the tray, except when even the fixed
+  buttons do not fit.
+- When the screen inverts its colours at night, colours are inverted before drawing, so that they come out as above.
+- With the setting off, everything looks and works as before.
+
+## Cases
+
+Each line of windowsLook.input is a list of steps; the same line of windowsLook.output is the list of answers.
+
+| Step | Answer |
+|---|---|
+| ["toggle", saved list, id] | the new list |
+| ["bar", pinned ids, app id of each open window ("" = unknown), n] | [id, number of windows, pinned] for each button |
+| ["place", w, cell, fixed, count, tray, left] | [x, shown] |
+| ["caption", room, buttons the window has] | [buttons shown, width of one] |
+| ["icon", w, h, cell width, cell height, i] | [x, y] of icon i (from 1), or false |
+| ["start", w, h, cell width, cell height, count] | [columns, rows, pages] |
+| ["hit", list of [x, y, w, h], x, y] | number of the area from 1, or 0 |
+| ["wallpaper", u, v, night] | [red, green, blue] |
+
+## Translate
+
+1. Write the steps of the table first; they need no screen. Compare every line with windowsLook.output, exactly.
+2. Then the drawing, with the target system's own means, from the numbers above.
+3. Look at it in a narrow and in a wide window, by day and by night, and try each touch area.
+4. Add its path to Translations in windowsLook.description.

@@ -1,0 +1,122 @@
+# Function: qState.function
+
+State(n) = State(n - 1) + change(n), and State(n - 1) = State(n) - change(n).
+
+## Input Contract
+
+**The state** is a map from a path (text, not empty) to a value. A value is text (bytes), a number (64-bit float,
+finite), true, false, a list, or a map with text keys. An empty list and an empty map are the same value, `[]`.
+There is no null: a missing path has no value.
+
+**A change** is one line of JSON:
+
+| Field | Meaning |
+|---|---|
+| phi | whole number from 0 to 2^53 - 1: the order. Not a clock. |
+| by | text: the device (instance) that wrote the line |
+| cmd | phi of the first change of the same command; when absent it equals phi |
+| op | `set`, `splice`, `start` or `mark` |
+| path | text, not empty; not needed for `start`. For `mark` it is the snapshot's name |
+| at | splice only: 0-based place in the list, whole number |
+| old | what was there. Absent: nothing was there. For splice: the list taken out |
+| new | what is there now. Absent: the path is removed. For splice: the list put in. For mark: { by: phi } |
+| t | wall clock in ms, a label only |
+| any other name | a label: kept and written back. The label `undoes` = "cmd/by" (text) says which command this one undoes |
+
+**A line is damaged**, and is counted and skipped, when it is not one whole JSON map, phi or cmd is not such a
+number, by is not text, op is unknown, path is missing where needed, a splice has no valid at, old and new (list or
+map; a map counts as an empty list), a mark's new is not a list or map, a list holds null, a number is not finite,
+nesting is deeper than 40, or a field name starts with `_`.
+Blank lines are skipped and not counted. A field with the value null is the same as an absent field.
+
+**The JSON reader** also accepts numbers like `01`, `1.` and `1e2`, bytes that are not UTF-8 (kept as they are), and
+`\ud83d\ude00` pairs (joined to one character). A raw control character inside a text is an error.
+
+**Files:** `Q/.q/state/<stream>/<by>.jsonl`. Each device appends only to its own file. Any transport may copy them.
+
+## Output Contract
+
+1. The state now, or after the first n changes.
+2. The lines to append for a command. The caller appends them to its own file in one write, then reads them back in.
+3. Lines are written in one way only:
+   - fields in the order phi, by, cmd, op, path, at, old, new, t, then labels sorted by their bytes; no spaces;
+   - map keys sorted by their bytes; an empty table is `[]`;
+   - text: `\"`, `\\`, `\n`, `\r`, `\t`; other bytes 0 to 31 and 127 as `\u00xx` (lowercase); everything else as it is;
+   - a whole number below 2^53 in size as an integer; any other number like C's `%.17g`. When the exact value lies
+     halfway between two such texts, either one is right: both read back as the same number.
+
+## Execution Behavior
+
+1. **Read.** Take the text up to the last newline; a last line without its newline is still being written, so leave
+   it for next time. For each line: parse it, skip it if damaged, skip it if a change with the same (phi, by) is known.
+2. **Place it.** Order is by phi, then by the bytes of `by`. If later changes are already in, take them off (minus),
+   add this one (plus), then add them again. Remember the largest phi seen, and the largest per device.
+3. **Plus.** Remember what was really there; with two writers it can differ from `old`.
+   - set: put `new` at the path, or remove the path when `new` is absent.
+   - splice: take the list at the path (anything that is not a list counts as empty). at = min(at, length). Take out
+     as many items as `old` has, or as many as there are, and put the items of `new` there.
+   - start: the state becomes empty. mark: nothing changes.
+4. **Minus.** Put back what step 3 remembered.
+5. **Commit** (by, changes, labels, t). `by` has only letters, digits and `. - _`. Labels may not use a field name
+   from the table or start with `_`. The first new phi is the largest phi seen + 1; each written line takes the next
+   one; cmd is the first. Work through the changes in order, each one seeing the ones before it:
+   - set { path, new }: `old` is the value now. Leave it out when old and new are equal.
+   - splice { path, at, remove, new }: at defaults to the end and is kept inside the list; remove defaults to 0; new
+     to empty. `old` is what is taken out. Leave it out when old equals new.
+   - start: only as the first change. mark { path }: `new` is the largest phi seen per device, and for this device
+     the phi just before this line when the command already wrote lines.
+   - A path may not be empty or hold control characters.
+   Nothing left to write: the answer is empty text. An error writes nothing.
+6. **Undo** (by, id, labels, t). A command is all changes with the same cmd and by; its id is "cmd/by". From the
+   newest command to the oldest: when a command has `undoes` and is not itself undone, the command it names is undone.
+   Without an id, take the newest command of this device that is not undone, is not an undo, and does not begin with a
+   mark. Compare the state before its first change with the state after its last one, only at the paths it touched
+   (all paths when it holds a start). If any of those paths is different now from right after the command, refuse.
+   Otherwise commit a set back to the earlier value for each path, in byte order, with the label undoes = id (a label
+   undoes given by the caller wins).
+7. **Restore** (by, name, labels, t). Take the newest mark with that name, this device's own first. Its state is the
+   sum of the changes whose phi is not above the mark's phi for their device; devices not in the mark count for nothing.
+   Commit a set for every path that differs, in byte order.
+
+## Rules
+
+- Nothing already written is ever changed or removed. Undo and restore append.
+- The same lines give the same state on every device, whatever order they arrive in.
+- Lines are data: they are parsed, never executed.
+- Nothing runs while idle.
+- After a power cut the last line of a device's own file can lack its newline. Add one before writing, then read
+  again, so the next phi is right.
+
+## Cases
+
+Each line of qState.input is one case: a list of steps on a new, empty state. The same line of qState.output is the
+list of their answers.
+
+| Step | Answer |
+|---|---|
+| ["feed", text] | [new changes, bytes used, damaged lines so far] |
+| ["commit", by, changes, labels, t] | the lines as text; they are read back in at once |
+| ["undo", by, id or "", labels, t] | the same |
+| ["restore", by, name, labels, t] | the same |
+| ["state", n] | the state after the first n changes; now when n is absent or below 0 |
+
+labels and t may be absent; t below 0 is the same as absent. A refused step answers {"error": reason}, with this text:
+
+- `instance: letters, digits, . - _ only`
+- `reserved field: <name>`
+- `bad path`
+- `unknown op: <op>`
+- `start must come first`
+- `no such step: <id>`
+- `nothing to undo`
+- `already undone`
+- `<path> was changed again after that step; undo the later step first`
+- `that step changed nothing`
+- `no snapshot <name>`
+
+## Translate
+
+1. Write it in the target language from this file, with its own natural types. Text is bytes.
+2. Write a small runner for the steps above and compare every line with qState.output, byte by byte.
+3. Then compare it with an existing version on random steps: tests/kos/qcoretest.lua shows how.
+4. Add its path to Translations in qState.description.

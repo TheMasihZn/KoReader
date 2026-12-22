@@ -1,0 +1,6 @@
+{"since": 100, "tree": {"a.md": 101, "b.md": 100, "c.md": 99}}
+{"since": 0, "tree": {"b": 5, "a": 5, "z": 9}}
+{"since": 0, "tree": {".q": {"x": 9}, ".hidden": 9, "book.sdr": {"x": 9}, "voice": {"x": 9}, "srt": {}, "errors": {"x": 9}, "alm": {"x": 9}, "notifications": {"x": 9}, "inbox": {"voice": {"x": 3}, "plan.md": 4}}}
+{"since": 0, "tree": {"1": {"2": {"3": {"file4": 8, "4": {"file5": 9}}}}}}
+{"since": 0, "limit": 2, "tree": {"d": {"new": 9}, "e": 3, "f": 7}}
+{"since": 0, "tree": {}}

@@ -27,3 +27,5 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-12-21T14:00Z Central Q: one Drive folder (central.conf root_folder_id), one master (master.json), shift.jsonl for models, content-defined chunk dedup + overlap report (branch claude/qFractal)
 - 2026-12-21T14:07Z level.q in every level (prompt + CSV index + TSV/LaTeX/MD sections), prompts in names (! task, = answer), temporal neighbours deduplicated first (branch claude/qFractal)
 - 2026-12-22T16:40Z QState: one active state as an append-only log of reversible changes; QUI commands (panel, delta, sync, snapshot, back, resume) and the QUI app; doc/qui.md (branch claude/quiState)
+- 2026-12-22T18:15Z qcore: the state log as a Rust library with a C interface, compared with qstate.lua; functions/ with qState and saveFunction, tools/functionPack.py; qstate.lua: infinite numbers are damaged, `undoes` counts only as text (branch claude/qKernel)
+- 2026-12-22T18:20Z apps/kos/qcore.lua loads the Rust kernel; `QUI kernel` compares it with qstate.lua on the device's own log (branch claude/qKernel)

@@ -1,0 +1,81 @@
+# Function: wordVectors.function
+
+## Input Contract
+
+- **The model file**: GGUF, a Gemma 3 1B whose tensor `token_embd.weight` has the shape 1152 × 262144 and the type Q8_0 (8), for example gemma-3-1b-it-Q4_K_M.gguf.
+- **The basis**: gemmabasis.lua. 53 rows of 1152 int8 in base64, row after row, each row times its number in `scale`. Rows 0 to 50 are directions,
+  row 51 the mean of words in Arabic script, row 52 the mean of other words. `hello` is a test vector.
+- **A word**: normalized text (lowercase, Persian ی and ک; see liveState.function), without spaces.
+
+## Output Contract
+
+51 numbers of length 1, or nothing when the model has no piece of the word. The dot product of two of them says how near two words are, from -1 to 1.
+Opening a file gives the reader, or one reason: `nofile` (cannot be opened), `notgguf` (not a GGUF, cut off or damaged), `othermodel`
+(another shape, type or vocabulary, or the test vector does not fit).
+
+## Execution Behavior
+
+### 1. Open
+
+All numbers are little-endian. A text is a u64 length and its bytes.
+
+1. `GGUF`, u32 version, u64 number of tensors, u64 number of keys.
+2. For each key: text name, u32 type, value. Sizes: types 0, 1, 7: 1 byte; 2, 3: 2; 4, 5, 6: 4; 10, 11, 12: 8; 8 is a text; 9 is a list:
+   u32 type, u64 count, the values. Needed: `tokenizer.ggml.tokens` (a list of 262144 texts; a piece's id is its place, from 0) and
+   `general.alignment` (u32; 32 when absent).
+3. For each tensor: text name, u32 number of dimensions, that many u64, u32 type, u64 offset.
+4. The numbers start at the next multiple of the alignment. The table starts there plus the offset of token_embd.weight.
+5. The header is about 7 MB. Read at most 16 MB for it. The word table stays in the file.
+6. Compute the vector of `hello`. Its dot product with `hello` / 1000 of the basis must be above 0.98, otherwise `othermodel`.
+
+### 2. Cut a word into pieces
+
+1. Start with the parts `▁` (U+2581, the model's space) and each character of the word.
+2. Of all neighbouring pairs whose joined text is a piece, join the one with the lowest id; the leftmost of equals. Repeat until no pair is a piece.
+3. Take the ids of the parts, and leave out parts that are no piece.
+
+This gives the same ids as the model's own tokenizer (llama.cpp b13605) for `space + word`; compared on 309 words.
+
+### 3. The vector
+
+1. A row has 36 blocks of 34 bytes: a 16-bit float s, then 32 int8 q. The values are q × s. Row id starts at id × 1224.
+2. Add up the rows of all pieces and make the sum v length 1. No pieces: no vector.
+3. m = row 51 of the basis when the word has a byte D8 to DB in UTF-8 (Arabic script), otherwise row 52.
+4. Number r = direction r · (v - m), for r = 0 to 50. Make the 51 numbers length 1.
+
+### 4. Which file
+
+First the one unpacked from the APK (`no_backup/bundled-model/*.gguf` beside Android's files folder), then the user's own in
+`Q/.q/models/llm/*.gguf`. The first that opens is used.
+
+### 5. A new basis for another model
+
+1. Take the rows of whole words of the vocabulary (`▁` and at least 2 Persian letters; `▁` and at least 3 letters a to z), up to 12000 of each. Make each row length 1.
+2. The mean of each group; subtract it from the group's rows.
+3. Principal components of 12000 of these rows, picked at random. Leave out the first 16 (they carry how common a word is and its language, not its meaning) and keep the
+   next 51. Store each row and both means as int8 with its largest absolute value / 127 as scale.
+4. Measure: nearest neighbours of words from groups such as king, queen, prince, شاه, ملکه, شاهزاده.
+   For this basis 71% were in the right group (12 groups, 72 words, not used for choosing); vectors by spelling had 15%; all 1152 numbers have 76%.
+
+## Rules
+
+- The model does not run and nothing is written. Only the rows needed are read.
+- The basis fits one word table only. Another model needs its own basis; the test vector guards that.
+- What was tried and is worse for single words: the model's last layer through llama-server --embeddings (50% right with other groups of words, about 60 ms a word on a computer).
+- Gemma and the basis are under the Gemma Terms of Use, ai.google.dev/gemma/terms.
+
+## Cases
+
+Each line of wordVectors.input is a list of steps with gemma-3-1b-it-Q4_K_M.gguf; the same line of wordVectors.output is the list of their answers.
+
+| Step | Answer |
+|---|---|
+| ["pieces", word] | the ids |
+| ["vector", word] | the 51 numbers, each times 1000, floor(x + 0.5); [] when there is none |
+| ["near", a, b] | the dot product, in the same way |
+
+## Translate
+
+1. Write it in the target language from this file; read the basis from gemmabasis.lua.
+2. Compare every line of wordVectors.input with wordVectors.output. A difference of 1 can come from the last bit of a float.
+3. Add the new version to Translations in wordVectors.description.

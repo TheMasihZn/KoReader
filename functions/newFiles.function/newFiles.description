@@ -1,0 +1,8 @@
+Finds the files in a folder tree that changed since a moment, newest first, without holding up the screen.
+
+Why: a file that a program or a model just made must show up by itself, with no import by hand.
+
+- Kind: code
+- Code: frontend/apps/kos/chronicle.lua
+- Used by: plugins/alm.koplugin/main.lua (button "New files" in Ask ALM)
+- Check: luajit tests/kos/almfunctionstest.lua; luajit tools/corridor/alm_test.lua

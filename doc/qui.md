@@ -9,6 +9,8 @@ saved only as its changes. Design and open decisions: the "QUI and kernel" desig
 | `frontend/apps/kos/qui.lua` | the commands; pure Lua, list at the top |
 | `plugins/qui.koplugin` | the window, the panels, the files |
 | `tests/kos/qstatetest.lua`, `tests/kos/quitest.lua` | `luajit tests/kos/qstatetest.lua` from the repo root |
+| `kernel/qcore` | the same state in Rust, for programs outside Lua; C interface in `qcore.h` |
+| `functions/qState.function` | the behaviour in plain words, with cases that every version must answer the same |
 
 ## Rules
 
@@ -32,7 +34,26 @@ A new program takes its own stream or its own path prefix.
 `panel new` go to the log. `q.0__md` is the state written out for people and models. It is rewritten on `sync` by the
 master of Q (by any device while there is no master). Do not edit it.
 
+## The kernel
+
+`kernel/qcore` (Masih chose a Rust library on Android on 2026-12-22) has no dependencies and reads and writes no files:
+the caller appends the lines it returns and feeds them back. Build and compare with the Lua version:
+
+    cargo build --release --manifest-path kernel/qcore/Cargo.toml
+    luajit tests/kos/qcoretest.lua            # saved cases, then 3000 random ones; [cases] [seed] to repeat a run
+
+For the phone: `kernel/qcore/android.sh <folder>` makes `libqcore.so` with the Android NDK.
+
+One difference is allowed: a number whose exact value lies halfway between two 17-digit texts is rounded up by LuaJIT
+and to even by C and Rust. Both texts read back as the same number.
+
+In UniOS, `frontend/apps/kos/qcore.lua` loads it. The APK workflow (repository IntellijCommunityAndroid) runs
+`android.sh`. `QUI kernel` replays this device's log in both versions, runs the same commands in both on a copy in
+memory, and says whether they agree and how long each took. It writes nothing.
+
 ## Not done yet
+
+UniOS still runs `qstate.lua`. It can move to the kernel once `QUI kernel` agrees on the phone.
 
 No checkpoint: a device replays the whole log when it starts (20,000 changes took about 0.5 s on a cloud PC; not
 measured on a phone). Windows of panels opened on another device open here only on `resume`. Not tried on Android.

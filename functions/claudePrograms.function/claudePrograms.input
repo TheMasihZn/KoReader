@@ -1,0 +1,4 @@
+[["parse","Dice\tPython\tproject:claude/dice\nFirefox\tLinux\tlinux:firefox\nدفتر\tWeb\tproject:claude/my-notes\r\n"],["parse",""]]
+[["parse"," \tWeb\tproject:claude/my-page\n\tWeb\tproject:claude/p2\nBad\tWeb\tproject:claude/../x\nBad\tWeb\tproject:claude/Dice\nBad\tWeb\tproject:claude/-a\nBad\tWeb\tproject:claude/\nbroken\nA\tproject:claude/a\nA\tB\tC\tproject:claude/a\n"]]
+[["parse","One\tWeb\tproject:claude/a\nTwo\tWeb\tproject:claude/a\n"]]
+[["arrive",["claude.dice"],["files","settings"],[]],["arrive",["claude.dice"],["files","settings"],["claude.dice"]],["arrive",["claude.dice","claude.b"],["files","claude.b"],["claude.dice"]],["arrive",[],["files"],["claude.gone"]],["arrive",["claude.a"],[],[]]]

@@ -1,5 +1,6 @@
 -- lua tools/corridor/gemmavectors_test.lua [model.gguf]   (run from the koreader root, with LuaJIT)
--- Without a model file: a small made-up GGUF checks the reader's refusals. With Gemma 3 1B: the vectors themselves.
+-- Without a model file: a small made-up GGUF checks the reader's refusals. With Gemma 3 1B: the vectors themselves and
+-- the examples of functions/wordVectors.function (add --print to print the answers, for new examples).
 package.path = "frontend/?.lua;" .. package.path
 local Gemma = require("apps/kos/gemmavectors")
 local checks, failures = 0, 0
@@ -27,6 +28,29 @@ os.remove(path)
 
 if arg[1] then
     local g = assert(Gemma.open(arg[1]))
+    local JSON = require("apps/kos/qstate")
+    local function thousandths(v)
+        for i, x in ipairs(v or {}) do v[i] = math.floor(x * 1000 + 0.5) end
+        return v or {}
+    end
+    local steps = {
+        pieces = function(w) return g:pieces(w) end,
+        vector = function(w) return thousandths(g:word(w)) end,
+        near = function(a, b)
+            local x, y, d = g:word(a), g:word(b), 0
+            for i = 1, #x do d = d + x[i] * y[i] end
+            return thousandths({ d })[1]
+        end,
+    }
+    local base = "functions/wordVectors.function/wordVectors."
+    local want = arg[2] ~= "--print" and assert(io.open(base .. "output")):lines()
+    for line in assert(io.open(base .. "input")):lines() do
+        local out = {}
+        for i, step in ipairs(assert(JSON.decode(line))) do out[i] = steps[step[1]](unpack(step, 2)) end
+        local got = JSON.encode(out)
+        if want then check("example " .. line, got == want(), got) else print(got) end
+    end
+    if not want then os.exit(0) end
     local function near(a, b)
         local x, y, d = g:word(a), g:word(b), 0
         for i = 1, #x do d = d + x[i] * y[i] end

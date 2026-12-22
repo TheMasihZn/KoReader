@@ -1,0 +1,15 @@
+{"main":{"settings.reader.lua":{"font":22}},"old":[{"settings.reader.lua":{"font":30,"theme":"dark"}}]}
+{"old":[{"settings.reader.lua":{"font":30},"plugins/y.koplugin/main.lua":"y"}]}
+{"main":{},"old":[{"settings.reader.lua":{"a":1}},{"settings.reader.lua":{"a":2,"b":2}}]}
+{"main":{"history.lua":[{"file":"/a","time":50},{"file":"/b","time":10}]},"old":[{"history.lua":[{"file":"/b","time":99},{"file":"/c","time":70}]}]}
+{"main":{"settings/collection.lua":{"favorites":[{"file":"/a","order":1}]}},"old":[{"settings/collection.lua":{"favorites":[{"file":"/a","order":1},{"file":"/z","order":2}],"work":[{"file":"/w","order":1}]}}]}
+{"main":{"plugins/x.koplugin/main.lua":"main x"},"old":[{"plugins/x.koplugin/main.lua":"old x","plugins/x.koplugin/extra.lua":"old extra"}]}
+{"main":{"settings/statistics.sqlite3":"main"},"old":[{"settings/statistics.sqlite3":"old","settings/statistics.sqlite3-wal":"old wal","settings/new.sqlite3":"n","settings/new.sqlite3-wal":"nw"}]}
+{"main":{"settings/broken.lua":"return { oops"},"old":[{"settings/broken.lua":{"k":1}}]}
+{"main":{},"old":[{"cache/c":"c","ota/o":"o","clipboard/p":"p","crash.log":"l","Q/n.md":"q","settings.reader.lua.old":"o","notes.txt":"kept"}]}
+{"main":{},"old":[{"settings.reader.lua":{"wall":"$old1/pic.png","dir":"$old1","other":"/sdcard/x","extra_plugin_paths":["$old1/plugins/"],"gestures_alm_hold_corners":true}}]}
+{"main":{},"old":[{"data/dict/big.dict":"size:8388609","data/dict/edge.dict":"size:8388608","data/dict/a.ifo":"ifo"}]}
+{"main":{},"finish":true,"old":[{"data/dict/big.dict":"size:8388609"}]}
+{"main":{},"atStart":2,"old":[{"data/a":"xx","data/b":"yy","data/c":"zz"}]}
+{"main":{"settings.reader.lua":{"font":22}},"starts":2,"old":[{"settings.reader.lua":{"theme":"dark"}}]}
+{"old":[]}
