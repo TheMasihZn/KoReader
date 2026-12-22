@@ -340,6 +340,10 @@ if Device:isAndroid() then
     local isAndroid, android = pcall(require, "android")
     if not isAndroid then return end
 
+    -- status bar, navigation bar, camera, Android's own buttons
+    local AndroidBars = require("apps/kos/androidbars")
+    if AndroidBars.available() then common_settings.android_bars = AndroidBars.menu() end
+
     -- screen timeout options, disabled if device needs wakelocks.
     common_settings.screen_timeout = require("ui/elements/timeout_android"):getTimeoutMenuTable()
 

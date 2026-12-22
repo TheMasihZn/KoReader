@@ -140,6 +140,33 @@ end
 -- as we only get part of it (multi-window). Our native window knows its real
 -- size, so when it is smaller than the display, use that instead.
 local display_width, display_height -- the launcher's original functions
+local AndroidBars = require("apps/kos/androidbars")
+
+-- Calls a method of the launcher's MainActivity that takes one text or nothing and returns text or
+-- nothing. nil when this launcher doesn't have it.
+local function callLauncher(name, text)
+    return android.jni:context(android.app.activity.vm, function(jni)
+        local env, object = jni.env, android.app.activity.clazz
+        local class = env[0].GetObjectClass(env, object)
+        local method = env[0].GetMethodID(env, class, name, text and "(Ljava/lang/String;)V" or "()Ljava/lang/String;")
+        env[0].DeleteLocalRef(env, class)
+        if method == nil then
+            if env[0].ExceptionCheck(env) ~= 0 then env[0].ExceptionClear(env) end
+            return nil
+        end
+        if text then
+            local arg = env[0].NewStringUTF(env, text)
+            env[0].CallVoidMethod(env, object, method, arg)
+            env[0].DeleteLocalRef(env, arg)
+            return nil
+        end
+        local result = env[0].CallObjectMethod(env, object, method)
+        if result == nil then return nil end
+        local s = jni:to_string(result)
+        env[0].DeleteLocalRef(env, result)
+        return s
+    end)
+end
 
 local function getWindowSize()
     local window = android.app.window
@@ -154,6 +181,8 @@ end
 local function getMultiWindowSize()
     local w, h = getWindowSize()
     if not w then return end
+    -- The launcher keeps our surface clear of Android's bars and the camera: it is the screen.
+    if AndroidBars.available() then return w, h end
     -- A full-screen window covers at least the usable display area
     -- (the display size minus the notch, if any).
     if w < display_width() or h < display_height() then
@@ -180,6 +209,29 @@ Device._resize_listen_until = 0
 --- Size of the physical display (not our window): for per-screen DPI.
 function Device:getDisplaySize()
     return display_width(), display_height()
+end
+
+-- Android's bars moved, or its back, home or recents was pressed. The launcher writes a code to the
+-- event socket that ffi/input_android doesn't know: waitForEvent wakes up without an event, which
+-- hardly ever happens otherwise, and that is the moment to look.
+function Device:_installAndroidBars()
+    if not AndroidBars.available() then return end
+    AndroidBars.install(self.input, C.EV_ABS, C.ABS_MT_POSITION_X, C.ABS_MT_POSITION_Y)
+    local backend = self.input.input
+    local waitForEvent = backend.waitForEvent
+    local function key(value)
+        local ms = require("ui/time").to_ms(require("ui/time").now())
+        return { type = C.EV_KEY, code = C.AKEYCODE_BACK, value = value,
+            time = { sec = math.floor(ms / 1000), usec = ms % 1000 * 1000 } }
+    end
+    backend.waitForEvent = function(sec, usec)
+        local ok, ev, timer = waitForEvent(sec, usec)
+        if ok == false and ev == C.EINTR then
+            local events = AndroidBars.wake(function() self:_checkWindowSize() end, key)
+            if events and not android.isBackButtonIgnored() then return true, events end
+        end
+        return ok, ev, timer
+    end
 end
 
 function Device:_checkWindowSize()
@@ -215,6 +267,8 @@ function Device:_checkWindowSize()
         local fb = self.screen
         local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
         local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
+        local taken_w, taken_h = AndroidBars.taken()
+        win_w, win_h = win_w + taken_w, win_h + taken_h
         local dw, dh = display_width and display_width(), display_height and display_height()
         local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled(), dw, dh)
         if self._popup_fit_scale ~= fit then
@@ -244,7 +298,11 @@ function Device:_checkWindowSize()
 end
 
 function Device:init()
+    AndroidBars.attach(callLauncher)
     installWindowSizeHooks()
+    if AndroidBars.available() then -- set before the hooks, from the whole display
+        android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
+    end
     self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
     -- the window outside the viewport keeps the theme background, never flashes white
     pcall(function() require("apps/kos/screenfill").install(self.screen) end)
@@ -283,8 +341,8 @@ function Device:init()
                 or ev.code == C.APP_CMD_WINDOW_REDRAW_NEEDED then
                 -- The window surface may only get its new size shortly after a
                 -- configuration change (split-screen, freeform window resize).
-                if not (ev.code == C.APP_CMD_WINDOW_REDRAW_NEEDED
-                        and os.time() <= this.device._resize_listen_until
+                if not ((AndroidBars.available() or ev.code == C.APP_CMD_WINDOW_REDRAW_NEEDED
+                            and os.time() <= this.device._resize_listen_until)
                         and this.device:_checkWindowSize()) then
                     this.device.screen:_updateWindow()
                 end
@@ -455,6 +513,7 @@ function Device:init()
         G_reader_settings:saveSetting("screen_dpi", DisplayProfiles.startupDPI(display_width(), display_height()))
     end)
     Generic.init(self)
+    self:_installAndroidBars()
     -- Child processes (background rerendering, cover extraction, plugins…) must
     -- end with _exit(): a plain exit() runs the GPU driver's exit-time cleanup,
     -- which crashes on Samsung/Adreno devices (SIGSEGV in libGLESv2_adreno.so
@@ -483,6 +542,7 @@ function Device:UIManagerReady(uimgr)
     -- The keyboard and its dialog get their own strip instead of covering the screen
     -- (ui/dock.lua). After start-up: the widget modules require UIManager themselves.
     uimgr:nextTick(function()
+        AndroidBars.start()
         local ok, err = pcall(function() require("ui/dock").install() end)
         if not ok then logger.warn("Dock: not installed", err) end
     end)
