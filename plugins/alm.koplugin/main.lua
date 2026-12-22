@@ -1,15 +1,24 @@
 --[[--
-ALM: a small client for an OpenAI-compatible chat endpoint.
+ALM always answers.
+
+  * A question goes to the language model: the one inside the APK, or any OpenAI-compatible server.
+  * With an empty field, or when no model can answer (still unpacking, switched off, not reachable), the
+    first ALM answers: one of its 302 answers, from source.csv next to this file (apps/kos/almanswers.lua).
+
+Every answer is added by itself to the chronicle in Q/alm, together with what the always-on speech store
+heard since the answer before it (apps/kos/chronicle.lua). Nothing has to be pasted or imported.
 
 Ways in:
   * menu: Tools > ALM
-  * gestures: the "ALM: ask" and "ALM: new conversation" actions
+  * gestures: the "ALM: ask", "ALM: answer without a model" and "ALM: new conversation" actions
   * terminal emulator: `ko alm <question>` (see terminal.koplugin/ko)
   * any plugin: UIManager:broadcastEvent(Event:new("AlmAsk", text))
 
 @module koplugin.alm
 --]]
 
+local AlmAnswers = require("apps/kos/almanswers")
+local Chronicle = require("apps/kos/chronicle")
 local Dispatcher = require("dispatcher")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
@@ -25,6 +34,10 @@ local T = require("ffi/util").template
 local DEFAULT_ENDPOINT = LocalModel.ENDPOINT -- the model inside the APK
 local DEFAULT_MODEL = "local"
 local LOCAL_HISTORY = 8 -- messages of the conversation sent along; the local model remembers 4096 tokens
+local LOCAL_FILE_BYTES = 6000 -- of chosen files, for the same reason
+local FILE_BYTES = 60000
+local HEARD_SHOWN = 300 -- characters of what was heard that a window shows
+local PLUGIN_DIR = debug.getinfo(1, "S").source:match("^@(.*/)") or "plugins/alm.koplugin/"
 
 local Alm = WidgetContainer:extend{
     name = "alm",
@@ -34,6 +47,28 @@ local Alm = WidgetContainer:extend{
 -- Shared by every ALM instance (reader and file manager), so the
 -- conversation survives switching between them.
 local conversation = {}
+local answers -- the table of the first ALM, read when it is first needed
+
+local function show(text, timeout) UIManager:show(InfoMessage:new{ text = text, timeout = timeout }) end
+
+local function qRoot()
+    local root = G_reader_settings:readSetting("q_root")
+    if type(root) == "string" and root ~= "" then return root end
+    local Device = require("device")
+    return Device:isAndroid() and "/sdcard/Q" or require("datastorage"):getFullDataDir() .. "/Q"
+end
+
+local function chroniclePath()
+    return Chronicle.path(qRoot(), G_reader_settings:readSetting("q_device_id") or require("device").model)
+end
+
+--- The last characters of a text, never cutting one in half.
+local function ending(text, count)
+    local starts = {}
+    for i in text:gmatch("()[%z\1-\127\194-\244]") do starts[#starts + 1] = i end
+    if #starts <= count then return text end
+    return "…" .. text:sub(starts[#starts - count + 1])
+end
 
 function Alm:init()
     self:onDispatcherRegisterActions()
@@ -59,6 +94,9 @@ end
 function Alm:onDispatcherRegisterActions()
     Dispatcher:registerAction("alm_ask",
         { category = "none", event = "AlmAsk", title = _("ALM: ask"), general = true })
+    -- the name of the first ALM's action, so gestures set for it work again
+    Dispatcher:registerAction("alm_run_script",
+        { category = "none", event = "AlmRunScript", title = _("ALM: answer without a model"), general = true })
     Dispatcher:registerAction("alm_reset",
         { category = "none", event = "AlmReset", title = _("ALM: new conversation"), general = true, separator = true })
 end
@@ -77,6 +115,14 @@ function Alm:addToMainMenu(menu_items)
             {
                 text = _("Ask…"),
                 callback = function() self:onAlmAsk() end,
+            },
+            {
+                text = _("Answer without a model"),
+                callback = function() self:onAlmRunScript() end,
+            },
+            {
+                text = _("Chronicle"),
+                callback = function() self:showChronicle() end,
             },
             {
                 text = _("New conversation"),
@@ -138,35 +184,119 @@ function Alm:onAlmAsk(text)
         self:ask(text)
         return true
     end
+    -- files that appeared since ALM was last opened (the first time: in the last day)
+    local now = os.time()
+    local since = G_reader_settings:readSetting("alm_files_seen") or now - 86400
+    local new_files = Chronicle.newFiles(qRoot(), since, require("libs/libkoreader-lfs"))
+    G_reader_settings:saveSetting("alm_files_seen", now)
+    self:openAsk("", {}, new_files)
+    return true
+end
+
+function Alm:onAlmRunScript()
+    self:answerWithoutModel("", {})
+    return true
+end
+
+function Alm:openAsk(text, files, new_files)
     local dialog
+    local heard = Chronicle.heard(qRoot(), chroniclePath())
+    local names = {}
+    for i, path in ipairs(files) do names[i] = "+ " .. path:match("[^/]*$") end
+    local sources = {
+        { text = _("What I said"), enabled = heard ~= nil, callback = function()
+            dialog:addTextToInput(heard.text)
+        end },
+        { text = _("Choose file…"), callback = function()
+            require("apps/kos/filepicker").pick(qRoot() .. "/alm/files", function(paths)
+                if #paths == 0 then return end
+                local question = dialog:getInputText()
+                UIManager:close(dialog)
+                for _i, path in ipairs(paths) do table.insert(files, path) end
+                self:openAsk(question, files, new_files)
+            end)
+        end },
+    }
+    if new_files[1] then
+        table.insert(sources, { text = T(_("New files (%1)"), #new_files), callback = function()
+            self:showNewFiles(new_files, dialog)
+        end })
+    end
     dialog = InputDialog:new{
         title = _("Ask ALM"),
+        description = names[1] and table.concat(names, "\n") or nil,
+        input = text,
+        input_hint = _("May stay empty"),
         allow_newline = true,
-        buttons = {{
+        buttons = { sources, {
             { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
             { text = _("Ask"), is_enter_default = true, callback = function()
                 local question = dialog:getInputText()
                 UIManager:close(dialog)
-                if question ~= "" then self:ask(question) end
+                self:ask(question, files)
             end },
-        }},
+        } },
     }
     UIManager:show(dialog)
     dialog:onShowKeyboard()
-    return true
 end
 
-function Alm:ask(question)
+function Alm:showNewFiles(new_files, ask_dialog)
+    local ButtonDialog = require("ui/widget/buttondialog")
+    local dialog
+    local buttons = {}
+    for i = 1, math.min(#new_files, 12) do
+        local file = new_files[i]
+        buttons[i] = {{
+            text = file.path:match("[^/]*$") .. "  ·  " .. os.date("%d/%m %H:%M", file.time),
+            align = "left",
+            callback = function()
+                UIManager:close(dialog)
+                UIManager:close(ask_dialog)
+                require("apps/filemanager/filemanagerutil").openFile(self.ui, file.path)
+            end,
+        }}
+    end
+    dialog = ButtonDialog:new{ title = _("New files"), buttons = buttons }
+    UIManager:show(dialog)
+end
+
+--- Adds one line to the chronicle, with what was heard since the last one, and shows the file at once.
+function Alm:record(entry)
+    local path = chroniclePath()
+    if entry.kind == "ask" then
+        local heard = Chronicle.heard(qRoot(), path)
+        if heard then entry.heard, entry.heard_from, entry.heard_to = heard.text, heard.from, heard.to end
+    end
+    local ok, err = Chronicle.append(path, entry, require("util").makePath)
+    if not ok then
+        logger.warn("ALM: chronicle not written", err)
+        show(T(_("ALM could not write its chronicle: %1"), err or "?"))
+        return entry
+    end
+    local FileManager = package.loaded["apps/filemanager/filemanager"]
+    local fm = FileManager and FileManager.instance
+    if fm and fm.file_chooser and fm.file_chooser.path == path:gsub("/[^/]*$", "") then fm:onRefresh() end
+    return entry
+end
+
+--- Always answers: the model when it can, else the first ALM, which says why the model did not.
+function Alm:ask(question, files)
+    files = files or {}
+    if not question:find("%S") and #files == 0 then
+        self:answerWithoutModel("", files)
+        return
+    end
     local ok_sv, Services = pcall(require, "apps/kos/services")
     if ok_sv and not Services.enabled("llm") then
-        UIManager:show(InfoMessage:new{ text = _("The LLM is switched off in Quick settings.") })
+        self:answerWithoutModel(question, files, _("The LLM is switched off in Quick settings."))
         return
     end
     if self:isLocal() then
         local wait_text = LocalModel.waitText()
         LocalModel.start() -- also after Android ended it in the background
         if wait_text then
-            UIManager:show(InfoMessage:new{ text = wait_text })
+            self:answerWithoutModel(question, files, wait_text)
             return
         end
     end
@@ -174,17 +304,132 @@ function Alm:ask(question)
     UIManager:show(waiting)
     UIManager:forceRePaint()
     UIManager:nextTick(function()
-        local answer, err = self:request(question)
+        local answer, err = self:request(question, files)
         UIManager:close(waiting)
         if not answer then
-            UIManager:show(InfoMessage:new{ text = T(_("ALM: %1"), err or _("no answer")) })
+            self:answerWithoutModel(question, files, T(_("The model did not answer: %1"), err or _("no answer")))
             return
         end
+        self:record{ kind = "ask", by = "model", q = question, answer = answer, files = files }
         self:showAnswer(question, answer)
     end)
 end
 
-function Alm:buildMessages(question)
+--- One of the 302 answers of the first ALM. `why`: what kept the model from answering, if it was asked.
+function Alm:answerWithoutModel(question, files, why)
+    if not answers then
+        local err
+        answers, err = AlmAnswers.load(PLUGIN_DIR .. "source.csv")
+        if not answers then
+            show(T(_("ALM has no answers: %1"), err or "?"))
+            return
+        end
+    end
+    local a = answers:draw()
+    local entry = self:record{ kind = "ask", by = "alm", q = question ~= "" and question or nil, index = a.index,
+        value = a.value, answer = a.verdict .. "\n" .. a.advice, why = why, files = files }
+    self:showOldAnswer(a, question, files, why, entry.heard)
+end
+
+function Alm:showOldAnswer(a, question, files, why, heard)
+    local viewer
+    local function go(to)
+        return function()
+            UIManager:close(viewer)
+            self:showOldAnswer(to, question, files, why, heard)
+        end
+    end
+    local before, after = answers:step(a.index, -1), answers:step(a.index, 1)
+    local parts = { a.verse, a.verdict, a.advice }
+    if why then table.insert(parts, 1, why) end -- on top: a long verse would push it out of sight
+    if question ~= "" then table.insert(parts, 1, "▸ " .. ending(question, HEARD_SHOWN)) end
+    if heard and heard ~= question then table.insert(parts, T(_("Heard since the last answer: %1"), ending(heard, HEARD_SHOWN))) end
+    local buttons = {{
+        { text = _("Previous"), enabled = before ~= nil, callback = before and go(before) },
+        { text = _("Next"), enabled = after ~= nil, callback = after and go(after) },
+        { text = _("Save"), callback = function()
+            UIManager:close(viewer)
+            self:askNote(a)
+        end },
+        { text = _("Close"), id = "close", callback = function() UIManager:close(viewer) end },
+    }}
+    if why then
+        table.insert(buttons, 1, {{ text = _("Ask the model again"), callback = function()
+            UIManager:close(viewer)
+            self:ask(question, files)
+        end }})
+    end
+    -- a scrolling window: some verses are longer than the screen
+    viewer = TextViewer:new{
+        title = "ALM #" .. a.index,
+        text = table.concat(parts, "\n\n"),
+        buttons_table = buttons,
+    }
+    UIManager:show(viewer)
+end
+
+--- Keeps an answer with a few words of your own, as the first ALM did.
+function Alm:askNote(a)
+    local dialog
+    dialog = InputDialog:new{
+        title = "ALM #" .. a.index,
+        input_hint = _("Your note"),
+        buttons = {{
+            { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+            { text = _("Save"), is_enter_default = true, callback = function()
+                self:record{ kind = "note", index = a.index, value = a.value, note = dialog:getInputText() }
+                UIManager:close(dialog)
+            end },
+        }},
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
+function Alm:showChronicle()
+    local entries = Chronicle.read(chroniclePath())
+    local out = {}
+    for i = #entries, math.max(1, #entries - 99), -1 do
+        local e = entries[i]
+        local head = tostring(e.ts) .. (e.index and "  ·  #" .. e.index or "") .. (e.by == "model" and "  ·  " .. _("model") or "")
+        local lines = { head }
+        if e.q then lines[#lines + 1] = "▸ " .. e.q end
+        if e.heard and e.heard ~= e.q then lines[#lines + 1] = T(_("Heard: %1"), ending(e.heard, HEARD_SHOWN)) end
+        if e.answer then lines[#lines + 1] = e.answer end
+        if e.note and e.note ~= "" then lines[#lines + 1] = "✎ " .. e.note end
+        out[#out + 1] = table.concat(lines, "\n")
+    end
+    UIManager:show(TextViewer:new{
+        title = _("Chronicle"),
+        text = out[1] and table.concat(out, "\n\n") or _("Nothing yet. Every answer of ALM is added here by itself."),
+    })
+end
+
+--- The question with the text of the chosen files in front of it; a file that is not text is only named.
+function Alm:withFiles(question, files)
+    if #files == 0 then return question end
+    local left = self:isLocal() and LOCAL_FILE_BYTES or FILE_BYTES
+    local parts = {}
+    for _i, path in ipairs(files) do
+        local name = path:match("[^/]*$")
+        local f = io.open(path, "rb")
+        local text = f and f:read(left + 1) or ""
+        if f then f:close() end
+        if text == "" or text:find("%z") then
+            parts[#parts + 1] = "File " .. name .. " (its content can't be read as text)"
+        else
+            local cut = #text > left
+            if cut then text = text:sub(1, left):gsub("[\192-\255][\128-\191]*$", "") end
+            left = left - #text
+            parts[#parts + 1] = "File " .. name .. (cut and " (only its beginning)" or "") .. ":\n" .. text
+        end
+        if left <= 0 then break end
+    end
+    parts[#parts + 1] = question
+    return table.concat(parts, "\n\n")
+end
+
+function Alm:buildMessages(question, files)
     local messages = {}
     local system_prompt = self:getSetting("alm_system_prompt", "")
     if system_prompt ~= "" then
@@ -192,14 +437,15 @@ function Alm:buildMessages(question)
     end
     -- an even number, so what is sent still starts with a question
     local first = self:isLocal() and math.max(1, #conversation - LOCAL_HISTORY + 1) or 1
+    if self:isLocal() and #files > 0 then first = #conversation + 1 end -- the files need the room
     for i = first, #conversation do
         table.insert(messages, conversation[i])
     end
-    table.insert(messages, { role = "user", content = question })
+    table.insert(messages, { role = "user", content = self:withFiles(question, files) })
     return messages
 end
 
-function Alm:request(question)
+function Alm:request(question, files)
     local http = require("socket.http")
     local ltn12 = require("ltn12")
     local socket = require("socket")
@@ -208,7 +454,7 @@ function Alm:request(question)
     local endpoint = self:getSetting("alm_endpoint", DEFAULT_ENDPOINT)
     local body = JSON.encode({
         model = self:getSetting("alm_model", DEFAULT_MODEL),
-        messages = self:buildMessages(question),
+        messages = self:buildMessages(question, files),
         stream = false,
         max_tokens = self:isLocal() and LocalModel.MAX_TOKENS or nil,
     })

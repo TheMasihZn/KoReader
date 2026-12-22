@@ -192,6 +192,8 @@ if fontmap ~= nil then
 end
 
 local UIManager = require("ui/uimanager")
+-- KOReader OS: slow frames are written to Q/logs/frames so a lag can be found from the phone's log
+pcall(function() require("apps/kos/framelog").install(UIManager, require("device").screen) end)
 
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)

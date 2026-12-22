@@ -28,15 +28,37 @@ end
 
 local LIGHT = {
     accent = { 0, 95, 184 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
-    footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 },
+    footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 }, pressed = { 229, 229, 229 },
     text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
 }
 local DARK = {
     accent = { 96, 205, 255 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
-    footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 },
+    footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 }, pressed = { 61, 61, 61 },
     text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 },
 }
 function Style.palette(dark) return dark and DARK or LIGHT end
+
+--- Window buttons from left to right, and the order in which a narrow window leaves them out (first goes first;
+-- close always stays). What is left out is still in the window's menu.
+Style.CAPTION = { "pair", "opacity", "rotate", "swap", "split", "float", "minimize", "maximize", "close" }
+Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize", "minimize", "float" }
+
+--- Which window buttons fit on a bar with `room` dp for them and the title. has = { float = true, … }.
+-- Returns the names from left to right and the width of one button in dp. The title, which is what a finger
+-- drags the window by, keeps at least 84 dp.
+function Style.captionPlan(room, has)
+    local names = {}
+    for _, name in ipairs(Style.CAPTION) do if has[name] then names[#names + 1] = name end end
+    room = math.max(0, room - 84)
+    local drop = 1
+    while #names > 1 and #names * 40 > room and Style.CAPTION_DROP[drop] do
+        for i, name in ipairs(names) do
+            if name == Style.CAPTION_DROP[drop] then table.remove(names, i) break end
+        end
+        drop = drop + 1
+    end
+    return names, math.max(40, math.min(46, math.floor(room / math.max(1, #names))))
+end
 
 --- Default apps on the desktop, on the taskbar and first in Start. Changed by holding an app.
 Style.DEFAULTS = {
@@ -157,7 +179,8 @@ end
 
 local function loadIcon(file, size, keep_colour)
     local invert = keep_colour and Style.dark()
-    local key = file .. ":" .. size .. (invert and ":n" or "")
+    local stamp = file:sub(1, 1) == "/" and require("libs/libkoreader-lfs").attributes(file, "modification") or ""
+    local key = file .. ":" .. stamp .. ":" .. size .. (invert and ":n" or "")
     local hit = icon_cache[key]
     if hit then return hit end
     local RenderImage = require("ui/renderimage")
@@ -311,6 +334,74 @@ function Painter:hit(x, y, w, h, tap, hold)
     hits[#hits + 1] = { x = self.x + x, y = self.y + y, w = w, h = h, tap = tap, hold = hold }
 end
 
+local CaptionButton
+--- A window button (minimize, maximize, close) as in Windows 11: a thin glyph on nothing, and while it is pressed
+-- the whole cell turns grey, or red with a white cross for close. Takes the options of IconButton.
+function Style.captionButton(opts)
+    if not CaptionButton then
+        local IconButton = require("ui/widget/iconbutton")
+        local UIManager = require("ui/uimanager")
+        CaptionButton = IconButton:extend{ allow_flash = false, cell_h = nil, active = false }
+        function CaptionButton:paintTo(bb, x, y)
+            self.dimen.x, self.dimen.y = x, y
+            -- drawn with its transparency: the bar is grey in a window without focus
+            local left = require("ui/bidi").mirroredUILayout() and self.padding_right or self.padding_left
+            Style.paintIcon(bb, self.image.file, x + left, y + self.padding_top, self.width)
+            if self.active then -- this mode is on: a short line below, as under a running app on the taskbar
+                local w, h = Style.dp(16), Style.dp(3)
+                bb:paintRectRGB32(x + math.floor((self.dimen.w - w) / 2), y + self.dimen.h - 2 * h, w, h,
+                    Style.color(Style.palette(Style.dark()).accent))
+            end
+        end
+        function CaptionButton:onTapIconButton()
+            if not self.callback then return end
+            local d = self.dimen
+            if d.x and G_reader_settings:nilOrTrue("flash_ui") then
+                local Screen = require("device").screen
+                UIManager:forceRePaint() -- what still waits would paint over the pressed button
+                local cell = d:copy()
+                cell.h = math.min(d.h, self.cell_h or d.h)
+                local mirrored = require("ui/bidi").mirroredUILayout() -- right-to-left: the wide side is on the right
+                if self.cell_w then cell.x, cell.w = mirrored and d.x or d.x + d.w - self.cell_w, self.cell_w end
+                local danger = self.danger
+                local ground = danger and { 196, 43, 28 } or Style.palette(Style.dark()).pressed
+                Screen.bb:paintRectRGB32(cell.x, cell.y, cell.w, cell.h, Style.color(ground))
+                local size = self.width
+                local ix, iy = d.x + (mirrored and self.padding_right or self.padding_left), d.y + self.padding_top
+                if danger then -- the cross in white: its shape is the glyph's
+                    local r, white = math.floor(size * 0.3), Style.color({ 255, 255, 255 })
+                    local cx, cy, t = ix + math.floor(size / 2), iy + math.floor(size / 2), math.max(1, Style.dp(1))
+                    for i = -r, r do
+                        Screen.bb:paintRectRGB32(cx + i, cy + i, t, t, white)
+                        Screen.bb:paintRectRGB32(cx + i, cy - i, t, t, white)
+                    end
+                else
+                    Style.paintIcon(Screen.bb, self.image.file, ix, iy, size)
+                end
+                UIManager:setDirty(nil, "fast", cell)
+                UIManager:forceRePaint()
+                UIManager:yieldToEPDC()
+                UIManager:setDirty(self.show_parent, "ui", cell)
+            end
+            self.callback()
+            return true
+        end
+    end
+    return CaptionButton:new(opts)
+end
+
+--- The part of a screen `w` x `h` that bars at the sides and docked windows leave free, above the taskbar:
+-- Windows.workArea() (apps/kos/windows.lua), held inside the screen; without it everything above the taskbar.
+function Style.workArea(w, h)
+    local Windows = require("apps/kos/windows")
+    local NavBar = require("apps/kos/navbar")
+    local free_h = h - (NavBar.enabled() and NavBar.height() or 0)
+    local ok, a = pcall(Windows.workArea or error)
+    if not ok or type(a) ~= "table" then return { x = 0, y = 0, w = w, h = free_h } end
+    local x, y = math.max(0, a.x), math.max(0, a.y)
+    return { x = x, y = y, w = math.max(1, math.min(a.w, w - x)), h = math.max(1, math.min(a.h, free_h - y)) }
+end
+
 --- A painter for a widget that isn't a Panel.
 function Style.painter(bb, x, y, panel)
     return setmetatable({ bb = bb, x = x, y = y, panel = panel, c = Style.palette(Style.dark()) }, Painter)
@@ -399,6 +490,7 @@ end
 -- Apps without a window of their own (Files, History…) show underneath app windows, so those are minimized.
 function Style.open(app)
     local UIManager = require("ui/uimanager")
+    if app.tap_only then return require("apps/kos/appregistry"):launch(app) end -- its own Android window; UniOS stays as it is
     if app.action or app.event then
         for _, w in ipairs(require("apps/kos/windows").list) do
             if not w.workspace and not w._minimized then
@@ -406,6 +498,15 @@ function Style.open(app)
                 UIManager:close(w)
             end
         end
+    end
+    -- Files from inside a book: ReaderUI:onHome would land on the desktop, which is what the arrow is for.
+    local ReaderUI = package.loaded["apps/reader/readerui"]
+    local reader = app.id == "files" and ReaderUI and ReaderUI.instance
+    if reader and reader.document and not require("apps/kos/fileswindow").wanted(app) then
+        local file = reader.document.file
+        reader:onClose()
+        reader:showFileManager(file)
+        return
     end
     UIManager:broadcastEvent(require("ui/event"):new("KosOpenApp", app.id))
 end

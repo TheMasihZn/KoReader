@@ -149,6 +149,7 @@ function Qui:openPanel(id, target, title, place)
         local Registry = require("apps/kos/appregistry")
         for _i, app in ipairs(Registry:getApps()) do
             if app.id == app_id then
+                if app.tap_only then return nil, app.title .. _(" opens only when you tap it") end
                 if place and not Registry:canSplit(app) then return nil, app.title .. _(" cannot be docked yet; open it without a place") end
                 local known = {}
                 for _j, w in ipairs(Windows.list) do known[w] = true end

@@ -382,14 +382,17 @@ function AppLauncher:addToMainMenu(menu_items)
                 checked_func = function() return G_reader_settings:nilOrTrue("kos_win_look") end,
                 callback = function()
                     G_reader_settings:flipNilOrTrue("kos_win_look")
-                    UIManager:broadcastEvent(require("ui/event"):new("ScreenResize"))
+                    UIManager:broadcastEvent(require("ui/event"):new("ScreenResize", require("device").screen:getSize()))
                 end,
             },
             {
                 text = _("Navigation bar: Back and Home"),
                 help_text = _("Old Android bar at the bottom of every app window: Back closes the window, Home goes Home (on Home: the first page), hold Home for open windows. No Recents button."),
                 checked_func = function() return G_reader_settings:nilOrTrue("kos_navbar") end,
-                callback = function() G_reader_settings:flipNilOrTrue("kos_navbar") end,
+                callback = function()
+                    G_reader_settings:flipNilOrTrue("kos_navbar")
+                    UIManager:broadcastEvent(require("ui/event"):new("ScreenResize", require("device").screen:getSize()))
+                end,
             },
             {
                 text = _("Light navigation bar"),
@@ -549,7 +552,7 @@ end
 function AppLauncher:onKosOpenApp(name)
     local want = tostring(name):lower()
     for _i, a in ipairs(AppRegistry:getApps()) do
-        if a.id == name or a.title:lower() == want then
+        if not a.tap_only and (a.id == name or a.title:lower() == want) then
             self.moving = nil
             self:launch(a)
             return true

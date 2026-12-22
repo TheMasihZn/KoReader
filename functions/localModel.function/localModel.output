@@ -1,0 +1,15 @@
+{"state":"ready","detail":null,"wait":null}
+{"state":"off","detail":null,"wait":"The model on this phone is starting. Ask again in a few seconds."}
+{"state":"starting","detail":null,"wait":"The model on this phone is starting. Ask again in a few seconds."}
+{"state":"none","detail":null,"wait":null}
+{"state":"none","detail":null,"wait":null}
+{"state":"none","detail":null,"wait":null}
+{"state":"unpacking","detail":"0","wait":"The model on this phone is being unpacked (0%). This happens once."}
+{"state":"unpacking","detail":"43","wait":"The model on this phone is being unpacked (43%). This happens once."}
+{"state":"unpacking","detail":null,"wait":"The model on this phone is being unpacked (0%). This happens once."}
+{"state":"nospace","detail":"512","wait":"The model on this phone needs 512 MB more free storage."}
+{"state":"nospace","detail":null,"wait":"The model on this phone needs ? MB more free storage."}
+{"state":"failed","detail":"(1) bad file","wait":"The model on this phone did not start: (1) bad file"}
+{"state":"failed","detail":null,"wait":"The model on this phone did not start: ?"}
+{"state":"failed","detail":"(139)   two  spaces","wait":"The model on this phone did not start: (139)   two  spaces"}
+{"state":"sleeping","detail":null,"wait":null}

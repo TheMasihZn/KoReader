@@ -53,6 +53,11 @@ function App:change(e, after)
                 UIManager:close(dlg)
                 G_reader_settings:saveSetting(e.key, c[1])
                 after()
+                if e.relayout then -- windows are put together in another way
+                    UIManager:broadcastEvent(Event:new("ScreenResize", require("device").screen:getSize()))
+                    local ok, AndroidBars = pcall(require, "apps/kos/androidbars")
+                    if ok and AndroidBars.sync then AndroidBars.sync() end
+                end
             end,
         }}
     end

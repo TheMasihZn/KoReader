@@ -26,7 +26,7 @@ APPS = {
     "wikipedia": ("globe", SLATE), "audio": ("speaker_2", PINK), "windows": ("window_multiple", BLUE),
     "settings": ("settings", SLATE), "focus": ("timer", GREEN), "gemma": ("chat_sparkle", BLUE),
     "canvas": ("draw_shape", PINK), "logcat": ("document_text", GREEN), "debugger": ("bug", RED),
-    "share": ("share_android", TEAL), "phase": ("data_trending", PURPLE), "restbot": ("bot", TEAL),
+    "share": ("share_android", TEAL), "phase": ("data_trending", PURPLE), "livestate": ("globe_arrow_forward", BLUE), "restbot": ("bot", TEAL),
     "entropy": ("scales", PURPLE), "alphabet": ("text_font", ORANGE), "formulas": ("math_formula", BLUE),
     "themes": ("paint_brush", PINK), "quicktoggles": ("options", BLUE), "reminders": ("alert", ORANGE),
     "servicecenter": ("server", SLATE), "terminal": ("code", ("#3A3F47", "#15181C")),
@@ -53,6 +53,11 @@ GLYPHS = {
     "minimize": ("subtract_24_regular", INK), "maximize": ("maximize_24_regular", INK),
     "restore": ("square_multiple_24_regular", INK), "close": ("dismiss_24_regular", INK),
     "menu": ("panel_left_24_regular", INK),
+    "float": ("picture_in_picture_enter_24_regular", INK), "split": ("layout_column_two_24_regular", INK),
+    "swap": ("arrow_swap_24_regular", INK), "rotate": ("arrow_rotate_clockwise_24_regular", INK),
+    "opacity": ("transparency_square_24_regular", INK), "pair": ("star_add_24_regular", INK),
+    "kbd.docked": ("keyboard_dock_20_regular", INK), "kbd.split": ("keyboard_layout_split_20_regular", INK),
+    "kbd.floating": ("keyboard_layout_float_20_regular", INK),
 }
 for ours, theirs in {
     "back": "arrow_left", "forward": "arrow_right", "up": "arrow_up", "refresh": "arrow_clockwise", "new": "add",

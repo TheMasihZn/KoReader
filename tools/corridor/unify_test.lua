@@ -93,6 +93,14 @@ check(not again and dofile(target .. "/settings.reader.lua").kos_win_look == nil
 local t2 = root .. "/fresh"
 U.run(t2, sources, lfs)
 check(dofile(t2 .. "/settings.reader.lua").font == 30 and lfs.attributes(t2 .. "/plugins/x.koplugin/extra.lua"), "empty main folder gets it all")
+-- a lot of small files: the start does not wait for all of them
+local at_start = U.AT_START
+U.AT_START = 2
+w("many/data/a", "xx"); w("many/data/b", "yy"); w("many/data/c", "zz")
+local st = U.run(root .. "/slow", { root .. "/many" }, lfs)
+U.AT_START = at_start
+check(r("slow/data/a") == "xx" and #st.pending == 2, "the rest waits for the background")
+check(U.finish(root .. "/slow", lfs) == 2 and r("slow/data/c") == "zz", "and comes over then")
 -- nothing anywhere: nothing is made
 local _, none = U.run(root .. "/none", { root .. "/nowhere" }, lfs)
 check(not none and not lfs.attributes(root .. "/none"), "fresh phone: nothing to do")

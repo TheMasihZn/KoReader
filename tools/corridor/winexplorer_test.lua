@@ -32,6 +32,7 @@ local function run(check)
 
     -- layout
     check(X.paneWidth(600, 720) > 0, "an unfolded phone has the left pane")
+    check(X.isShort(250) and not X.isShort(600) and X.paneWidth(600, 250) == 0, "a low window keeps its space for the list")
     check(X.paneWidth(600, 1540) == 0 and X.paneWidth(300, 770) == 0, "a folded one hasn't")
     for w = 240, 1300, 20 do
         local c = X.columns(w)
