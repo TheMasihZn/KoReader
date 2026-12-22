@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (63)
+## Plugins and apps (64)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -61,6 +61,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Q**: [plugins/q.koplugin](plugins/q.koplugin) — One shared folder, <storage>/Q, the same on every device. Publishes what this instance holds and shows which files are identical everywhere (entangled), different (diverged) or st…
 - **Q entanglement**: [plugins/qe.koplugin](plugins/qe.koplugin) — Opt-in: shares the clipboard and talks to the qe hub, so KOReader works together with your other devices and apps.
 - **Settings in Q**: [plugins/qsettings.koplugin](plugins/qsettings.koplugin) — Every setting you change is saved in Q and reaches every other Q: newest change wins, setting by setting. Device-only values (screen, window, Q id, caches) stay on this device.
+- **QUI** (app): [plugins/qui.koplugin](plugins/qui.koplugin) — Commands for the desktop: open a corridor's panel by its id, add or take out its content, take snapshots, go back, and share the state with your other devices through Q. Only chan…
 - **Quick settings** (app): [plugins/quicktoggles.koplugin](plugins/quicktoggles.koplugin) — Android quick-settings tiles for KOReader and kos features: Wi-Fi, night mode, light, rotation lock, Back button, keyboard dock, Q sync, text and interface size, plugins and more.…
 - **Reading comfort** (app): [plugins/readingcomfort.koplugin](plugins/readingcomfort.koplugin) — Fonts and settings that many people with dyslexia or ADHD find easier to read: OpenDyslexic, Atkinson Hyperlegible, Lexend and Andika, for books and/or menus, plus a comfortable-s…
 - **Reminders** (app): [plugins/reminders.koplugin](plugins/reminders.koplugin) — Reminders that fire when something happens, not at a clock time: when you come back to the device, plug or unplug the charger, go online, open a book or an app, or after every N p…
@@ -83,7 +84,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (118)
+## kos modules (120)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -165,6 +166,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **qfile**: [frontend/apps/kos/qfile.lua](frontend/apps/kos/qfile.lua) — The .q file: one small text file per Q level, `level.q`, that any person or model reads first. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in. Spec: doc/qFractal.md.
 - **qfractal**: [frontend/apps/kos/qfractal.lua](frontend/apps/kos/qfractal.lua) — Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in, so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
 - **qsettings**: [frontend/apps/kos/qsettings.lua](frontend/apps/kos/qsettings.lua) — QSettings: every setting lives in Q and reaches every other Q.
+- **qstate**: [frontend/apps/kos/qstate.lua](frontend/apps/kos/qstate.lua) — QState: one active state, saved only as its changes. Pure Lua (5.1-5.4, LuaJIT); the file system is passed in, so KOReader, a PC script and the tests run the same code. Spec and d…
+- **qui**: [frontend/apps/kos/qui.lua](frontend/apps/kos/qui.lua) — QUI: the script of the UI. Lines of text in, changes of the one active state out. Pure Lua (5.1-5.4, LuaJIT); windows and the network are passed in as hooks. Design: doc/qui.md.
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
 - **recordheader**: [frontend/apps/kos/recordheader.lua](frontend/apps/kos/recordheader.lua) — Lossless .record header construct & centralized custom file-type detection for KOReader OS.
 - **restrouter**: [frontend/apps/kos/restrouter.lua](frontend/apps/kos/restrouter.lua) — REST router. A request is { method, path, body, client, local_ui }, an answer is status, table. Telegram messages, HTTP requests on this device and the laptop bridge all end up he…
@@ -204,7 +207,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from KOReader OS on Android and viewing the live compute…
 
-## Documents (53)
+## Documents (54)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -229,6 +232,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/plans/2026-12-19.md](doc/plans/2026-12-19.md) — Plan of 2026-12-19 (voice session), extracted and carried out
 - [doc/Porting.md](doc/Porting.md) — Porting
 - [doc/qFractal.md](doc/qFractal.md) — Q fractal: Q inside Q
+- [doc/qui.md](doc/qui.md) — QUI and QState
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md) — sharedSpace protocol (v0, draft)
 - [doc/standards/actionFiles.md](doc/standards/actionFiles.md) — Every action is a .action
 - [doc/standards/activeDirectory.md](doc/standards/activeDirectory.md) — The active directory drives the UI
