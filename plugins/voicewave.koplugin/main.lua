@@ -516,6 +516,17 @@ local VoiceWave = WidgetContainer:extend{
 
 --- Every sound the microphone hears, written as IPA in Q/voice/ipa/<device>.stream (launcher's IpaStream).
 local Ipa = { tries = 0 }
+local ok_ipa, IpaReader = pcall(require, "apps/kos/ipastream")
+
+--- Reads the IPA stream twice a second while it is on: IPA triggers (Q/triggers.json, modality "ipa").
+function Ipa.poll()
+    if not G_reader_settings:isTrue("voice_ipa_stream") then Ipa.polling = false; return end
+    if ok_ipa then
+        local q_root = G_reader_settings:readSetting("q_root") or "/sdcard/Q"
+        pcall(IpaReader.poll, q_root)
+    end
+    UIManager:scheduleIn(0.5, Ipa.poll)
+end
 
 function Ipa.start()
     local state = callInt("ipaStreamStart")
@@ -531,6 +542,7 @@ function Ipa.start()
         end)
     else
         Ipa.tries = 0
+        if state == 2 and not Ipa.polling then Ipa.polling = true; UIManager:scheduleIn(0.5, Ipa.poll) end
     end
 end
 
