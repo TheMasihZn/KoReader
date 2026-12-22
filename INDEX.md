@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (129)
+## kos modules (130)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -168,6 +168,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **privgate**: [frontend/apps/kos/privgate.lua](frontend/apps/kos/privgate.lua) — Who may run shell (uid 2000) commands through the UniOS Shell Bridge (`apps/kos/privgate.lua`).
 - **privshell**: [frontend/apps/kos/privshell.lua](frontend/apps/kos/privshell.lua) — UniOS Privileged Shell Bridge client for KOReader OS (`apps/kos/privshell.lua`).
 - **qcentral**: [frontend/apps/kos/qcentral.lua](frontend/apps/kos/qcentral.lua) — Q central: every device's Q goes into one central Q on Google Drive, one master shapes it. Pure Lua (5.1-5.5, LuaJIT); file system and hash are passed in. Spec: doc/qFractal.md.
+- **qcore**: [frontend/apps/kos/qcore.lua](frontend/apps/kos/qcore.lua) — The Rust kernel (kernel/qcore) from Lua, and the check that it does what qstate.lua does. On Android the APK holds it as libqcore.so. UniOS still runs qstate.lua; `QUI kernel` com…
 - **qfile**: [frontend/apps/kos/qfile.lua](frontend/apps/kos/qfile.lua) — The .q file: one small text file per Q level, `level.q`, that any person or model reads first. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in. Spec: doc/qFractal.md.
 - **qfractal**: [frontend/apps/kos/qfractal.lua](frontend/apps/kos/qfractal.lua) — Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in, so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
 - **qsettings**: [frontend/apps/kos/qsettings.lua](frontend/apps/kos/qsettings.lua) — QSettings: every setting lives in Q and reaches every other Q.
