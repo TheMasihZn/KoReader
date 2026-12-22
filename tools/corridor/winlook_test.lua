@@ -61,6 +61,14 @@ local function run(check)
         ok = ok and p.x >= 0 and p.shown <= count and (p.shown == 0 or p.x + (2 + p.shown) * cell <= w - tray)
     end end
     check(ok, "taskbar buttons stay off the tray")
+    ok = true
+    for w = 300, 2400, 37 do for count = 0, 12 do
+        local tray, left, cell = 150, 104, 46 -- the back arrow and the voice stand at the left end
+        local p = Taskbar.plan(w, cell, 2, count, tray, left)
+        ok = ok and p.x >= left and (p.shown == 0 or p.x + (2 + p.shown) * cell <= w - tray)
+    end end
+    check(ok, "taskbar buttons stay off the back arrow and the voice too")
+    check(Taskbar.plan(1000, 50, 2, 4, 200, 100).x == 350, "the group stays centred beside a left end that leaves room")
     check(Taskbar.plan(1000, 50, 2, 4, 200).x == 350, "the group is centred when there is room")
 
     local g = Start.grid(500, 400, 84, 80, 47)
