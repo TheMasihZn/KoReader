@@ -101,7 +101,8 @@ end
 function Windows.raise(win)
     if win._minimized and not isPane(win) then
         win._minimized = nil
-        if win._layout then win:_layout() end -- closing it freed its bitmaps
+        -- Closing the window freed the pictures of its texts: build the content again, or painting it crashes.
+        if win._layout then win:_layout() end
         UIManager:show(win)
         UIManager:setDirty(win, "full")
         return
@@ -353,7 +354,7 @@ function Windows.showSwitcher()
     UIManager:show(menu)
 end
 
---- Minimize every full-screen window at once (panes in the split view stay). Works while windows are being
+--- Minimize every window at once; the workspace hides with its docked, floating and centre windows. Works while windows are being
 -- resized: a window in the middle of a resize is minimized like the others. Returns how many were minimized.
 function Windows.minimizeAll()
     local n = 0
@@ -365,6 +366,12 @@ function Windows.minimizeAll()
             UIManager:close(w)
             n = n + 1
         end
+    end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    if ws and ws.shown then
+        n = n + #ws:allPanes()
+        ws:hideWorkspace()
     end
     -- One Home for all of them, not one per window.
     UIManager:nextTick(function()

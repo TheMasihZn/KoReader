@@ -183,5 +183,8 @@ end
 -- Quick settings tiles (Android notification-shade toggles) ---------------------
 dofile("tools/corridor/quicktiles_test.lua")(check)
 
+-- Windows look (desktop, taskbar, Start menu) ------------------------------------
+dofile("tools/corridor/winlook_test.lua")(check)
+
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

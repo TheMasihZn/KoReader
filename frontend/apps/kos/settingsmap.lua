@@ -43,6 +43,8 @@ SettingsMap.entries = {
     { id = "searchchars", group = "time", title = "Search starts after", kind = "choice", key = "kos_search_min_chars",
       default = 2, aliases = { "search", "type ahead", "characters" },
       choices = { { 1, "1 character" }, { 2, "2 characters" }, { 3, "3 characters" }, { 4, "4 characters" } } },
+    { id = "winlook", group = "space", title = "Windows look", kind = "toggle", key = "kos_win_look",
+      default = true, aliases = { "windows", "desktop", "taskbar", "start menu", "theme" } },
     { id = "titlebar", group = "space", title = "Windows 11 title bar", kind = "toggle", key = "kos_win11_titlebar",
       default = true, aliases = { "title bar", "window buttons", "minimize", "maximize", "close button" } },
     { id = "openinlayout", group = "space", title = "Open apps beside docked windows", kind = "toggle", key = "kos_open_in_layout",

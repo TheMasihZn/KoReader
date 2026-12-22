@@ -20,6 +20,8 @@ local StartPage = {}
 -- @param settings optional settings table with :nilOrTrue(key) (defaults to G_reader_settings)
 function StartPage.targetEvent(settings)
     local s = settings or G_reader_settings
+    -- With the Windows look the start page is the desktop, which the launcher shows (apps/kos/windesktop.lua).
+    if s and type(s.nilOrTrue) == "function" and s:nilOrTrue("kos_win_look") then return "ShowAppLauncher" end
     if not s or (type(s.nilOrTrue) == "function" and s:nilOrTrue("overview_as_home")) then
         return "ShowOverview"
     end

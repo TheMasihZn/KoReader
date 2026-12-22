@@ -90,6 +90,9 @@ end
 function AppWindow:handleEvent(event)
     local ges = event.handler == "onGesture" and event.args and event.args[1]
     if ges and self:_pullOff(ges) then return true end
+    -- The bar lies above the content, so it gets its touches first.
+    local bar = self.nav_bar
+    if ges and ges.pos and bar and bar.dimen and bar.dimen:contains(ges.pos) and bar:handleEvent(event) then return true end
     return require("apps/kos/gestureforward").handle(self, event, InputContainer.handleEvent)
 end
 
@@ -228,9 +231,18 @@ function AppWindow:_layout()
             align = "left",
             self.title_bar,
             content or require("ui/widget/verticalspan"):new{ width = content_height },
-            nav,
         },
     }
+    self.nav_bar = nav
+    if nav then
+        -- The bar is pinned to the bottom edge: content taller than its space can't push it off the screen.
+        frame = require("ui/widget/overlapgroup"):new{
+            dimen = Geom:new{ w = width, h = height },
+            allow_mirroring = false,
+            frame,
+            require("ui/widget/container/bottomcontainer"):new{ dimen = Geom:new{ w = width, h = height }, nav },
+        }
+    end
     if width < screen_w or height < screen_h then
         local CenterContainer = require("ui/widget/container/centercontainer")
         local back = Blitbuffer.Color8(0xE6)

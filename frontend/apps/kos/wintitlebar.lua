@@ -1,12 +1,15 @@
 --[[--
-The Windows 11 style title bar of every app window: the app's name on the left, then
+The Windows 11 style title bar of every app window: the app's icon and name on the left, then
 minimize, maximize (or restore) and close on the right. Home stays at the far left.
+A button whose callback is nil is left out. Dragging the bar is not handled here.
 
     local bar = WinTitleBar:new{
         width = 800, title = "Gemma", subtitle = nil, show_parent = window,
         home = true, on_home = fn, on_home_hold = fn,
         on_minimize = fn, on_maximize = fn, on_close = fn,
         maximized = false,          -- which icon the middle button shows
+        on_menu = fn, menu_icon = "kos.win.menu",   -- optional button at the far left
+        app = win.kos_app,          -- optional; default: the app of show_parent
     }
     bar:getHeight(); bar:setTitle(t); bar:setSubTitle(t)
 
@@ -19,6 +22,7 @@ local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
+local HorizontalSpan = require("ui/widget/horizontalspan")
 local IconButton = require("ui/widget/iconbutton")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
@@ -26,8 +30,18 @@ local Size = require("ui/size")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local Widget = require("ui/widget/widget")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local Screen = Device.screen
+
+--- The small app icon in front of the title.
+local AppIcon = Widget:extend{ app = nil, size = 0 }
+function AppIcon:getSize() return Geom:new{ w = self.size, h = self.size } end
+function AppIcon:paintTo(bb, x, y)
+    local Style = require("apps/kos/winstyle")
+    local file, colour = Style.appIcon(self.app)
+    Style.paintIcon(bb, file, x, y, self.size, colour)
+end
 
 local WinTitleBar = WidgetContainer:extend{
     width = 0,
@@ -38,17 +52,17 @@ local WinTitleBar = WidgetContainer:extend{
     show_parent = nil,
 }
 
-local BAR_DP = 44     -- height of the bar
-local BUTTON_DP = 48  -- width of one caption button (the tap area)
-local ICON_DP = 24
+local BAR_DP = 40     -- height of the bar
+local BUTTON_DP = 46  -- width of one caption button (the tap area)
+local ICON_DP = 16    -- caption glyphs are small in Windows 11; the tap area is not
 
 function WinTitleBar:init()
     self.bar_h = Screen:scaleBySize(BAR_DP)
     self:_build()
 end
 
-function WinTitleBar:_button(icon, callback, hold)
-    local size = Screen:scaleBySize(ICON_DP)
+function WinTitleBar:_button(icon, callback, hold, size_dp)
+    local size = Screen:scaleBySize(size_dp or ICON_DP)
     local w = Screen:scaleBySize(BUTTON_DP)
     return IconButton:new{
         icon = icon,
@@ -67,47 +81,66 @@ function WinTitleBar:_button(icon, callback, hold)
 end
 
 function WinTitleBar:_build()
-    local buttons = {}
-    local left_w = 0
-    if self.home then
-        local b = self:_button("home", self.on_home, self.on_home_hold)
-        table.insert(buttons, b)
-        left_w = Screen:scaleBySize(BUTTON_DP)
-    end
-    local right = {
-        self:_button("kos.minimize", self.on_minimize),
-        self:_button(self.maximized and "kos.restore" or "kos.maximize", self.on_maximize),
-        self:_button("close", self.on_close),
-    }
-    local right_w = 3 * Screen:scaleBySize(BUTTON_DP)
+    local button_w = Screen:scaleBySize(BUTTON_DP)
     local pad = Size.padding.large
-    local text_w = math.max(40, self.width - left_w - right_w - 2 * pad)
+    local row = HorizontalGroup:new{ align = "center" }
+    local left_w = 0
+    if self.on_menu then
+        table.insert(row, self:_button(self.menu_icon or "kos.win.menu", self.on_menu))
+        left_w = left_w + button_w
+    end
+    if self.home then
+        table.insert(row, self:_button("home", self.on_home, self.on_home_hold, 24))
+        left_w = left_w + button_w
+    end
+    -- a button without a callback is left out, and the title gets its space
+    local right = {}
+    if self.on_minimize then right[#right + 1] = self:_button("kos.win.minimize", self.on_minimize) end
+    if self.on_maximize then
+        right[#right + 1] = self:_button(self.maximized and "kos.win.restore" or "kos.win.maximize", self.on_maximize)
+    end
+    if self.on_close then right[#right + 1] = self:_button("kos.win.close", self.on_close) end
+
+    -- a window learns its app just after its first layout; until then it is the one being launched
+    local parent = self.show_parent
+    local app = self.app or (parent and (parent.kos_app
+        or parent.in_switcher ~= false and require("apps/kos/windows").launching_app))
+    local app_size = app and Screen:scaleBySize(20) or 0
+    local app_w = app and app_size + pad or 0
+    local title_w = math.max(0, self.width - left_w - #right * button_w)
+    local text_w = math.max(1, title_w - 2 * pad - app_w)
 
     local lines = VerticalGroup:new{ align = "left" }
     table.insert(lines, TextWidget:new{
         text = self.title or "",
-        face = Font:getFace("x_smalltfont"),
-        bold = true,
+        face = Font:getFace("cfont", self.subtitle and self.subtitle ~= "" and 14 or 16),
         max_width = text_w,
+        padding = 0,
     })
     if self.subtitle and self.subtitle ~= "" then
         table.insert(lines, TextWidget:new{
             text = self.subtitle,
-            face = Font:getFace("xx_smallinfofont"),
+            face = Font:getFace("cfont", 11),
+            fgcolor = Blitbuffer.COLOR_DARK_GRAY,
             max_width = text_w,
+            padding = 0,
         })
     end
-    local row = HorizontalGroup:new{ align = "center" }
-    for _, b in ipairs(buttons) do table.insert(row, b) end
+    local caption = HorizontalGroup:new{ align = "center" }
+    if app then
+        table.insert(caption, AppIcon:new{ app = app, size = app_size })
+        table.insert(caption, HorizontalSpan:new{ width = pad })
+    end
+    table.insert(caption, lines)
     table.insert(row, LeftContainer:new{
-        dimen = Geom:new{ w = self.width - left_w - right_w, h = self.bar_h },
-        FrameContainer:new{ bordersize = 0, margin = 0, padding = 0, padding_left = pad, lines },
+        dimen = Geom:new{ w = title_w, h = self.bar_h },
+        FrameContainer:new{ bordersize = 0, margin = 0, padding = 0, padding_left = pad, caption },
     })
     for _, b in ipairs(right) do table.insert(row, b) end
 
     local line = LineWidget:new{
         dimen = Geom:new{ w = self.width, h = Size.line.medium },
-        background = Blitbuffer.COLOR_DARK_GRAY,
+        background = Blitbuffer.Color8(0xE0),
     }
     self[1] = VerticalGroup:new{ align = "left", row, line }
     self.dimen = Geom:new{ w = self.width, h = self.bar_h + Size.line.medium }

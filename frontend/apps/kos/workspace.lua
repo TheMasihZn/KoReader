@@ -172,6 +172,7 @@ function Pane:paintTo(bb, x, y)
     local spare = self.workspace:spareBuffer(screen_w, screen_h, bb:getType())
     self[1]:paintTo(spare, x, y)
     bb:blitFrom(spare, x, y, x, y, self.rect.w, self.rect.h)
+    bb:paintBorder(x, y, self.rect.w, self.rect.h, self[1].bordersize, self[1].color) -- over content that is too long
 end
 
 function Pane:refresh()

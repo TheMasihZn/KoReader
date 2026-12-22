@@ -1,0 +1,383 @@
+--[[--
+The Windows 11 look of UniOS: colours, icons and a small drawing kit shared by the desktop
+(windesktop.lua), the taskbar (wintaskbar.lua), the Start menu (winstart.lua) and the title bar.
+
+No Windows code or artwork is used: the source of Windows is not public. Sizes and colours follow
+Microsoft's published design guidance (8 dp corners for windows and flyouts, 4 dp for controls),
+and the glyphs are Microsoft's own open "Fluent UI System Icons" (MIT, resources/icons/FLUENT_LICENSE),
+turned into files by tools/winIcons.py. The wallpaper is drawn here.
+
+    Style.enabled()                 setting kos_win_look (default on)
+    Style.palette(dark)             named {r, g, b} colours
+    Style.Panel:extend{ draw = function(self, p) … end }
+        a widget that draws itself with p:rect, p:round, p:icon, p:text and marks touch areas
+        with p:hit(x, y, w, h, tap, hold); taps go to the last area drawn under the finger
+
+The top part is plain Lua and is tested without KOReader (tools/corridor/winlook_test.lua).
+]]
+
+local Style = {}
+
+---------------------------------------------------------------- pure
+
+function Style.enabled(settings)
+    local s = settings or G_reader_settings
+    if not s then return false end
+    return s:nilOrTrue("kos_win_look")
+end
+
+local LIGHT = {
+    accent = { 0, 95, 184 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
+    footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, active = { 255, 255, 255 },
+    text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
+}
+local DARK = {
+    accent = { 96, 205, 255 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
+    footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, active = { 58, 58, 58 },
+    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 },
+}
+function Style.palette(dark) return dark and DARK or LIGHT end
+
+--- Default apps on the desktop, on the taskbar and first in Start. Changed by holding an app.
+Style.DEFAULTS = {
+    kos_win_desktop = { "files", "continue", "history", "gemma", "terminal", "texteditor", "settings" },
+    kos_win_taskbar = { "files", "gemma", "terminal", "settings" },
+}
+
+function Style.pins(key, settings)
+    local s = settings or G_reader_settings
+    local saved = s and s:readSetting(key)
+    return type(saved) == "table" and saved or Style.DEFAULTS[key]
+end
+
+function Style.isPinned(key, id, settings)
+    for _, v in ipairs(Style.pins(key, settings)) do if v == id then return true end end
+    return false
+end
+
+--- Adds or removes an app from a list of pins and saves it.
+function Style.togglePin(key, id, settings)
+    local s = settings or G_reader_settings
+    local out, found = {}, false
+    for _, v in ipairs(Style.pins(key, s)) do
+        if v == id then found = true else out[#out + 1] = v end
+    end
+    if not found then out[#out + 1] = id end
+    s:saveSetting(key, out)
+    return not found
+end
+
+--- The apps behind a list of ids, in that order; ids of apps that aren't there are skipped.
+function Style.pick(apps, ids)
+    local by, out = {}, {}
+    for _, a in ipairs(apps) do by[a.id] = by[a.id] or a end
+    for _, id in ipairs(ids) do if by[id] then out[#out + 1] = by[id] end end
+    return out
+end
+
+--- Each app once (the registry can list a built-in and a plugin under one id).
+function Style.unique(apps)
+    local seen, out = {}, {}
+    for _, a in ipairs(apps) do
+        if not seen[a.id] then seen[a.id] = true; out[#out + 1] = a end
+    end
+    return out
+end
+
+--- The last area in `hits` that contains the point (areas drawn later lie on top).
+function Style.hitAt(hits, x, y)
+    for i = #hits, 1, -1 do
+        local h = hits[i]
+        if x >= h.x and x < h.x + h.w and y >= h.y and y < h.y + h.h then return h end
+    end
+end
+
+--- Colour of the wallpaper at (u, v) in 0..1: light blue sky with folded ribbons rising from below.
+function Style.wallpaperAt(u, v, dark)
+    local top, bottom = { 214, 230, 247 }, { 150, 190, 232 }
+    if dark then top, bottom = { 10, 16, 32 }, { 14, 30, 66 } end
+    local r = top[1] + (bottom[1] - top[1]) * v
+    local g = top[2] + (bottom[2] - top[2]) * v
+    local b = top[3] + (bottom[3] - top[3]) * v
+    for i = 1, 5 do
+        local edge = 0.98 - i * 0.075 - (0.34 - i * 0.03) * math.sin(math.pi * (u * 0.9 + 0.06 * i))
+            + 0.05 * math.sin(6 * u + i * 1.3)
+        local d = v - edge
+        if d > 0 then
+            local shade = math.exp(-d * 5.5)     -- bright at the fold, deeper further in
+            local cr, cg, cb = 18 + 70 * shade, 84 + 96 * shade, 190 + 60 * shade
+            if dark then cr, cg, cb = cr * 0.45, cg * 0.45, cb * 0.62 end
+            local a = math.min(1, d * 60) * (0.30 + 0.30 * shade)
+            r, g, b = r + (cr - r) * a, g + (cg - g) * a, b + (cb - b) * a
+        end
+    end
+    return math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)
+end
+
+---------------------------------------------------------------- on the device
+
+function Style.dark()
+    local ok, Screen = pcall(function() return require("device").screen end)
+    return ok and Screen.night_mode == true or false
+end
+
+function Style.dp(n) return require("device").screen:scaleBySize(n) end
+
+--- An {r, g, b} colour for painting. Night mode inverts the whole screen, so it is inverted here first.
+function Style.color(rgb)
+    return require("apps/kos/material").toColor(rgb, Style.dark())
+end
+
+-- Icons are rendered once per size and kept. In night mode a second, pre-inverted copy keeps app colours true.
+local icon_cache, icon_px = {}, 0
+local ICON_CACHE_PX = 6000000
+
+local function iconFile(name)
+    return "resources/icons/mdlight/" .. name .. ".svg"
+end
+
+--- File of an app's icon: the Windows-style tile if there is one, else the app's own icon.
+function Style.appIcon(app)
+    local lfs = require("libs/libkoreader-lfs")
+    if app and app.id then
+        local file = iconFile("kos.win.app." .. app.id)
+        if lfs.attributes(file, "mode") == "file" then return file, true end
+    end
+    local args = app and app.icon_args or {}
+    if args.file then return args.file, false end
+    if args.icon and lfs.attributes(iconFile(args.icon), "mode") == "file" then return iconFile(args.icon), false end
+    return iconFile("kos.win.app.windows"), true
+end
+
+local function loadIcon(file, size, keep_colour)
+    local invert = keep_colour and Style.dark()
+    local key = file .. ":" .. size .. (invert and ":n" or "")
+    local hit = icon_cache[key]
+    if hit then return hit end
+    local RenderImage = require("ui/renderimage")
+    local bb, straight
+    if file:match("%.svg$") then
+        bb, straight = RenderImage:renderSVGImageFile(file, size, size)
+    else
+        bb = RenderImage:renderImageFile(file, false, size, size)
+    end
+    if not bb then return nil end
+    if invert then
+        local Blitbuffer = require("ffi/blitbuffer")
+        local out = Blitbuffer.new(bb:getWidth(), bb:getHeight(), Blitbuffer.TYPE_BBRGB32)
+        for y = 0, bb:getHeight() - 1 do
+            for x = 0, bb:getWidth() - 1 do
+                local c = bb:getPixel(x, y):getColorRGB32()
+                local full = straight and 255 or c.alpha -- premultiplied colours are inverted within their alpha
+                out:setPixel(x, y, Blitbuffer.ColorRGB32(math.max(0, full - c.r), math.max(0, full - c.g), math.max(0, full - c.b), c.alpha))
+            end
+        end
+        bb:free()
+        bb = out
+    end
+    if icon_px > ICON_CACHE_PX then -- a new screen size makes the old ones useless
+        for _, v in pairs(icon_cache) do v.bb:free() end
+        icon_cache, icon_px = {}, 0
+    end
+    hit = { bb = bb, straight = straight }
+    icon_cache[key] = hit
+    icon_px = icon_px + bb:getWidth() * bb:getHeight()
+    return hit
+end
+
+function Style.paintIcon(bb, file, x, y, size, keep_colour)
+    local ok, icon = pcall(loadIcon, file, size, keep_colour)
+    if not ok or not icon then return end
+    local w, h = icon.bb:getWidth(), icon.bb:getHeight()
+    if icon.straight then bb:alphablitFrom(icon.bb, x, y, 0, 0, w, h)
+    else bb:pmulalphablitFrom(icon.bb, x, y, 0, 0, w, h) end
+end
+
+local wall = {}
+--- The desktop background as a w×h buffer, made once per size: the chosen picture, or the drawn one.
+function Style.wallpaper(w, h)
+    local Blitbuffer = require("ffi/blitbuffer")
+    local RenderImage = require("ui/renderimage")
+    local dark = Style.dark()
+    local path = G_reader_settings:readSetting("overview_wallpaper")
+    local key = table.concat({ w, h, tostring(dark), tostring(path) }, ":")
+    if wall.key == key then return wall.bb end
+    if wall.bb then wall.bb:free(); wall = {} end
+    local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BBRGB32)
+    local done = false
+    if path and require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then
+        done = pcall(function() -- fill the screen, cut what sticks out
+            local img = assert(RenderImage:renderImageFile(path))
+            local iw, ih = img:getWidth(), img:getHeight()
+            local f = math.max(w / iw, h / ih)
+            img = RenderImage:scaleBlitBuffer(img, math.ceil(iw * f), math.ceil(ih * f), true)
+            bb:blitFrom(img, 0, 0, math.floor((img:getWidth() - w) / 2), math.floor((img:getHeight() - h) / 2), w, h)
+            img:free()
+            if dark then bb:invertRect(0, 0, w, h) end
+        end)
+    end
+    if not done then
+        local sw, sh = math.max(2, math.ceil(w / 4)), math.max(2, math.ceil(h / 4))
+        local small = Blitbuffer.new(sw, sh, Blitbuffer.TYPE_BBRGB32)
+        for y = 0, sh - 1 do
+            for x = 0, sw - 1 do
+                local r, g, b = Style.wallpaperAt(x / (sw - 1), y / (sh - 1), dark)
+                if dark then r, g, b = 255 - r, 255 - g, 255 - b end
+                small:setPixel(x, y, Blitbuffer.ColorRGB32(r, g, b, 0xFF))
+            end
+        end
+        small = RenderImage:scaleBlitBuffer(small, w, h, true)
+        bb:blitFrom(small, 0, 0, 0, 0, w, h)
+        small:free()
+    end
+    wall = { key = key, bb = bb }
+    return bb
+end
+
+--- The painter handed to Panel:draw. Coordinates are relative to the panel.
+local Painter = {}
+Painter.__index = Painter
+
+function Painter:rect(x, y, w, h, rgb)
+    if w > 0 and h > 0 then self.bb:paintRectRGB32(self.x + x, self.y + y, w, h, Style.color(rgb)) end
+end
+
+function Painter:round(x, y, w, h, r, rgb)
+    require("apps/kos/material").paintRoundedRect(self.bb, self.x + x, self.y + y, w, h, r, Style.color(rgb))
+end
+
+--- A card: soft shadow (over whatever is behind), hairline, fill.
+function Painter:card(x, y, w, h, r, fill, stroke, shadow)
+    if shadow then
+        for i = 3, 1, -1 do
+            self.bb:darkenRect(self.x + x - i * 2 + r, self.y + y + h, w + i * 4 - 2 * r, i * 2, 0.06)
+            self.bb:darkenRect(self.x + x - i * 2, self.y + y + r, i * 2, h - r, 0.05)
+            self.bb:darkenRect(self.x + x + w, self.y + y + r, i * 2, h - r, 0.05)
+        end
+    end
+    local b = math.max(1, Style.dp(1))
+    self:round(x, y, w, h, r, stroke)
+    self:round(x + b, y + b, w - 2 * b, h - 2 * b, math.max(0, r - b), fill)
+end
+
+--- A glyph. Night mode turns black ones white by itself; keep_colour is for the ones that have a colour.
+function Painter:icon(name, x, y, size, keep_colour)
+    Style.paintIcon(self.bb, iconFile("kos.win." .. name), self.x + x, self.y + y, size, keep_colour)
+end
+
+function Painter:app(app, x, y, size)
+    local file, colour = Style.appIcon(app)
+    Style.paintIcon(self.bb, file, self.x + x, self.y + y, size, colour)
+end
+
+--- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
+function Painter:text(str, x, y, w, rgb, opts)
+    opts = opts or {}
+    local TextWidget = require("ui/widget/textwidget")
+    local face = require("ui/font"):getFace("cfont", opts.size or 14)
+    local t = TextWidget:new{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
+    local s = t:getSize()
+    local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
+    if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end
+    if opts.shadow then
+        local d = math.max(1, Style.dp(1))
+        t.fgcolor = Style.color({ 20, 40, 80 })
+        t:paintTo(self.bb, self.x + x + dx + d, self.y + y + d)
+        t.fgcolor = Style.color(rgb)
+    end
+    t:paintTo(self.bb, self.x + x + dx, self.y + y)
+    t:free()
+    return s.h
+end
+
+function Painter:hit(x, y, w, h, tap, hold)
+    local hits = self.panel.hits
+    hits[#hits + 1] = { x = self.x + x, y = self.y + y, w = w, h = h, tap = tap, hold = hold }
+end
+
+local Panel
+--- The Panel class, made on first use so that the pure part loads without KOReader.
+function Style.panel()
+    if Panel then return Panel end
+    local Geom = require("ui/geometry")
+    local GestureRange = require("ui/gesturerange")
+    local InputContainer = require("ui/widget/container/inputcontainer")
+    Panel = InputContainer:extend{ width = 0, height = 0 }
+    function Panel:init()
+        self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
+        self.hits = {}
+        local range = function() return self.dimen end
+        self.ges_events = {
+            PanelTap = { GestureRange:new{ ges = "tap", range = range } },
+            PanelHold = { GestureRange:new{ ges = "hold", range = range } },
+        }
+        if self.onPanelSwipe then self.ges_events.PanelSwipe = { GestureRange:new{ ges = "swipe", range = range } } end
+    end
+    function Panel:getSize() return self.dimen end
+    function Panel:paintTo(bb, x, y)
+        self.dimen.x, self.dimen.y = x, y
+        self.hits = {}
+        self:draw(setmetatable({ bb = bb, x = x, y = y, panel = self, c = Style.palette(Style.dark()) }, Painter))
+    end
+    -- `takes_all` = a touch on no area is swallowed too. (Not called `modal`: UIManager keeps modal widgets on top.)
+    function Panel:_touch(ges, kind)
+        local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y)
+        if h and h[kind] then h[kind]() end
+        return h ~= nil or self.takes_all == true
+    end
+    function Panel:onPanelTap(_, ges) return self:_touch(ges, "tap") end
+    function Panel:onPanelHold(_, ges) return self:_touch(ges, "hold") end
+    return Panel
+end
+
+---------------------------------------------------------------- opening apps
+
+function Style.apps()
+    return Style.unique(require("apps/kos/appregistry"):getApps())
+end
+
+--- Opens an app through the launcher plugin, which closes the desktop first.
+-- Apps without a window of their own (Files, History…) show underneath app windows, so those are minimized.
+function Style.open(app)
+    local UIManager = require("ui/uimanager")
+    if app.action or app.event then
+        for _, w in ipairs(require("apps/kos/windows").list) do
+            if not w.workspace and not w._minimized then
+                w._minimized, w._keep_in_list = true, true
+                UIManager:close(w)
+            end
+        end
+    end
+    UIManager:broadcastEvent(require("ui/event"):new("KosOpenApp", app.id))
+end
+
+--- Menu of an app (hold on it anywhere): open, pin. `after` redraws the caller.
+function Style.appMenu(app, after)
+    local UIManager = require("ui/uimanager")
+    local _ = require("gettext")
+    local dialog
+    local function button(text, fn)
+        return {{ text = text, align = "left", callback = function() UIManager:close(dialog); fn() end }}
+    end
+    local function pin(key, on, off)
+        return button(Style.isPinned(key, app.id) and off or on, function()
+            Style.togglePin(key, app.id)
+            if after then after() end
+            UIManager:setDirty("all", "ui")
+        end)
+    end
+    dialog = require("ui/widget/buttondialog"):new{
+        title = app.title,
+        buttons = {
+            button(_("Open"), function() if after then after("open") end Style.open(app) end),
+            pin("kos_win_taskbar", _("Pin to taskbar"), _("Unpin from taskbar")),
+            pin("kos_win_desktop", _("Add to desktop"), _("Remove from desktop")),
+            button(_("About this app"), function()
+                UIManager:show(require("ui/widget/infomessage"):new{ text = app.title .. "\n\n" .. (app.description or "") })
+            end),
+        },
+    }
+    UIManager:show(dialog)
+end
+
+return Style
