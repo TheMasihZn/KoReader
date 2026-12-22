@@ -129,7 +129,34 @@ end
 
 -- KOReader OS: home screen tile, and the "LaTeX" setting
 function LatexSymbols:launchApp()
-    self:convertTyped()
+    local source = G_reader_settings:readSetting("latexsymbols_last") or "\\alpha + \\beta \\leq \\gamma \\rightarrow \\infty"
+    local window
+    window = require("apps/kos/listwindow").text{
+        title = _("LaTeX to symbols"),
+        text = function() return source .. "\n\n" .. latexsym.compile(source) end,
+        monospace = true,
+        buttons = function()
+            local row = {
+                { text = _("Type…"), callback = function()
+                    self:convertTyped(function(input)
+                        source = input;
+                        (window.moved_to or window):refresh()
+                    end)
+                end },
+                { text = _("Copy"), enabled = Device:hasClipboard() and true or false, callback = function()
+                    Device.input.setClipboardText(latexsym.compile(source))
+                    UIManager:show(InfoMessage:new{ text = _("Copied."), timeout = 1 })
+                end },
+            }
+            if self.ui.latexview then
+                table.insert(row, { text = _("Formatted"), callback = function()
+                    local path = self:saveTex(source)
+                    if path then self.ui.latexview:openFile(path) end
+                end })
+            end
+            return { row }
+        end,
+    }
 end
 
 function LatexSymbols:onShowLatexSymbols()
@@ -137,7 +164,8 @@ function LatexSymbols:onShowLatexSymbols()
     return true
 end
 
-function LatexSymbols:convertTyped()
+--- @param show optional function(source): shows the result (default: a text viewer)
+function LatexSymbols:convertTyped(show)
     local dialog
     dialog = InputDialog:new{
         title = _("LaTeX to symbols"),
@@ -149,7 +177,7 @@ function LatexSymbols:convertTyped()
                 local input = dialog:getInputText()
                 G_reader_settings:saveSetting("latexsymbols_last", input)
                 UIManager:close(dialog)
-                self:showResult(latexsym.compile(input), input)
+                if show then show(input) else self:showResult(latexsym.compile(input), input) end
             end },
         }},
     }

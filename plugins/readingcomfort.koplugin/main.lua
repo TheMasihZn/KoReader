@@ -11,7 +11,6 @@ find easier to read.
 Everything can be undone from the same screen ("Default").
 ]]
 
-local ButtonDialog = require("ui/widget/buttondialog")
 local DataStorage = require("datastorage")
 local Event = require("ui/event")
 local Font = require("ui/font")
@@ -238,20 +237,24 @@ function ReadingComfort:setSpacing(on)
 end
 
 function ReadingComfort:launchApp()
-    local dialog
+    require("apps/kos/listwindow").buttons{
+        title = _("Reading comfort"),
+        buttons = function() return self:buttonRows() end,
+    }
+end
+
+function ReadingComfort:buttonRows()
     local book = G_reader_settings:readSetting("readingcomfort_book_font")
     local ui = G_reader_settings:readSetting("readingcomfort_ui_font")
     local function fontRow(current, setter)
         local rows, row = {}, {}
         for _, f in ipairs(FONTS) do
             table.insert(row, { text = (current == f.id and "✓ " or "") .. f.family, callback = function()
-                UIManager:close(dialog)
                 setter(f.id)
             end })
             if #row == 2 then table.insert(rows, row); row = {} end
         end
         table.insert(row, { text = (current == nil and "✓ " or "") .. _("Default"), callback = function()
-            UIManager:close(dialog)
             setter(nil)
         end })
         table.insert(rows, row)
@@ -265,12 +268,10 @@ function ReadingComfort:launchApp()
     table.insert(buttons, {{
         text = self:isSpacingOn() and _("✓ Comfortable spacing (tap to turn off)") or _("Comfortable spacing"),
         callback = function()
-            UIManager:close(dialog)
             self:setSpacing(not self:isSpacingOn())
         end,
     }})
     table.insert(buttons, {{ text = _("About these fonts"), callback = function()
-        UIManager:close(dialog)
         local lines = {}
         for _, f in ipairs(FONTS) do table.insert(lines, f.family .. ": " .. f.about) end
         table.insert(lines, "")
@@ -280,11 +281,7 @@ function ReadingComfort:launchApp()
         local TextViewer = require("ui/widget/textviewer")
         UIManager:show(TextViewer:new{ title = _("Reading comfort fonts"), text = table.concat(lines, "\n\n") })
     end }})
-    dialog = ButtonDialog:new{
-        title = _("Reading comfort"),
-        buttons = buttons,
-    }
-    UIManager:show(dialog)
+    return buttons
 end
 
 return ReadingComfort

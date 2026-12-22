@@ -11,11 +11,9 @@ Tools > Keyboard layout optimizer:
 The algorithm is optimizer.lua (pure Lua, same model as LaTeX/keyboard/optimize.lua).
 ]]
 
-local ButtonDialog = require("ui/widget/buttondialog")
 local InfoMessage = require("ui/widget/infomessage")
 local MultiInputDialog = require("ui/widget/multiinputdialog")
 local PathChooser = require("ui/widget/pathchooser")
-local TextViewer = require("ui/widget/textviewer")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
@@ -141,21 +139,22 @@ function KeyboardLayout:backToEnglish()
 end
 
 function KeyboardLayout:showMenu()
-    local dialog
-    local current = G_reader_settings:readSetting("keyboard_layout") == KeyInject.LANG
-    dialog = ButtonDialog:new{
+    require("apps/kos/listwindow").buttons{
         title = _("Keyboard layout optimizer"),
-        buttons = {
+        buttons = function() return self:buttonRows() end,
+    }
+end
+
+function KeyboardLayout:buttonRows()
+    local current = G_reader_settings:readSetting("keyboard_layout") == KeyInject.LANG
+    return {
             {{ text = _("Use newest layout in Q/keyboard in KOReader keyboard"), callback = function()
-                UIManager:close(dialog)
                 self:useNewestFromQ()
             end }},
             {{ text = _("Use a layout file in KOReader keyboard…"), callback = function()
-                UIManager:close(dialog)
                 self:pickLayoutFile()
             end }},
             {{ text = current and _("Back to the English (QWERTY) keyboard") or _("Keyboard: try it now"), callback = function()
-                UIManager:close(dialog)
                 if current then
                     self:backToEnglish()
                 else
@@ -171,24 +170,18 @@ function KeyboardLayout:showMenu()
                 end
             end }},
             {{ text = _("Built-in English sample"), callback = function()
-                UIManager:close(dialog)
                 self:run(Optimizer.SAMPLE, _("built-in English sample"))
             end }},
             {{ text = _("Pick a file…"), callback = function()
-                UIManager:close(dialog)
                 self:pickFile()
             end }},
             {{ text = _("All text files in Q"), callback = function()
-                UIManager:close(dialog)
                 self:runOnQ()
             end }},
             {{ text = _("Options…"), callback = function()
-                UIManager:close(dialog)
                 self:showOptions()
             end }},
-        },
     }
-    UIManager:show(dialog)
 end
 
 function KeyboardLayout:pickFile()
@@ -277,20 +270,14 @@ function KeyboardLayout:run(text, corpusName)
     local saved = self:save(report)
     if saved then report = report .. "\nsaved: " .. saved end
     local layout = Optimizer.layoutString(result.best)
-    local viewer
-    viewer = TextViewer:new{
+    require("apps/kos/listwindow").text{
         title = _("Keyboard layout"),
         text = report,
-        text_type = "code",
-        add_default_buttons = true,
-        buttons_table = {{
-            { text = _("Use in KOReader keyboard"), callback = function()
-                UIManager:close(viewer)
-                self:applyLayout(layout, saved or corpusName)
-            end },
+        monospace = true,
+        buttons = {{
+            { text = _("Use in KOReader keyboard"), callback = function() self:applyLayout(layout, saved or corpusName) end },
         }},
     }
-    UIManager:show(viewer)
 end
 
 function KeyboardLayout:save(report)

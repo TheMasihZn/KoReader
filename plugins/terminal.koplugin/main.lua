@@ -56,11 +56,14 @@ local DataStorage = require("datastorage")
 local Event = require("ui/event")
 local Font = require("ui/font")
 local InfoMessage = require("ui/widget/infomessage")
+local ButtonTable = require("ui/widget/buttontable")
 local InputDialog = require("ui/widget/inputdialog")
 local MultiConfirmBox = require("ui/widget/multiconfirmbox")
 local ScrollTextWidget = require("ui/widget/scrolltextwidget")
+local Size = require("ui/size")
 local SpinWidget = require("ui/widget/spinwidget")
 local UIManager = require("ui/uimanager")
+local VerticalGroup = require("ui/widget/verticalgroup")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local TermInputText = require("terminputtext")
 local TextWidget = require("ui/widget/textwidget")
@@ -274,6 +277,7 @@ function Terminal:receive()
 end
 
 function Terminal:refresh()
+    if not self.input_widget then return end
     local next_text = self:receive()
     if next_text ~= "" then
         self.input_widget:interpretAnsiSeq(next_text)
@@ -351,126 +355,79 @@ function Terminal:getCharSize()
     return tmp:getSize().w
 end
 
-function Terminal:generateInputDialog()
-    return InputDialog:new{
-        title =  _("Terminal emulator"),
-        input = self.history,
-        input_face = self.input_face,
-        para_direction_rtl = false,
-        input_type = "string",
-        allow_newline = false,
-        cursor_at_end = true,
-        fullscreen = true,
-        -- KOReader OS: the left slot of the title bar becomes "minimize" (the shell keeps running); the right slot stays "close".
-        title_bar_left_icon = "kos.minimize",
-        title_bar_left_icon_tap_callback = function() self:minimize() end,
-        inputtext_class = TermInputText,
-        buttons = {{
-            {
-            text = "↹",  -- tabulator "⇤" and "⇥"
+--- The buttons under the text; built again for every window size.
+function Terminal:buttonRows()
+    local rows = {{
+        { text = "↹", callback = function() self:transmit("\009") end }, -- tabulator
+        { text = "/", callback = function() self:transmit("/") end },
+        -- @translators This is the ESC-key on the keyboard.
+        { text = _("Esc"), callback = function() self:transmit("\027") end },
+        -- @translators This is the CTRL-key on the keyboard.
+        { text = _("Ctrl"), callback = function() self.ctrl = true end },
+        {
+            -- @translators This is the CTRL-C key combination.
+            text = _("Ctrl-C"),
             callback = function()
-                self:transmit("\009")
-            end,
-            },
-            {
-            text = "/",  -- slash
-            callback = function()
-                self:transmit("/")
-            end,
-            },
-            {
-                -- @translators This is the ESC-key on the keyboard.
-                text = _("Esc"),
-                callback = function()
-                    self:transmit("\027")
-                end,
-            },
-            {
-                -- @translators This is the CTRL-key on the keyboard.
-                text = _("Ctrl"),
-                callback = function()
-                    self.ctrl = true
-                end,
-            },
-            {
-                -- @translators This is the CTRL-C key combination.
-                text = _("Ctrl-C"),
-                callback = function()
-                    self:transmit("\003")
-                    -- consume and drop everything
+                self:transmit("\003")
+                -- consume and drop everything
+                C.tcflush(self.ptmx, C.TCIFLUSH)
+                while self:receive() ~= "" do
                     C.tcflush(self.ptmx, C.TCIFLUSH)
-                    while self:receive() ~= "" do
-                        C.tcflush(self.ptmx, C.TCIFLUSH)
-                    end
-                    self.input_widget:addChars("\003", true) -- as we flush the queue
-                end,
-            },
-            {
+                end
+                self.input_widget:addChars("\003", true) -- as we flush the queue
+            end,
+        },
+        {
             text = "⇧",
-            callback = function()
-                self.input_widget:upLine()
-            end,
-            hold_callback = function()
-                self.input_widget:scrollUp()
-            end,
-            },
-            {
+            callback = function() self.input_widget:upLine() end,
+            hold_callback = function() self.input_widget:scrollUp() end,
+        },
+        {
             text = "⇩",
-            callback = function()
-                self.input_widget:downLine()
-            end,
-            hold_callback = function()
-                self.input_widget:scrollDown()
-            end,
-            },
-            {
+            callback = function() self.input_widget:downLine() end,
+            hold_callback = function() self.input_widget:scrollDown() end,
+        },
+        {
             text = "☰", -- settings menu
-            callback = function ()
-                UIManager:close(self.input_widget.keyboard)
+            callback = function()
+                self.input_widget:onCloseKeyboard()
                 Aliases:show(self.terminal_data .. "/scripts/aliases",
                     function()
-                        UIManager:show(self.input_widget.keyboard)
-                        UIManager:setDirty(self.input_dialog, "fast") -- is there a better solution
+                        self.input_widget:onShowKeyboard()
+                        UIManager:setDirty(self.input_widget.parent, "ui")
                     end,
                     self)
             end,
-            },
-            {
-            text = "✕", --cancel
-            -- Back goes through here, so it asks about the shell like the button does.
-            id = "close",
-            callback = function()
-                UIManager:show(MultiConfirmBox:new{
-                    text = _("You can close the terminal, but leave the shell open for further commands or quit it now."),
-                    choice1_text = _("Close"),
-                    choice1_callback = function()
-                        self.history = self.input_dialog:getInputText()
-                        -- trim trialing spaces and newlines
-                        while self.history:sub(#self.history, #self.history) == "\n"
-                            or self.history:sub(#self.history, #self.history) == " " do
-                            self.history = self.history:sub(1, #self.history - 1)
-                        end
+        },
+    }}
+    if G_reader_settings:nilOrTrue("kos_keyboard_toolbar") then
+        local ok, KeyboardToolbar = pcall(require, "apps/kos/keyboardtoolbar")
+        if ok then
+            table.insert(rows, KeyboardToolbar.row{ input = {
+                addTextToInput = function(_self, text) self:transmit(text) end,
+                addChars = function(_self, chars) self:transmit(chars) end,
+                getInputText = function() return self.input_widget:getText() end,
+            } })
+        end
+    end
+    return rows
+end
 
-                        UIManager:unschedule(Terminal.refresh)
-                        UIManager:close(self.input_dialog)
-                        if self.touchmenu_instance then
-                            self.touchmenu_instance:updateItems()
-                        end
-                    end,
-                    choice2_text = _("Quit"),
-                    choice2_callback = function()
-                        self.history = ""
-                        self:killShell()
-                        UIManager:unschedule(Terminal.refresh)
-                        UIManager:close(self.input_dialog)
-                        if self.touchmenu_instance then
-                            self.touchmenu_instance:updateItems()
-                        end
-                    end,
-                })
-            end,
-            },
-        }},
+function Terminal:newInput(window, width, height)
+    local input
+    input = TermInputText:new{
+        text = self.history,
+        input_type = "string",
+        face = self.input_face,
+        para_direction_rtl = false,
+        cursor_at_end = true,
+        focused = true,
+        scroll = true,
+        width = width,
+        height = height,
+        padding = Size.padding.default,
+        margin = Size.margin.default,
+        parent = window,
         del_word_callback = function()
             self:transmit("\023") -- Ctrl+U
         end,
@@ -490,27 +447,126 @@ function Terminal:generateInputDialog()
             end
             self:transmit(chars)
         end,
+        osc_callback = function(payload) self:onShellOsc(payload) end,
     }
+    -- A tap doesn't move the cursor in a terminal; it brings the keyboard back.
+    input.onTapTextBox = function() input:onShowKeyboard() return true end
+    return input
+end
+
+--- How much of the window's bottom an overlaying keyboard hides (none where the keyboard has its own strip).
+local function hiddenByKeyboard(window)
+    local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    local info = ok and KbdPlace.get()
+    if not (info and info.visible and info.rect) or info.mode == "floating" or info.mode == "slot" then return 0 end
+    local ok_d, Dock = pcall(require, "ui/dock")
+    if ok_d and Dock.isDocked(KbdPlace.keyboard) then return 0 end
+    local r = window.rect
+    local bar = window.workspace and 0 or window.nav_bar and window.nav_bar:getSize().h or 0
+    local bottom = r and r.y + r.h or Device.screen:getHeight()
+    return math.max(0, bottom - bar - info.rect.y)
+end
+
+--- A narrow window gets more rows, so every button stays wide enough to tap.
+local function splitRows(rows, width)
+    local most = math.max(2, math.floor(width / Device.screen:scaleBySize(48)))
+    local out = {}
+    for _i, row in ipairs(rows) do
+        local parts = math.ceil(#row / most)
+        local per = math.ceil(#row / parts)
+        for from = 1, #row, per do
+            local part = {}
+            for k = from, math.min(#row, from + per - 1) do part[#part + 1] = row[k] end
+            out[#out + 1] = part
+        end
+    end
+    return out
+end
+
+--- The window's content. The text widget is one and the same for the life of the window: a new size
+-- (docked, floated, resized, keyboard) only lays it out again and tells the shell.
+function Terminal:build(window, width, height)
+    self.input_dialog = window
+    self.covered = hiddenByKeyboard(window)
+    local room = math.max(1, height - self.covered)
+    local buttons = ButtonTable:new{ width = width, buttons = splitRows(self:buttonRows(), width), zero_sep = true, show_parent = window }
+    local chrome = 2 * (Size.border.inputtext + Size.padding.default + Size.margin.default)
+    if room - buttons:getSize().h - chrome < 5 * (self.line_height or 20) then -- a low window: text before Paste and audio
+        buttons:free()
+        buttons = ButtonTable:new{ width = width, buttons = splitRows({ self:buttonRows()[1] }, width), zero_sep = true, show_parent = window }
+    end
+    local text_w = math.max(40, width - chrome)
+    local text_h = math.max(self.line_height or 20, room - buttons:getSize().h - chrome)
+    local input = self.input_widget
+    if input then
+        input.parent, input.width, input.height = window, text_w, text_h
+        input.top_line_num = nil
+        input:initTextBox()
+    else
+        input = self:newInput(window, text_w, text_h)
+        self.input_widget = input
+    end
+    self.line_height = input:getLineHeight()
+    window.onCloseDialog = function(w) w:close() end -- Esc on a real keyboard
+    window.onKeyboardPlacementChanged = function(w)
+        UIManager:nextTick(function()
+            if self.input_dialog == w and hiddenByKeyboard(w) ~= self.covered then w:refresh() end
+        end)
+    end
+
+    local scroll_bar_width = ScrollTextWidget.scroll_bar_width + ScrollTextWidget.text_scroll_span
+    local maxc = math.max(10, math.floor((text_w - scroll_bar_width) / self:getCharSize()))
+    local maxr = math.max(2, math.floor(text_h / self.line_height))
+    if not self.is_shell_open or not self.shell_attached then
+        self.maxc, self.maxr = maxc, maxr
+        self.shell_attached = self:spawnShell(maxc, maxr)
+        if self.shell_attached then self:setPtySize(maxc, maxr) end
+    elseif maxc ~= self.maxc or maxr ~= self.maxr then
+        self.maxc, self.maxr = maxc, maxr
+        input:resize(maxr, maxc)
+        self:setPtySize(maxc, maxr)
+    end
+    return VerticalGroup:new{ align = "left", input, buttons }
+end
+
+--- Tells the kernel the terminal's size; running programs (less, vi, the shell) get SIGWINCH and redraw.
+function Terminal:setPtySize(cols, rows)
+    local TIOCSWINSZ = 0x5414 -- Linux on ARM and x86
+    local ok, ret = pcall(function()
+        return C.ioctl(self.ptmx, TIOCSWINSZ, ffi.new("unsigned short[4]", rows, cols, 0, 0))
+    end)
+    if not ok or ret ~= 0 then logger.warn("Terminal: cannot set the size:", ret) end
+end
+
+--- Closing asks what happens to the shell. `do_close` closes the window.
+function Terminal:confirmClose(do_close)
+    if not self.is_shell_open then return do_close() end
+    UIManager:show(MultiConfirmBox:new{
+        text = _("You can close the terminal, but leave the shell open for further commands or quit it now."),
+        choice1_text = _("Close"),
+        choice1_callback = function()
+            -- trim trailing spaces and newlines
+            self.history = self.input_widget:getText():gsub("[ \n]+$", "")
+            do_close()
+        end,
+        choice2_text = _("Quit"),
+        choice2_callback = function()
+            self.history = ""
+            self:killShell()
+            do_close()
+        end,
+    })
 end
 
 function Terminal:onClose()
     self:killShell()
 end
 
---- Hide the terminal without ending the shell; launching the app again brings it back.
-function Terminal:minimize()
-    if not self.input_dialog then return end
-    self.minimized = true
-    UIManager:close(self.input_dialog)
-end
-
---- Home / app launcher entry: start the terminal, or bring a minimized one back.
+--- Home / app launcher entry: start the terminal, or bring the open one back.
 function Terminal:launchApp()
-    if self.minimized and self.input_dialog then
-        self.minimized = false
-        UIManager:show(self.input_dialog)
-        UIManager:scheduleIn(0.1, Terminal.refresh, self, true)
-        self.input_dialog:onShowKeyboard(true)
+    if self.input_dialog then
+        require("apps/kos/windows").raise(self.input_dialog)
+        self.input_widget:onShowKeyboard(true)
         return
     end
     self:onTerminalStart()
@@ -527,27 +583,27 @@ function Terminal:onTerminalStart(touchmenu_instance)
     self.input_face = Font:getFace("smallinfont",
         G_reader_settings:readSetting("terminal_font_size", 14))
     self.ctrl = false
-    self.input_dialog = self:generateInputDialog()
-    self.input_widget = self.input_dialog._input_widget
-    self.input_widget.osc_callback = function(payload)
-        self:onShellOsc(payload)
-    end
-
-    local scroll_bar_width = ScrollTextWidget.scroll_bar_width
-        + ScrollTextWidget.text_scroll_span
-    self.maxc = math.floor((self.input_widget.width  - scroll_bar_width) / self:getCharSize())
-
-    self.maxr = math.floor(self.input_widget.height
-        / self.input_widget:getLineHeight())
-
+    self.input_widget = nil
+    self.shell_attached = false
     self.store_position = 1
-
-    logger.dbg("Terminal: resolution= " .. self.maxc .. "x" .. self.maxr)
-
-    if self:spawnShell(self.maxc, self.maxr) then
-        UIManager:show(self.input_dialog)
+    if self.input_dialog then self.input_dialog:close(true) end
+    -- An ordinary app window: full screen, docked, floating or beside others (apps/kos/windows.lua).
+    require("apps/kos/appwindow"):open{
+        title = _("Terminal"),
+        build = function(window, width, height) return self:build(window, width, height) end,
+        confirm_close = function(_window, do_close) self:confirmClose(do_close) end,
+        on_close = function()
+            UIManager:unschedule(Terminal.refresh)
+            if self.input_widget then self.input_widget:onCloseKeyboard() end
+            self.input_dialog, self.input_widget = nil, nil
+            if self.touchmenu_instance then self.touchmenu_instance:updateItems() end
+        end,
+    }
+    if self.shell_attached then
         UIManager:scheduleIn(0.25, Terminal.refresh, self, true)
-        self.input_dialog:onShowKeyboard(true)
+        self.input_widget:onShowKeyboard(true)
+    else
+        self.input_dialog:close(true)
     end
 end
 
@@ -740,7 +796,7 @@ function Terminal:onShellOsc(payload)
     elseif verb == "close" then
         UIManager:nextTick(function()
             if self.input_dialog then
-                UIManager:close(self.input_dialog)
+                self.input_dialog:close(true)
             end
         end)
     end

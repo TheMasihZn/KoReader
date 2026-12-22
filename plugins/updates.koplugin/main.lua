@@ -278,7 +278,20 @@ function Updates:checkOnline(quiet)
 end
 
 function Updates:launchApp()
-    if self.menu then UIManager:close(self.menu); self.menu = nil end
+    if self.window then
+        self.window.reload()
+        require("apps/kos/windows").raise(self.window.moved_to or self.window)
+        return
+    end
+    self.window = require("apps/kos/listwindow").list{
+        title = _("Updates"),
+        subtitle = T(_("Replacement files for built-in apps · %1"), #Overrides.list()),
+        items = function() return self:items() end,
+        on_close = function() self.window = nil end,
+    }
+end
+
+function Updates:items()
     local reopen = function() UIManager:nextTick(function() self:launchApp() end) end
     local list = Overrides.list()
     local items = {}
@@ -324,17 +337,7 @@ function Updates:launchApp()
             hold_callback = function() self:itemMenu(item, reopen) end,
         })
     end
-    self.menu = Menu:new{
-        title = _("Updates"),
-        subtitle = T(_("Replacement files for built-in apps · %1"), #list),
-        item_table = items,
-        covers_fullscreen = true,
-        is_borderless = true,
-        is_popout = false,
-        title_bar_fm_style = true,
-        close_callback = function() UIManager:close(self.menu); self.menu = nil end,
-    }
-    UIManager:show(self.menu)
+    return items
 end
 
 return Updates

@@ -172,7 +172,21 @@ function Plugin:showPending()
     UIManager:show(TextViewer:new{ title = T(_("Error inbox: %1 not handed over"), #pending), text = text })
 end
 
-function Plugin:launchApp() self:showPending() end
+function Plugin:launchApp()
+    importAll()
+    local window
+    local function again() if window then (window.moved_to or window):refresh() end end
+    window = require("apps/kos/listwindow").text{
+        title = _("Error inbox"),
+        subtitle = T(_("%1 not handed over"), #ErrorInbox.pending()),
+        text = function() return ErrorInbox.prompt(ErrorInbox.pending()) or _("No new errors.") end,
+        buttons = {{
+            { text = _("Copy and mark handed over"), callback = function() self:onErrorInboxPrompt() again() end },
+            { text = _("Add…"), callback = function() self:onErrorInboxAdd() end },
+            { text = _("Refresh"), callback = function() importAll() again() end },
+        }},
+    }
+end
 
 function Plugin:addToMainMenu(menu_items)
     menu_items.errorinbox = {

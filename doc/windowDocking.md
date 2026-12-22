@@ -23,6 +23,7 @@ Side docks that would leave the centre too narrow become drawers over it, one at
 - `frontend/apps/kos/windows.lua`: `Windows.place(win, "float"|"left"|"right"|"bottom"|"tile")`, `Windows.raise`,
   `Windows.minimize`, `Windows.isActive`. `win._minimized` is true for anything not on the screen.
 - `AppRegistry:launch(app, { split = { place = "left" } })` opens an app in a place.
+- `apps/kos/listwindow.lua`: a list, buttons or a text as an ordinary window, for apps whose main screen was a Menu or dialog.
 - The keyboard: `Workspace:setKeyboardSlot("bottom"|"left"|"right"|nil)` through `apps/kos/kbdplace.lua`. On a side it
   sits under the window docked there; with that dock closed, along the bottom.
 
