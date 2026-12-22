@@ -1,0 +1,17 @@
+Studio on the full screen: which options does its bar have?
+Studio on the full screen: drag its bar 200 px up
+Studio on the full screen: drag its bar sideways by 160 px along the bottom edge
+Studio floating: drag its bar to the bottom edge of the screen
+Studio docked at the bottom: tap float
+The same window again: tap float
+Studio floating: tap opacity twice
+The same window again: tap opacity
+Studio floating, nothing in the centre: tap split
+Studio and Formulas side by side: tap swap in Studio
+Studio and Formulas side by side: tap rotate
+Studio and Formulas in a split, no pair saved: tap pair
+Studio and Formulas in a split, that pair is saved: tap pair and confirm
+Studio and Formulas in a split: tap split in Studio
+The same window again: tap split
+A saved pair on Home while a third app is in the centre: tap it
+Three windows floating, the bars at the bottom

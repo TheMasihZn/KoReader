@@ -1,0 +1,9 @@
+Puts a program part written for the whole screen (the open book, the Text editor) into a window without rewriting it.
+
+Why: masih wants every window to dock; the reader and the editor of KOReader are large, come from upstream, and expect to
+own the screen and a place in the window stack.
+
+- Kind: code
+- Code: frontend/apps/kos/guestwindow.lua, frontend/apps/kos/subscreen.lua, frontend/ui/widget/inputdialog.lua, frontend/ui/widget/inputtext.lua, frontend/ui/widget/virtualkeyboard.lua, plugins/texteditor.koplugin/main.lua
+- Translations: none
+- Check: tools/windowTests/run.sh bookAndEditor

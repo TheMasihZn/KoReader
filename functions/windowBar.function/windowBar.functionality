@@ -1,0 +1,45 @@
+# Function: windowBar.function
+
+## Input Contract
+
+- The setting kos_win_controls: `bottom` (default) or `top`.
+- The window: full screen, or in the workspace with place centre, docked (left, right, bottom) or floating; alone or in a
+  split; maximized or not; its app; its opacity (1 when none).
+
+## Output Contract
+
+The bar at the bottom edge of the window (or at the top), content above it. Buttons from left to right, those that apply:
+pair, opacity, rotate, swap, split, float, minimize, maximize, close. Float and split show a mark while they are on.
+A window too narrow for all shows fewer; the window menu always has all of them.
+
+## Execution Behavior
+
+1. **Which buttons.** Always split, float, minimize, maximize, close. Pair: when the app can be opened by its id (not a
+   book or the Text editor). Rotate and swap: in a split. Opacity: while floating. Home itself has none of the options.
+2. **Float.** Not floating: float, and remember where it was. Floating: go back there; it came from the full screen:
+   maximize. Floating and maximized: restore.
+3. **Split.** Not in a split: into the centre beside the others; alone there: show Home to choose a second app for the other
+   half. In a split: this window alone (maximize); maximized in the centre: restore.
+4. **Swap.** Change places with the next window of the same split, or the one before when it is the last. The two halves
+   keep their sizes. **Rotate.** The split changes between side by side and one above the other.
+5. **Opacity.** 100%, 75%, 50%, 100%. Kept with the place of the app. Docked and maximized windows are solid.
+6. **Pair.** Beside another app: keep both apps, direction and share as one entry on Home; when they are kept already, ask
+   to remove it. Otherwise list the other open apps to pair with, and the saved pairs to open. Opening a pair opens or
+   brings back both windows, and hides other windows of the centre.
+7. **Dragging the bar.** The window goes with the finger, which keeps its place on the bar. Dropped at the left, right or
+   bottom edge of the screen it docks there; at the top it is maximized; on a window of the centre it goes beside it.
+   A full-screen window comes off as a floating one after 32 dp.
+8. **Bar at the bottom.** A window taken hold of right at the bottom of the screen does not dock there until the finger
+   has been somewhere else. The resize mark is at the upper right. New windows cascade upwards, so each bar stays visible.
+
+## Rules
+
+- A button that cannot do anything now is left out, not greyed.
+- A tap on a button in the bar never reaches the content.
+- Closing asks the app first when it has unsaved work.
+
+## Translate
+
+1. Build it on windowLayout.function.
+2. Each line of windowBar.input is a situation and what is done; the same line of windowBar.output is what must be true
+   afterwards. They were taken from the runs of tools/windowTests/bar.lua. Repeat each one in the target.

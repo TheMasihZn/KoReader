@@ -1,0 +1,42 @@
+#!/bin/bash
+# Works UniOS's windows without a screen: functions/windowTests.function says how.
+#   KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar]
+set -u
+DIR=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$DIR/../.." && pwd)
+RUN=${KO_RUN:?the folder of an unpacked koreader-linux release, with luajit in it}
+OUT=${OUT:-/tmp/windowTests}
+mkdir -p "$OUT/empty"
+cp -a "$ROOT"/{frontend,plugins,reader.lua,defaults.lua,setupkoenv.lua,datastorage.lua} "$RUN/"
+cp -a "$ROOT/resources/icons" "$RUN/resources/"
+if [ -z "${DISPLAY:-}" ]; then
+    n=50; while [ -e "/tmp/.X$n-lock" ]; do n=$((n + 1)); done
+    Xvfb ":$n" -screen 0 2000x2100x24 >"$OUT/xvfb.log" 2>&1 &
+    trap "kill $!" EXIT
+    export DISPLAY=":$n"
+    sleep 2
+fi
+failed=0
+for test in ${1:-bookAndEditor windows bar}; do
+    for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
+        read -r w h dpi <<<"$size"
+        tag="$test-${w}x$h"
+        home="$OUT/home-$tag"
+        rm -rf "$home"; mkdir -p "$home/.config/koreader/patches"
+        cat >"$home/.config/koreader/patches/2-test.lua" <<LUA
+DIR, OUT, TAG = "$DIR", "$OUT", "$tag"
+local UIManager = require("ui/uimanager")
+UIManager:scheduleIn(4, function()
+    local ok, err = xpcall(function() dofile(DIR .. "/$test.lua") end, debug.traceback)
+    if not ok then io.stderr:write("DRIVE FAIL ", tostring(err), "\n") UIManager:quit(1) end
+end)
+LUA
+        (cd "$RUN" && HOME="$home" KO_MULTIUSER=1 EMULATE_READER_W=$w EMULATE_READER_H=$h EMULATE_READER_DPI=$dpi \
+            timeout 150 ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
+        grep -a "DRIVE FAIL\|DRIVE ERROR\|luajit:" "$OUT/$tag.log"
+        result=$(grep -a -o "[0-9]* checks, [0-9]* failed" "$OUT/$tag.log")
+        echo "$test ${w}x$h: ${result:-did not finish, see $OUT/$tag.log}"
+        case "$result" in *" 0 failed") ;; *) failed=1 ;; esac
+    done
+done
+exit $failed
