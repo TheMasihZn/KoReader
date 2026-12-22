@@ -37,6 +37,23 @@ local ICON_NOT_FOUND = "resources/icons/icon-not-found.svg"
 -- Icon filepath location cache
 local ICONS_PATH = {}
 
+-- While the Windows look is on, some of our icons have a stand-in in that style (tools/winIcons.py).
+-- An icon the user put in the data folder still comes first.
+local WIN_ICONS_PATH = {}
+local function windowsIcon(icon)
+    if not G_reader_settings or not G_reader_settings:nilOrTrue("kos_win_look") then return end
+    local path = WIN_ICONS_PATH[icon]
+    if path == nil then
+        path = "resources/icons/mdlight/kos.win.ui." .. icon .. ".svg"
+        if lfs.attributes(path, "mode") ~= "file" then path = false end
+        for _, ext in ipairs({ ".svg", ".png" }) do
+            if path and lfs.attributes(user_icons_dir .. "/" .. icon .. ext, "mode") == "file" then path = false end
+        end
+        WIN_ICONS_PATH[icon] = path
+    end
+    return path or nil
+end
+
 --- @table IconWidget
 -- @field alpha A boolean on whether to enable transparency on the icon (defaults to false)
 -- @field icon The name (excluding the file extension) of any SVG or PNG in [resources/icons](https://github.com/koreader/koreader/tree/master/resources/icons)
@@ -55,13 +72,25 @@ local IconWidget = ImageWidget:extend{
     alpha = false
 }
 
+--- For icons with a colour: night mode must not turn it around.
+function IconWidget:paintColoured(bb, x, y)
+    if self.hide then return end
+    local size = self:getSize()
+    if self.dimen then self.dimen.x, self.dimen.y = x, y
+    else self.dimen = require("ui/geometry"):new{ x = x, y = y, w = size.w, h = size.h } end
+    require("apps/kos/winstyle").paintIcon(bb, self.file, x, y, size.w, true)
+end
+
 function IconWidget:init()
     if self.image or self.file then
         -- In case we're created with one of these: just be an ImageWidget.
         return
     end
     -- See if already seen and full path cached
-    self.file = ICONS_PATH[self.icon]
+    self.file = windowsIcon(self.icon) or ICONS_PATH[self.icon]
+    if self.icon:sub(1, 7) == "notice-" and self.file and self.file:find("kos.win.ui.", 1, true) then
+        self.paintTo = IconWidget.paintColoured
+    end
     if not self.file then
         -- Not yet seen, look for it
         for _, dir in ipairs(ICONS_DIRS) do

@@ -6,7 +6,9 @@
 
 Writes resources/icons/mdlight/kos.win.*.svg:
   kos.win.app.<app id>.svg   a coloured rounded tile with a white Fluent glyph, one per app
-  kos.win.<glyph>.svg        plain glyphs for the taskbar, the Start menu and the title bar
+  kos.win.<glyph>.svg        plain glyphs for the taskbar, the Start menu, the title bar and Files
+  kos.win.file.<kind>.svg    coloured file types for the rows of Files
+  kos.win.ui.<icon>.svg      stand-ins for KOReader's own icons of that name (used by ui/widget/iconwidget.lua)
 """
 import os
 import re
@@ -52,8 +54,33 @@ GLYPHS = {
     "restore": ("square_multiple_24_regular", INK), "close": ("dismiss_24_regular", INK),
     "menu": ("panel_left_24_regular", INK),
 }
+for ours, theirs in {
+    "back": "arrow_left", "forward": "arrow_right", "up": "arrow_up", "refresh": "arrow_clockwise", "new": "add",
+    "paste": "clipboard_paste", "select": "multiselect_ltr", "sort": "arrow_sort", "view": "grid", "more": "more_horizontal",
+    "home": "home", "star": "star", "storage": "storage", "history": "history", "phone": "phone",
+    "sort_up": "chevron_up", "sort_down": "chevron_down",
+}.items():
+    GLYPHS[ours] = (theirs + "_24_regular", INK)
 for i in range(11):
     GLYPHS["battery%d" % i] = ("battery_%d_24_regular" % i, INK)
+
+# file types: kind: (Fluent glyph, colour)
+FILES = {
+    "book": ("book_open", "#6B4FBB"), "pdf": ("document_pdf", "#D13438"), "image": ("image", "#0F7B83"),
+    "text": ("text_align_left", "#5B6673"), "code": ("code", "#0F5FB0"), "audio": ("music_note_2", "#C2397F"),
+    "video": ("video", "#8A3FC0"), "archive": ("folder_zip", "#B26A00"), "other": ("document", "#7A8490"),
+}
+
+# KOReader's icon name: Fluent glyph
+UI = {
+    "home": "home", "plus": "add", "check": "checkmark", "close": "dismiss", "cancel": "dismiss", "edit": "edit",
+    "chevron.left": "chevron_left", "chevron.right": "chevron_right", "chevron.up": "chevron_up", "back.top": "arrow_left",
+    "back.top.rtl": "arrow_right", "move.up": "arrow_up", "move.down": "arrow_down", "info": "info",
+    "appbar.search": "search", "appbar.settings": "settings", "appbar.tools": "wrench", "appbar.menu": "navigation",
+    "appbar.filebrowser": "folder", "appbar.navigation": "compass_northwest", "appbar.typeset": "text_font",
+}
+NOTICES = {"notice-info": ("info_24_filled", "#005FB8"), "notice-question": ("question_circle_24_filled", "#005FB8"),
+           "notice-warning": ("warning_24_filled", "#D98C00")}
 
 
 def paths(src, name):
@@ -86,6 +113,20 @@ def main(src):
           '<rect x="15" y="34" width="18" height="4" rx="2" fill="#1F7FD1"/>')
     for name, (glyph, colour) in GLYPHS.items():
         write(name, shape(paths(src, glyph), colour, "scale(2)"))
+    write("file.folder", '<path d="M5 13a4 4 0 0 1 4-4h9l5 5h16a4 4 0 0 1 4 4v5H5z" fill="#D9930D"/>'
+          '<path d="M5 21a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v15a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#FFCA3A"/>')
+    for kind, (glyph, colour) in FILES.items():
+        write("file." + kind,
+              '<path d="M10 7a3 3 0 0 1 3-3h15l11 11v26a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#FFFFFF" stroke="#A9B1BC" stroke-width="1.5"/>'
+              '<path d="M28 4v8a3 3 0 0 0 3 3h8z" fill="#D5DAE1"/>' + shape(paths(src, glyph + "_24_filled"), colour, "translate(12.5 17) scale(1)"))
+    for icon, glyph in UI.items():
+        write("ui." + icon, shape(paths(src, glyph + "_24_regular"), "#000000", "scale(2)"))
+    for icon, (glyph, colour) in NOTICES.items():
+        write("ui." + icon, shape(paths(src, glyph), colour, "scale(2)"))
+    # first and last page: two chevrons
+    for icon, glyph in (("chevron.first", "chevron_left"), ("chevron.last", "chevron_right")):
+        d = paths(src, glyph + "_24_regular")
+        write("ui." + icon, shape(d, "#000000", "translate(-7 0) scale(2)") + shape(d, "#000000", "translate(7 0) scale(2)"))
 
 
 if __name__ == "__main__":

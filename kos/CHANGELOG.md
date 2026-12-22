@@ -7,6 +7,10 @@ Write what changed in plain facts, one line each.
 - Windows look (setting `kos_win_look`, on by default; Home menu > "Windows look", Settings, or hold the desktop): a desktop with wallpaper and icons is Home, a taskbar replaces the Back and Home bar in every app window, and a Start menu lists all apps (Pinned, All, power). Hold an app to pin it. Dark in night mode. Overview opens from the search button on the taskbar.
 - The Windows look uses no Windows code or artwork: sizes follow Microsoft's published design guidance, glyphs are the Fluent UI System Icons (MIT, `resources/icons/FLUENT_LICENSE`, made by `tools/winIcons.py`), the wallpaper is drawn by UniOS.
 - Title bar: the app's icon before its name, thinner glyphs; a button without a callback is left out; optional menu button at the far left.
+- Files looks like the Windows File Explorer (`frontend/apps/kos/winexplorer.lua`): caption, back/forward/up, address bar, search, a command row, a left pane on wide screens, file type icons, sortable date, type and size columns, and the taskbar. The first start switches the list to plain rows; covers are back under View.
+- Menus and message windows follow the Windows look: menu entries without lines, bordered buttons, the main button in the accent colour, coloured notice icons, Fluent icons in the top menu.
+- Themes: a list longer than the window scrolls, so the taskbar stays on screen.
+- Fix: opening the top menu failed when the Focus plugin was on (a loop variable hid the translate function).
 - Fix: bringing back a minimized window that holds a text box closed KOReader.
 
 ## 0.6.0 (2026-11-30)

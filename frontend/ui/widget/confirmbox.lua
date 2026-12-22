@@ -114,6 +114,7 @@ function ConfirmBox:init()
         },
         {
             text = self.ok_text,
+            is_enter_default = true,
             callback = function()
                 self.ok_callback()
                 if self.keep_dialog_open then return end
@@ -151,6 +152,7 @@ function ConfirmBox:init()
         zero_sep = true,
         show_parent = self,
     }
+    require("apps/kos/winstyle").footer(button_table, self.padding)
 
     local frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,

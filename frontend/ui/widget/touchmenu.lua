@@ -299,6 +299,8 @@ local TouchMenuBar = InputContainer:extend{
 }
 
 function TouchMenuBar:init()
+    local Style = require("apps/kos/winstyle")
+    local windows_look = Style.enabled()
     local icon_sep_width = Size.span.vertical_default
     local icons_sep_width = icon_sep_width * (#self.icons + 1)
     -- we assume all icons are of the same width
@@ -414,6 +416,7 @@ function TouchMenuBar:init()
             self.menu:switchMenuTab(k)
         end
 
+        if windows_look then icon_sep.background = Blitbuffer.COLOR_WHITE end
         table.insert(self.bar_icon_group, self.icon_widgets[k])
         table.insert(self.bar_icon_group, icon_sep)
 
@@ -430,11 +433,24 @@ function TouchMenuBar:init()
                     h = self.height,
                 }
             }
+            if windows_look then icon_sep_duplicate.background = Blitbuffer.COLOR_WHITE end
             table.insert(self.icon_seps, icon_sep_duplicate)
             table.insert(self.bar_icon_group, icon_sep_duplicate)
         end
     end
 
+    if windows_look then
+        -- a light line, with the accent colour under the open tab
+        self.bar_sep.background = Blitbuffer.COLOR_LIGHT_GRAY
+        local paint = self.bar_sep.paintTo
+        self.bar_sep.paintTo = function(line, bb, x, y)
+            paint(line, bb, x, y)
+            local accent = Style.color(Style.palette(Style.dark()).accent)
+            for _, seg in ipairs(line.empty_segments or {}) do
+                bb:paintRectRGB32(x + seg.s, y - line.dimen.h, seg.e - seg.s, 2 * line.dimen.h, accent)
+            end
+        end
+    end
     self[1] = FrameContainer:new{
         bordersize = 0,
         padding = 0,

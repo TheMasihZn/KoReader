@@ -74,7 +74,11 @@ function Flat.install()
     pcall(function()
         local Size = require("ui/size")
         local Screen = require("device").screen
-        Size.radius.window = Screen:scaleBySize(Flat.RADIUS_DP[Flat.radius()] or 10)
+        local dp = Flat.RADIUS_DP[Flat.radius()] or 10
+        if require("apps/kos/winstyle").enabled() and G_reader_settings:hasNot("kos_flat_radius") then
+            dp = 8 -- corners of Windows 11 dialogs
+        end
+        Size.radius.window = Screen:scaleBySize(dp)
     end)
 end
 

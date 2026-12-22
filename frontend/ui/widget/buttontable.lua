@@ -28,10 +28,20 @@ local ButtonTable = FocusManager:extend{
     },
     sep_width = Size.line.medium,
     zero_sep = false,
+    windows_look = nil, -- set to false to keep the plain table while the Windows look is on
 }
+
+--- The Windows look: rows of one button are like the entries of a Windows menu (left aligned, no lines),
+-- rows of several are bordered buttons side by side, and the one Enter presses has the accent colour.
+function ButtonTable:_rowStyle(row, row_cnt)
+    if not self.windows_look or #row == 0 then return nil end
+    if #row == 1 and row_cnt > 1 then return "list" end
+    return "buttons"
+end
 
 function ButtonTable:init()
     self.width = self.width or math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * 0.9)
+    if self.windows_look == nil then self.windows_look = require("apps/kos/winstyle").enabled() end
     self.buttons_layout = {}
     self.button_by_id = {}
     self.container = VerticalGroup:new{ width = self.width }
@@ -49,6 +59,7 @@ function ButtonTable:init()
         local horizontal_group = HorizontalGroup:new{}
         local row = self.buttons[i]
         local column_cnt = #row
+        local style = self:_rowStyle(row, row_cnt)
         local available_width = self.width - self.sep_width * (column_cnt - 1)
         local unspecified_width_buttons = 0
         for j = 1, column_cnt do
@@ -63,6 +74,16 @@ function ButtonTable:init()
         local min_needed_button_width = -1
         for j = 1, column_cnt do
             local btn_entry = row[j]
+            local bold, align, border, margin = btn_entry.font_bold, btn_entry.align, 0, 0
+            if style then
+                if bold == nil then bold = false end
+                if style == "list" then
+                    align = align or "left"
+                elseif not btn_entry.background then
+                    border = Size.border.default
+                    margin = column_cnt > 5 and Size.margin.tiny or Size.margin.fine_tune
+                end
+            end
             local button = Button:new{
                 text = btn_entry.text,
                 text_func = btn_entry.text_func,
@@ -74,7 +95,7 @@ function ButtonTable:init()
                 alpha = btn_entry.alpha,
                 icon_width = btn_entry.icon_width,
                 icon_height = btn_entry.icon_height,
-                align = btn_entry.align,
+                align = align,
                 enabled = btn_entry.enabled,
                 enabled_func = btn_entry.enabled_func,
                 callback = function()
@@ -90,15 +111,18 @@ function ButtonTable:init()
                 vsync = btn_entry.vsync,
                 width = btn_entry.width or default_button_width,
                 height = btn_entry.height,
-                bordersize = 0,
-                margin = 0,
+                bordersize = border,
+                margin = margin,
+                radius = border > 0 and Screen:scaleBySize(4) or nil,
+                windows_look = border > 0,
+                accent = border > 0 and btn_entry.is_enter_default and btn_entry.enabled ~= false and btn_entry.text ~= nil or nil,
                 padding = Size.padding.buttontable, -- a bit taller than standalone buttons, for easier tap
-                padding_h = btn_entry.align == "left" and Size.padding.large or Size.padding.button,
+                padding_h = align == "left" and Size.padding.large or Size.padding.button,
                     -- allow text to take more of the horizontal space if centered
                 avoid_text_truncation = btn_entry.avoid_text_truncation,
                 text_font_face = btn_entry.font_face,
-                text_font_size = btn_entry.font_size,
-                text_font_bold = btn_entry.font_bold,
+                text_font_size = btn_entry.font_size or style and 17 or nil,
+                text_font_bold = bold,
                 background = btn_entry.background,
                 menu_style = btn_entry.menu_style,
                 show_parent = self.show_parent,
@@ -123,7 +147,7 @@ function ButtonTable:init()
             end
             local button_dim = button:getSize()
             local vertical_sep = LineWidget:new{
-                background = btn_entry.no_vertical_sep and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_GRAY,
+                background = (btn_entry.no_vertical_sep or style) and (self.sep_color or Blitbuffer.COLOR_WHITE) or Blitbuffer.COLOR_GRAY,
                 dimen = Geom:new{
                     w = self.sep_width,
                     h = button_dim.h,
@@ -140,7 +164,8 @@ function ButtonTable:init()
         table.insert(self.container, horizontal_group)
         self:addVerticalSpan()
         if i < row_cnt then
-            self:addVerticalSeparator()
+            -- no lines in the Windows look, except for an empty row, which is there to separate
+            self:addVerticalSeparator(false, style ~= nil)
         end
         if column_cnt > 0 then
             -- Only add lines that are not separator to the focusmanager
@@ -181,9 +206,10 @@ function ButtonTable:addVerticalSpan()
     })
 end
 
-function ButtonTable:addVerticalSeparator(black_line)
+function ButtonTable:addVerticalSeparator(black_line, blank)
     table.insert(self.container, LineWidget:new{
-        background = black_line and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_GRAY,
+        background = black_line and Blitbuffer.COLOR_BLACK or blank and (self.sep_color or Blitbuffer.COLOR_WHITE)
+            or self.windows_look and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_GRAY,
         dimen = Geom:new{
             w = self.width,
             h = self.sep_width,
