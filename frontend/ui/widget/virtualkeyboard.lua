@@ -1528,7 +1528,10 @@ end
 --- On unless switched off, and only for layouts with a word list (en, fa, de, it).
 function VirtualKeyboard:_swipeOn()
     if G_reader_settings:isFalse("keyboard_swipe_typing") then return false end
-    if self.inputbox and self.inputbox.text_type == "password" then return false end
+    -- what is written is learnt and synced with Q, so never a password: not when it is shown either
+    -- (text_type is "text" then), and not in the terminal, where a prompt can ask for one
+    local ib = self.inputbox
+    if ib and (ib.text_type == "password" or ib.is_password_type or ib.strike_callback) then return false end
     local ok, SwipeType = pcall(require, "apps/kos/swipetype")
     if not ok then return false end
     local lang = tostring(self:getKeyboardLayout() or ""):sub(1, 2)
