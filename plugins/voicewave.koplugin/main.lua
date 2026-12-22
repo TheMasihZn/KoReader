@@ -393,6 +393,8 @@ function Runtime.start()
         return
     end
     Runtime.on = true
+    -- speech to text rides on the open microphone unless switched off ("Write everything I say")
+    if state == 2 and G_reader_settings:nilOrTrue("voice_stt_stream") then callInt("speechStreamStart") end
     Runtime.wave = Wave.new()
     Runtime.showStrip()
     logger.info("VoiceWave: on (start state", state, ")")
@@ -407,6 +409,7 @@ function Runtime.stop()
     end
     Runtime.on = false
     UIManager:unschedule(tick)
+    callVoid("speechStreamStop")
     -- the IPA layer keeps the microphone open when it is on
     if not G_reader_settings:isTrue("voice_ipa_stream") then callVoid("voiceStop") end
     if needsStrip() then
@@ -587,6 +590,17 @@ function VoiceWave:addToMainMenu(menu_items)
                 callback = function()
                     local ok, VC = pcall(require, "apps/kos/voicecommands")
                     if ok then VC.state.dictation = not VC.state.dictation end
+                end,
+            },
+            {
+                text = _("Write everything I say (speech to text)"),
+                help_text = _("While the voice wave listens, every sentence is written down on this phone by Whisper (inside the APK; Persian, English, Italian, German… detected by itself) into Q/voice/transcript.jsonl and the day's subtitles in Q/srt. Audio is not kept."),
+                checked_func = function() return G_reader_settings:nilOrTrue("voice_stt_stream") end,
+                callback = function()
+                    local on = not G_reader_settings:nilOrTrue("voice_stt_stream")
+                    G_reader_settings:saveSetting("voice_stt_stream", on)
+                    if not on then callVoid("speechStreamStop")
+                    elseif Runtime.on then callInt("speechStreamStart") end
                 end,
             },
             {
