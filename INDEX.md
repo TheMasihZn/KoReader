@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (125)
+## kos modules (126)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -188,6 +188,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **speech**: [frontend/apps/kos/speech.lua](frontend/apps/kos/speech.lua) — Spoken replies for every app (`apps/kos/speech.lua`), at one speed that is always in force.
 - **startpage**: [frontend/apps/kos/startpage.lua](frontend/apps/kos/startpage.lua) — StartPage: one unmistakable Home-return arrow that always brings you back to the start page (Overview when overview_as_home is on, otherwise AppLauncher) from anywhere in KOReader…
 - **subscreen**: [frontend/apps/kos/subscreen.lua](frontend/apps/kos/subscreen.lua) — A part of the screen that a widget takes for the whole screen.
+- **swipetype**: [frontend/apps/kos/swipetype.lua](frontend/apps/kos/swipetype.lua) — SwipeType: swipe typing and word suggestions for UniOS's own keyboard, sharing what it learns with the phone keyboard (IntellijCommunityAndroid keyboard/ime: SwipeDecoder, WordMod…
 - **systeminput**: [frontend/apps/kos/systeminput.lua](frontend/apps/kos/systeminput.lua) — The phone's own keyboard for UniOS text fields.
 - **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — Telegram bot as a front door to the REST router. The device asks Telegram for new messages (long polling from the device outwards), so nothing on the device is open to the interne…
 - **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
@@ -270,7 +271,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (94)
+## Tools and tests (95)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -314,6 +315,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/shortcuts_test.lua](tools/corridor/shortcuts_test.lua)
 - [tools/corridor/standards_check.lua](tools/corridor/standards_check.lua)
 - [tools/corridor/standards_check_test.lua](tools/corridor/standards_check_test.lua)
+- [tools/corridor/swipetype_test.lua](tools/corridor/swipetype_test.lua)
 - [tools/corridor/systeminput_test.lua](tools/corridor/systeminput_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
 - [tools/corridor/test_threadsToGit.py](tools/corridor/test_threadsToGit.py)
