@@ -45,6 +45,8 @@ SettingsMap.entries = {
       choices = { { 1, "1 character" }, { 2, "2 characters" }, { 3, "3 characters" }, { 4, "4 characters" } } },
     { id = "titlebar", group = "space", title = "Windows 11 title bar", kind = "toggle", key = "kos_win11_titlebar",
       default = true, aliases = { "title bar", "window buttons", "minimize", "maximize", "close button" } },
+    { id = "openinlayout", group = "space", title = "Open apps beside docked windows", kind = "toggle", key = "kos_open_in_layout",
+      default = true, aliases = { "dock", "docking", "tool windows", "layout", "floating windows", "split view", "tile" } },
     { id = "thumbs", group = "space", title = "Thumbnail cache", kind = "choice", key = "kos_thumb_cache_mb", default = 100,
       aliases = { "cache", "thumbnails", "previews", "storage" },
       choices = { { 25, "25 MB" }, { 50, "50 MB" }, { 100, "100 MB" }, { 250, "250 MB" }, { 500, "500 MB" } } },

@@ -1,0 +1,182 @@
+--[[--
+Dock layout: where the tool windows, the centre and the floating windows go, the way IntelliJ
+arranges them. Pure geometry: no widgets, no state, tested on a desktop Lua (tests/kos/docktest.lua).
+
+    ┌─┬──────┬───────────────┬──────┬─┐
+    │s│ left │    centre     │ right│s│   s = stripe: one button per docked window
+    │ │      │ (split tree)  │      │ │
+    │ ├──────┴───────────────┴──────┤ │   + floating windows above everything
+    │ │ bottom                      │ │
+    └─┴─────────────────────────────┴─┘
+
+When the screen is too narrow for a side dock and the centre together (a folded phone), the dock
+becomes a drawer: it slides over the centre instead of squeezing it.
+]]
+
+local DockLayout = {}
+
+DockLayout.SIDES = { "left", "right", "bottom" }
+DockLayout.SIZES = { left = 0.3, right = 0.3, bottom = 0.35 }
+
+local function rect(x, y, w, h)
+    return { x = math.floor(x), y = math.floor(y), w = math.max(0, math.floor(w)), h = math.max(0, math.floor(h)) }
+end
+
+local function clamp(v, lo, hi)
+    return math.max(lo, math.min(hi, v))
+end
+
+--- Pure: the rectangles of one layout.
+-- @param area { x, y, w, h } the space the workspace may use
+-- @param s {
+--   stripe, divider, min = px,               -- stripe width, gap between windows, smallest window side
+--   stripes = { left = bool, right = bool }, -- which stripes are shown
+--   open = { left = bool, right = bool, bottom = bool },
+--   sizes = { left = 0..1, right = 0..1, bottom = 0..1 },
+--   center = bool,                           -- is there anything in the centre?
+--   keyboard = { side = "bottom"|"left"|"right", h = px|nil } or nil }
+-- @return { stripes = {side→rect}, docks = {side→{rect, overlay}}, dividers = {{side, rect}}, center = rect, keyboard = rect|nil }
+function DockLayout.solve(area, s)
+    local out = { stripes = {}, docks = {}, dividers = {} }
+    local c = rect(area.x, area.y, area.w, area.h)
+    local gap, min = s.divider or 0, s.min or 1
+    local sizes = s.sizes or {}
+
+    -- The keyboard lies along the bottom, or (below) under the window docked on its side.
+    local kb, kb_h = s.keyboard, 0
+    if kb then
+        kb_h = clamp(kb.h or math.floor(c.h * 0.35), 0, math.floor(c.h * 0.6))
+        local w = math.floor(c.w * math.max(0.4, sizes[kb.side] or 0))
+        local under_dock = kb.side ~= "bottom" and s.open and s.open[kb.side] and c.w - w - gap - 2 * (s.stripe or 0) >= min
+        if under_dock then
+            sizes = { left = sizes.left, right = sizes.right, bottom = sizes.bottom }
+            sizes[kb.side] = math.max(0.4, sizes[kb.side] or 0)
+        else
+            out.keyboard = rect(c.x, c.y + c.h - kb_h, c.w, kb_h)
+            c.h = c.h - kb_h
+            kb = nil
+        end
+    end
+
+    local stripes = s.stripes or {}
+    if stripes.left then
+        out.stripes.left = rect(c.x, c.y, s.stripe, c.h)
+        c.x, c.w = c.x + s.stripe, c.w - s.stripe
+    end
+    if stripes.right then
+        out.stripes.right = rect(c.x + c.w - s.stripe, c.y, s.stripe, c.h)
+        c.w = c.w - s.stripe
+    end
+
+    local open = s.open or {}
+    if open.bottom then
+        local h = math.max(min, math.floor(c.h * (sizes.bottom or DockLayout.SIZES.bottom)))
+        if c.h - h - gap >= min then
+            out.docks.bottom = { rect = rect(c.x, c.y + c.h - h, c.w, h) }
+            table.insert(out.dividers, { side = "bottom", rect = rect(c.x, c.y + c.h - h - gap, c.w, gap) })
+            c.h = c.h - h - gap
+        else
+            h = math.min(h, math.floor(c.h * 0.7))
+            out.docks.bottom = { rect = rect(c.x, c.y + c.h - h, c.w, h), overlay = true }
+        end
+    end
+    -- Both side docks are measured against the same width, so opening one never resizes the other.
+    local full_w = c.w
+    local full_x = c.x
+    for _, side in ipairs{ "left", "right" } do
+        if open[side] then
+            local w = math.max(min, math.floor(full_w * (sizes[side] or DockLayout.SIZES[side])))
+            if c.w - w - gap >= min then
+                local x = side == "left" and c.x or c.x + c.w - w
+                local h = c.h
+                if kb and kb.side == side then
+                    h = h - kb_h
+                    out.keyboard = rect(x, c.y + h, w, kb_h)
+                end
+                out.docks[side] = { rect = rect(x, c.y, w, h) }
+                table.insert(out.dividers, { side = side,
+                    rect = rect(side == "left" and x + w or x - gap, c.y, gap, c.h) })
+                c.w = c.w - w - gap
+                if side == "left" then c.x = c.x + w + gap end
+            else
+                -- a drawer over the centre; two open drawers share the width
+                local other = side == "left" and "right" or "left"
+                local most = math.floor(full_w * (open[other] and 0.5 or 0.85))
+                w = math.min(math.max(w, math.floor(most * 0.8)), most)
+                out.docks[side] = { rect = rect(side == "left" and full_x or full_x + full_w - w, c.y, w, c.h), overlay = true }
+            end
+        end
+    end
+    out.center = c
+    if kb and not out.keyboard then -- its dock became a drawer after all: along the bottom
+        s = setmetatable({ keyboard = { side = "bottom", h = kb.h } }, { __index = s })
+        return DockLayout.solve(area, s)
+    end
+    return out
+end
+
+--- Pure: the share of the area a dock gets when its divider is dragged to `p` (x for the side docks, y for the bottom).
+function DockLayout.sizeAt(side, inner, p)
+    local size
+    if side == "left" then size = (p - inner.x) / inner.w
+    elseif side == "right" then size = (inner.x + inner.w - p) / inner.w
+    else size = (inner.y + inner.h - p) / inner.h end
+    return clamp(size, 0.1, 0.8)
+end
+
+--- Pure: which edge of the area a dragged window is dropped on: "left", "right", "bottom", "top" (maximize) or nil.
+function DockLayout.edgeAt(area, pos, edge)
+    if pos.x <= area.x + edge then return "left" end
+    if pos.x >= area.x + area.w - edge then return "right" end
+    if pos.y >= area.y + area.h - edge then return "bottom" end
+    if pos.y <= area.y + edge / 3 then return "top" end
+end
+
+--- Pure: a floating window's wanted rectangle, made to fit the area. The wanted one is never changed, so a
+-- window pushed up by the keyboard or a folded screen returns to its place afterwards.
+function DockLayout.fitFloat(area, want, min)
+    local w = clamp(want.w, math.min(min, area.w), area.w)
+    local h = clamp(want.h, math.min(min, area.h), area.h)
+    return rect(clamp(want.x, area.x, area.x + area.w - w), clamp(want.y, area.y, area.y + area.h - h), w, h)
+end
+
+--- Pure: where the n-th new floating window opens: a cascade, so none hides another's title bar.
+function DockLayout.cascade(area, n, step)
+    local portrait = area.h > area.w
+    local w = area.w * (portrait and 0.8 or 0.5)
+    local h = area.h * (portrait and 0.5 or 0.7)
+    local room = math.max(1, math.floor(0.75 * math.min(area.w - w, area.h - h) / step))
+    local k = n % room
+    return rect(area.x + (area.w - w) / 4 + k * step, area.y + (area.h - h) / 4 + k * step, w, h)
+end
+
+--- Pure: a drag of an edge or corner. `grip` = { l, r, t, b } booleans; the opposite sides stay put.
+function DockLayout.resize(r, grip, dx, dy, min)
+    local x1, y1, x2, y2 = r.x, r.y, r.x + r.w, r.y + r.h
+    if grip.l then x1 = math.min(x1 + dx, x2 - min) end
+    if grip.r then x2 = math.max(x2 + dx, x1 + min) end
+    if grip.t then y1 = math.min(y1 + dy, y2 - min) end
+    if grip.b then y2 = math.max(y2 + dy, y1 + min) end
+    return rect(x1, y1, x2 - x1, y2 - y1)
+end
+
+--- Pure: the edge or corner of `r` under `pos`, or nil. The top edge belongs to the title bar.
+function DockLayout.gripAt(r, pos, edge, corner)
+    if pos.x < r.x - edge or pos.x > r.x + r.w + edge or pos.y < r.y or pos.y > r.y + r.h + edge then return nil end
+    local low = pos.y >= r.y + r.h - corner
+    if low and pos.x >= r.x + r.w - corner then return { r = true, b = true } end
+    if low and pos.x <= r.x + corner then return { l = true, b = true } end
+    if pos.x >= r.x + r.w - edge then return { r = true } end
+    if pos.x <= r.x + edge then return { l = true } end
+    if pos.y >= r.y + r.h - edge then return { b = true } end
+end
+
+--- Pure: window rectangle ↔ shares of the area, so a saved place fits any screen.
+function DockLayout.toShares(area, r)
+    return { x = (r.x - area.x) / area.w, y = (r.y - area.y) / area.h, w = r.w / area.w, h = r.h / area.h }
+end
+function DockLayout.fromShares(area, s)
+    return rect(area.x + s.x * area.w, area.y + s.y * area.h, s.w * area.w, s.h * area.h)
+end
+
+return DockLayout

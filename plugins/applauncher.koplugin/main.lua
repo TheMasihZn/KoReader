@@ -579,6 +579,24 @@ function AppLauncher:showAppMenu(app, window)
                     UIManager:close(dialog)
                     self:launch(app, self.split_target or { dir = "column" })
                 end },
+                { text = _("Open floating"), enabled = can_split, callback = function()
+                    UIManager:close(dialog)
+                    self:launch(app, { place = "float" })
+                end },
+            },
+            {
+                { text = _("Dock left"), enabled = can_split, callback = function()
+                    UIManager:close(dialog)
+                    self:launch(app, { place = "left" })
+                end },
+                { text = _("Dock bottom"), enabled = can_split, callback = function()
+                    UIManager:close(dialog)
+                    self:launch(app, { place = "bottom" })
+                end },
+                { text = _("Dock right"), enabled = can_split, callback = function()
+                    UIManager:close(dialog)
+                    self:launch(app, { place = "right" })
+                end },
             },
         },
     }

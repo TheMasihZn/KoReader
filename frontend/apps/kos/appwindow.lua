@@ -67,8 +67,29 @@ local AppWindow = InputContainer:extend{
     covers_fullscreen = true, -- UIManager optimisation: nothing below needs repainting
 }
 
+-- Dragging the title bar pulls the window off the full screen: it floats under the finger
+-- (apps/kos/workspace.lua takes the rest of the drag, so it can be dropped on an edge to dock).
+function AppWindow:_pullOff(ges)
+    if ges.ges ~= "pan" or self.in_switcher == false or not (ges.start_pos and ges.pos and self.title_bar) then return false end
+    if ges.start_pos.y > self.title_bar:getHeight() or (self.ratio and self.ratio > 0) then return false end
+    if math.abs(ges.pos.x - ges.start_pos.x) + math.abs(ges.pos.y - ges.start_pos.y) < Screen:scaleBySize(32) then
+        return true -- not far enough yet
+    end
+    local area = require("apps/kos/workspace"):getInstance():area()
+    local r = require("apps/kos/docklayout").cascade(area, 0, 1)
+    local pos = ges.pos
+    -- The finger keeps its relative place on the title bar.
+    r.x = math.floor(pos.x - r.w * (ges.start_pos.x / Screen:getWidth()))
+    r.y = pos.y - math.floor(self.title_bar:getHeight() / 2)
+    local pane = require("apps/kos/windows").place(self, "float", { want = r })
+    pane.workspace:beginMove(pane, pos)
+    return true
+end
+
 -- Your Gestures keep working while an app is open (apps/kos/gestureforward.lua).
 function AppWindow:handleEvent(event)
+    local ges = event.handler == "onGesture" and event.args and event.args[1]
+    if ges and self:_pullOff(ges) then return true end
     return require("apps/kos/gestureforward").handle(self, event, InputContainer.handleEvent)
 end
 
@@ -80,8 +101,11 @@ AppWindow.pending_target = nil
 -- (Inside a split view this returns a Workspace pane, which has the same methods.)
 function AppWindow:open(params)
     local target = AppWindow.pending_target
+    AppWindow.pending_target = nil
+    if not target and params.in_switcher ~= false then
+        target = require("apps/kos/windows").targetFor(require("apps/kos/windows").launching_app)
+    end
     if target then
-        AppWindow.pending_target = nil
         local Workspace = require("apps/kos/workspace")
         return Workspace:getInstance():addPane(params, target)
     end
@@ -150,6 +174,9 @@ function AppWindow:_layout()
                 home = show_home and true or false,
                 on_home = function() self:goHome() end,
                 on_home_hold = function() Windows.windowMenu(self) end,
+                app = self.kos_app,
+                menu_icon = "appbar.menu",
+                on_menu = self.in_switcher ~= false and function() Windows.windowMenu(self) end or nil,
                 on_minimize = function() Windows.minimize(self) end,
                 on_maximize = function() self:toggleMaximize() end,
                 on_close = function() self:close() end,
@@ -278,7 +305,7 @@ function AppWindow:onCloseWidget()
 end
 
 --- Maximize or restore. A shaped window (see Window shape…) goes full screen and remembers its shape;
--- a full-screen window goes back to the remembered shape, or opens the shape menu when there is none.
+-- a full-screen window goes back to the remembered shape, or floats when there is none.
 function AppWindow:toggleMaximize()
     if self.ratio and self.ratio > 0 then
         self._restore_ratio = self.ratio
@@ -288,7 +315,12 @@ function AppWindow:toggleMaximize()
         self._restore_ratio = nil
         self:setRatio(r)
     else
-        require("apps/kos/windows").shapeMenu(self.kos_app and self.kos_app.id, self)
+        local Windows = require("apps/kos/windows")
+        if self.in_switcher == false then -- Home itself stays where it is
+            Windows.shapeMenu(self.kos_app and self.kos_app.id, self)
+        else
+            Windows.place(self, "float")
+        end
     end
 end
 

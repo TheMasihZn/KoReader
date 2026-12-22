@@ -255,7 +255,9 @@ function StartPage.go()
         end
     end
     for _i, w in ipairs(to_close) do
-        pcall(UIManager.close, UIManager, w)
+        -- The workspace (docked, floating and split windows) hides and keeps its windows, like the others.
+        if w.hideWorkspace then pcall(w.hideWorkspace, w)
+        else pcall(UIManager.close, UIManager, w) end
     end
 
     -- 4. If a book is open, save reading state & close reader cleanly first, then show start page

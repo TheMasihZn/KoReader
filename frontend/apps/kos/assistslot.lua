@@ -64,7 +64,7 @@ end
 
 --- The window the 2/3 goes to: the focused pane, or a full-screen app window moved into the split view.
 local function mainPane(ws)
-    if ws.focused then return ws.focused end
+    if ws.focused and ws.focused.place == "tile" then return ws.focused end
     local panes = ws:getPanes()
     if #panes > 0 then return ws:largestPane() end
     local Windows = require("apps/kos/windows")
@@ -81,8 +81,8 @@ local function isAssistant(pane) return pane and pane.kos_assistant end
 function AssistSlot.openAssistant()
     local Workspace = require("apps/kos/workspace")
     local ws = Workspace:getInstance()
-    for _, p in ipairs(ws:getPanes()) do
-        if isAssistant(p) then ws.focused = p; ws:show(); return p end
+    for _, p in ipairs(ws:allPanes()) do -- in the slot, docked, floating or hidden
+        if isAssistant(p) then ws:showPane(p); return p end
     end
     local anchor = mainPane(ws)
     local w, h = screen()

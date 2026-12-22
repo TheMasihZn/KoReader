@@ -18,6 +18,15 @@ arranged side by side and stacked, nested as deep as you like:
 * Drag a divider to resize the windows on each side of it.
   Tap it to cycle 1/3 · 1/2 · 2/3, long-press it for more options.
 * Each window has a menu (top left) to maximise, split, swap, rotate or close it.
+* Windows also dock and float, as IntelliJ's tool windows do (geometry: docklayout.lua):
+  - drag a title bar to the left, right or bottom edge of the screen to dock the window there;
+    the top edge maximises it;
+  - docked windows get a button on the stripe along that edge: tap to show or hide, hold for the menu.
+    Several windows can share a side, one shows at a time;
+  - floating windows lie above the rest: drag the title bar to move, an edge or lower corner to resize;
+  - on a screen too narrow for a dock and the centre, the dock is a drawer over the centre.
+* Each app remembers its place (setting kos_place_<app id>), as a share of the screen.
+* With nothing in the centre the workspace is see-through: what lies below is visible and usable.
 * Any app written with AppWindow runs in a pane unchanged: its `build(window,
   width, height)` is simply called with the pane's size.
 
@@ -28,12 +37,12 @@ directly with Workspace:addPane(params, opts).
 local Blitbuffer = require("ffi/blitbuffer")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
+local DockLayout = require("apps/kos/docklayout")
 local Event = require("ui/event")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Size = require("ui/size")
-local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local logger = require("logger")
@@ -70,11 +79,42 @@ local Pane = InputContainer:extend{
     max_content_dp = nil,
     workspace = nil,
     rect = nil, -- Geom, absolute position on screen
+    place = "tile", -- "tile" (centre) | "float" | "left" | "right" | "bottom" (docked)
+    float_want = nil, -- where a floating window wants to be; `rect` is that, made to fit the screen
 }
 
 function Pane:setRect(rect)
-    self.rect = rect
+    local old = self.rect
+    self.rect = Geom:new{ x = rect.x, y = rect.y, w = rect.w, h = rect.h }
+    local maximized = self.workspace.maximized == self
+    if self[1] and old and old.w == rect.w and old.h == rect.h
+            and self._laid_place == self.place and self._laid_max == maximized then
+        -- Only moved: the content stays as it is.
+        self.dimen.x, self.dimen.y = rect.x, rect.y
+        return
+    end
+    self._laid_place, self._laid_max = self.place, maximized
     self:_layout()
+end
+
+--- The title bar: the same one full-screen windows have. A narrow window leaves out the middle buttons
+-- (everything is in the menu at the left).
+function Pane:_titleBar(width)
+    local ws = self.workspace
+    local wide = width >= Screen:scaleBySize(260)
+    return require("apps/kos/wintitlebar"):new{
+        width = width,
+        title = require("apps/kos/windows").displayTitle(self),
+        subtitle = self.subtitle,
+        app = self.kos_app,
+        menu_icon = "appbar.menu",
+        on_menu = function() ws:showPaneMenu(self) end,
+        on_minimize = wide and function() ws:hidePane(self) end or nil,
+        on_maximize = wide and function() ws:toggleMaximize(self) end or nil,
+        on_close = function() self:close() end,
+        maximized = ws.maximized == self,
+        show_parent = ws,
+    }
 end
 
 function Pane:_layout()
@@ -88,16 +128,7 @@ function Pane:_layout()
     local border = Size.border.thick * 2
     local inner_w = rect.w - 2 * border
     local inner_h = rect.h - 2 * border
-    self.title_bar = TitleBar:new{
-        width = inner_w,
-        title = require("apps/kos/windows").displayTitle(self),
-        subtitle = self.subtitle,
-        with_bottom_line = true,
-        left_icon = "appbar.menu",
-        left_icon_tap_callback = function() self.workspace:showPaneMenu(self) end,
-        close_callback = function() self:close() end,
-        show_parent = self.workspace,
-    }
+    self.title_bar = self:_titleBar(inner_w)
     local content_h = inner_h - self.title_bar:getHeight()
     local content
     local content_w = contentWidth(inner_w, self.max_content_dp)
@@ -129,18 +160,24 @@ function Pane:paintTo(bb, x, y)
     if Flat.enabled() then
         -- Flat, tonal depth: the window in front is lightest, the others sit
         -- darker and further back; outlines stay soft instead of black.
-        local solo = self.workspace and #self.workspace:getPanes() == 1
+        local solo = self.workspace and self.place == "tile" and #self.workspace:getPanes() == 1
         self[1].background = (focused or solo) and Flat.surface or Flat.surface_back
         self[1].color = (focused or solo) and Flat.line_front or Flat.line_back
     else
         self[1].color = focused and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_LIGHT_GRAY
     end
-    self[1]:paintTo(bb, x, y)
+    local screen_w, screen_h = bb:getWidth(), bb:getHeight()
+    -- Some apps draw more than fits a small window: cut it off at the window's edge. Widgets keep their
+    -- real screen position (touch needs it), so draw on a spare screen and copy only the window's rectangle.
+    local spare = self.workspace:spareBuffer(screen_w, screen_h, bb:getType())
+    self[1]:paintTo(spare, x, y)
+    bb:blitFrom(spare, x, y, x, y, self.rect.w, self.rect.h)
 end
 
 function Pane:refresh()
+    if not self.rect then return end -- hidden since it was opened: laid out when shown
     self:_layout()
-    UIManager:setDirty(self.workspace, "ui", self.dimen)
+    if self.workspace:isVisible(self) then self.workspace:dirty("ui", self.dimen) end
 end
 
 function Pane:setTitle(title, subtitle)
@@ -171,11 +208,20 @@ end
 -- Workspace
 ------------------------------------------------------------------------
 
+-- Fields of a full-screen window that belong to its frame, not to the app.
+local NOT_MOVED = {
+    dimen = true, title_bar = true, key_events = true, ges_events = true, content_width = true, content_height = true,
+    ratio = true, moved_to = true, covers_fullscreen = true, _minimized = true, _keep_in_list = true, _drag = true,
+    refresh = true, setTitle = true, close = true, goHome = true, no_navbar = true,
+}
+
 local Workspace = InputContainer:extend{
     covers_fullscreen = true,
     root = nil,      -- layout tree; leaf = { pane = Pane }, split = { dir = "row"|"column", children = {}, sizes = {} }
     focused = nil,   -- Pane
     maximized = nil, -- Pane shown alone, or nil
+    docks = nil,     -- { left = { panes = {}, active = Pane, open = bool }, right = …, bottom = … }
+    floats = nil,    -- floating panes, bottom to top
 }
 
 --- The current workspace, or nil.
@@ -194,6 +240,13 @@ function Workspace:init()
     self.min_size = Screen:scaleBySize(140)  -- no window gets smaller than this
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     self.dividers = {}
+    self.floats = {}
+    self.hidden = {} -- centre windows taken off the screen (docked and floating ones keep their slot)
+    self.docks = {}
+    for _, side in ipairs(DockLayout.SIDES) do self.docks[side] = { panes = {}, open = false } end
+    self.stripe_w = Screen:scaleBySize(44)
+    self.stripe_buttons = {}
+    self:_installDirty()
     if Device:hasKeys() then
         self.key_events.Close = { { Device.input.group.Back } }
     end
@@ -225,15 +278,70 @@ local function eachPane(node, fn)
     end
 end
 
+--- The windows in the centre.
 function Workspace:getPanes()
     local panes = {}
     eachPane(self.root, function(p) table.insert(panes, p) end)
     return panes
 end
 
+--- Every window: centre, docked, floating and hidden.
+function Workspace:allPanes()
+    local panes = self:getPanes()
+    for _, side in ipairs(DockLayout.SIDES) do
+        for _, p in ipairs(self.docks[side].panes) do table.insert(panes, p) end
+    end
+    for _, p in ipairs(self.floats) do table.insert(panes, p) end
+    for _, p in ipairs(self.hidden) do table.insert(panes, p) end
+    return panes
+end
+
+--- Is this window drawn right now?
+function Workspace:isVisible(pane)
+    if not self.shown then return false end
+    for _, p in ipairs(self) do if p == pane then return true end end
+    return false
+end
+
+--- One spare screen, shared by all windows whose content must be cut off at their edge.
+function Workspace:spareBuffer(w, h, bb_type)
+    local s = self.spare
+    if s and (s:getWidth() ~= w or s:getHeight() ~= h or s:getType() ~= bb_type) then
+        s:free()
+        s = nil
+    end
+    self.spare = s or Blitbuffer.new(w, h, bb_type)
+    return self.spare
+end
+
+--- Repaints. With an empty centre the windows below show through, so they repaint too.
+function Workspace:dirty(mode, region)
+    UIManager:setDirty(self.covers_fullscreen and self or "all", mode, region)
+end
+
+--- Apps call UIManager:setDirty(window, …), but UIManager only knows whole-screen widgets: a pane was
+-- refreshed without being repainted. Hand those calls to the pane's workspace.
+function Workspace:_installDirty()
+    if UIManager._kos_pane_dirty then return end
+    UIManager._kos_pane_dirty = true
+    local setDirty = UIManager.setDirty
+    UIManager.setDirty = function(um, widget, ...)
+        if type(widget) == "table" then
+            local pane = widget.moved_to or widget
+            local ws = rawget(pane, "workspace")
+            if ws and ws.dirty then
+                if not ws:isVisible(pane) then return end
+                widget = ws.covers_fullscreen and ws or "all"
+            end
+        end
+        return setDirty(um, widget, ...)
+    end
+end
+
 --- Opens an app in a new pane.
 -- @param params same as AppWindow:open (title, subtitle, build, on_close)
--- @param opts { dir = "row"|"column"|nil, next_to = Pane|nil }
+-- @param opts { dir = "row"|"column"|nil, next_to = Pane|nil,
+--   place = "tile"|"float"|"left"|"right"|"bottom"|nil, shares = {x,y,w,h}|nil (floating: shares of the screen) }
 -- @return the Pane
 function Workspace:addPane(params, opts)
     opts = opts or {}
@@ -246,11 +354,61 @@ function Workspace:addPane(params, opts)
         max_content_dp = params.max_content_dp,
         workspace = self,
     }
-    require("apps/kos/windows").add(pane)
+    if opts.window then -- a full-screen window moving in: it keeps its entry in the window list
+        for k, v in pairs(opts.window) do
+            if type(k) == "string" and pane[k] == nil and not NOT_MOVED[k] then pane[k] = v end
+        end
+        pane.origin = opts.window
+        require("apps/kos/windows").replace(opts.window, pane)
+    else
+        require("apps/kos/windows").add(pane)
+    end
+    local place = opts.place or "tile"
+    if place == "tile" and not self:_roomForTile(opts) then place = "float" end
+    if place == "float" and opts.shares then
+        pane.float_want = DockLayout.fromShares(self:area(), opts.shares)
+    end
+    self.maximized = nil
+    self:_attach(pane, place, opts)
+    self.focused = pane
+    self:show()
+    return pane
+end
+
+--- Is the workspace the front window (dialogs and the keyboard above it don't count)?
+function Workspace:isInFront()
+    if not self.shown then return false end
+    local stack = UIManager._window_stack
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w == self then return true end
+        if w.covers_fullscreen then return false end
+    end
+    return false
+end
+
+--- Are any windows docked or floating?
+function Workspace:hasSideWindows()
+    if #self.floats > 0 then return true end
+    for _, side in ipairs(DockLayout.SIDES) do if #self.docks[side].panes > 0 then return true end end
+    return false
+end
+
+--- Would one more centre window still leave every window usable?
+function Workspace:_roomForTile(opts)
+    if not self.root or opts.next_to or opts.dir then return true end -- the user said where
+    local big = self:largestPane()
+    if not big or not big.rect then return true end
+    return math.max(big.rect.w, big.rect.h) >= 2 * self.min_size + self.divider_w
+end
+
+--- Puts a detached pane into the centre tree.
+function Workspace:_attachTile(pane, opts)
     local leaf = { pane = pane }
     -- "Beside/below this one" uses the focused window; otherwise split the
     -- largest window, so the screen fills up evenly in both directions.
-    local anchor = opts.next_to or (opts.dir and self.focused) or self:largestPane() or self.focused
+    local function tile(p) return p and self.root and leafOf(self.root, p) and p or nil end
+    local anchor = tile(opts.next_to) or (opts.dir and tile(self.focused)) or self:largestPane()
     local anchor_leaf, parent, index
     if anchor and self.root then
         anchor_leaf, parent, index = leafOf(self.root, anchor)
@@ -290,10 +448,6 @@ function Workspace:addPane(params, opts)
             end
         end
     end
-    self.maximized = nil
-    self.focused = pane
-    self:show()
-    return pane
 end
 
 function Workspace:largestPane()
@@ -325,6 +479,7 @@ end
 
 --- Removes a pane's leaf from the tree without closing the pane. Returns the leaf.
 function Workspace:_detach(pane)
+    if not self.root then return end
     local leaf, parent, index = leafOf(self.root, pane)
     if not leaf then return end
     if not parent then
@@ -344,25 +499,166 @@ function Workspace:_detach(pane)
     return leaf
 end
 
-function Workspace:closePane(pane)
-    if not self.root then return end
+local function removeFrom(list, item)
+    for i = #list, 1, -1 do
+        if list[i] == item then table.remove(list, i) return true end
+    end
+    return false
+end
+
+--- Takes a pane out of wherever it is. Returns true if it was somewhere.
+function Workspace:_release(pane)
+    if self:_detach(pane) then return true end
+    if removeFrom(self.floats, pane) or removeFrom(self.hidden, pane) then return true end
+    for _, side in ipairs(DockLayout.SIDES) do
+        local dock = self.docks[side]
+        if removeFrom(dock.panes, pane) then
+            if dock.active == pane then
+                dock.active = dock.panes[#dock.panes]
+                if not dock.active then dock.open = false end
+            end
+            return true
+        end
+    end
+    return false
+end
+
+--- Puts a released pane somewhere.
+function Workspace:_attach(pane, place, opts)
+    pane.place = place
+    pane.off = nil
+    if place == "tile" then
+        self:_attachTile(pane, opts or {})
+    elseif place == "float" then
+        if not pane.float_want then
+            pane.float_want = DockLayout.cascade(self:area(), #self.floats, Screen:scaleBySize(36))
+        end
+        table.insert(self.floats, pane)
+    else
+        local dock = self.docks[place]
+        table.insert(dock.panes, pane)
+        self:_openDock(place, pane)
+    end
+end
+
+--- Shows `pane` in its dock. Where docks are drawers, opening one side closes the other.
+function Workspace:_openDock(side, pane)
+    local dock = self.docks[side]
+    dock.active, dock.open = pane, true
+    local other = side == "left" and "right" or side == "right" and "left"
+    if other and self.docks[other].open then
+        local solved = self:_solve()
+        local d = solved.docks
+        if (d[side] and d[side].overlay) or (d[other] and d[other].overlay) then self.docks[other].open = false end
+    end
+end
+
+--- Moves a window to another place and remembers it for its app.
+-- @param place "tile" | "float" | "left" | "right" | "bottom"
+function Workspace:placePane(pane, place, opts)
+    if not self:_release(pane) then return end
     if self.maximized == pane then self.maximized = nil end
-    if not self:_detach(pane) then return end
+    if place == "float" and opts and opts.want then pane.float_want = opts.want end
+    self:_attach(pane, place, opts)
+    self.focused = pane
+    self:show()
+    self:_remember(pane)
+end
+
+function Workspace:_remember(pane)
+    local shares
+    if pane.place == "float" and pane.float_want then
+        shares = DockLayout.toShares(self:area(), pane.float_want)
+    end
+    require("apps/kos/windows").rememberPlace(pane, pane.place, shares)
+end
+
+--- Takes a window off the screen; it stays open, in the window list and on its stripe.
+function Workspace:hidePane(pane)
+    if self.maximized == pane then self.maximized = nil end
+    if pane.place == "tile" then
+        if not self:_detach(pane) then return end
+        table.insert(self.hidden, pane)
+    elseif pane.place == "float" then
+        pane.off = true
+    else
+        local dock = self.docks[pane.place]
+        if dock.active == pane then dock.open = false end
+    end
+    if self.focused == pane then self:_focusNext() end
+    self:_showOrHide()
+end
+
+--- Brings a window back (or to the front) and focuses it.
+function Workspace:showPane(pane)
+    if self.maximized and self.maximized ~= pane then self.maximized = nil end
+    if pane.place == "tile" then
+        if removeFrom(self.hidden, pane) then self:_attachTile(pane, {}) end
+    elseif pane.place == "float" then
+        pane.off = nil
+        if removeFrom(self.floats, pane) then table.insert(self.floats, pane) end
+    else
+        self:_openDock(pane.place, pane)
+    end
+    self.focused = pane
+    self:show()
+end
+
+function Workspace:toggleMaximize(pane)
+    if self.maximized == pane then self.maximized = nil else self.maximized = pane end
+    self.focused = pane
+    self:relayout()
+end
+
+--- Focus the topmost window that is still on the screen.
+function Workspace:_focusNext()
+    self.focused = nil
+    for i = #self.floats, 1, -1 do
+        if not self.floats[i].off then self.focused = self.floats[i] return end
+    end
+    self.focused = self:getPanes()[1]
+    if self.focused then return end
+    for _, side in ipairs(DockLayout.SIDES) do
+        if self.docks[side].open then self.focused = self.docks[side].active return end
+    end
+end
+
+--- Is any window, or a stripe that can bring one back, left to draw?
+function Workspace:_hasContent()
+    if self.root then return true end
+    for _, p in ipairs(self.floats) do if not p.off then return true end end
+    for _, side in ipairs(DockLayout.SIDES) do if #self.docks[side].panes > 0 then return true end end
+    return false
+end
+
+function Workspace:_showOrHide()
+    if self:_hasContent() then self:relayout() else self:hideWorkspace() end
+end
+
+--- Takes the whole workspace off the screen but keeps every window (Home does this).
+function Workspace:hideWorkspace()
+    if not self.shown then return end
+    self._keep = true
+    UIManager:close(self, "ui")
+    self:_markHidden()
+end
+
+function Workspace:closePane(pane)
+    if self.maximized == pane then self.maximized = nil end
+    if not self:_release(pane) then return end
     require("apps/kos/windows").remove(pane)
     if pane.on_close then
         pcall(pane.on_close, pane)
         pane.on_close = nil
     end
     pane:free()
-    if self.focused == pane then
-        self.focused = self:getPanes()[1]
-    end
-    if not self.root then
-        UIManager:close(self)
-        Workspace.instance = nil
+    if self.focused == pane then self:_focusNext() end
+    if #self:allPanes() == 0 then
+        if self.shown then UIManager:close(self, "ui") end
+        if Workspace.instance == self then Workspace.instance = nil end
         return
     end
-    self:relayout()
+    if self.shown then self:_showOrHide() end
 end
 
 function Workspace:_replaceNode(old, new)
@@ -422,18 +718,141 @@ function Workspace:_layoutNode(node, rect)
     end
 end
 
+--- The space the windows may use: the screen without the bar at the bottom (navigation bar or taskbar).
+function Workspace:area()
+    local w, h = Screen:getWidth(), Screen:getHeight()
+    local NavBar = require("apps/kos/navbar")
+    local bar_h = NavBar.enabled() and NavBar.height() or 0
+    return Geom:new{ x = 0, y = 0, w = w, h = h - bar_h }
+end
+
+function Workspace:_bottomBar()
+    local NavBar = require("apps/kos/navbar")
+    if not NavBar.enabled() then return nil end
+    local width = Screen:getWidth()
+    if self.bar and self.bar_width == width then return self.bar end
+    local ok, bar = pcall(NavBar.new, NavBar, {
+        width = width,
+        on_back = function() self:onClose() end,
+        on_home = function() Pane.goHome(self.focused) end,
+        on_home_hold = function() require("apps/kos/windows").showSwitcher() end,
+    })
+    if not ok then logger.err("Workspace: navigation bar failed:", bar) return nil end
+    self.bar, self.bar_width = bar, width
+    return bar
+end
+
+local function dockSizes()
+    return G_reader_settings and G_reader_settings:readSetting("kos_dock_sizes") or {}
+end
+
+-- The keyboard's own module (apps/kos/kbdplace.lua), where there is one.
+local function kbdPlace()
+    local ok, K = pcall(require, "apps/kos/kbdplace")
+    if ok and type(K) == "table" and K.dockInto and K.get then return K end
+end
+
+--- The side the on-screen keyboard docks on in this layout, or nil (the keyboard places itself).
+function Workspace.keyboardSlot()
+    return G_reader_settings and G_reader_settings:readSetting("kos_keyboard_slot") or nil
+end
+
+function Workspace:setKeyboardSlot(side)
+    if side then G_reader_settings:saveSetting("kos_keyboard_slot", side)
+    else G_reader_settings:delSetting("kos_keyboard_slot") end
+    self:relayout()
+end
+
+function Workspace:_solve()
+    local docks, sizes = self.docks, dockSizes()
+    local side = self.keyboardSlot()
+    local K = side and kbdPlace()
+    local info = K and K.get()
+    return DockLayout.solve(self:area(), {
+        stripe = self.stripe_w, divider = self.divider_w, min = self.min_size, sizes = sizes,
+        stripes = { left = #docks.left.panes + #docks.bottom.panes > 0, right = #docks.right.panes > 0 },
+        open = { left = docks.left.open, right = docks.right.open, bottom = docks.bottom.open },
+        keyboard = info and info.visible and { side = side, h = self._kbd_h } or nil,
+    })
+end
+
 function Workspace:relayout()
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     -- Children are rebuilt from the tree on every layout.
     for i = #self, 1, -1 do self[i] = nil end
     self.dividers = {}
+    self.stripe_buttons = {}
+    local solved = self:_solve()
+    self.solved = solved
+    local area = self:area()
     if self.maximized then
-        self.maximized:setRect(Geom:new{ x = 0, y = 0, w = self.dimen.w, h = self.dimen.h })
+        local max = area
+        if solved.keyboard then -- maximised still leaves the docked keyboard its place
+            solved.keyboard = DockLayout.solve(area, { keyboard = { side = "bottom", h = solved.keyboard.h } }).keyboard
+            max = Geom:new{ x = area.x, y = area.y, w = area.w, h = area.h - solved.keyboard.h }
+        end
+        self.maximized:setRect(max)
         table.insert(self, self.maximized)
-    elseif self.root then
-        self:_layoutNode(self.root, Geom:new{ x = 0, y = 0, w = self.dimen.w, h = self.dimen.h })
+    else
+        if self.root then self:_layoutNode(self.root, solved.center) end
+        for _, over in ipairs{ false, true } do -- drawers last: they lie over the centre
+            for _, side in ipairs(DockLayout.SIDES) do
+                local d = solved.docks[side]
+                if d and (d.overlay or false) == over then
+                    self.docks[side].active:setRect(d.rect)
+                    table.insert(self, self.docks[side].active)
+                end
+            end
+        end
+        for _, d in ipairs(solved.dividers) do
+            table.insert(self.dividers, { dock = d.side, horizontal = d.side ~= "bottom",
+                rect = Geom:new(d.rect), parent_rect = area })
+        end
+        self:_layoutStripes()
+        for _, p in ipairs(self.floats) do
+            if not p.off then
+                p:setRect(DockLayout.fitFloat(area, p.float_want, self.min_size))
+                table.insert(self, p)
+            end
+        end
     end
-    UIManager:setDirty(self, "ui")
+    self.covers_fullscreen = self.maximized ~= nil or self.root ~= nil
+    self.bar_widget = self:_bottomBar()
+    -- For the window switcher and the taskbar.
+    for _, p in ipairs(self:allPanes()) do p._minimized = nil end
+    if not self.maximized then self:_markHidden() end
+    local K = self.keyboardSlot() and kbdPlace()
+    if K and self.shown then
+        self._kbd_docked = solved.keyboard ~= nil
+        K.dockInto(solved.keyboard)
+    elseif self._kbd_docked then
+        self:_releaseKeyboard()
+    end
+    self:dirty("ui")
+end
+
+function Workspace:_releaseKeyboard()
+    local K = self._kbd_docked and kbdPlace()
+    self._kbd_docked = nil
+    if K then K.dockInto(nil) end
+end
+
+--- The keyboard opened, closed or changed its height (apps/kos/kbdplace.lua sends this).
+function Workspace:onKeyboardPlacementChanged(info)
+    if not (self.shown and self.keyboardSlot() and info) then return end
+    local visible = info.visible and true or false
+    local h = visible and info.mode == "slot" and info.rect and info.rect.h or nil
+    -- The slot is exactly as tall as the keyboard; the next opening starts from its natural height again.
+    local fit = h and h > 0 and self._kbd_docked and self.solved.keyboard and h < self.solved.keyboard.h
+    if fit then self._kbd_h = h end
+    if not visible then self._kbd_h = nil end
+    if fit or visible ~= (self._kbd_docked or false) then
+        UIManager:nextTick(function() if self.shown then self:relayout() end end)
+    end
+end
+
+function Workspace:_markHidden()
+    for _, p in ipairs(self:allPanes()) do p._minimized = not self:isVisible(p) or nil end
 end
 
 function Workspace:show()
@@ -446,8 +865,109 @@ end
 
 function Workspace:onCloseWidget()
     self.shown = false
-    for _, p in ipairs(self:getPanes()) do require("apps/kos/windows").remove(p) end
+    self:_releaseKeyboard()
+    if self.spare then self.spare:free() self.spare = nil end
+    if self._keep then -- hidden, not closed
+        self._keep = nil
+        -- Closing freed the widgets' bitmaps, so every window is built again when it comes back.
+        for _, p in ipairs(self:allPanes()) do p.rect = nil end
+        return
+    end
+    for _, p in ipairs(self:allPanes()) do require("apps/kos/windows").remove(p) end
     if Workspace.instance == self then Workspace.instance = nil end
+end
+
+------------------------------------------------------------------------
+-- Stripes: one button per docked window
+------------------------------------------------------------------------
+
+function Workspace:_layoutStripes()
+    local size = self.stripe_w
+    local function buttons(side, stripe, from_end)
+        for i, pane in ipairs(self.docks[side].panes) do
+            local y = from_end and stripe.y + stripe.h - (#self.docks[side].panes - i + 1) * size
+                or stripe.y + (i - 1) * size
+            table.insert(self.stripe_buttons, { side = side, pane = pane,
+                rect = Geom:new{ x = stripe.x, y = y, w = size, h = size } })
+        end
+    end
+    local s = self.solved.stripes
+    if s.left then
+        buttons("left", s.left)
+        buttons("bottom", s.left, true) -- as in IntelliJ: the bottom docks' buttons sit low on the left
+    end
+    if s.right then buttons("right", s.right) end
+end
+
+-- The app's icon, or the first letters of its title.
+function Workspace:_stripeIcon(pane)
+    if pane._stripe_icon then return pane._stripe_icon end
+    local size = math.floor(self.stripe_w * 0.55)
+    local args = pane.kos_app and pane.kos_app.icon_args
+    if type(args) == "table" and (args.icon or args.file) then
+        local ok, widget = pcall(function()
+            local o = { width = size, height = size, alpha = true }
+            for k, v in pairs(args) do o[k] = v end
+            local icon = require("ui/widget/iconwidget"):new(o)
+            icon:getSize()
+            return icon
+        end)
+        if ok then pane._stripe_icon = widget return widget end
+    end
+    local title = pane.title ~= "" and pane.title or "?"
+    pane._stripe_icon = require("ui/widget/textwidget"):new{
+        text = title, max_width = math.floor(self.stripe_w * 0.8), bold = true,
+        face = require("ui/font"):getFace("xx_smallinfofont"),
+    }
+    return pane._stripe_icon
+end
+
+function Workspace:_paintStripes(bb, x, y)
+    local Flat = require("apps/kos/flatstyle")
+    for side, s in pairs(self.solved.stripes) do
+        bb:paintRect(x + s.x, y + s.y, s.w, s.h, Flat.surface_back)
+        bb:paintRect(x + (side == "left" and s.x + s.w - Size.line.medium or s.x), y + s.y, Size.line.medium, s.h, Flat.line_back)
+    end
+    for _, b in ipairs(self.stripe_buttons) do
+        local r, dock = b.rect, self.docks[b.side]
+        if dock.open and dock.active == b.pane then
+            local pad = Screen:scaleBySize(4)
+            bb:paintRoundedRect(x + r.x + pad, y + r.y + pad, r.w - 2 * pad, r.h - 2 * pad, Flat.line_back, Size.radius.default)
+        end
+        local icon = self:_stripeIcon(b.pane)
+        local sz = icon:getSize()
+        icon:paintTo(bb, x + r.x + math.floor((r.w - sz.w) / 2), y + r.y + math.floor((r.h - sz.h) / 2))
+    end
+end
+
+function Workspace:_stripeAt(pos)
+    if not pos then return end
+    local over = self:_paneAt(pos)
+    if over and over.place == "float" then return end -- a floating window lies on the stripe
+    for _, b in ipairs(self.stripe_buttons) do
+        if b.rect:contains(pos) then return b end
+    end
+end
+
+function Workspace:_handleStripeGesture(ges)
+    if self.maximized then return false end
+    local b = self:_stripeAt(ges.pos)
+    if not b then
+        -- the empty part of a stripe swallows taps, so they don't reach what is behind
+        for _, s in pairs(self.solved and self.solved.stripes or {}) do
+            if ges.ges == "tap" and Geom:new(s):contains(ges.pos) then return true end
+        end
+        return false
+    end
+    if ges.ges == "tap" then
+        local dock = self.docks[b.side]
+        if dock.open and dock.active == b.pane then self:hidePane(b.pane) else self:showPane(b.pane) end
+        return true
+    elseif ges.ges == "hold" then
+        self:showPaneMenu(b.pane)
+        return true
+    end
+    return false
 end
 
 function Workspace:onScreenResize()
@@ -458,9 +978,13 @@ function Workspace:onScreenResize()
 end
 
 function Workspace:onClose()
-    -- Back key: close the focused window.
-    if self.focused then
-        self:closePane(self.focused)
+    -- Back key: close the focused window; a docked one goes back to its stripe, as in IntelliJ.
+    if self.focused and self.docks[self.focused.place] then
+        self:hidePane(self.focused)
+    elseif self.focused then
+        self.focused:close()
+    elseif self:_hasContent() then
+        self:hideWorkspace()
     else
         UIManager:close(self)
     end
@@ -477,12 +1001,22 @@ local function dropRect(r, zone)
 end
 
 function Workspace:paintTo(bb, x, y)
-    bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_GRAY_E)
+    if self.covers_fullscreen then
+        bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_GRAY_E)
+    end
+    if not self.maximized then
+        for _, d in ipairs(self.dividers) do
+            if d.dock then bb:paintRect(x + d.rect.x, y + d.rect.y, d.rect.w, d.rect.h, Blitbuffer.COLOR_GRAY_E) end
+            self:_paintDivider(bb, x, y, d)
+        end
+        self:_paintStripes(bb, x, y)
+    end
     for _, pane in ipairs(self) do
         pane:paintTo(bb, x + pane.rect.x, y + pane.rect.y)
+        if pane.place == "float" and pane ~= self.maximized then self:_paintGrip(bb, x, y, pane.rect) end
     end
-    for _, d in ipairs(self.dividers) do
-        self:_paintDivider(bb, x, y, d)
+    if self.bar_widget then
+        self.bar_widget:paintTo(bb, x, y + self.dimen.h - self.bar_widget:getSize().h)
     end
     if self.move then
         local t = Size.border.thick * 3
@@ -492,11 +1026,19 @@ function Workspace:paintTo(bb, x, y)
             bb:paintBorder(x + src.dimen.x, y + src.dimen.y, src.dimen.w, src.dimen.h, t, Blitbuffer.COLOR_DARK_GRAY)
         end
         local target = self.move.target
-        if target and target.dimen then
+        if self.move.edge then
+            local r = self:_edgePreview(self.move.edge)
+            bb:lightenRect(x + r.x, y + r.y, r.w, r.h, 0.5)
+            bb:paintBorder(x + r.x, y + r.y, r.w, r.h, t, Blitbuffer.COLOR_BLACK)
+        elseif target and target.dimen then
             local rx, ry, rw, rh = dropRect(target.dimen, self.move.zone)
             bb:lightenRect(x + rx, y + ry, rw, rh, 0.5)
             bb:paintBorder(x + rx, y + ry, rw, rh, t, Blitbuffer.COLOR_BLACK)
         end
+    end
+    if self.sizing and self.sizing.outline then
+        local r = self.sizing.outline
+        bb:paintBorder(x + r.x, y + r.y, r.w, r.h, Size.border.thick * 2, Blitbuffer.COLOR_BLACK)
     end
     if self.drag then
         -- Where the divider will land when the finger lifts.
@@ -508,6 +1050,26 @@ function Workspace:paintTo(bb, x, y)
             bb:paintRect(x + d.rect.x, y + p - t, d.rect.w, 2 * t, Blitbuffer.COLOR_BLACK)
         end
     end
+end
+
+-- Three short strokes in the lower right corner: the window can be resized there.
+function Workspace:_paintGrip(bb, x, y, r)
+    local step, t = Screen:scaleBySize(4), Size.line.medium
+    local bx, by = x + r.x + r.w - Size.border.thick * 2 - step, y + r.y + r.h - Size.border.thick * 2 - step
+    for i = 1, 3 do
+        for k = 0, i * step do bb:paintRect(bx - k, by - i * step + k, t, t, Blitbuffer.COLOR_DARK_GRAY) end
+    end
+end
+
+--- The rectangle a window dropped on a screen edge would get.
+function Workspace:_edgePreview(edge)
+    local area = self:area()
+    if edge == "top" then return area end
+    local open = { left = self.docks.left.open, right = self.docks.right.open, bottom = self.docks.bottom.open }
+    open[edge] = true
+    local solved = DockLayout.solve(area, { stripe = self.stripe_w, divider = self.divider_w, min = self.min_size,
+        sizes = dockSizes(), open = open, stripes = { left = edge ~= "right", right = edge == "right" } })
+    return solved.docks[edge].rect
 end
 
 function Workspace:_paintDivider(bb, x, y, d)
@@ -528,8 +1090,13 @@ end
 ------------------------------------------------------------------------
 
 --- Moves `pane` next to `target`. side: "left" | "right" | "top" | "bottom" | "swap".
-function Workspace:movePane(pane, target, side)
+-- `released`: the pane comes from a dock or floated, so it is in no tree yet.
+function Workspace:movePane(pane, target, side, released)
     if pane == target or not self.root then return end
+    if side == "swap" and released then
+        local r = target.rect
+        side = r.w >= r.h and "right" or "bottom" -- nothing to swap with: share the space
+    end
     if side == "swap" then
         local a = leafOf(self.root, pane)
         local b = leafOf(self.root, target)
@@ -537,8 +1104,9 @@ function Workspace:movePane(pane, target, side)
         self:relayout()
         return
     end
-    local leaf = self:_detach(pane)
+    local leaf = released and { pane = pane } or self:_detach(pane)
     if not leaf then return end
+    if self.maximized then self.maximized = nil end
     local dir = (side == "left" or side == "right") and "row" or "column"
     local before = side == "left" or side == "top"
     if not self.root then
@@ -612,9 +1180,11 @@ function Workspace:tidy()
     self:relayout()
 end
 
-function Workspace:_paneAt(pos)
-    for _, pane in ipairs(self) do
-        if pane.dimen and pane.dimen:contains(pos) then return pane end
+-- The topmost window under a point (`except`: not this one, e.g. the drawer being dragged).
+function Workspace:_paneAt(pos, except)
+    for i = #self, 1, -1 do
+        local pane = self[i]
+        if pane ~= except and pane.dimen and pane.dimen:contains(pos) then return pane end
     end
 end
 
@@ -642,47 +1212,154 @@ end
 
 
 function Workspace:_titleBarAt(pos)
-    if not pos or self.maximized then return end
-    for _, pane in ipairs(self) do
-        local d = pane.dimen
-        local tb_h = pane.title_bar and pane.title_bar:getHeight() or 0
-        if d and pos.x >= d.x and pos.x <= d.x + d.w and pos.y >= d.y and pos.y <= d.y + tb_h + Size.border.thick * 2 then
-            return pane
+    if not pos then return end
+    local pane = self:_paneAt(pos)
+    local tb_h = pane and pane.title_bar and pane.title_bar:getHeight() or 0
+    if pane and pos.y <= pane.dimen.y + tb_h + Size.border.thick * 2 then return pane end
+end
+
+-- What a finger that went down at `pos` drags: a title bar or a stripe button.
+function Workspace:_dragSource(pos)
+    if not pos then return end
+    local b = not self.maximized and self:_stripeAt(pos)
+    return b and b.pane or self:_titleBarAt(pos)
+end
+
+--- Starts moving a window with the finger at `pos` (also called when a full-screen window is pulled off).
+function Workspace:beginMove(pane, pos)
+    local d = pane.dimen or pane.rect
+    self.move = { pane = pane, dx = pos.x - d.x, dy = pos.y - d.y }
+end
+
+-- Follows the finger: which edge or window would take the drop. Floating windows move along,
+-- except on e-ink, where only the outline of the target is drawn.
+function Workspace:_updateMove(pos)
+    local m = self.move
+    local area = self:area()
+    m.pos = pos
+    m.edge = DockLayout.edgeAt(area, pos, Screen:scaleBySize(24))
+    m.target, m.zone = nil, nil
+    if m.pane.place == "float" and self.maximized ~= m.pane then
+        m.pane.float_want = { x = pos.x - m.dx, y = pos.y - m.dy, w = m.pane.float_want.w, h = m.pane.float_want.h }
+        if not Device:hasEinkScreen() then
+            m.pane:setRect(DockLayout.fitFloat(area, m.pane.float_want, self.min_size))
         end
+    elseif not m.edge then
+        local docked = self.solved.docks[m.pane.place]
+        local target = self:_paneAt(pos, docked and docked.overlay and m.pane or nil)
+        if target and target ~= m.pane and target.place ~= "float" then
+            m.target = target
+            m.zone = target.place == "tile" and self:_dropZone(target, pos) or "swap"
+        end
+    end
+end
+
+--- The finger lifted at `pos`: put the window where the preview showed it.
+function Workspace:_drop(pos)
+    local m = self.move
+    local before = m.before -- a float dropped on an edge remembers where it floated
+    self:_updateMove(pos)
+    self.move = nil
+    local pane = m.pane
+    if m.edge == "top" then
+        if before then pane.float_want = before end
+        self.maximized, self.focused = pane, pane
+        self:relayout()
+    elseif m.edge then
+        if before then pane.float_want = before end
+        self:placePane(pane, m.edge)
+    elseif m.target then
+        if m.target.place ~= "tile" then
+            self:placePane(pane, m.target.place)
+        elseif pane.place == "tile" and self.maximized ~= pane then
+            self:movePane(pane, m.target, m.zone)
+        else
+            self:_release(pane)
+            pane.place = "tile"
+            self:movePane(pane, m.target, m.zone, true)
+            self:_remember(pane)
+        end
+    elseif pane.place == "float" and self.maximized ~= pane then
+        pane.float_want = DockLayout.fitFloat(self:area(), pane.float_want, self.min_size)
+        self:_remember(pane)
+        self:relayout()
+    elseif self.maximized == pane or self.docks[pane.place] then
+        -- pulled out of a dock or off the whole screen, onto nothing: it floats under the finger
+        local area = self:area()
+        local want = pane.float_want or DockLayout.cascade(area, 0, 1)
+        self:placePane(pane, "float", { want = { x = pos.x - math.floor(want.w / 2), y = pos.y - m.dy, w = want.w, h = want.h } })
+    else
+        self:dirty("ui")
     end
 end
 
 function Workspace:_handleMoveGesture(ges)
     local kind = ges.ges
     if kind == "pan" then
-        local src = self.move and self.move.pane or self:_titleBarAt(ges.start_pos)
-        if not src or #self:getPanes() < 2 then return false end
-        local target = self:_paneAt(ges.pos)
-        if target == src then target = nil end
-        self.move = { pane = src, target = target, zone = target and self:_dropZone(target, ges.pos) }
-        UIManager:setDirty(self, "fast")
+        if not self.move then
+            local src = self:_dragSource(ges.start_pos)
+            if not src then return false end
+            self:beginMove(src, ges.start_pos)
+            self.move.before = src.float_want
+            if src.place == "float" and self.floats[#self.floats] ~= src then
+                removeFrom(self.floats, src)
+                table.insert(self.floats, src)
+                self.focused = src
+                self:relayout()
+            end
+        end
+        self:_updateMove(ges.pos)
+        self:dirty("fast")
         return true
     elseif kind == "pan_release" then
         if not self.move then return false end
-        local m = self.move
-        self.move = nil
-        local target = self:_paneAt(ges.pos)
-        if target and target ~= m.pane then
-            self:movePane(m.pane, target, self:_dropZone(target, ges.pos))
-        else
-            UIManager:setDirty(self, "ui")
-        end
+        self:_drop(ges.pos)
         return true
     elseif kind == "swipe" then
         -- A quick drag of a title bar.
-        local src = self:_titleBarAt(ges.pos)
-        if not src or not ges.end_pos or #self:getPanes() < 2 then return false end
-        local target = self:_paneAt(ges.end_pos)
-        if not target or target == src then return false end
-        self:movePane(src, target, self:_dropZone(target, ges.end_pos))
+        local src = self:_dragSource(ges.pos)
+        if not src or not ges.end_pos then self.move = nil return false end
+        self:beginMove(src, ges.pos)
+        self.move.before = src.float_want
+        self:_drop(ges.end_pos)
         return true
     end
     return false
+end
+
+------------------------------------------------------------------------
+-- Resizing floating windows
+------------------------------------------------------------------------
+
+function Workspace:_handleResizeGesture(ges)
+    local kind = ges.ges
+    if kind ~= "pan" and kind ~= "pan_release" and kind ~= "swipe" then return false end
+    local start = kind == "swipe" and ges.pos or ges.start_pos
+    if not self.sizing then
+        if kind == "pan_release" or not start or self.maximized then return false end
+        local edge, corner = Screen:scaleBySize(8), Screen:scaleBySize(24)
+        for i = #self, 1, -1 do
+            local p = self[i]
+            local grip = p.place == "float" and DockLayout.gripAt(p.rect, start, edge, corner)
+            if grip then self.sizing = { pane = p, grip = grip, from = p.rect, start = start } break end
+            if p.dimen:contains(start) then return false end -- another window lies on top
+        end
+        if not self.sizing then return false end
+    end
+    local z = self.sizing
+    local pos = kind == "swipe" and ges.end_pos or ges.pos
+    if not pos then self.sizing = nil return false end
+    z.outline = DockLayout.resize(z.from, z.grip, pos.x - z.start.x, pos.y - z.start.y, self.min_size)
+    if kind == "pan" then
+        self:dirty("fast")
+        return true
+    end
+    self.sizing = nil
+    z.pane.float_want = DockLayout.fitFloat(self:area(), z.outline, self.min_size)
+    self.focused = z.pane
+    self:relayout()
+    self:_remember(z.pane)
+    return true
 end
 
 ------------------------------------------------------------------------
@@ -690,7 +1367,9 @@ end
 ------------------------------------------------------------------------
 
 function Workspace:_dividerAt(pos)
-    if not pos then return end
+    if not pos or self.maximized then return end
+    local over = self:_paneAt(pos)
+    if over and (over.place == "float" or (over.place ~= "tile" and self.solved.docks[over.place].overlay)) then return end
     local half = math.floor(self.touch_w / 2)
     for _, d in ipairs(self.dividers) do
         local r = d.rect
@@ -703,6 +1382,15 @@ end
 
 -- Moves divider `d` so that its centre is at screen coordinate `p`.
 function Workspace:_moveDivider(d, p)
+    if d.dock then
+        -- the space the dock takes its share of: the area without the stripes
+        local a, s = self:area(), self.solved.stripes
+        local left, right = s.left and s.left.w or 0, s.right and s.right.w or 0
+        local sizes = dockSizes()
+        sizes[d.dock] = DockLayout.sizeAt(d.dock, { x = a.x + left, y = a.y, w = a.w - left - right, h = a.h }, p)
+        G_reader_settings:saveSetting("kos_dock_sizes", sizes)
+        return
+    end
     local node, i = d.node, d.index
     local start = d.horizontal and d.parent_rect.x or d.parent_rect.y
     -- Space before child i (children 1..i-1 plus their dividers).
@@ -719,6 +1407,7 @@ function Workspace:_moveDivider(d, p)
 end
 
 function Workspace:_cyclePreset(d)
+    if d.dock then return end -- a tap beside a dock is no resize
     local node, i = d.node, d.index
     local pair = node.sizes[i] + node.sizes[i + 1]
     local current = node.sizes[i] / pair
@@ -782,25 +1471,74 @@ end
 function Workspace:_handleEvent(event)
     if event.handler == "onGesture" then
         local ges = event.args and event.args[1]
-        if ges and (self:_handleDividerGesture(ges) or self:_handleMoveGesture(ges)) then
-            return true
-        end
-        -- Touching a window focuses it (the touch still reaches the window).
-        if ges and ges.ges == "tap" and not self.maximized then
-            for _, pane in ipairs(self) do
-                if pane.dimen and pane.dimen:contains(ges.pos) and self.focused ~= pane then
-                    local previous = self.focused
-                    self.focused = pane
-                    UIManager:setDirty(self, "ui", pane.dimen)
-                    if previous and previous.dimen then
-                        UIManager:setDirty(self, "ui", previous.dimen)
-                    end
-                    break
-                end
-            end
-        end
+        if ges and ges.pos then return self:_routeGesture(ges, event) end
+    elseif event.handler == "onKeyPress" or event.handler == "onKeyRepeat" then
+        -- Keys go to the focused window, then to the workspace itself (Back).
+        if self.focused and self:isVisible(self.focused) and self.focused:handleEvent(event) then return true end
+        return self[event.handler] and self[event.handler](self, unpack(event.args, 1, event.args.n)) or false
     end
     return InputContainer.handleEvent(self, event)
+end
+
+--- A touch belongs to the topmost window under it, never to one behind it.
+function Workspace:_routeGesture(ges, event)
+    if self.move and ges.ges ~= "pan" and ges.ges ~= "pan_release" then self.move = nil end
+    if self.sizing and ges.ges ~= "pan" and ges.ges ~= "pan_release" then self.sizing = nil end
+    if self.move or self.drag or self.sizing then
+        return self:_handleResizeGesture(ges) or self:_handleDividerGesture(ges) or self:_handleMoveGesture(ges)
+    end
+    local at = (ges.ges == "pan" or ges.ges == "pan_release") and ges.start_pos or ges.pos
+    if self.bar_widget and at.y >= self.dimen.h - self.bar_widget:getSize().h then
+        return self.bar_widget:handleEvent(event)
+    end
+    if self:_handleResizeGesture(ges) or self:_handleDividerGesture(ges)
+            or self:_handleStripeGesture(ges) or self:_handleMoveGesture(ges) then
+        return true
+    end
+    local pane = self:_paneAt(at)
+    -- A tap beside an open drawer puts the drawer away.
+    if ges.ges == "tap" and not self.maximized and not (pane and pane.place ~= "tile") then
+        local closed = false
+        for side, d in pairs(self.solved.docks) do
+            if d.overlay and self.docks[side].open then self.docks[side].open = false closed = true end
+        end
+        if closed then
+            self:_focusNext()
+            self:relayout()
+            return true
+        end
+    end
+    if pane then
+        -- Touching a window focuses it (the touch still reaches the window).
+        if ges.ges == "tap" and self.focused ~= pane then self:_focus(pane) end
+        return pane:handleEvent(event)
+    end
+    -- An empty centre: the touch goes to what shows through.
+    if not self.covers_fullscreen then return self:_passBelow(event) end
+    return false
+end
+
+function Workspace:_focus(pane)
+    self.focused = pane
+    if pane.place == "float" and self.floats[#self.floats] ~= pane then
+        removeFrom(self.floats, pane)
+        table.insert(self.floats, pane)
+        -- same rectangles, new order: nothing is built again
+        removeFrom(self, pane)
+        table.insert(self, pane)
+    end
+    self:dirty("ui")
+end
+
+function Workspace:_passBelow(event)
+    local stack = UIManager._window_stack
+    local seen
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if seen and not w.toast then return w:handleEvent(event) end
+        if w == self then seen = true end
+    end
+    return false
 end
 
 function Workspace:_handleDividerGesture(ges)
@@ -810,7 +1548,7 @@ function Workspace:_handleDividerGesture(ges)
         if not d then return false end
         local p = d.horizontal and ges.pos.x or ges.pos.y
         self.drag = { divider = d, pos = p }
-        UIManager:setDirty(self, "fast", d.parent_rect)
+        self:dirty("fast")
         return true
     elseif kind == "pan_release" then
         if not self.drag then return false end
@@ -833,7 +1571,7 @@ function Workspace:_handleDividerGesture(ges)
         return true
     elseif kind == "hold" then
         local d = self:_dividerAt(ges.pos)
-        if not d then return false end
+        if not d or d.dock then return false end
         self:showDividerMenu(d)
         return true
     end
@@ -856,20 +1594,25 @@ function Workspace:showPaneMenu(pane)
         -- Pick an app on the home screen; it opens next to this pane.
         UIManager:broadcastEvent(Event:new("ShowAppLauncher", { split = { next_to = pane, dir = dir } }))
     end
+    local function placeButton(text, place)
+        local here = pane.place == place and self.maximized ~= pane
+        return { text = here and "✓ " .. text or text, enabled = not here,
+            callback = act(function() self:placePane(pane, place) end) }
+    end
     dialog = ButtonDialog:new{
         title = pane.title,
         buttons = {
+            { placeButton(_("Dock left"), "left"), placeButton(_("Dock bottom"), "bottom"), placeButton(_("Dock right"), "right") },
+            { placeButton(_("Float"), "float"), placeButton(_("In the centre"), "tile") },
             {
-                { text = _("Add window beside"), callback = act(function() openNext("row") end) },
-                { text = _("Add window below"), callback = act(function() openNext("column") end) },
+                { text = self.maximized == pane and _("Restore") or _("Maximize"),
+                  callback = act(function() self:show() self:toggleMaximize(pane) end) },
+                { text = _("Hide"), callback = act(function() self:hidePane(pane) end) },
+                { text = _("Close"), callback = act(function() pane:close() end) },
             },
             {
-                { text = self.maximized == pane and _("Restore") or _("Maximize"), callback = act(function()
-                    self.maximized = self.maximized ~= pane and pane or nil
-                    self.focused = pane
-                    self:relayout()
-                end) },
-                { text = _("Close"), callback = act(function() self:closePane(pane) end) },
+                { text = _("Add window beside"), enabled = pane.place == "tile", callback = act(function() openNext("row") end) },
+                { text = _("Add window below"), enabled = pane.place == "tile", callback = act(function() openNext("column") end) },
             },
             {
                 { text = _("New window of this app"), enabled = pane.kos_app ~= nil,
@@ -877,11 +1620,31 @@ function Workspace:showPaneMenu(pane)
                 { text = _("All windows…"), callback = act(function() require("apps/kos/windows").showSwitcher() end) },
             },
             {
+                { text = _("Keyboard place…"), enabled = kbdPlace() ~= nil, callback = act(function() self:showKeyboardMenu() end) },
                 { text = _("Tidy all windows"), callback = act(function() self:tidy() end) },
                 { text = _("Close all windows"), callback = act(function()
-                    for _, p in ipairs(self:getPanes()) do self:closePane(p) end
+                    for _, p in ipairs(self:allPanes()) do p:close() end
                 end) },
             },
+        },
+    }
+    UIManager:show(dialog)
+end
+
+function Workspace:showKeyboardMenu()
+    local dialog
+    local now = self.keyboardSlot()
+    local function button(text, side)
+        return { text = now == side and "✓ " .. text or text, callback = function()
+            UIManager:close(dialog)
+            self:setKeyboardSlot(side)
+        end }
+    end
+    dialog = ButtonDialog:new{
+        title = _("Where the keyboard docks beside the windows"),
+        buttons = {
+            { button(_("Left"), "left"), button(_("Bottom"), "bottom"), button(_("Right"), "right") },
+            { button(_("Let the keyboard decide (docked, floating, split)"), nil) },
         },
     }
     UIManager:show(dialog)
