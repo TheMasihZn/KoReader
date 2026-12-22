@@ -20,6 +20,7 @@ Write what changed in plain facts, one line each.
 - Files and the desktop keep clear of a bar at the side and of docked windows (`Windows.workArea()`, event `WorkAreaChanged`).
 - Files on the taskbar, tapped inside a book, opens Files instead of the desktop. Switching the Windows look inside a book no longer raises an error.
 - Programs made in Claude Code or with another AI (`frontend/apps/kos/claudeprograms.lua`): they are listed in Start, Home and search, and each new one gets an icon on the desktop. A tap opens it in its sandbox; voice, REST calls and QUI cannot start one. Needs an APK with the "Claude" or "AI" tab in All apps.
+- Taskbar on a folded phone: search and Task View no longer lie on top of Wi-Fi and battery. A narrow bar leaves out the date, then Wi-Fi and battery, then Task View and search (both are still reached from Start).
 - Themes: a list longer than the window scrolls, so the taskbar stays on screen.
 - Fix: opening the top menu failed when the Focus plugin was on (a loop variable hid the translate function).
 - Fix: bringing back a minimized window that holds a text box closed KOReader.

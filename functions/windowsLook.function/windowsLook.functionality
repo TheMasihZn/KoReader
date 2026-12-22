@@ -33,7 +33,14 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    - **Which apps** (step `bar`): the pinned ones in their order, then each open app that is not pinned, in the order of
      its first window. All windows of one app share one button; a window of no known app gets its own button. When
      there is room for only n: from the end, leave out pinned apps without a window; then cut the rest at n.
-   - **Button width** = (free width) / (3 + number of apps), rounded down, kept between 38 and 46.
+   - **Narrow bar** (step `parts`): the ends and the buttons must not overlap. Everything is shown when
+     left end + right end + (buttons before the apps + min(number of apps, 5)) * least button width <= bar width.
+     Otherwise give up one more part and look again, in this order: 1. the date; the clock is then 42 wide, or 62 with a
+     12-hour clock. 2. Wi-Fi and battery. 3. Task View; holding Start opens it too. 4. search; Start has it too.
+     5. the back arrow becomes 36, the voice 48 and the least button width 36 instead of 38. After that the apps that do
+     not fit are left out. Right end = 12 + clock + 8 + 8, and with Wi-Fi 20 more, with a battery 26 more.
+   - **Button width** = (free width) / (buttons before the apps + number of apps), rounded down, not above 46 and then
+     not below the least button width.
    - **Where** (step `place`): width w, button width cell, `fixed` buttons before the apps, `count` apps, tray width,
      left width (0 when absent). room = w - tray - left, not below 0. shown = floor(room / cell) - fixed, kept
      between 0 and count. group = (fixed + shown) * cell. x = floor((w - group) / 2), then not above
@@ -95,6 +102,7 @@ Each line of windowsLook.input is a list of steps; the same line of windowsLook.
 | ["toggle", saved list, id] | the new list |
 | ["bar", pinned ids, app id of each open window ("" = unknown), n] | [id, number of windows, pinned] for each button |
 | ["place", w, cell, fixed, count, tray, left] | [x, shown] |
+| ["parts", w, number of apps, 12-hour clock], with arrow, voice and battery | [left end, right end, date, Wi-Fi and battery, Task View, search, least button width] |
 | ["caption", room, buttons the window has] | [buttons shown, width of one] |
 | ["icon", w, h, cell width, cell height, i] | [x, y] of icon i (from 1), or false |
 | ["start", w, h, cell width, cell height, count] | [columns, rows, pages] |

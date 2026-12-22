@@ -97,6 +97,22 @@ local function run(check)
     check(Taskbar.plan(1000, 50, 2, 4, 200, 100).x == 350, "the group stays centred beside a left end that leaves room")
     check(Taskbar.plan(1000, 50, 2, 4, 200).x == 350, "the group is centred when there is room")
 
+    -- nothing on the bar overlaps, on any width and scale; Start and some apps are always there
+    ok = true
+    for _, scale in ipairs{ 1, 1.51, 2.25, 2.64, 3.4 } do
+        local function dp(n) return math.ceil(n * scale) end
+        for w = math.ceil(290 * scale), 2400, 31 do for count = 0, 12 do for _, on in ipairs{ true, false } do
+            local l = Taskbar.layout(w, count, dp, { arrow = true, voice = on, battery = on, twelve = on })
+            local cell = math.max(l.cell, math.min(dp(46), math.floor((w - l.tray - l.left) / (l.fixed + count))))
+            local p = Taskbar.plan(w, cell, l.fixed, count, l.tray, l.left)
+            ok = ok and p.x >= l.left and p.x + (l.fixed + p.shown) * cell <= w - l.tray and p.shown >= math.min(count, 1)
+        end end end
+    end
+    check(ok, "the parts of the taskbar never overlap")
+    local function unit(n) return n end
+    local wide = Taskbar.layout(680, 5, unit, { arrow = true, voice = true, battery = true })
+    check(wide.date and wide.status and wide.fixed == 3 and wide.left == 104 and wide.tray == 150, "an unfolded phone shows everything")
+
     local g = Start.grid(500, 400, 84, 80, 47)
     check(g.cols == 5 and g.rows == 5 and g.pages == 2, "Start grid")
     check(Start.grid(10, 10, 84, 80, 0).pages == 1, "Start grid: tiny and empty")
