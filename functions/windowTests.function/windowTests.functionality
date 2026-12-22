@@ -25,7 +25,8 @@ Logs and pictures are in the output folder (OUT, default /tmp/windowTests).
 
 - It says nothing about Android: camera cutout, system bars, real touches and the phone's keyboard need the phone or an emulator.
 - The release is older than this branch: the test replaces CreDocument:getEPubCFIFromXPointer, which it does not have.
-- An app can open a dialog of its own (a new version, say); the test closes what lies above before it starts.
+- Anything from outside can put a dialog over the windows and take the touches. The search for a new version online is
+  therefore switched off here. When touches suddenly do nothing, look at the picture and the window stack first.
 
 ## Translate
 

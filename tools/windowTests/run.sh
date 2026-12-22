@@ -26,6 +26,7 @@ for test in ${1:-bookAndEditor windows bar}; do
         cat >"$home/.config/koreader/patches/2-test.lua" <<LUA
 DIR, OUT, TAG = "$DIR", "$OUT", "$tag"
 local UIManager = require("ui/uimanager")
+G_reader_settings:saveSetting("kos_update_checked", os.time()) -- no dialog about a new version during the test
 UIManager:scheduleIn(4, function()
     local ok, err = xpcall(function() dofile(DIR .. "/$test.lua") end, debug.traceback)
     if not ok then io.stderr:write("DRIVE FAIL ", tostring(err), "\n") UIManager:quit(1) end
