@@ -274,7 +274,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (96)
+## Tools and tests (98)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -303,6 +303,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/layoutmap_test.lua](tools/corridor/layoutmap_test.lua)
 - [tools/corridor/librosa_seed.py](tools/corridor/librosa_seed.py)
 - [tools/corridor/livestate_test.lua](tools/corridor/livestate_test.lua)
+- [tools/corridor/localmodel_cases.lua](tools/corridor/localmodel_cases.lua)
 - [tools/corridor/localmodel_test.lua](tools/corridor/localmodel_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
@@ -334,6 +335,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/zorin_host.py](tools/corridor/zorin_host.py)
 - [tools/describe.sh](tools/describe.sh)
 - [tools/expand-bump-prs.sh](tools/expand-bump-prs.sh)
+- [tools/functionPack.py](tools/functionPack.py)
 - [tools/gemmaBridge/fileshare.py](tools/gemmaBridge/fileshare.py)
 - [tools/gemmaBridge/gemma_bridge.py](tools/gemmaBridge/gemma_bridge.py)
 - [tools/gemmaBridge/mcp_capabilities.py](tools/gemmaBridge/mcp_capabilities.py)
