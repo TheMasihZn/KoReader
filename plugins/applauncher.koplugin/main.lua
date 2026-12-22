@@ -46,15 +46,14 @@ local AppTile = InputContainer:extend{
 }
 
 function AppTile:init()
-    local icon_args = { width = self.icon_size, height = self.icon_size }
-    for k, v in pairs(self.app.icon_args) do icon_args[k] = v end
     local icon_box = FrameContainer:new{
         bordersize = Size.border.thick,
         radius = Size.radius.window * 2,
         padding = math.floor(self.icon_size / 4),
         margin = 0,
-        IconWidget:new(icon_args),
+        require("apps/kos/appicons").widget(self.app.icon_file or self.app.icon_args.file, self.icon_size),
     }
+    self.icon_box = icon_box
     -- Readable names: a proper size, up to two lines, centred, "…" only if longer.
     local face = Font:getFace("cfont", 17)
     local probe = TextWidget:new{ text = "Ag", face = face }
@@ -88,7 +87,12 @@ function AppTile:onTapTile()
     return true
 end
 
-function AppTile:onHoldTile()
+function AppTile:onHoldTile(_arg, ges)
+    if ges and self.icon_box.dimen and ges.pos:intersectWith(self.icon_box.dimen) then -- the picture itself: change it
+        local menu = self.hold_callback
+        require("apps/kos/appicons").editApp(self.app, menu and function() menu(self.app) end)
+        return true
+    end
     if self.hold_callback then
         self.hold_callback(self.app)
         return true
@@ -106,7 +110,8 @@ function ChatRow:init()
     local title_face = Font:getFace("cfont", 20)
     local sub_face = Font:getFace("smallinfofont")
     local pad = Size.padding.large
-    local text_w = self.width - 2 * pad
+    local icon_size = Screen:scaleBySize(36)
+    local text_w = self.width - 3 * pad - icon_size
     local first = (self.app.description or ""):match("^([^%.%\n]+)") or ""
     local group = VerticalGroup:new{
         align = "left",
@@ -115,11 +120,13 @@ function ChatRow:init()
     if first ~= "" then
         table.insert(group, TextWidget:new{ text = first, face = sub_face, max_width = text_w, fgcolor = Blitbuffer.COLOR_DARK_GRAY })
     end
-    local h = group:getSize().h + 2 * Size.padding.default
+    self.app_icon = require("apps/kos/appicons").widget(self.app.icon_file, icon_size)
+    local h = math.max(icon_size, group:getSize().h) + 2 * Size.padding.default
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = h + Size.line.thin }
     self[1] = VerticalGroup:new{
         align = "left",
-        FrameContainer:new{ bordersize = 0, padding = Size.padding.default, padding_left = pad, padding_right = pad, margin = 0, group },
+        FrameContainer:new{ bordersize = 0, padding = Size.padding.default, padding_left = pad, padding_right = pad, margin = 0,
+            HorizontalGroup:new{ align = "center", self.app_icon, HorizontalSpan:new{ width = pad }, group } },
         LineWidget:new{ dimen = Geom:new{ w = self.width, h = Size.line.thin }, background = Blitbuffer.COLOR_LIGHT_GRAY },
     }
     self.ges_events = {
@@ -133,7 +140,12 @@ function ChatRow:onTapRow()
     return true
 end
 
-function ChatRow:onHoldRow()
+function ChatRow:onHoldRow(_arg, ges)
+    if ges and ges.pos.x < self.dimen.x + self.app_icon:getSize().w + 2 * Size.padding.large then -- the picture itself: change it
+        local menu = self.hold_callback
+        require("apps/kos/appicons").editApp(self.app, menu and function() menu(self.app) end)
+        return true
+    end
     if self.hold_callback then self.hold_callback(self.app) end
     return true
 end
@@ -562,7 +574,7 @@ function AppLauncher:showAppMenu(app, window)
     local dialog
     local can_split = AppRegistry:canSplit(app)
     dialog = ButtonDialog:new{
-        title = app.description and T("%1\n\n%2", app.title, app.description) or app.title,
+        title = T("%1\n\n%2", app.title, (app.description and app.description .. "\n\n" or "") .. require("apps/kos/appicons").opens(app)),
         buttons = {
             {
                 { text = _("Open"), callback = function()
@@ -597,6 +609,10 @@ function AppLauncher:showAppMenu(app, window)
                 { text = _("Window shape…"), callback = function()
                     UIManager:close(dialog)
                     require("apps/kos/windows").shapeMenu(app.id, nil)
+                end },
+                { text = _("Change icon"), callback = function()
+                    UIManager:close(dialog)
+                    require("apps/kos/appicons").editApp(app)
                 end },
             },
             {
@@ -944,7 +960,7 @@ function AppLauncher:buildGrid(window, width, height)
 
     -- Measure one tile to know how many rows fit.
     local nav_h = Screen:scaleBySize(28)
-    local probe = make_tile(apps[1] or { title = "", icon_args = { icon = "appbar.tools" } })
+    local probe = make_tile(apps[1] or { title = "", icon_args = { file = "resources/icons/mdlight/appbar.tools.svg" } })
     local tile_h = probe:getSize().h
     probe:free()
     local rows = math.max(1, math.floor((height - 2 * margin - nav_h) / tile_h))

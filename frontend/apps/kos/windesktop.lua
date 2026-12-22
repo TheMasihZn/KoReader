@@ -2,7 +2,7 @@
 The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns
 from the top left, and the taskbar. The launcher plugin opens it (event ShowAppLauncher).
 
-Tap an icon to open the app; hold it to pin or remove it; hold an empty spot for wallpaper and settings.
+Tap an icon to open the app; hold it to change the icon (apps/kos/iconeditor.lua); hold the name to pin or remove it; hold an empty spot for wallpaper and settings.
 The wallpaper is the one chosen in Overview (setting overview_wallpaper), or a drawn one.
 Icons that don't fit are left out; every app is in the Start menu.
 
@@ -73,14 +73,25 @@ local function windowClass()
         p:hit(0, 0, self.width, h, nil, desktopMenu)
         local dp = Style.dp
         local m, cw, ch, ic = dp(8), dp(88), dp(92), dp(44)
+        -- A long press in a corner of the screen asks ALM (apps/kos/almcorner.lua), so the icons, which open their
+        -- icon window on a long press, start to the right of that corner.
+        local left = m
+        if require("apps/kos/almcorner").enabled() then
+            local zone = G_defaults:readSetting("DTAP_ZONE_TOP_LEFT")
+            left = math.max(m, math.ceil((zone.x + zone.w) * self.width) + dp(2) - math.floor((cw - ic) / 2))
+        end
         local shown = Style.pick(Style.apps(), Style.pins("kos_win_desktop"))
         for i, app in ipairs(shown) do
-            local x, y = Desktop.place(self.width - 2 * m, h - 2 * m, cw, ch, i)
+            local x, y = Desktop.place(self.width - left - m, h - 2 * m, cw, ch, i)
             if not x then break end
-            x, y = x + m, y + m
+            x, y = x + left, y + m
             p:app(app, x + math.floor((cw - ic) / 2), y + dp(8), ic)
             p:text(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
             p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
+            -- hold the picture itself: change it; hold the name: the app's menu
+            p:hit(x + math.floor((cw - ic) / 2), y + dp(8), ic, ic, function() Style.open(app) end, function()
+                require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
+            end)
         end
         if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end
     end

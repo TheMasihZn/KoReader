@@ -1,7 +1,7 @@
 --[[--
 The Windows 11 Start menu: a card above the taskbar with a search field, the apps as a grid (Pinned)
 or as an A to Z list (All), and power at the bottom. Swipe or use the arrows to change page.
-Tap outside to close. Hold an app to pin it to the taskbar or the desktop.
+Tap outside to close. Hold an icon to change it, hold the name to pin it to the taskbar or the desktop.
 
     Start.toggle(), Start.isOpen(), Start.close()
     Start.grid(w, h, cell_w, cell_h, count)     pure, tested in tools/corridor/winlook_test.lua
@@ -142,16 +142,22 @@ local function menuClass()
             local col, row = (i - 1) % g.cols, math.floor((i - 1) / g.cols)
             if self.all then row, col = (i - 1) % g.rows, math.floor((i - 1) / g.rows) end -- lists read downwards
             local cx, cy = x + pad + col * cell_w, top + row * cell_h
+            local ix, iy, is
             if self.all then
                 local ic = dp(26)
-                p:app(app, cx + dp(4), cy + math.floor((cell_h - ic) / 2), ic)
+                ix, iy, is = cx + dp(4), cy + math.floor((cell_h - ic) / 2), ic
                 p:text(app.title, cx + dp(40), cy, cell_w - dp(46), c.text, { size = 14, middle = cell_h })
             else
                 local ic = dp(36)
-                p:app(app, cx + math.floor((cell_w - ic) / 2), cy + dp(8), ic)
+                ix, iy, is = cx + math.floor((cell_w - ic) / 2), cy + dp(8), ic
                 p:text(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
             end
             p:hit(cx, cy, cell_w, cell_h, function() self:open(app) end, function() self:hold(app) end)
+            p:app(app, ix, iy, is)
+            p:hit(ix, iy, is, is, function() self:open(app) end, function() -- hold the picture itself: change it
+                Start.close()
+                require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
+            end)
         end
 
         -- pages

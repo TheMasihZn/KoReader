@@ -93,18 +93,12 @@ local function currentView()
     return "filemanager"
 end
 
---- Turns an icon name or a plugin-relative file into IconWidget arguments.
-local function resolveIcon(icon, plugin_path)
-    if type(icon) ~= "string" or icon == "" then
-        return { icon = "appbar.tools" }
-    end
-    if icon:match("%.svg$") or icon:match("%.png$") or icon:find("/", 1, true) then
-        if icon:sub(1, 1) ~= "/" and plugin_path then
-            icon = plugin_path .. "/" .. icon
-        end
-        return { file = icon }
-    end
-    return { icon = icon }
+--- IconWidget arguments for an app: its icon in UniOS's black-and-white set (apps/kos/appicons.lua). An app that
+-- is not in the set and brings a picture file of its own keeps that one until the user changes it.
+local function resolveIcon(id, icon, plugin_path)
+    local AppIcons = require("apps/kos/appicons")
+    return { file = AppIcons.userFile("kos.app." .. id) or AppIcons.builtIn("kos.app." .. id)
+        or AppIcons.ownFile(icon, plugin_path) or AppIcons.app({ id = id }) }
 end
 
 --- Returns the list of apps for the current view, sorted.
@@ -118,7 +112,8 @@ function AppRegistry:getApps()
                 id = b.id,
                 title = b.title,
                 description = b.description,
-                icon_args = resolveIcon(b.icon),
+                icon_args = resolveIcon(b.id, b.icon),
+                icon_file = function() return resolveIcon(b.id, b.icon).file end,
                 order = b.order,
                 action = b.action,
                 wrapper_launch = b.launch,
@@ -138,7 +133,8 @@ function AppRegistry:getApps()
                 id = name,
                 title = app.title or instance.fullname or name,
                 description = app.description or instance.description,
-                icon_args = resolveIcon(app.icon, instance.path),
+                icon_args = resolveIcon(name, app.icon, instance.path),
+                icon_file = function() return resolveIcon(name, app.icon, instance.path).file end,
                 order = app.order or 50,
                 plugin = instance,
                 wrapper_launch = app.launch,
