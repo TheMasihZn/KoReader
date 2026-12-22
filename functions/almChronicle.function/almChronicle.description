@@ -1,0 +1,9 @@
+Keeps every answer of ALM as one appended line, together with what the phone heard since the answer before it.
+
+Why: nothing has to be pasted or imported to be kept. The always-on speech store is the source; each question takes the
+part that is new (the delta), and the thought is kept with the way it fell: good, bad or in between.
+
+- Kind: code
+- Code: frontend/apps/kos/chronicle.lua, frontend/apps/kos/jsonpretty.lua
+- Used by: plugins/alm.koplugin/main.lua (almAnswer.function)
+- Check: luajit tests/kos/almfunctionstest.lua; luajit tools/corridor/alm_test.lua

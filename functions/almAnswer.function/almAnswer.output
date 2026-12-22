@@ -1,0 +1,27 @@
+1
+3
+603
+1
+7
+[1, 2, "به نام خداوند بخشنده بخشايشگر (1)", "بسیار خوب است با توکل به خدا اقدام نمایید.", "بسیار خوب و پر نفع خواهد بود و ان‌شاءالله سود خوبی عایدتان خواهد شد."]
+[141, 1, "(آرى،) اين است پروردگار شما! هيچ معبودى جز او نيست; آفريدگار همه چيز است; او را بپرستيد و او نگهبان و مدبر همه موجودات است. (102)", "خوب است با توکل به‌خدا اقدام کنید و در انجام واجبات دینی کوشا باشید.", "با توکل به‌خدا و با حفظ موازین شرعی اقدام کنید ان‌شاءالله سود خواهید برد."]
+null
+null
+3
+null
+null
+601
+["model", null]
+["alm", null]
+["alm", null]
+["model", null]
+["alm", "The LLM is switched off in Quick settings."]
+["alm", "The model on this phone is being unpacked (43%). This happens once."]
+["alm", "The model on this phone is starting. Ask again in a few seconds."]
+["alm", "The model on this phone is starting. Ask again in a few seconds."]
+["alm", "The model on this phone needs 512 MB more free storage."]
+["alm", "The model on this phone did not start: (1) bad file"]
+["model", null]
+["alm", "The model did not answer: server answered connection refused"]
+["alm", "The model did not answer: could not read the answer"]
+["model", null]
