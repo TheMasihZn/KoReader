@@ -97,8 +97,18 @@ function OnlineUpdate.installed()
     return G_reader_settings:readSetting(OnlineUpdate.SETTINGS_KEY) or {}
 end
 
+--- True when this build already contains the commit the package was made from.
+-- apps/kos/buildcommits.lua is written by the APK build: { [first 8 hex digits] = true }.
+-- Without it (a build from elsewhere) nothing is known, so the answer is false.
+function OnlineUpdate.isContained(id)
+    local ok, commits = pcall(require, "apps/kos/buildcommits")
+    if not ok or type(commits) ~= "table" then return false end
+    return commits[tostring(id):sub(1, 8):lower()] == true
+end
+
+--- Installing a package this build already contains would put older files over newer ones.
 function OnlineUpdate.isNew(pkg)
-    return pkg and pkg.id ~= OnlineUpdate.installed().id
+    return pkg and pkg.id ~= OnlineUpdate.installed().id and not OnlineUpdate.isContained(pkg.id)
 end
 
 --- Downloads pkg (from latest()) into <data>/packages/. Returns the zip path or nil, err.
