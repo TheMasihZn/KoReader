@@ -1,0 +1,8 @@
+Shows the programs a person made in Claude Code as apps on the desktop, in Start and on the bar, and opens one on a tap.
+
+Why: Masih, 2026-12-22, "most important of all": what someone makes in their own Claude Code is added directly to their
+own system.
+
+- Kind: code
+- Code: frontend/apps/kos/claudeprograms.lua
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winlook_test.lua
