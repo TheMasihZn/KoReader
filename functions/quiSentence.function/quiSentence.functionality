@@ -1,0 +1,58 @@
+# Function: quiSentence.function
+
+## Input Contract
+
+1. **The sentence**: text, at most 500 bytes for the model.
+2. **What exists now**: the names (id, title, and whether it is a list), the lines of each list, the names of the
+   snapshots, and the log (function qState).
+3. **The model**: a server that answers OpenAI-style chat requests and obeys a GBNF grammar (function localModel).
+
+The cases use this state: lists `notes` (one, two, three) and `shopping` (نان, ماست), file `plan`, snapshot `0000`,
+apps terminal, settings, history, files, dictionary, texteditor, reminders. A case is `["known", sentence]` or
+`["read", sentence, the model's answer]`.
+
+## Output Contract
+
+At most 4 commands: `panel open <id> [left|right|bottom|float|tile]`, `panel close <id>`, `delta <list> + <text>`,
+`delta <list> - <n>`, `show <list>`, `snapshot`, `back [<snapshot>]`, `sync`, `resume`. Or none, with the reason.
+
+- `known` answers `[commands or false, how]`: how is `learned`, `words`, `not` (the sentence says what not to do) or
+  false (ask the model).
+- `read` answers `[commands or false, why]`: why is false, `none` (the model says there is no command) or `refused`.
+
+## Execution Behavior
+
+The surest way first; stop at the first that answers.
+
+1. **Learned.** The log holds a command with the same sentence (small letters, no accents or punctuation), and it was
+   not taken back: its commands, if they pass the check of step 4.
+2. **Words.** Find the names (id, title, known other names; the longest first), then give every other word a meaning:
+   a verb, a place, a number, "and", or a small word that changes nothing. One word without a meaning: no answer.
+   Adding to a list is the exception: the one run of words that is left is the text, exactly as said.
+3. **Model.** Send the rules, the names, fixed examples, up to 4 learned sentences that share most words with this one
+   (the closest last), the sentence, temperature 0, and a grammar that allows only these commands with names that
+   exist.
+4. **Check** each line of the answer without trusting the grammar: the command is one of the above, the name exists,
+   the text that goes into a list stands in the sentence word for word, the line number is said in the sentence (or
+   "last") and exists, no command other than delta comes twice. One bad line refuses all.
+5. **Show** the commands, with the text of a line that would be taken out. Run, correct or cancel. Nothing has run
+   before that.
+6. **Run**, and write `sentence` and `commands` as labels on each change. This is what step 1 and step 3 learn from; a
+   corrected sentence is learned with the corrected commands.
+
+## Rules
+
+- A sentence never runs by itself, whichever step answered.
+- Step 2 never guesses. A word that could be a "no" is never a small word.
+- The sentence goes to the server on this device only.
+- Commands that leave no change in the log (`show`, `sync`) are not learned.
+
+## Translate
+
+Words of a language go in tables, not in code. Add a language by adding its words, then new cases. Compare texts after
+the same normalization on both sides; Persian needs one spelling of ی and ک, no half space and no hamza on the last ه.
+
+Measured on 2026-12-22 with Gemma 3 1B it Q4_K_M, llama.cpp b13605, 4 cores of a cloud PC (0.4 to 0.6 s a sentence):
+the model alone 24 of 40 sentences; with steps 1 to 4, 27 of 35 sentences that were written afterwards and not used
+for tuning. Of the 8 others 5 proposed something wrong, all from the model, and 3 proposed nothing. Some missing words
+were added after that count. Speed on a phone is not measured.

@@ -125,6 +125,11 @@ end
 
 local function set(path, v) return { op = "set", path = path, new = v } end
 
+--- What is written beside a change: the command, and the sentence it came from with all its commands.
+function QUI:labels(say, note)
+    return { say = say, note = note, sentence = self.sentence, commands = self.commands }
+end
+
 local verbs = {}
 
 function verbs.panel(self, rest, say)
@@ -151,7 +156,7 @@ function verbs.panel(self, rest, say)
         if not QUI.isTarget(target) then return nil, "target must be app:<id>, q:<path in Q> or panel: " .. target end
         local changes = { set("corridor." .. id .. ".target", target) }
         if title and title ~= "" then changes[2] = set("corridor." .. id .. ".title", title) end
-        self.store:commit(changes, { say = say })
+        self.store:commit(changes, self:labels(say))
         return "corridor " .. id .. " = " .. target
     elseif what == "open" then
         local c = self:find(id)
@@ -163,10 +168,10 @@ function verbs.panel(self, rest, say)
             local ok, why = self.open(id, c.target, c.title or id, place)
             if not ok then return nil, why or "could not open " .. id end
         end
-        self.store:commit({ set("panel." .. id .. ".open", true), set("panel." .. id .. ".place", place) }, { say = say })
+        self.store:commit({ set("panel." .. id .. ".open", true), set("panel." .. id .. ".place", place) }, self:labels(say))
         return id .. " is open"
     elseif what == "close" then
-        self.store:commit({ set("panel." .. id .. ".open", nil) }, { say = say })
+        self.store:commit({ set("panel." .. id .. ".open", nil) }, self:labels(say))
         if self.close then self.close(id) end
         return id .. " is closed"
     end
@@ -180,19 +185,19 @@ function verbs.delta(self, rest, say)
     local base = "panel." .. id
     if tail == "" then
         local adding = not self.store:get(base .. ".adding")
-        self.store:commit({ set(base .. ".adding", adding or nil) }, { say = say })
+        self.store:commit({ set(base .. ".adding", adding or nil) }, self:labels(say))
         return id .. (adding and ": adding, sign −" or ": not adding, sign +")
     end
     local text = tail:match("^%+%s*(.+)$")
     if text then
-        self.store:commit({ { op = "splice", path = base .. ".lines", new = { text } } }, { say = say })
+        self.store:commit({ { op = "splice", path = base .. ".lines", new = { text } } }, self:labels(say))
         return ("%s: line %d added"):format(id, #self:lines(id))
     end
     local n = tonumber(tail:match("^%-%s*(%d+)$") or tail:match("^−%s*(%d+)$"))
     if n then
         local gone = self:lines(id)[n]
         if not gone then return nil, ("%s has %d lines"):format(id, #self:lines(id)) end
-        self.store:commit({ { op = "splice", path = base .. ".lines", at = n - 1, remove = 1 } }, { say = say })
+        self.store:commit({ { op = "splice", path = base .. ".lines", at = n - 1, remove = 1 } }, self:labels(say))
         return ("%s: taken out: %s"):format(id, gone)
     end
     return nil, "delta <id> [+ text | - n]"
@@ -210,14 +215,14 @@ function verbs.snapshot(self, note, say)
     local names = {}
     for _, m in ipairs(self.store:marks()) do names[#names + 1] = m.path end
     local name = self.counter and self.counter(names) or ("%04d"):format(#names)
-    self.store:mark(name, { say = say, note = note ~= "" and note or nil })
+    self.store:mark(name, self:labels(say, note ~= "" and note or nil))
     return "snapshot " .. name
 end
 
 function verbs.back(self, name, say)
     local before = self:openIds()
     if name == "" then
-        local recs, why = self.store:undo(nil, { say = say })
+        local recs, why = self.store:undo(nil, self:labels(say))
         if not recs then return nil, why end
     else
         self.store:refresh()
@@ -226,7 +231,7 @@ function verbs.back(self, name, say)
             if m.path == name and (not found or m.by == self.store.instance) then found = m end
         end
         if not found then return nil, "no snapshot " .. name end
-        self.store:restore(found, { say = say })
+        self.store:restore(found, self:labels(say))
     end
     self:follow(before)
     return name == "" and "last step undone" or "back at " .. name
@@ -299,7 +304,16 @@ function QUI:run(line)
 end
 
 --- Runs a script and stops at the first line that fails. Returns the report, ok.
-function QUI:script(text)
+-- sentence: what the person said, when the script was made from it (apps/kos/quisentence.lua).
+function QUI:script(text, sentence)
+    self.sentence, self.commands = sentence, sentence and text or nil
+    local fine, report, ok = pcall(self.runLines, self, text)
+    self.sentence, self.commands = nil, nil
+    if not fine then error(report, 0) end
+    return report, ok
+end
+
+function QUI:runLines(text)
     local out = {}
     for l in (text .. "\n"):gmatch("([^\n]*)\n") do
         local res, why = self:run(l)
