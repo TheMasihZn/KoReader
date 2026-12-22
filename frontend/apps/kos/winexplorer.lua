@@ -59,9 +59,13 @@ function Explorer.kind(name)
     return ext and KINDS[ext:lower()] or "other", ext and ext:upper() or ""
 end
 
+--- In a window this low (a docked window and the keyboard take the rest) the list needs the space: one row
+-- under the caption instead of two, no column headings, no left pane.
+function Explorer.isShort(h_dp) return h_dp < 340 end
+
 --- Is there room for the left pane? Sizes in dp; a folded phone is tall and narrow, an unfolded one isn't.
 function Explorer.paneWidth(w_dp, h_dp)
-    if w_dp < 540 or w_dp / h_dp < 0.6 then return 0 end
+    if w_dp < 540 or w_dp / h_dp < 0.6 or Explorer.isShort(h_dp) then return 0 end
     return math.max(150, math.min(230, math.floor(w_dp * 0.26)))
 end
 
@@ -107,15 +111,16 @@ local function sizes(fm)
         local s = require("device").screen:getSize()
         w, h = s.w, s.h
     end
-    local head = dp(CAPTION) + dp(ADDRESS) + dp(COMMANDS)
     local area = Style.workArea(w, h)
     local bar = require("apps/kos/navbar").enabled() and require("apps/kos/wintaskbar").height() or 0
     local screen_w = w
     w, h = area.w, area.h
+    local short = Explorer.isShort(widthDp(h))
+    local head = dp(CAPTION) + dp(ADDRESS) + (short and 0 or dp(COMMANDS))
     local pane_dp = Explorer.paneWidth(widthDp(w), widthDp(h))
     local pane = pane_dp > 0 and dp(pane_dp) or 0
     return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head,
-        x = area.x, y = area.y, screen_w = screen_w }
+        headings = short and 0 or dp(HEADINGS), short = short, x = area.x, y = area.y, screen_w = screen_w }
 end
 
 local function choice(title, rows)
@@ -258,7 +263,6 @@ local function headerClass()
         local dp, c, fm = Style.dp, p.c, self.fm
         local w = self.width
         self.path = self.path or fm.file_chooser.path -- built again for another screen size: no folder change was reported
-        local function menu() if fm.menu then fm.menu:onShowMenu() end end
         local function desktop() event("ShowAppLauncher") end
 
         -- caption
@@ -275,9 +279,16 @@ local function headerClass()
         self:button(p, { icon = "close", x = w - bw, y = 0, w = bw, h = h, tap = desktop })
         -- the free part of the caption opens KOReader's menu, as the top of the screen always did
 
-        -- address row
         local y = h
+        if self.short and self.select_mode then return self:commands(p, y, dp(ADDRESS)) end
+
+        -- address row; in a low window it is the only one, and a button at its end has the commands
         h = dp(ADDRESS)
+        if self.short then
+            w = w - dp(42)
+            p:rect(w, y, dp(42), h, c.card)
+            self:button(p, { icon = "more", x = w, y = y, w = dp(38), h = h, tap = function() fm:onShowPlusMenu() end })
+        end
         p:rect(0, y, w, h, c.card)
         local x, cell = dp(4), dp(38)
         local wide = w >= dp(520)
@@ -308,9 +319,14 @@ local function headerClass()
             self:button(p, { icon = "search", x = w - sw - dp(4), y = y, w = sw, h = h, tap = search })
         end
 
-        -- command row
-        y = y + h
-        h = dp(COMMANDS)
+        if not self.short then self:commands(p, y + h, dp(COMMANDS)) end
+    end
+
+    --- The command row at height `y`, `h` high.
+    function Header:commands(p, y, h)
+        local _ = require("gettext")
+        local dp, c, fm, w = Style.dp, p.c, self.fm, self.width
+        local function menu() if fm.menu then fm.menu:onShowMenu() end end
         p:rect(0, y, w, h, c.card)
         p:rect(0, y + h - math.max(1, dp(1)), w, math.max(1, dp(1)), c.stroke)
         local function all() fm:onShowPlusMenu() end
@@ -332,12 +348,11 @@ local function headerClass()
             }
         end
         local icon_w = dp(42)
-        local room, need = w - 2 * icon_w - dp(8), 0
+        local x, room, need = dp(4), w - 2 * icon_w - dp(8), 0
         for _i, b in ipairs(left) do
             b.w = p:measure(b.label, { size = 14 }) + dp(40)
             need = need + b.w
         end
-        x = dp(4)
         for _i, b in ipairs(left) do
             if need > room and not self.select_mode then b.label, b.w = nil, icon_w + dp(4) end
             b.x, b.y, b.h = x, y, h - dp(1)
@@ -353,7 +368,7 @@ end
 function Explorer.header(fm)
     local s = sizes(fm)
     fm._nav = fm._nav or { back = {}, fwd = {} }
-    return headerClass():new{ fm = fm, width = s.w, height = s.head, select_mode = fm.selected_files ~= nil }
+    return headerClass():new{ fm = fm, width = s.w, height = s.head, short = s.short, select_mode = fm.selected_files ~= nil }
 end
 
 ---------------------------------------------------------------- list
@@ -371,7 +386,7 @@ function Explorer.listOptions(fm, options)
     function none:generateVerticalLayout() return {} end
     options.custom_title_bar = none
     options.width = s.list_w
-    options.height = s.body_h - Style.dp(HEADINGS)
+    options.height = s.body_h - s.headings
     options.line_color = require("ffi/blitbuffer").COLOR_WHITE
     return options
 end
@@ -593,8 +608,8 @@ function Explorer.frame(fm, file_chooser)
     local s = sizes(fm)
     local list = VerticalGroup:new{
         align = "left",
-        headingsClass():new{ fm = fm, width = s.list_w, height = Style.dp(HEADINGS) },
-        file_chooser,
+        s.headings > 0 and headingsClass():new{ fm = fm, width = s.list_w, height = s.headings } or file_chooser,
+        s.headings > 0 and file_chooser or nil,
     }
     local body = list
     if s.pane > 0 then
