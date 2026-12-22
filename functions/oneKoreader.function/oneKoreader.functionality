@@ -1,0 +1,65 @@
+# Function: oneKoreader.function
+
+## Input Contract
+
+- The main folder. On Android always `<phone storage>/koreader`, whatever the app is called. It may not exist yet.
+- The old folders, the most trusted first. On Android: `Q/apps/koreader`, `Q/apps/koreadersecondinstance`,
+  `koreadersecondinstance`, all in the phone storage. One that does not exist is skipped.
+- Optional: other spellings of the storage root (`/sdcard` for the real path).
+
+## Output Contract
+
+- The main folder with everything it lacked. The old folders stay exactly as they were.
+- `unified.lua` in the main folder: which old folders were read and when, which files were copied, merged, kept or failed,
+  the files still waiting, and the time each merged file had before (`mtimes`).
+
+## Execution Behavior
+
+Runs at start-up, before any settings file is opened. For each old folder that `unified.lua` does not list yet, go through
+its files in name order. The first line that fits decides:
+
+1. Leave out at the top level: `cache`, `ota`, `clipboard`, `Q`, `unified.lua`, `crash.log`, `kosDebug.log`, `kosTrace.log`.
+   Leave out everywhere: names that end in `.old`, `.unifypart`, `.before-unify`.
+2. A folder `*.koplugin` or `*.sdr`, and top-level `overrides` and `packages`, is one piece: copy it whole when the main
+   folder has none of that name, otherwise keep the main one. Other folders are gone into.
+3. These hold a Lua table (`return { ... }`) and are merged:
+   - `settings.reader.lua`, `defaults.custom.lua`, `settings/<name>.lua`: add each text key that the main table does not
+     have. A key that both have keeps the main value, whole. Never bring over `gestures_alm_hold_corners` and
+     `extra_plugin_paths`.
+   - `history.lua`, a list of { file, time }: every book once with its newest time; newest first, equal times by name.
+   - `settings/collection.lua`, name to a list of { file, order }: a missing collection comes whole; in one that both
+     have, missing books go to the end with the next order numbers.
+   Before merging, text (keys too) that is the old folder's path, or starts with it and `/`, gets the main folder's path.
+   When the main folder has the file and something changes, first copy it to `<file>.before-unify`, unless that exists.
+   When one of the two cannot be read as a table, leave the main file as it is and note the file as failed.
+4. A file that the main folder has: keep the main one.
+5. A database journal (`-wal`, `-shm`, `-journal`): only together with its own database copied in this same pass.
+6. A file over 8 MiB (8388608 bytes), or one that would take the plain files copied from this folder over 64 MiB, waits.
+   Databases (`.sqlite`, `.sqlite3`) never wait.
+7. Copy every other file and give the copy the time of the original.
+
+Then write `unified.lua`. About 20 seconds after start-up a second process copies the waiting files, skips those that are
+there by then, and keeps a failed one in the list for the next start.
+
+## Rules
+
+- Nothing is ever moved or deleted in an old folder.
+- No main file is replaced by an old file. The main folder's own values win.
+- Write under another name (`.unifypart`) and rename when complete, so a crash or a full disk leaves no half file.
+- An old folder is read once. Later starts do not bring back what the user removed.
+- Phone storage ignores letter case: never treat `Apps` and `apps` as two folders.
+- An error never stops the start of KOReader.
+- Settings sync between devices ignores journals whose instance name contains `-koreadersecondinstance-`, and gives the
+  merged settings the time from `mtimes`. Otherwise the old folder's newer values would win after all.
+
+## Translate
+
+Write it from this text, run every line of `.input` and compare with the same line of `.output`.
+
+## Cases
+
+Input, one JSON object per line: `main` (leave out: the folder does not exist) and `old` (a list of folders) map a path to
+its content. An object or a list is a Lua table file, `size:N` is a file of N bytes. `$MAIN`, `$old1`, `$old2` stand for
+the folders. `atStart` replaces the 64 MiB, `starts` is how often KOReader starts, `finish` also runs the second process.
+Output: `files`, the main folder afterwards without `unified.lua`, and `waiting`, the files that wait after the start.
+An empty list and an empty object are written the same way.
