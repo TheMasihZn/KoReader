@@ -30,8 +30,8 @@ Base branch for everything: `claude/pulldown` (it already contains every other b
    its launcher icon, the app id `moe.shizuku.privileged.api` and the `moe.shizuku.manager.permission.*`
    permissions: rename all of them. Goal: on-device wireless pairing, then grant our own permissions
    (WRITE_SECURE_SETTINGS) and run shell-level commands from Lua.
-4. One folder on storage: move `/sdcard/koreader`, `/sdcard/koreadersecondinstance` and other top-level
-   folders under `/sdcard/Q/apps/<app>/`, with a one-time migration; nothing else in the storage root.
+4. (Replaced 2026-12-22.) KOReader's data stays in its default folder `/sdcard/koreader`; nothing is moved.
+   See `koreaderunify.lua`.
 5. Build the APK, install on the Fold and S23 FE, and check on device: tap every search result in Overview
    (Colab AI row included), every tile, every service switch. Every failure ends up in the Error inbox.
 6. Bring `launcher/onePackage`, `claude/releases`, `kos-update` into the one branch (the launcher as a

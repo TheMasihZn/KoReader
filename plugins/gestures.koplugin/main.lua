@@ -888,7 +888,17 @@ function Gestures:addToMainMenu(menu_items)
             },
             {
                 text = section_titles.hold_corner,
-                sub_item_table = self:genSubItemTable(section_items.hold_corner),
+                sub_item_table_func = function()
+                    local items = self:genSubItemTable(section_items.hold_corner)
+                    table.insert(items, 1, {
+                        text = _("Every corner always asks ALM"),
+                        help_text = _("On: a long-press on any corner asks ALM on every screen, also when long-press on corners is ignored. Off: each corner does what is set below."),
+                        checked_func = function() return G_reader_settings:nilOrTrue("kos_alm_corners") end,
+                        callback = function() G_reader_settings:flipNilOrTrue("kos_alm_corners") end,
+                        separator = true,
+                    })
+                    return items
+                end,
             },
             {
                 text = section_titles.one_finger_swipe,

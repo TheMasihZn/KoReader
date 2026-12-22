@@ -101,7 +101,7 @@ for _, l in ipairs(jA) do if l:find("\tfont\t", 1, true) then fontLines = fontLi
 check(fontLines == 1, "seeded values are not journaled again on the next flush, got " .. fontLines)
 
 -- phone B: same model, other tag, other app folder; its gestures file is open in memory (like a plugin)
-local B = phone("B", root .. "/apps/koreadersecondinstance")
+local B = phone("B", root .. "/apps/koreader-second")
 local gesturesB = B.LS:open(B.dir .. "/settings/gestures.lua")
 G_reader_settings = B.gs
 check(B.Q.start(root, "SM-F946B-koreader-bbbbbb"), "B starts")

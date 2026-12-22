@@ -43,5 +43,14 @@ check(AlmCorners.apply(data) == 0, "second apply changes nothing")
 check(AlmCorners.apply({ custom_multiswipes = {} }) == 0, "no gesture modes: nothing to do")
 check(AlmCorners.apply(nil) == 0, "nil data: nothing to do")
 
+-- always: apps/kos/almcorner.lua decides before any window sees the touch
+local AC = dofile("frontend/apps/kos/almcorner.lua")
+local zones = { { x = 0, y = 0, w = 1/8, h = 1/8 }, { x = 7/8, y = 7/8, w = 1/8, h = 1/8 } }
+check(AC.inCorner({ x = 5, y = 5 }, 800, 1000, zones) and AC.inCorner({ x = 799, y = 999 }, 800, 1000, zones), "corners hit")
+check(not AC.inCorner({ x = 400, y = 5 }, 800, 1000, zones) and not AC.inCorner({ x = 5, y = 999 }, 800, 1000, zones), "elsewhere not")
+check(AC.isScreen({ covers_fullscreen = true }), "a full-screen window")
+check(not AC.isScreen({}) and not AC.isScreen({ covers_fullscreen = true, modal = true })
+      and not AC.isScreen({ covers_fullscreen = true, name = "ScreenSaver" }) and not AC.isScreen(nil), "dialogs and lock screen not")
+
 print(string.format("gestures_alm_test: %d checks, %d failures", pass + fail, fail))
 if fail > 0 then os.exit(1) end
