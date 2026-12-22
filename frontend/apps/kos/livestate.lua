@@ -13,8 +13,8 @@ The state is a vector as well: every word has a 51-dimensional vector (51 as in 
 state vector is their sum. Its direction, S · 1/|S|, is one point on the unit sphere. Word vectors are whole numbers,
 so taking a change away gives back the previous state without rounding error.
 
-What a word vector means: it is made from the letter groups of the word (hashed, as in fastText), so words that are
-written alike lie close together. It knows nothing about meaning. LiveState.embed can be replaced by a real model.
+Word vectors follow meaning when Gemma's file is on the device (apps/kos/gemmavectors.lua, LiveState.findVectors). Without it
+they are made from the letter groups of the word (hashed, as in fastText), so words that are written alike lie close.
 
     local L = LiveState.new()
     L:hear("hello big world")                   -- frame "add"
@@ -32,6 +32,7 @@ Each device writes its own file and reads all of them, so the devices share one 
 itself when the present one has LiveState.LONGEST words, so that listening all day stays light.
 
 Everything down to "the state of this device" is plain Lua, tested by tools/corridor/livestate_test.lua.
+Saved as a function, to write it in another language: functions/liveState.function. Change both together.
 ]]
 
 local LiveState = {}

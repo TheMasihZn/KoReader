@@ -98,6 +98,37 @@ function STEPS.claudePrograms()
     }
 end
 
+local function thousandths(v)
+    local out = {}
+    for i, x in ipairs(v or {}) do out[i] = math.floor(x * 1000 + 0.5) end
+    return out
+end
+
+function STEPS.liveState()
+    local S = require("apps/kos/livestate")
+    local L = S.new()
+    local function frame(f)
+        local names = function(words) local o = {}; for i, w in ipairs(words) do o[i] = w.w end; return o end
+        return { phi = f.phi, kind = f.kind, at = f.at, old = names(f.old), new = names(f.new), say = f.say, of = f.of,
+            note = f.note, run = f.run, verdict = f.verdict }
+    end
+    return {
+        hear = function(say) local o = {}; for i, f in ipairs(L:hear(say)) do o[i] = frame(f) end; return o end,
+        undo = function() return frame(L:undo("")) end,
+        snapshot = function(verdict) return frame(L:snapshot(verdict)) end,
+        seek = function(phi) L:seek(phi); return L:text() end,
+        text = function() return L:text() end,
+        tokens = function(say) local o = {}; for i, w in ipairs(S.tokens(say)) do o[i] = { w.w, w.n } end; return o end,
+        spelling = function(word) return S.embed(word) end,
+        sum = function() return { unpack(L.sum) } end,
+        point = function() return thousandths(S.to3(L.sum)) end,
+        qubit = function()
+            local b, r, s = S.bloch(L.sum)
+            return b and thousandths({ b[1], b[2], b[3], r, s }) or {}
+        end,
+    }
+end
+
 local function lines(name, part)
     local out = {}
     for line in assert(io.open(("functions/%s.function/%s.%s"):format(name, name, part))):lines() do out[#out + 1] = line end
