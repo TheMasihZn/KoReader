@@ -29,7 +29,7 @@ local QSettings = {}
 QSettings.LOCAL_KEYS = {
     "^q_instance_id$", "^q_root$", "^q_settings_sync$", "^device_id$",
     "^last", "^home_dir$", "dpi", "^screen_", "^window_", "frontlight", "^dev_",
-    "migration", "_shown_version$", "^quickstart", "^kosync", "^gestures_alm_hold_corners$",
+    "migration", "_shown_version$", "^quickstart", "^kosync", "^gestures_alm_hold_corners$", "^extra_plugin_paths$",
 }
 QSettings.LOCAL_FILES = { "cache", "cursor", "heatmap", "history", "%.old$", "^settings/q_" }
 
@@ -146,12 +146,18 @@ function QSettings.stamp(e)
     return string.format("%016d.%010d.%s", e.t, e.seq, e.instance)
 end
 
+--- Journals of the former second instance. Its settings were merged into the one KOReader, whose own values win
+-- (koreaderunify.lua); replaying its newer journal would undo that.
+function QSettings.isRetired(instance)
+    return type(instance) == "string" and instance:find("-koreadersecondinstance-", 1, true) ~= nil
+end
+
 --- Lines (any order, any instances) -> winners: id ("file\0key") -> entry with the largest stamp.
 function QSettings.merge(lines)
     local win = {}
     for _, s in ipairs(lines) do
         local e = type(s) == "table" and s or QSettings.parseLine(s)
-        if e and not QSettings.isLocalKey(e.key) then
+        if e and not QSettings.isLocalKey(e.key) and not QSettings.isRetired(e.instance) then
             local id = e.file .. "\0" .. e.key
             local cur = win[id]
             if not cur or QSettings.stamp(e) > QSettings.stamp(cur) then win[id] = e end
@@ -377,12 +383,15 @@ local function seedOnce()
             if name:match("%.lua$") then files[#files + 1] = sdir .. "/" .. name end
         end
     end
+    -- files that were merged on the way to one KOReader keep the time they had before
+    local ok_u, unified = pcall(function() return require("koreaderunify").load(state.data_dir) end)
+    local mtimes = ok_u and unified.mtimes or {}
     local lines = {}
     for _, path in ipairs(files) do
         local rel = QSettings.relFile(path, state.data_dir)
         if rel then
             local obj = state.open[path] or state.LuaSettings:open(path)
-            local t = (lfs.attributes(path, "modification") or 0) * 1000
+            local t = (mtimes[rel] or lfs.attributes(path, "modification") or 0) * 1000
             for _, c in ipairs(QSettings.diff({}, obj.data)) do
                 state.seq = state.seq + 1
                 local e = { t = t, seq = state.seq, instance = state.instance, file = rel,

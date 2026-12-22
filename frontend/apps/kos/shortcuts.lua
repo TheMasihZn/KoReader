@@ -87,8 +87,8 @@ end
 Shortcuts.AUTOMATIC = {
     { id = "dock", title = "Keyboard dock",
       what = "While the keyboard is open, everything else moves above it; nothing is drawn under it." },
-    { id = "alm_corners", title = "Long-press any corner asks ALM",
-      what = "All four corners, in the file browser and the reader. Change a corner in Settings > Gestures." },
+    { id = "alm_corners", title = "Long-press any corner asks ALM", key = "kos_alm_corners", default = true,
+      what = "All four corners, on every full screen and in windows. Off: each corner does what Settings > Gestures says." },
     { id = "q_settings", title = "Settings saved in Q", key = "q_settings_sync", default = true,
       what = "Every setting you change is written to Q and reaches every other Q (newest change wins, per setting)." },
     { id = "latex_everywhere", title = "LaTeX rendered everywhere", key = "latex_everywhere", default = true,

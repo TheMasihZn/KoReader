@@ -387,7 +387,7 @@ function Runtime.start()
     end
     if state == -1 then
         if StartPage and StartPage.arrowEnabled() then Runtime.showStrip() end
-        UIManager:show(InfoMessage:new{ text = _("Microphone permission was refused. Allow it in Android Settings > Apps > koReaderSecondInstance > Permissions.") })
+        UIManager:show(InfoMessage:new{ text = _("Microphone permission was refused. Allow it in Android Settings > Apps > Q > Permissions.") })
         return
     end
     Runtime.on = true

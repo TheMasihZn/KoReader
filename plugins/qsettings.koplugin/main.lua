@@ -57,8 +57,27 @@ function QSettingsPlugin:init()
     if not QSettings.started() then
         local ok, err = pcall(QSettings.start, qRoot(), instanceId(), logger)
         if not ok then logger.warn("QSettings: start failed", err) end
+        self:finishUnify()
     end
     self:schedule()
+end
+
+--- One KOReader: the big files (dictionaries, fonts) of the former second instance, in the background.
+function QSettingsPlugin:finishUnify()
+    local target = DataStorage:getDataDir()
+    local ok, state = pcall(function() return require("koreaderunify").load(target) end)
+    if not ok or #state.pending == 0 then return end
+    local ffiUtil = require("ffi/util")
+    UIManager:scheduleIn(20, function()
+        local pid = ffiUtil.runInSubProcess(function()
+            require("koreaderunify").finish(target, require("libs/libkoreader-lfs"))
+        end)
+        if not pid then return end
+        local function reap()
+            if not ffiUtil.isSubProcessDone(pid) then UIManager:scheduleIn(30, reap) end
+        end
+        UIManager:scheduleIn(30, reap)
+    end)
 end
 
 function QSettingsPlugin:onDispatcherRegisterActions()

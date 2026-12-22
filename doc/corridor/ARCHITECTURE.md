@@ -51,7 +51,7 @@ system. The same rule shows up at every level:
   /sdcard/Q         /sdcard/Q                  %USERPROFILE%\Q
    │  Termux job     │                          scheduled task "Q sync"
    │                 │
-   ├─ KOReader secondInstance (org.koreader.launcher.fdroid, data /sdcard/koreadersecondinstance)
+   ├─ KOReader inside UniOS (data /sdcard/koreader, KOReader's own default folder)
    │    plugins/q.koplugin              publish manifest + presence, entanglement view, seeds Q/.q/bin
    │    plugins/keyboardlayout.koplugin layout optimizer, results to Q/keyboard/
    │    plugins/terminal, SSH, alm …    from secondInstance
@@ -111,10 +111,10 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
   sameness (manifests) so any transport — Drive, LAN app, USB — can be checked the same way.
 - **Overlay archive instead of rewriting `koreader.7z`**: the base stays byte-identical to CI, the
   delta is small, and its fingerprint is the version, so the launcher re-extracts exactly when needed.
-- **The Android data folder follows the app name** (`datastorage.lua`): `/sdcard/<app name lowercased>`,
-  so KOReader keeps `/sdcard/koreader` and koReaderSecondInstance gets `/sdcard/koreadersecondinstance`.
-  Renaming the Android project alone (`make/android.mk`) did not do this: both apps shared one
-  folder, its settings and one Q instance id.
+- **One KOReader, one data folder** (`datastorage.lua`, `koreaderunify.lua`): on Android the data folder is always
+  `/sdcard/koreader`, whatever the app is called. The folders of the former second instances
+  (`Q/apps/koreadersecondinstance`, `koreadersecondinstance`, `Q/apps/koreader`) are read once: what the main
+  folder lacks is copied in, its own settings win, and the old folders are never moved or deleted.
 - **Pure-Lua cores with injected I/O** (`optimizer.lua`, `qtree.lua`): the same file runs in KOReader,
   desktop Lua and Termux, and is tested without a device.
 - **Key gate on the NDK boundary** (`frontend/device/android/keygate.lua`): stock KOReader consumed

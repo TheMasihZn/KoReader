@@ -104,6 +104,8 @@ do
     check(QTree.report(state):find("missing on pc", 1, true), "report names the missing instance")
 
     check(QTree.instanceId("SM F946B", "koreadersecondinstance") == "SM_F946B-koreadersecondinstance", "instance id")
+    check(QTree.isVolatileAppCache("apps/koreader/cache/page1.dat") and QTree.isVolatileAppCache("apps/koreader/ota/update.tar"), "app caches stay out of Q")
+    check(not QTree.isVolatileAppCache("apps/koreader/settings.reader.lua"), "app settings stay in Q")
     local json = QTree.presence{ b = 2, a = 'q"\n' }
     check(json == '{\n  "a": "q\\"\\n",\n  "b": 2\n}\n', "presence json escaping and order")
 end
