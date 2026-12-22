@@ -121,7 +121,8 @@ end
 function Windows.barOptions(win, opts)
     if win.in_switcher == false then return opts end -- Home stays where it is
     local ws = win.workspace
-    if win.kos_app and win.kos_app.id then opts.on_pair = function() Windows.pair(win) end end
+    local app = win.kos_app or Windows.launching_app -- a window learns its app just after its first layout
+    if app and app.id then opts.on_pair = function() Windows.pair(win) end end
     if not ws then
         opts.on_float = function() Windows.place(win, "float") end
         opts.on_split = function()

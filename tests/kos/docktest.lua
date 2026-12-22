@@ -65,7 +65,7 @@ check(D.edgeAt(a, { x = 500, y = 780 }, 30, true) == nil and D.edgeAt(a, { x = 5
 for i = 0, 20 do
     local c, d = D.cascade(a, i, 40, true), D.cascade(a, i + 1, 40, true)
     check(c.x >= 0 and c.y >= 0 and c.x + c.w <= 1000 and c.y + c.h <= 800, "low cascade inside")
-    check(d.y <= c.y - 39 or d.x < c.x, "low cascade leaves the bar below free")
+    check(d.y <= c.y - 39 or d.y > c.y, "low cascade leaves the bar below free")
 end
 for k = 1, 12 do
     local p = D.spread({ x = 0, y = 0, w = 1400, h = 900 }, k, 10, 150, 40)

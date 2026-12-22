@@ -52,6 +52,7 @@ local Size = require("ui/size")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
+local T = require("ffi/util").template
 local Screen = Device.screen
 
 local PRESETS = { 1/3, 1/2, 2/3 }
@@ -91,11 +92,10 @@ function Pane:setRect(rect)
     self:_layout()
 end
 
---- The title bar: the same one full-screen windows have. A narrow window leaves out the middle buttons
+--- The title bar: the same one full-screen windows have. It leaves out what doesn't fit in a narrow window
 -- (everything is in the menu at the left).
 function Pane:_titleBar(width)
     local ws = self.workspace
-    local wide = width >= Screen:scaleBySize(260)
     local Windows = require("apps/kos/windows")
     return require("apps/kos/wintitlebar"):new(Windows.barOptions(self, {
         width = width,
@@ -104,8 +104,8 @@ function Pane:_titleBar(width)
         app = self.kos_app,
         menu_icon = "appbar.menu",
         on_menu = function() ws:showPaneMenu(self) end,
-        on_minimize = wide and function() ws:hidePane(self) end or nil,
-        on_maximize = wide and function() ws:toggleMaximize(self) end or nil,
+        on_minimize = function() ws:hidePane(self) end,
+        on_maximize = function() ws:toggleMaximize(self) end,
         on_close = function() self:close() end,
         maximized = ws.maximized == self,
         show_parent = ws,
@@ -1984,6 +1984,14 @@ function Workspace:showPaneMenu(pane)
                   callback = act(function() self:show() self:toggleMaximize(pane) end) },
                 { text = _("Hide"), callback = act(function() self:hidePane(pane) end) },
                 { text = _("Close"), callback = act(function() pane:close() end) },
+            },
+            { -- what a narrow window bar leaves out
+                { text = _("Swap"), enabled = self:isSplit(pane), callback = act(function() self:swapNeighbour(pane) end) },
+                { text = _("Rotate"), enabled = self:isSplit(pane), callback = act(function() self:rotateSplit(pane) end) },
+                { text = T(_("Opacity %1%"), math.floor((pane.opacity or 1) * 100)), enabled = pane.place == "float" and self.maximized ~= pane,
+                  callback = act(function() self:cycleOpacity(pane) end) },
+                { text = _("App pair…"), enabled = pane.kos_app ~= nil,
+                  callback = act(function() require("apps/kos/windows").pair(pane) end) },
             },
             {
                 { text = _("Add window beside"), enabled = pane.place == "tile", callback = act(function() openNext("row") end) },

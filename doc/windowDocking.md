@@ -50,3 +50,24 @@ the desktops (tap to switch, hold to close), New desktop, and whether apps open 
 Settings: `kos_place_<app id>` (last place, as shares of the screen), `kos_dock_sizes`, `kos_keyboard_slot`,
 `kos_open_in_layout` (an app opened while docked or floating windows are in front joins them; default on).
 `kos_open_as` ("full" or "window").
+
+## The window bar
+
+The bar with the title and the buttons lies at the bottom of every window, in reach of the thumb, and is what you drag to
+move the window (setting `kos_win_controls`: "bottom" or "top"). From its left end to the right, as far as they apply:
+
+| Button | What it does |
+|---|---|
+| Pair | beside another window: puts both apps on Home as one entry that opens them together; again: removes it |
+| Opacity | floating windows: 100%, 75%, 50% |
+| Rotate, Swap | in a split: side by side or stacked; the two windows change places |
+| Split | shares the centre with other windows, or asks for a second app; again: this window alone |
+| Float | floats the window; again: back to where it was |
+| Minimize, Maximize, Close | |
+
+A narrow window shows the ones that fit; ☰ has them all. Drag the bar up first to dock at the bottom of the screen: a
+window picked up right at the bottom edge doesn't dock there until the finger has been elsewhere.
+With the bar at the bottom, a floating window is resized from its upper corners (the mark is at the upper right), its
+sides, and just below its lower edge.
+
+Code: `Windows.barOptions(win, opts)` gives the bar its callbacks; pairs are in `kos_app_pairs`, opacity in `kos_place_<app id>`.

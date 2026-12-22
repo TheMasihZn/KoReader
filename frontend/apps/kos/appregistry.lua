@@ -146,7 +146,7 @@ function AppRegistry:getApps()
         end
     end
     -- Two apps saved as a pair open together (apps/kos/windows.lua).
-    for _, p in ipairs(require("apps/kos/windows").pairs()) do
+    for _i, p in ipairs(require("apps/kos/windows").pairs()) do
         table.insert(apps, {
             id = "pair:" .. p.a .. "+" .. p.b,
             title = p.title,

@@ -157,10 +157,10 @@ function DockLayout.cascade(area, n, step, low)
     local portrait = area.h > area.w
     local w = area.w * (portrait and 0.8 or 0.5)
     local h = area.h * (portrait and 0.5 or 0.7)
-    local room = math.max(1, math.floor(0.75 * math.min(area.w - w, area.h - h) / step))
-    local k = n % room
-    local down = (area.h - h) / 4 + k * step
-    return rect(area.x + (area.w - w) / 4 + k * step, area.y + (low and area.h - h - down or down), w, h)
+    -- Across and down each start again on their own, so windows stay apart also where one way is narrow.
+    local function at(free) return free / 4 + n % math.max(1, math.floor(0.75 * free / step)) * step end
+    local across, down = at(area.w - w), at(area.h - h)
+    return rect(area.x + across, area.y + (low and area.h - h - down or down), w, h)
 end
 
 --- Pure: a drag of an edge or corner. `grip` = { l, r, t, b } booleans; the opposite sides stay put.
