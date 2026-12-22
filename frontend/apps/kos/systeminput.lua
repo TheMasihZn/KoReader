@@ -10,7 +10,9 @@ mirrors that field into the UniOS InputText that had focus, live, as you type:
   - every change of the native field is applied as "delete what changed, add the new end",
     so composing text, autocorrect and the IME's own backspace all land correctly;
   - a backspace in the empty native field deletes the character before it in UniOS;
-  - Done (✓) or Back closes the native field and gives the UniOS keyboard back.
+  - Done (✓) or Back closes the native field.
+  - Nothing underneath moves: UniOS's keyboard and the windows keep their places, and the
+    phone's keyboard floats over the bottom of the screen.
 
 Two ways in:
   - the "⌨ Phone keyboard" strip on top of UniOS's keyboard, and the ⌨ in the globe key's
@@ -183,12 +185,9 @@ function SystemInput.open(input, opts)
     -- The first poll returns the fresh field (empty): start from there, not from an old one.
     local first = SystemInput.parse(bridge().state() or "")
     bridge().open(opts.hint or "")
-    session.keyboard = opts.keyboard or input.keyboard
-    session.keyboard_was_visible = session.keyboard and session.keyboard.isVisible
-        and session.keyboard:isVisible() or false
-    if session.keyboard_was_visible and session.keyboard.hideKeyboard then
-        session.keyboard:hideKeyboard()
-    end
+    -- UniOS's keyboard stays where it is: hiding it would give its strip back to the windows
+    -- (ui/dock.lua, the workspace's keyboard slot) and re-tile the whole screen, and showing
+    -- it again afterwards would re-tile it once more. The phone's keyboard just floats over it.
     session.skip_seq = first and first.seq
     SystemInput.session = session
     SystemInput.schedule()
@@ -221,7 +220,7 @@ function SystemInput.schedule()
     end
 end
 
---- Closes the native field and gives the UniOS keyboard back (unless "always" is on).
+--- Closes the native field. Nothing on screen was moved, so nothing needs to move back.
 function SystemInput.finish()
     local session = SystemInput.session
     if not session then return end
@@ -229,10 +228,6 @@ function SystemInput.finish()
     local ok, UIManager = pcall(require, "ui/uimanager")
     if ok and UIManager and UIManager.unschedule then UIManager:unschedule(SystemInput.poll) end
     pcall(bridge().close)
-    if session.keyboard_was_visible and not SystemInput.isAlways()
-            and session.keyboard and session.keyboard.showKeyboard then
-        session.keyboard:showKeyboard()
-    end
 end
 
 return SystemInput
