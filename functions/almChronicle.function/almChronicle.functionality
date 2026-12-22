@@ -1,0 +1,68 @@
+# Function: almChronicle.function
+
+## Input Contract
+
+**The speech store** `Q/voice/transcript.jsonl`: one JSON object per line, only ever appended to. Used fields: `ts` (UTC,
+`2026-12-22T10:55:00Z` or with milliseconds `2026-12-22T10:55:00.100Z`) and `text`. Other fields are ignored.
+
+**The chronicle** `Q/alm/<device>.chronicle.jsonl`. In the device name every byte that is not an ASCII letter, digit, `_`
+or `-` becomes `_`; an empty name becomes `device`. Each device writes only its own file.
+
+**An entry** to add:
+
+| Field | Meaning |
+|---|---|
+| ts | when, UTC, whole seconds; filled in with the time now when absent |
+| kind | `ask` (an answer) or `note` (words of the person about an earlier answer) |
+| by | `alm` or `model`, see almAnswer.function |
+| q | the question; absent when it was empty |
+| heard, heard_from, heard_to | what was said since the last answer, and the ts of its first and last line |
+| index, value | page and value of a fixed answer, whole numbers |
+| answer | the text of the answer; for a fixed one: verdict, newline, advice |
+| why | why the model did not answer |
+| note | the person's words |
+| files | list of the paths that were asked about, never their content |
+
+## Output Contract
+
+1. The line for an entry: fields in the order ts, kind, by, q, heard, heard_from, heard_to, index, value, answer, why,
+   note, files; no spaces; absent fields and an empty files list are left out. In a text `"` and `\` get a `\`; newline,
+   return and tab are `\n`, `\r`, `\t`; other bytes 0 to 31 are `\u00xx` (lowercase); everything else stays as it is.
+2. What was heard: text (the lines joined with a newline), from and to; or nothing.
+
+## Execution Behavior
+
+**Heard** (now):
+
+1. Read the last 256 KiB of the chronicle. Find the last line that has heard_to. That is the start. Without one the start
+   is now minus 600 seconds.
+2. Read the last 32 KiB of the speech store.
+3. Take every line with a ts and a text that is not empty, whose ts is later than the start. Compare times as text after
+   taking off the `Z` and adding `.000` where there are no milliseconds. Keep the order of the file.
+4. Nothing taken: nothing was heard.
+
+**Add an ask:** get heard, put it into the entry, append the line and a newline in one write.
+**Add a note:** the same without heard.
+
+When only the end of a file is read, the first piece up to a newline is thrown away, because it can be half a line. A line
+that is not one whole JSON object is skipped.
+
+## Rules
+
+- Nothing already written is changed or removed. A note is a new line.
+- The same words are never kept twice: the next delta starts after heard_to.
+- When it can't be written the person is told; the answer is still shown.
+- The speech store is only read. When more was said than fits, it is still there; heard_from and heard_to say which part
+  this line holds.
+
+## Translate
+
+Run every line of almChronicle.input and compare with almChronicle.output. `encode` must match byte by byte.
+
+## Cases
+
+| Step | Answer |
+|---|---|
+| ["path", q folder, device] | the path of the chronicle |
+| ["encode", entry] | the line, as text |
+| ["heard", chronicle text, speech store text, now in seconds since 1970] | [text, from, to], or null |

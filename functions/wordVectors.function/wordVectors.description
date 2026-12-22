@@ -1,0 +1,10 @@
+Gives any word a vector of 51 numbers that follows its meaning, read from a Gemma 3 1B file without running the model.
+
+Why: Masih, 2026-12-22, wants speech as a stream of embedding vectors, one active unit vector. The model on the phone needs about
+a gigabyte and tens of milliseconds a word when it runs; one row of its word table needs neither.
+
+- Kind: code
+- Code: frontend/apps/kos/gemmavectors.lua, frontend/apps/kos/gemmabasis.lua, tools/corridor/gemmavectors_test.lua
+- Used by: liveState.function
+- Translations: Python, tools/livestate.py (same file as liveState's)
+- Check: luajit tools/corridor/gemmavectors_test.lua <gemma-3-1b-it-Q4_K_M.gguf>; without a file it checks only the refusals

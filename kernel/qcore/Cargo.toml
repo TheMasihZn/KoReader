@@ -1,0 +1,16 @@
+[package]
+name = "qcore"
+version = "0.1.0"
+edition = "2021"
+description = "The kernel of UniOS: one active state, saved as an append-only log of reversible changes"
+license = "AGPL-3.0-or-later"
+
+# No dependencies: only the Rust standard library.
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,86 @@
+# Function: localModel.function
+
+Two halves. **The host** owns the file and the server process. **The reader** (UniOS's screens) starts and stops the
+host, reads one line of status from it, and asks the server over HTTP. They share only the status line and the address.
+
+## Input Contract
+
+**To the host:** `start`, `stop`, `status`. All three can be called at any time and any number of times.
+
+**The model:** one GGUF file. The first of these that exists is used:
+
+1. the newest readable `*.gguf` in `Q/.q/models/llm/` on the phone's storage: used where it lies, never copied;
+2. the file named by the line `model=<file name>` in the app's own `bundle.txt`.
+
+**The engine:** llama.cpp's server, built for the phone (function buildLocalModel in the UniOS app's repository).
+
+**To the reader:** the status line, `<state>` or `<state> <detail>`, separated by one space. A missing answer (no such
+host, or an older app) is null.
+
+| State | Detail | Meaning |
+|---|---|---|
+| none | | this app or this phone has no model (Android before 9, or a desktop) |
+| off | | not started, or stopped on purpose |
+| unpacking | percent, 0 to 100 | the file is being copied out of the app |
+| nospace | whole MB still missing | not enough free storage |
+| starting | | the server was started and does not answer yet |
+| ready | | the server answers |
+| failed | reason | it ended by itself; the last line of its log |
+
+## Output Contract
+
+1. **The server:** `http://127.0.0.1:8080`, reachable only from the phone itself. It speaks the OpenAI chat format at
+   `/v1/chat/completions` and answers 200 at `/health` when the model is loaded.
+2. **For a status line:** the state, the detail (null when there is none), and the text to show while there is no answer
+   (null when there is nothing to wait for: `ready`, `none`, or a state that is not in the table).
+3. **An answer** is at most 512 tokens long, because the screen waits while it is written.
+
+## Execution Behavior
+
+**Host, start**
+
+1. Remember that the server is wanted. If the starting work is already running, do nothing more.
+2. No engine, or Android before 9: `none`. Stop here.
+3. `starting`. If `/health` already answers 200, a server from before a restart is still there: `ready`. Stop here.
+4. Find the model (see Input Contract). None: `none`.
+5. For the file inside the app: a copy with the same name and the exact same size is already unpacked: use it.
+   Otherwise free space must be at least the file's size plus 300 MB; if not, `nospace` with the missing MB, rounded
+   down, plus 1. Copy into `<name>.part`, reporting `unpacking <percent>`, compare the size, then rename. After that,
+   delete the other files in that one folder: they are copies from an earlier version of the app.
+   The folder must be one that survives an update of the app and is not in the phone's backup.
+6. If `stop` came meanwhile, stop here. Otherwise start the server with: address 127.0.0.1, port 8080, 4096 tokens of
+   context, 1 conversation at a time, 3 threads, no web page, no cache of prompts in memory, and "free the model's
+   memory after 300 quiet seconds". The next question loads it again.
+7. Ask `/health` once a second, at most 120 times. The first 200 makes it `ready`.
+8. When the server ends although it is still wanted: `failed (<exit code>) <last line of its log that is not blank>`.
+
+**Host, stop:** no longer wanted, end the server, `off`.
+
+**Reader**
+
+1. Start the host when ALM is opened, and again with every question: Android may have ended the server.
+2. Split the status line at the first run of spaces into state and detail.
+3. `ready`: send the last 8 messages before the question and then the question, with at most 512 tokens for the answer.
+   8 is even, so what is sent begins with a question and not with an answer. When files go along with the question, send
+   none of the earlier messages and at most 6000 bytes of the files: the model remembers 4096 tokens in all.
+4. Any other state: do not send. Show the text for that state, and answer without a model (ALM's own answers).
+5. When the person chose another server, or switched language models off, stop the host.
+
+## Rules
+
+- The server never listens on the network, only on 127.0.0.1.
+- Never more threads than free processor cores. The engine waits by spinning: with 4 threads on 2 cores it wrote 0.62
+  tokens a second, with 2 threads 23.2, with 1 thread 13.3 (Gemma 3 1B Q4_K_M, arm64 server, 2026-12-22). No phone has
+  been measured yet.
+- The person's own files are only read. What is deleted is only the app's own unpacked copies.
+- A half-copied file never has the final name.
+- No key and no account is needed, and nothing that is asked leaves the phone.
+
+## Translate
+
+1. The reader is small: the table, the split, and the texts. Write it, run each line of `.input`, and compare with
+   `.output` exactly. An input line is a status line as JSON text, or null for "no answer".
+2. The host differs per system. Keep the status lines and the address, and any reader works with it. Prove it by hand:
+   first start (unpacking, starting, ready), second start (no unpacking), stop, too little storage, and a broken file
+   in `Q/.q/models/llm/` (must become `failed` with a reason).
+3. The texts are English and go through the program's own translation.

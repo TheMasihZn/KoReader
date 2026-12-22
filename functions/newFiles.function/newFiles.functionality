@@ -1,0 +1,38 @@
+# Function: newFiles.function
+
+## Input Contract
+
+- **root**: the folder to look in (the Q folder).
+- **since**: seconds since 1970.
+- **limit**: how many files and folders to look at in all; 1500 when absent.
+
+## Output Contract
+
+A list of files, each with its full path and the time it was last changed. Newest first; the same time: by path, in byte
+order.
+
+## Execution Behavior
+
+1. Go through the tree level by level: everything in root first, then the folders in it, in the order they were found.
+2. Leave out, with everything inside: names that begin with `.`, names that end in `.sdr`, and directly in root the names
+   `voice`, `srt`, `errors`, `alm` and `notifications` (they are written all the time).
+3. Every other entry counts towards the limit, folders too. At the limit stop and give what was found.
+4. Root is level 1. Folders are opened down to level 4.
+5. A file is new when it was changed later than since, not at the same second.
+6. A folder that can't be read is passed over.
+
+ALM keeps the moment when it was last opened and asks with that; the first time with one day ago. It shows the 12 newest.
+
+## Rules
+
+- Only names and times are read, never the content.
+- A big tree may miss deep files, but never makes the person wait.
+
+## Translate
+
+Run every line of newFiles.input and compare with newFiles.output.
+
+## Cases
+
+Each input line is { "since", "limit" (may be absent), "tree" }. In tree a name has a number (a file and its time) or
+another map (a folder). The answer is the list of paths below root.

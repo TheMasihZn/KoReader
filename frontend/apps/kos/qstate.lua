@@ -159,7 +159,7 @@ function QState.decode(s)
         if s:sub(i, i + 3) == "null" then i = i + 4 return nil end
         local num = s:match("^-?%d+%.?%d*[eE]?[+-]?%d*", i)
         local n = num and tonumber(num)
-        if not n then fail("value expected") end
+        if not n or n == math.huge or n == -math.huge then fail("value expected") end
         i = i + #num
         return n
     end
@@ -270,7 +270,7 @@ end
 --- Adds one change at its place in the order. A late change from another device is put in by
 -- stepping back, adding it and stepping forward again. Returns false if it was already known.
 function QState:add(rec)
-    local id = rec.phi .. "/" .. rec.by
+    local id = string.format("%.0f/", rec.phi) .. rec.by
     if self.known[id] then return false end
     self.known[id] = true
     local n = #self.hist
@@ -448,10 +448,10 @@ end
 local function commands(self)
     local out, by_id = {}, {}
     for _, r in ipairs(self.hist) do
-        local id = r.cmd .. "/" .. r.by
+        local id = string.format("%.0f/", r.cmd) .. r.by
         local g = by_id[id]
         if not g then
-            g = { id = id, cmd = r.cmd, by = r.by, recs = {}, undoes = r.undoes }
+            g = { id = id, cmd = r.cmd, by = r.by, recs = {}, undoes = type(r.undoes) == "string" and r.undoes or nil }
             by_id[id] = g
             out[#out + 1] = g
         end

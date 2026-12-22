@@ -1,0 +1,175 @@
+# Function: uniIcon.function
+
+An icon is found by its name. The user's own comes first, then the built-in one, then a symbol that always exists.
+
+## Input Contract
+
+- **An app**: its id (text), and sometimes a picture file that it brings itself.
+- **A menu line**: its id (may be absent) and its text as shown.
+- **used** (optional): the set of icon files already on other lines of the same menu.
+- **The files that exist**: `icons/<name>.svg` in the data folder (the user's own), `resources/icons/mdlight/<name>.svg`
+  (built in).
+- **A symbol**: one of the 302 of Holy Cart (`plugins/icons.koplugin/holycart.lua`), numbered from 1. It is a list of
+  rings; a ring is a flat list x1, y1, x2, y2, ... on a 100 x 100 sheet. Holes run the other way round than outlines.
+- **A look** for a symbol: tile = `black`, `white` or `none` (default none); color = `#rrggbb` (default #000000).
+
+Text is bytes. Lower case changes only A to Z. A space is any of the bytes 9 to 13 and 32.
+
+## Output Contract
+
+1. The icon's file. There is always one.
+2. For a menu line also its name, under which the user's own icon is saved.
+3. For a symbol with a look, the SVG text, on one line that ends with a newline:
+   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">` + paths + `</svg>`, each path
+   being `<path fill="COLOR" d="PATH"/>`.
+4. Whether an SVG has a real colour. Night mode inverts only icons that have none.
+
+## Execution Behavior
+
+### Names
+
+1. An app is `kos.app.<id>`.
+2. A menu line whose id is not empty and has only A-Z, a-z, 0-9, `_` and `-` is `kos.line.<id>`. Any other id is
+   ignored, so an id can never leave the folder.
+3. Every other line is `kos.line.t` + the hash of its stem as 8 lowercase hex digits.
+4. **Hash**: h = 5381; for each byte, h = (h * 33 + byte) mod 2^32.
+5. **Stem**, the part of a text that stays the same when its value changes ("Font size: 12", "Font size: 14"):
+   take off the spaces in front; if there is a `:` or `(` after at least one other byte, and what stands before the
+   first one is not only spaces, keep only that part; remove the digits 0-9; take off the spaces, dots and bytes of the
+   character "…" (E2 80 A6) at the end; make every run of spaces one blank; lower case.
+
+### Which file
+
+1. An app that brings its own picture uses that.
+2. The user's own file of that name.
+3. For `kos.app.<id>`: the built-in file; else symbol number hash(id) mod 302 + 1 on a black tile; else the built-in
+   `kos.app.app`.
+4. For `kos.line.<id>`: the built-in `kos.menu.<id>`; else the built-in `kos.app.<id>`; else the words of the text, in
+   their order: the first word whose `kos.menu.<icon>` is built in and is not in `used`. Put the file that was found
+   into `used`. If none was found: symbol number hash(whole name) mod 302 + 1, without a tile and not put into `used`;
+   else the built-in `kos.menu.app`. (Icons found by id do not look at `used`.)
+
+### Words of a text
+
+1. Take the stem, replace each ASCII punctuation character except `-` by a blank, put a blank in front.
+2. Go through the list below from its start. A word counts where it stands right after a blank. A word of 3 letters or
+   fewer must also end there: a blank must follow, or `s` and a blank, or the end of the text.
+3. Collect the icons, each only once.
+
+The list, `word = icon`, in this order:
+
+side by side = sidebyside, beside = sidebyside, unpin = unpin, remove from desktop = delete, add to desktop =
+adddesktop, taskbar = pin, wallpaper = wallpaper, change icon = icon, icon = icon, about = about, help = help, home =
+main, open windows = windows, window = windows, turn off = off, disable = off, turn on = on, enable = on, sleep =
+autosuspend, restart = restart_koreader, power = poweroff, delete = delete, remove = delete, clear = delete, rename =
+rename, copy = copy, cut = cut, paste = paste, download = download, upload = upload, export = exporter, import =
+download, update = ota_update, sync = progress_sync, reload = reload, refresh = reload, undo = reset, reset = reset,
+default = reset, send = send, share = share, search = search, find = search, dictionar = dictionary_lookup, wikipedia
+= wikipedia_lookup, translat = language_support, language = language, keyboard = keyboard_layout, gesture =
+taps_and_gestures, tap = gesture_overview, hold = long_press, wi-fi = network_wifi, wifi = network_wifi, network =
+network, battery = battery, brightness = light, light = light, warmth = autowarmth, night = night_mode, dark =
+night_mode, color = color, colour = color, font = font, text size = size, size = size, margin = margin, width =
+autoturn, height = scrolling, rotat = screen_rotation, full screen = fullscreen, fullscreen = fullscreen, screenshot =
+screenshot, sound = sound, read aloud = sound, audio = sound, volume = sound, voice = voice, micro = voice, timer =
+read_timer, alarm = screen_timeout, remind = screen_notification, notif = screen_notification, clock = history, time =
+time, date = time, history = dictionary_lookup_history, recent = dictionary_lookup_history, statistic = statistics,
+bookmark = bookmarks, highlight = highlight_options, favorite = favorites, collection = collections, cover =
+coverimage, image = coverimage, picture = coverimage, calibre = calibre, folder = folder, file = file, document =
+document, book = book, page = page, status bar = status_bar, filter = show_filter, sort = sort_by, order = sort_by,
+list = list, grid = filemanager_display_mode, move = move, account = account, user = account, password = lock, lock =
+lock, key = lock, bug = debug, debug = debug, log = list, plugin = plugin_management, app = app, ai = ai, alm = alm,
+math = math, latex = math, formula = math, zoom = panel_zoom_options, link = follow_links, new = new, add = new,
+create = new, edit = edit, change = edit, save = document_auto_save, minimize = minimize, maximize = fullscreenapp,
+close = close, cancel = close, exit = exit, quit = exit, open = open, show = view, view = view, hide =
+handmade_hidden_flows, settings = setting, option = quick_toggles
+
+### A symbol as an icon
+
+1. A path is, for each ring: `M` + first point, `L` + each further point, `Z`. A point is `x y`. Each number is
+   v * scale + move with 2 decimals (the exact value rounded, halves to even), without zeros and dot at the end.
+2. Tile none: one path in the color, scale 0.44, move 2.
+3. Tile black: the tile shape in the color, then the symbol in `#ffffff`, scale 0.3, move 9.
+4. Tile white: the tile shape in the color, the inner shape in `#ffffff`, then the symbol in the color, scale 0.3, move 9.
+5. Tile shape: `M12 3L36 3C40.97 3 45 7.03 45 12L45 36C45 40.97 40.97 45 36 45L12 45C7.03 45 3 40.97 3 36L3 12C3 7.03 7.03 3 12 3Z`
+6. Inner shape: `M12 5L36 5C39.87 5 43 8.13 43 12L43 36C43 39.87 39.87 43 36 43L12 43C8.13 43 5 39.87 5 36L5 12C5 8.13 8.13 5 12 5Z`
+7. Fill with the non-zero rule. The even-odd rule makes holes where rings overlap (the butterfly loses its wings).
+
+### Has it a colour
+
+Look at every attribute value of the form `="#rrggbb"`, in either case. If in any of them the three parts are not
+equal, the SVG has a colour. Short forms such as `#fff` are not looked at. Built-in files never have one; a picture
+that is not an SVG always counts as coloured.
+
+### Saving
+
+- Save: write `<name>.svg.tmp` in the user's folder, then rename it, so nobody reads half a file. All places that show
+  the icon draw again at once, without a restart.
+- Standard icon: delete the user's file and its drawing source `icons-src/<name>.lua`.
+- Another program can change the folder too, so what exists is asked again after 3 seconds.
+
+### What the user can do
+
+| Where | Tap | Hold |
+|---|---|---|
+| Picture of an app (desktop, Start) | opens the app | the icon window |
+| Name of an app | opens the app | its menu: first what it really opens, then open, pin, change icon, about |
+| Picture of a menu line | the line | the icon window for that line |
+| Corner of the screen | as usual | always asks ALM, so desktop icons start to the right of the top left corner zone |
+
+"What it really opens" is one sentence: the file browser, a plugin (with its folder), an action of KOReader (with its
+name), or a part of UniOS.
+
+The icon window shows the icon now, the 302 symbols with family and formula, a filter by family and a search in
+number, name, family and formula, the three tiles, seven colours (#000000 #c8102e #1f4fbf #1d8a3a #b8860b #5b35a5
+#6b6b6b), and the buttons Use this icon, Standard icon, Draw it by hand, and for apps Open, pin, more.
+
+### Making the built-in set (tools/bwIcons.py)
+
+1. Two tables give each app id and each menu line id one glyph of Microsoft Fluent UI System Icons (MIT). No two apps
+   share a glyph; a glyph that is missing in the package stops the run.
+2. App: the tile shape in #000, on it the 24 x 24 filled glyph in #fff, scaled by 28/24 and moved by 10.
+   Menu line: the 24 x 24 regular glyph in #000, scaled by 2.
+3. Every file holds only `<path>` elements with absolute M, L, C and Z, so that a small reader can draw them.
+4. The ones that the Android start screen needs are also written there, as `app.<id>.svg` and `menu.<id>.svg`.
+
+A new app needs one line in the first table and one run.
+
+### Android start screen
+
+The same user files are read from /sdcard/koreader/icons, so a change in one place shows in both. Its names have no
+`kos.` in front; the file has. It differs in three things: phone apps without an icon show their own icon in black and
+white; its menu lines all have fixed ids, so it has no stems or words; its last-resort symbol comes from another hash.
+
+## Rules
+
+- Nothing is ever without an icon.
+- Standard icons are only black, white and nothing else. A colour is only there when the user picks it.
+- The same name gives the same icon on every device, everywhere it is shown.
+- Two lines of one menu do not get the same icon from their words.
+- A line keeps its icon when only its value changes.
+- An icon of the user's own is never replaced by an update.
+
+## Cases
+
+Each line of uniIcon.input is a list of steps; the same line of uniIcon.output is the list of their answers.
+
+| Step | Answer |
+|---|---|
+| ["stem", text] | the stem |
+| ["hash", text] | the number |
+| ["name", id or "", text] | the name of a menu line; "" means no id |
+| ["words", text] | the icons its words stand for |
+| ["svg", {"rings": [...]}, look] | the SVG text |
+| ["colour", svg] | true or false |
+| ["app", id, files] | the file |
+| ["line", id or "", text, files, used] | [file, used afterwards, sorted by bytes] |
+
+`files` lists what exists: `user/<name>` and `built/<name>`. An answer has the same form, or is `suit/<number>/<tile>`
+for a symbol. All 302 symbols exist.
+
+## Translate
+
+1. Write it in the target language from this file. The symbols are data: read holycart.lua or the svg files of HolyCart.
+2. Write a small runner for the steps above and compare every line with uniIcon.output, exactly.
+3. Draw a few icons, among them the butterfly, and look at them.
+4. Add its path to Translations in uniIcon.description.

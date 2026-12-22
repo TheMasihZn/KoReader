@@ -1,0 +1,8 @@
+[["toggle",["files","settings"],"canvas"],["toggle",["files","settings"],"files"],["toggle",[],"a"],["toggle",["a"],"a"]]
+[["bar",["files","gemma"],["gemma","canvas","gemma",""],9],["bar",["files","gemma"],["gemma","canvas","gemma",""],3],["bar",["files","gemma"],["gemma","canvas","gemma",""],1],["bar",["a","b"],[],0],["bar",[],[],5]]
+[["place",1000,50,2,4,200],["place",1000,50,2,4,200,100],["place",402,38,3,4,130,104],["place",805,46,3,4,130,104],["place",805,46,3,20,130,104],["place",100,46,3,4,130,104]]
+[["caption",560,["pair","opacity","rotate","swap","split","float","minimize","maximize","close"]],["caption",360,["pair","opacity","rotate","swap","split","float","minimize","maximize","close"]],["caption",210,["pair","opacity","rotate","swap","split","float","minimize","maximize","close"]],["caption",130,["close","float","minimize"]],["caption",0,["close"]],["caption",300,["close","float"]]]
+[["icon",300,300,100,100,1],["icon",300,300,100,100,4],["icon",300,300,100,100,9],["icon",300,300,100,100,10],["icon",50,50,100,100,1],["icon",50,50,100,100,2]]
+[["start",500,400,84,80,47],["start",10,10,84,80,0],["start",512,410,84,82,30],["start",512,410,84,82,31]]
+[["hit",[[0,0,100,100],[10,10,20,20]],15,15],["hit",[[0,0,100,100],[10,10,20,20]],30,15],["hit",[[0,0,100,100],[10,10,20,20]],0,0],["hit",[[0,0,100,100]],100,5],["hit",[],1,1]]
+[["wallpaper",0,0,false],["wallpaper",0.5,0.5,false],["wallpaper",1,1,false],["wallpaper",0.25,0.8,true],["wallpaper",0.9,0.95,true]]

@@ -1,0 +1,8 @@
+Brings the data of every old KOReader folder into KOReader's one default folder, once, without moving or deleting anything.
+
+Why: Masih, 2026-12-22: there is no KOReader "second instance" any more. Every KOReader runs from KOReader's own folder
+and follows the settings and plugins there. On 2026-12-16 a mover had wiped a phone's Q/Apps, so this one only copies.
+
+- Kind: code
+- Code: koreaderunify.lua, datastorage.lua, frontend/apps/kos/qsettings.lua, plugins/qsettings.koplugin/main.lua, tests/kos/onekoreaderfunctiontest.lua
+- Check: <koreader>/luajit tests/kos/onekoreaderfunctiontest.lua <koreader>/libs/libkoreader-lfs.so; the same with tools/corridor/unify_test.lua

@@ -1,0 +1,8 @@
+[]
+["vibrate.output is missing or empty"]
+["2 input lines but 1 output lines"]
+["name: camelCase, first letter lowercase", "my_vibrate.description is missing or empty", "my_vibrate.functionality is missing or empty", "my_vibrate.input is missing or empty", "my_vibrate.output is missing or empty"]
+["description: no Why", "description: no Code"]
+["description: the first line says what it does, in at most 160 characters"]
+["functionality: no '## Rules'"]
+[]
