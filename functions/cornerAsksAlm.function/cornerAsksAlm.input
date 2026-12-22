@@ -1,0 +1,15 @@
+{"screen":[800,1000],"pos":[5,5],"top":{"full":true}}
+{"screen":[800,1000],"pos":[795,5],"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,995],"top":{"full":true}}
+{"screen":[800,1000],"pos":[795,995],"top":{"full":true}}
+{"screen":[800,1000],"pos":[100,125],"top":{"full":true}}
+{"screen":[800,1000],"pos":[101,125],"top":{"full":true}}
+{"screen":[800,1000],"pos":[400,500],"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"gesture":"tap","top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"top":"layer"}
+{"screen":[800,1000],"pos":[5,5],"top":{}}
+{"screen":[800,1000],"pos":[5,5],"top":{"full":true,"modal":true}}
+{"screen":[800,1000],"pos":[5,5],"top":{"full":true,"name":"ScreenSaver"}}
+{"screen":[800,1000],"pos":[5,5],"touchOff":true,"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"setting":false,"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"almOff":true,"top":{"full":true}}
