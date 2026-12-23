@@ -223,6 +223,8 @@ function AndroidBars.wake(check_size, key_event)
     AndroidBars.read()
     check_size()
     refreshCaption(before)
+    local SystemInput = package.loaded["apps/kos/systeminput"]
+    if SystemInput then SystemInput.wake() end
     local events
     for key in (call("navTake") or ""):gmatch("%a+") do
         if key == "back" then
