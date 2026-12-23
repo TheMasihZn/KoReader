@@ -6,14 +6,12 @@ local Completeness = require("apps/kos/completeness")
 local n, failed = 0, 0
 local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
 local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
--- Programs that exist only in the Android app.
-local ANDROID = { logcat = true, privbridge = true, ideoutputs = true }
 local before = #UIManager._window_stack
 Completeness.run(function(results)
     check(#results == #Completeness.PROGRAMS + #Completeness.PARTS, "a result for each: " .. #results)
     for _, r in ipairs(results) do
         log(r.state, r.id, r.detail)
-        check(r.state ~= "fail" or ANDROID[r.id], r.id .. ": " .. r.detail)
+        check(r.state ~= "fail", r.id .. ": " .. r.detail)
     end
     UIManager:scheduleIn(1, function()
         check(#require("apps/kos/windows").list == 0, "no window is left open")
