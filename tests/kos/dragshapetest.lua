@@ -1,4 +1,4 @@
--- texlua or luajit, from the repository root: tests/kos/dragshapetest.lua
+-- luajit, from the repository root: tests/kos/dragshapetest.lua
 local D = dofile("frontend/apps/kos/dragshape.lua")
 local n = 0
 local function check(c, m) n = n + 1; assert(c, m) end
@@ -44,4 +44,29 @@ local c = D.clip(R(-5, 95, 20, 20), 100, 100)
 check(c.x == 0 and c.y == 95 and c.w == 15 and c.h == 5, "cut")
 check(D.message("window", R(1.7, 2, 3, 4), { { 9, 9 }, { 5.5, 6 } }, 2) == "window;1,2,3,4;5,6", "message")
 check(D.message("window", nil, {}) == "none;;", "nothing to show")
+
+-- the examples of functions/dragShape.function; WRITE=1 writes the answers instead of comparing them
+package.path = "frontend/?.lua;" .. package.path
+local decode = dofile("frontend/apps/kos/qstate.lua").decode
+local function encode(v)
+    if type(v) == "number" then return ("%g"):format(v) end
+    if type(v) ~= "table" then return type(v) == "string" and '"' .. v .. '"' or v == nil and "null" or tostring(v) end
+    local out = {}
+    if v.x then return ('{"x":%g,"y":%g,"w":%g,"h":%g}'):format(v.x, v.y, v.w, v.h) end
+    for i, x in ipairs(v) do out[i] = encode(x) end
+    return "[" .. table.concat(out, ",") .. "]"
+end
+local base, answers = "functions/dragShape.function/dragShape", {}
+for line in io.lines(base .. ".input") do
+    local a = decode(line)
+    answers[#answers + 1] = encode(D[a[1]](unpack(a, 2)))
+end
+if os.getenv("WRITE") then
+    local f = io.open(base .. ".output", "w")
+    f:write(table.concat(answers, "\n"), "\n")
+    f:close()
+end
+local i = 0
+for line in io.lines(base .. ".output") do i = i + 1 check(line == answers[i], "example " .. i .. ": " .. tostring(answers[i])) end
+check(i == #answers, "as many answers as examples")
 print("dragshapetest: " .. n .. " checks ok")
