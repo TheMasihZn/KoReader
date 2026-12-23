@@ -1,0 +1,47 @@
+# Function: uiControls.function
+
+## Input Contract
+
+A list of values, the table that holds them, and a function `changed(key, value)`. Each value has `key`, `name`,
+perhaps `unit`, and what kind it is:
+
+| Fields | Control |
+|---|---|
+| `type: "bool"` | switch |
+| `options: [...]` | loop: a closed list |
+| `presets: [[name, number], ...]` | bold number and a loop of names |
+| `type: "angle"`, perhaps `full`, `max`, `zero`, `dir` | dial |
+| `open: true, from, to`, perhaps `min`, `max` | arrow on a logarithmic line |
+| `min, max, step`, perhaps `loop: true` | ruler |
+
+## Output Contract
+
+A panel with one control for each value. The examples are single steps, each with its arguments: `kind` (which
+control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial), `read` (typed text; false = no number).
+
+## Execution Behavior
+
+1. **Row.** Name in grey, value in bold, unit, control, in one line. Rows are filled from the left and never
+   stretched. Values that stand alone in their rows form a column: their controls start at the same place. Too narrow:
+   the control goes below its name. The room for a value fits its longest usual text, so nothing moves under the finger.
+2. **Ruler.** The scale slides under a fixed needle, 8 units for a step, and fades at both ends. With `loop` the end
+   leads to the start.
+3. **Loop.** The chosen entry with faded neighbours above and below. After the last comes the first. A tap on a
+   neighbour chooses it. A number that is no preset is shown as "My value".
+4. **Arrow.** The line covers `from` to `to`. Beyond its end the line moves on, up to `max`, or without end (∞).
+5. **Dial.** The hand follows the change of the finger's angle. Within 9 units of the middle there is no angle.
+6. **Holding still.** After 0.5 s without movement during a drag, steps get ten times finer, then every 0.7 s again, at most
+   three times. The arrow's line shows an eighth of what it showed. Letting go ends it.
+7. **Typing.** A tap on the bold number edits it in place, with a line in the accent colour under it. No box. What is no
+   number changes nothing; a number outside the range becomes the nearest one inside.
+
+## Rules
+
+- Colours come only from tokens.json, which is made from winstyle.lua.
+- `fmt`: four digits that count; powers of ten from 100000 and below 0.001.
+- `changed` is called while the finger moves. On e-ink the panel is drawn at most four times a second.
+- A touch is at least 44 units high. Text never decides the size of a drawn control, but no button is smaller than its text.
+
+## Translate
+
+Translate values.lua first and run every example. Then draw. The size of a unit is the system's one scale.

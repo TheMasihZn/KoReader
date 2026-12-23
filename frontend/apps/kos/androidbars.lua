@@ -16,7 +16,7 @@ Both bars are shown unless the user chooses otherwise.
 Settings: kos_android_bars = { status = "show"|"hide", nav = "show"|"hide",
                                places = { book = {status=…, nav=…}, ["app:<id>"] = {…} },
                                camera = nil (as Android says) | 0..1 (share of the display's width) }
-          kos_android_home, kos_android_recents (default on), kos_camera_buttons (default on)
+          kos_android_home, kos_android_recents, kos_camera_buttons, kos_phone_keyboard_room (default on)
 
 The functions above "on the device" are pure and tested by tools/corridor/androidbars_test.lua.
 ]]
@@ -68,6 +68,7 @@ function AndroidBars.wish(w)
     local function flag(v) return v and "1" or "0" end
     local t = { "status=" .. flag(w.status), "nav=" .. flag(w.nav), "buttons=" .. table.concat(w.buttons or {}, ","),
         "bg=" .. (w.bg or "ff000000"), "dark=" .. flag(w.dark), "home=" .. flag(w.home), "recents=" .. flag(w.recents) }
+    if w.room then t[#t + 1] = "room=1" end
     if w.camera then t[#t + 1] = string.format("camera=%d.%03d", math.floor(w.camera), math.floor(w.camera % 1 * 1000 + 0.5)) end
     return table.concat(t, ";")
 end
@@ -106,6 +107,11 @@ end
 function AndroidBars.phoneKeyboardHeight() return state and state.keyboard or 0 end
 
 function AndroidBars.available() return state ~= nil end
+
+--- Does UniOS end above the phone's keyboard while that is open?
+function AndroidBars.makesRoom()
+    return state ~= nil and G_reader_settings:nilOrTrue("kos_phone_keyboard_room")
+end
 
 local function conf()
     local c = G_reader_settings:readSetting("kos_android_bars")
@@ -169,7 +175,7 @@ function AndroidBars.sync()
     local Windows = package.loaded["apps/kos/windows"]
     local text = AndroidBars.wish{
         status = AndroidBars.shown(c, "status", place), nav = AndroidBars.shown(c, "nav", place),
-        buttons = buttons, camera = c.camera,
+        buttons = buttons, camera = c.camera, room = AndroidBars.makesRoom(),
         home = G_reader_settings:nilOrTrue("kos_android_home") and not atHome(win),
         recents = G_reader_settings:nilOrTrue("kos_android_recents")
             and Windows ~= nil and #Windows.list > 0 and (switcher == nil or win ~= switcher),
@@ -356,6 +362,8 @@ function AndroidBars.menu()
                 camera(_("Camera: top, middle of the right half"), 0.75),
                 camera(_("Camera: top, middle of the left half"), 0.25),
             } },
+            toggle(_("Make room for the phone's keyboard"), "kos_phone_keyboard_room",
+                _("While the phone's own keyboard is open, UniOS ends above it. Otherwise the keyboard covers the bottom of the windows.")),
             toggle(_("Android's Home opens the UniOS start page first"), "kos_android_home",
                 _("Works while UniOS (KoLauncher) is the phone's home app. Press Home again to leave.")),
             toggle(_("Android's recents opens the UniOS windows first"), "kos_android_recents",

@@ -2,41 +2,44 @@
 Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in,
 so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
 
-Where Q lives
-  * Q sits inside the KOReader folder of every device, wherever KOReader is installed:
-        Kindle      /mnt/us/koreader/Q
-        Kobo        /mnt/onboard/.adds/koreader/Q
-        PocketBook  /mnt/ext1/applications/koreader/Q
-        Android     /sdcard/koreader/Q   (the app's data folder; the APK itself is not reachable)
-        desktop     ~/.config/koreader/Q, or the folder KOReader runs from
-  * The user's own folders sit at the root of accessible storage (Device.home_dir:
-    /mnt/us, /mnt/onboard, /mnt/ext1, /sdcard, /home/root, $HOME).
+Layout (masih, 2026-12-22; replaces the 2026-12-21 layout with Q inside the KOReader folder)
+  * Q sits at the root of the storage a person can reach, and KOReader sits inside Q:
+        Android     /sdcard/Q            KOReader: /sdcard/Q/koreader (once moved there)
+        Kindle      /mnt/us/Q            KOReader: /mnt/us/Q/koreader
+        Kobo        /mnt/onboard/Q       PocketBook /mnt/ext1/Q   desktop ~/Q
+    (an Android app cannot write to the real root "/", so the reachable root is /sdcard.)
 
 Levels
-  * <kodir>/Q is level φ0. Its inner folder Q/Q is φ1, Q/Q/Q is φ2, and so on: a chain.
-  * The deepest level is the active desktop. Every other level is sealed: legacy code.
-  * "Going one level in" (descend) seals the active level and opens a new, empty inner Q.
-    Nothing is moved or copied, so an update never rewrites old files on any device.
-  * A level is one step of formal entropy, φ, not a span of clock time. The clock time of
-    each step is kept only as a label (span.tsv), never as the order.
+  * Q is φ0: the current operating system, read-write. Q/Q is φ1, the version before it,
+    Q/Q/Q is φ2, and so on: one chain, older inward. Every level below φ0 is sealed legacy.
+  * Sinking (qsink.lua) pushes the whole Q one level in when it grows past a size: a new
+    empty Q is made around the old one. The files the system and the models need every time
+    are moved back up into φ0 (pinned.tsv), with a link left where they were.
+  * A level is one step of formal entropy, φ, not a span of clock time. Clock times are only
+    labels (span.tsv).
 
-Integrals
-  * Every level has integral.md: a summary of everything deeper than itself.
-  * Integrals are append-only: a new integral is a new section at the end, never an edit.
-  * A reader starts at φ0 and goes one level in only when the integral it has does not
-    answer the question (resolve). Hops = levels read.
+Integral
+  * Every level has `.integral`: every file of every level below it, with its content, in one
+    file. Reading φk/.integral = reading all of φk+1, φk+2, … so nobody has to open them.
+  * When it grows large it is also written as a colour image, `.integral.png` (qpixels.lua),
+    which holds the same bytes losslessly.
+  * Summaries written by a model are appended to `.integral` as @summary sections.
 
 Writing
-  * Everyone can read every level.
-  * The active level is read and write.
-  * Sealed levels are append-only: integral.md, span.tsv and *.jsonl/*.log/*.stream files
-    can grow, nothing can be overwritten or deleted.
+  * Everyone can read every level. φ0 is read and write.
+  * Sealed levels are append-only: .md, .tsv, .jsonl, .log, .stream, .srt can grow,
+    nothing is overwritten or deleted. Generated files (level.q, .integral, links) are
+    written by the sink.
 ]]
 
 local QFractal = {}
 
 QFractal.LEVEL = "Q"
-QFractal.INTEGRAL = "integral.md"
+QFractal.INTEGRAL = ".integral"
+QFractal.INTEGRAL_PNG = ".integral.png"
+QFractal.PINNED = "pinned.tsv"
+QFractal.KOREADER = "koreader"
+QFractal.LINK_SUFFIX = ".qlink"
 QFractal.SPAN = "span.tsv"
 QFractal.SEALED = ".sealed"
 QFractal.META = ".q"
@@ -63,20 +66,22 @@ end
 --[[--
 Which Q folder to use, in this order:
   1. the folder the user chose (setting q_root)
-  2. <kodir>/Q if it exists (the new place)
-  3. <home>/Q if it exists (the old place, so a device that already has Q keeps working)
-  4. <kodir>/Q (created on first run)
+  2. the folder KOReader sits in, when that folder is named Q (<home>/Q/koreader)
+  3. <home>/Q, the root of reachable storage (the layout since 2026-12-22)
+  4. <kodir>/Q if it exists (the 2026-12-21 layout, so such a device keeps working)
+  5. <home>/Q (created on first run)
 Returns path, reason.
 ]]
 function QFractal.resolveRoot(fs, opts)
     if opts.setting and opts.setting ~= "" then return opts.setting, "setting" end
-    local new = join(opts.kodir, QFractal.LEVEL)
-    if fs.kind(new) == "directory" then return new, "koreader" end
-    if opts.home then
-        local old = join(opts.home, QFractal.LEVEL)
-        if fs.kind(old) == "directory" then return old, "legacy" end
-    end
-    return new, "new"
+    local kodir = opts.kodir and opts.kodir:gsub("/$", "")
+    local parent = kodir and kodir:match("^(.*)/[^/]+$")
+    if parent and parent:match("/" .. QFractal.LEVEL .. "$") then return parent, "around koreader" end
+    local home = opts.home and join(opts.home, QFractal.LEVEL)
+    if home and fs.kind(home) == "directory" then return home, "root" end
+    local inside = kodir and join(kodir, QFractal.LEVEL)
+    if inside and fs.kind(inside) == "directory" then return inside, "inside koreader" end
+    return home or inside, "new"
 end
 
 --- The level folder at depth φ below root (φ = 0 is root itself).
@@ -90,17 +95,16 @@ end
 function QFractal.levels(fs, root)
     local out, phi, p = {}, 0, root
     while fs.kind(p) == "directory" do
-        out[#out + 1] = { phi = phi, path = p, sealed = fs.kind(join(p, QFractal.SEALED)) == "file" }
+        out[#out + 1] = { phi = phi, path = p, sealed = phi > 0 }
         phi = phi + 1
         p = join(p, QFractal.LEVEL)
     end
     return out
 end
 
---- The active level (the deepest one).
+--- The active level: φ0, Q itself (the current operating system).
 function QFractal.active(fs, root)
-    local l = QFractal.levels(fs, root)
-    return l[#l]
+    return QFractal.levels(fs, root)[1] or { phi = 0, path = root, sealed = false }
 end
 
 --[[--
@@ -134,9 +138,7 @@ function QFractal.canChange(fs, root, rel, mode)
     for _ = 1, phi do rest = rest:gsub("^" .. QFractal.LEVEL .. "/", "", 1) end
     if rest == QFractal.META or rest:sub(1, #QFractal.META + 1) == QFractal.META .. "/" then return true end
     if rest == QFractal.LEVEL_FILE then return true end -- generated index, rewritten on refresh
-    local level = QFractal.levelPath(root, phi)
-    local sealed = fs.kind(join(level, QFractal.SEALED)) == "file"
-    if not sealed then return true end
+    if phi == 0 then return true end
     if mode ~= "append" then return false, "sealed level φ" .. phi .. " is append-only" end
     for _, pat in ipairs(QFractal.APPENDABLE) do
         if rest:match(pat) then return true end
@@ -145,27 +147,9 @@ function QFractal.canChange(fs, root, rel, mode)
 end
 
 --- Appends one line to span.tsv of a level: phi \t event \t clock \t note.
-local function spanLine(fs, level, phi, event, clock, note)
+function QFractal.spanLine(fs, level, phi, event, clock, note)
     fs.append(join(level, QFractal.SPAN),
         table.concat({ tostring(phi), event, clock or "", ((note or ""):gsub("[\t\n]", " ")) }, "\t") .. "\n")
-end
-
---[[--
-Go one level in: seal the active level and open a new inner Q. Nothing is moved.
-clock: a label such as an ISO date (only a label: φ is the order). Returns the new level.
-]]
-function QFractal.descend(fs, root, clock, note)
-    if fs.kind(root) ~= "directory" then fs.mkdir(root) end
-    local act = QFractal.active(fs, root)
-    if fs.kind(join(act.path, QFractal.SPAN)) ~= "file" then
-        spanLine(fs, act.path, act.phi, "open", clock, "first level")
-    end
-    spanLine(fs, act.path, act.phi, "seal", clock, note)
-    fs.append(join(act.path, QFractal.SEALED), (clock or "") .. "\n")
-    local inner = join(act.path, QFractal.LEVEL)
-    fs.mkdir(inner)
-    spanLine(fs, inner, act.phi + 1, "open", clock, note)
-    return { phi = act.phi + 1, path = inner, sealed = false }
 end
 
 --[[--
@@ -194,7 +178,8 @@ function QFractal.integrand(fs, root, phi, budget)
                 local k = fs.kind(p)
                 if k == "directory" and not (prefix == nil and (name == QFractal.LEVEL or name == QFractal.META)) then
                     walk(p, rel)
-                elseif k == "file" and name ~= QFractal.SEALED and name ~= QFractal.LEVEL_FILE then
+                elseif k == "file" and name ~= QFractal.SEALED and name ~= QFractal.LEVEL_FILE
+                    and name ~= QFractal.INTEGRAL and name ~= QFractal.INTEGRAL_PNG then
                     local size = fs.size(p) or 0
                     stats.files = stats.files + 1; stats.bytes = stats.bytes + size
                     add(("- %s (%d B)\n"):format(rel, size))
@@ -232,8 +217,13 @@ Allowed on sealed levels too.
 ]]
 function QFractal.appendIntegral(fs, root, phi, text, clock, upto)
     local level = QFractal.levelPath(root, phi)
-    fs.append(join(level, QFractal.INTEGRAL),
-        ("\n## ∫ φ%d..φ%s · %s\n\n%s\n"):format(phi + 1, tostring(upto or "?"), clock or "", text))
+    local body = {}
+    for line in (text:gsub("\n$", "") .. "\n"):gmatch("([^\n]*)\n") do
+        body[#body + 1] = line:sub(1, 1) == "@" and ("@" .. line) or line
+    end
+    -- a @summary section: readIntegral (qsink.lua) skips it, models read it first
+    fs.append(join(level, QFractal.INTEGRAL), ("@summary φ%d..φ%s %s\n%s\n"):format(
+        phi + 1, tostring(upto or "?"), (clock or ""):gsub("%s", "_"), table.concat(body, "\n")))
 end
 
 --[[--
@@ -249,7 +239,7 @@ function QFractal.resolve(fs, root, enough)
         hops = hops + 1
         local ip = join(p, QFractal.INTEGRAL)
         local integral = fs.kind(ip) == "file" and fs.read(ip) or nil
-        local lv = { phi = phi, path = p, sealed = fs.kind(join(p, QFractal.SEALED)) == "file" }
+        local lv = { phi = phi, path = p, sealed = phi > 0 }
         if enough(lv, integral) then return lv, hops end
         phi = phi + 1
     end

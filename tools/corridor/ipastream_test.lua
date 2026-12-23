@@ -50,5 +50,11 @@ fh = io.open(path, "ab"); fh:write(']}\n'); fh:close()
 check("rest of the line later", S.poll(nil, path, s4) == 1)
 os.remove(path)
 
+local s5 = S.new()
+S.apply(s5, '{"t":1,"i":0,"p":["a","b","‖","c","|","d","‖","e"]}')
+check("last finished utterance", S.lastUtterance(s5) == "c|d")
+check("still speaking", S.lastUtterance(s5, true) == "e")
+check("nothing said", S.lastUtterance(S.new()) == "")
+
 print(string.format("ipastream: %d checks, %d failures", checks, failures))
 os.exit(failures == 0 and 0 or 1)

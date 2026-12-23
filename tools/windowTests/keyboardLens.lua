@@ -1,0 +1,177 @@
+-- What the split or floating keyboard covers is shown bent beside it, and touches there reach the window under it.
+dofile(DIR .. "/pre.lua")
+local UIManager, Event, Geom = require("ui/uimanager"), require("ui/event"), require("ui/geometry")
+local Screen, time = require("device").screen, require("ui/time")
+local KbdPlace, LensView = require("apps/kos/kbdplace"), require("apps/kos/lensview")
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local function shot(name) Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
+local function gesture(kind, pos, more)
+    local ges = { ges = kind, pos = Geom:new{ x = pos[1], y = pos[2], w = 0, h = 0 }, time = time.now() }
+    for k, v in pairs(more or {}) do ges[k] = v end
+    UIManager:sendEvent(Event:new("Gesture", ges))
+end
+local function grab(r)
+    local bb = require("ffi/blitbuffer").new(r.w, r.h, Screen.bb:getType())
+    bb:blitFrom(Screen.bb, 0, 0, r.x, r.y, r.w, r.h)
+    return bb
+end
+local function different(bb, r) -- how many of the pixels of r on the screen are no longer those of bb
+    local ffi, count = require("ffi"), 0
+    local a = ffi.cast("uint32_t*", bb.data)
+    local s = ffi.cast("uint32_t*", Screen.bb.data)
+    local st = tonumber(Screen.bb.stride) / 4
+    for y = 0, r.h - 1 do for x = 0, r.w - 1 do
+        if bit.band(a[y * r.w + x], 0xFFFFFF) ~= bit.band(s[(r.y + y) * st + r.x + x], 0xFFFFFF) then count = count + 1 end
+    end end
+    return count
+end
+os.execute("mkdir -p " .. OUT .. "/books; for i in $(seq 1 400); do echo \"Line $i of a long book, with enough words that it wraps at the edge of the page and shows its width.\"; done > " .. OUT .. "/books/lens.txt")
+G_reader_settings:saveSetting("keyboard_mode", "split")
+G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
+
+local whole, before, dialog, keyboard, got
+local steps = {
+    function() require("apps/filemanager/filemanager").instance:openFile(OUT .. "/books/lens.txt") end,
+    function() end, function() end,
+    function()
+        whole = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+        before = grab(whole)
+        dialog = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end,
+    function() end,
+    function()
+        keyboard = KbdPlace.keyboard
+        local map = LensView.active()
+        check(map and map.kind == "gap", "split: bent into the gap")
+        if not map then
+            local bb = Screen.bb
+            log("DBG", tostring(LensView.installed), tostring(LensView.key), tostring(LensView.full_key), bb:getRotation(), bb:getInverse(), tostring(bb:getType()), tostring(keyboard and keyboard.visible), KbdPlace.mode(), tostring(keyboard and keyboard.placement_rect and keyboard.placement_rect.y))
+        end
+        if not map then return end
+        shot("split")
+        -- the untouched picture is what the screen showed before, except where the dialog lies
+        local s = map.source
+        local d = dialog.dialog_frame.dimen
+        if d.y + d.h <= s.y then
+            local same = true
+            for _, x in ipairs{ 10, math.floor(s.w / 3), s.w - 20 } do for y = 5, s.h - 5, 40 do
+                local a, b = LensView.clean:getPixel(x, y), before:getPixel(s.x + x, s.y + y)
+                if a:getR() ~= b:getR() then same = false end
+            end end
+            check(same, "the picture under the keyboard is kept untouched")
+        end
+        -- touches in the gap
+        got = nil
+        local handle = dialog.handleEvent
+        dialog.handleEvent = function(self, event)
+            if event.handler == "onGesture" then got = event.args[1] return true end
+            return handle(self, event)
+        end
+        local b = map.bounds
+        local x, y = b.x + 3, b.y + math.floor(b.h / 2)
+        gesture("tap", { x, y })
+        local sx, sy = map:toSource(x, y)
+        check(got and got.pos.x == math.floor(sx) and got.pos.y == math.floor(sy), "a touch in the gap reaches the window under it at the real place")
+        check(got and got.pos.x < s.x + 40, "the left edge of the gap is the left edge of the screen")
+        gesture("pan", { x + 30, y - 20 }, { start_pos = Geom:new{ x = x, y = y, w = 0, h = 0 }, relative = { x = 30, y = -20 }, distance = 36, direction = "northeast" })
+        check(got.relative.x >= math.floor(30 / b.w * s.w) - 2 and got.relative.y <= -18, "a drag there has the real length: " .. got.relative.x)
+        got = nil
+        dialog.handleEvent = nil
+        -- only the keyboard is painted again: the bent picture stays as it is
+        local held = grab(b)
+        UIManager:setDirty(keyboard, "ui")
+        UIManager:forceRePaint()
+        check(different(held, b) == 0, "painting only the keyboard leaves the bent picture alone")
+        -- something under it changes
+        UIManager:setDirty("all", "ui")
+        UIManager:forceRePaint()
+        check(different(held, b) == 0, "painting everything gives the same bent picture")
+        held:free()
+        KbdPlace.setMode("floating")
+    end,
+    function() end,
+    function()
+        keyboard = KbdPlace.keyboard
+        local map = LensView.active()
+        check(map and map.kind == "hole", "floating: bent around the keyboard")
+        if not map then return end
+        shot("floating")
+        check(map.shape.y >= 0 and map.shape.y + map.shape.h <= Screen:getHeight(), "the keyboard is on the screen")
+        -- drag the keyboard over the screen, as its handle does
+        local spent, count = 0, 0
+        for i = 1, 12 do
+            local t = time.now()
+            keyboard:_dragTo{ relative = { x = -i * 8, y = -i * 20 } }
+            UIManager:forceRePaint()
+            spent, count = spent + time.to_ms(time.now() - t), count + 1
+        end
+        log(string.format("dragging: %.0f ms per picture, everything included", spent / count))
+        local moved = LensView.active()
+        check(moved.shape.y == keyboard.placement_rect.y, "the bent picture follows the keyboard")
+        shot("dragging")
+        keyboard:_dragEnd()
+    end,
+    function() end,
+    function()
+        shot("dropped")
+        local d, map = dialog.dialog_frame.dimen, LensView.active()
+        local O = require("apps/kos/overlap")
+        local room = math.max(map.shape.y, Screen:getHeight() - map.shape.y - map.shape.h) >= d.h
+        check(not room or not O.touch(d, map.shape), "the keyboard pushes the dialog aside")
+        check(not room or not O.touch(d, map.bounds), "the dialog stays straight")
+        local t = time.now()
+        for _ = 1, 10 do UIManager:setDirty("all", "ui") UIManager:forceRePaint() end
+        log(string.format("floating, still: %.0f ms per picture, everything included", time.to_ms(time.now() - t) / 10))
+        LensView.setEnabled(false)
+        for _ = 1, 2 do UIManager:setDirty("all", "ui") UIManager:forceRePaint() end
+        t = time.now()
+        for _ = 1, 10 do UIManager:setDirty("all", "ui") UIManager:forceRePaint() end
+        log(string.format("the same without bending: %.0f ms", time.to_ms(time.now() - t) / 10))
+        check(LensView.active() == nil, "switched off: nothing bent")
+        LensView.setEnabled(true)
+        KbdPlace.setMode("reach")
+    end,
+    function() end,
+    function() check(LensView.active(), "reach: bent too") shot("reach") KbdPlace.setMode("docked") end,
+    function() end,
+    function() check(LensView.active() == nil, "docked: nothing bent") KbdPlace.setMode("split") end,
+    function() end,
+    function() check(LensView.active(), "split again") UIManager:close(dialog) end,
+    function() end, function() end,
+    function()
+        check(LensView.clean == nil and not LensView.bent, "closed: everything given back")
+        local left = different(before, whole)
+        check(left < whole.w * whole.h * 0.002, "the page looks as before: " .. left .. " pixels differ")
+        shot("closed")
+        -- the desktop lays itself out around the keys
+        UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
+    end,
+    function() end, function() end,
+    function()
+        KbdPlace.setMode("floating")
+        dialog = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end,
+    function() end,
+    function()
+        shot("desktop")
+        check(KbdPlace.get().visible and LensView.active() == nil, "the desktop flows around the keys, so it is not bent")
+        local k = KbdPlace.get().rect
+        local d = dialog.dialog_frame.dimen
+        check(math.max(k.y, Screen:getHeight() - k.y - k.h) < d.h or not require("apps/kos/overlap").touch(d, k), "a dialog that opens is not covered")
+    end,
+}
+local i = 0
+local function step()
+    i = i + 1
+    if not steps[i] then log(n .. " checks, " .. failed .. " failed") return UIManager:quit(0) end
+    local ok, err = xpcall(steps[i], debug.traceback)
+    if not ok then failed = failed + 1 log("ERROR step " .. i, err) end
+    UIManager:scheduleIn(0.4, step)
+end
+step()

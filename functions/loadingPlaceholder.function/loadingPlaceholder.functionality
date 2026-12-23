@@ -1,0 +1,31 @@
+# Function: loadingPlaceholder.function
+
+## Input Contract
+
+An element that is on the screen.
+
+## Output Contract
+
+A function that ends the placeholder. Calling it twice does no harm.
+
+The examples: `bubble(i, t, w, h)` = middle and radius of spot i after t seconds in an element of w × h, in whole pixels.
+
+## Execution Behavior
+
+1. Keep a picture of the element as it is.
+2. Ten times a second: fill with the colour `card`, draw 9 soft round spots in the colour `opposite`, then the kept
+   picture on top with 38 % strength.
+3. A spot has its strongest colour in the middle (70 %) and fades to nothing: 0.7 * (1 - d²)², d = distance / radius.
+   Radius: 25 to 70 % of the element's height, 20 to 160 pixels. Each rises to the top and sinks again in 3 to 7
+   seconds, at a place and with a start of its own. These come from pick(k) = the part after the point of
+   sin(12.9898 i + 78.233 k) * 43758.5453: k = 1 radius, 2 seconds, 3 start, 4 place.
+4. At the end the element draws itself again.
+
+## Rules
+
+- E-ink and people who asked for less movement get one still picture.
+- A spot is drawn once for each size, then only copied.
+
+## Translate
+
+Draw it with the means of the platform: in a web page, elements that move by CSS behind the content.

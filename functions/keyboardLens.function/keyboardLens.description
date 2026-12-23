@@ -1,0 +1,11 @@
+Bends what a keyboard covers into the space the keyboard leaves free, one-to-one, and maps touches and the pointer back.
+
+Why: masih, 2026-12-23: what a keyboard covers must stay visible without making the keyboard see-through. The covered
+part is stretched and wrapped into the unused space, of any shape; around a floating keyboard it bends like light around
+a black hole; the program below must not notice; pointer and touch go through the same bending; fast enough for a film.
+
+- Kind: code
+- Code: frontend/apps/kos/lens.lua, frontend/apps/kos/lenswarp.lua, frontend/apps/kos/lensview.lua, frontend/apps/kos/kbdplace.lua, doc/keyboardLens.md, doc/keyboardLens/lens.js, doc/keyboardLens/KeyboardLens.kt
+- Translations: JavaScript (doc/keyboardLens/lens.js), Kotlin with an AGSL shader (doc/keyboardLens/KeyboardLens.kt); both without `keep` and `scale`
+- Used by: UniOS keyboard modes split, floating and reach; setting keyboard_lens (default on)
+- Check: luajit tools/corridor/lens_test.lua; luajit tools/corridor/functioncases_test.lua; tools/keyboardLens/check.sh; tools/windowTests/run.sh keyboardLens

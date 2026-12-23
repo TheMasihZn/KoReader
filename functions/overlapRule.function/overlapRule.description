@@ -1,0 +1,10 @@
+Decides which things on the screen may lie over each other, by priority, and moves or shrinks the ones that may not.
+
+Why: masih, 2026-12-23: things with priority 1, 2, 3... must never overlap; 0, -1 ... minus infinity may. Android's bars
+come and go, so only things of low priority may lie where the bars can cover them.
+
+- Kind: code
+- Code: frontend/apps/kos/overlap.lua
+- Translations: none yet
+- Used by: UniOS, to push the dialog one types into away from the keyboard (frontend/apps/kos/lensview.lua)
+- Check: luajit tools/corridor/overlap_test.lua; luajit tools/corridor/functioncases_test.lua

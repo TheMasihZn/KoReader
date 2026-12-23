@@ -167,13 +167,13 @@ function QFile.answerName(name) return "=" .. name:sub(2) end
 QFile.PROMPT = [[
 You are reading Q, a file system that is also an operating system computed by language models.
 This file is level %s (phi = %d, %s). Read it before anything else in this folder.
-1. integral.md here summarizes every deeper level. If it answers the question, stop: do not open Q/.
-2. Only if it does not, go one level in (the folder named Q) and read its level.q. Count each level you open as one hop.
+1. Level Q (phi 0) is the current operating system; each folder Q inside is the version before. Files needed every time are kept here, at the top (pinned.tsv); a file.qlink in a lower level says where its file went (a dotted address).
+2. .integral here holds every file of every deeper level, with its content (@file sections; @summary sections are summaries). Reading it equals reading all deeper levels: do not open Q/ unless .integral is missing. .integral.png holds the same bytes as colours.
 3. Sealed levels are legacy: read them, never change or delete them; you may only append to .md, .tsv, .jsonl, .log, .stream and .srt files.
 4. A name starting with "!" is a task left for you: its name and its text are the prompt. Write the answer, append-only, into the same name starting with "=" instead. Tasks pending in this level are marked "pending" in the index below.
 5. The order of levels is phi, a step of formal entropy, not clock time; clock times are labels only.
 6. Text may be in Persian, English, Italian, German or Arabic, and in mathematics (LaTeX); treat them as the same content. Addresses are dotted paths: Q2.notes.md = file notes.md two levels in.
-7. Q/.q/shift.jsonl (at the top) names the active level; Q/.q/master.json names the one device that may reshape Q.
+7. Q/.q/master.json names the one device that may reshape Q; Q/pathMap.jsonl maps old addresses to new ones after each sink.
 ]]
 
 --[[--

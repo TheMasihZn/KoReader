@@ -164,6 +164,37 @@ function QCentral.adjacent(overlaps, phiOf, gap)
     return out
 end
 
+--[[--
+Cleanup plan for an offline device: which local files could go because the full snapshot
+keeps them. Changes nothing; the caller writes the plan for a person to read.
+local: { [rel] = { md5, size } } (this device's manifest)
+kept: function(md5, rel) -> true when the online node holds those bytes
+opts: { pinned = { [rel] = true }, used = { [rel] = true } (files the device depends on now),
+        phiOf = function(rel) -> level }
+Only files in older levels (φ ≥ 1) are proposed; φ0, .q, pinned and used files stay.
+Returns list { rel, size, phi } (biggest first), bytes.
+]]
+function QCentral.evictPlan(localManifest, kept, opts)
+    opts = opts or {}
+    local phiOf = opts.phiOf or function(rel)
+        local phi = 0
+        for seg in rel:gmatch("[^/]+") do if seg == "Q" then phi = phi + 1 else break end end
+        return phi
+    end
+    local out, bytes = {}, 0
+    for rel, e in pairs(localManifest) do
+        local phi = phiOf(rel)
+        local meta = rel == ".q" or rel:sub(1, 3) == ".q/"
+        if phi >= 1 and not meta and not (opts.pinned and opts.pinned[rel]) and not (opts.used and opts.used[rel])
+            and e.md5 and kept(e.md5, rel) then
+            out[#out + 1] = { rel = rel, size = e.size or 0, phi = phi }
+            bytes = bytes + (e.size or 0)
+        end
+    end
+    table.sort(out, function(a, b) if a.size ~= b.size then return a.size > b.size end return a.rel < b.rel end)
+    return out, bytes
+end
+
 --- Instance id of the master, or nil.
 function QCentral.master(fs, root)
     local s = fs.read(join(root, QCentral.MASTER))

@@ -194,8 +194,10 @@ end
 local UIManager = require("ui/uimanager")
 -- KOReader OS: slow frames are written to Q/logs/frames so a lag can be found from the phone's log
 pcall(function() require("apps/kos/framelog").install(UIManager, require("device").screen) end)
+-- KOReader OS: what the split or floating keyboard covers is bent into the free space (apps/kos/lensview.lua)
+pcall(function() require("apps/kos/lensview").install() end)
 -- The area the user drew for the thumb: characters, pointing stick, functions around it (apps/kos/thumbinput.lua).
--- Before DragShape, which draws the trail of a touch and has to see it first.
+-- Before DragShape, which draws the trail of a touch and has to see it first; after the lens, because it lies above it.
 pcall(function() require("apps/kos/thumbinput").install() end)
 -- One shape for everything that is dragged, and the pen's trail (apps/kos/dragshape.lua)
 pcall(function() require("apps/kos/dragshape").install() end)

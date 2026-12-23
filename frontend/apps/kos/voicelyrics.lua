@@ -231,6 +231,7 @@ local function injectText(text)
     end
     return false
 end
+VoiceLyrics.inject = function(text) return injectText(text) end -- for apps/kos/voicecompose.lua
 
 local function refreshOverviewIfVisible()
     local UIManager = require("ui/uimanager")

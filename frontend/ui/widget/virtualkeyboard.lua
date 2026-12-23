@@ -859,6 +859,15 @@ local VirtualKeyboard = FocusManager:extend{
         pt_BR = "pt_keyboard",
         qk = "qk_keyboard", -- English letters moved to the optimized layout (keyboardlayout plugin, Q/keyboard)
         qt = "thumb_keyboard", -- 3-row jagged thumb-arc layout + Q-Script geometric writing system
+        -- sound-aligned keyboards: same key = same phoneme in every script (apps/kos/phonemekeys.lua)
+        ph_ipa = "ph_ipa_keyboard",
+        ph_fa = "ph_fa_keyboard",
+        ph_en = "ph_en_keyboard",
+        ph_ar = "ph_ar_keyboard",
+        ph_el = "ph_el_keyboard",
+        ph_de = "ph_de_keyboard",
+        ph_it = "ph_it_keyboard",
+        ph_ru = "ph_ru_keyboard",
         ro = "ro_keyboard",
         ru = "ru_keyboard",
         sk = "sk_keyboard",
@@ -1139,6 +1148,7 @@ end
 function VirtualKeyboard:addKeys()
     self:free() -- free previous keys' TextWidgets
     self.layout = {}
+    self.gap_rect = nil -- set again by a split layout
     local thumb_plan
     if self.thumb_arc then
         local ok_tk, ThumbKbd = pcall(require, "apps/kos/thumbkbd")
@@ -1154,24 +1164,36 @@ function VirtualKeyboard:addKeys()
         or math.floor((self.width - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
     local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
     if not ok_kp then KbdPlace = nil end
+    if KbdPlace and not thumb_plan and not KbdPlace.slot and KbdPlace.mode() == "reach" then
+        return self:_addReachKeys(KbdPlace)
+    end
     local split_gap = 0
     if KbdPlace and not thumb_plan and not KbdPlace.slot and KbdPlace.mode() == "split" then
         split_gap = math.floor(self.width * KbdPlace.SPLIT_GAP)
         base_key_width = math.floor((self.width - split_gap - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
     end
-    local strip = self:_headerRow(self.width - 2*Size.border.default - 2*self.padding - 2*self.key_padding)
+    -- split (apps/kos/kbdplace): two halves at the bottom corners, nothing drawn between them
+    local halves = split_gap > 0
+    local half_w = halves and math.floor((self.width - split_gap) / 2) or self.width
+    local strip = self:_headerRow(half_w - 2*Size.border.default - 2*self.padding - 2*self.key_padding)
     local strip_h = strip and (strip:getSize().h + self.key_padding) or 0
     local base_key_height = thumb_plan and thumb_plan.key_h
         or math.floor((self.height - strip_h - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
     local h_key_padding = HorizontalSpan:new{width = self.key_padding}
     local v_key_padding = VerticalSpan:new{width = self.key_padding}
     local vertical_group = VerticalGroup:new{ allow_mirroring = false, align = thumb_plan and "left" or "center" }
+    if halves then vertical_group.align = "left" end -- each half hugs its own screen edge
+    local right_vgroup = halves and VerticalGroup:new{ allow_mirroring = false, align = "right" } or nil
     if strip then
         table.insert(vertical_group, strip)
         table.insert(vertical_group, v_key_padding)
+        -- the right half's rows start as low as the left half's, under the strip
+        if right_vgroup then table.insert(right_vgroup, VerticalSpan:new{ width = strip_h }) end
     end
     for i = 1, #self.KEYS do
         local horizontal_group = HorizontalGroup:new{ allow_mirroring = false }
+        local left_group = horizontal_group
+        local right_group = halves and HorizontalGroup:new{ allow_mirroring = false } or nil
         local layout_horizontal = {}
         local rplan = thumb_plan and thumb_plan.rows[i]
         if rplan and rplan.left_pad > 0 then
@@ -1183,6 +1205,8 @@ function VirtualKeyboard:addKeys()
             for j = 1, #self.KEYS[i] do
                 local kc = self.KEYS[i][j][self.keyboard_layer]
                 widths[j] = (type(kc) == "table" and kc.width) or self.KEYS[i][j].width or self.KEYS[i].width or 1.0
+                local kk = type(kc) == "table" and kc[1] or kc
+                if kk == " " and widths[j] > 1.5 then widths[j] = 1.5 end
             end
             split_after = #widths > 1 and KbdPlace.splitIndex(widths) or nil
         end
@@ -1202,6 +1226,8 @@ function VirtualKeyboard:addKeys()
                 key_chars = nil
             end
             width_factor = width_factor or self.KEYS[i][j].width or self.KEYS[i].width or 1.0
+            -- split: room is short, the space bar is the first key to give some back (masih 2026-12-23)
+            if halves and key == " " and width_factor > 1.5 then width_factor = 1.5 end
             local key_width = (rplan and rplan.key_widths and rplan.key_widths[j])
                 or (math.floor((base_key_width + self.key_padding) * width_factor) - self.key_padding)
             local key_height = base_key_height
@@ -1226,13 +1252,16 @@ function VirtualKeyboard:addKeys()
             if not virtual_key.key_chars and label ~= "" then
                 virtual_key.swipe_callback = nil
             end
+            if right_group and split_after and j == split_after + 1 then horizontal_group = right_group end
             table.insert(horizontal_group, virtual_key)
             table.insert(layout_horizontal, virtual_key)
             if j ~= #self.KEYS[i] then
                 if rplan and rplan.center_gap > 0 and j == rplan.split_after then
                     table.insert(horizontal_group, HorizontalSpan:new{ width = self.key_padding + rplan.center_gap })
                 elseif split_after and j == split_after then
-                    table.insert(horizontal_group, HorizontalSpan:new{ width = self.key_padding + split_gap })
+                    if not right_group then -- (halves: the gap is between the two frames)
+                        table.insert(horizontal_group, HorizontalSpan:new{ width = self.key_padding + split_gap })
+                    end
                 else
                     table.insert(horizontal_group, h_key_padding)
                 end
@@ -1241,12 +1270,15 @@ function VirtualKeyboard:addKeys()
         if rplan and rplan.right_pad > 0 then
             table.insert(horizontal_group, HorizontalSpan:new{ width = rplan.right_pad })
         end
-        table.insert(vertical_group, horizontal_group)
+        table.insert(vertical_group, left_group)
+        if right_vgroup then table.insert(right_vgroup, right_group) end
         table.insert(self.layout, layout_horizontal)
         if i ~= #self.KEYS then
             table.insert(vertical_group, v_key_padding)
+            if right_vgroup then table.insert(right_vgroup, v_key_padding) end
         end
     end
+    if halves then return self:_placeHalves(vertical_group, right_vgroup, KbdPlace) end
 
     local keyboard_frame = FrameContainer:new{
         margin = 0,
@@ -1300,6 +1332,142 @@ function VirtualKeyboard:addKeys()
     if KbdPlace then KbdPlace.announce(self, self.placement_rect) end
 end
 
+--- Reach keyboard (apps/kos/reachkeys): every key inside the area the thumb reaches, any shape,
+-- none smaller than a fingertip; the least important keys wait behind "…".
+local REACH_RANK = { [" "] = 1, [""] = 2, ["\n"] = 3, [""] = 4, ["⌥"] = 5, ["🌐"] = 7, ["←"] = 9, ["→"] = 9 }
+function VirtualKeyboard:_addReachKeys(KbdPlace)
+    local ReachKeys = require("apps/kos/reachkeys")
+    local ok_sw, SwipeType = pcall(require, "apps/kos/swipetype")
+    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local area = KbdPlace.reachArea(sw, sh, Screen:getDPI(), G_reader_settings:readSetting("keyboard_reach_area"))
+    local specs, list = {}, {}
+    for i = 1, #self.KEYS do
+        for j = 1, #self.KEYS[i] do
+            local key_chars = self.KEYS[i][j][self.keyboard_layer]
+            local key, label, alt_label
+            if type(key_chars) == "table" then
+                key, label, alt_label = key_chars[1], key_chars.label, key_chars.alt_label
+            else
+                key, key_chars = key_chars, nil
+            end
+            label = label or self.KEYS[i][j].label or key
+            local id = i .. ":" .. j
+            local essential = REACH_RANK[key] or REACH_RANK[label]
+            local group = (essential and essential <= 5) and "essential"
+                or ((ok_sw and type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key)) and "letter")
+                or "other"
+            specs[id] = { key = key, key_chars = key_chars, label = label, alt_label = alt_label, i = i, j = j }
+            local wanted = not (self.reach_more and group == "letter") -- "…" pages letters out for the rest
+            if wanted then list[#list + 1] = { id = id, group = group, rank = essential or 8 } end
+        end
+    end
+    list[#list + 1] = { id = "mode", group = "essential", rank = 6 } -- the mode key: out of reach mode again
+    local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding })
+    self.reach_dropped = plan.dropped
+    self.layout = { {} }
+    local keys = {}
+    local x0, y0, x1, y1 = math.huge, math.huge, 0, 0
+    for _, k in ipairs(plan.keys) do
+        local spec = specs[k.id]
+        local vk
+        if k.id == "mode" then
+            vk = VirtualKey:new{ key = "", label = "◔", keyboard = self, row_idx = 1, col_idx = #keys + 1,
+                width = k.w, height = k.h }
+            vk.callback = function() KbdPlace.setMode(KbdPlace.nextMode("reach")) end
+        elseif k.id == "more" or not spec then
+            vk = VirtualKey:new{ key = "", label = self.reach_more and "abc" or "…", keyboard = self,
+                row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
+            vk.callback = function()
+                self.reach_more = not self.reach_more
+                self:addKeys()
+                UIManager:setDirty("all", "ui")
+            end
+        else
+            vk = VirtualKey:new{ key = spec.key, key_chars = spec.key_chars, label = spec.label,
+                alt_label = spec.alt_label, icon = self.KEYS[spec.i][spec.j].icon, bold = self.KEYS[spec.i][spec.j].bold,
+                keyboard = self, row_idx = spec.i, col_idx = spec.j, width = k.w, height = k.h }
+            if not vk.key_chars and spec.label ~= "" then vk.swipe_callback = nil end
+        end
+        keys[#keys + 1] = { vk = vk, x = k.x, y = k.y }
+        table.insert(self.layout[1], vk)
+        x0, y0 = math.min(x0, k.x), math.min(y0, k.y)
+        x1, y1 = math.max(x1, k.x + k.w), math.max(y1, k.y + k.h)
+    end
+    if #keys == 0 then x0, y0, x1, y1 = 0, sh, 0, sh end
+    self.dimen = Geom:new{ x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+    self[1] = WidgetContainer:new{ dimen = Screen:getSize() }
+    self[1].paintTo = function(_, bb, x, y)
+        for _, k in ipairs(keys) do k.vk:paintTo(bb, x + k.x, y + k.y) end
+    end
+    -- free() must reach the keys
+    for _, k in ipairs(keys) do table.insert(self[1], k.vk) end
+    self.placement_rect = { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+    KbdPlace.announce(self, self.placement_rect, nil)
+end
+
+--- Split keyboard: the two halves in frames of their own at the bottom corners. The middle is
+-- not drawn at all, so what is under it stays visible (masih 2026-12-23); KbdPlace.get().gap is
+-- that rectangle, for the touchpad and custom keys.
+function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
+    local bg = G_reader_settings:nilOrTrue("keyboard_key_border") and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_WHITE
+    local inner_h = self.height - 2*Size.border.default - 2*self.padding
+    local function frame(group)
+        local gs = group:getSize()
+        return FrameContainer:new{
+            margin = 0, bordersize = Size.border.default, background = bg, radius = 0,
+            padding = self.padding, allow_mirroring = false,
+            CenterContainer:new{ dimen = Geom:new{ w = gs.w, h = inner_h }, group },
+        }
+    end
+    local left, right = frame(left_vgroup), frame(right_vgroup)
+    local ls, rs = left:getSize(), right:getSize()
+    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local kh = math.max(ls.h, rs.h)
+    self.dimen = Geom:new{ x = 0, y = sh - kh, w = sw, h = kh }
+    self.halves = { left = left, right = right }
+    self[1] = WidgetContainer:new{ dimen = Screen:getSize(), left, right }
+    self[1].paintTo = function(_, bb, x, y)
+        left:paintTo(bb, x, y + sh - ls.h)
+        right:paintTo(bb, x + sw - rs.w, y + sh - rs.h)
+    end
+    self.placement_rect = { x = 0, y = sh - kh, w = sw, h = kh }
+    self.gap_rect = KbdPlace and KbdPlace.gapRect(sw, sh, ls.w, rs.w, kh) or nil
+    -- the touchpad with the person's own keys, unless something else took the middle
+    local ok_pad, GapPad = pcall(require, "apps/kos/gappad")
+    if ok_pad then GapPad.attach(self) end
+    self:_layoutGapWidget()
+    local paint_halves = self[1].paintTo
+    self[1].paintTo = function(container, bb, x, y)
+        paint_halves(container, bb, x, y)
+        local g, w = self.gap_rect, self.gap_widget
+        if g and w then w:paintTo(bb, x + g.x, y + g.y) end
+    end
+    if KbdPlace then
+        KbdPlace.announce(self, self.placement_rect, self.gap_rect)
+    end
+end
+
+--- A widget for the split keyboard's free middle (the touchpad and custom keys, apps/kos/gappad):
+-- painted in KbdPlace.get().gap, gets the touches that begin there first. nil takes it away.
+-- The widget is told widget:setSize(w, h) when the gap changes and widget:setTarget(inputbox)
+-- for the field the keyboard types into (both optional).
+function VirtualKeyboard:setGapWidget(widget)
+    self.gap_widget = widget
+    if widget then
+        widget.show_parent = widget.show_parent or self
+        self:_layoutGapWidget()
+    end
+    UIManager:setDirty("all", "ui")
+end
+
+function VirtualKeyboard:_layoutGapWidget()
+    local w, g = self.gap_widget, self.gap_rect
+    if not (w and g) then return end
+    if w.setSize then w:setSize(g.w, g.h) end
+    if w.setTarget then w:setTarget(self.inputbox) end
+    w.dimen = Geom:new{ x = g.x, y = g.y, w = g.w, h = g.h }
+end
+
 --- The phone's own keyboard (apps/kos/systeminput): opens it for this keyboard's field.
 function VirtualKeyboard:openSystemInput()
     local ok, SystemInput = pcall(require, "apps/kos/systeminput")
@@ -1329,8 +1497,8 @@ function VirtualKeyboard:_headerRow(inner_w)
             if lfs.attributes("resources/icons/mdlight/" .. name .. ext, "mode") == "file" then return name end
         end
     end
-    local function small(text, callback, mode)
-        local icon = iconFor(mode)
+    local function small(text, callback, mode, icon_mode)
+        local icon = iconFor(icon_mode or mode)
         return Button:new{
             text = not icon and text or nil,
             icon = icon,
@@ -1349,12 +1517,14 @@ function VirtualKeyboard:_headerRow(inner_w)
     local grip = small("⠿", function()
         if current ~= "slot" then KbdPlace.setMode(KbdPlace.nextMode(current)) end
     end)
-    local modes = {
-        small("▁", function() KbdPlace.setMode("docked") end, "docked"),
-        small("⫼", function() KbdPlace.setMode("split") end, "split"),
-        small("⧉", function() KbdPlace.setMode("floating") end, "floating"),
-    }
-    local middle_w = inner_w - 4 * btn_w
+    -- one key for the mode, a toggle that steps docked -> split -> floating (masih 2026-12-23:
+    -- no three buttons for states; the room goes to the word suggestions). It shows the mode in force.
+    local glyph = { docked = "▁", split = "⫼", floating = "⧉", reach = "◔", slot = "▣" }
+    local mode_key = small(glyph[current] or "▁", function()
+        if current ~= "slot" then KbdPlace.setMode(KbdPlace.nextMode(current)) end
+    end, nil, current ~= "slot" and current or nil)
+    local modes = { mode_key }
+    local middle_w = inner_w - (1 + #modes) * btn_w
     local middle = self:_systemInputStrip(middle_w)
     if self:_swipeOn() then -- word suggestions (apps/kos/swipetype.lua) next to the phone-keyboard strip
         local strip_w = middle and math.floor(middle_w * 0.35) or 0
@@ -1729,6 +1899,15 @@ function VirtualKeyboard:_swipeGesture(ges)
 end
 
 function VirtualKeyboard:handleEvent(event)
+    -- touches that begin in the split keyboard's free middle go to the widget there first
+    if event.handler == "onGesture" and self.gap_widget and self.gap_rect then
+        local ges = event.args and event.args[1]
+        local p = ges and (ges.start_pos or ges.pos)
+        local g = self.gap_rect
+        if p and p.x >= g.x and p.x < g.x + g.w and p.y >= g.y and p.y < g.y + g.h then
+            if self.gap_widget:handleEvent(event) then return true end
+        end
+    end
     if event.handler == "onGesture" and self:_swipeGesture(event.args and event.args[1]) then return true end
     return FocusManager.handleEvent(self, event)
 end
