@@ -4,3 +4,4 @@ KO_RUN=/tmp/run tools/windowTests/run.sh bar
 KO_RUN=/tmp/run tools/windowTests/run.sh lists
 KO_RUN=/tmp/run tools/windowTests/run.sh chooser
 KO_RUN=/tmp/run tools/windowTests/run.sh controls
+KO_RUN=/tmp/run tools/windowTests/run.sh keyboardLens

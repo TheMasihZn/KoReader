@@ -86,7 +86,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (149)
+## kos modules (155)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -128,9 +128,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **fileswindow**: [frontend/apps/kos/fileswindow.lua](frontend/apps/kos/fileswindow.lua) — Files in an ordinary app window, so it docks, floats and tiles like the others.
 - **filetypes**: [frontend/apps/kos/filetypes.lua](frontend/apps/kos/filetypes.lua) — Which program opens which type of file: ONE list for the whole system, read by UniOS (apps/kos/filehandlers.lua), by "All apps" on Android and by the plugin in IntelliJ. A new typ…
 - **flatstyle**: [frontend/apps/kos/flatstyle.lua](frontend/apps/kos/flatstyle.lua) — Flat, Material-style look for KOReader OS: calm "paper" tones, soft lines, nothing that shouts. Meant for e-paper-like reading and developer tools.
+- **flowaround**: [frontend/apps/kos/flowaround.lua](frontend/apps/kos/flowaround.lua) — FlowAround: text and items make room for a keyboard, like text around a picture in a document (masih 2026-12-23). For screens that UniOS lays out itself; what it doesn't lay out i…
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
 - **fourierseed**: [frontend/apps/kos/fourierseed.lua](frontend/apps/kos/fourierseed.lua) — FourierSeed: Fourier-domain signal processing used strictly as a generative seed for low-pixel-budget artistic motion in KOReader OS [KNOWN SIGNAL PROCESSING].
 - **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — [==[--
+- **gappad**: [frontend/apps/kos/gappad.lua](frontend/apps/kos/gappad.lua) — The touchpad with the person's own keys in the free middle of the split keyboard (masih 2026-12-23: the custom keys of IntelliJ's touchpad belong there, so that the keyboards and…
 - **gdriveui**: [frontend/apps/kos/gdriveui.lua](frontend/apps/kos/gdriveui.lua) — GDriveUI: Pure-Lua core for the sidebar-free Google Drive workspace inside KOReader OS.
 - **gemmabasis**: [frontend/apps/kos/gemmabasis.lua](frontend/apps/kos/gemmabasis.lua) — How the 1152 numbers of a word in Gemma 3 1B become the 51 of the live state (used by apps/kos/gemmavectors.lua).
 - **gemmavectors**: [frontend/apps/kos/gemmavectors.lua](frontend/apps/kos/gemmavectors.lua) — Word vectors by meaning, read straight from the Gemma model file that is already on the phone.
@@ -156,6 +158,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **latexpreview**: [frontend/apps/kos/latexpreview.lua](frontend/apps/kos/latexpreview.lua) — Live LaTeX preview while typing (KOReader OS).
 - **layoutmap**: [frontend/apps/kos/layoutmap.lua](frontend/apps/kos/layoutmap.lua) — Search that still finds things when you typed with the wrong keyboard layout.
 - **lazyframes**: [frontend/apps/kos/lazyframes.lua](frontend/apps/kos/lazyframes.lua) — Lazy frames: store raw values now, give them labels later (lazy evaluation; every value ends up as a value–label pair). Example from 30 Nov 2026: "5, 1.5, 10, 10, 10" was typed fi…
+- **lens**: [frontend/apps/kos/lens.lua](frontend/apps/kos/lens.lua) — Lens: what a keyboard covers stays visible, bent into the space that is left.
+- **lensview**: [frontend/apps/kos/lensview.lua](frontend/apps/kos/lensview.lua) — LensView: shows what UniOS's own keyboard covers, bent into the free space (apps/kos/lens.lua).
+- **lenswarp**: [frontend/apps/kos/lenswarp.lua](frontend/apps/kos/lenswarp.lua) — The pixel work of apps/kos/lens.lua on the processor, for screens that KOReader draws itself (LuaJIT). Android views and films use the same mapping as a shader on the graphics chi…
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
 - **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
@@ -169,6 +174,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **oledwear**: [frontend/apps/kos/oledwear.lua](frontend/apps/kos/oledwear.lua) — OledWear: non-black Ambient Home vs Lock Screen & Equal Pixel-Wear Law ("all pixels dying at the same time") for KOReader OS.
 - **onlineupdate**: [frontend/apps/kos/onlineupdate.lua](frontend/apps/kos/onlineupdate.lua) — Online updates and "one file" packages.
 - **openfile**: [frontend/apps/kos/openfile.lua](frontend/apps/kos/openfile.lua) — The ways to open a file that are not an app of UniOS: run it in a sandbox, IntelliJ, the text editor, a look inside, a program of the user, another Android app. Their names are th…
+- **overlap**: [frontend/apps/kos/overlap.lua](frontend/apps/kos/overlap.lua) — Overlap: which things on the screen may lie over each other (masih 2026-12-23).
 - **overrides**: [frontend/apps/kos/overrides.lua](frontend/apps/kos/overrides.lua) — Replacement files for KOReader's own apps (not add-ons).
 - **pasteinstall**: [frontend/apps/kos/pasteinstall.lua](frontend/apps/kos/pasteinstall.lua) — Paste to install: paste a whole reply from Claude (or any LLM) and every file in it that is marked for UniOS is installed.
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
@@ -238,7 +244,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from KOReader OS on Android and viewing the live compute…
 
-## Documents (54)
+## Documents (55)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -257,6 +263,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/guides/unios.2026-12-19.guide.md](doc/guides/unios.2026-12-19.guide.md) — UniOS — what was built on 2026-12-19, and how to use it
 - [doc/Hacking.md](doc/Hacking.md) — How to Debug
 - [doc/handoff.md](doc/handoff.md) — Handoff: who does what (2026-12-15)
+- [doc/keyboardLens.md](doc/keyboardLens.md) — Content under a keyboard stays visible
 - [doc/osEmbedding.md](doc/osEmbedding.md) — KOReader OS: structures to carry into the OS (Hearth)
 - [doc/osItems.md](doc/osItems.md) — Items for the OS, with where each came from
 - [doc/phonemePipeline.md](doc/phonemePipeline.md) — Speech → IPA → Persian text
@@ -295,7 +302,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (121)
+## Tools and tests (127)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -315,8 +322,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/errorinbox_test.lua](tools/corridor/errorinbox_test.lua)
 - [tools/corridor/export_ime_layouts.lua](tools/corridor/export_ime_layouts.lua)
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
+- [tools/corridor/flowaround_test.lua](tools/corridor/flowaround_test.lua)
 - [tools/corridor/framelog_test.lua](tools/corridor/framelog_test.lua)
 - [tools/corridor/functioncases_test.lua](tools/corridor/functioncases_test.lua)
+- [tools/corridor/gappad_test.lua](tools/corridor/gappad_test.lua)
 - [tools/corridor/gemmavectors_test.lua](tools/corridor/gemmavectors_test.lua)
 - [tools/corridor/gestures_alm_test.lua](tools/corridor/gestures_alm_test.lua)
 - [tools/corridor/gestureset_test.lua](tools/corridor/gestureset_test.lua)
@@ -326,6 +335,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
 - [tools/corridor/kospath.lua](tools/corridor/kospath.lua)
 - [tools/corridor/layoutmap_test.lua](tools/corridor/layoutmap_test.lua)
+- [tools/corridor/lens_test.lua](tools/corridor/lens_test.lua)
 - [tools/corridor/librosa_seed.py](tools/corridor/librosa_seed.py)
 - [tools/corridor/livestate_test.lua](tools/corridor/livestate_test.lua)
 - [tools/corridor/localmodel_cases.lua](tools/corridor/localmodel_cases.lua)
@@ -333,6 +343,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
 - [tools/corridor/onlineupdate_test.lua](tools/corridor/onlineupdate_test.lua)
+- [tools/corridor/overlap_test.lua](tools/corridor/overlap_test.lua)
 - [tools/corridor/pasteinstall_test.lua](tools/corridor/pasteinstall_test.lua)
 - [tools/corridor/phonemekeys_test.lua](tools/corridor/phonemekeys_test.lua)
 - [tools/corridor/privgate_test.lua](tools/corridor/privgate_test.lua)
@@ -375,6 +386,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/gemmaBridge/registry.py](tools/gemmaBridge/registry.py)
 - [tools/graph_memory.sh](tools/graph_memory.sh)
 - [tools/ja_keyboard_generate.py](tools/ja_keyboard_generate.py)
+- [tools/keyboardLens/check.sh](tools/keyboardLens/check.sh)
 - [tools/kobo_touch_probe.lua](tools/kobo_touch_probe.lua)
 - [tools/kosBundle/2-forkPreview.lua](tools/kosBundle/2-forkPreview.lua)
 - [tools/kosBundle/build_bundle.py](tools/kosBundle/build_bundle.py)
@@ -412,6 +424,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
+- [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)

@@ -1,5 +1,5 @@
 --[[--
-Runs the examples of the saved functions windowsLook, fileExplorer, claudePrograms and others (functions/*.function) on the
+Runs the examples of the saved functions listed in STEPS (functions/*.function) on the
 code they were written from. Run by tools/corridor/test.lua, or alone from the repository root:
     luajit tools/corridor/functioncases_test.lua            compare
     luajit tools/corridor/functioncases_test.lua --print windowsLook     print the answers, for new examples
@@ -175,6 +175,54 @@ function STEPS.liveState()
         qubit = function()
             local b, r, s = S.bloch(L.sum)
             return b and thousandths({ b[1], b[2], b[3], r, s }) or {}
+        end,
+    }
+end
+
+local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+local function rects(list) local o = {}; for i, r in ipairs(list or {}) do o[i] = rect(r) end; return o end
+
+function STEPS.keyboardLens()
+    local Lens = require("apps/kos/lens")
+    local map
+    local function about(m) map = m; return m and { m.kind, m.bounds.x, m.bounds.y, m.bounds.w, m.bounds.h } or false end
+    local function spot(x, y) return x and thousandths({ x, y }) or false end
+    return {
+        gap = function(band, covered) return about(Lens.gap(rect(band), Lens.freeRows(rect(band), rects(covered)))) end,
+        hole = function(shape, screen, reach, keep)
+            return about(Lens.hole(rect(shape), Lens.reachRect(rect(shape), rect(screen), reach, rects(keep))))
+        end,
+        toScreen = function(x, y) return spot(map:toScreen(x, y)) end,
+        toSource = function(x, y) return spot(map:toSource(x, y)) end,
+        scale = function(x, y) return thousandths({ map:scaleAt(x, y) }) end,
+    }
+end
+
+function STEPS.flowAround()
+    local F = require("apps/kos/flowaround")
+    return {
+        pieces = function(x0, x1, y0, y1, shapes, min_w) return F.pieces(x0, x1, y0, y1, rects(shapes), min_w) end,
+        text = function(area, line_h, shapes, words, space, min_w, rtl)
+            local placed, rest = F.text(rect(area), line_h, rects(shapes), words, { space = space, min_w = min_w, rtl = rtl })
+            return { placed, rest or 0 }
+        end,
+        grid = function(area, w, h, shapes, n) return F.grid(rect(area), w, h, rects(shapes), n) end,
+    }
+end
+
+function STEPS.overlapRule()
+    local O = require("apps/kos/overlap")
+    return {
+        solve = function(items, area, maybe_covered)
+            local list = {}
+            for i, it in ipairs(items) do
+                list[i] = rect{ it[3], it[4], it[5], it[6] }
+                list[i].id, list[i].priority, list[i].min_w, list[i].min_h = it[1], it[2], it[7], it[8]
+            end
+            local placed, left_out = O.solve(list, rect(area), rects(maybe_covered))
+            local out = {}
+            for i, p in ipairs(placed) do out[i] = { p.id, p.x, p.y, p.w, p.h } end
+            return { out, left_out }
         end,
     }
 end

@@ -3,5 +3,5 @@ Runs UniOS on a Linux machine without a screen, works its windows with artificia
 Why: window work can be checked in the cloud at the sizes of a folded phone, an open phone and a PC, without the phone.
 
 - Kind: work
-- Code: tools/windowTests/run.sh, tools/windowTests/bookAndEditor.lua, tools/windowTests/windows.lua, tools/windowTests/bar.lua, tools/windowTests/lists.lua, tools/windowTests/chooser.lua, tools/windowTests/pre.lua
+- Code: tools/windowTests/run.sh, tools/windowTests/bookAndEditor.lua, tools/windowTests/windows.lua, tools/windowTests/bar.lua, tools/windowTests/lists.lua, tools/windowTests/chooser.lua, tools/windowTests/keyboardLens.lua, tools/windowTests/pre.lua
 - Check: tools/windowTests/run.sh; each run ends with "N checks, 0 failed"

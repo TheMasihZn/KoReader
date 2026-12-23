@@ -194,6 +194,8 @@ end
 local UIManager = require("ui/uimanager")
 -- KOReader OS: slow frames are written to Q/logs/frames so a lag can be found from the phone's log
 pcall(function() require("apps/kos/framelog").install(UIManager, require("device").screen) end)
+-- KOReader OS: what the split or floating keyboard covers is bent into the free space (apps/kos/lensview.lua)
+pcall(function() require("apps/kos/lensview").install() end)
 
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)

@@ -1,0 +1,10 @@
+Lays text and items out around a keyboard or any rectangles, like text around a picture in a document.
+
+Why: masih, 2026-12-23: where UniOS lays the content out itself, it wraps text and items softly around the keyboard, as a
+.doc does around a picture, instead of bending it.
+
+- Kind: code
+- Code: frontend/apps/kos/flowaround.lua, doc/keyboardLens/lens.js
+- Translations: JavaScript (doc/keyboardLens/lens.js; without grid)
+- Used by: the icons of the UniOS desktop; the text of the keyboardLens demo page
+- Check: luajit tools/corridor/flowaround_test.lua; luajit tools/corridor/functioncases_test.lua

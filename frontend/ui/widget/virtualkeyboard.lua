@@ -1432,6 +1432,9 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     end
     self.placement_rect = { x = 0, y = sh - kh, w = sw, h = kh }
     self.gap_rect = KbdPlace and KbdPlace.gapRect(sw, sh, ls.w, rs.w, kh) or nil
+    -- the touchpad with the person's own keys, unless something else took the middle
+    local ok_pad, GapPad = pcall(require, "apps/kos/gappad")
+    if ok_pad then GapPad.attach(self) end
     self:_layoutGapWidget()
     local paint_halves = self[1].paintTo
     self[1].paintTo = function(container, bb, x, y)
