@@ -22,7 +22,7 @@ answer is `none` or up to 4 QUI commands, one per line (function quiSentence).
    letters; `lists: notes=Notes (3)` with the number of lines; `snapshots: 0000, 0001`; `say: ` and the sentence.
 2. **Make sentences** (`generate.py`, 24,000): choose a language (Persian most), a set of names that exist (45 % all
    programs, else 4 to 24, with invented ones among them, so that the model reads names and does not only remember them),
-   and a command; fill one of the phrases. About a tenth are two commands. A third are no command: talk from MASSIVE, programs that
+   and a command; fill one of the phrases. About a tenth are two commands. More than a quarter are no command: talk from MASSIVE, programs that
    do not exist, "don't open …". Persian also without half spaces, with the spoken "o" for "ra", and with Persian digits.
 3. **Train** (`train.py`): the word vectors stay as they are, the loss looks at the answer only, AdamW at 3e-5 falling
    along a cosine, 16 sentences a step, bfloat16. 1,500 steps took about 2 hours on 4 processor cores and up to 13 GB of memory.
