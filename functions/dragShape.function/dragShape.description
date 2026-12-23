@@ -1,0 +1,9 @@
+Shows whatever the finger drags as one shape that is always loaded and follows the finger, without painting windows.
+
+Why: masih wants dragging in real time on every screen: frames that come too late are skipped, slow e-ink screens get a
+simpler shape, and the pixels painted for a pen can stay as its trail.
+
+- Kind: code
+- Code: frontend/apps/kos/dragshape.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/quicktiles.lua, frontend/device/input.lua
+- Translations: Kotlin, for the drawing on Android: koreaderapp system/DragLayer.kt in IntellijCommunityAndroid
+- Check: luajit tests/kos/dragshapetest.lua and tools/windowTests/run.sh drag

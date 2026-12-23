@@ -116,6 +116,8 @@ QuickTiles.TILES = {
       help = "Soft outlines and tonal depth (turn off on e-ink)." },
     { id = "keyjump", title = "Key jump", icon = "kos.qs.keyjump", kind = "bool", key = "kos_keyjump", default = true,
       help = "On a hardware keyboard, a letter presses the matching visible button." },
+    { id = "spen_mode", title = "S Pen mode", icon = "kos.qs.pen", kind = "bool", key = "kos_spen_mode",
+      help = "While it is on, the pen leaves a trail on the screen until you lift it. On Android a finger leaves none." },
     { id = "latex_all", title = "LaTeX text", icon = "kos.qs.latex", kind = "bool", key = "latex_everywhere",
       default = true, hidden = true,
       help = "LaTeX commands become symbols in menus, dialogs and viewers (after a restart)." },
