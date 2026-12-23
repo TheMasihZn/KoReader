@@ -29,6 +29,16 @@ The selection: from the place where it began to the cursor. It ends when the cur
 
 Nothing is painted between the keys: what is under the keyboard stays visible. A touch that begins in the middle never reaches the keys around it.
 
+## Rules
+
+- Never cover a key of the keyboard; never paint the free middle.
+- A password never reaches the clipboard.
+- The person's own keys are never changed or lost because some are not shown.
+
 ## Limits
 
 Letters typed on the keyboard itself do not replace the selection; they end it. Tried in the emulator at 1812 by 2176, not on a phone.
+
+## Translate
+
+Every line of gapPad.input must give exactly that line of gapPad.output. The text field needs: its characters, the cursor position, moving, inserting and deleting.
