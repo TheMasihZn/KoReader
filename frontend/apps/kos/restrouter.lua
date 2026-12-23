@@ -79,7 +79,18 @@ function R.list()
     return out
 end
 
-local function hasScope(client, scope)
+--- Keys and passwords: neither read nor written from outside, whoever asks.
+function R.isSecret(key)
+    key = tostring(key):lower()
+    for _, word in ipairs{ "token", "secret", "passw", "api_key", "apikey", "rest_clients" } do
+        if key:find(word, 1, true) then return true end
+    end
+    return false
+end
+
+-- granted: scopes given by the caller itself (req.scopes), such as a Telegram bot that obeys only its owner.
+local function hasScope(client, scope, granted)
+    for _, s in ipairs(granted or {}) do if s == scope or s == "admin" then return true end end
     local all = settings() and settings():readSetting("kos_rest_clients") or {}
     local mine = all[client or ""]
     if not mine then return false end
@@ -102,6 +113,7 @@ local function runAction(route, params, req)
     local a = route.action
     if a.type == "reply" then return 200, { reply = a.text } end
     if a.type == "setting" then
+        if R.isSecret(a.key) then return 403, { error = "keys and passwords stay on the device" } end
         if req.method == "PUT" then
             if not a.key:match("^kos_") then return 403, { error = "only kos_ settings" } end
             settings():saveSetting(a.key, req.body); return 200, { key = a.key, value = req.body }
@@ -129,7 +141,7 @@ function R.dispatch(req)
         if r.method == req.method then
             local params = match(r.path, path)
             if params then
-                if not hasScope(req.client, r.scope) then return 403, { error = "client has no scope " .. r.scope } end
+                if not hasScope(req.client, r.scope, req.scopes) then return 403, { error = "client has no scope " .. r.scope } end
                 return R._builtin(r.id, params, req)
             end
         end
@@ -139,7 +151,7 @@ function R.dispatch(req)
             local params = match(r.path, path)
             if params then
                 if not r.approved then return 403, { error = "route " .. r.id .. " waits for approval on the device" } end
-                if not hasScope(req.client, r.scope) then return 403, { error = "client has no scope " .. r.scope } end
+                if not hasScope(req.client, r.scope, req.scopes) then return 403, { error = "client has no scope " .. r.scope } end
                 return runAction(r, params, req)
             end
         end
@@ -149,6 +161,9 @@ end
 
 function R._builtin(id, params, req)
     if id == "b1" then return 200, { routes = R.list() } end
+    if (id == "b2" or id == "b3") and R.isSecret(params.key) then
+        return 403, { error = "keys and passwords stay on the device" }
+    end
     if id == "b2" then return 200, { key = params.key, value = settings():readSetting(params.key) } end
     if id == "b3" then
         if not params.key:match("^kos_") then return 403, { error = "only kos_ settings can be written" } end

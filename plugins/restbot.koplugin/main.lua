@@ -3,7 +3,6 @@ local ButtonTable = require("ui/widget/buttontable")
 local Event = require("ui/event")
 local Font = require("ui/font")
 local InfoMessage = require("ui/widget/infomessage")
-local InputDialog = require("ui/widget/inputdialog")
 local Router = require("apps/kos/restrouter")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
@@ -12,7 +11,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 
 local Plugin = WidgetContainer:extend{ name = "kosRestBot", is_doc_only = false }
-local running = { bot = false, http = nil }
+local running = { http = nil }
 
 local function setting(k, d) local v = G_reader_settings:readSetting(k); if v == nil then return d end return v end
 
@@ -36,37 +35,6 @@ local function hooks()
         end,
     }
 end
-
-function Plugin:pollOnce()
-    local Bot = require("apps/kos/telegrambot")
-    local Pipeline = require("apps/kos/pipeline")
-    local bot = Bot.new{
-        token = setting("kos_telegram_token"), chats = setting("kos_telegram_chats", {}),
-        router = Router, json = require("json"), transport = Pipeline.httpsGet or function(url)
-            local https = require("ssl.https"); local ltn12 = require("ltn12"); local sink = {}
-            local ok, code = https.request{ url = url, sink = ltn12.sink.table(sink) }
-            return ok and code or nil, table.concat(sink)
-        end,
-        offset = setting("kos_telegram_offset", 0),
-    }
-    local n, err = bot:poll()
-    G_reader_settings:saveSetting("kos_telegram_offset", bot.offset)
-    return n, err
-end
-
-function Plugin:startBot()
-    if running.bot then return end
-    running.bot = true
-    Router.load(); Router.setHooks(hooks())
-    local function tick()
-        if not running.bot then return end
-        pcall(function() self:pollOnce() end)
-        UIManager:scheduleIn(setting("kos_telegram_interval", 5), tick)
-    end
-    UIManager:scheduleIn(1, tick)
-end
-
-function Plugin:stopBot() running.bot = false end
 
 --- HTTP on 127.0.0.1 only (setting kos_rest_port, default 8787). Needs X-Rest-Token from kos_rest_tokens.
 function Plugin:startHttp()
@@ -99,31 +67,13 @@ end
 
 function Plugin:stopHttp() if running.http then running.http:close(); running.http = nil end end
 
-local function ask(title, key, hint, transform)
-    local d
-    d = InputDialog:new{ title = title, input = tostring(G_reader_settings:readSetting(key) or ""), input_hint = hint, buttons = {{
-        { text = _("Cancel"), callback = function() UIManager:close(d) end },
-        { text = _("Save"), is_enter_default = true, callback = function()
-            local v = d:getInputText(); UIManager:close(d)
-            G_reader_settings:saveSetting(key, transform and transform(v) or v)
-        end },
-    }} }
-    UIManager:show(d); d:onShowKeyboard()
-end
-
 function Plugin:launchApp()
     local plugin = self
     local function build(win, width, height)
         local group = VerticalGroup:new{ align = "left" }
         table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 15), width = width,
-            text = _("Messages from your Telegram bot and HTTP calls on this phone become REST calls. Nothing is open to the internet: the phone asks Telegram, and HTTP listens on this phone only.") })
+            text = _("HTTP calls on this phone become REST calls. Nothing is open to the internet: HTTP listens on this phone only. Telegram bots have an app of their own.") })
         local rows = {
-            {{ text = _("Bot token (from @BotFather)"), callback = function() ask(_("Bot token"), "kos_telegram_token", "123456:ABC…") end }},
-            {{ text = _("Allowed chat ids (comma separated)"), callback = function()
-                ask(_("Allowed chats"), "kos_telegram_chats", "123456789", function(v) local t = {}; for n in v:gmatch("%-?%d+") do t[#t + 1] = tonumber(n) end return t end)
-            end }},
-            {{ text = _("Start bot"), callback = function() plugin:startBot(); UIManager:show(InfoMessage:new{ text = _("Bot polling started."), timeout = 2 }) end },
-             { text = _("Stop bot"), callback = function() plugin:stopBot() end }},
             {{ text = _("Start HTTP (this phone only)"), callback = function()
                 local ok, err = plugin:startHttp()
                 UIManager:show(InfoMessage:new{ text = ok and _("HTTP listening on 127.0.0.1.") or tostring(err), timeout = 3 })
@@ -133,7 +83,7 @@ function Plugin:launchApp()
         table.insert(group, ButtonTable:new{ buttons = rows, width = width, show_parent = win })
         return group
     end
-    AppWindow:open{ title = _("REST and bot"), build = build }
+    AppWindow:open{ title = _("REST"), build = build }
 end
 
 return Plugin
