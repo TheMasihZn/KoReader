@@ -1,0 +1,637 @@
+--[[--
+UniOS's controls. A program describes its values (apps/kos/ui/values.lua says how) and never draws a control itself.
+
+    local panel = Controls.new{
+        width = 600, height = 300,                 -- height: the most it may take; it takes less when it can
+        specs = { { key = "g", name = "Gravity", unit = "m/s²", presets = Controls.GRAVITY }, … },
+        state = cfg,                               -- the table that holds the values, by key
+        changed = function(key, value) end,        -- after every change, also while the finger moves
+        show_parent = window,
+    }
+    panel:getSize().h                              -- what it takes
+    panel:setWidth(w, h)                           -- after a resize; the panel object can be used again in a new layout
+
+A number is ordinary text, only bold: a tap edits it in place, with a small number pad inside the panel, so no
+keyboard covers anything. Dragging and then holding still makes the steps ten times finer, up to three times.
+]]
+
+local Style = require("apps/kos/winstyle")
+local Values = require("apps/kos/ui/values")
+local Device = require("device")
+local Geom = require("ui/geometry")
+local GestureRange = require("ui/gesturerange")
+local UIManager = require("ui/uimanager")
+local _ = require("gettext")
+
+local Controls = {}
+
+Controls.GRAVITY = {
+    { _("Earth"), 9.81 }, { _("Moon"), 1.62 }, { _("Mars"), 3.71 }, { _("Jupiter"), 24.79 }, { _("Sun"), 274 },
+    { _("Neutron star"), 2e12 }, { _("Black hole, 10 suns"), 1.52e12 }, { _("Black hole, Sagittarius A*"), 3.54e6 },
+}
+
+local REST, REST_AGAIN = 0.5, 0.7 -- seconds without movement until the steps get finer
+local SIZE = 14 -- of all text
+
+---------------------------------------------------------------- shapes with smooth edges
+
+local function shape(p, x0, y0, x1, y1, rgb, cover)
+    local Blitbuffer = require("ffi/blitbuffer")
+    local bb, c = p.bb, Style.color(rgb)
+    local r, g, b = c:getR(), c:getG(), c:getB()
+    x0, y0 = math.max(0, math.floor(p.x + x0)), math.max(0, math.floor(p.y + y0))
+    x1, y1 = math.min(bb:getWidth() - 1, math.ceil(p.x + x1)), math.min(bb:getHeight() - 1, math.ceil(p.y + y1))
+    for y = y0, y1 do
+        for x = x0, x1 do
+            local a = cover(x + 0.5 - p.x, y + 0.5 - p.y)
+            if a > 0 then bb:setPixelBlend(x, y, Blitbuffer.ColorRGB32(r, g, b, a >= 1 and 0xFF or math.floor(a * 255))) end
+        end
+    end
+end
+
+local function line(p, ax, ay, bx, by, w, rgb)
+    local dx, dy = bx - ax, by - ay
+    local len2 = math.max(1e-9, dx * dx + dy * dy)
+    shape(p, math.min(ax, bx) - w, math.min(ay, by) - w, math.max(ax, bx) + w, math.max(ay, by) + w, rgb, function(x, y)
+        local t = math.max(0, math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2))
+        local ex, ey = x - ax - t * dx, y - ay - t * dy
+        return w / 2 + 0.5 - math.sqrt(ex * ex + ey * ey)
+    end)
+end
+
+local function disc(p, cx, cy, r, rgb)
+    shape(p, cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1, rgb, function(x, y)
+        return r + 0.5 - math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+    end)
+end
+
+--- A ring, or the part of it from angle `from` over `sweep` degrees (both clockwise from the right).
+local function ring(p, cx, cy, r, w, rgb, from, sweep)
+    if sweep and sweep < 0 then from, sweep = from + sweep, -sweep end
+    shape(p, cx - r - w, cy - r - w, cx + r + w, cy + r + w, rgb, function(x, y)
+        local a = w / 2 + 0.5 - math.abs(math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - r)
+        if a > 0 and sweep and (math.deg(math.atan2(y - cy, x - cx)) - from) % 360 > sweep then return 0 end
+        return a
+    end)
+end
+
+--- A filled triangle.
+local function triangle(p, a, b, c, rgb)
+    local pts = { a, b, c }
+    if (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]) < 0 then pts = { a, c, b } end
+    shape(p, math.min(a[1], b[1], c[1]), math.min(a[2], b[2], c[2]), math.max(a[1], b[1], c[1]), math.max(a[2], b[2], c[2]), rgb,
+        function(x, y)
+            local d = 1
+            for i = 1, 3 do
+                local u, v = pts[i], pts[i % 3 + 1]
+                local ex, ey = v[1] - u[1], v[2] - u[2]
+                d = math.min(d, (ex * (y - u[2]) - ey * (x - u[1])) / math.sqrt(ex * ex + ey * ey) + 0.5)
+            end
+            return d
+        end)
+end
+
+--- `rgb` seen through: 1 = as it is, 0 = gone into `ground`.
+local function faded(rgb, ground, a)
+    local out = {}
+    for i = 1, 3 do out[i] = math.floor(ground[i] + (rgb[i] - ground[i]) * a + 0.5) end
+    return out
+end
+
+---------------------------------------------------------------- the kinds
+
+-- Each kind: size(panel, spec, room) → w, h;  draw(panel, p, c, x, y, w, h);  and what a finger does:
+-- down(panel, c, x, y), move(panel, c, x, y, dx, dy), up(panel, c), tap(panel, c, x, y). x and y count from the
+-- control's corner; c = { spec =, w =, h =, zoom = 0…3, … } lives as long as the panel.
+local KIND = {}
+
+local function dp(n) return Style.dp(n) end
+
+local function trackWidth(room) return math.max(dp(110), math.min(dp(180), room)) end
+
+KIND.ruler = {
+    size = function(_, _s, room) return trackWidth(room), dp(46) end,
+    draw = function(panel, p, c, x, y, w)
+        local s, v, col = c.spec, panel:value(c), p.c
+        local q, gap, mid = (s.step or 1) / 10 ^ c.zoom, dp(8), w / 2
+        local n = math.ceil(mid / gap)
+        for i = math.ceil(v / q - n), math.floor(v / q + n) do
+            local at = i * q
+            if s.loop or (at >= s.min - q / 9 and at <= s.max + q / 9) then
+                local dx = (i - v / q) * gap
+                local a = math.min(1, (mid - math.abs(dx)) / (w * 0.22)) -- fades out at both ends: there is more
+                local big = i % 10 == 0
+                if a > 0 then
+                    local t = big and math.max(1, dp(2)) or math.max(1, dp(1))
+                    p:rect(math.floor(x + mid + dx - t / 2), y + dp(14), t, dp(big and 13 or i % 5 == 0 and 9 or 6), faded(col.pill, col.card, a))
+                    if big then
+                        local text = Values.fmt(tonumber(("%.10f"):format(Values.inside(s, at))))
+                        local tw = p:measure(text, { size = 10 })
+                        if math.abs(dx) + tw / 2 < mid then
+                            p:text(text, math.floor(x + mid + dx - tw / 2), y + dp(30), tw + 2, faded(col.text2, col.card, a), { size = 10 })
+                        end
+                    end
+                end
+            end
+        end
+        triangle(p, { x + mid - dp(6), y + dp(2) }, { x + mid + dp(6), y + dp(2) }, { x + mid, y + dp(11) }, col.accent)
+        p:rect(math.floor(x + mid - dp(1)), y + dp(9), dp(2), dp(18), col.accent)
+    end,
+    down = function(panel, c) c.raw = panel:value(c) end,
+    move = function(panel, c, _x, _y, dx)
+        local s = c.spec
+        c.raw = Values.inside(s, c.raw - dx / dp(8) * (s.step or 1) / 10 ^ c.zoom)
+        panel:set(c, Values.snap(s, c.raw, c.zoom))
+    end,
+}
+
+KIND.arrow = {
+    size = function(_, _s, room) return trackWidth(room), dp(46) end,
+    --- The part of the line that is shown: from decade a, over c.span decades.
+    range = function(panel, c)
+        local s = c.spec
+        local lo, whole = math.log10(s.from), math.log10(s.to) - math.log10(s.from)
+        local u = math.log10(math.max(panel:value(c), 1e-300))
+        if not c.a or c.zoom == 0 and not c.held then
+            c.span = whole
+            c.a = u < lo and u - 0.2 or u > lo + whole and u - whole * 0.88 or lo
+        end
+        return u
+    end,
+    draw = function(panel, p, c, x, y, w)
+        local s, col = c.spec, p.c
+        local u = KIND.arrow.range(panel, c)
+        local len, mid = w - dp(16), y + dp(16)
+        local function X(d) return (d - c.a) / c.span * len end
+        local function tick(v, text)
+            local at = X(math.log10(v))
+            if at < 0 or at > len then return end
+            p:rect(math.floor(x + at), mid, math.max(1, dp(1)), dp(text and 10 or 5), col.pill)
+            if text then
+                local tw = p:measure(text, { size = 10 })
+                p:text(text, math.floor(x + math.max(0, math.min(w - tw, at - tw / 2))), y + dp(30), tw + 2, col.text2, { size = 10 })
+            end
+        end
+        if c.span >= 1 then
+            local last = -dp(99)
+            for d = math.floor(c.a), math.ceil(c.a + c.span) do
+                local at = X(d)
+                local named = at - last > dp(32)
+                if named and at >= 0 then last = at end
+                tick(10 ^ d, named and Values.fmt(10 ^ d) or nil)
+                if c.span <= 4 then for m = 2, 9 do tick(m * 10 ^ d) end end
+            end
+        else
+            local from, to = 10 ^ c.a, 10 ^ (c.a + c.span)
+            local r = (to - from) / 4
+            local unit = 10 ^ math.floor(math.log10(r))
+            local q = 10 * unit
+            for _i, k in ipairs{ 5, 2, 1 } do if k * unit >= r then q = k * unit end end
+            for i = math.ceil(from / q), math.floor(to / q) do tick(i * q, ("%.5g"):format(i * q)) end
+        end
+        local tip = math.max(dp(2), math.min(len, X(u)))
+        p:rect(x, mid, len, math.max(1, dp(1)), col.pill)
+        p:rect(x, mid - dp(1), math.max(0, math.floor(tip - dp(9))), dp(3), col.accent)
+        triangle(p, { x + tip - dp(12), mid - dp(9) }, { x + tip + dp(2), mid }, { x + tip - dp(12), mid + dp(9) }, col.accent)
+        if not s.max then p:text("∞", x + len + dp(3), y, dp(14), col.text2, { size = 14, middle = dp(32) }) end
+    end,
+    down = function(panel, c, x) KIND.arrow.range(panel, c); c.held = true; KIND.arrow.move(panel, c, x) end,
+    move = function(panel, c, x)
+        local len = c.w - dp(16)
+        if x > len then c.a = c.a + c.span * 0.04 elseif x < dp(4) then c.a = c.a - c.span * 0.04 end -- beyond the end: the line moves on
+        panel:set(c, Values.along(c.spec, c.a + math.max(0, math.min(1, x / len)) * c.span, c.zoom))
+    end,
+    finer = function(panel, c)
+        local u = math.log10(panel:value(c))
+        c.a, c.span = u - (u - c.a) / 8, c.span / 8
+    end,
+    up = function(_, c) c.held, c.a = nil, nil end,
+}
+
+KIND.dial = {
+    size = function() return dp(76), dp(76) end,
+    draw = function(panel, p, c, x, y, w)
+        local s, v, col = c.spec, panel:value(c), p.c
+        local zero, dir, r = s.zero or -90, s.dir or 1, w / 2 - dp(2)
+        local cx, cy = x + w / 2, y + w / 2
+        local one = math.max(1, dp(1))
+        ring(p, cx, cy, r, one * 1.4, col.pill)
+        for a = 0, 345, 15 do
+            local dx, dy, inner = math.cos(math.rad(a)), math.sin(math.rad(a)), r - dp(a % 45 == 0 and 6 or 3)
+            line(p, cx + dx * r, cy + dy * r, cx + dx * inner, cy + dy * inner, one, col.pill)
+        end
+        local z, now, half = math.rad(zero), math.rad(zero + dir * v), r * 0.45
+        line(p, cx, cy, cx + math.cos(z) * half, cy + math.sin(z) * half, one, col.pill)
+        ring(p, cx, cy, half, one * 2, col.accent, zero, dir * Values.turn({ full = s.full }, v))
+        local hx, hy = cx + math.cos(now) * r * 0.76, cy + math.sin(now) * r * 0.76
+        line(p, cx, cy, hx, hy, dp(3), col.accent)
+        disc(p, hx, hy, dp(6), col.accent)
+    end,
+    --- The angle of the finger, or nil too close to the middle to have one.
+    angle = function(c, x, y)
+        x, y = x - c.w / 2, y - c.h / 2
+        if x * x + y * y > dp(9) ^ 2 then return math.deg(math.atan2(y, x)) end
+    end,
+    down = function(panel, c, x, y)
+        c.last = nil
+        KIND.dial.move(panel, c, x, y)
+    end,
+    move = function(panel, c, x, y)
+        local s, at = c.spec, KIND.dial.angle(c, x, y)
+        if not at then return end
+        local dir = s.dir or 1
+        if c.last then c.raw = c.raw + dir * ((at - c.last + 180) % 360 - 180) / 10 ^ c.zoom
+        else c.raw = dir * (at - (s.zero or -90)) end
+        c.last, c.raw = at, Values.turn(s, c.raw)
+        local q = 10 ^ -c.zoom
+        panel:set(c, tonumber(("%.6f"):format(math.floor(c.raw / q + 0.5) * q)))
+    end,
+}
+
+KIND.switch = {
+    size = function(panel, s) return dp(48) + panel:measure(s.name), dp(44) end,
+    draw = function(panel, p, c, x, y, _w, h)
+        local on, col = panel:value(c), p.c
+        local top, two = y + math.floor((h - dp(20)) / 2), math.max(1, dp(1.5))
+        p:round(x, top, dp(38), dp(20), dp(10), on and col.accent or col.pill)
+        if not on then p:round(x + two, top + two, dp(38) - 2 * two, dp(20) - 2 * two, dp(10) - two, col.card) end
+        disc(p, x + dp(on and 28 or 10), top + dp(10), dp(6), on and col.card or col.pill)
+        p:text(c.spec.name, x + dp(46), y, dp(400), col.text, { size = SIZE, middle = h })
+    end,
+    tap = function(panel, c) panel:set(c, not panel:value(c)) end,
+}
+
+--- The entries of a loop and the number of the chosen one.
+local function entries(panel, c)
+    local s, v, names, at = c.spec, panel:value(c), {}, nil
+    for i, o in ipairs(s.options or s.presets) do
+        names[i] = tostring(s.presets and o[1] or o)
+        if (s.presets and o[2] or o) == v then at = i end
+    end
+    if not at then names[#names + 1] = _("My value"); at = #names end
+    return names, at
+end
+
+KIND.loop = {
+    size = function(panel, s)
+        local w = s.presets and panel:measure(_("My value")) or 0
+        for _i, o in ipairs(s.options or s.presets) do w = math.max(w, panel:measure(tostring(s.presets and o[1] or o))) end
+        return w + dp(8), dp(66)
+    end,
+    draw = function(panel, p, c, x, y, w)
+        local names, at = entries(panel, c)
+        local row, col = dp(22), p.c
+        local pos = at + (c.shift or 0)
+        local n = #names
+        for i = math.floor(pos) - 1, math.floor(pos) + 2 do
+            local d = i - pos
+            local a = 1 - math.abs(d) * 0.62
+            if a > 0 then
+                p:text(names[(i - 1) % n + 1], x + dp(4), math.floor(y + row + d * row), w, faded(col.text, col.card, a), { size = SIZE, middle = row })
+            end
+        end
+    end,
+    down = function(_, c) c.shift = 0 end,
+    move = function(panel, c, _x, _y, _dx, dy)
+        c.shift = (c.shift or 0) - dy / dp(22)
+        local steps = math.floor(c.shift + 0.5)
+        if steps ~= 0 then c.shift = c.shift - steps * KIND.loop.go(panel, c, steps) end
+    end,
+    up = function(_, c) c.shift = nil end,
+    tap = function(panel, c, _x, y)
+        if y < dp(24) then KIND.loop.go(panel, c, -1) elseif y > dp(42) then KIND.loop.go(panel, c, 1) end
+    end,
+    --- Turns the loop. The user's own value is a place in it only as long as it is the value. Returns 1.
+    go = function(panel, c, steps)
+        local s = c.spec
+        local names, at = entries(panel, c)
+        local list = s.options or s.presets
+        local to = (at - 1 + steps) % #names + 1
+        local o = list[to] or list[steps > 0 and 1 or #list]
+        if s.presets then o = o[2] end
+        panel:set(c, o)
+        return 1
+    end,
+}
+KIND.presets = KIND.loop
+
+---------------------------------------------------------------- the panel
+
+local PAD = { { "1", "2", "3", "4", "5", "6", "⌫" }, { "7", "8", "9", "0", ".", "−", "✓" } }
+
+local function unitGap(s) return s.unit == "°" and 0 or dp(4) end
+
+local Panel
+local function class()
+    if Panel then return Panel end
+    Panel = Style.panel():extend{ specs = nil, state = nil, changed = nil, show_parent = nil, max_height = nil }
+    local base = Panel.init
+
+    function Panel:init()
+        self.items = {}
+        for i, s in ipairs(self.specs) do self.items[i] = { spec = s, kind = Values.kind(s), zoom = 0 } end
+        base(self)
+        local Screen = Device.screen
+        local range = function()
+            return self.active and Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } or self.dimen
+        end
+        for name, ges in pairs{ Down = "touch", Move = "pan", HoldMove = "hold_pan", Up = "pan_release", HoldUp = "hold_release",
+            Flick = "swipe", Still = "hold" } do
+            self.ges_events["Control" .. name] = { GestureRange:new{ ges = ges, range = range } }
+        end
+        self:setWidth(self.width, self.max_height)
+    end
+
+    function Panel:value(c) return self.state[c.spec.key] end
+
+    function Panel:measure(text, bold)
+        local t = require("ui/widget/textwidget"):new{ text = text, face = require("ui/font"):getFace("cfont", SIZE), bold = bold, padding = 0 }
+        local w = t:getSize().w
+        t:free()
+        return w
+    end
+
+    --- Room for the longest usual value, so that nothing moves under the finger.
+    local function valueWidth(panel, c)
+        local s = c.spec
+        local digits = c.kind == "dial" and "-180" or (c.kind == "arrow" or c.kind == "presets") and "8.888e8" or nil
+        if not digits then
+            local after = math.max(0, #(tostring(s.step or 1):match("%.(%d+)") or ""))
+            digits = ("%." .. after .. "f"):format(math.abs(s.min) > math.abs(s.max) and s.min or s.max)
+            if s.min < 0 and digits:sub(1, 1) ~= "-" then digits = "-" .. digits end
+        end
+        return panel:measure(digits, true)
+    end
+
+    function Panel:setWidth(width, max_height)
+        self.width, self.max_height = width, max_height or self.max_height
+        local side, gap = dp(12), dp(10)
+        local room = width - 2 * side
+        local boxes = {}
+        for i, c in ipairs(self.items) do
+            local s, kind = c.spec, KIND[c.kind]
+            local text = 0
+            if c.kind ~= "switch" then
+                c.name_w = self:measure(s.name)
+                text = c.name_w + gap
+                if c.kind ~= "loop" then
+                    c.value_w = valueWidth(self, c)
+                    c.unit_w = s.unit and self:measure(s.unit) + unitGap(s) or 0
+                    text = text + c.value_w + c.unit_w + gap
+                end
+            end
+            c.w, c.h = kind.size(self, s, room - text)
+            c.w = math.min(c.w, room)
+            if text + c.w <= room then
+                c.box = { w = text + c.w, h = math.max(c.h, dp(44)) }
+                c.x, c.y, c.line = text, math.floor((c.box.h - c.h) / 2), c.box.h
+            else -- too narrow: the control goes below its name
+                c.line = dp(32)
+                c.box = { w = math.max(math.min(text, room), c.w), h = c.line + c.h }
+                c.x, c.y = 0, c.line
+            end
+            boxes[i] = c.box
+        end
+        local places, h = Values.flow(boxes, room, dp(28))
+        -- Values that stand alone in their rows form a column: their controls start at the same place.
+        local column, alone = 0, {}
+        for i, c in ipairs(self.items) do
+            local next_one = places[i + 1]
+            if places[i].x == 0 and not (next_one and next_one.x > 0) and c.kind ~= "switch" and c.y < c.line then
+                alone[#alone + 1], column = c, math.max(column, c.x)
+            end
+        end
+        for _i, c in ipairs(alone) do
+            c.x = math.max(c.x, math.min(column, room - c.w))
+            c.box.w = c.x + c.w
+        end
+        for i, c in ipairs(self.items) do
+            c.left, c.top = side + places[i].x, dp(6) + places[i].y + math.floor((places[i].h - c.box.h) / 2)
+        end
+        self.full = h + dp(12)
+        self.height = math.min(self.full, self.max_height or self.full)
+        self.offset = math.max(0, math.min(self.offset or 0, self.full - self.height))
+        self.dimen.w, self.dimen.h = width, self.height
+    end
+
+    function Panel:repaint()
+        -- e-ink: at most four pictures a second while the finger moves, and always the last one
+        if Device:hasEinkScreen() and self.active then
+            if self.waiting then return end
+            self.waiting = function() self.waiting = nil; UIManager:setDirty(self.show_parent, "ui", self.dimen) end
+            return UIManager:scheduleIn(0.25, self.waiting)
+        end
+        UIManager:setDirty(self.show_parent, "ui", self.dimen)
+    end
+
+    function Panel:set(c, v)
+        if v == self:value(c) then return end
+        self.state[c.spec.key] = v
+        if self.changed then self.changed(c.spec.key, v) end
+        self:repaint()
+    end
+
+    function Panel:draw(p)
+        local col = p.c
+        p:rect(0, 0, self.width, self.height, col.card)
+        for _i, c in ipairs(self.items) do
+            local y = c.top - self.offset
+            if y + c.box.h > 0 and y < self.height then
+                local s = c.spec
+                if c.kind ~= "switch" then
+                    p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = SIZE, middle = c.line })
+                end
+                if c.kind ~= "switch" and c.kind ~= "loop" then
+                    local x = c.left + c.name_w + dp(10)
+                    local text = c.edit or Values.fmt(self:value(c))
+                    local tw = p:measure(text, { size = SIZE, bold = true })
+                    p:text(text, x, y, c.value_w + c.w, col.text, { size = SIZE, bold = true, middle = c.line })
+                    if c.edit then p:rect(x, y + math.floor(c.line / 2) + dp(11), math.max(tw, dp(10)), math.max(1, dp(2)), col.accent) end
+                    if s.unit then p:text(s.unit, x + tw + unitGap(s), y, c.unit_w + 2, col.text, { size = SIZE, middle = c.line }) end
+                    c.value_x, c.value_y = x, y
+                end
+                KIND[c.kind].draw(self, p, c, c.left + c.x, y + c.y, c.w, c.h)
+            end
+        end
+        if self.full > self.height then -- more to see: where this part lies in the whole
+            local h = self.height * self.height / self.full
+            p:rect(self.width - dp(4), math.floor(self.offset / self.full * self.height), dp(2), math.floor(h), col.pill)
+        end
+        if self.editing then self:drawPad(p) end
+    end
+
+    ------------------------------------------------------------ typing
+
+    function Panel:padRect()
+        local h = math.min(self.height, 2 * dp(44))
+        local c = self.editing
+        local low = c.value_y + c.line / 2 < self.height - h -- the number itself stays in sight
+        return 0, low and self.height - h or 0, math.min(self.width, dp(420)), h
+    end
+
+    function Panel:drawPad(p)
+        local x, y, w, h = self:padRect()
+        local cell_w, cell_h = w / 7, h / 2
+        p:rect(0, y, self.width, h, p.c.bar)
+        for r, row in ipairs(PAD) do
+            for k, key in ipairs(row) do
+                p:text(key, math.floor(x + (k - 1) * cell_w), math.floor(y + (r - 1) * cell_h), math.floor(cell_w),
+                    key == "✓" and p.c.accent or p.c.text, { size = 18, align = "center", middle = math.floor(cell_h) })
+            end
+        end
+    end
+
+    function Panel:edit(c)
+        self:finish()
+        self.editing, c.edit, self.fresh = c, Values.fmt(self:value(c)), true
+        self:repaint()
+    end
+
+    --- Ends typing. What is no number changes nothing.
+    function Panel:finish()
+        local c = self.editing
+        if not c then return end
+        local v = Values.read(c.spec, c.edit)
+        self.editing, c.edit = nil, nil
+        if v and Values.fmt(v) ~= Values.fmt(self:value(c)) then self:set(c, v) end
+        self:repaint()
+    end
+
+    function Panel:key(key)
+        local c = self.editing
+        if key == "✓" then return self:finish() end
+        if key == "⌫" then c.edit = self.fresh and "" or c.edit:gsub("−$", "-"):sub(1, -2)
+        else
+            if key == "−" then key = "-" end
+            c.edit = (self.fresh and key ~= "-" and "" or c.edit) .. key
+            if key == "-" then c.edit = c.edit:sub(1, 1) == "-" and c.edit:sub(2, -2) or "-" .. c.edit:sub(1, -2) end -- changes the sign
+        end
+        self.fresh = false
+        self:repaint()
+    end
+
+    ------------------------------------------------------------ the finger
+
+    local function at(self, pos)
+        local x, y = pos.x - self.dimen.x, pos.y - self.dimen.y
+        if self.editing then
+            local px, py, pw, ph = self:padRect()
+            if y >= py and y < py + ph then
+                local row = PAD[math.floor((y - py) / (ph / 2)) + 1]
+                return nil, nil, x >= px and x < px + pw and row[math.floor((x - px) / (pw / 7)) + 1] or "none"
+            end
+        end
+        for _i, c in ipairs(self.items) do
+            local cx, cy = x - c.left - c.x, y - (c.top - self.offset) - c.y
+            if cx >= -dp(4) and cx < c.w + dp(4) and cy >= 0 and cy < c.h then return c, "control" end
+            if c.value_x and x >= c.value_x - dp(4) and x < c.value_x + c.value_w + c.unit_w + dp(6)
+                and y >= c.value_y and y < c.value_y + c.line then return c, "value" end
+        end
+    end
+
+    local function inner(self, c, pos)
+        return pos.x - self.dimen.x - c.left - c.x, pos.y - self.dimen.y - (c.top - self.offset) - c.y
+    end
+
+    function Panel:rest(seconds)
+        if self.resting then UIManager:unschedule(self.resting) end
+        self.resting = nil
+        local c = self.active
+        if not c or c.kind == "loop" or c.kind == "presets" or c.zoom >= 3 then return end
+        self.resting = function()
+            self.resting = nil
+            c.zoom = c.zoom + 1
+            if KIND[c.kind].finer then KIND[c.kind].finer(self, c) end
+            self:repaint()
+            self:rest(REST_AGAIN)
+        end
+        UIManager:scheduleIn(seconds, self.resting)
+    end
+
+    function Panel:onControlDown(_a, ges)
+        self:release()
+        local c, part = at(self, ges.pos)
+        if part ~= "control" or not KIND[c.kind].move then self.scroll_from = not c and self.offset or nil return false end
+        self:finish()
+        self.active, self.from, self.moved = c, ges.pos:copy(), false
+        self:rest(REST)
+        return false -- the tap that may follow is still wanted
+    end
+
+    function Panel:onControlMove(_a, ges)
+        local c = self.active
+        if not c then
+            if self.scroll_from and self.full > self.height and ges.start_pos and self.dimen:contains(ges.start_pos) then
+                self.offset = math.max(0, math.min(self.full - self.height, self.scroll_from + ges.start_pos.y - ges.pos.y))
+                self:repaint()
+                return true
+            end
+            return false
+        end
+        local x, y = inner(self, c, ges.pos)
+        if not self.moved then
+            self.moved = true
+            local fx, fy = inner(self, c, self.from)
+            if KIND[c.kind].down then KIND[c.kind].down(self, c, fx, fy) end
+        end
+        KIND[c.kind].move(self, c, x, y, ges.pos.x - self.from.x, ges.pos.y - self.from.y)
+        self.from = ges.pos:copy()
+        self:rest(REST)
+        self:repaint()
+        return true
+    end
+    Panel.onControlHoldMove = Panel.onControlMove
+
+    --- The finger is gone. Returns true when it was on a control.
+    function Panel:release()
+        local c = self.active
+        if not c then return false end
+        self.active = nil
+        self:rest()
+        c.zoom = 0
+        if KIND[c.kind].up then KIND[c.kind].up(self, c) end
+        self:repaint()
+        return true
+    end
+    function Panel:onControlUp() return self:release() end
+    function Panel:onControlHoldUp() return self:release() end
+    function Panel:onControlFlick() return self:release() end
+    function Panel:onControlStill() return self.active ~= nil end
+
+    function Panel:onPanelTap(_a, ges)
+        local c, part, key = at(self, ges.pos)
+        self:release()
+        if key then
+            if key ~= "none" then self:key(key) end
+            return true
+        end
+        if self.editing and not (part == "value" and c == self.editing) then self:finish() end
+        if part == "value" then
+            if c ~= self.editing then self:edit(c) end
+        elseif part then
+            local kind, x, y = KIND[c.kind], inner(self, c, ges.pos)
+            if kind.tap then kind.tap(self, c, x, y)
+            elseif c.kind ~= "ruler" then -- the arrow and the hand jump to the finger
+                kind.down(self, c, x, y)
+                if kind.up then kind.up(self, c) end
+                self:repaint()
+            end
+        end
+        return true
+    end
+
+    function Panel:onCloseWidget()
+        self.active = nil
+        self:rest()
+        if self.waiting then UIManager:unschedule(self.waiting) self.waiting = nil end
+    end
+
+    return Panel
+end
+
+function Controls.new(o)
+    o.max_height, o.height = o.height, 0
+    return class():new(o)
+end
+
+return Controls

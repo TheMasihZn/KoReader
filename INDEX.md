@@ -86,7 +86,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (142)
+## kos modules (147)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -98,6 +98,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the KOReader OS home screen.
 - **appwindow**: [frontend/apps/kos/appwindow.lua](frontend/apps/kos/appwindow.lua) — A full-screen window for KOReader OS apps.
+- **arabicroot**: [frontend/apps/kos/arabicroot.lua](frontend/apps/kos/arabicroot.lua) — ArabicRoot: Arabic morphology (also Arabic words inside Persian) as root × pattern.
 - **archimedes**: [frontend/apps/kos/archimedes.lua](frontend/apps/kos/archimedes.lua) — Archimedes: volume (and density) of an object from what a kitchen scale or a hanging scale reads. Written in Masih notation: full entity names, every product with ·, division as ·…
 - **assistslot**: [frontend/apps/kos/assistslot.lua](frontend/apps/kos/assistslot.lua) — The 1/3 slot (`apps/kos/assistslot.lua`): the assistant panel, Azar-Nava, takes a third of the screen and the app you are using the other two thirds. Side by side when the screen…
 - **audiopipeline**: [frontend/apps/kos/audiopipeline.lua](frontend/apps/kos/audiopipeline.lua) — One audio pipeline for every app (Gemma, messengers, …): play, repeat, history.
@@ -169,6 +170,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **overrides**: [frontend/apps/kos/overrides.lua](frontend/apps/kos/overrides.lua) — Replacement files for KOReader's own apps (not add-ons).
 - **pasteinstall**: [frontend/apps/kos/pasteinstall.lua](frontend/apps/kos/pasteinstall.lua) — Paste to install: paste a whole reply from Claude (or any LLM) and every file in it that is marked for UniOS is installed.
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
+- **phonemekeys**: [frontend/apps/kos/phonemekeys.lua](frontend/apps/kos/phonemekeys.lua) — PhonemeKeys: keyboards aligned by sound. Every letter key is one phoneme, and every script puts its letter for that sound on the same key: the M key is /m/ (m, م, μ, м, m), the S…
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
 - **pngtosvg**: [frontend/apps/kos/pngtosvg.lua](frontend/apps/kos/pngtosvg.lua) — PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images following KOReader OS's central ONE-Theme core SVG rule.
@@ -182,6 +184,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **qsettings**: [frontend/apps/kos/qsettings.lua](frontend/apps/kos/qsettings.lua) — QSettings: every setting lives in Q and reaches every other Q.
 - **qsink**: [frontend/apps/kos/qsink.lua](frontend/apps/kos/qsink.lua) — Q sink: push the whole Q one level into the fractal, keep what is needed on top, and write the integral that makes the lower levels unnecessary to read. Pure Lua (5.1-5.5, LuaJIT)…
 - **qstate**: [frontend/apps/kos/qstate.lua](frontend/apps/kos/qstate.lua) — QState: one active state, saved only as its changes. Pure Lua (5.1-5.4, LuaJIT); the file system is passed in, so KOReader, a PC script and the tests run the same code. Spec and d…
+- **qtsv**: [frontend/apps/kos/qtsv.lua](frontend/apps/kos/qtsv.lua) — QTsv: tiny tab-separated tables in Q (glossary, references). First line is the header; each row is one line; a tab, newline or backslash inside a value is written as \t, \n or \\.…
 - **qui**: [frontend/apps/kos/qui.lua](frontend/apps/kos/qui.lua) — QUI: the script of the UI. Lines of text in, changes of the one active state out. Pure Lua (5.1-5.4, LuaJIT); windows and the network are passed in as hooks. Design: doc/qui.md.
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
 - **quisentence**: [frontend/apps/kos/quisentence.lua](frontend/apps/kos/quisentence.lua) — A sentence, spoken or written in any language, to QUI commands (apps/kos/qui.lua). Pure Lua: the caller sends the request (plugins/qui.koplugin) and shows the commands before they…
@@ -216,7 +219,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **triggers**: [frontend/apps/kos/triggers.lua](frontend/apps/kos/triggers.lua) — Triggers: one layer for every way you can tell the phone to do something.
 - **usearch**: [frontend/apps/kos/usearch.lua](frontend/apps/kos/usearch.lua) — Universal search: type, and the results follow the text. Apps and files, in places that are either fixed (the system ones) or added by the user.
 - **versions**: [frontend/apps/kos/versions.lua](frontend/apps/kos/versions.lua) — Dotted file versions. Every tracked file lives in a folder named after it, together with a change log:
+- **vocalize**: [frontend/apps/kos/vocalize.lua](frontend/apps/kos/vocalize.lua) — Vocalize: one record per Persian word, holding the consonants and the vowels together. Written Persian drops the short vowels (سلام could be salam, selam, solam...). Every Persian…
 - **voicecommands**: [frontend/apps/kos/voicecommands.lua](frontend/apps/kos/voicecommands.lua) — VoiceCommands: your own voice buttons.
+- **voicecompose**: [frontend/apps/kos/voicecompose.lua](frontend/apps/kos/voicecompose.lua) — VoiceCompose: the layer after the IPA stream. Masih says what he means; this writes it tidily into the focused input ("Azar-Nava write"):
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for KOReader OS.
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (KOReader OS).
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns from the top left, and the taskbar. The launcher plugin opens it (event ShowA…
@@ -288,7 +293,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (111)
+## Tools and tests (121)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -297,6 +302,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/alm_test.lua](tools/corridor/alm_test.lua)
 - [tools/corridor/androidbars_test.lua](tools/corridor/androidbars_test.lua)
 - [tools/corridor/appicons_test.lua](tools/corridor/appicons_test.lua)
+- [tools/corridor/arabicroot_test.lua](tools/corridor/arabicroot_test.lua)
 - [tools/corridor/assistslot_test.lua](tools/corridor/assistslot_test.lua)
 - [tools/corridor/azarnava_test.lua](tools/corridor/azarnava_test.lua)
 - [tools/corridor/chattoapp_test.lua](tools/corridor/chattoapp_test.lua)
@@ -326,12 +332,16 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
 - [tools/corridor/onlineupdate_test.lua](tools/corridor/onlineupdate_test.lua)
 - [tools/corridor/pasteinstall_test.lua](tools/corridor/pasteinstall_test.lua)
+- [tools/corridor/phonemekeys_test.lua](tools/corridor/phonemekeys_test.lua)
 - [tools/corridor/privgate_test.lua](tools/corridor/privgate_test.lua)
 - [tools/corridor/privshell_test.lua](tools/corridor/privshell_test.lua)
 - [tools/corridor/q_infocore.lua](tools/corridor/q_infocore.lua)
+- [tools/corridor/qemoji_test.lua](tools/corridor/qemoji_test.lua)
+- [tools/corridor/qrules_test.lua](tools/corridor/qrules_test.lua)
 - [tools/corridor/qsecrets_test.lua](tools/corridor/qsecrets_test.lua)
 - [tools/corridor/qsettings_runtime_test.lua](tools/corridor/qsettings_runtime_test.lua)
 - [tools/corridor/qsettings_test.lua](tools/corridor/qsettings_test.lua)
+- [tools/corridor/qtree_tree_test.lua](tools/corridor/qtree_tree_test.lua)
 - [tools/corridor/quicktiles_test.lua](tools/corridor/quicktiles_test.lua)
 - [tools/corridor/reachkeys_test.lua](tools/corridor/reachkeys_test.lua)
 - [tools/corridor/screenfill_test.lua](tools/corridor/screenfill_test.lua)
@@ -345,8 +355,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/threadsToGit.py](tools/corridor/threadsToGit.py)
 - [tools/corridor/toipa_test.lua](tools/corridor/toipa_test.lua)
 - [tools/corridor/triggers_test.lua](tools/corridor/triggers_test.lua)
+- [tools/corridor/uiparts_test.lua](tools/corridor/uiparts_test.lua)
 - [tools/corridor/unify_test.lua](tools/corridor/unify_test.lua)
+- [tools/corridor/vocalize_test.lua](tools/corridor/vocalize_test.lua)
 - [tools/corridor/voicecommands_test.lua](tools/corridor/voicecommands_test.lua)
+- [tools/corridor/voicecompose_test.lua](tools/corridor/voicecompose_test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/corridor/winexplorer_test.lua](tools/corridor/winexplorer_test.lua)
 - [tools/corridor/winlook_test.lua](tools/corridor/winlook_test.lua)
@@ -390,11 +403,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/touchChannels/touchChannels.py](tools/touchChannels/touchChannels.py)
 - [tools/trace_require.lua](tools/trace_require.lua)
 - [tools/uiLedger.py](tools/uiLedger.py)
+- [tools/uiTokens.lua](tools/uiTokens.lua)
 - [tools/update-metadata.lua](tools/update-metadata.lua)
 - [tools/wbuilder.lua](tools/wbuilder.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
+- [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)

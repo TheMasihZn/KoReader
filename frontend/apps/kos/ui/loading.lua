@@ -1,0 +1,96 @@
+--[[--
+The one placeholder of UniOS, wherever something is being fetched or worked out again: what was there stays, but
+faint, and soft bubbles in the opposite colour rise and sink behind it.
+
+    local done = Loading.start(widget)      -- a widget on the screen, with its dimen
+    …
+    done()                                  -- the widget paints itself again, with its new content
+
+On e-ink it is one still picture. The web programs have the same as U.load(element, promise).
+]]
+
+local Style = require("apps/kos/winstyle")
+
+local Loading = {}
+
+local OLD = 0.38 -- how much of the old content is still seen
+local COUNT = 9
+
+--- Where bubble i of a box w × h is after `t` seconds: x, y of its middle and its radius. Plain numbers.
+function Loading.bubble(i, t, w, h)
+    local function pick(k) return (math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 end -- the same for every i
+    local r = math.max(20, math.min(160, h * (0.25 + pick(1) * 0.45)))
+    local turn = (t / (3 + pick(2) * 4) + pick(3)) % 1
+    local up = turn < 0.5 and turn * 2 or 2 - turn * 2
+    return (pick(4) * 1.1 - 0.05) * w, h + r - up * (h + r), r
+end
+
+local sprites = {}
+--- A soft round spot, made once for each size: strong in the middle, nothing at the edge.
+local function sprite(r)
+    r = math.max(8, math.floor(r / 8 + 0.5) * 8)
+    local c = Style.color(Style.palette(Style.dark()).opposite)
+    local key = table.concat({ r, c.r, c.g, c.b }, ":")
+    if not sprites[key] then
+        local Blitbuffer = require("ffi/blitbuffer")
+        local bb = Blitbuffer.new(2 * r, 2 * r, Blitbuffer.TYPE_BBRGB32)
+        for y = 0, 2 * r - 1 do
+            for x = 0, 2 * r - 1 do
+                local d = ((x + 0.5 - r) ^ 2 + (y + 0.5 - r) ^ 2) / (r * r)
+                local a = d < 1 and 0.7 * (1 - d) ^ 2 or 0
+                bb:setPixel(x, y, Blitbuffer.ColorRGB32(c.r, c.g, c.b, math.floor(a * 255 + 0.5)))
+            end
+        end
+        sprites[key] = bb
+    end
+    return sprites[key], r
+end
+
+--- Covers `widget` until the function it returns is called.
+function Loading.start(widget)
+    local Blitbuffer = require("ffi/blitbuffer")
+    local Device = require("device")
+    local UIManager = require("ui/uimanager")
+    local d = widget.dimen
+    if not (d and d.w > 0 and d.h > 0) or widget._loading then return widget._loading or function() end end
+    local paint, old, still, frame = widget.paintTo, nil, Device:hasEinkScreen(), Blitbuffer.new(d.w, d.h, Blitbuffer.TYPE_BBRGB32)
+    local over = false
+    local t = 0
+    function widget.paintTo(self, bb, x, y)
+        local w, h = frame:getWidth(), frame:getHeight()
+        if not old then
+            paint(self, bb, x, y)
+            old = Blitbuffer.new(w, h, Blitbuffer.TYPE_BBRGB32)
+            old:blitFrom(bb, 0, 0, x, y, w, h)
+        end
+        self.dimen.x, self.dimen.y = x, y
+        frame:paintRectRGB32(0, 0, w, h, Style.color(Style.palette(Style.dark()).card))
+        for i = 1, COUNT do
+            local cx, cy, r = Loading.bubble(i, t, w, h)
+            local spot, size = sprite(r)
+            frame:alphablitFrom(spot, math.floor(cx - size), math.floor(cy - size), 0, 0, 2 * size, 2 * size)
+        end
+        frame:addblitFrom(old, 0, 0, 0, 0, w, h, OLD)
+        bb:blitFrom(frame, x, y, 0, 0, w, h)
+    end
+    local function tick()
+        if over then return end
+        t = t + 0.1
+        UIManager:setDirty(widget.show_parent or widget, "ui", widget.dimen)
+        UIManager:scheduleIn(0.1, tick)
+    end
+    UIManager:setDirty(widget.show_parent or widget, "ui", d)
+    if not still then UIManager:scheduleIn(0.1, tick) end
+    widget._loading = function()
+        if over then return end
+        over = true
+        UIManager:unschedule(tick)
+        widget.paintTo, widget._loading = paint, nil
+        if old then old:free() end
+        frame:free()
+        UIManager:setDirty(widget.show_parent or widget, "ui", widget.dimen)
+    end
+    return widget._loading
+end
+
+return Loading

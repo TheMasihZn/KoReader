@@ -1,5 +1,5 @@
 --[[--
-Runs the examples of the saved functions windowsLook, fileExplorer, chooseFile and claudePrograms (functions/*.function) on the
+Runs the examples of the saved functions windowsLook, fileExplorer, chooseFile, claudePrograms, uiControls and loadingPlaceholder (functions/*.function) on the
 code they were written from. Run by tools/corridor/test.lua, or alone from the repository root:
     luajit tools/corridor/functioncases_test.lua            compare
     luajit tools/corridor/functioncases_test.lua --print windowsLook     print the answers, for new examples
@@ -68,6 +68,17 @@ function STEPS.windowsLook()
             return h and h.n or 0
         end,
         wallpaper = function(u, v, dark) return { Style.wallpaperAt(u, v, dark) } end,
+    }
+end
+
+function STEPS.uiControls() return require("apps/kos/ui/values") end
+
+function STEPS.loadingPlaceholder()
+    return {
+        bubble = function(...)
+            local x, y, r = require("apps/kos/ui/loading").bubble(...)
+            return { math.floor(x + 0.5), math.floor(y + 0.5), math.floor(r + 0.5) }
+        end,
     }
 end
 
@@ -174,7 +185,7 @@ local function run(check)
         check(#cases > 0 and #cases == #want, name .. ": one answer for each example")
         for i, line in ipairs(cases) do
             local got = answers(name, line)
-            check(got == want[i], ("%s, example %d: got %s"):format(name, i, got))
+            check(got == JSON.encode(assert(JSON.decode(want[i]))), ("%s, example %d: got %s"):format(name, i, got))
         end
     end
 end
