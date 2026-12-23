@@ -1,0 +1,47 @@
+# Function: pointAndSpeak.function
+
+## Input Contract
+
+- The pointer, as its changes only: x, y in pixels of the whole screen and the clock time in ms. Between two changes it stands still.
+- Hits of sentences known by their sound: an action, and from when to when it was said. They come while the person speaks.
+- The transcript, some seconds later: the sentence, and for each word from when to when it was said.
+- What stands on the screen, as texts with their places (function screenReader).
+- The input file: `pointer ms x y` is a change, `say ms words` a written sentence that starts then (a word lasts 300 ms,
+  the next one starts 400 ms after it), `sound action from to` a hit that was already carried out.
+
+## Output Contract
+
+- A selection from the first place to the second, shown on the screen, and the comments on it, one line each:
+  { at, source, text, comment }. In a book also a highlight with the comment as its note.
+- The sentence for a language model: ⟨1⟩, ⟨2⟩ … stand where the pointer came to a new place, and a list tells x, y and what lies there.
+- The output file: `from x y`, `to x y` and so on with the place that was meant, `done action` for what the sound did
+  already, `text words` for the rest: a comment after a selection, else ordinary writing.
+
+## Execution Behavior
+
+1. **Here** is the place where the pointer stood longest while the sentence was said. Within 24 pixels it stands: thumbs tremble.
+2. **From here** puts a flag there and remembers the word, in a book by its place in the text, so pages can be turned in between.
+3. **Up to here** selects from the one to the other, in either order: whole words in a book, within one paragraph the
+   words between, else whole lines and buttons in reading order.
+4. **The comment** is what is said next, if it begins within 12 s; more sentences belong to it if each begins within 4 s
+   after the one before. A small label shows what was understood.
+5. **Never mind**, within 30 s, takes the last comment and its highlight back. The line in the file stays, and a new line says it was taken back.
+6. **The written sentence** gives the comments, and serves whoever has taught no sentence yet: a few phrases in Persian,
+   English, German and Italian. What a sound did already (within 700 ms) is not done again. "From here" counts only among the
+   first three words, "up to here" only after "from here": "it is far from here" stays ordinary text.
+7. **Every action of the system** can be given a sentence of one's own by saying it three times, chosen from a list in which
+   each action has a line about what it is good for; the model on the phone can explain it further.
+8. **Without the stick** the finger points: where it last touched.
+
+## Rules
+
+- Only changes of the pointer are kept, at most 2000, in memory. Places are written down only for sentences said while pointing.
+- Nothing listens unless the person switched on the writing of sounds; nothing polls while that is off.
+- The sentence with its places goes to the model the person asks, together with the question, for two minutes. If that
+  model runs elsewhere, what was pointed at goes there too. Text of a password field is never among it.
+- In a PDF both places must be on the same page.
+
+## Translate
+
+The trail, the phrases and the cutting of a sentence need no system: translate them first and run the cases. Around them a
+system must give the text at a place, a selection, a layer for marks and a transcript with the time of each word.

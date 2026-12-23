@@ -119,7 +119,7 @@ function FileChooser:getPathList(path, collate, dirs, files)
     if ok then
         unreadable_dir_content[path] = nil
         for f in iter, dir_obj do
-            if FileChooser.show_hidden or not util.stringStartsWith(f, ".") then
+            if self.show_hidden or not util.stringStartsWith(f, ".") then
                 local fullpath = path.."/"..f
                 local attributes = lfs.attributes(fullpath) or {}
                 local item = true
@@ -339,9 +339,10 @@ function FileChooser:refreshPath()
         and (self.ui.folder_shortcuts:getShortcutFullName(self.path) or BD.directory(filemanagerutil.abbreviate(self.path)))
     local items, readable = self:genItemTableFromPath(self.path)
     self:switchItemTable(nil, items, self.path_items[self.path], itemmatch, subtitle)
-    if self.is_fm and FileChooser.on_browser_refresh then -- Files windows follow (apps/kos/fileswindow.lua)
-        FileChooser.on_browser_refresh()
+    if self.is_fm and FileChooser.on_browser_refresh then -- the other instances of Files follow (apps/kos/filesview.lua)
+        FileChooser.on_browser_refresh(self, self._read_path ~= self.path)
     end
+    self._read_path = self.path
     if readable then
         self.unreadable_path_warned = nil
     elseif self.unreadable_path_warned ~= self.path then
@@ -431,7 +432,9 @@ end
 function FileChooser:toggleShowFilesMode(mode)
     -- modes: "show_flat_view", "show_hidden", "show_unsupported"
     FileChooser[mode] = not FileChooser[mode]
+    self[mode] = nil -- one instance may have shown hidden files on request
     G_reader_settings:saveSetting(mode, FileChooser[mode])
+    G_reader_settings:flush() -- IntelliJ reads it from the file
     self:refreshPath()
 end
 

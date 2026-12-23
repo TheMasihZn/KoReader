@@ -303,6 +303,8 @@ end
 
 function Device:init()
     AndroidBars.attach(callLauncher)
+    require("apps/kos/dragshape").attach(callLauncher)
+    require("apps/kos/actions").attach(callLauncher)
     installWindowSizeHooks()
     if AndroidBars.available() then -- set before the hooks, from the whole display
         android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
@@ -386,6 +388,9 @@ function Device:init()
                         UIManager:scheduleIn(0.1, function()
                             UIManager:broadcastEvent(Event:new("ShowQuickToggles"))
                         end)
+                    elseif new_file ~= nil and new_file:match("^kos:%l+/") then
+                        -- another program asks for a file, or shows one in Files
+                        UIManager:scheduleIn(0.1, function() require("apps/kos/choosefile").intent(new_file) end)
                     elseif new_file ~= nil and lfs.attributes(new_file, "mode") == "file" then
                         -- we cannot blit to a window here since we have no focus yet.
                         local InfoMessage = require("ui/widget/infomessage")
@@ -399,9 +404,7 @@ function Device:init()
                         UIManager:scheduleIn(0.2, function()
                             -- .kos / .record and other kos file types go to their app, books to the reader
                             local ok, FileHandlers = pcall(require, "apps/kos/filehandlers")
-                            if ok and #FileHandlers:forFile(new_file) > 0 then
-                                FileHandlers:open(new_file)
-                            else
+                            if not (ok and FileHandlers:openShared(new_file)) then
                                 require("apps/reader/readerui"):doShowReader(new_file)
                             end
                         end)

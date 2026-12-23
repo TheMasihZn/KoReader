@@ -1,0 +1,59 @@
+# Function: telegramBot.function
+
+## Input Contract
+
+A bot has a record: `token` (the key from BotFather), `name`, `role` ("interface" or "clipboard"), `owner` (the number of
+one Telegram account, as text, or none yet), `offset` (the first update that was not read yet), perhaps `off`.
+Updates come from Telegram's `getUpdates`, only the kinds `message` and `callback_query`.
+
+An example is one case: `role`, `owner` or `pairing: true` (pairing starts first, with the code K7K7K7K7K7), and `steps`. A step has `from` (account), and
+`say` (text), `press` (what a button carries) or `file` (its name); perhaps `age` (seconds since it was sent), `group`
+(written in that group, not in the private chat), `wait` (seconds that pass before the step). In the examples buttons
+are numbered b1, b2, … in the order they were made; the pretended phone has the entries of tests/kos/bottest.lua.
+
+## Output Contract
+
+For each step: `did`, what the phone was told to do, and `sent`, what goes back to Telegram, each in order.
+`(name)` stands for a call that is not a text message; `(help)` for the help text.
+
+## Execution Behavior
+
+1. **Asking.** The phone asks Telegram, with the question held open for 25 seconds. No server, no open port. This runs
+   beside the screen. After a failure it asks again after 5, 10, 20 … at most 300 seconds, or when Telegram says.
+2. **Place first.** The new `offset` is saved before any update runs. If saving fails, nothing runs.
+3. **Who.** A message counts only when: the sender is no bot, the chat is private, the chat's number is the sender's
+   number, and this is the owner's. A press counts when the sender is the owner. Everything else is counted and dropped, without an answer.
+4. **Pairing.** The phone shows a code of 10 characters from an alphabet without 0 O 1 I L. Whoever sends it (alone or
+   after `/start `, upper or lower case) in a private chat becomes the owner, and the owner before is forgotten. It
+   works once, for 5 minutes, and ends after 5 wrong codes. Only a text of the same length counts as a wrong code.
+5. **Old.** A text older than 120 seconds by Telegram's clock doesn't run. All old ones of one answer are shown together with
+   "Run" and "Forget them". A clipboard bot takes old texts as they are.
+6. **A text for an interface bot** is tried in this order: `/command`; lines that are all QUI commands; a REST line
+   (`GET /…`, `DELETE /…`); the exact name of one action or app; a sentence (function quiSentence).
+7. **A text for a clipboard bot** goes to the phone's clipboard, unchanged. It knows only /clip /copy /off /help.
+8. **Asked first:** QUI `sync` (it sends), REST `DELETE`, actions of KOReader whose name says that something is deleted,
+   reset, sent, installed, stopped and so on, and a sentence whose meaning was guessed by the model. A sentence of known words, or one
+   confirmed before, runs at once, except when it leads to `sync`.
+9. **Buttons** carry a random text of 24 characters, nothing else. What it means stays on the phone. A button works for 10 minutes;
+   pressing one switches off all buttons of its message. After a single `panel` or `delta` command there is "Undo", which works until another QUI command
+   runs from this bot.
+10. **Several matches** for /open or /do: at most 8 buttons to choose from.
+11. **Files** up to 20 MB are saved in the folder `telegram` of the home folder. The name loses `/ \ : * ? " < > |` and leading dots;
+    a name that exists gets a number.
+12. **Language** of the answers: Persian when the message has Persian letters or the account's language is Persian, else English.
+
+## Rules
+
+- The key is in one file in the app's own storage: not in the settings, not synced, not backed up. It appears in no log,
+  error or message. It is part of every address, so no address leaves the network part.
+- The connection is used only when the certificate is trusted by the device and names the host. Otherwise nothing is sent.
+- Settings whose names say token, secret, password or key can't be read or written through the bot.
+- There is no command that runs a shell or a program text.
+- Off means that the phone asks nothing. "/off" in Telegram switches the bot off; only the phone switches it on.
+- A message to Telegram has at most 3800 bytes, cut at a whole character.
+
+## Translate
+
+Translate the core first (telegrambot.lua: no network, no screen). Give it the pretended phone of tests/kos/bottest.lua and run every
+example, then the part "what must never happen" of that test. Then the network, against telegramStandIn.py. A key in
+the platform's safe store is better than a file. Check the name in the certificate if the library doesn't.

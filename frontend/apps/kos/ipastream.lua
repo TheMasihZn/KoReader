@@ -167,4 +167,20 @@ function IpaStream.poll(q_root, path, st)
     return count
 end
 
+--- What was said last, as phones joined, short pauses kept: between the last two long pauses, or with
+-- `open` after the last one, when the person is still speaking.
+function IpaStream.lastUtterance(st, open)
+    local list, LONG = st.entries, "‖"
+    local stop = #list
+    if not open then
+        while stop > 0 and list[stop] ~= LONG do stop = stop - 1 end
+        stop = stop - 1
+    elseif list[stop] == LONG then
+        stop = stop - 1
+    end
+    local start = stop
+    while start > 0 and list[start] ~= LONG do start = start - 1 end
+    return table.concat(list, "", start + 1, math.max(start, stop))
+end
+
 return IpaStream

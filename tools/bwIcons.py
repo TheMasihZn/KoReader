@@ -38,7 +38,7 @@ APPS = {
     "jsonview": "braces", "keyboardlayout": "keyboard", "readingcomfort": "lightbulb", "appinstaller": "apps_add_in",
     "pendulums": "pulse", "updates": "arrow_sync", "lightlab": "flash", "icons": "image_edit", "viewer3d": "cube",
     "snapshot": "camera", "versions": "document_multiple", "texteditor": "note_edit", "httpinspector": "plug_connected",
-    "SSH": "lock_closed", "qrclipboard": "qr_code", "whatsbuilt": "text_bullet_list_square", "gdrive": "cloud",
+    "SSH": "lock_closed", "qrclipboard": "qr_code", "whatsbuilt": "text_bullet_list_square", "completeness": "checkmark", "gdrive": "cloud",
     "assistant": "person_voice", "zorinremote": "desktop", "voxelroom": "cube_multiple", "privbridge": "shield",
     # apps that only the Android start screen has
     "allapps": "grid", "devices": "phone_laptop", "traffic": "arrow_bidirectional_up_down", "latex": "math_format_professional",

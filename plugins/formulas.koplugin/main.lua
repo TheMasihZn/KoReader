@@ -232,7 +232,7 @@ function Formulas:openSystem(sys, ctx)
             top_row[#top_row + 1] = { text = _("Open…"), callback = function()
                 local PathChooser = require("ui/widget/pathchooser")
                 UIManager:show(PathChooser:new{
-                    title = _("Long-press a .formulas file"),
+                    title = _("Open a .formulas file"),
                     select_directory = false,
                     select_file = true,
                     path = require("apps/kos/home").get(),

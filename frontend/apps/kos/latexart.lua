@@ -22,10 +22,11 @@ local LatexArt = {}
 local Scene = {}
 Scene.__index = Scene
 
+--- equal = true: one unit is as long across as up, so angles and circles are true; the scene sits in the middle.
 function LatexArt.scene(view)
     view = view or {}
     return setmetatable({
-        xmin = view.xmin or 0, xmax = view.xmax or 1, ymin = view.ymin or 0, ymax = view.ymax or 1,
+        xmin = view.xmin or 0, xmax = view.xmax or 1, ymin = view.ymin or 0, ymax = view.ymax or 1, equal = view.equal,
         shapes = {},
     }, Scene)
 end
@@ -45,11 +46,17 @@ function Scene:text(x, y, tex, o) return add(self, "text", { x = x, y = y, tex =
 --- A polyline through {{x,y},...}
 function Scene:path(points, o) return add(self, "path", { points = points }, o) end
 
+--- Pixels per unit across and up in a w x h box.
+function Scene:scale(w, h)
+    local sx, sy = w / (self.xmax - self.xmin), h / (self.ymax - self.ymin)
+    if self.equal then sx = math.min(sx, sy) sy = sx end
+    return sx, sy
+end
+
 --- World -> pixel inside a w x h box.
 function Scene:toPixel(x, y, w, h)
-    local px = (x - self.xmin) / (self.xmax - self.xmin) * w
-    local py = (1 - (y - self.ymin) / (self.ymax - self.ymin)) * h
-    return px, py
+    local sx, sy = self:scale(w, h)
+    return w / 2 + (x - (self.xmin + self.xmax) / 2) * sx, h / 2 - (y - (self.ymin + self.ymax) / 2) * sy
 end
 
 ---------------------------------------------------------------------------
@@ -143,6 +150,14 @@ function LatexArt.unicode(tex)
                     local a, j = group(str, i + 5)
                     out[#out + 1] = "√(" .. conv(a) .. ")"
                     i = j
+                elseif name == "mathrm" or name == "text" then
+                    local a, j = group(str, i + #name + 1)
+                    out[#out + 1] = conv(a)
+                    i = j
+                elseif name == "quad" then
+                    out[#out + 1] = "   "
+                    i = i + 5
+                    if str:sub(i, i) == " " then i = i + 1 end
                 elseif name == "left" or name == "right" then
                     i = i + #name + 1
                 elseif name and (name == "dot" or name == "ddot") then
@@ -154,7 +169,8 @@ function LatexArt.unicode(tex)
                     i = i + #name + 1
                     if str:sub(i, i) == " " then i = i + 1 end
                 else
-                    out[#out + 1] = str:sub(i + 1, i + 1)
+                    local ch = str:sub(i + 1, i + 1)
+                    out[#out + 1] = ch == "," and " " or ch -- \, is a thin space
                     i = i + 2
                 end
             elseif c == "^" then
@@ -214,6 +230,7 @@ end
 --- Draws the scene into the box (x, y, w, h) of a blitbuffer.
 -- `Blitbuffer` is passed in so this file loads anywhere; `draw_text(bb, x, y, text)` is optional.
 function LatexArt.paint(scene, bb, x, y, w, h, Blitbuffer, draw_text)
+    local sx, sy = scene:scale(w, h)
     for _i, s in ipairs(scene.shapes) do
         local color = Blitbuffer.Color8(math.floor((s.gray or 0) * 255))
         local W = math.max(1, math.floor(s.width or 1))
@@ -233,14 +250,14 @@ function LatexArt.paint(scene, bb, x, y, w, h, Blitbuffer, draw_text)
             end
         elseif s.kind == "circle" then
             local cx, cy = P(s.x, s.y)
-            circle(bb, cx, cy, s.r / (scene.xmax - scene.xmin) * w, W, s.fill, color)
+            circle(bb, cx, cy, s.r * sx, W, s.fill, color)
         elseif s.kind == "dot" then
             local cx, cy = P(s.x, s.y)
             circle(bb, cx, cy, math.max(2, W), W, true, color)
         elseif s.kind == "rect" then
             local ax, ay = P(s.x, s.y + s.h)
-            local pw = s.w / (scene.xmax - scene.xmin) * w
-            local ph = s.h / (scene.ymax - scene.ymin) * h
+            local pw = s.w * sx
+            local ph = s.h * sy
             if s.fill then bb:paintRect(math.floor(ax), math.floor(ay), math.floor(pw), math.floor(ph), color)
             else bb:paintBorder(math.floor(ax), math.floor(ay), math.floor(pw), math.floor(ph), W, color) end
         elseif s.kind == "text" and draw_text then

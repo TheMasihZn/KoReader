@@ -186,6 +186,7 @@ function Plugin:launchApp()
             local preview_widget
             if State.svg_path and lfs.attributes(State.svg_path, "mode") == "file" then
                 preview_widget = ImageWidget:new{
+                    file_do_cache = false, -- redrawn each time; on a wide screen it is bigger than the whole picture cache
                     file = State.svg_path,
                     width = inner_w,
                     height = svg_h,

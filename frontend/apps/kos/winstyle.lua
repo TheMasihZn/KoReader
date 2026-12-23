@@ -30,11 +30,12 @@ local LIGHT = {
     accent = { 0, 95, 184 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
     footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 }, pressed = { 229, 229, 229 },
     text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
+    opposite = { 217, 113, 28 }, -- of the accent: loading bubbles, the second curve of a plot
 }
 local DARK = {
     accent = { 96, 205, 255 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
     footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 }, pressed = { 61, 61, 61 },
-    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 },
+    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 }, opposite = { 255, 157, 92 },
 }
 function Style.palette(dark) return dark and DARK or LIGHT end
 
@@ -302,6 +303,7 @@ end
 --- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
+    if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
     local TextWidget = require("ui/widget/textwidget")
     local face = require("ui/font"):getFace("cfont", opts.size or 14)
     local t = TextWidget:new{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }

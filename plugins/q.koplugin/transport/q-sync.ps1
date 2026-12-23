@@ -38,6 +38,11 @@ if (-not $Remote) {
         }
     }
 }
+$script:CentralFull = ""
+$fullConf = Join-Path $Q ".q\central.conf"
+if (Test-Path $fullConf) {
+    foreach ($line in Get-Content $fullConf) { if ($line -match '^\s*full\s*=\s*(\w+)') { $script:CentralFull = $Matches[1] } }
+}
 New-Item -ItemType Directory -Force -Path (Split-Path $Log), $StateDir, (Join-Path $Q ".q\sessions"), (Join-Path $Q ".q\updates") | Out-Null
 
 function Write-QLog([string]$Text) {
@@ -54,6 +59,11 @@ $CommonFlags = @(
     "--exclude", "*.qpart",
     # settings travel key by key through Q/.q/settings/*.qset (apps/kos/qsettings.lua), never as whole files
     "--exclude", "apps/*/settings.reader.lua*", "--exclude", "apps/*/settings/**",
+    # KOReader inside Q (Q/koreader): this device's settings, cache, history and logs stay here (QTree.DEVICE_LOCAL)
+    "--exclude", "/koreader/settings.reader.lua*", "--exclude", "/koreader/settings/**", "--exclude", "/koreader/cache/**",
+    "--exclude", "/koreader/history/**", "--exclude", "/koreader/history.lua*", "--exclude", "/koreader/docsettings/**",
+    "--exclude", "/koreader/ota/**", "--exclude", "/koreader/clipboard/**", "--exclude", "/koreader/crash*.log",
+    "--exclude", "/koreader/unified.lua",
     # secrets never leave the device (same list as QSecrets.kt)
     "--ignore-case",
     "--exclude", "*.key", "--exclude", "*.token", "--exclude", "*.secret", "--exclude", "*.pem",
@@ -63,6 +73,9 @@ $CommonFlags = @(
     "--exclude", "secrets/**", "--exclude", ".secrets/**",
     "--log-file", $Log, "--log-level", "INFO"
 )
+# local-only paths (Q/.q/policy.tsv: builds, APKs, models) never go to Drive; the Q plugin writes this list
+$DriveExcludes = Join-Path $Q ".q\drive-excludes.txt"
+if (Test-Path $DriveExcludes) { $CommonFlags += @("--exclude-from", $DriveExcludes) }
 
 function Get-LedgerMaxSeq([string]$Path) {
     if (-not (Test-Path $Path)) { return 0 }
@@ -105,7 +118,10 @@ function Invoke-QPull {
     if (Test-Path $upd) {
         try { & $upd -Sync -Worker -Refreshed -Q $Q -Remote $Remote -StateDir $StateDir } catch { Write-QLog "delta step note: $_" }
     }
-    & rclone copy $Remote $Q @CommonFlags
+    # Offline devices keep only φ0 (with .integral); "full = yes" in central.conf keeps every level.
+    $pullFlags = @()
+    if (-not ($script:CentralFull -match '^(yes|true|1)$')) { $pullFlags = @("--exclude", "/Q/**") }
+    & rclone copy $Remote $Q @CommonFlags @pullFlags
     if ($LASTEXITCODE -ne 0) { throw "rclone pull failed (exit $LASTEXITCODE, see $Log)" }
     $latest = Get-LedgerMaxSeq (Join-Path $Q ".q\ledger.tsv")
     if ($latest -gt 0) {

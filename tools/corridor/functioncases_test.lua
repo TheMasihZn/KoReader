@@ -1,5 +1,5 @@
 --[[--
-Runs the examples of the saved functions windowsLook, fileExplorer and claudePrograms (functions/*.function) on the
+Runs the examples of the saved functions listed in STEPS (functions/*.function) on the
 code they were written from. Run by tools/corridor/test.lua, or alone from the repository root:
     luajit tools/corridor/functioncases_test.lua            compare
     luajit tools/corridor/functioncases_test.lua --print windowsLook     print the answers, for new examples
@@ -71,6 +71,17 @@ function STEPS.windowsLook()
     }
 end
 
+function STEPS.uiControls() return require("apps/kos/ui/values") end
+
+function STEPS.loadingPlaceholder()
+    return {
+        bubble = function(...)
+            local x, y, r = require("apps/kos/ui/loading").bubble(...)
+            return { math.floor(x + 0.5), math.floor(y + 0.5), math.floor(r + 0.5) }
+        end,
+    }
+end
+
 function STEPS.fileExplorer()
     local X, WinList = require("apps/kos/winexplorer"), require("apps/kos/winlist")
     local nav = { back = {}, fwd = {} }
@@ -98,6 +109,19 @@ function STEPS.fileExplorer()
     }
 end
 
+function STEPS.chooseFile()
+    local C = require("apps/kos/choosefile")
+    local function some(list) return #list > 0 and list or nil end
+    return {
+        matches = function(name, ext) return C.matches(name, some(ext)) end,
+        saveName = function(name, ext) return C.saveName(name, some(ext)) or false end,
+        tap = function(mode, multiple, picked, path) return { C.tap({ mode = mode, multiple = multiple }, picked, path) } end,
+        result = function(mode, folder, picked, name, ext)
+            return C.result({ mode = mode, extensions = some(ext) }, folder, picked, name) or false
+        end,
+    }
+end
+
 function STEPS.claudePrograms()
     local P = require("apps/kos/claudeprograms")
     return {
@@ -107,6 +131,19 @@ function STEPS.claudePrograms()
             for _, a in ipairs(apps) do a.tap_only = true end
             local new_pins, new_seen = P.newPins(apps, pins, seen)
             return new_pins and { new_pins, new_seen } or false
+        end,
+    }
+end
+
+function STEPS.openFile()
+    local F = require("apps/kos/filetypes")
+    return {
+        find = function(user, shipped, path, declared)
+            local t, ext = F.lookup(F.merge(F.parse(user), F.parse(shipped)), path, declared ~= "" and declared or nil)
+            return t and { t.type, t.title, table.concat(t.open, " "), t.like, ext or "" } or false
+        end,
+        always = function(user, ext, way, open)
+            return F.withDefault(user, ext, way, { type = "t", title = "T", like = "", about = "", open = open })
         end,
     }
 end
@@ -142,6 +179,56 @@ function STEPS.liveState()
     }
 end
 
+local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+local function rects(list) local o = {}; for i, r in ipairs(list or {}) do o[i] = rect(r) end; return o end
+
+function STEPS.keyboardLens()
+    local Lens = require("apps/kos/lens")
+    local map
+    local function about(m) map = m; return m and { m.kind, m.bounds.x, m.bounds.y, m.bounds.w, m.bounds.h } or false end
+    local function spot(x, y) return x and thousandths({ x, y }) or false end
+    return {
+        gap = function(band, covered) return about(Lens.gap(rect(band), Lens.freeRows(rect(band), rects(covered)))) end,
+        bridge = function(band, mouth, room) return about(Lens.bridge(rect(band), rect(mouth), room)) end,
+        glide = function(p, v, to, dt) return thousandths({ Lens.glide(p, v, to, dt) }) end,
+        hole = function(shape, screen, reach, keep)
+            return about(Lens.hole(rect(shape), Lens.reachRect(rect(shape), rect(screen), reach, rects(keep))))
+        end,
+        toScreen = function(x, y) return spot(map:toScreen(x, y)) end,
+        toSource = function(x, y) return spot(map:toSource(x, y)) end,
+        scale = function(x, y) return thousandths({ map:scaleAt(x, y) }) end,
+    }
+end
+
+function STEPS.flowAround()
+    local F = require("apps/kos/flowaround")
+    return {
+        pieces = function(x0, x1, y0, y1, shapes, min_w) return F.pieces(x0, x1, y0, y1, rects(shapes), min_w) end,
+        text = function(area, line_h, shapes, words, space, min_w, rtl)
+            local placed, rest = F.text(rect(area), line_h, rects(shapes), words, { space = space, min_w = min_w, rtl = rtl })
+            return { placed, rest or 0 }
+        end,
+        grid = function(area, w, h, shapes, n) return F.grid(rect(area), w, h, rects(shapes), n) end,
+    }
+end
+
+function STEPS.overlapRule()
+    local O = require("apps/kos/overlap")
+    return {
+        solve = function(items, area, maybe_covered)
+            local list = {}
+            for i, it in ipairs(items) do
+                list[i] = rect{ it[3], it[4], it[5], it[6] }
+                list[i].id, list[i].priority, list[i].min_w, list[i].min_h = it[1], it[2], it[7], it[8]
+            end
+            local placed, left_out = O.solve(list, rect(area), rects(maybe_covered))
+            local out = {}
+            for i, p in ipairs(placed) do out[i] = { p.id, p.x, p.y, p.w, p.h } end
+            return { out, left_out }
+        end,
+    }
+end
+
 local function lines(name, part)
     local out = {}
     for line in assert(io.open(("functions/%s.function/%s.%s"):format(name, name, part))):lines() do out[#out + 1] = line end
@@ -161,7 +248,7 @@ local function run(check)
         check(#cases > 0 and #cases == #want, name .. ": one answer for each example")
         for i, line in ipairs(cases) do
             local got = answers(name, line)
-            check(got == want[i], ("%s, example %d: got %s"):format(name, i, got))
+            check(got == JSON.encode(assert(JSON.decode(want[i]))), ("%s, example %d: got %s"):format(name, i, got))
         end
     end
 end

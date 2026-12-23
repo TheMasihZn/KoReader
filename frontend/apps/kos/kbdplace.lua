@@ -198,6 +198,15 @@ function KbdPlace.get()
     }
 end
 
+--- pure: the rectangles that hold keys, for a place as get() returns it. Things that lay themselves out
+-- flow around them (apps/kos/flowaround.lua). Empty when closed or docked with its own strip.
+function KbdPlace.keyRects(place)
+    local r, g = place.rect, place.gap
+    if not (place.visible and r) or place.mode == "docked" then return {} end
+    if place.mode ~= "split" or not g then return { { x = r.x, y = r.y, w = r.w, h = r.h } } end
+    return { { x = r.x, y = r.y, w = g.x - r.x, h = r.h }, { x = g.x + g.w, y = r.y, w = r.x + r.w - g.x - g.w, h = r.h } }
+end
+
 --- pure: same rectangle?
 function KbdPlace.sameRect(a, b)
     if a == nil or b == nil then return a == b end

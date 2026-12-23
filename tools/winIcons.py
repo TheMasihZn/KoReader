@@ -38,7 +38,7 @@ APPS = {
     "updates": ("arrow_sync", BLUE), "lightlab": ("flash", ORANGE), "icons": ("image_edit", PINK),
     "viewer3d": ("cube", TEAL), "snapshot": ("camera", SLATE), "versions": ("document_multiple", PURPLE),
     "texteditor": ("note", BLUE), "httpinspector": ("plug_connected", TEAL), "SSH": ("lock_closed", SLATE),
-    "qrclipboard": ("qr_code", SLATE), "whatsbuilt": ("text_bullet_list_square", GREEN), "gdrive": ("cloud", BLUE),
+    "qrclipboard": ("qr_code", SLATE), "whatsbuilt": ("text_bullet_list_square", GREEN), "completeness": ("checkmark", GREEN), "gdrive": ("cloud", BLUE),
     "assistant": ("mic_sparkle", BLUE), "zorinremote": ("desktop", TEAL), "voxelroom": ("cube", PURPLE),
     "privbridge": ("shield", RED),
 }

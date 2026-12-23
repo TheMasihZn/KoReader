@@ -11,7 +11,7 @@ and the user's own are kept in the setting kos_pipelines. With no pipeline named
 the "search" pipeline (universal search).
 
 Steps that exist: trim lower upper firstWord rest search app telegram echo
-Telegram needs two settings: kos_telegram_token (from @BotFather) and kos_telegram_chat (your chat id).
+Telegram sends to your own bots (app "Telegram").
 Everything a run did is returned as a trace, line by line, for the action log.
 ]]
 
@@ -94,8 +94,8 @@ end)
 --- Sends one message with the Telegram bot API. `transport(url, json_body)` -> http code, body text;
 -- the default uses LuaSec on the device. Only the token and chat id from the settings are used.
 function Pipeline.telegramSend(token, chat, text, transport)
-    if not token or token == "" then return nil, "no bot token (setting kos_telegram_token, from @BotFather)" end
-    if not chat or chat == "" then return nil, "no chat id (setting kos_telegram_chat)" end
+    if not token or token == "" then return nil, "no bot token" end
+    if not chat or chat == "" then return nil, "no chat id" end
     local JSON = require("json")
     local url = "https://api.telegram.org/bot" .. token .. "/sendMessage"
     local body = JSON.encode({ chat_id = chat, text = text })
@@ -118,11 +118,14 @@ function Pipeline.httpsPost(url, body)
     return code, table.concat(sink)
 end
 
+--- With a key in ctx: that bot. Without one: the bots of the Telegram app, which keeps their keys to itself.
 Pipeline.register("telegram", function(t, ctx)
-    local token = ctx.telegram_token or (G_reader_settings and G_reader_settings:readSetting("kos_telegram_token"))
-    local chat = ctx.telegram_chat or (G_reader_settings and G_reader_settings:readSetting("kos_telegram_chat"))
-    local ok, err = Pipeline.telegramSend(token, chat, t, ctx.transport)
-    if not ok then return nil, err end
+    if ctx.telegram_token then
+        local ok, err = Pipeline.telegramSend(ctx.telegram_token, ctx.telegram_chat, t, ctx.transport)
+        if not ok then return nil, err end
+    else
+        require("ui/uimanager"):broadcastEvent(require("ui/event"):new("TelegramSay", t))
+    end
     return t
 end)
 

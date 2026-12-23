@@ -268,7 +268,25 @@ function FileManager:setupLayout()
     local file_chooser = FileChooser:new(windows_look and Explorer.listOptions(self, options) or options)
     self.file_chooser = file_chooser
     self.focused_file = nil -- use it only once
+    self:addFileActions(file_chooser)
 
+    local fm_ui = FrameContainer:new{
+        padding = 0,
+        bordersize = 0,
+        background = Blitbuffer.COLOR_WHITE,
+        windows_look and Explorer.frame(self, file_chooser) or file_chooser,
+    }
+
+    self[1] = fm_ui
+
+    -- No need to reinvent the wheel, use FileChooser's layout
+    self.layout = file_chooser.layout
+
+    self:registerKeyEvents()
+end
+
+--- What a tap and a long-press on a file do. Also for the instances in windows (apps/kos/filesview.lua).
+function FileManager:addFileActions(file_chooser)
     local file_manager = self
 
     function file_chooser:onFileSelect(item)
@@ -277,7 +295,7 @@ function FileManager:setupLayout()
             file_manager.selected_files[item.path] = item.dim
             self:updateItems(1, true)
         else
-            filemanagerutil.openFile(file_manager, item.path)
+            require("apps/kos/filehandlers").tap(file_manager, item.path)
         end
         return true
     end
@@ -456,20 +474,6 @@ function FileManager:setupLayout()
         UIManager:show(self.file_dialog)
         return true
     end
-
-    local fm_ui = FrameContainer:new{
-        padding = 0,
-        bordersize = 0,
-        background = Blitbuffer.COLOR_WHITE,
-        windows_look and Explorer.frame(self, file_chooser) or file_chooser,
-    }
-
-    self[1] = fm_ui
-
-    -- No need to reinvent the wheel, use FileChooser's layout
-    self.layout = file_chooser.layout
-
-    self:registerKeyEvents()
 end
 
 function FileManager:registerKeyEvents()
@@ -511,6 +515,7 @@ function FileManager:init()
     self.active_widgets = {}
     self.postInitCallback = {}
 
+    require("apps/kos/filesview").install(self) -- other instances of Files follow this one, and it follows them
     self:registerModule("screenshot", Screenshoter:new{
         prefix = "FileManager",
         ui = self,
@@ -969,6 +974,7 @@ function FileManager:onCloseWidget()
     else
         logger.warn("FileManager instance mismatch! Closed", tostring(self), "while the active one is supposed to be", tostring(FileManager.instance))
     end
+    require("apps/kos/filesview").leave(self)
     FileManager.instance = nil
 end
 
@@ -985,6 +991,11 @@ end
 function FileManager:onSetupShowReader()
     self.tearing_down = true
     self.dithered = nil
+end
+
+--- Back in UniOS: other apps may have changed the folder.
+function FileManager:onResume()
+    require("apps/kos/filesview").check()
 end
 
 function FileManager:onRefresh()
@@ -1818,18 +1829,21 @@ end
 function FileManager:onSetSortBy(mode)
     G_reader_settings:saveSetting("collate", mode)
     self.file_chooser:clearSortingCache()
+    G_reader_settings:flush() -- IntelliJ reads the order from the file
     self.file_chooser:refreshPath()
     return true
 end
 
 function FileManager:onSetReverseSorting(toggle)
     G_reader_settings:saveSetting("reverse_collate", toggle or nil)
+    G_reader_settings:flush() -- IntelliJ reads the order from the file
     self.file_chooser:refreshPath()
     return true
 end
 
 function FileManager:onSetMixedSorting(toggle)
     G_reader_settings:saveSetting("collate_mixed", toggle or nil)
+    G_reader_settings:flush() -- IntelliJ reads the order from the file
     self.file_chooser:refreshPath()
     return true
 end

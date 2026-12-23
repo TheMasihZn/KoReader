@@ -50,9 +50,17 @@ function DataStorage:getDataDir()
         -- The folders of the former second instances are copied in once and stay where they are (koreaderunify.lua).
         local ext_root = android.getExternalStoragePath()
         data_dir = ext_root .. "/koreader"
+        local former = DataStorage.formerDataDirs(ext_root)
+        -- KOReader inside Q (masih, 2026-12-22: Q at the root of the storage, KOReader inside it).
+        -- Used once /sdcard/Q/koreader exists; nothing is moved here, so until then /sdcard/koreader stays.
+        if lfs and lfs.attributes(ext_root .. "/Q/koreader", "mode") == "directory" then
+            -- sync may have brought that folder from another device: what this one had comes along first
+            table.insert(former, 1, data_dir)
+            data_dir = ext_root .. "/Q/koreader"
+        end
         if lfs then
             local ok, err = pcall(function()
-                require("koreaderunify").run(data_dir, DataStorage.formerDataDirs(ext_root), lfs, { { "/sdcard", ext_root } })
+                require("koreaderunify").run(data_dir, former, lfs, { { "/sdcard", ext_root } })
             end)
             if not ok then android.LOGW("One KOReader: " .. tostring(err)) end
         end

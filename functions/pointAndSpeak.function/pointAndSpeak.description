@@ -1,0 +1,10 @@
+Pointing and speaking at the same time: "from here", the pointer moves, "up to here", and what is said next is a comment on the text in between.
+
+Why: masih wants to work with a thumb on the phone and the voice, and wants a language model to know where the pointer was
+at every word. The answer has to come at once, so no language model decides here: sentences are known by their sound, like
+handwritten characters are known by their shape (function soundSentence).
+
+- Kind: code
+- Code: frontend/apps/kos/pointing.lua, frontend/apps/kos/pointertrail.lua, frontend/apps/kos/screentext.lua, frontend/apps/kos/screenmarks.lua, frontend/apps/kos/actions.lua, plugins/pointspeak.koplugin/main.lua
+- Translations: none yet
+- Check: luajit tests/kos/pointingtest.lua (it runs the cases of this function) and tools/windowTests/run.sh point
