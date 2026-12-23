@@ -1,0 +1,9 @@
+An area the user draws once around what the thumb reaches: own characters, a pointing stick and a ring of functions, in one touch.
+
+Why: masih wants all input where the thumb rests, without bending the hand: characters of their own that stand for a letter,
+a command or any action, the red pointing stick of old ThinkPads, a knock on the back as a click, and the functions of a watch.
+
+- Kind: code
+- Code: frontend/apps/kos/thumbinput.lua, frontend/apps/kos/thumbtouch.lua, frontend/apps/kos/thumbshape.lua, frontend/apps/kos/thumbring.lua, frontend/apps/kos/pointer.lua, frontend/apps/kos/actions.lua, frontend/apps/kos/magiccharset.lua, plugins/thumbinput.koplugin/main.lua
+- Translations: Kotlin, for Android's part: koreaderapp system/ThumbBridge.kt and system/KnockDetector.kt in IntellijCommunityAndroid
+- Check: luajit tests/kos/thumbinputtest.lua and tools/windowTests/run.sh thumb

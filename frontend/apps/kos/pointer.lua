@@ -1,0 +1,112 @@
+--[[--
+The pointer of the thumb area's stick (apps/kos/thumbinput.lua): moves by a push, clicks by a tap on the back of the phone.
+
+    Pointer.get()               { x, y, visible, source, at } or nil when there was none yet; `at` = clock time in ms
+    Pointer.moveTo(x, y, source), Pointer.nudge(dx, dy)
+    Pointer.click(count), Pointer.hold()    at its place -> false when no pointer is shown
+    Pointer.rect()              what it covers on the screen, or nil
+
+x and y are the program's own pixels, over the whole screen. Where the content is drawn bent (apps/kos/lensview.lua,
+between the halves of the keyboard) the pointer is drawn at the bent place, so it slows down there by itself,
+and is clicked at the bent place, from which the lens finds x, y again.
+Every change goes to apps/kos/pointertrail.lua, which knows where the pointer was while a word was spoken.
+]]
+
+local Pointer = { SHOWN = 6 } -- seconds it stays after the last move
+
+local at -- { x, y, visible, source, at }
+local changed -- fn(): paint again
+
+local function optional(name)
+    local ok, m = pcall(require, name)
+    return ok and type(m) == "table" and m or nil
+end
+local Lens, Trail = optional("apps/kos/lensview"), optional("apps/kos/pointertrail")
+
+local function UI() return require("ui/uimanager") end
+local function Screen() return require("device").screen end
+
+function Pointer.onChange(fn) changed = fn end
+
+function Pointer.get() return at and { x = at.x, y = at.y, visible = at.visible, source = at.source, at = at.at } end
+
+local function hide()
+    if at and at.visible then
+        at.visible = false
+        if changed then changed() end
+    end
+end
+Pointer.hide = hide
+
+local function stay()
+    UI():unschedule(hide)
+    UI():scheduleIn(Pointer.SHOWN, hide)
+end
+
+function Pointer.moveTo(x, y, source)
+    x = math.max(0, math.min(Screen():getWidth() - 1, x))
+    y = math.max(0, math.min(Screen():getHeight() - 1, y))
+    local same = at and at.x == x and at.y == y
+    if not same then
+        local time = require("ui/time")
+        at = { x = x, y = y, visible = at and at.visible, source = source, at = math.floor(time.to_ms(time.realtime())) }
+        if Trail and Trail.moved then pcall(Trail.moved, x, y, source) end
+    end
+    stay()
+    if (not same or not at.visible) then
+        at.visible = true
+        if changed then changed() end
+    end
+end
+
+function Pointer.nudge(dx, dy, source)
+    if at then Pointer.moveTo(at.x + dx, at.y + dy, source or at.source) end
+end
+
+-- Where x, y are drawn.
+local function drawn()
+    if Lens and Lens.toScreen then
+        local ok, x, y = pcall(Lens.toScreen, at.x, at.y)
+        if ok and x and y then return x, y end
+    end
+    return at.x, at.y
+end
+
+local function act(name, count)
+    if not at or not at.visible then return false end
+    stay()
+    local x, y = drawn()
+    x, y = math.floor(x), math.floor(y)
+    for _ = 1, count or 1 do require("apps/kos/inputlayer")[name](x, y, "pointer") end
+    return true
+end
+function Pointer.click(count) return act("tap", count) end
+function Pointer.hold() return act("hold") end
+
+local function size() return math.max(14, Screen():scaleBySize(20)) end
+
+function Pointer.rect()
+    if not at or not at.visible then return nil end
+    local x, y = drawn()
+    local s = size()
+    return { x = math.floor(x) - 1, y = math.floor(y) - 1, w = math.floor(s * 0.72) + 3, h = s + 3 }
+end
+
+--- An arrow, black with a white edge: seen on anything, also as an outline.
+function Pointer.paint(bb)
+    local r = Pointer.rect()
+    if not r then return end
+    local BB = require("ffi/blitbuffer")
+    local s = size()
+    local edge = math.max(1, math.floor(s / 12))
+    local function arrow(x, y, h, color)
+        for i = 0, h - 1 do
+            local w = math.floor(i < h * 0.72 and i * 0.95 or (h - i) * 0.5) + 1
+            bb:paintRect(x, y + i, w, 1, color)
+        end
+    end
+    arrow(r.x, r.y, r.h, BB.COLOR_WHITE)
+    arrow(r.x + edge, r.y + edge * 2, r.h - edge * 4, BB.COLOR_BLACK)
+end
+
+return Pointer

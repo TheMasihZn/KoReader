@@ -580,6 +580,9 @@ local dispatcher_menu_order = {
     "kopt_auto_straighten",
 }
 
+--- Every action there is, for lists to choose from (apps/kos/actions.lua, apps/kos/voicecommands.lua).
+Dispatcher.settingsList = settingsList
+
 --[[--
     add settings from CreOptions / KoptOptions
 --]]--

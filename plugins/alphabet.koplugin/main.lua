@@ -5,11 +5,13 @@ Write: draw one stroke at a time; each is recognised and added to the row. A sha
 yet shows as "?" (hold the row to name it). Run evaluates the row as a program (postfix: operators after
 their characters); Send gives its meaning to the computer: "cmd:…" lines go through the Home input line
 (open apps, search, bots, when), plain text is put together and sent the same way.
-New character: draw the same shape three times, then type what it means.
+New character: draw the same shape three times, then type what it means, or pick any action of UniOS
+(apps/kos/actions.lua) from a list. The thumb area (apps/kos/thumbinput.lua) reads the same characters.
 File: <home>/kosMagic/magic.jsonl, the same format as the magicCharset repo (Python reads it too).
 ]]
 local AppWindow = require("apps/kos/appwindow")
 local Blitbuffer = require("ffi/blitbuffer")
+local ButtonDialog = require("ui/widget/buttondialog")
 local ButtonTable = require("ui/widget/buttontable")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
@@ -18,26 +20,29 @@ local Home = require("apps/kos/home")
 local InfoMessage = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local InputDialog = require("ui/widget/inputdialog")
+local Actions = require("apps/kos/actions")
 local MC = require("apps/kos/magiccharset")
+local ThumbInput = require("apps/kos/thumbinput")
 local TextBoxWidget = require("ui/widget/textboxwidget")
+local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
-local lfs = require("libs/libkoreader-lfs")
 local _ = require("gettext")
 local T = require("ffi/util").template
+local Screen = require("device").screen
 
 local AlphabetApp = WidgetContainer:extend{ name = "kosAlphabet", is_doc_only = false }
 
-local function path()
-    local d = Home.get() .. "/kosMagic"
-    if lfs.attributes(d, "mode") ~= "directory" then lfs.mkdir(d) end
-    return d .. "/magic.jsonl"
-end
-
-local function device()
-    local ok, Device = pcall(require, "device")
-    return ok and tostring(Device.model or "device") or "device"
+--- What a character stands for, as a person reads it.
+local function meaningText(record)
+    local out = {}
+    for i, m in ipairs(record.meaning) do
+        local id = m:match("^do:(.+)$")
+        local a = id and Actions.get(id)
+        out[i] = a and a.title or m
+    end
+    return table.concat(out, "; ")
 end
 
 local function dot(bb, x, y, r, color)
@@ -51,6 +56,7 @@ end
 
 --- A glyph (32 points in 0..255) drawn into a box.
 local function drawGlyph(bb, g, x, y, size, r, color)
+    if #g == 0 then return end
     local k = (size - 2 * r - 2) / 255
     for i = 2, #g do
         line(bb, x + r + 1 + g[i - 1][1] * k, y + r + 1 + g[i - 1][2] * k, x + r + 1 + g[i][1] * k, y + r + 1 + g[i][2] * k, r, color)
@@ -70,14 +76,37 @@ function Pad:init()
         PadPan = { GestureRange:new{ ges = "pan", range = range } },
         PadRelease = { GestureRange:new{ ges = "pan_release", range = range } },
         PadTap = { GestureRange:new{ ges = "tap", range = range } },
-        -- KOReader reports a fast stroke as a swipe, without its path: kept as a straight line
-        -- from where it started, in its direction. Draw a little slower for curves.
+        -- The strokes themselves come from ThumbInput.capture, with every point; these are for a device where
+        -- its hook is missing. A fast stroke is a swipe there, without its path: a straight line.
         PadSwipe = { GestureRange:new{ ges = "swipe", range = range } },
     }
     self.ink = nil
+    self:listen()
+    Pad.owner = self
 end
 
 function Pad:getSize() return self.dimen end
+
+--- One pad is open at a time: a new one takes the place of the one before.
+function Pad:listen()
+    if Pad.stop then Pad.stop() end
+    Pad.stop = ThumbInput.capture{
+        inside = function(x, y)
+            local r = self.dimen
+            return x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h and ThumbInput.inFront(self.show_parent)
+        end,
+        done = function(points)
+            local ink = {}
+            for i, p in ipairs(points) do ink[i] = { p[1] - self.dimen.x, p[2] - self.dimen.y } end
+            self.ink = ink
+            self:finish()
+        end,
+    }
+end
+
+function Pad:onCloseWidget()
+    if Pad.stop and Pad.owner == self then Pad.stop() Pad.stop, Pad.owner = nil, nil end
+end
 
 function Pad:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
@@ -147,10 +176,7 @@ end
 
 ---------------------------------------------------------------- the app
 
-function AlphabetApp:alphabet()
-    if not self.A then self.A = MC.Alphabet.new(path(), { device = device() }) end
-    return self.A
-end
+function AlphabetApp:alphabet() return ThumbInput.alphabet() end -- luacheck: ignore 212
 
 function AlphabetApp:say(text, timeout)
     UIManager:show(InfoMessage:new{ text = text, timeout = timeout or 3 })
@@ -169,6 +195,11 @@ function AlphabetApp:askMeaning(title, done)
             end
             if #meaning > 0 then done(meaning) end
         end },
+    }, {
+        { text = _("Pick what it does…"), callback = function()
+            UIManager:close(d)
+            Actions.pick(title, function(a) done({ Actions.meaning(a.id) }) end)
+        end },
     }} }
     UIManager:show(d)
     d:onShowKeyboard()
@@ -180,6 +211,10 @@ function AlphabetApp:send(items)
     local text, cmds = {}, {}
     for _i, act in ipairs(A:actions(items)) do
         if act:match("^cmd:") then cmds[#cmds + 1] = act:sub(5)
+        elseif act:match("^do:") then
+            local done, why = Actions.run(act:sub(4))
+            if not done then self:say(why) end
+            cmds.ran = true
         elseif not act:match("^op:") then text[#text + 1] = act end
     end
     if #text > 0 then cmds[#cmds + 1] = table.concat(text, "") end
@@ -190,8 +225,70 @@ function AlphabetApp:send(items)
         return
     end
     for _i, c in ipairs(cmds) do home:runInput(c) end
-    if #cmds == 0 then self:say(_("This row has no meaning to send yet.")) end
+    if #cmds == 0 and not cmds.ran then self:say(_("This row has no meaning to send yet.")) end
 end
+
+---------------------------------------------------------------- the list
+
+-- One character: its drawing, what it means, how it is drawn as 32 coloured cells (red = x, green = y, blue = order), so
+-- that a picture of the screen holds the whole shape, and how near a drawing must come.
+local Row = InputContainer:extend{ width = 300, record = nil, on_tap = nil }
+
+function Row:init()
+    self.size = Screen:scaleBySize(44)
+    self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.size + Screen:scaleBySize(8) }
+    self.ges_events = { RowTap = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } } }
+end
+
+function Row:getSize() return self.dimen end
+function Row:onRowTap() self.on_tap(self.record) return true end
+
+function Row:paintTo(bb, x, y)
+    self.dimen.x, self.dimen.y = x, y
+    local r, pad = self.record, Screen:scaleBySize(8)
+    drawGlyph(bb, r.glyph, x + pad, y + math.floor(pad / 2), self.size, 1, Blitbuffer.COLOR_BLACK)
+    local left = x + 2 * pad + self.size
+    local room = self.width - (left - x) - pad
+    local text = TextWidget:new{ text = meaningText(r), face = Font:getFace("cfont", 16), max_width = room }
+    text:paintTo(bb, left, y + math.floor(pad / 2))
+    local ty = y + math.floor(pad / 2) + text:getSize().h
+    text:free()
+    local note = TextWidget:new{ text = T(_("within %1 %"), math.floor(r.tolerance * 100 + 0.5)), face = Font:getFace("cfont", 12) }
+    local cell = math.max(1, math.floor((room - note:getSize().w - pad) / MC.N))
+    local h = Screen:scaleBySize(10)
+    for i, c in ipairs(MC.toColors(r.glyph)) do
+        bb:paintRectRGB32(left + (i - 1) * cell, ty + math.floor((note:getSize().h - h) / 2), cell, h, Blitbuffer.ColorRGB32(c[1], c[2], c[3], 0xFF))
+    end
+    note:paintTo(bb, left + MC.N * cell + pad, ty)
+    note:free()
+end
+
+function AlphabetApp:showCharacters()
+    local A = self:alphabet()
+    local win
+    local function tapped(r)
+        local d
+        local function button(text, fn) return { { text = text, callback = function() UIManager:close(d) fn() end } } end
+        d = ButtonDialog:new{ title = meaningText(r), buttons = {
+            button(_("Change what it does"), function()
+                self:askMeaning(_("What does this character mean?"), function(meaning) A:redefine(r.id, meaning) win:refresh() end)
+            end),
+            button(_("Forget it"), function() A:retire(r.id) win:refresh() end),
+        } }
+        UIManager:show(d)
+    end
+    win = AppWindow:open{ title = _("My characters"), build = function(w, width)
+        local group = VerticalGroup:new{ align = "left" }
+        for _i, r in ipairs(A:list()) do table.insert(group, Row:new{ width = width, record = r, on_tap = tapped, show_parent = w }) end
+        table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 14), width = width, text = (#A:list() == 0
+            and _("No characters yet.") or _("The coloured cells are the shape itself, from its start to its end. The percentage says how far a drawing may be from it."))
+            .. "\n\n" .. _("Operators: op:reverse op:mirror op:flip op:turn op:join op:blend. A row runs in postfix order: the characters, then the operator.")
+            .. "\n" .. T(_("File: %1"), A.path) })
+        return group
+    end }
+end
+
+---------------------------------------------------------------- the window
 
 function AlphabetApp:launchApp()
     local A = self:alphabet()
@@ -218,7 +315,7 @@ function AlphabetApp:launchApp()
             end
             self:askMeaning(_("What does this character mean?"), function(meaning)
                 local r, err = A:enroll(samples, meaning)
-                status = r and T(_("Character %1 = %2"), r.id, table.concat(r.meaning, "; ")) or err
+                status = r and T(_("Character %1 = %2"), r.id, meaningText(r)) or err
                 win:refresh()
             end)
             return
@@ -226,7 +323,7 @@ function AlphabetApp:launchApp()
         local g = MC.normalize(ink)
         local hit = A:recognize(g)
         row[#row + 1] = hit and A:item(hit.id) or { id = nil, glyph = g, meaning = {}, expr = "?" }
-        status = hit and T(_("%1 → %2"), hit.id, table.concat(hit.meaning, "; ")) or _("? not in your alphabet yet (Name it).")
+        status = hit and T(_("%1 → %2"), hit.id, meaningText(hit)) or _("? not in your alphabet yet (Name it).")
         win:refresh()
     end
 
@@ -236,7 +333,7 @@ function AlphabetApp:launchApp()
         local pad_h = math.max(120, height - 260)
         table.insert(group, Pad:new{ width = width, height = pad_h, row = row, on_stroke = onStroke, show_parent = w })
         local names = {}
-        for i, it in ipairs(row) do names[i] = it.id and (it.meaning[1] or tostring(it.id)) or "?" end
+        for i, it in ipairs(row) do names[i] = it.id and it.meaning[1] and meaningText(it) or it.id and tostring(it.id) or "?" end
         table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 15), width = width,
             text = #row > 0 and table.concat(names, "  ") or " " })
         table.insert(group, ButtonTable:new{ width = width, show_parent = w, buttons = {
@@ -268,21 +365,11 @@ function AlphabetApp:launchApp()
                     self:askMeaning(_("What does this character mean?"), function(meaning)
                         local r = A:name(it.glyph, meaning)
                         row[#row] = A:item(r.id)
-                        status = T(_("Character %1 = %2"), r.id, table.concat(r.meaning, "; "))
+                        status = T(_("Character %1 = %2"), r.id, meaningText(r))
                         win:refresh()
                     end)
                 end },
-                { text = _("My alphabet"), callback = function()
-                    local lines = {}
-                    for _i, r in ipairs(A:list()) do
-                        lines[#lines + 1] = string.format("%d   %s   (tolerance %.2f)", r.id, table.concat(r.meaning, "; "), r.tolerance)
-                    end
-                    if #lines == 0 then lines[1] = _("No characters yet.") end
-                    lines[#lines + 1] = ""
-                    lines[#lines + 1] = _("Operators: op:reverse op:mirror op:flip op:turn op:join op:blend. A row runs in postfix order: the characters, then the operator.")
-                    lines[#lines + 1] = T(_("File: %1"), path())
-                    UIManager:show(require("ui/widget/textviewer"):new{ title = _("My alphabet"), text = table.concat(lines, "\n") })
-                end },
+                { text = _("My characters"), callback = function() self:showCharacters() end },
             },
         } })
         return group
