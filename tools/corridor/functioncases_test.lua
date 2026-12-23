@@ -98,6 +98,19 @@ function STEPS.fileExplorer()
     }
 end
 
+function STEPS.chooseFile()
+    local C = require("apps/kos/choosefile")
+    local function some(list) return #list > 0 and list or nil end
+    return {
+        matches = function(name, ext) return C.matches(name, some(ext)) end,
+        saveName = function(name, ext) return C.saveName(name, some(ext)) or false end,
+        tap = function(mode, multiple, picked, path) return { C.tap({ mode = mode, multiple = multiple }, picked, path) } end,
+        result = function(mode, folder, picked, name, ext)
+            return C.result({ mode = mode, extensions = some(ext) }, folder, picked, name) or false
+        end,
+    }
+end
+
 function STEPS.claudePrograms()
     local P = require("apps/kos/claudeprograms")
     return {
