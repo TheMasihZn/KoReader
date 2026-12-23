@@ -123,6 +123,10 @@ check(not wish:find("room", 1, true) and not B.makesRoom(), "room switched off")
 settings.kos_phone_keyboard_room = nil
 B.sync()
 
+check(wish:find(";covered=1", 1, true), "asks what may be covered")
+check(B.parseState("0,116,0,54;0;0;;103;1812,2006;81").covered == 81, "rows that may be covered")
+check(B.parseState("0,116,0,54;0;0;;103;1812,2006").covered == 0, "an older launcher")
+
 -- window controls at the bottom: only Home stays beside the camera
 WinTitleBar.atBottom = function() return true end
 B.sync()

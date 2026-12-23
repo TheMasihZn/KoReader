@@ -34,6 +34,7 @@ local SystemInput = {
     MAX_STATE_BYTES = 1024 * 1024, -- a longer (or negative) length from Java is refused
     SETTING_ALWAYS = "keyboard_use_system_ime",
     SETTING_STRIP = "keyboard_system_ime_strip",
+    SAFETY_S = 2, -- how often to ask when the launcher wakes KOReader for each change
     RESIZE_S = 1, -- how long after a resize a closed field may come back as a new one
     session = nil,
     resized_at = nil,
@@ -105,6 +106,18 @@ function jni_bridge.available()
     return has_bridge
 end
 
+--- Does this launcher wake KOReader for each change? (An older one must be asked often.)
+local has_wake
+function jni_bridge.wakes()
+    local android = has_wake == nil and activity()
+    if android then
+        has_wake = android.jni:context(android.app.activity.vm, function(jni)
+            return methodId(jni.env, android, "systemInputWakes", "()Z") ~= nil
+        end) and true or false
+    end
+    return has_wake
+end
+
 --- Opens the field; `word` (the word before the cursor) is put in it, so the phone's keyboard
 -- sees it (suggestions, translation). Older launchers have no systemInputOpenWith: then the field
 -- opens empty and open() returns false, so Lua does not expect the word there.
@@ -139,9 +152,7 @@ function jni_bridge.state()
         local jstr = env[0].CallObjectMethod(env, android.app.activity.clazz, mid)
         if env[0].ExceptionCheck(env) ~= 0 then env[0].ExceptionClear(env) end
         if jstr == nil then return nil end
-        -- Not jni:to_string: its length is trusted as is, and a bad one ended the whole process with
-        -- LuaJIT's "unprotected error in call to Lua API (string length overflow)" (thread "Fit UniOS
-        -- around Android's bars", 2026-12-23: 37 of 43 runs with the phone keyboard open).
+        -- Not jni:to_string, which trusts the length as it is.
         local s
         local len = tonumber(env[0].GetStringUTFLength(env, jstr)) or -1
         if len >= 0 and len < SystemInput.MAX_STATE_BYTES then
@@ -312,10 +323,20 @@ function SystemInput.poll()
     end
 end
 
+--- The launcher woke KOReader: perhaps the text changed.
+function SystemInput.wake()
+    local session = SystemInput.session
+    if not session then return end
+    local UIManager = require("ui/uimanager")
+    UIManager:unschedule(SystemInput.poll)
+    UIManager:nextTick(SystemInput.poll)
+end
+
 function SystemInput.schedule()
     local ok, UIManager = pcall(require, "ui/uimanager")
     if ok and UIManager and UIManager.scheduleIn then
-        UIManager:scheduleIn(SystemInput.POLL_S, SystemInput.poll)
+        local b = bridge()
+        UIManager:scheduleIn(b.wakes and b.wakes() and SystemInput.SAFETY_S or SystemInput.POLL_S, SystemInput.poll)
     end
 end
 
