@@ -57,6 +57,22 @@ add(function(k) x,y=bar(B) drag(x,y,x-60,y-70,40,function() shot("windowTrail") 
 -- e-ink
 add(function(k) Dev.hasEinkScreen=function() return true end ws():relayout() local px=0 local imp=Screen.refreshFastImp Screen.refreshFastImp=function(s,a,b,w,h,...) px=px+w*h return imp(s,a,b,w,h,...) end
   x,y=bar(B) local area=B.rect.w*B.rect.h drag(x,y,x+60,y+40,100,function() shot("eink") local s=D.stats L(string.format("e-ink: %d touches, %d frames, %.1f%% of the window's pixels refreshed a frame",s.touches,s.frames,100*px/s.frames/area)) check(s.frames<=9,"paced "..s.frames) check(not ws().move.lifted,"window stays") check(px/s.frames<area*0.25,"edges only") end,function() Screen.refreshFastImp=imp Dev.hasEinkScreen=function() return false end k() end) end)
+-- with the split and the floating keyboard open: what they cover is bent beside them (apps/kos/lensview.lua)
+for _,mode in ipairs{"split","floating"} do
+local I
+add(function(k) G_reader_settings:saveSetting("keyboard_mode",mode) G_reader_settings:makeTrue("virtual_keyboard_enabled")
+  I=require("ui/widget/inputdialog"):new{title="Note",input="",buttons={{{text="OK",callback=function() end}}}} U:show(I) I:onShowKeyboard() U:scheduleIn(1,k) end)
+add(function(k) shot("kbd-"..mode) local K=require("apps/kos/kbdplace") local Lens=require("apps/kos/lensview") check(K.keyboard and K.keyboard.visible,mode..": keyboard open") check(Lens.active(),mode..": bent")
+  local bent=Lens.bent clean=copy() local from=B.rect:copy() L("kbd",mode,sz(from),sz(K.keyboard.placement_rect),tostring(bent))
+  D.grab(from) D.to({x=from.x-40,y=from.y-30,w=from.w,h=from.h},"window")
+  U:scheduleIn(0.3,function() shot("kbd-"..mode.."-drag") check(D.active(),mode..": shape") U:setDirty("all","ui") U:scheduleIn(0.3,function() shot("kbd-"..mode.."-painted")
+    D.finish() U:scheduleIn(0.5,function() U:setDirty("all","ui") U:scheduleIn(0.5,function() shot("kbd-"..mode.."-after") check(differ(clean,copy())<40,mode..": no marks left: "..differ(clean,copy())) k() end) end) end) end) end)
+-- a window partly under the keyboard: its picture would hold keys, so the outline moves
+add(function(k) local r=require("apps/kos/kbdplace").keyboard.placement_rect local from={x=r.x+20,y=r.y-200,w=300,h=300} D.grab(from) D.to({x=from.x-20,y=from.y-60,w=300,h=300},"window")
+  U:scheduleIn(0.3,function() shot("kbd-"..mode.."-outline") check(D.rect() and not D.ready(),mode..": outline over the keyboard") D.finish()
+    U:scheduleIn(0.5,function() check(differ(clean,copy())<40,mode..": no marks of the outline: "..differ(clean,copy())) k() end) end) end)
+add(function(k) U:close(I) U:scheduleIn(0.5,k) end)
+end
 -- a cancelled drag
 add(function(k) x,y=bar(B) touch(x,y) touch(x+40,y+40) touch(x+60,y+50) U:scheduleIn(0.2,function() check(D.active(),"on") ws():_cancelDrag() check(not D.active(),"cancelled") touch(x+60,y+50,true) U:scheduleIn(0.4,function() check(not D.active() and not ws():_dragging(),"stays over") k() end) end) end)
 end
