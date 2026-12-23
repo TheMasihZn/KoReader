@@ -102,7 +102,11 @@ end
 local Style = require("apps/kos/winstyle")
 
 function Taskbar.enabled() return Style.enabled() end
-function Taskbar.height() return Style.dp(48) end
+--- On Android the bar fills the rows that Android's own taskbar covers when it slides up: nothing else is hidden then.
+function Taskbar.height()
+    local covered = require("apps/kos/androidbars").coveredRows()
+    return math.max(Style.dp(48), math.min(covered, Style.dp(96)))
+end
 function Taskbar.heightInWindow() return Taskbar.hosted and 0 or Taskbar.height() end
 
 local net = { at = 0 }

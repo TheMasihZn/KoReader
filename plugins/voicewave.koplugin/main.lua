@@ -707,6 +707,7 @@ function VoiceWave:onScreenResize()
     end)
 end
 VoiceWave.onFitWindow = VoiceWave.onScreenResize -- a long press on the desktop
+VoiceWave.onCoveredRowsChanged = VoiceWave.onScreenResize -- Android's taskbar can slide up, or can't any more
 
 function VoiceWave:toggle()
     local on = not Runtime.enabled()
