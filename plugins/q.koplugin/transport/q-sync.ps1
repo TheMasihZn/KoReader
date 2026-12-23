@@ -59,6 +59,11 @@ $CommonFlags = @(
     "--exclude", "*.qpart",
     # settings travel key by key through Q/.q/settings/*.qset (apps/kos/qsettings.lua), never as whole files
     "--exclude", "apps/*/settings.reader.lua*", "--exclude", "apps/*/settings/**",
+    # KOReader inside Q (Q/koreader): this device's settings, cache, history and logs stay here (QTree.DEVICE_LOCAL)
+    "--exclude", "/koreader/settings.reader.lua*", "--exclude", "/koreader/settings/**", "--exclude", "/koreader/cache/**",
+    "--exclude", "/koreader/history/**", "--exclude", "/koreader/history.lua*", "--exclude", "/koreader/docsettings/**",
+    "--exclude", "/koreader/ota/**", "--exclude", "/koreader/clipboard/**", "--exclude", "/koreader/crash*.log",
+    "--exclude", "/koreader/unified.lua",
     # secrets never leave the device (same list as QSecrets.kt)
     "--ignore-case",
     "--exclude", "*.key", "--exclude", "*.token", "--exclude", "*.secret", "--exclude", "*.pem",

@@ -68,7 +68,25 @@ QTree.SECRET_EXCLUDES = '--ignore-case --exclude "*.key" --exclude "*.token" --e
     .. ' --exclude "secrets/**" --exclude ".secrets/**"'
 
 --- True for ephemeral per-device app runtime caches under `Q/apps/<app>/{cache,ota,clipboard}`.
+--- KOReader's own folder inside Q (Q/koreader, since 2026-12-22) holds this device's settings, cache,
+-- history and logs: they never travel as files (settings go key by key through Q/.q/settings).
+QTree.DEVICE_LOCAL = { "settings.reader.lua", "settings", "cache", "history", "history.lua", "docsettings",
+    "ota", "clipboard", "crash.log", "crash.prev.log", "unified.lua" }
+
+function QTree.isDeviceLocal(rel)
+    local low = rel:lower()
+    local rest = low:match("^koreader/(.+)$")
+    if not rest then return false end
+    for _, name in ipairs(QTree.DEVICE_LOCAL) do
+        if rest == name or rest:sub(1, #name + 1) == name .. "/" or rest:match("^" .. name:gsub("%.", "%%.") .. "%.") then
+            return true
+        end
+    end
+    return false
+end
+
 function QTree.isVolatileAppCache(rel)
+    if QTree.isDeviceLocal(rel) then return true end
     local low = rel:lower()
     return low:match("^apps/[^/]+/cache$") ~= nil
         or low:match("^apps/[^/]+/cache/") ~= nil

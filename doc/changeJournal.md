@@ -30,3 +30,4 @@ One line per step: when, commit, what, branch. Written by tools/kosBundle/journa
 - 2026-12-22T18:15Z qcore: the state log as a Rust library with a C interface, compared with qstate.lua; functions/ with qState and saveFunction, tools/functionPack.py; qstate.lua: infinite numbers are damaged, `undoes` counts only as text (branch claude/qKernel)
 - 2026-12-22T18:20Z apps/kos/qcore.lua loads the Rust kernel; `QUI kernel` compares it with qstate.lua on the device's own log (branch claude/qKernel)
 - 2026-12-23T13:06Z Q at the storage root, KOReader inside Q (datastorage, once /sdcard/Q/koreader exists); sink Q one level (tools/q/qsink.lua plan|sink|undo|integrate|pull), .integral + .integral.png, pinned.tsv with .qlink and pathMap.jsonl, offline devices pull only φ0, cleanup plan (branch claude/qSink)
+- 2026-12-23T13:17Z Q/koreader: device's own settings, cache, history, logs never synced as files (QTree.DEVICE_LOCAL, q-sync excludes) (branch claude/qKoreaderLocal)
