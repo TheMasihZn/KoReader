@@ -28,8 +28,8 @@ lua,lua,Lua program,text run ide,lua,
 yaml yml,yaml,YAML,text ide,yaml,
 toml ini conf properties gradle,config,Settings file,text ide,properties,
 ipynb,notebook,Notebook,run ide text,json,A Python notebook
-mp4 mkv webm avi mov 3gp,video,Video,android,,
-mp3 m4a ogg opus wav flac,audio,Sound,android,,
+mp4 mkv webm avi mov 3gp m4v mpg mpeg wmv flv ogv,video,Video,vlc android,,
+mp3 m4a ogg opus wav flac aac wma,audio,Sound,vlc android,,
 apk,apk,Android app,android apkproject inside,,"Install it, or take it apart into an IntelliJ project"
 apks xapk apkm,apk,Android app in parts,apkproject inside,,Take it apart into an IntelliJ project
 pptx,presentation,Presentation,android inside,,

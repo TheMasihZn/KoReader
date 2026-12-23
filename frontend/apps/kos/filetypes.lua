@@ -10,7 +10,7 @@ Both are CSV with the header  extensions,type,title,open,like,about  (columns ar
     type        what `type:` says in a ---record header; it finds the line for files with any extension
     open        what can open it, best first, separated by spaces:
                 run (in a sandbox)  ide (IntelliJ)  apkproject (an .apk taken apart)  text (text editor)  document (the reader)  inside (look into the ZIP)
-                android (another Android app)  app:<id> (a UniOS app)  program:<name> (a program of the user, Q/Apps/Claude/<name>)
+                vlc (films and sounds)  android (another Android app)  app:<id> (a UniOS app)  program:<name> (a program of the user, Q/Apps/Claude/<name>)
     like        an extension with the same syntax, for colours and icons
 
 The first part is pure Lua without any screen, so it can be tested and translated (functions/openFile.function).

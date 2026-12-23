@@ -101,6 +101,8 @@ function OpenFile.choice(action, file)
         return { title = _("Run in a sandbox"), open = android("run", file), runs = true }
     elseif action == "ide" then
         return { title = _("IntelliJ"), open = android("ide", file) }
+    elseif action == "vlc" then
+        return { title = "VLC", open = android("vlc", file) }
     elseif action == "android" then
         return { title = file:lower():match("%.apk$") and _("Install") or _("Another Android app"), open = android("android", file) }
     elseif action == "apkproject" then
