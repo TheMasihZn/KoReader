@@ -12,6 +12,8 @@ bottom, or floating. The app itself changes nothing.
 | Tap a stripe button / hold it | show or hide the window / its menu |
 | Drag the gap beside a dock | the dock gets wider or narrower (kept) |
 | Drag an edge or lower corner of a floating window | it is resized |
+| Tap Close | the program leaves UniOS and waits, still running, in Android's recents; it opens again as it was |
+| Hold a closed program in the window list | ends it |
 | ☰ in the title bar | Dock left / bottom / right, Float, In the centre, Maximize, Hide, Close, Keyboard place |
 | Pull three fingers together or apart on a window | it gets smaller or larger; one that filled its place floats |
 
@@ -24,6 +26,24 @@ After unfolding the phone or changing the window's size, floating windows keep t
 
 The window list (hold Home, or ☰ > All windows…) also has: Gather all windows into one screen, Spread all windows out,
 the desktops (tap to switch, hold to close), New desktop, and whether apps open full screen or in a window.
+
+## Opening and closing programs
+
+- A program opens exactly where and as large as its window was when it closed. The first time it gets the smallest window it
+  works in (`app.window = { minWidth, minHeight }` in dp, else 320 x 480).
+- A new window hides nothing: it takes a share of the largest window of the centre, or the floating windows move and
+  shrink to make room. A full-screen app or book becomes a piece of the layout and gets the whole screen back when it is
+  alone again. Setting `kos_make_room`, on at first.
+- Close puts the program away (`apps/kos/closedwindows.lua`, `functions/closeKeepsProgram.function`). At most 5 wait with all they
+  hold in memory; an older one starts anew from its entry. A program with unsaved work is never ended this way.
+- A program's dialogs open where its last dialog was closed, once the user moved one (`apps/kos/dialogplace.lua`).
+
+## IntelliJ, Linux programs, web pages
+
+They are windows like all others (`apps/kos/nativewindow.lua`, `functions/nativeWindow.function`): the launcher lays the
+Android screen over the window's content and cuts it out where something covers it. IntelliJ, its touchpad and All apps are on
+Home; what you start in All apps opens as a window too. Android lets no app put other makers' programs inside its own
+windows: those open in Android's small movable window where the phone has one, otherwise beside UniOS in split screen.
 
 ## While you drag
 
@@ -80,8 +100,8 @@ move the window (setting `kos_win_controls`: "bottom" or "top"). From its left e
 | Opacity | floating windows: 100%, 75%, 50% |
 | Rotate, Swap | in a split: side by side or stacked; the two windows change places |
 | Split | shares the centre with other windows, or asks for a second app; again: this window alone |
-| Float | floats the window; again: back to where it was |
-| Minimize, Maximize, Close | |
+| Float / dock | floats the window; a floating one docks where it was docked last, else at the nearer side |
+| Close | puts the program away, see above |
 
 A narrow window shows the ones that fit; ☰ has them all. Drag the bar up first to dock at the bottom of the screen: a
 window picked up right at the bottom edge doesn't dock there until the finger has been elsewhere.

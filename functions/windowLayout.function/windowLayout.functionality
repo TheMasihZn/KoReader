@@ -16,7 +16,8 @@ All lengths are pixels; an area or rectangle is { x, y, w, h }. Results are roun
 
 Other questions: `sizeAt(edge, inner, p)`, `edgeAt(area, pos, edge, low)`, `fitFloat(area, want, min)`,
 `cascade(area, n, step, low)`, `resize(r, grip, dx, dy, min)`, `scale(r, scale, dx, dy, min)`, `grid(n, w, h)`,
-`spread(area, n, gap, min, step, low)`, `gripAt(r, pos, edge, corner, low)`, `toShares(area, r)`, `fromShares(area, shares)`.
+`spread(area, n, gap, min, step, low)`, `gripAt(r, pos, edge, corner, low)`, `toShares(area, r)`, `fromShares(area, shares)`,
+`visible(r, covers)`, `freeSpot(area, taken, want, gap)`, `makeRoom(area, taken, want, gap, min)`.
 `low` = the window's bar, which moves it, is at its bottom.
 
 ## Output Contract
@@ -57,9 +58,25 @@ The others:
   lower corner: that corner. Within `edge` of a side: that side. low: the same upside down, and within `edge` of both a
   side and the bottom also the lower corner.
 
+- visible: the parts of r that no cover hides. For each cover in turn, every part it meets is replaced by what is left
+  above it (full width), left of it, right of it and below it (full width).
+- freeSpot: candidates are the wanted place, the area's edges and the places `gap` beside each taken window, for x and y
+  separately. Of all pairs that lie inside the area and `gap` apart from every taken window, the nearest to the wanted one.
+- makeRoom: gives [new, others].
+  1. A free spot: the others stay.
+  2. Else the new one goes to the right, left, bottom or top edge and the rest of the area is what remains beside it, minus the
+     gap. The others are scaled into the rest, all by the same factors. Allowed when none gets a side under min and none lie over each
+     other. Take the side that shrinks them least (the first of equals).
+  3. Else the grid of spread; the new one gets the last cell. When cells would overlap: nothing.
+
 Around it, in the window manager:
 
-1. A window is in the centre (a tree of splits), docked, or floating. Each app remembers its place as shares of the screen.
+1. A window is in the centre (a tree of splits), docked, or floating. Each app opens exactly where and as large as its last
+   window was when it closed, kept as shares of the screen (also in the state log as window.<id>.activeFrame).
+   An app that was never open gets the smallest window it works in: its window.minWidth and window.minHeight in dp, else 320 x 480.
+   No new window hides another: beside windows of the centre it takes a share of the largest one (0.2 to 0.5); floating ones
+   make room (makeRoom); a full-screen app or book becomes a piece of the centre first and gets the whole screen back when
+   it is alone again. Setting kos_make_room, on at first.
 2. The centre is announced as the free work area when it changes. A full-screen app, a book or the file browser behind
    the docks is laid out again in it: the screen's size getters give that size, touches are measured from its corner, and
    it is painted on a buffer of its own. Nothing continues under a dock.
@@ -83,5 +100,5 @@ Around it, in the window manager:
 1. Write the pure part from this text. It needs no user interface.
 2. Run every line of windowLayout.input, [name, argument, …]. Compare with the same line of windowLayout.output: JSON with
    sorted keys, whole numbers without a point, others with at most 4 decimals, an empty table as [], nothing as null, and
-   grid as [columns, rows].
+   grid as [columns, rows], makeRoom as [new, [others]].
 3. Then connect it to the window system of the target and check the rules above on its screens.

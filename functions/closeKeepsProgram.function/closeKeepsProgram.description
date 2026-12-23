@@ -1,0 +1,9 @@
+Makes the Close button of a window put its program away, still running, where the host system keeps recent programs.
+
+Why: masih: the close button is the minimize button. A closed program leaves UniOS but stays in Android's recents as an
+instance of its own, and opens again exactly as it was.
+
+- Kind: code
+- Code: frontend/apps/kos/closedwindows.lua, frontend/apps/kos/windows.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/windowstate.lua
+- Translations: Kotlin, the Android side in IntellijCommunityAndroid: koreaderapp ClosedActivity.kt
+- Check: tools/windowTests/run.sh closed

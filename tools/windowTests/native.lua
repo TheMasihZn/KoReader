@@ -88,6 +88,26 @@ add(function() check(#opened == 2 and opened[2].id ~= id, "opens again under a n
 add(function() end)
 add(function() check(not N.find("intellij") and #closed == 1, "closed from inside") for _, w in ipairs(W.list) do check(w.kos_app.id ~= "intellij", "out of the list") end end)
 
+local P, add_k, add_id, add_x
+local function program(fresh) say("program", "open", require("apps/kos/qstate").encode{ id = "unios-app:calc", title = "Calculator", icon = "",
+    component = "zn.masih.apps.LinuxAppActivity", action = "", data = "unios-app:calc", extras = { ["zn.masih.apps.ID"] = "calc" }, fresh = fresh }) end
+add(function() program(true) end)
+add(function() P = N.find("unios-app:calc") local o = opened[#opened]
+    check(P and P.title == "Calculator" and o.component == "zn.masih.apps.LinuxAppActivity" and o.extras["zn.masih.apps.ID"] == "calc", "a program gets a window")
+    say(o.id, "title", "Calc 2") end)
+add(function() check(P.title == "Calc 2", "its title " .. P.title) P.title_bar.on_close() end)
+add(function() check(not N.find("nothing") and plan == "", "put away") local k = #opened program(false) add_k = k end)
+add(function() check(#opened == add_k and N.find("unios-app:calc") == P and line(opened[#opened].id), "comes back running") add_id = opened[#opened].id program(true) end)
+add(function() check(#opened == add_k + 1 and opened[#opened].id ~= add_id and closed[#closed] == add_id and N.find("unios-app:calc") == P and line(opened[#opened].id),
+    "started anew in the same window") P:close(true) end)
+add(function() require("apps/kos/closedwindows").event("open", "unios-app:calc") end)
+add(function() check(N.find("unios-app:calc"), "from recents after a restart") N.find("unios-app:calc"):close(true)
+    require("apps/kos/dialogplace").install() G_reader_settings:delSetting("kos_dialog_places")
+    dialog = require("ui/widget/confirmbox"):new{ text = "One" } U:show(dialog) end)
+add(function() dialog.movable:_moveBy(60, 90) add_x = { dialog.movable.dimen.x + 60, dialog.movable.dimen.y + 90 } U:setDirty(dialog, "ui") end)
+add(function() check(dialog.movable.dimen.x == add_x[1], "moved") U:close(dialog) dialog = require("ui/widget/confirmbox"):new{ text = "Two" } U:show(dialog) end)
+add(function() local d = dialog.movable.dimen check(math.abs(d.x - add_x[1]) < 2 and math.abs(d.y - add_x[2]) < 2, "the next dialog is where the last was " .. d.x .. "," .. d.y) U:close(dialog) end)
+
 local i = 0
 local function step()
     i = i + 1

@@ -138,7 +138,9 @@ function Runner.run(file, item)
             or shell("am start -a android.intent.action.VIEW -t application/x-record -d " .. uri), "Record player opened"
     elseif item.kind == "view" then
         if android then
-            return shell("am start -a android.intent.action.VIEW -t " .. MIME[ext(path)] .. " -d " .. q("file://" .. path)), "opened " .. item.label
+            -- another maker's program: in Android's small window (5 = freeform) where the phone has one
+            local view = " -a android.intent.action.VIEW -t " .. MIME[ext(path)] .. " -d " .. q("file://" .. path)
+            return shell("am start --windowingMode 5" .. view) or shell("am start" .. view), "opened " .. item.label
         end
         return false, "no app on this system for " .. item.label
     end
