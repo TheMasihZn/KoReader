@@ -27,7 +27,7 @@ Services.LIST = {
       help = "The 127.0.0.1 micro-app server of Colab AI. Off: the server stops and its 0.25 s polling stops with it." },
     { id = "error_capture", title = "Error inbox", icon = "kos.qs.plugin", default = true,
       on_label = "Catching", off_label = "Off",
-      help = "Errors raised while you tap or while an app handles an event are caught, written to Q/errors/inbox.jsonl and shown instead of crashing KOReader." },
+      help = "Errors raised while you tap or while an app handles an event are caught, written to Q/errors/inbox.jsonl and shown instead of crashing UniOS." },
     { id = "wireless_debug", title = "Wireless debugging", icon = "kos.qs.plugin", default = false,
       event = "KosWirelessDebugChanged", needs = "android",
       help = "Android's wireless debugging. Needs WRITE_SECURE_SETTINGS, granted once with adb (see the Error inbox help)." },

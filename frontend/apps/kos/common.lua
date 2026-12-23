@@ -1,5 +1,5 @@
 --[[--
-Common library for KOReader OS apps (the Lua layer every app can use).
+Common library for UniOS apps (the Lua layer every app can use).
 
 Rule for this file: nothing is added without the owner's say-so. Ask first.
 

@@ -291,9 +291,9 @@ end
 -- `/chat` server with `google.colab.ai` + Cloudflare Quick Tunnel (no API key needed).
 function ColabAI.notebookJson()
     local cell_lines = {
-        "# KOReader OS — On-Demand Google Colab AI Bridge\n",
+        "# UniOS — On-Demand Google Colab AI Bridge\n",
         "# Click Runtime -> Run All, then paste the printed https://*.trycloudflare.com URL\n",
-        "# into KOReader -> Colab AI -> Setup.\n",
+        "# into UniOS -> Colab AI -> Setup.\n",
         "!pip -q install fastapi uvicorn nest-asyncio\n",
         "!wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /usr/local/bin/cloudflared && chmod +x /usr/local/bin/cloudflared\n",
         "import re, subprocess, threading, time\n",
@@ -324,7 +324,7 @@ function ColabAI.notebookJson()
         "    body = await req.json()\n",
         "    job = body.get('job') or 'custom'\n",
         "    payload = body.get('payload') or ''\n",
-        "    prompt = f'Execute reusable KOReader OS background job {job}. Input: {payload}'\n",
+        "    prompt = f'Execute reusable UniOS background job {job}. Input: {payload}'\n",
         "    reply = colab_ai.generate_text(prompt)\n",
         "    return {'ok': True, 'job': job, 'reply': str(reply)}\n",
         "\n",
@@ -347,7 +347,7 @@ function ColabAI.notebookJson()
         '  "nbformat": 4,',
         '  "nbformat_minor": 0,',
         '  "metadata": {',
-        '    "colab": { "name": "KOReader_OS_Colab_AI.ipynb", "provenance": [] },',
+        '    "colab": { "name": "UniOS_Colab_AI.ipynb", "provenance": [] },',
         '    "kernelspec": { "name": "python3", "display_name": "Python 3" }',
         '  },',
         '  "cells": [',
@@ -443,9 +443,9 @@ function ColabAI.handleMicroAppRequest(raw_http, fs)
             links[#links + 1] = string.format('<li><a href="/%s/">%s</a></li>', name, name)
         end
         local html = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            .. "<title>KOReader OS Micro-Apps</title><style>body{background:#12151a;color:#dce1e8;font-family:system-ui,sans-serif;padding:24px;}"
+            .. "<title>UniOS Micro-Apps</title><style>body{background:#12151a;color:#dce1e8;font-family:system-ui,sans-serif;padding:24px;}"
             .. "a{color:#8ab4f8;text-decoration:none}li{margin:10px 0}</style></head><body>"
-            .. "<h2>KOReader OS Micro-Apps</h2><p>Folder: <code>Q/microapps/</code></p><ul>"
+            .. "<h2>UniOS Micro-Apps</h2><p>Folder: <code>Q/microapps/</code></p><ul>"
             .. (#links > 0 and table.concat(links, "") or "<li>No micro-apps yet — drop any HTML/JS folder into <code>Q/microapps/</code>.</li>")
             .. "</ul><p><a href='/api/apps'>/api/apps</a> · <a href='/api/log'>/api/log</a> · <a href='https://colab.research.google.com/'>Google Colab</a></p></body></html>"
         return ColabAI.httpResponse(200, "text/html; charset=utf-8", html)

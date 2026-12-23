@@ -1,4 +1,4 @@
-# KOReader OS {version} ({date})
+# UniOS {version} ({date})
 
 ## What changed
 {changes}

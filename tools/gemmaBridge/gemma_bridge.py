@@ -3,7 +3,7 @@
 Gemma bridge: one Gemma conversation shared by your laptop and your phone.
 
 Runs on the laptop, in front of Ollama. The laptop (browser page) and the
-phone (KOReader OS "Gemma" app) see and continue the same conversation.
+phone (UniOS "Gemma" app) see and continue the same conversation.
 
     python3 gemma_bridge.py                 # then open http://localhost:8765
     python3 gemma_bridge.py --model gemma3  # pick a model (default: first gemma* in Ollama)

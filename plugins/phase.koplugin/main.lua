@@ -1,5 +1,5 @@
 --[[--
-Phase app: where the records of KOReader OS sit between t₀ (the first record) and t₋₀ (now), apps/kos/phase.lua.
+Phase app: where the records of UniOS sit between t₀ (the first record) and t₋₀ (now), apps/kos/phase.lua.
 
 Records are the lines of the change journal (minute resolution), otherwise the versions in the change log
 (day resolution), otherwise the versions this file was built with. The bundle copies both files into this

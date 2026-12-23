@@ -49,6 +49,7 @@ end
 --- Recomputes ui/size (paddings, borders…) in place for the current DPI / window scale,
 -- and updates module-load cached metrics on already-loaded core widget classes.
 -- Widgets keep a reference to the same table, so they pick up the new values.
+-- Returns true if a size was different from what the interface used until now.
 function DisplayProfiles.refreshSizes()
     local Size = package.loaded["ui/size"]
     if not Size then return end
@@ -57,10 +58,15 @@ function DisplayProfiles.refreshSizes()
     if not chunk then return end
     local ok, fresh = pcall(chunk)
     if not ok or type(fresh) ~= "table" then return end
+    local changed = false
     for group, values in pairs(fresh) do
         local target = rawget(Size, group)
         if type(values) == "table" and type(target) == "table" then
-            for k, v in pairs(values) do rawset(target, k, v) end
+            for k, v in pairs(values) do
+                -- the flat design sets the window corners itself, below
+                if rawget(target, k) ~= v and not (group == "radius" and k == "window") then changed = true end
+                rawset(target, k, v)
+            end
         end
     end
     -- Re-apply flat corner radius override if Flat design is active
@@ -119,6 +125,7 @@ function DisplayProfiles.refreshSizes()
         IconWidget.width = Screen:scaleBySize(icon_dp)
         IconWidget.height = Screen:scaleBySize(icon_dp)
     end
+    return changed
 end
 
 --- Sets DPI now. dpi = number, or nil for auto. Returns true if it changed.
@@ -183,6 +190,28 @@ function DisplayProfiles.relayout(Device)
         FileManager.instance:reinit(FileManager.instance.path, FileManager.instance.focused_file)
     end
     UIManager:setDirty("all", "full")
+end
+
+--- Fits the interface to the window as it is now: the size of the window and the density are read again, and if
+-- anything was laid out for another size, everything is laid out again. Cheap when nothing changed.
+-- Runs with every long press on the desktop (setting kos_rescale_on_hold, default on), so a missed resize never
+-- needs a restart. Returns true if something changed.
+function DisplayProfiles.rescale(Device, UIManager)
+    Device = Device or require("device")
+    UIManager = UIManager or require("ui/uimanager")
+    local changed = Device._checkWindowSize and Device:_checkWindowSize() or false
+    if DisplayProfiles.refreshSizes() then
+        DisplayProfiles.relayout(Device)
+        changed = true
+    end
+    UIManager:broadcastEvent(Event:new("FitWindow")) -- the bar at the bottom checks its height
+    logger.info("DisplayProfiles: rescale", changed and "changed the layout" or "found everything as it should be")
+    return changed
+end
+
+--- The same, for a long press on the desktop.
+function DisplayProfiles.rescaleOnHold()
+    if G_reader_settings:nilOrTrue("kos_rescale_on_hold") then return DisplayProfiles.rescale() end
 end
 
 return DisplayProfiles

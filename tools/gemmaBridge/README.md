@@ -3,7 +3,7 @@
 One Gemma conversation that you can continue from the laptop or the phone.
 
 ```
-phone (KOReader OS "Gemma" app) ──Wi-Fi──► gemma_bridge.py (laptop) ──► Ollama (gemma)
+phone (UniOS "Gemma" app) ──Wi-Fi──► gemma_bridge.py (laptop) ──► Ollama (gemma)
 laptop browser http://localhost:8765 ───────┘
 ```
 
@@ -39,7 +39,7 @@ Home → **Gemma** → ⋯ → **Connect to laptop** → **Find on Wi-Fi** (or t
 ## For other apps (messengers…)
 
 - `apps/kos/audiopipeline` handles play, repeat and history for any app: `Audio.play{ url = …, title = … }`.
-- `apps/kos/keyboardtoolbar` builds the Paste + audio row that sits on top of the keyboard. The future KOReader OS keyboard will show the same row.
+- `apps/kos/keyboardtoolbar` builds the Paste + audio row that sits on top of the keyboard. The future UniOS keyboard will show the same row.
 
 ## Shared folder (Share app)
 

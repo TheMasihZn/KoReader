@@ -1,5 +1,5 @@
 --[[--
-dp / sp scaling for KOReader OS, the way Android does it.
+dp / sp scaling for UniOS, the way Android does it.
 
 KOReader normally scales the interface by the size of the screen (its shorter
 side compared to a 600 px e-reader). On a foldable that means everything
@@ -384,6 +384,12 @@ function Scaling.menuItems(Device)
             callback = function(tmi)
                 spin(_("Text size"), _("Like Android's font size. Applies right away."), "kos_text_scale", Scaling.textPercent(), tmi)
             end,
+        },
+        {
+            text = _("Fit to the window on a long press on the desktop"),
+            help_text = _("Every long press on the desktop fits the interface to the window again, together with the menu it opens."),
+            checked_func = function() return G_reader_settings:nilOrTrue("kos_rescale_on_hold") end,
+            callback = function() G_reader_settings:flipNilOrTrue("kos_rescale_on_hold") end,
             separator = true,
         },
     }

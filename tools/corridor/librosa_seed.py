@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sandboxed Librosa / NumPy Fourier-Seed Generator for KOReader OS.
+Sandboxed Librosa / NumPy Fourier-Seed Generator for UniOS.
 
 Computes perceptual Fourier descriptors (spectral centroid, onset flux, flatness,
 harmonic-to-percussive ratio, dominant eigen-phase, and 6th-power bloom envelope)

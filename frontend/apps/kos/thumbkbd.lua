@@ -1,5 +1,5 @@
 --[[--
-Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (KOReader OS).
+Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (UniOS).
 
 Physical principles:
   1. Each thumb pivots from its CMC joint near the bottom-left (0, H) or bottom-right (W, H)

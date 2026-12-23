@@ -141,7 +141,7 @@ end
 
 function HttpInspector:addToMainMenu(menu_items)
     menu_items.httpremote = {
-        text = _("KOReader HTTP inspector"),
+        text = _("UniOS HTTP inspector"),
         sorting_hint = ("more_tools"),
         sub_item_table = {
             {
@@ -531,10 +531,10 @@ end
 -- in HTML, for power users and developers, who should be fine with english.
 local HOME_CONTENT = [[
 <html>
-<head><title>KOReader inspector</title></head>
+<head><title>UniOS inspector</title></head>
 <body>
 <pre wrap>
-<big>Welcome to KOReader inspector HTTP server!</big>
+<big>Welcome to UniOS inspector HTTP server!</big>
 
 This service is aimed at developers, <mark>use at your own risk</mark>.
 
@@ -881,7 +881,7 @@ function HttpInspector:showFunctionDetails(obj, reqinfo)
     add_html("")
     add_html(T("This is a <b>%1</b>, <b>accepting or requiring up to %2 arguments</b>.", (func_info.is_method and "method" or "function"), func_info.nb_args >= 0 and func_info.nb_args or "many"))
     add_html("")
-    add_html("We can't tell you more, neither what type of arguments it expects, and what it will do (it may crash or let KOReader in an unusable state).")
+    add_html("We can't tell you more, neither what type of arguments it expects, and what it will do (it may crash or let UniOS in an unusable state).")
     add_html("Only values of simple type (string, number, boolean, nil) can be provided as arguments and returned as results. Functions expecting tables or objects will most probably fail. <mark>Call at your own risk!</mark>")
     add_html("")
     local output_sample_uris = function(token)
@@ -1111,8 +1111,8 @@ function HttpInspector:exposeEvent(uri, reqinfo)
     -- if true then return self:sendResponse(reqinfo, 200, CTYPE.JSON, getAsJsonString(actions)) end
     local html = {}
     local add_html = function(h) table.insert(html, h) end
-    add_html(T("<title>High-level KOReader events</title>"))
-    add_html(T("<pre><big>List of high-level KOReader events</big>\n(all those available as actions for gestures and profiles)</big>"))
+    add_html(T("<title>High-level UniOS events</title>"))
+    add_html(T("<pre><big>List of high-level UniOS events</big>\n(all those available as actions for gestures and profiles)</big>"))
     for _, action in ipairs(actions) do
         if type(action) == "string" then
             add_html(T("<hr size='1' noshade ><big style='background-color: #dddddd;'>%1</big>", action))

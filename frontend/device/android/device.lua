@@ -275,13 +275,11 @@ function Device:_checkWindowSize()
         local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled(), dw, dh)
         if self._popup_fit_scale ~= fit then
             self._popup_fit_scale = fit
-            if ok and DisplayProfiles.refreshSizes then
-                DisplayProfiles.refreshSizes()
-            end
+            dpi_changed = ok or dpi_changed -- another scale: sizes and book text too, not only the layout
         end
     end
     local new_size = self.screen:getSize()
-    logger.info("Resizing screen to", new_size, dpi_changed and "with new DPI" or "")
+    logger.info("Resizing screen to", new_size, dpi_changed and "with new scale" or "")
     if dpi_changed then
         -- Recompute shared sizes, rebuild the UI, resize book text (it's in pixels).
         DisplayProfiles.refreshSizes()
@@ -308,7 +306,7 @@ function Device:init()
     self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
     -- the window outside the viewport keeps the theme background, never flashes white
     pcall(function() require("apps/kos/screenfill").install(self.screen) end)
-    -- shell-bridge calls from outside core KOReader OS ask first (apps/kos/privgate.lua)
+    -- shell-bridge calls from outside core UniOS ask first (apps/kos/privgate.lua)
     pcall(function() require("apps/kos/privgate").install(android) end)
     self.powerd = require("device/android/powerd"):new{device = self}
 

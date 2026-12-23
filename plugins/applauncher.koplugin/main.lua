@@ -1,5 +1,5 @@
 --[[--
-KOReader OS home screen: a clock and a grid of apps.
+UniOS home screen: a clock and a grid of apps.
 
 Apps are found by apps/kos/appregistry (built-ins + any plugin with an `app` table).
 Open it from the menu, from a gesture (Dispatcher action "Home screen"),
@@ -88,6 +88,7 @@ function AppTile:onTapTile()
 end
 
 function AppTile:onHoldTile(_arg, ges)
+    require("apps/kos/displayprofiles").rescaleOnHold()
     if ges and self.icon_box.dimen and ges.pos:intersectWith(self.icon_box.dimen) then -- the picture itself: change it
         local menu = self.hold_callback
         require("apps/kos/appicons").editApp(self.app, menu and function() menu(self.app) end)

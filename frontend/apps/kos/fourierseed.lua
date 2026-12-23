@@ -1,6 +1,6 @@
 --[[--
 FourierSeed: Fourier-domain signal processing used strictly as a generative seed
-for low-pixel-budget artistic motion in KOReader OS [KNOWN SIGNAL PROCESSING].
+for low-pixel-budget artistic motion in UniOS [KNOWN SIGNAL PROCESSING].
 
 Never renders raw engineering spectrum bars; instead, transforms time-domain samples
 (or VoiceMeter bands / Q/voice/fourier-seed.json from the sandboxed librosa worker)

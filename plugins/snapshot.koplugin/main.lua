@@ -76,7 +76,7 @@ function Snapshots:newSnapshot(win)
                 local snap = Snapshot.new{ title = f[1] ~= "" and f[1] or _("Untitled"), decisions = split(f[2]),
                     open = split(f[3]), next_step = f[4], formulas = formulas, notes = f[6],
                     saved = os.date("!%Y-%m-%dT%H:%M:%SZ"),
-                    device = tostring(Device.model or "unknown") .. " (KOReader OS)",
+                    device = tostring(Device.model or "unknown") .. " (UniOS)",
                     connected = connected }
                 -- Numbered: the next 4-digit counter (0000 = the initial state), overflow 9999 0000.
                 local path, err = Snapshot.saveNumbered(snap, folder())

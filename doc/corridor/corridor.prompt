@@ -7,10 +7,10 @@
 ## 0. How to use this file
 
 You are a code-generating model. Reading only this file, build a working system that is
-*equivalent* to Corridor: same behaviour, same file formats, same test results, on whatever
+*equivalent* to UniOS: same behaviour, same file formats, same test results, on whatever
 platform you target. Where a section says MUST, the result has to match exactly (formats,
 numbers, names). Where it says CHOOSE, pick what fits your platform and write down why.
-Finish by running the acceptance tests in section 9; a build that fails them is not Corridor.
+Finish by running the acceptance tests in section 9; a build that fails them is not UniOS.
 
 ## 1. Purpose
 

@@ -1,5 +1,5 @@
 --[[--
-UniOS Privileged Shell Bridge client for KOReader OS (`apps/kos/privshell.lua`).
+UniOS Privileged Shell Bridge client (`apps/kos/privshell.lua`).
 
 Talks to `:privbridge` (`zn.masih.privbridge.PrivShellManager`) inside the all-in-one APK via JNI
 (`android.privShell`, `android.privStatus`, `android.privGrantSelf`, `android.openShellBridge`):
@@ -113,7 +113,7 @@ function PrivShell.status()
 end
 
 --- Run `cmd` as `uid 2000` (`shell`) through `unios_privd` or Wireless Debugging TLS ADB.
--- Callers outside core KOReader OS get exit_code -13 (backend "needs-confirmation") while a dialog
+-- Callers outside core UniOS get exit_code -13 (backend "needs-confirmation") while a dialog
 -- asks; `on_done(result)`, when given, gets the real result once someone answers.
 function PrivShell.exec(cmd, on_done)
     if type(cmd) ~= "string" or cmd == "" then

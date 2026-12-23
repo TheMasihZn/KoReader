@@ -1,5 +1,5 @@
 --[[--
-Logcat: a colour-coded log viewer for KOReader OS.
+Logcat: a colour-coded log viewer for UniOS.
 
 Sources: the Android log (this app's own process, no permission needed),
 koreader/forkPreview.log and koreader/crash.log. Filter by level and text.

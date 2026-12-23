@@ -792,8 +792,8 @@ end
 do
     local IC = dofile("frontend/apps/kos/infocore.lua")
     local sample = table.concat({
-        "KOReader OS entangles Q across devices. ",
-        "KOReader OS entangles Q across devices. ",
+        "UniOS entangles Q across devices. ",
+        "UniOS entangles Q across devices. ",
         "Information DNA folds recurring motifs into embedded vocabulary until delta equals zero!\n",
         "Information DNA folds recurring motifs into embedded vocabulary until delta equals zero!\n",
         "پارسی و ریاضی و کد لوآ به صورت کاملا بدون اتلاف بازسازی می‌شوند.\n",

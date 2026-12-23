@@ -1,5 +1,5 @@
 --[[--
-Sheets: spreadsheets for KOReader OS.
+Sheets: spreadsheets for UniOS.
 
 * Opens .csv, .tsv (read/write) and .xlsx (read; "Save as CSV" to edit).
 * Page-based grid for e-ink: buttons or swipes move a whole screen at a time.
@@ -477,7 +477,7 @@ function Sheets:init()
             open = function(file) self:openFile(file) end,
         }
     else
-        logger.warn("Sheets: KOReader OS file handlers not available", FileHandlers)
+        logger.warn("Sheets: UniOS file handlers not available", FileHandlers)
     end
 end
 

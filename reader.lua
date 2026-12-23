@@ -21,7 +21,7 @@ io.write([[
 -- Set up Lua and ffi search paths
 require("setupkoenv")
 
--- KOReader OS: replacement files for built-in apps (see apps/kos/overrides.lua)
+-- UniOS: replacement files for built-in apps (see apps/kos/overrides.lua)
 pcall(function() require("apps/kos/overrides").install() end)
 
 -- Apply startup user patches and execute startup user scripts
@@ -41,7 +41,7 @@ G_defaults = require("luadefaults"):open()
 local DataStorage = require("datastorage")
 G_reader_settings = require("luasettings"):open(
     DataStorage:getDataDir().."/settings.reader.lua")
--- KOReader OS: every settings change is journaled to Q and reaches every other Q (apps/kos/qsettings.lua)
+-- UniOS: every settings change is journaled to Q and reaches every other Q (apps/kos/qsettings.lua)
 pcall(function()
     require("apps/kos/qsettings").hook(require("luasettings"), DataStorage:getDataDir(), G_reader_settings)
 end)
@@ -192,7 +192,7 @@ if fontmap ~= nil then
 end
 
 local UIManager = require("ui/uimanager")
--- KOReader OS: slow frames are written to Q/logs/frames so a lag can be found from the phone's log
+-- UniOS: slow frames are written to Q/logs/frames so a lag can be found from the phone's log
 pcall(function() require("apps/kos/framelog").install(UIManager, require("device").screen) end)
 
 -- Apply developer patches

@@ -1,6 +1,6 @@
 --[[--
 VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command
-typing/pasting engine for KOReader OS.
+typing/pasting engine for UniOS.
 
 Pure core (zero UI deps, unit-tested on desktop Lua):
   * Parses natural spoken commands (English & Persian):

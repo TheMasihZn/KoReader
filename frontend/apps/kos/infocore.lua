@@ -1,5 +1,5 @@
 --[[--
-InfoCore: Biological Core Information Factorizer for D:\Q & KOReader OS.
+InfoCore: Biological Core Information Factorizer for D:\Q & UniOS.
 
 Models Masih's information-theoretic factorization [MASIH HYPOTHESIS / LOSSLESS CODING]:
   Given a raw character/string corpus R:

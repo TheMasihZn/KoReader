@@ -104,7 +104,7 @@ end
 local function exportNotebook()
     local dir = qRoot() .. "/colab"
     ensureDir(dir)
-    local path = dir .. "/KOReader_OS_Colab_AI.ipynb"
+    local path = dir .. "/UniOS_Colab_AI.ipynb"
     local f, err = io.open(path, "wb")
     if not f then return nil, err end
     f:write(ColabAI.notebookJson())

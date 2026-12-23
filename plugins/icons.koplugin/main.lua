@@ -1,5 +1,5 @@
 --[[--
-Icons: a small icon editor for KOReader OS.
+Icons: a small icon editor for UniOS.
 
 * Draw on a blank sheet (48 x 48 units, snapped to a grid so lines stay clean),
   or open an existing icon as a faint guide and trace/correct it.

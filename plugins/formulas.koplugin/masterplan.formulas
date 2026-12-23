@@ -1,4 +1,4 @@
-% Master-plan formula systems for KOReader OS (Formulas plugin / mathc.lua).
+% Master-plan formula systems for UniOS (Formulas plugin / mathc.lua).
 % Source: masterPlan.md v0.1 (Level 3, simulations S1-S6) + masterPlan.0029.delta.md (Landauer reference).
 % The formulas are the plan's own, in its notation (·(1/x) for division, ð_t for the time derivative).
 % Every line carries an honest label:

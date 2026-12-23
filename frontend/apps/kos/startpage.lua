@@ -1,7 +1,7 @@
 --[[--
 StartPage: one unmistakable Home-return arrow that always brings you back to the
 start page (Overview when overview_as_home is on, otherwise AppLauncher) from
-anywhere in KOReader OS — FileManager, books, apps, menus, dialogs, or search.
+anywhere in UniOS — FileManager, books, apps, menus, dialogs, or search.
 
 Pure geometry helpers (StartPage.buttonRect, StartPage.hitTest, StartPage.arrowRects,
 StartPage.targetEvent) have no KOReader UI dependencies and are unit-tested directly

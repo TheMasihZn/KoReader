@@ -1,7 +1,7 @@
 --[[--
 IntelliJ builds: what the IDE builds shows up in KOReader's menu.
 
-Tools > IntelliJ builds (and a tile on the KOReader OS home screen) lists, newest first:
+Tools > IntelliJ builds (and a tile on the UniOS home screen) lists, newest first:
   * Android apps (.apk)        -> Install (Android's installer), or open the folder
   * KOReader plugins           -> Install into KOReader (a .koplugin folder or zip), active after restart
   * Lua scripts (.lua)         -> Run inside KOReader (asks first), or view
@@ -146,7 +146,7 @@ function IdeOutputs:addToMainMenu(menu_items)
     }
 end
 
--- KOReader OS: home screen tile
+-- UniOS: home screen tile
 function IdeOutputs:launchApp()
     local ButtonDialog = require("ui/widget/buttondialog")
     require("apps/kos/listwindow").list{

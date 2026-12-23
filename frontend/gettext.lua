@@ -50,6 +50,11 @@ GetText.wrapUntranslated = GetText.wrapUntranslated_nowrap
 -- GetText through FFI (but hopefully, RTL languages will be fully
 -- translated by then).
 
+-- The name in what people read: UniOS, not KOReader (apps/kos/brand.lua). The ids stay KOReader's, so its
+-- translations keep working.
+local has_brand, Brand = pcall(require, "apps/kos/brand")
+local branded = has_brand and Brand.text or function(text) return text end
+
 --[[--
 Returns a translation.
 
@@ -64,7 +69,7 @@ Returns a translation.
     local translation = _("A meaningful message.")
 --]]
 function GetText_mt.__call(gettext, msgid)
-    return gettext.translation[msgid] and gettext.translation[msgid][0] or gettext.translation[msgid] or gettext.wrapUntranslated(msgid)
+    return branded(gettext.translation[msgid] and gettext.translation[msgid][0] or gettext.translation[msgid] or gettext.wrapUntranslated(msgid))
 end
 
 --- Converts C logical operators to Lua.
@@ -415,9 +420,9 @@ function GetText_mt.__index.ngettext(msgid, msgid_plural, n)
     local plural = GetText.getPlural(n)
 
     if plural == 0 then
-        return GetText.translation[msgid] and GetText.translation[msgid][plural] or GetText.wrapUntranslated(msgid)
+        return branded(GetText.translation[msgid] and GetText.translation[msgid][plural] or GetText.wrapUntranslated(msgid))
     else
-        return GetText.translation[msgid] and GetText.translation[msgid][plural] or GetText.wrapUntranslated(msgid_plural)
+        return branded(GetText.translation[msgid] and GetText.translation[msgid][plural] or GetText.wrapUntranslated(msgid_plural))
     end
 end
 
@@ -448,9 +453,9 @@ function GetText_mt.__index.npgettext(msgctxt, msgid, msgid_plural, n)
     local plural = GetText.getPlural(n)
 
     if plural == 0 then
-        return GetText.context[msgctxt] and GetText.context[msgctxt][msgid] and GetText.context[msgctxt][msgid][plural] or GetText.wrapUntranslated(msgid)
+        return branded(GetText.context[msgctxt] and GetText.context[msgctxt][msgid] and GetText.context[msgctxt][msgid][plural] or GetText.wrapUntranslated(msgid))
     else
-        return GetText.context[msgctxt] and GetText.context[msgctxt][msgid] and GetText.context[msgctxt][msgid][plural] or GetText.wrapUntranslated(msgid_plural)
+        return branded(GetText.context[msgctxt] and GetText.context[msgctxt][msgid] and GetText.context[msgctxt][msgid][plural] or GetText.wrapUntranslated(msgid_plural))
     end
 end
 
@@ -481,7 +486,7 @@ See [gettext contexts](https://www.gnu.org/software/gettext/manual/html_node/Con
     local copy_text = C_("Text", "Copy")
 --]]
 function GetText_mt.__index.pgettext(msgctxt, msgid)
-    return GetText.context[msgctxt] and GetText.context[msgctxt][msgid] or GetText.wrapUntranslated(msgid)
+    return branded(GetText.context[msgctxt] and GetText.context[msgctxt][msgid] or GetText.wrapUntranslated(msgid))
 end
 
 setmetatable(GetText, GetText_mt)

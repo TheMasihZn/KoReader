@@ -341,7 +341,7 @@ function Overrides.install()
         if tries >= 3 then
             Overrides.safe_off = true
             writeFile(dir .. "/switched-off.txt",
-                os.date("%Y-%m-%d %H:%M") .. ": KOReader didn't finish starting three times in a row with replacement files on, so they were all switched off.\n")
+                os.date("%Y-%m-%d %H:%M") .. ": UniOS didn't finish starting three times in a row with replacement files on, so they were all switched off.\n")
             local state = readState()
             for _, item in ipairs(Overrides.list()) do
                 state[item.module] = state[item.module] or {}

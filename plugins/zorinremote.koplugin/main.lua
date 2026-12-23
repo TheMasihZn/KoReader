@@ -1,7 +1,7 @@
 --[[--
 Zorin Touch Transfer Remote App (`plugins/zorinremote.koplugin`).
 
-Displays the live computer screen inside Android KOReader OS and transfers taps, long-press
+Displays the live computer screen inside Android UniOS and transfers taps, long-press
 right-clicks, pan/swipe drags, scroll, and typed text directly to `tools/corridor/zorin_host.py`.
 Uses `TouchCache` for immediate t=0 optimistic touch feedback and sleeps at 0 Hz when Live
 stream is paused.

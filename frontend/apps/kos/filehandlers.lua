@@ -1,5 +1,5 @@
 --[[--
-KOReader OS "Open with": apps claim file types.
+UniOS "Open with": apps claim file types.
 
     local FileHandlers = require("apps/kos/filehandlers")
     FileHandlers:register{

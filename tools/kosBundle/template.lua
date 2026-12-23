@@ -1,4 +1,4 @@
--- KOReader OS bundle: ONE file that installs everything.
+-- UniOS bundle: ONE file that installs everything.
 -- Put it in koreader/patches/ (named 2-kosBundle.lua) and restart KOReader.
 -- On start it unpacks its files into the koreader folder (once per version), then
 -- switches them on. It never changes KOReader's own files: delete this file and

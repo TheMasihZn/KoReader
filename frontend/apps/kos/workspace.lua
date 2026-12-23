@@ -1,5 +1,5 @@
 --[[--
-KOReader OS workspace: several app windows on screen at once.
+UniOS workspace: several app windows on screen at once.
 
 Windows (panes) are kept in a layout tree, so any number of them can be
 arranged side by side and stacked, nested as deep as you like:

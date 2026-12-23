@@ -1,9 +1,9 @@
 --[[--
-AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (KOReader OS).
+AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (UniOS).
 
 Fulfils two coupled system laws requested by Masih:
   1. Cluster-Transparent AI Environment Switching:
-     Every phone/PC in the KOReader OS Q-cluster can EITHER run a local Gemma / llama.cpp model
+     Every phone/PC in the UniOS Q-cluster can EITHER run a local Gemma / llama.cpp model
      directly (`127.0.0.1:8080`) OR transparently consume an already-running LLM environment on:
        - a peer phone / laptop on the LAN (`http://<peer-ip>:8080` advertised in `Q/ai/nodes.json`),
        - an on-demand Google Colab tunnel (`https://*.trycloudflare.com`), or

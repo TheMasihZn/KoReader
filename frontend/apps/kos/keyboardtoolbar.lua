@@ -4,7 +4,7 @@ style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the
 current app adds.
 
 Today it goes into an InputDialog's button rows (those sit right above
-KOReader's keyboard). When KOReader OS gets its own keyboard, the keyboard
+KOReader's keyboard). When UniOS gets its own keyboard, the keyboard
 shows this same row, so apps don't change.
 
     local KeyboardToolbar = require("apps/kos/keyboardtoolbar")

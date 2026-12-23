@@ -1,12 +1,12 @@
 --[[--
 UniOS Shell Bridge plugin (`plugins/privbridge.koplugin`).
 
-Exposes `:privbridge` (`apps/kos/privshell.lua`) as a first-class KOReader OS app, menu entry,
+Exposes `:privbridge` (`apps/kos/privshell.lua`) as a first-class UniOS app, menu entry,
 and Dispatcher actions:
   - Open the native Android pairing & uid-2000 shell activity (`ShellBridgeActivity`).
   - Inspect live bridge status (`unios_privd` daemon, paired RSA key, `WRITE_SECURE_SETTINGS`).
   - Self-grant `WRITE_SECURE_SETTINGS` in one tap once paired.
-  - Run shell-level (`uid 2000`) commands directly from inside KOReader OS.
+  - Run shell-level (`uid 2000`) commands directly from inside UniOS.
 ]]
 
 local Dispatcher = require("dispatcher")

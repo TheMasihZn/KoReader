@@ -3,6 +3,7 @@ The desktop of the Windows look, which is Home while that look is on: wallpaper,
 from the top left, and the taskbar. The launcher plugin opens it (event ShowAppLauncher).
 
 Tap an icon to open the app; hold it to change the icon (apps/kos/iconeditor.lua); hold the name to pin or remove it; hold an empty spot for wallpaper and settings.
+A long press on any of these also fits the interface to the size of the window.
 The wallpaper is the one chosen in Overview (setting overview_wallpaper), or a drawn one.
 Icons that don't fit are left out; every app is in the Start menu.
 
@@ -101,6 +102,12 @@ local function windowClass()
             end)
         end
         if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end
+    end
+
+    -- A long press also fits the interface to the window (a resize that Android didn't report), then its menu opens.
+    function Window:onPanelHold(arg, ges)
+        require("apps/kos/displayprofiles").rescaleOnHold()
+        return Style.panel().onPanelHold(self, arg, ges)
     end
 
     function Window:refresh() UIManager:setDirty(self, "ui") end

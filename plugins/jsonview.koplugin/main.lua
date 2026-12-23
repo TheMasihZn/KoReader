@@ -1,5 +1,5 @@
 --[[--
-JSON viewer & pretty-printer for KOReader OS (.json, .jsonl, .ndjson, .geojson).
+JSON viewer & pretty-printer for UniOS (.json, .jsonl, .ndjson, .geojson).
 
 Registers with FileHandlers so any JSON file in FileManager (including Q/ configs
 and manifests) opens directly with lossless pretty-print, 2/4-space or minified toggle,

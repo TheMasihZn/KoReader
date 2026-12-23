@@ -1,5 +1,5 @@
 --[[--
-A full-screen window for KOReader OS apps.
+A full-screen window for UniOS apps.
 
 It gives every app the same frame: a title bar with Home and Close buttons,
 the Back key closes it, and it rebuilds itself when the screen size changes

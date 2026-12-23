@@ -1,5 +1,5 @@
 --[[--
-Service Center: unified one-tap control & programming hub for KOReader OS.
+Service Center: unified one-tap control & programming hub for UniOS.
 
 Combines:
   * Adaptive Ping-Pong Reply Timeout: measures ping-pong reply turnaround & total
@@ -270,7 +270,7 @@ function Plugin:editServiceDialog(existing)
                     local f = dlg:getFields()
                     UIManager:close(dlg)
                     local prompt = "Write a clean reusable " .. (f[2] ~= "" and f[2] or "colab_job")
-                        .. " for KOReader OS Service Center named '" .. (f[1] ~= "" and f[1] or "custom-service")
+                        .. " for UniOS Service Center named '" .. (f[1] ~= "" and f[1] or "custom-service")
                         .. "' targeting '" .. (f[3] or "") .. "'. Current draft: " .. (f[4] or "")
                     UIManager:broadcastEvent(Event:new("AskColabAI", prompt))
                 end,

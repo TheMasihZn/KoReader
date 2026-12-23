@@ -1,4 +1,4 @@
-# KOReader OS release: push a tag `kosV<version>` (version = kos/VERSION) and this builds and publishes it.
+# UniOS release: push a tag `kosV<version>` (version = kos/VERSION) and this builds and publishes it.
 # Or, from the phone: Actions > kosRelease > Run workflow > branch kosPreview > publish: true.
 # That makes the tag kosV<kos/VERSION> on the commit it ran on and publishes the release.
 name: kosRelease
@@ -50,7 +50,7 @@ jobs:
             gh release upload "$TAG" --clobber $FILES
           else
             gh release create "$TAG" --target "${GITHUB_SHA}" \
-              --title "KOReader OS ${TAG#kosV}" \
+              --title "UniOS ${TAG#kosV}" \
               --notes-file dist/RELEASE.md $FILES
           fi
 

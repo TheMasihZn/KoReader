@@ -72,7 +72,7 @@ function KeyboardLayout:addToMainMenu(menu_items)
     }
 end
 
---- KOReader OS home screen / app list
+--- UniOS home screen / app list
 function KeyboardLayout:launchApp()
     self:showMenu()
 end

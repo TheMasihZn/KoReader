@@ -145,7 +145,7 @@ function verbs.panel(self, rest, say)
         for _, id in ipairs(self:openIds()) do
             if not refs[id] then out[#out + 1] = id .. "  (open)" end
         end
-        return #out > 0 and table.concat(out, "\n") or "no corridor has a name yet; any app id works too"
+        return #out > 0 and table.concat(out, "\n") or "no panel has a name yet; any app id works too"
     end
     local id, tail = more:match("^(%S+)%s*(.*)$")
     if not id then return nil, "panel open|close|new|list <id>" end
@@ -157,10 +157,10 @@ function verbs.panel(self, rest, say)
         local changes = { set("corridor." .. id .. ".target", target) }
         if title and title ~= "" then changes[2] = set("corridor." .. id .. ".title", title) end
         self.store:commit(changes, self:labels(say))
-        return "corridor " .. id .. " = " .. target
+        return "panel " .. id .. " = " .. target
     elseif what == "open" then
         local c = self:find(id)
-        if not c then return nil, "no corridor " .. id .. " in " .. QUI.REFERENCE .. "; name it with: panel new " .. id .. " panel" end
+        if not c then return nil, "no panel " .. id .. " in " .. QUI.REFERENCE .. "; name it with: panel new " .. id .. " panel" end
         local place = tail ~= "" and tail or nil
         if place and not QUI.PLACES[place] then return nil, "place: left, right, bottom, float or tile" end
         place = place or self.store:get("panel." .. id .. ".place")
@@ -181,7 +181,7 @@ end
 function verbs.delta(self, rest, say)
     local id, tail = rest:match("^(%S+)%s*(.*)$")
     if not id or not QUI.isId(id) then return nil, "delta <id> [+ text | - n]" end
-    if not self:find(id) then return nil, "no corridor " .. id .. " in " .. QUI.REFERENCE end
+    if not self:find(id) then return nil, "no panel " .. id .. " in " .. QUI.REFERENCE end
     local base = "panel." .. id
     if tail == "" then
         local adding = not self.store:get(base .. ".adding")
@@ -204,7 +204,7 @@ function verbs.delta(self, rest, say)
 end
 
 function verbs.show(self, id)
-    if not self:find(id) then return nil, "no corridor " .. id end
+    if not self:find(id) then return nil, "no panel " .. id end
     local out = { id .. " [" .. self:sign(id) .. "]" .. (self.store:get("panel." .. id .. ".open") and " open" or "") }
     for i, l in ipairs(self:lines(id)) do out[#out + 1] = i .. ". " .. l end
     return table.concat(out, "\n")
@@ -270,7 +270,7 @@ end
 --- Opens a panel's window from the state, without a change.
 function QUI:show(id)
     local c = self:find(id)
-    if not c then return nil, "no corridor " .. id end
+    if not c then return nil, "no panel " .. id end
     if not self.open then return true end
     return self.open(id, c.target, c.title or id, self.store:get("panel." .. id .. ".place"))
 end

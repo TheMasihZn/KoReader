@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the one-file KOReader OS installer: koreader/patches/2-kosBundle.lua.
+"""Builds the one-file UniOS installer: koreader/patches/2-kosBundle.lua.
 
     python3 tools/kosBundle/build_bundle.py [output.lua]
 """

@@ -86,7 +86,7 @@ function LatexSymbols:showResult(text, source)
             end,
         },
     }
-    -- LaTeX view (KOReader OS) renders the source as a formatted page: fractions, sub/superscripts, sections
+    -- LaTeX view (UniOS) renders the source as a formatted page: fractions, sub/superscripts, sections
     if source and self.ui.latexview then
         table.insert(row, {
             text = _("Formatted"),
@@ -127,7 +127,7 @@ function LatexSymbols:saveTex(source)
     return path
 end
 
--- KOReader OS: home screen tile, and the "LaTeX" setting
+-- UniOS: home screen tile, and the "LaTeX" setting
 function LatexSymbols:launchApp()
     local source = G_reader_settings:readSetting("latexsymbols_last") or "\\alpha + \\beta \\leq \\gamma \\rightarrow \\infty"
     local window

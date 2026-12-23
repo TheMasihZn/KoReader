@@ -3,7 +3,7 @@ Who may run shell (uid 2000) commands through the UniOS Shell Bridge (`apps/kos/
 
 `android.privShell` and `android.privGrantSelf` are wrapped once, at start. A call runs at once only
 when the code that called it directly is one of the core modules in CORE_CALLERS and no frame on
-the Lua call stack comes from outside core KOReader OS (shipped `frontend/`, `base/`, `ffi/` files
+the Lua call stack comes from outside core UniOS (shipped `frontend/`, `base/`, `ffi/` files
 and the CORE_PLUGINS). Anything else (other plugins, extra plugin folders, files a `.kos` package
 or an online update installed, code loaded from a string, or a caller hidden by a tail call or a
 scheduled callback) gets a dialog that shows who asks and the exact command, with Cancel / Run
@@ -20,7 +20,7 @@ code could still reach JNI itself. It stops accidental and casual use, and makes
 
 local PrivGate = {}
 
---- Plugins that are part of KOReader OS and may use the bridge without asking.
+--- Plugins that are part of UniOS and may use the bridge without asking.
 PrivGate.CORE_PLUGINS = {
     ["privbridge.koplugin"] = true,
     ["quicktoggles.koplugin"] = true,

@@ -1,5 +1,5 @@
 --[[--
-Math compiler for KOReader OS (.formulas files).
+Math compiler for UniOS (.formulas files).
 
 Pure Lua (Lua 5.1-5.4 / LuaJIT), no UI dependencies, no load()/loadstring().
 Compiles human-readable formula systems into:

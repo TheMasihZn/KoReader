@@ -198,7 +198,7 @@ function ErrorInbox.prompt(pending, context)
         table.insert(groups[k].times, e.time or "?")
     end
     local lines = {
-        "These are errors collected by my KOReader-based OS (kos / Corridor), oldest first.",
+        "These are errors collected by UniOS (built on KOReader; code in apps/kos), oldest first.",
         "For each one: find the cause in the code (repo TheMasihZn/koreader), fix it, and say which commit fixes it.",
         "If an error is not enough to find the cause, say exactly what extra information you need.",
     }

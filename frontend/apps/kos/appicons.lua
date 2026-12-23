@@ -298,14 +298,14 @@ end
 function AppIcons.opens(app)
     local _ = require("gettext")
     local T = require("ffi/util").template
-    if app.id == "files" then return _("Opens: KOReader's own file browser, inside UniOS") end
+    if app.id == "files" then return _("Opens: Explorer, UniOS's own file manager") end
     if app.tap_only then return _("Opens: your own program, in its own window") end
     if app.plugin then
         local path = app.plugin.path or app.id
-        return T(_("Opens: the plugin “%1” inside KOReader (%2)"), app.id, path:match("[^/]+$") or path)
+        return T(_("Opens: the plugin “%1” (%2)"), app.id, path:match("[^/]+$") or path)
     end
-    if app.action then return T(_("Opens: KOReader itself, action “%1”"), app.action) end
-    return T(_("Opens: a part of UniOS inside KOReader (“%1”)"), app.id)
+    if app.action then return T(_("Opens: UniOS itself, action “%1”"), app.action) end
+    return T(_("Opens: a part of UniOS (“%1”)"), app.id)
 end
 
 --- Opens the icon window for an app or for a menu line.

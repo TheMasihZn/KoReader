@@ -122,7 +122,7 @@ local util = require("util")
 local _ = require("gettext")
 
 local InputDialog = FocusManager:extend{
-    kos_toolbar_builtin = true, -- the KOReader OS row on the keyboard is built in (see kos_toolbar below)
+    kos_toolbar_builtin = true, -- the UniOS row on the keyboard is built in (see kos_toolbar below)
     is_always_active = true,
     title = "",
     input = "",
@@ -317,7 +317,7 @@ function InputDialog:init(reinit)
     elseif self.add_scroll_buttons then -- Up / Down buttons
         self:_addScrollButtons(false)
     end
-    -- KOReader OS: the Paste + audio row right on top of the keyboard (Samsung style)
+    -- UniOS: the Paste + audio row right on top of the keyboard (Samsung style)
     if not self.readonly and self.kos_toolbar ~= false
             and G_reader_settings:nilOrTrue("kos_keyboard_toolbar") then
         local ok, KeyboardToolbar = pcall(require, "apps/kos/keyboardtoolbar")
@@ -363,7 +363,7 @@ function InputDialog:init(reinit)
         end
     end
 
-    -- KOReader OS: dedicated live LaTeX preview strip (takes its own line above input, never overlays)
+    -- UniOS: dedicated live LaTeX preview strip (takes its own line above input, never overlays)
     self._latex_preview_strip = nil
     self._latex_preview_update = nil
     if not self.readonly and self.text_type ~= "password" and self.kos_latex_preview ~= false then

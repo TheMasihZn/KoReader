@@ -1,5 +1,5 @@
 --[[--
-TouchCache: pre-rendered immediate-touch optimistic frame cache for KOReader OS.
+TouchCache: pre-rendered immediate-touch optimistic frame cache for UniOS.
 
 Rule (Masih):
   At least one touch layer must be pre-rendered ahead of time for declared touch

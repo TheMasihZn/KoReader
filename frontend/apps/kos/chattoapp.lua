@@ -23,7 +23,7 @@ ChatToApp.MAX_CONTEXT_CHARS = 12000   -- what this OS already has, kept small en
 ChatToApp.MAX_CHAT_CHARS = 60000
 
 ChatToApp.STANDARDS = [[
-You build apps for UniOS (Corridor OS), a KOReader-based operating system that runs on Android phones, a Kindle and a laptop.
+You build apps for UniOS, an operating system built on KOReader that runs on Android phones, a Kindle and a laptop.
 
 Reply ONLY with files, each in its own fenced code block, and the FIRST LINE of every block must be a comment that names the file:
   <!-- unios-file: <app>/<file> -->   for HTML

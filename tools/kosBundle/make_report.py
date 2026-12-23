@@ -70,7 +70,7 @@ nd = "".join(f'<li>#{i["id"]} {html.escape(i["item"])}</li>' for i in needs_devi
 
 doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KOReader OS {version} report</title>
+<title>UniOS {version} report</title>
 <style>
 body{{font:16px/1.55 system-ui,sans-serif;margin:0;background:#fafaf7;color:#1b1b1b}}
 main{{max-width:880px;margin:auto;padding:20px}}
@@ -82,7 +82,7 @@ th{{background:#f0efe8}} ul.legend{{list-style:none;padding:0}} ul.legend li{{ma
 .big{{font-size:40px;font-weight:700}} .row{{display:flex;gap:12px;flex-wrap:wrap}} .row .card{{flex:1;min-width:180px}}
 @media (prefers-color-scheme:dark){{body{{background:#161616;color:#eee}}.card,table{{background:#1f1f1f;border-color:#333}}th{{background:#2a2a2a}}td,th{{border-color:#333}}}}
 </style></head><body><main>
-<h1>KOReader OS {version}: what is built and what is not</h1>
+<h1>UniOS {version}: what is built and what is not</h1>
 <p>Made {datetime.date.today().isoformat()} from the ledger <code>doc/osItems.md</code>. Colours: green is built (tested here where a test was possible, without a screen); yellow is built but not yet seen working on your phone; blue is written down only; grey is open or a question.</p>
 <div class="row">
 <div class="card"><div class="big">{total}</div>items in the ledger</div>

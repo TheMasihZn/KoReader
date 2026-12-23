@@ -1,5 +1,5 @@
 --[[--
-Studio: a small IDE for KOReader OS apps, running on the device.
+Studio: a small IDE for UniOS apps, running on the device.
 
 * Projects: every app/plugin in koreader/plugins/, plus "New app" from a template.
 * A project: its files (tap to edit in the Text editor), Check code (compiles
@@ -88,7 +88,7 @@ local function templateMeta(title)
 local _ = require("gettext")
 return {
     fullname = _(%q),
-    description = _([[A KOReader OS app.]]),
+    description = _([[A UniOS app.]]),
     app = {
         icon = "appbar.typeset", -- a KOReader icon name, or a file in this folder, e.g. "icon.svg"
     },
@@ -458,7 +458,7 @@ function Studio:package(name)
         end
         if ok then
             UIManager:show(InfoMessage:new{
-                text = T(_("Packaged:\n%1\n\nAnyone with KOReader OS can tap it in Files to install it."), BD.filepath(zip)),
+                text = T(_("Packaged:\n%1\n\nAnyone with UniOS can tap it in Explorer to install it."), BD.filepath(zip)),
             })
         else
             UIManager:show(InfoMessage:new{

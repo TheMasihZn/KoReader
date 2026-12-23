@@ -110,7 +110,7 @@ function Shortcuts.build(actions, gestures)
         if Shortcuts.isOurs(origin) then
             local g = by_origin[origin]
             if not g then
-                g = { origin = origin, title = origin == "kos" and "KOReader OS" or origin, items = {} }
+                g = { origin = origin, title = origin == "kos" and "UniOS" or origin, items = {} }
                 by_origin[origin] = g
                 table.insert(groups, g)
             end

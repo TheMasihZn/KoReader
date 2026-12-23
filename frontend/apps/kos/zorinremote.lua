@@ -1,6 +1,6 @@
 --[[--
 ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows
-computers directly from KOReader OS on Android and viewing the live computer screen inside Android.
+computers directly from UniOS on Android and viewing the live computer screen inside Android.
 
  pairs with `tools/corridor/zorin_host.py` (or `Q/zorin/host.json` auto-discovery).
  Integrates with `TouchCache` so every tap/drag renders an immediate cached optimistic response

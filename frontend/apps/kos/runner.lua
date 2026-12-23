@@ -112,7 +112,7 @@ function Runner.run(file, item)
     if item.kind == "kos" then
         local OnlineUpdate = require("apps/kos/onlineupdate")
         local n, err = OnlineUpdate.install(path)
-        return n ~= nil, n and ("installed " .. n .. " files; restart KOReader") or tostring(err)
+        return n ~= nil, n and ("installed " .. n .. " files; restart UniOS") or tostring(err)
     elseif item.kind == "lua" then
         local chunk, err = loadfile(path)
         if not chunk then return false, err end

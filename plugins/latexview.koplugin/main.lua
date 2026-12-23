@@ -1,5 +1,5 @@
 --[[--
-LaTeX view: read .tex files as formatted pages, in a KOReader OS window.
+LaTeX view: read .tex files as formatted pages, in a UniOS window.
 
 Tap a .tex file in Files, or open the app from the home screen.
 Reload re-reads the file, so you can keep the source open in the Text editor
@@ -32,7 +32,7 @@ function LatexView:init()
             open = function(file) self:openFile(file) end,
         }
     else
-        logger.warn("LatexView: KOReader OS file handlers not available", FileHandlers)
+        logger.warn("LatexView: UniOS file handlers not available", FileHandlers)
     end
 end
 

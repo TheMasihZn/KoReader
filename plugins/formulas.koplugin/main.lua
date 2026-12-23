@@ -1,5 +1,5 @@
 --[[--
-Formulas: live math compiler app for KOReader OS (.formulas files).
+Formulas: live math compiler app for UniOS (.formulas files).
 
 Self-similar structure:
   A .formulas file -> sections -> a formula system -> tapping any derived output opens the

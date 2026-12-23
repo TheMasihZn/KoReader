@@ -1,6 +1,6 @@
 --[[--
 PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images
-following KOReader OS's central ONE-Theme core SVG rule.
+following UniOS's central ONE-Theme core SVG rule.
 
 Pure Lua (Lua 5.1-5.4 / LuaJIT):
   * Greedy 2D maximal-rectangle decomposition (`PngToSvg.mergeRectangles`): merges

@@ -1,5 +1,5 @@
 --[[--
-Live LaTeX preview while typing (KOReader OS).
+Live LaTeX preview while typing (UniOS).
 
 Pure core (`LatexPreview.render`) + non-overlapping strip widget for InputDialog
 (ARCHITECTURE.md, principle 6: rendered math takes its own dedicated line, never drawn

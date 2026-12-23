@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """MCP server (stdio, JSON-RPC 2.0, one message per line) that lets the embedded model look up what exists in
-KOReader OS instead of guessing. Read-only: it serves capabilities.json and nothing else.
+UniOS instead of guessing. Read-only: it serves capabilities.json and nothing else.
 
 Tools:  listModules, describe(name), search(query), listRoutes, listPlugins
 Resources: kos://capabilities (the whole directory as JSON)
@@ -55,7 +55,7 @@ def handle(msg):
     if m == "tools/call":
         p = msg.get("params", {})
         return {"content": [{"type": "text", "text": call(p.get("name"), p.get("arguments") or {})}]}
-    if m == "resources/list": return {"resources": [{"uri": "kos://capabilities", "name": "KOReader OS capabilities", "mimeType": "application/json"}]}
+    if m == "resources/list": return {"resources": [{"uri": "kos://capabilities", "name": "UniOS capabilities", "mimeType": "application/json"}]}
     if m == "resources/read":
         return {"contents": [{"uri": "kos://capabilities", "mimeType": "application/json", "text": json.dumps(DATA, ensure_ascii=False)}]}
     if m == "ping": return {}

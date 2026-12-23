@@ -1,6 +1,6 @@
-# Corridor architecture
+# UniOS architecture
 
-Corridor is the KOReader fork `TheMasihZn/KoReader` (branch `corridor`) used as the shell of an
+UniOS is the KOReader fork `TheMasihZn/KoReader` (branch `corridor`) used as the shell of an
 "operating system of LLMs": every device runs the same reader, and all devices share one tree, **Q**.
 This file is the map. `corridor.prompt` (next to it) is the seed: enough to regenerate the system.
 
@@ -20,11 +20,11 @@ system. The same rule shows up at every level:
 
 1. **Nothing hidden.** An app instance is either on screen (a pane, updating or waiting for an
    update) or stopped. There is no task-switcher button because there are no hidden tasks; nothing
-   lurks in the background. Corridor code stops its timers when KOReader leaves the screen.
+   lurks in the background. UniOS code stops its timers when KOReader leaves the screen.
 2. **Everything reports.** Every app says what it holds and does (Q `presence.json`, the visualizer's
    event log). What is not reported does not exist for the system.
 3. **Access is granted by the user**, per app, through the OS's own grants (Android permissions,
-   accessibility, All files access). Corridor never grants itself anything.
+   accessibility, All files access). UniOS never grants itself anything.
 4. **With Android, not against it.** KOReader keeps only the keys it uses at that moment; Back walks
    KOReader's own stack and then returns to where you came from (see `keygate.lua`).
 5. **LaTeX is rendered wherever text is shown**, and a pane can hold any app: a book, a terminal, a
@@ -136,7 +136,7 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
 
 ## UX examples and user flows
 
-| You do | Corridor does |
+| You do | UniOS does |
 |---|---|
 | Open a PDF from Files or Gmail | KOReader opens it. Back walks the book's link history, then closes KOReader: you are in Files/Gmail again. |
 | Open a book from KOReader's file browser | Back from the book returns to the file browser; Back there closes KOReader. |
@@ -173,7 +173,7 @@ the CI APK as base and add the Lua delta. A new base is needed only when native 
 
 ## Self-similar structure
 
-Every level of KOReader OS shares one recursive container-and-zoom shape:
+Every level of UniOS shares one recursive container-and-zoom shape:
 
 ```
 OS  →  workspace split  →  pane  →  app  →  formula system  →  formula  →  subexpression

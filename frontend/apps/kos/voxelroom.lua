@@ -1,13 +1,13 @@
 --[[--
-VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (KOReader OS).
+VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (UniOS).
 
 Fulfils Masih's room-to-Minecraft voxel specification:
   1. Maps any 3D room scan (depth + RGB samples or parametric room scan with live texture
      colors) at an arbitrary 1:1 physical resolution (`res_m` meters per voxel: e.g. 1.0m,
      0.5m, 0.25m, 0.10m) into textured Minecraft blocks matched by perceptual sRGB distance.
-  2. Maps live KOReader OS inputs (`move_x`, `move_y`, `move_z`, `place`, `carve`, `retexture`)
+  2. Maps live UniOS inputs (`move_x`, `move_y`, `move_z`, `place`, `carve`, `retexture`)
      directly into voxel world coordinates and `.mcfunction` command streams so anything
-     input in KOReader OS drives the Minecraft voxel engine.
+     input in UniOS drives the Minecraft voxel engine.
   3. Exports standard Minecraft `.mcfunction` (`setblock ~x ~y ~z minecraft:<block>`),
      compact JSON voxel state (`Q/minecraft/room_voxels.json`), and a crisp closest-vector
      isometric `.svg` render (`VoxelRoom.toIsometricSvg`, honouring the SVG rule of thumb!).
@@ -232,7 +232,7 @@ function VoxelRoom.sortedVoxels(grid)
     return list
 end
 
---- Maps a KOReader OS input command directly into Minecraft voxel movement / block edits.
+--- Maps a UniOS input command directly into Minecraft voxel movement / block edits.
 -- `action`: `{ kind = "move"|"place"|"carve"|"retexture", dx, dy, dz, r, g, b }`
 function VoxelRoom.applyInputAction(grid, action)
     action = action or {}
@@ -268,7 +268,7 @@ function VoxelRoom.exportMcFunction(grid, origin)
     origin = origin or { x = 0, y = 0, z = 0 }
     local voxels = VoxelRoom.sortedVoxels(grid)
     local lines = {
-        string.format("# KOReader OS 1:1 Room Voxel Scan (res=%.2fm, dims=%dx%dx%d, blocks=%d)",
+        string.format("# UniOS 1:1 Room Voxel Scan (res=%.2fm, dims=%dx%dx%d, blocks=%d)",
             grid.res_m, grid.dims.nx, grid.dims.ny, grid.dims.nz, #voxels),
         string.format("fill ~%d ~%d ~%d ~%d ~%d ~%d minecraft:air",
             origin.x, origin.y, origin.z,

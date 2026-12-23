@@ -1,6 +1,6 @@
 --[[--
 OledWear: non-black Ambient Home vs Lock Screen & Equal Pixel-Wear Law
-("all pixels dying at the same time") for KOReader OS.
+("all pixels dying at the same time") for UniOS.
 
 Design rules:
   1. Home Screen is NEVER total dead blackness (#000000): it keeps a living

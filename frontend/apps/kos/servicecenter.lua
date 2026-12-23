@@ -1,7 +1,7 @@
 --[[--
 ServiceCenter: adaptive ping-pong message cadence predictor + reusable one-tap
 Service & Automation Hub (Google Colab background workers, Google Services/Actions,
-local Gemma/LLM workflows, and one-liner scripts) for KOReader OS.
+local Gemma/LLM workflows, and one-liner scripts) for UniOS.
 
 Pure Lua (Lua 5.1-5.4 / LuaJIT), zero UI dependencies — unit-tested directly
 under desktop Lua (tools/corridor/kos_ui_test.lua).
@@ -221,7 +221,7 @@ function ServiceCenter.defaultServices()
             name = "Local LLM: Generate Reusable Script",
             kind = "local_llm",
             target = "AskColabAI",
-            payload = "Write a concise, reusable Lua or Python one-liner service for KOReader OS Service Center:",
+            payload = "Write a concise, reusable Lua or Python one-liner service for UniOS Service Center:",
             description = "Opens linked Local Gemma / Colab AI with a code-generation prompt.",
             reusable = true,
         },
@@ -236,7 +236,7 @@ function ServiceCenter.defaultServices()
         },
         {
             id = "oneliner-apply-template",
-            name = "One-Liner: Apply KOReader Template",
+            name = "One-Liner: Apply UniOS Template",
             kind = "oneliner",
             target = "/storage/emulated/0/Q/koreader-template/apply-template.sh",
             payload = "both",

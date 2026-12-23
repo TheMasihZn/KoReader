@@ -441,12 +441,18 @@ local function setHosted(on)
     return true
 end
 
+--- Rows the bar needs at the scale in use.
+local function wantedHeight()
+    local Taskbar = wantsTaskbar()
+    return Taskbar and Taskbar.height() or stripHeight()
+end
+
 function Runtime.showStrip()
     local Dock = require("ui/dock")
     local Taskbar = wantsTaskbar()
     local before = Dock.reserved_bottom or 0
     local changed = setHosted(Taskbar and true or false) -- first: setReserve lays the windows out again
-    local rect = Dock.setReserve(Taskbar and Taskbar.height() or stripHeight())
+    local rect = Dock.setReserve(wantedHeight())
     if not rect then
         if setHosted(false) ~= changed then relayout() end
         logger.warn("VoiceWave: no strip here (e-ink, rotated or dock off): not shown")
@@ -690,9 +696,14 @@ function VoiceWave:onScreenResize()
     UIManager:nextTick(function()
         Runtime.update_pending = nil
         local hosts = wantsTaskbar() and true or false
-        if Runtime.strip and Runtime.strip.hosts_bar ~= hosts then Runtime.updateStrip() end
+        if not Runtime.strip then return end
+        -- a smaller window has a smaller scale (apps/kos/scaling.lua), and with it a lower bar
+        if Runtime.strip.hosts_bar ~= hosts or require("ui/dock").reserved_bottom ~= wantedHeight() then
+            Runtime.updateStrip()
+        end
     end)
 end
+VoiceWave.onFitWindow = VoiceWave.onScreenResize -- a long press on the desktop
 
 function VoiceWave:toggle()
     local on = not Runtime.enabled()

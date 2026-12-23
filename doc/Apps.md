@@ -1,4 +1,4 @@
-# Writing apps for KOReader OS
+# Writing apps for UniOS
 
 In this fork, **an app is a normal KOReader plugin** with two additions. Everything you know about writing plugins still applies: `main.lua`, `_meta.lua`, `self.ui`, events, the Dispatcher, settings.
 
@@ -56,7 +56,7 @@ window:setTitle(title, subtitle)    -- update the title bar only
 window:close()
 ```
 
-**Sizes are dp, text is sp.** On Android, KOReader OS sizes things by the screen's density, like Android's dp, instead of by the screen's size. A foldable therefore doesn't stretch when it opens. Use `Screen:scaleBySize(n)` for sizes as usual: it now means "n dp", including the user's **Interface size**. Fonts from `Font:getFace` also follow **Text size** (sp).
+**Sizes are dp, text is sp.** On Android, UniOS sizes things by the screen's density, like Android's dp, instead of by the screen's size. A foldable therefore doesn't stretch when it opens. Use `Screen:scaleBySize(n)` for sizes as usual: it now means "n dp", including the user's **Interface size**. Fonts from `Font:getFace` also follow **Text size** (sp).
 
 **Don't stretch on wide screens.** Pass `max_content_dp = 560` (for example) to `AppWindow:open` and your content stays that wide, centred, when the window is wider. To change the layout itself, ask for the window size class (Android's compact, medium or expanded):
 
@@ -180,7 +180,7 @@ If several apps claim a type, or KOReader can also open it as a book, you're ask
   - **Jot it down:** an inbox (`koreader/focus-inbox.md`) for stray thoughts. Assign it to a gesture in Gestures › **Focus: jot it down**.
   - **Break reminders while reading:** optional.
 
-## Developer tools in KOReader OS
+## Developer tools in UniOS
 
 **Built in, shown on the Home screen:**
 

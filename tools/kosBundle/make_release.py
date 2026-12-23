@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds a versioned KOReader OS release into dist/.
+"""Builds a versioned UniOS release into dist/.
 
     python3 tools/kosBundle/make_release.py [--check-tag TAG]
 
@@ -111,6 +111,6 @@ def main():
     with open(os.path.join(DIST, "RELEASE.md"), "w", encoding="utf-8") as f:
         f.write(notes)
     subprocess.check_call([sys.executable, os.path.join(ROOT, "tools/kosBundle/make_report.py"), os.path.join(DIST, "report.html")])
-    print("built KOReader OS %s into %s (%d files)" % (version, DIST, len(files) + 1))
+    print("built UniOS %s into %s (%d files)" % (version, DIST, len(files) + 1))
 
 main()

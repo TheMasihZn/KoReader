@@ -1,5 +1,5 @@
 --[[--
-GDriveUI: Pure-Lua core for the sidebar-free Google Drive workspace inside KOReader OS.
+GDriveUI: Pure-Lua core for the sidebar-free Google Drive workspace inside UniOS.
 
 Re-implements Masih's target Drive workspace layout (no left navigation drawer; full-width
 path breadcrumb bar + "Get answers from Drive" AI bar + Ask Gemini / Suggest file moves /

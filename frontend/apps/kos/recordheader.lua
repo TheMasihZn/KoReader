@@ -1,5 +1,5 @@
 --[[--
-Lossless .record header construct & centralized custom file-type detection for KOReader OS.
+Lossless .record header construct & centralized custom file-type detection for UniOS.
 
 Pure Lua (Lua 5.1-5.4 / LuaJIT), zero UI dependencies, tiny footprint.
 

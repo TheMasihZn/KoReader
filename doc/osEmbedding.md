@@ -1,4 +1,4 @@
-# KOReader OS: structures to carry into the OS (Hearth)
+# UniOS: structures to carry into the OS (Hearth)
 
 This is the running list of what exists in the KOReader shell, what each piece does, and what the
 operating system needs to provide natively so the same pieces can sit on it. Update it whenever

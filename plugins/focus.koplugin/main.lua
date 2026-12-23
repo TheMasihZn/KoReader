@@ -1,5 +1,5 @@
 --[[--
-Focus: ADHD-friendly helpers for KOReader OS.
+Focus: ADHD-friendly helpers for UniOS.
 
 * Now: one task at a time, broken into small steps you can tick off.
   It's also shown on the home screen, so you always see what you chose.

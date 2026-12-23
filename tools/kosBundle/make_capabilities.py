@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the capability directory: every module, app, REST route, protocol and library of KOReader OS, with what it
+"""Builds the capability directory: every module, app, REST route, protocol and library of UniOS, with what it
 does and what it exposes. Read by people (capabilities.md) and by the embedded model through MCP (capabilities.json,
 served by tools/gemmaBridge/mcp_capabilities.py). Run again whenever code changes; it is generated, never edited by hand.
 Usage: make_capabilities.py [outdir]   (default doc/)"""
@@ -62,7 +62,7 @@ data = {"version": read("kos/VERSION").strip(), "modules": modules, "plugins": p
 
 os.makedirs(OUT, exist_ok=True)
 with open(os.path.join(OUT, "capabilities.json"), "w", encoding="utf-8") as f: json.dump(data, f, indent=1, ensure_ascii=False)
-md = ["# KOReader OS capabilities (generated, do not edit)", "", "Version %s. %d modules, %d plugins, %d routes." % (data["version"], len(modules), len(plugins), len(routes)), "", "## Apps and plugins"]
+md = ["# UniOS capabilities (generated, do not edit)", "", "Version %s. %d modules, %d plugins, %d routes." % (data["version"], len(modules), len(plugins), len(routes)), "", "## Apps and plugins"]
 for p in plugins: md.append("- **%s**%s: %s" % (p["name"], " (app)" if p["is_app"] else "", p["about"]))
 md += ["", "## Shared modules"]
 for m in modules: md.append("- `%s`: %s%s" % (m["name"], m["about"], ("  \n  functions: " + ", ".join(m["functions"])) if m["functions"] else ""))

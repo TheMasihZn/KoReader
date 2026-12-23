@@ -36,7 +36,7 @@
   {
    "name": "apps/kos/appregistry",
    "file": "frontend/apps/kos/appregistry.lua",
-   "about": "Finds the apps shown on the KOReader OS home screen. An app is either built in (a Dispatcher action) or an ordinary plugin that declares an `app` table, in its `main.lua` or its `_meta.lua`: app = { title = _(\"Hello\"), -- default: the plugin's fullname from _meta.lua icon = \"appbar.typeset\", -- a KOReader icon name, or a file in your plugin folder (\"icon.svg\") description = _(\"…\"), -- default: the plugin's description from _meta.lua order = 50, -- optional: lower comes first (built-ins use 1-20) } and how to start it, the first that exists wins: function MyPlugin:launchApp() … end -- usually o",
+   "about": "Finds the apps shown on the UniOS home screen. An app is either built in (a Dispatcher action) or an ordinary plugin that declares an `app` table, in its `main.lua` or its `_meta.lua`: app = { title = _(\"Hello\"), -- default: the plugin's fullname from _meta.lua icon = \"appbar.typeset\", -- a KOReader icon name, or a file in your plugin folder (\"icon.svg\") description = _(\"…\"), -- default: the plugin's description from _meta.lua order = 50, -- optional: lower comes first (built-ins use 1-20) } and how to start it, the first that exists wins: function MyPlugin:launchApp() … end -- usually o",
    "functions": [
     "arrange",
     "canSplit",
@@ -51,7 +51,7 @@
   {
    "name": "apps/kos/appwindow",
    "file": "frontend/apps/kos/appwindow.lua",
-   "about": "A full-screen window for KOReader OS apps. It gives every app the same frame: a title bar with Home and Close buttons, the Back key closes it, and it rebuilds itself when the screen size changes (rotation, split-screen, freeform windows, unfolding a foldable). You only provide a `build` function that returns your content for a given size. It is called again on every resize, so never cache sizes yourself. @usage local AppWindow = require(\"apps/kos/appwindow\") local TextWidget = require(\"ui/widget/textwidget\") local Font = require(\"ui/font\") AppWindow:open{ title = \"Hello\", build = function(wind",
+   "about": "A full-screen window for UniOS apps. It gives every app the same frame: a title bar with Home and Close buttons, the Back key closes it, and it rebuilds itself when the screen size changes (rotation, split-screen, freeform windows, unfolding a foldable). You only provide a `build` function that returns your content for a given size. It is called again on every resize, so never cache sizes yourself. @usage local AppWindow = require(\"apps/kos/appwindow\") local TextWidget = require(\"ui/widget/textwidget\") local Font = require(\"ui/font\") AppWindow:open{ title = \"Hello\", build = function(wind",
    "functions": [
     "_layout",
     "close",
@@ -122,7 +122,7 @@
   {
    "name": "apps/kos/common",
    "file": "frontend/apps/kos/common.lua",
-   "about": "Common library for KOReader OS apps (the Lua layer every app can use). Rule for this file: nothing is added without the owner's say-so. Ask first. What is in it now (asked for): * Needs and \"under development\" notices. An app can say what it needs, and the OS tells the user when it is missing instead of failing: app = { title = _(\"Gemma\"), needs = { { name = _(\"A laptop running the Gemma bridge\"), ok = function() return bridgeIsSet() end }, }, status = \"development\", -- optional: the whole app is still being built } `ok` returns true when the thing is there. A need without `ok` counts as missi",
+   "about": "Common library for UniOS apps (the Lua layer every app can use). Rule for this file: nothing is added without the owner's say-so. Ask first. What is in it now (asked for): * Needs and \"under development\" notices. An app can say what it needs, and the OS tells the user when it is missing instead of failing: app = { title = _(\"Gemma\"), needs = { { name = _(\"A laptop running the Gemma bridge\"), ok = function() return bridgeIsSet() end }, }, status = \"development\", -- optional: the whole app is still being built } `ok` returns true when the thing is there. A need without `ok` counts as missi",
    "functions": [
     "notice",
     "noticeText",
@@ -141,7 +141,7 @@
   {
    "name": "apps/kos/debugger",
    "file": "frontend/apps/kos/debugger.lua",
-   "about": "Debugger for KOReader OS apps. 1. Trail. Before an app starts, \"launching <app>\" is written to koreader/kosDebug.log; when it starts fine, \"started\"; when it raises an error, \"error: ...\". The note is cleared a few seconds after a good start. If KOReader dies while an app starts (a native crash no Lua code can catch), the note is still there at the next start: you are told which app did it, and it can be switched off until you re-enable it. 2. Layout bounds. Like Android's \"Show layout bounds\": a thin box around every container widget, colour by kind. Setting kos_layout_bounds; flip it from Ho",
+   "about": "Debugger for UniOS apps. 1. Trail. Before an app starts, \"launching <app>\" is written to koreader/kosDebug.log; when it starts fine, \"started\"; when it raises an error, \"error: ...\". The note is cleared a few seconds after a good start. If KOReader dies while an app starts (a native crash no Lua code can catch), the note is still there at the next start: you are told which app did it, and it can be switched off until you re-enable it. 2. Layout bounds. Like Android's \"Show layout bounds\": a thin box around every container widget, colour by kind. Setting kos_layout_bounds; flip it from Ho",
    "functions": [
     "boundsOn",
     "checkLastStart",
@@ -222,7 +222,7 @@
   {
    "name": "apps/kos/filehandlers",
    "file": "frontend/apps/kos/filehandlers.lua",
-   "about": "KOReader OS \"Open with\": apps claim file types. local FileHandlers = require(\"apps/kos/filehandlers\") FileHandlers:register{ id = \"sheets\", -- unique title = _(\"Sheets\"), -- shown in \"Open with\" extensions = { \"csv\", \"tsv\", \"xlsx\" }, open = function(file) … end, -- usually opens an AppWindow } Registering a type: * makes those files visible in the file browser (even if no reader supports them), * opens them with the app when tapped (if several apps claim a type, you choose), * adds \"Open with…\" to the long-press menu of those files. Register from your plugin's init() (not at the top of main.lu",
+   "about": "UniOS \"Open with\": apps claim file types. local FileHandlers = require(\"apps/kos/filehandlers\") FileHandlers:register{ id = \"sheets\", -- unique title = _(\"Sheets\"), -- shown in \"Open with\" extensions = { \"csv\", \"tsv\", \"xlsx\" }, open = function(file) … end, -- usually opens an AppWindow } Registering a type: * makes those files visible in the file browser (even if no reader supports them), * opens them with the app when tapped (if several apps claim a type, you choose), * adds \"Open with…\" to the long-press menu of those files. Register from your plugin's init() (not at the top of main.lu",
    "functions": [
     "addFileDialogButton",
     "forFile",
@@ -235,7 +235,7 @@
   {
    "name": "apps/kos/flatstyle",
    "file": "frontend/apps/kos/flatstyle.lua",
-   "about": "Flat, Material-style look for KOReader OS: calm \"paper\" tones, soft lines, nothing that shouts. Meant for e-paper-like reading and developer tools. * Depth comes from tone, not from heavy lines: the window in front is the lightest, windows behind it are slightly darker. * Outlines (around dialogs, windows) are soft grey instead of black. * Title bars end in a fine light line, lists are separated by faint lines, dialog corners are a little rounder. On by default; switch off in Home screen → \"Flat design\". Turn it off on black-and-white e-ink screens, where grey outlines are hard to see.",
+   "about": "Flat, Material-style look for UniOS: calm \"paper\" tones, soft lines, nothing that shouts. Meant for e-paper-like reading and developer tools. * Depth comes from tone, not from heavy lines: the window in front is the lightest, windows behind it are slightly darker. * Outlines (around dialogs, windows) are soft grey instead of black. * Title bars end in a fine light line, lists are separated by faint lines, dialog corners are a little rounder. On by default; switch off in Home screen → \"Flat design\". Turn it off on black-and-white e-ink screens, where grey outlines are hard to see.",
    "functions": [
     "applyLevel",
     "enabled",
@@ -258,7 +258,7 @@
   {
    "name": "apps/kos/gestureforward",
    "file": "frontend/apps/kos/gestureforward.lua",
-   "about": "Lets your Gestures (Settings › Taps and gestures) work while a KOReader OS app window is open. App windows cover the screen, so touches used to stop at them and never reached the gesture zones of the file browser or reader underneath: a corner long-press set to open a plugin did nothing while Studio was open. * Long-press, multi-swipe and two-finger gestures that you assigned an action to are handled first, like system gestures. * Taps and swipes go to the app first; if the app doesn't use them, they're passed on. * Only gestures with an assigned action are forwarded, so a tap in an app never ",
+   "about": "Lets your Gestures (Settings › Taps and gestures) work while a UniOS app window is open. App windows cover the screen, so touches used to stop at them and never reached the gesture zones of the file browser or reader underneath: a corner long-press set to open a plugin did nothing while Studio was open. * Long-press, multi-swipe and two-finger gestures that you assigned an action to are handled first, like system gestures. * Taps and swipes go to the app first; if the app doesn't use them, they're passed on. * Only gestures with an assigned action are forwarded, so a tap in an app never ",
    "functions": [
     "forward",
     "handle",
@@ -348,7 +348,7 @@
   {
    "name": "apps/kos/keyboardtoolbar",
    "file": "frontend/apps/kos/keyboardtoolbar.lua",
-   "about": "The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds. Today it goes into an InputDialog's button rows (those sit right above KOReader's keyboard). When KOReader OS gets its own keyboard, the keyboard shows this same row, so apps don't change. local KeyboardToolbar = require(\"apps/kos/keyboardtoolbar\") -- an app's own buttons, shown while that app's input is open: local row = KeyboardToolbar.row{ input = dialog, -- where Paste goes audio = { play = function() … end }, -- what \"",
+   "about": "The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds. Today it goes into an InputDialog's button rows (those sit right above KOReader's keyboard). When UniOS gets its own keyboard, the keyboard shows this same row, so apps don't change. local KeyboardToolbar = require(\"apps/kos/keyboardtoolbar\") -- an app's own buttons, shown while that app's input is open: local row = KeyboardToolbar.row{ input = dialog, -- where Paste goes audio = { play = function() … end }, -- what \"",
    "functions": [
     "register",
     "row",
@@ -601,7 +601,7 @@
   {
    "name": "apps/kos/scaling",
    "file": "frontend/apps/kos/scaling.lua",
-   "about": "dp / sp scaling for KOReader OS, the way Android does it. KOReader normally scales the interface by the size of the screen (its shorter side compared to a 600 px e-reader). On a foldable that means everything doubles in size when you unfold: the screen \"stretches\". Here, as on Android: * dp (interface size): sizes follow the screen's real density, read again whenever the display changes. Unfolding gives you more room, not bigger buttons. \"Interface size\" scales all of it (like Android's display size). * sp (text size): interface text is additionally scaled by \"Text size\" (like Android's font s",
+   "about": "dp / sp scaling for UniOS, the way Android does it. KOReader normally scales the interface by the size of the screen (its shorter side compared to a 600 px e-reader). On a foldable that means everything doubles in size when you unfold: the screen \"stretches\". Here, as on Android: * dp (interface size): sizes follow the screen's real density, read again whenever the display changes. Unfolding gives you more room, not bigger buttons. \"Interface size\" scales all of it (like Android's display size). * sp (text size): interface text is additionally scaled by \"Text size\" (like Android's font s",
    "functions": [
     "apply",
     "calibration",
@@ -769,7 +769,7 @@
   {
    "name": "apps/kos/workspace",
    "file": "frontend/apps/kos/workspace.lua",
-   "about": "KOReader OS workspace: several app windows on screen at once. Windows (panes) are kept in a layout tree, so any number of them can be arranged side by side and stacked, nested as deep as you like: split(row) ┌─────────┬─────────┐ ├── pane: Notes │ │ Files │ └── split(column) │ Notes ├─────────┤ ├── pane: Files │ │ Hello │ └── pane: Hello └─────────┴─────────┘ * New windows fill the screen automatically: each one splits the largest window along its longer side, so 2D space is used evenly. * Drag a window by its title bar onto another window to rearrange: drop on an edge to put it on that side, ",
+   "about": "UniOS workspace: several app windows on screen at once. Windows (panes) are kept in a layout tree, so any number of them can be arranged side by side and stacked, nested as deep as you like: split(row) ┌─────────┬─────────┐ ├── pane: Notes │ │ Files │ └── split(column) │ Notes ├─────────┤ ├── pane: Files │ │ Hello │ └── pane: Hello └─────────┴─────────┘ * New windows fill the screen automatically: each one splits the largest window along its longer side, so 2D space is used evenly. * Drag a window by its title bar onto another window to rearrange: drop on an edge to put it on that side, ",
    "functions": [
     "_cyclePreset",
     "_detach",
@@ -830,7 +830,7 @@
   {
    "id": "phase",
    "name": "Phase",
-   "about": "Where the records of KOReader OS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in programming. Also turns a simulation's zoom into a decade and a phase.",
+   "about": "Where the records of UniOS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in programming. Also turns a simulation's zoom into a decade and a phase.",
    "is_app": true,
    "file": "plugins/phase.koplugin/main.lua"
   },
@@ -872,7 +872,7 @@
   {
    "id": "studio",
    "name": "Studio",
-   "about": "Write KOReader OS apps on the device: create an app from a template, edit its files, check them for errors, read the log, and package the app as a .zip to share.",
+   "about": "Write UniOS apps on the device: create an app from a template, edit its files, check them for errors, read the log, and package the app as a .zip to share.",
    "is_app": true,
    "file": "plugins/studio.koplugin/main.lua"
   },
@@ -1033,7 +1033,7 @@
   {
    "id": "terminal",
    "name": "Terminal emulator",
-   "about": "KOReader's terminal emulator. In KOReader OS it is also an app on Home; the title bar has minimize (the shell keeps running) and close.",
+   "about": "KOReader's terminal emulator. In UniOS it is also an app on Home; the title bar has minimize (the shell keeps running) and close.",
    "is_app": true,
    "file": "plugins/terminal.koplugin/main.lua"
   }

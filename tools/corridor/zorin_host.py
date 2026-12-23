@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-zorin_host.py — Zorin OS / Linux / Windows Desktop Screen & Touch-Transfer Host for KOReader OS.
+zorin_host.py — Zorin OS / Linux / Windows Desktop Screen & Touch-Transfer Host for UniOS.
 
-Allows any Android phone/tablet running KOReader OS (`plugins/zorinremote.koplugin`) to:
-  1. See the live computer desktop screen inside KOReader OS (`GET /frame.png`, `GET /status`).
+Allows any Android phone/tablet running UniOS (`plugins/zorinremote.koplugin`) to:
+  1. See the live computer desktop screen inside UniOS (`GET /frame.png`, `GET /status`).
   2. Control the computer via normalized touch transfer (`POST /input`: tap, right_click,
      double_click, drag, scroll, UTF-8 text, and keyboard keys).
   3. Auto-publish `Q/zorin/host.json` into the entangled Q folder so phones discover the PC IP.
@@ -245,7 +245,7 @@ class ZorinHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Zorin / Desktop Touch-Transfer Host for KOReader OS")
+    ap = argparse.ArgumentParser(description="Zorin / Desktop Touch-Transfer Host for UniOS")
     ap.add_argument("--bind", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8794)
     ap.add_argument("--token", default="")

@@ -3,3 +3,4 @@ windows 1812x2000: 56 checks, 0 failed; 720x1700: 56 checks, 0 failed; 1400x900:
 bar 1812x2000: 40 checks, 0 failed; 720x1700: 40 checks, 0 failed; 1400x900: 40 checks, 0 failed
 lists 1812x2000: 8 checks, 0 failed; 720x1700: 8 checks, 0 failed; 1400x900: 8 checks, 0 failed
 chooser 1812x2000: 26 checks, 0 failed; 720x1700: 26 checks, 0 failed; 1400x900: 26 checks, 0 failed
+rescale 1812x2000: 11 checks, 0 failed; 720x1700: 11 checks, 0 failed; 1400x900: 11 checks, 0 failed

@@ -10,7 +10,7 @@ local function dpi() return Screen:getDPI() end
 local function custom() return G_reader_settings:readSetting("custom_screen_dpi") end
 
 local function setDPI(dpi_val)
-    -- KOReader OS: remembered for the screen in use (foldables get one DPI per
+    -- UniOS: remembered for the screen in use (foldables get one DPI per
     -- screen, switched automatically) and applied right away.
     local ok, DisplayProfiles = pcall(require, "apps/kos/displayprofiles")
     if ok and Device.getDisplaySize then
@@ -156,7 +156,7 @@ local menu = {
     }
 }
 
--- KOReader OS: Interface size (dp) and Text size (sp), first in the menu.
+-- UniOS: Interface size (dp) and Text size (sp), first in the menu.
 do
     local ok, Scaling = pcall(require, "apps/kos/scaling")
     if ok and Scaling.installed then

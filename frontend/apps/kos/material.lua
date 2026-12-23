@@ -1,6 +1,6 @@
 --[[--
 Material + Institutional Gray + Background-Invariant Dynamic Contrast engine
-for KOReader OS.
+for UniOS.
 
 Pure Lua (Lua 5.1-5.4 / LuaJIT) math + ultra-lean 2D Blitbuffer painters:
   * Institutional Gray tonal ladder (0..100, cool-slate futuristic or pure neutral).

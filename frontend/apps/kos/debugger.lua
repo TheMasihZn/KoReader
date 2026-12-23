@@ -1,5 +1,5 @@
 --[[--
-Debugger for KOReader OS apps.
+Debugger for UniOS apps.
 
 1. Trail. Before an app starts, "launching <app>" is written to koreader/kosDebug.log; when it
    starts fine, "started"; when it raises an error, "error: ...". The note is cleared a few

@@ -1,5 +1,5 @@
 --[[--
-Lets your Gestures (Settings › Taps and gestures) work while a KOReader OS
+Lets your Gestures (Settings › Taps and gestures) work while a UniOS
 app window is open.
 
 App windows cover the screen, so touches used to stop at them and never

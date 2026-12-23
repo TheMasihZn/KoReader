@@ -1,5 +1,5 @@
 --[[--
-Flat, Material-style look for KOReader OS: calm "paper" tones, soft lines,
+Flat, Material-style look for UniOS: calm "paper" tones, soft lines,
 nothing that shouts. Meant for e-paper-like reading and developer tools.
 
 * Depth comes from tone, not from heavy lines: the window in front is the

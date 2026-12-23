@@ -1,5 +1,5 @@
 --[[--
-Finds the apps shown on the KOReader OS home screen.
+Finds the apps shown on the UniOS home screen.
 
 An app is either built in (a Dispatcher action) or an ordinary plugin that
 declares an `app` table, in its `main.lua` or its `_meta.lua`:
@@ -36,7 +36,7 @@ local AppRegistry = {}
 AppRegistry.builtins = {
     { id = "continue", title = _("Continue"), icon = "book.opened", action = "open_previous_document", where = "filemanager", order = 1,
       description = _("Open the last book you were reading.") },
-    { id = "files", title = _("Files"), icon = "appbar.filebrowser", action = "filemanager", order = 2,
+    { id = "files", title = _("Explorer"), icon = "appbar.filebrowser", action = "filemanager", order = 2,
       description = _("Browse folders and books.") },
     { id = "history", title = _("History"), icon = "appbar.pageview", action = "history", order = 3,
       description = _("Books you opened recently.") },

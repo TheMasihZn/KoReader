@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KOReader OS installer for the laptop side. Run from the folder you unzipped the release into.
+# UniOS installer for the laptop side. Run from the folder you unzipped the release into.
 #
 #   ./installKos.sh phone     put the bundle on the phone (USB debugging on, adb installed) and remove old files
 #   ./installKos.sh bridge    unzip and start the laptop bridge (needs Python 3; Ollama for the chat)

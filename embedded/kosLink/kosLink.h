@@ -1,4 +1,4 @@
-/* kosLink: frame protocol between KOReader OS and small devices (ESP32, ATmega, any C compiler).
+/* kosLink: frame protocol between UniOS and small devices (ESP32, ATmega, any C compiler).
  * No malloc, no OS calls: 70 bytes of RAM for the parser. Same bytes as frontend/apps/kos/linkproto.lua.
  *
  *   0x7E | ver | type | seq | len | payload (0..64) | crc hi | crc lo

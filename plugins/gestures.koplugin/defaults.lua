@@ -139,7 +139,7 @@ local defaults = {
     custom_multiswipes = {},
 }
 
--- KOReader OS: the edge gestures come from the one default set (apps/kos/gestureset.lua, Q/gestures.json),
+-- UniOS: the edge gestures come from the one default set (apps/kos/gestureset.lua, Q/gestures.json),
 -- the same one every app window and split-view pane uses.
 pcall(function()
     local GestureSet = require("apps/kos/gestureset")

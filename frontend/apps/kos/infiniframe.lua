@@ -1,5 +1,5 @@
 --[[--
-InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for KOReader OS.
+InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for UniOS.
 
 Goal: make UI motion look continuously smooth ("infinite FPS") while emitting the
 FEWEST actual frames possible (true 0 Hz at rest, velocity-adaptive bursts only

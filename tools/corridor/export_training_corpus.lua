@@ -1,5 +1,5 @@
 --[[--
-Exports all custom KOReader OS Lua applications, math/LaTeX/Q-Script dictionaries,
+Exports all custom UniOS Lua applications, math/LaTeX/Q-Script dictionaries,
 formulas, and architecture docs into a clean, reproducible JSONL fine-tuning corpus
 for training/fine-tuning a local Gemma model (e.g. via Google Colab LoRA -> .gguf
 stored in Q/ai/models/).
@@ -88,7 +88,7 @@ for _, path in ipairs(targets) do
     if content and #content > 0 and #content <= 65536 then
         local category = classify(path)
         local instruction = string.format(
-            "Provide the KOReader OS %s implementation for `%s` following the lean Lua architecture, zero-overlap UI, and lossless Q storage rules.",
+            "Provide the UniOS %s implementation for `%s` following the lean Lua architecture, zero-overlap UI, and lossless Q storage rules.",
             category, path
         )
         local line = string.format(

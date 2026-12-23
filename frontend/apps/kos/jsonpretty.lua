@@ -1,6 +1,6 @@
 --[[--
 JsonPretty: pure-Lua RFC 8259 JSON & JSONL/NDJSON parser, lossless pretty-printer,
-minifier, stats counter, and search helper for KOReader OS.
+minifier, stats counter, and search helper for UniOS.
 
 Zero external dependencies (works identically under stock Lua 5.1-5.4 and LuaJIT):
   * Preserves exact JSON kinds: distinguishes empty {} vs empty [], keeps null,

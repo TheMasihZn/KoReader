@@ -2,7 +2,7 @@
 Minecraft 1:1 Voxel Room Bridge App (`plugins/voxelroom.koplugin`).
 
 Scans/models a physical 3D room into 1:1 metric Minecraft textured voxels (`1.0m`, `0.5m`, `0.25m`),
-renders a crisp live isometric SVG preview right inside KOReader OS, maps OS touch/button inputs
+renders a crisp live isometric SVG preview right inside UniOS, maps OS touch/button inputs
 into voxel movement & block edits, and exports `.mcfunction` + `.json` + `.svg` into `Q/minecraft/`.
 ]]
 

@@ -34,7 +34,7 @@ jobs:
       ffi_cdecls_check: true
       tests: true
 
-  # Corridor: every push to secondInstance that builds and passes the tests
+  # UniOS: every push to secondInstance that builds and passes the tests
   # becomes a GitHub release with the ARM64 APK attached (newest = Latest).
   publish:
     name: Publish release
@@ -72,6 +72,6 @@ jobs:
           tag="corridor-$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
           gh release create "$tag" ./*.apk \
             --target "$GITHUB_SHA" \
-            --title "Corridor $(date -u +%Y-%m-%d) (${GITHUB_SHA::7})" \
+            --title "UniOS $(date -u +%Y-%m-%d) (${GITHUB_SHA::7})" \
             --notes "Android ARM64 build of branch secondInstance, commit ${GITHUB_SHA}." \
             --latest

@@ -1,5 +1,5 @@
 --[[--
-App installer for KOReader OS.
+App installer for UniOS.
 
 * Tap a .zip in the file browser: if it contains a KOReader plugin/app
   (a `something.koplugin/` folder with a `main.lua`, at any depth, or
@@ -506,11 +506,11 @@ function AppInstaller:items()
             end,
         },
         {
-            text = _("How to install: tap a .zip in Files"),
+            text = _("How to install: tap a .zip in Explorer"),
             dim = true,
             callback = function()
                 UIManager:show(InfoMessage:new{
-                    text = T(_("Put an app's .zip anywhere on your device and tap it in Files.\n\nApps are installed into:\n%1"), BD.dirpath(dir)),
+                    text = T(_("Put an app's .zip anywhere on your device and tap it in Explorer.\n\nApps are installed into:\n%1"), BD.dirpath(dir)),
                 })
             end,
         },

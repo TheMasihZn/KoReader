@@ -1,4 +1,4 @@
-# KOReader OS changelog
+# UniOS changelog
 
 One section per version. The release script copies the section matching `kos/VERSION` into the release notes.
 Write what changed in plain facts, one line each.
@@ -27,6 +27,8 @@ Write what changed in plain facts, one line each.
 - The float button of a floating window shows a dock icon; Files has no minimize and maximize buttons any more.
 - Fix: "Quick toggles" (now "Quick settings") and other plugin windows in the Home search did not open while an app window was open.
 - Fix: on a folded phone the main button of a dialog was blank when its text needed two lines.
+- One name: everything that said Corridor OS, KOReader OS or KOReader now says UniOS, in every language (`frontend/apps/kos/brand.lua`, in gettext), and Files is called Explorer. KOReader's name stays where it means KOReader: its licence, server, wiki and forum. Folders, settings and package names are the same.
+- A long press on the desktop fits the interface to the size of the window, together with the menu it opens (`DisplayProfiles.rescale`; Interface size menu: "Fit to the window on a long press on the desktop"). The bar at the bottom follows the scale of a smaller window by itself; it kept its old height before.
 - Choosing a file or folder opens one more window of Files with everything it can do (`frontend/apps/kos/choosefile.lua`), with a name field, file types and the buttons below the list. All of UniOS uses it, ALM too, where a button leads on to Android's own picker for files in other apps. Other programs ask with a file in `pick/` and `kos:pick/<id>`; `kos:show/<path>` shows a file in Files.
 - Files in a window is the whole Files now (`frontend/apps/kos/filesview.lua`), with its own folder, history and selection. All instances follow each other and changes made by other programs, and share one clipboard.
 - Themes: a list longer than the window scrolls, so the taskbar stays on screen.

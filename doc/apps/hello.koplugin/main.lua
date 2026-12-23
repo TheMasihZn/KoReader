@@ -1,5 +1,5 @@
 --[[--
-Hello: a template KOReader OS app.
+Hello: a template UniOS app.
 
 An app is a normal KOReader plugin plus:
   * an `app` table (here in _meta.lua) so it shows up on the home screen,
@@ -33,7 +33,7 @@ end
 
 -- Called by the home screen when the app is tapped.
 function Hello:launchApp()
-    -- Require KOReader OS modules here, not at the top of the file:
+    -- Require UniOS modules here, not at the top of the file:
     -- that keeps the app loadable no matter which plugin is loaded first.
     local AppWindow = require("apps/kos/appwindow")
     AppWindow:open{

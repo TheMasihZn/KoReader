@@ -65,7 +65,7 @@ SettingsMap.entries = {
     { id = "corners", group = "space", title = "Corner roundness", kind = "choice", key = "kos_flat_radius", default = 1,
       aliases = { "radius", "round corners", "menu look", "theme" },
       choices = { { 0, "square" }, { 1, "soft" }, { 2, "round" } } },
-    -- Corridor (Q, LaTeX repo, IntelliJ): the time typing and building takes
+    -- UniOS (Q, LaTeX repo, IntelliJ): the time typing and building takes
     { id = "keyboard", group = "time", title = "Keyboard", kind = "choice", key = "keyboard_layout_default", default = "en",
       aliases = { "keyboard layout", "optimized keyboard", "finger travel", "qwerty", "typing", "qk" },
       choices = { { "en", "English (QWERTY)" }, { "qk", "Q optimized (finger travel)" } },

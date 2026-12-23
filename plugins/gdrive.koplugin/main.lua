@@ -1,5 +1,5 @@
 --[[--
-Google Drive (Q) Workspace App for KOReader OS (`plugins/gdrive.koplugin`).
+Google Drive (Q) Workspace App for UniOS (`plugins/gdrive.koplugin`).
 
 Implements Masih's exact sidebar-free Google Drive visual architecture in Institutional Gray
 Material Design 3:

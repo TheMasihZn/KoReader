@@ -987,7 +987,7 @@ function UIManager:sendEvent(event)
         return
     end
 
-    -- KOReader OS: a long-press on a corner asks ALM, before a window can take it (apps/kos/almcorner.lua)
+    -- UniOS: a long-press on a corner asks ALM, before a window can take it (apps/kos/almcorner.lua)
     if event.handler == "onGesture" and event.args and event.args[1] and event.args[1].ges == "hold" then
         local ok, taken = pcall(function() return require("apps/kos/almcorner").handle(event.args[1], top_widget) end)
         if ok and taken then return end

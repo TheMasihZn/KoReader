@@ -2,7 +2,7 @@
 Overview: turns KOReader's file manager screen into a home screen.
 
 Nothing in KOReader is removed or changed: Overview is a layer shown on top of the
-file manager. "KOReader files" in the search (or Back from a KOReader app) shows the
+file manager. "Explorer" in the search (or Back from a KOReader app) shows the
 untouched file manager underneath; the next Home press brings Overview back.
 
 @module koplugin.Overview
@@ -210,7 +210,7 @@ function Overview:search(text)
     for _i, app in ipairs(self.layout.koreaderApps) do
         if contains(app.label, lq) then
             table.insert(rows, {
-                title = _("KOReader app"), body = app.label,
+                title = _("App"), body = app.label,
                 callback = function() self:runKoreaderApp(app) end,
             })
         end
@@ -261,7 +261,7 @@ end
 
 function Overview:commands()
     return {
-        { label = _("KOReader files"), run = function() self:hide() end },
+        { label = _("Explorer"), run = function() self:hide() end },
         { label = _("Google Drive (Q Workspace)"), run = function()
             self:hide()
             UIManager:nextTick(function()

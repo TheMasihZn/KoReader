@@ -1982,7 +1982,7 @@ You can download language data files for Tesseract version 5.3.4 from https://te
 
 Copy the language data files (e.g., eng.traineddata for English and spa.traineddata for Spanish) into koreader/data/tessdata]])
 
--- KOReader OS: no OCR on long-press. If the selection came back without text,
+-- UniOS: no OCR on long-press. If the selection came back without text,
 -- read the words from the page's own text layer under it (PDF/DjVu with text).
 -- OCR only runs when the user turned on "Force OCR" for the document.
 function ReaderHighlight:_textFromTextLayer(page, pboxes)
@@ -2029,7 +2029,7 @@ function ReaderHighlight:lookupDictWord()
     -- if we extracted text directly
     if #self.selected_text.text > 0 then
         self.ui.dictionary:onLookupWord(self.selected_text.text, false, word_boxes, self, self.selected_link)
-    -- KOReader OS: from the text layer, not OCR
+    -- UniOS: from the text layer, not OCR
     elseif self.selected_text.sboxes and not self:_useOCR() then
         local text = self:_textFromTextLayer(self.hold_pos.page, self.selected_text.pboxes)
         if text ~= "" then
@@ -2094,7 +2094,7 @@ function ReaderHighlight:translate(index)
     end
     if #self.selected_text.text > 0 then
         self:onTranslateText(self.selected_text.text, index)
-    -- KOReader OS: from the text layer, not OCR
+    -- UniOS: from the text layer, not OCR
     elseif self.hold_pos and not self:_useOCR() then
         local text = self:_textFromTextLayer(self.hold_pos.page, self.selected_text.pboxes)
         if text ~= "" then
