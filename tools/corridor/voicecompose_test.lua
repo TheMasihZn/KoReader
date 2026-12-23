@@ -2,6 +2,8 @@
 package.path = "frontend/?.lua;" .. package.path
 package.loaded["apps/kos/qtsv"] = dofile("frontend/apps/kos/qtsv.lua")
 local QTsv = package.loaded["apps/kos/qtsv"]
+package.loaded["apps/kos/arabicroot"] = dofile("frontend/apps/kos/arabicroot.lua")
+package.loaded["apps/kos/vocalize"] = dofile("frontend/apps/kos/vocalize.lua")
 local VC = dofile("frontend/apps/kos/voicecompose.lua")
 
 local checks, failures = 0, 0
@@ -65,6 +67,8 @@ local bad = VC.compose(q, "vɑdʒ", raw, { ask = function() return "something el
 check("bad suggestion withheld, raw kept", bad.text == nil and bad.raw == raw and #bad.missing > 0)
 VC.record(q, "fold", r)
 check("record written", io.open(q .. "/voice/composed/fold.jsonl", "rb") ~= nil)
+check("words of what he said are in the lexicon", io.open(q .. "/voice/lexicon.tsv", "rb") ~= nil)
+check("glossary term got its vowels", (select(1, VC.load(q)))[1].ipa ~= nil and (select(1, VC.load(q)))[1].ipa ~= "")
 
 -- JSON bits
 check("chat answer", VC.chatAnswer('{"choices":[{"message":{"role":"assistant","content":"سلام \\"x\\"\\n"}}]}') == 'سلام "x"\n')

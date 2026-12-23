@@ -94,9 +94,19 @@ function Search.match(items, query, max)
     -- each word is also read as if typed on another keyboard layout (apps/kos/layoutmap.lua)
     local ok_lm, LayoutMap = pcall(require, "apps/kos/layoutmap")
     if not ok_lm then LayoutMap = nil end
-    local words = {}
+    -- "~word" (or the setting search_same_root) also finds words of the same Arabic root:
+    -- ~علم finds تعلیم and معلوم (apps/kos/arabicroot.lua)
+    local ok_ar, ArabicRoot = pcall(require, "apps/kos/arabicroot")
+    local s = rawget(_G, "G_reader_settings")
+    local all_roots = s and s.isTrue and s:isTrue("search_same_root")
+    local words, roots = {}, {}
     for w in (query or ""):lower():gmatch("%S+") do
-        words[#words + 1] = LayoutMap and LayoutMap.variants(w) or { w }
+        local by_root = w:sub(1, 1) == "~"
+        if by_root then w = w:sub(2) end
+        if w ~= "" then
+            words[#words + 1] = LayoutMap and LayoutMap.variants(w) or { w }
+            roots[#words] = ok_ar and (by_root or all_roots) and w or nil
+        end
     end
     if #words == 0 then return {} end
     local scored = {}
@@ -104,11 +114,14 @@ function Search.match(items, query, max)
         local hay = it.lname or (it.name or ""):lower()
         if LayoutMap then hay = LayoutMap.fold(hay) end
         local score, ok = 0, true
-        for _, variants in ipairs(words) do
+        for wi, variants in ipairs(words) do
             local at, which
             for i, w in ipairs(variants) do
                 at = hay:find(w, 1, true)
                 if at then which = i; break end
+            end
+            if not at and roots[wi] and ArabicRoot.textHasFamily(it.name or "", roots[wi]) then
+                at, which = 1, #variants + 1 -- same root: found, ranked below a literal match
             end
             if not at then ok = false; break end
             if which > 1 then score = score - 1 end -- as typed ranks above a re-read layout

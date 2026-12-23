@@ -72,6 +72,21 @@ function VoiceCompose.load(q_root)
     for kind, path in pairs(p.refs) do
         for _, r in ipairs((QTsv.read(path))) do r.kind = kind; refs[#refs + 1] = r end
     end
+    -- Persian terms without an IPA get their vocalized record (apps/kos/vocalize.lua): letters + vowels
+    local ok_v, Vocalize = pcall(require, "apps/kos/vocalize")
+    if ok_v then
+        local lex = Vocalize.load(q_root)
+        for _, g in ipairs(glossary) do
+            if (g.ipa or "") == "" and g.language == "fa" then
+                local ok, rec = pcall(Vocalize.get, q_root, g.term, lex)
+                if ok and rec then g.ipa, g.vocalized = rec.ipa, rec.vocalized end
+            end
+            if g.origin == "ar" then -- its Arabic root family (apps/kos/arabicroot.lua), e.g. واج → و-و-ج
+                local ok_r, AR = pcall(require, "apps/kos/arabicroot")
+                if ok_r then g.root = AR.hash(g.term) end
+            end
+        end
+    end
     return glossary, refs
 end
 
@@ -309,6 +324,9 @@ end
 
 --- Keeps raw and clean side by side (Q/voice/composed/<device>.jsonl).
 function VoiceCompose.record(q_root, device, r)
+    -- every Persian word he said or accepted gets one record with its vowels (Q/voice/lexicon.tsv)
+    local ok_v, Vocalize = pcall(require, "apps/kos/vocalize")
+    if ok_v then pcall(Vocalize.recordText, q_root, (r.raw or "") .. " " .. (r.text or "")) end
     QTsv.mkdirs(q_root .. "/voice/composed")
     local f = io.open(q_root .. "/voice/composed/" .. (device or "device") .. ".jsonl", "ab")
     if not f then return end
