@@ -56,7 +56,12 @@ local KINDS = {
 --- Kind (icon) and extension of a file name.
 function Explorer.kind(name)
     local ext = name:match("[^/]%.([%w]+)$")
-    return ext and KINDS[ext:lower()] or "other", ext and ext:upper() or ""
+    local kind = ext and KINDS[ext:lower()]
+    if not kind and ext then -- a type from the shared list looks like the one it is like
+        local ok, entry = pcall(function() return require("apps/kos/filetypes").find(name:match("[^/]*$")) end)
+        kind = ok and entry and (KINDS[entry.like] or #entry.open > 0 and entry.open[#entry.open] == "inside" and "archive")
+    end
+    return kind or "other", ext and ext:upper() or ""
 end
 
 --- In a window this low (a docked window and the keyboard take the rest) the list needs the space: one row
@@ -385,8 +390,18 @@ end
 
 ---------------------------------------------------------------- list
 
+--- The first time, every file is shown, as in Explorer: also types nobody knows yet, because a tap on one asks what to
+-- open it with. "Show unsupported files" in the menu hides them again.
+local function everyFileOnce()
+    if G_reader_settings:isTrue("kos_win_all_files") then return end
+    G_reader_settings:makeTrue("kos_win_all_files")
+    G_reader_settings:makeTrue("show_unsupported")
+    require("ui/widget/filechooser").show_unsupported = true
+end
+
 --- Adds what the list needs to the options of FileChooser: its size, and no title bar of its own.
 function Explorer.listOptions(fm, options)
+    everyFileOnce()
     local s = sizes(fm)
     local none = require("ui/widget/widget"):new{}
     none.dimen = require("ui/geometry"):new{ x = 0, y = 0, w = s.list_w, h = 0 }

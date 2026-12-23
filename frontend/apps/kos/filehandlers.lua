@@ -16,12 +16,18 @@ Registering a type:
 
 Register from your plugin's init() (not at the top of main.lua), so it works
 whatever order plugins load in. Registering the same id again replaces it.
+
+Which app comes first for a type, and types that no app registers, are in the shared list (apps/kos/filetypes.lua).
+A tap opens a listed type with the first way that works; a type nobody knows asks, and can remember the answer.
+Running a program needs a tap on the file itself (FileHandlers.tap): "next file", QUI and the like get the question.
 ]]
 
 local ButtonDialog = require("ui/widget/buttondialog")
 local DocumentRegistry = require("document/documentregistry")
 local UIManager = require("ui/uimanager")
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
+local FileTypes = require("apps/kos/filetypes")
+local OpenFile = require("apps/kos/openfile")
 local logger = require("logger")
 local util = require("util")
 local _ = require("gettext")
@@ -102,60 +108,134 @@ function FileHandlers:openWith(handler, file)
     end
 end
 
---- Shows a chooser when several apps can open the file; returns false if none can.
-function FileHandlers:open(file, fallback)
-    local list = self:forFile(file)
-    if #list == 0 then return false end
-    if #list == 1 and not fallback then
-        self:openWith(list[1], file)
-        return true
+--- Every way to open a file, best first: { { id, title, open = function() end, runs = bool } }.
+-- `document` opens it in the reader (nil when the reader can't). `all` adds the ways that work for any file.
+-- Second result: how many of them belong to this type.
+function FileHandlers:choices(file, document, all)
+    local entry = FileTypes.find(file)
+    local list, seen = {}, {}
+    local function add(id, choice)
+        if choice and not seen[id] then
+            seen[id] = true
+            choice.id = id
+            list[#list + 1] = choice
+        end
     end
-    local dialog
+    local function app(h) return { title = h.title, open = function() self:openWith(h, file) end } end
+    for _, action in ipairs(entry and entry.open or {}) do
+        local h = self.handlers[action:match("^app:(.+)$") or ""]
+        if h then add(action, app(h))
+        elseif action == "document" then
+            add(action, document and { title = _("Open as a document"), open = document })
+        else add(action, OpenFile.choice(action, file)) end
+    end
+    for _, h in ipairs(self:forFile(file)) do add("app:" .. h.id, app(h)) end
+    if document then add("document", { title = _("Open as a document"), open = document }) end
+    local own = #list
+    if all then
+        for _, action in ipairs(OpenFile.ANY) do add(action, OpenFile.choice(action, file)) end
+    end
+    return list, own
+end
+
+--- Asks what to open a file with. "Always" writes the answer into the user's list of types.
+function FileHandlers:ask(file, document)
+    local CheckButton = require("ui/widget/checkbutton")
+    local list, own = self:choices(file, document, true)
+    local _entry, ext = FileTypes.find(file)
+    if not _entry then ext = suffix(file) end
+    if ext == "" then ext = nil end
+    local dialog, always
+    local function choose(c)
+        UIManager:close(dialog)
+        if always and always.checked and not FileTypes.setDefault(ext, c.id) then
+            local InfoMessage = require("ui/widget/infomessage")
+            UIManager:show(InfoMessage:new{ text = _("Your choice could not be saved in:") .. "\n" .. FileTypes.userFile(), icon = "notice-warning" })
+        end
+        c.open()
+    end
     local buttons = {}
-    for _, h in ipairs(list) do
-        table.insert(buttons, {{ text = h.title, callback = function()
-            UIManager:close(dialog)
-            self:openWith(h, file)
-        end }})
+    for _i, c in ipairs(list) do
+        buttons[#buttons + 1] = {{ text = c.title, callback = function() choose(c) end }}
     end
-    if fallback then
-        table.insert(buttons, {{ text = _("Open as a document"), callback = function()
-            UIManager:close(dialog)
-            fallback()
-        end }})
+    local programs = OpenFile.programs(file)
+    if #programs > 0 then
+        buttons[#buttons + 1] = {{ text = _("One of my programs…"), callback = function()
+            local sub, rows = nil, {}
+            for _i, c in ipairs(programs) do
+                rows[#rows + 1] = {{ text = c.title, callback = function() UIManager:close(sub); choose(c) end }}
+            end
+            sub = ButtonDialog:new{ title = _("Open with…"), buttons = rows, rows_per_page = 8 }
+            UIManager:show(sub)
+        end }}
     end
+    local name = file:match("([^/]+)$") or file
     dialog = ButtonDialog:new{
-        title = _("Open with…") .. "\n" .. (file:match("([^/]+)$") or file),
+        title = (own > 0 and _("Open with…") or _("UniOS does not know this type yet. Open with…")) .. "\n" .. name,
         buttons = buttons,
     }
+    if ext then
+        always = CheckButton:new{ text = _("Always for files that end in ") .. "." .. ext, checked = false, parent = dialog }
+        dialog:addWidget(always)
+    end
     UIManager:show(dialog)
+end
+
+--- Opens a file with the first way that works, or asks. Returns false when only the reader is left.
+function FileHandlers:open(file, document)
+    local list, own = self:choices(file, document)
+    if own == 0 then return false end
+    local first = list[1]
+    if own == 1 and first.id == "document" then return false end
+    -- Without a line in the list the apps are equals: ask, as before.
+    local known = FileTypes.find(file)
+    if first.runs and not self.tapped or not known and own > 1 then
+        self:ask(file, document)
+    else
+        first.open()
+    end
     return true
+end
+
+--- A file another Android app hands over. Returns false when it is one for the reader.
+function FileHandlers:openShared(file)
+    local readable = DocumentRegistry:getProviders(file) ~= nil
+    local document = readable and function() require("apps/reader/readerui"):doShowReader(file) end or nil
+    if self:open(file, document) then return true end
+    if readable then return false end
+    self:ask(file)
+    return true
+end
+
+--- filemanagerutil.openFile for a tap on the file itself: only this may start a program.
+function FileHandlers.tap(ui, file, ...)
+    FileHandlers.tapped = true
+    local ok, err = pcall(filemanagerutil.openFile, ui, file, ...)
+    FileHandlers.tapped = nil
+    if not ok then error(err, 0) end
 end
 
 -- Hook into KOReader once.
 if not FileHandlers._installed then
     FileHandlers._installed = true
 
-    -- Show claimed file types in the file browser.
+    -- Show claimed and listed file types in the file browser.
     local orig_hasProvider = DocumentRegistry.hasProvider
     DocumentRegistry.hasProvider = function(registry, file, mimetype, include_aux)
         if orig_hasProvider(registry, file, mimetype, include_aux) then return true end
-        return file ~= nil and #FileHandlers:forFile(file) > 0
+        return file ~= nil and (FileTypes.find(file) ~= nil or #FileHandlers:forFile(file) > 0)
     end
 
-    -- Tapping a claimed file opens its app. A type that KOReader can also read
-    -- as a document (e.g. .txt) asks which one to use.
     local orig_openFile = filemanagerutil.openFile
     if type(orig_openFile) == "function" then
     filemanagerutil.openFile = function(ui, file, ...)
-        if #FileHandlers:forFile(file) > 0 then
-            local args = { n = select("#", ...), ... }
-            local doc_fallback
-            if orig_hasProvider(DocumentRegistry, file) then
-                doc_fallback = function() orig_openFile(ui, file, unpack(args, 1, args.n)) end
-            end
-            if FileHandlers:open(file, doc_fallback) then return end
+        local args = { n = select("#", ...), ... }
+        local document
+        if orig_hasProvider(DocumentRegistry, file) then
+            document = function() orig_openFile(ui, file, unpack(args, 1, args.n)) end
         end
+        if FileHandlers:open(file, document) then return end
+        if not document and not orig_hasProvider(DocumentRegistry, file, nil, true) then return FileHandlers:ask(file) end
         return orig_openFile(ui, file, ...)
     end
     end
@@ -165,16 +245,21 @@ end
 function FileHandlers:addFileDialogButton(fm)
     if not (fm and fm.addFileDialogButtons) then return end
     fm:addFileDialogButtons("kos_open_with", function(file, is_file)
-        if is_file and #FileHandlers:forFile(file) > 0 then
-            return {{
-                text = _("Open with…"),
-                callback = function()
-                    local fc = fm.file_chooser
-                    if fc and fc.file_dialog then UIManager:close(fc.file_dialog) end
-                    FileHandlers:open(file, nil)
-                end,
-            }}
-        end
+        -- A program can also be a folder. Books have KOReader's own "Open with…".
+        local known = FileTypes.find(file) or is_file and #FileHandlers:forFile(file) > 0
+        if not known and (not is_file or DocumentRegistry:hasProvider(file)) then return end
+        return {{
+            text = _("Open with…"),
+            callback = function()
+                local fc = fm.file_chooser
+                if fc and fc.file_dialog then UIManager:close(fc.file_dialog) end
+                local document
+                if is_file and DocumentRegistry:getProviders(file) then
+                    document = function() require("apps/reader/readerui"):showReader(file) end
+                end
+                self:ask(file, document)
+            end,
+        }}
     end)
 end
 

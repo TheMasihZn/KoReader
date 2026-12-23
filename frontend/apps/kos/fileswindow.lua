@@ -86,7 +86,7 @@ local function newChooser(state, win, width, height)
         local ui = host()
         if not ui then return true end
         if ui.file_chooser then return ui.file_chooser.onFileSelect(self, item) end -- also does selecting
-        filemanagerutil.openFile(ui, item.path)
+        require("apps/kos/filehandlers").tap(ui, item.path)
         return true
     end
 
