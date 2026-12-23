@@ -1,6 +1,6 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|lists|chooser|controls|keyboardLens|drag|thumb|telegram|point]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|lists|chooser|controls|keyboardLens|drag|thumb|telegram|point|completeness]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -17,7 +17,7 @@ if [ -z "${DISPLAY:-}" ]; then
     sleep 2
 fi
 failed=0
-for test in ${1:-bookAndEditor windows bar lists chooser controls keyboardLens drag thumb telegram point}; do
+for test in ${1:-bookAndEditor windows bar lists chooser controls keyboardLens drag thumb telegram point completeness}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
         case "${SIZE:-$size}" in "$size") ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
@@ -42,7 +42,7 @@ LUA
             sleep 1
         fi
         (cd "$RUN" && HOME="$home" KO_MULTIUSER=1 EMULATE_READER_W=$w EMULATE_READER_H=$h EMULATE_READER_DPI=$dpi \
-            timeout 150 ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
+            timeout 240 ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
         [ -z "$standin" ] || kill "$standin"
         grep -a "DRIVE FAIL\|DRIVE ERROR\|luajit:" "$OUT/$tag.log"
         result=$(grep -a -o "[0-9]* checks, [0-9]* failed" "$OUT/$tag.log")

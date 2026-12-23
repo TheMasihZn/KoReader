@@ -5,7 +5,9 @@
 // What a view under the keyboard shows is bent into the space the keyboard leaves. The view's program goes
 // on drawing its full, unbent picture. Android 13 or newer (RuntimeShader):
 //
-//     val lens = KeyboardLens.gap(band, covered)                 // or KeyboardLens.hole(keyboard, outer)
+//     val lens = KeyboardLens.bridge(band, mouth, room)          // the gap of a split keyboard; null: too little room, then
+//         ?: KeyboardLens.gap(band, covered)                     // a free space of any shape, with a jump at its edge
+//     // or, floating:  KeyboardLens.hole(keyboard, KeyboardLens.reach(keyboard, screen))
 //     val shader = RuntimeShader(KeyboardLens.SHADER)            // once
 //     lens.uniforms().forEach { (name, v) -> shader.setFloatUniform(name, v) }
 //     frame.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
@@ -17,10 +19,16 @@
 // It reaches the view and its children, not a SurfaceView inside it (a film, a camera).
 package org.koreader.kos
 
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class Box(val x: Double, val y: Double, val w: Double, val h: Double) {
@@ -66,6 +74,22 @@ interface KeyboardLens {
             return if (total <= 0 || strips.size > STRIPS) null else Gap(band, strips, total)
         }
 
+        /**
+         * The covered band goes into the gap `mouth`, whose top lies on the band's top, without a break for a pointer that
+         * crosses. room: how many pixels above the band may take part. Null: less than 24, use gap then.
+         */
+        fun bridge(band: Box, mouth: Box, room: Double): KeyboardLens? {
+            val side = max(mouth.x - band.x, band.right - mouth.right)
+            val r = min(room, floor(0.7 * side))
+            return if (r < 24 || mouth.w < 1 || mouth.h < 1 || side < 1) null else Bridge(band, mouth, r)
+        }
+
+        /** One step of a critically damped spring: place and speed. For a pointer whose place changes sides. */
+        fun glide(p: Double, v: Double, to: Double, dt: Double, w: Double = 18.0): Spot {
+            val d = p - to; val b = v + w * d; val fade = exp(-w * dt)
+            return Spot(to + (d + b * dt) * fade, (v - w * b * dt) * fade)
+        }
+
         /** The part around a floating keyboard that takes part. */
         fun reach(shape: Box, screen: Box, reach: Double = 0.6): Box {
             val dx = floor(shape.w * reach); val dy = floor(shape.h * reach)
@@ -78,7 +102,7 @@ interface KeyboardLens {
             if (shape.w <= 0 || shape.h <= 0 || (shape.w / outer.w >= FULL && shape.h / outer.h >= FULL)) null
             else Hole(shape, outer)
 
-        /** AGSL. kind 0 = nothing bent, 1 = gap, 2 = hole. Four samples per pixel keep squeezed text readable. */
+        /** AGSL. kind 0 = nothing bent, 1 = gap, 2 = hole, 3 = bridge. Four samples per pixel keep squeezed text readable. */
         const val SHADER = """
 uniform shader content;
 uniform float kind;
@@ -88,8 +112,54 @@ uniform float4 strip[8];    // gap: top, bottom, free length, free area above
 uniform float4 pieces[8];   // gap: x0, x1 of the first and of the second free piece
 uniform float4 shape;       // hole: the keyboard x, y, w, h
 uniform float4 outer;       // hole: the rectangle around it
+uniform float4 mouth;       // bridge: the gap x, y, w, h
+uniform float4 level;       // bridge: y0, y1, y2, half width of the rounding
+uniform float4 near;        // bridge: the stretching at the edge of the screen
+uniform float squeeze;      // bridge: q
 uniform float2 pole;
 uniform float2 share;       // hole: keyboard / outer on each axis
+
+float ramp(float p) { return 0.5 - 0.5 * cos(3.14159265 * clamp(p, 0.0, 1.0)); }
+
+// bridge: how far column x is stretched down to the keyboard
+float stretch(float x) {
+    float size = 0.0;
+    float from = 0.0;
+    if (x < mouth.x) { size = mouth.x - band.x; from = x - band.x; }
+    if (x > mouth.x + mouth.z) { size = band.x + band.z - mouth.x - mouth.z; from = band.x + band.z - x; }
+    if (size <= 0.0) return 0.0;
+    float p = max(0.0, from / size);
+    if (p < 0.15) { float z = 0.15 - p; return near.x - near.y * z + near.z * z * z + near.w * z * z * z; }
+    float d = band.y - level.y - (level.z - level.y) * acos(max(-1.0, 1.0 - 2.0 * p)) / 3.14159265;
+    if (d >= level.w) return d;
+    if (d <= -level.w) return 0.0;
+    return (d + level.w) * (d + level.w) / (4.0 * level.w);
+}
+
+// bridge: the height t before the stretching, p + g c(p) = want, like Kepler's equation
+float unstretch(float2 at) {
+    float e = stretch(at.x);
+    if (e <= 0.0 || at.y <= level.x) return at.y;
+    if (at.y >= level.y + e) return at.y - e;
+    float H = level.y - level.x;
+    float g = e / H;
+    float want = (at.y - level.x) / H;
+    float lo = 0.0;
+    float hi = 1.0;
+    float p = min(1.0, want / (1.0 + g));
+    for (int i = 0; i < 7; i++) {
+        float miss = p + g * ramp(p) - want;
+        if (miss > 0.0) { hi = p; } else { lo = p; }
+        p -= miss / (1.0 + g * 1.57079633 * sin(3.14159265 * p));
+        if (p < lo || p > hi) p = 0.5 * (lo + hi);
+    }
+    return level.x + p * H;
+}
+
+float norm12(float2 v) {  // a rectangle with round corners: no crease along its diagonals
+    float big = max(v.x, v.y);
+    return big <= 0.0 ? 0.0 : big * pow(1.0 + pow(min(v.x, v.y) / big, 12.0), 1.0 / 12.0);
+}
 
 // xy = place in the program's picture; z = 1 seen, 0 covered by the keyboard; w = 1 inside the bent part
 float4 toSource(float2 p) {
@@ -108,6 +178,16 @@ float4 toSource(float2 p) {
         }
         return float4(p, 0.0, 1.0);
     }
+    if (kind > 2.5) {
+        if (p.y < level.x || p.y >= mouth.y + mouth.w || p.x < band.x || p.x >= band.x + band.z) return float4(p, 1.0, 0.0);
+        if (p.y >= band.y && (p.x < mouth.x || p.x >= mouth.x + mouth.z)) return float4(p, 0.0, 1.0);
+        float t = unstretch(p);
+        float xi = ramp((t - level.y) / (level.z - level.y));
+        float l = band.x + (mouth.x - band.x) * xi;
+        float r = band.x + band.z + (mouth.x + mouth.z - band.x - band.z) * xi;
+        float s = t - level.x;
+        return float4(band.x + band.z * (p.x - l) / (r - l), level.x + s / (1.0 - squeeze * s), 1.0, 1.0);
+    }
     if (kind > 1.5) {
         float2 end = outer.xy + outer.zw;
         if (p.x < outer.x || p.y < outer.y || p.x >= end.x || p.y >= end.y) return float4(p, 1.0, 0.0);
@@ -116,9 +196,10 @@ float4 toSource(float2 p) {
         float2 room = float2(d.x < 0.0 ? pole.x - outer.x : end.x - pole.x, d.y < 0.0 ? pole.y - outer.y : end.y - pole.y);
         float2 bend = float2(share.x < 0.995 ? 1.0 : 0.0, share.y < 0.995 ? 1.0 : 0.0);
         float2 X = bend * abs(d) / max(room, float2(0.001));
-        float rho = max(X.x, X.y);
+        float rho = norm12(X);
+        if (rho >= 1.0) return float4(p, 1.0, 0.0);
         if (rho < 0.000001) return float4(p, 1.0, 1.0);
-        float a = rho / max(X.x / share.x, X.y / share.y);
+        float a = rho / norm12(X / share);
         float k = a * a / ((1.0 - a) * (1.0 - a));
         float f = max(0.0, 1.0 - k * (1.0 - rho) * (1.0 - rho) / (rho * rho));
         return float4(pole + mix(d, d * f, bend), 1.0, 1.0);
@@ -186,6 +267,84 @@ private class Gap(val band: Box, val strips: List<Strip>, val total: Double) : K
     }
 }
 
+private class Bridge(val band: Box, val mouth: Box, room: Double) : KeyboardLens {
+    val y0 = band.y - room
+    val y1 = band.y - room / 2
+    val y2 = band.y + min(0.06 * room, mouth.h / 4)
+    val hinge = (y2 - band.y) / 2
+    val all = band.bottom - y0
+    val seen = mouth.bottom - y0
+    val q = 1 / seen - 1 / all
+    val rise = y1 - y0
+    val fall = y2 - y1
+    val near: DoubleArray // value, slope, half the curvature at NEAR, and the cube that ends at the keyboard
+
+    init {
+        val w = NEAR * (1 - NEAR)
+        val e = band.y - y1
+        val d0 = e - fall * acos(1 - 2 * NEAR) / PI
+        val d1 = -fall / (PI * sqrt(w))
+        val d2 = fall * (1 - 2 * NEAR) / (4 * PI * w * sqrt(w))
+        near = doubleArrayOf(d0, d1, d2, (e - d0 + d1 * NEAR - d2 * NEAR * NEAR) / (NEAR * NEAR * NEAR))
+    }
+
+    private fun ramp(p: Double) = (1 - cos(PI * p.coerceIn(0.0, 1.0))) / 2
+
+    private fun sides(t: Double): Pair<Double, Double> {
+        val xi = ramp((t - y1) / fall)
+        return band.x + (mouth.x - band.x) * xi to band.right + (mouth.right - band.right) * xi
+    }
+
+    private fun stretch(x: Double): Double {
+        val (size, from) = when {
+            x < mouth.x -> mouth.x - band.x to x - band.x
+            x > mouth.right -> band.right - mouth.right to band.right - x
+            else -> return 0.0
+        }
+        val p = max(0.0, from / size)
+        if (p < NEAR) { val z = NEAR - p; return near[0] - near[1] * z + near[2] * z * z + near[3] * z * z * z }
+        val d = band.y - y1 - fall * acos(max(-1.0, 1 - 2 * p)) / PI
+        return if (d >= hinge) d else if (d <= -hinge) 0.0 else (d + hinge) * (d + hinge) / (4 * hinge)
+    }
+
+    private fun unstretch(x: Double, y: Double): Double {
+        val e = stretch(x)
+        if (e <= 0 || y <= y0) return y
+        if (y >= y1 + e) return y - e
+        val g = e / rise; val want = (y - y0) / rise
+        var lo = 0.0; var hi = 1.0; var p = min(1.0, want / (1 + g))
+        for (i in 1..12) {
+            val miss = p + g * ramp(p) - want
+            if (miss > 0) hi = p else lo = p
+            if (abs(miss) < 1e-12) break
+            p -= miss / (1 + g * PI / 2 * sin(PI * p))
+            if (p <= lo || p >= hi) p = (lo + hi) / 2
+        }
+        return y0 + p * rise
+    }
+
+    override fun toSource(x: Double, y: Double): Spot? {
+        if (!Box(band.x, y0, band.w, seen).has(x, y) || (y >= band.y && (x < mouth.x || x >= mouth.right))) return null
+        val t = unstretch(x, y)
+        val (l, r) = sides(t)
+        return Spot(band.x + band.w * (x - l) / (r - l), y0 + (t - y0) / (1 - q * (t - y0)))
+    }
+
+    override fun toScreen(x: Double, y: Double): Spot? {
+        if (!Box(band.x, y0, band.w, all).has(x, y)) return null
+        val t = y0 + (y - y0) / (1 + q * (y - y0))
+        val (l, r) = sides(t)
+        val at = l + (r - l) * (x - band.x) / band.w
+        return Spot(at, t + stretch(at) * ramp((t - y0) / rise))
+    }
+
+    override fun uniforms() = none + mapOf("kind" to floatArrayOf(3f), "band" to band.floats(), "mouth" to mouth.floats(),
+        "level" to floatArrayOf(y0.toFloat(), y1.toFloat(), y2.toFloat(), hinge.toFloat()),
+        "near" to FloatArray(4) { near[it].toFloat() }, "squeeze" to floatArrayOf(q.toFloat()))
+
+    private companion object { const val NEAR = 0.15 }
+}
+
 private class Hole(val shape: Box, val outer: Box) : KeyboardLens {
     val ax = shape.w / outer.w
     val ay = shape.h / outer.h
@@ -199,6 +358,11 @@ private class Hole(val shape: Box, val outer: Box) : KeyboardLens {
         return if (l + r <= 0) k + size / 2 else k + size * l / (l + r)
     }
 
+    private fun norm(x: Double, y: Double): Double {
+        val big = max(x, y)
+        return if (big == 0.0) 0.0 else big * (1 + (min(x, y) / big).pow(12)).pow(1.0 / 12)
+    }
+
     /** Distance from the pole (1 = edge of outer) and k of the ray. */
     private fun ray(x: Double, y: Double): Pair<Double, Double> {
         val dx = x - cx; val dy = y - cy
@@ -206,9 +370,9 @@ private class Hole(val shape: Box, val outer: Box) : KeyboardLens {
         val roomY = if (dy < 0) cy - outer.y else outer.bottom - cy
         val sx = if (bendX && roomX > 0) abs(dx) / roomX else 0.0
         val sy = if (bendY && roomY > 0) abs(dy) / roomY else 0.0
-        val rho = max(sx, sy)
+        val rho = norm(sx, sy)
         if (rho < 1e-9) return 0.0 to 0.0
-        val a = rho / max(sx / ax, sy / ay)
+        val a = rho / norm(sx / ax, sy / ay)
         return rho to a * a / ((1 - a) * (1 - a))
     }
 
@@ -218,6 +382,7 @@ private class Hole(val shape: Box, val outer: Box) : KeyboardLens {
     override fun toSource(x: Double, y: Double): Spot? {
         if (!outer.has(x, y) || shape.has(x, y)) return null
         val (rho, k) = ray(x, y)
+        if (rho >= 1) return Spot(x, y)
         return along(x, y, if (rho == 0.0) 0.0 else max(0.0, 1 - k * (1 - rho) * (1 - rho) / (rho * rho)))
     }
 
@@ -225,6 +390,7 @@ private class Hole(val shape: Box, val outer: Box) : KeyboardLens {
         if (!outer.has(x, y)) return null
         val (s, k) = ray(x, y)
         if (s == 0.0) return nearestEdge(x, y)
+        if (s >= 1) return Spot(x, y)
         return along(x, y, 2 * k / (2 * k - s + sqrt(s * s + 4 * k * (1 - s))) / s)
     }
 
@@ -246,4 +412,5 @@ private fun Box.floats() = floatArrayOf(x.toFloat(), y.toFloat(), w.toFloat(), h
 
 private val none = mapOf("kind" to FloatArray(1), "band" to FloatArray(4), "gapSize" to FloatArray(2),
     "strip" to FloatArray(4 * KeyboardLens.STRIPS), "pieces" to FloatArray(4 * KeyboardLens.STRIPS),
+    "mouth" to FloatArray(4), "level" to FloatArray(4), "near" to FloatArray(4), "squeeze" to FloatArray(1),
     "shape" to FloatArray(4), "outer" to FloatArray(4), "pole" to FloatArray(2), "share" to FloatArray(2))

@@ -49,7 +49,18 @@ add(function(k) local blit=Screen.refreshFastImp Screen.refreshFastImp=function(
 -- what was covered comes back
 add(function(k) clean=copy() x,y=bar(B) local from=B.rect:copy() drag(x,y,x+40,y-30,30,function() end,function() x,y=bar(B) drag(x,y,x-(B.rect.x-from.x),y-(B.rect.y-from.y),30,function() end,function() check(sz(B.rect)==sz(from),"back "..sz(B.rect)) check(differ(clean,copy())<40,"no marks left: "..differ(clean,copy())) k() end) end) end)
 -- an edge: the shape becomes the landing place
-add(function(k) x,y=bar(B) drag(x,y,SW-3,math.floor(SH/2),50,function() shot("edge") local r,want=D.rect(),ws():_edgePreview("right") check(ws().move and ws().move.edge=="right","edge") check(r and r.x==want.x and r.w==want.w,"shape is the landing place "..sz(r).." want "..sz(want)) end,function() check(B.place=="right","docked "..tostring(B.place)) B=W.place(B,"float") k() end) end)
+add(function(k) x,y=bar(B) drag(x,y,SW-3,math.floor(SH/2),50,function() shot("edge") local r,want=D.rect(),ws():_edgePreview("right") check(ws().move and ws().move.edge=="right","edge") check(r and math.abs(r.x-want.x)<=3 and math.abs(r.w-want.w)<=3,"shape glides to the landing place "..sz(r).." want "..sz(want)) end,function() check(B.place=="right","docked "..tostring(B.place)) B=W.place(B,"float") k() end) end)
+-- to the landing place and back without a jump, in place and in speed
+add(function(k) local paint,seen=D._paint,{} D._paint=function(bb,r,style) seen[#seen+1]={t=ms(),x=r.x,w=r.w,h=r.h,style=style} return paint(bb,r,style) end
+  local function smooth(what) local far,steps=0,0 for i=2,#seen do local a,b=seen[i-1],seen[i] local speed=math.abs(b.x-a.x)/math.max(4,b.t-a.t) far=math.max(far,speed) if b.w~=a.w then steps=steps+1 end end
+    L(string.format("glide %s: %d pictures, %d of them change the size, fastest %.1f px/ms",what,#seen,steps,far)) check(steps>=3,what..": in steps "..steps) end
+  local blit=Screen.refreshFastImp Screen.refreshFastImp=function(...) if seen[#seen] and seen[#seen].style=="place" then require("ffi/util").usleep(40000) end return blit(...) end -- a slow glide says nothing about the picture
+  x,y=bar(B) local from=B.rect:copy() touch(x,y) touch(x+30,y+30) touch(x+40,y+40)
+  U:scheduleIn(0.3,function() local start=D.rect() seen={} touch(SW-3,math.floor(SH/2))
+    U:scheduleIn(0.5,function() local want=ws():_edgePreview("right") local e=seen[1] check(e and math.abs(e.x-start.x)<=math.abs(want.x-start.x)*0.5,"starts where it was "..tostring(e and e.x).." from "..start.x)
+      smooth("to the edge") check(sz(D.rect())==sz(want),"arrives "..sz(D.rect())) seen={} touch(x+40,y+40)
+      U:scheduleIn(0.5,function() smooth("back") local r=D.rect() check(r.w==from.w and r.h==from.h and r.x==from.x+40,"at the finger again "..sz(r)) check(seen[#seen].style=="window","the picture again "..seen[#seen].style)
+        local count=#seen U:scheduleIn(0.2,function() check(#seen==count,"no frames once it is still") D._paint=paint Screen.refreshFastImp=blit touch(x,y) touch(x,y,true) U:scheduleIn(0.5,k) end) end) end) end) end)
 -- S Pen mode
 add(function(k) x,y=bar(B) drag(x,y,x+30,y-60,30,function() check(#D.trail()==0,"no trail while the mode is off") end,k) end)
 add(function(k) clean=copy() G_reader_settings:makeTrue("kos_spen_mode") local r=A.rect drag(r.x+30,r.y+r.h-200,r.x+r.w-40,r.y+r.h-420,60,function() shot("trail") check(D.active() and #D.trail()>=55,"trail holds every touch: "..#D.trail()) check(not D.rect(),"no shape") L("repaints by the app under the pen: "..reps) check(differ(clean,Screen.bb)>50,"visible: "..differ(clean,Screen.bb)) end,function() check(not D.active(),"over") k() end) end)

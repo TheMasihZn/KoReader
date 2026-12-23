@@ -40,6 +40,58 @@ Lens.gap = (band, rows) => {
     },
   };
 };
+const ramp = p => p <= 0 ? 0 : p >= 1 ? 1 : (1 - Math.cos(Math.PI * p)) / 2;
+Lens.bridge = (band, mouth, room, shape) => {
+  const sideL = mouth.x - band.x, sideR = band.x + band.w - mouth.x - mouth.w;
+  room = Math.min(room, Math.floor(.7 * Math.max(sideL, sideR)));
+  if (room < 24 || mouth.w < 1 || mouth.h < 1 || Math.max(sideL, sideR) < 1) return null;
+  const B = band.y, y0 = B - room, y1 = B - room / 2, round = Math.min(.06 * room, mouth.h / 4), y2 = B + round, hinge = round / 2;
+  const all = band.y + band.h - y0, seen = mouth.y + mouth.h - y0, q = 1 / seen - 1 / all, E = B - y1, D = y2 - y1, H = y1 - y0;
+  // e(x) at the edge of the screen: value, slope, curvature / 2 at NEAR, and the cube that ends at E
+  const NEAR = .15, w = NEAR * (1 - NEAR), d0 = E - D * Math.acos(1 - 2 * NEAR) / Math.PI, d1 = -D / (Math.PI * Math.sqrt(w)), d2 = D * (1 - 2 * NEAR) / (4 * Math.PI * w * Math.sqrt(w));
+  const near = [d0, d1, d2, (E - d0 + d1 * NEAR - d2 * NEAR * NEAR) / NEAR ** 3];
+  const edges = y => shape && y > B ? shape(y) : [mouth.x, mouth.x + mouth.w];
+  const sides = t => { const [l, r] = edges(t), xi = ramp((t - y1) / D), R = band.x + band.w; return [band.x + (l - band.x) * xi, R + (r - R) * xi]; };
+  const stretch = x => {
+    const [size, from] = x < mouth.x ? [sideL, x - band.x] : x > mouth.x + mouth.w ? [sideR, band.x + band.w - x] : [0, 0];
+    if (!size) return 0;
+    const p = Math.max(0, from / size);
+    if (p < NEAR) { const z = NEAR - p; return near[0] - near[1] * z + near[2] * z * z + near[3] * z ** 3; }
+    const d = E - D * Math.acos(Math.max(-1, 1 - 2 * p)) / Math.PI;
+    return d >= hinge ? d : d <= -hinge ? 0 : (d + hinge) ** 2 / (4 * hinge);
+  };
+  const bounds = { x: band.x, y: y0, w: band.w, h: seen }, source = { x: band.x, y: y0, w: band.w, h: all };
+  return {
+    kind: 'bridge', band, mouth, bounds, source, y0, y1, y2, hinge, q, sideL, sideR, near, edges,
+    toSource(x, y) {
+      if (x < band.x || x >= band.x + band.w || y < y0 || y >= y0 + seen) return null;
+      if (y >= B) { const [l, r] = edges(y); if (x < l || x >= r) return null; }
+      const e = stretch(x); let t = y;
+      if (e > 0 && y > y0) {
+        if (y >= y1 + e) t = y - e; else {   // like Kepler's equation: p + g c(p) = want
+          const g = e / H, want = (y - y0) / H; let lo = 0, hi = 1, p = Math.min(1, want / (1 + g));
+          for (let i = 0; i < 12; i++) {
+            const miss = p + g * (1 - Math.cos(Math.PI * p)) / 2 - want;
+            if (miss > 0) hi = p; else lo = p;
+            if (Math.abs(miss) < 1e-12) break;
+            p -= miss / (1 + g * Math.PI / 2 * Math.sin(Math.PI * p));
+            if (p <= lo || p >= hi) p = (lo + hi) / 2;
+          }
+          t = y0 + p * H;
+        }
+      }
+      const [l, r] = sides(t), s = t - y0;
+      return [band.x + band.w * (x - l) / (r - l), y0 + s / (1 - q * s)];
+    },
+    toScreen(sx, sy) {
+      if (sx < band.x || sx >= band.x + band.w || sy < y0 || sy >= y0 + all) return null;
+      const s = sy - y0, t = y0 + s / (1 + q * s), [l, r] = sides(t), x = l + (r - l) * (sx - band.x) / band.w;
+      return [x, t + stretch(x) * ramp((t - y0) / H)];
+    },
+  };
+};
+// One step of a critically damped spring: place and speed, there without a jump and without swinging past.
+Lens.glide = (p, v, to, dt, w = 18) => { const d = p - to, b = v + w * d, fade = Math.exp(-w * dt); return [to + (d + b * dt) * fade, (v - w * b * dt) * fade]; };
 Lens.reachRect = (k, s, reach = 0.6) => {
   const dx = Math.floor(k.w * reach), dy = Math.floor(k.h * reach);
   const x = Math.max(s.x, k.x - dx), y = Math.max(s.y, k.y - dy);
@@ -52,11 +104,12 @@ Lens.hole = (k, o) => {
   const cx = pole(k.x, k.w, o.x, o.w), cy = pole(k.y, k.h, o.y, o.h);
   const inside = (x, y) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
   const on = (x, y) => x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h;
+  const norm = (X, Y) => { const big = Math.max(X, Y); return big && big * (1 + (Math.min(X, Y) / big) ** 12) ** (1 / 12); };
   const ray = (x, y) => {
     const dx = x - cx, dy = y - cy, ox = dx < 0 ? cx - o.x : o.x + o.w - cx, oy = dy < 0 ? cy - o.y : o.y + o.h - cy;
-    const X = bx && ox > 0 ? Math.abs(dx) / ox : 0, Y = by && oy > 0 ? Math.abs(dy) / oy : 0, rho = Math.max(X, Y);
+    const X = bx && ox > 0 ? Math.abs(dx) / ox : 0, Y = by && oy > 0 ? Math.abs(dy) / oy : 0, rho = norm(X, Y);
     if (rho < 1e-9) return { rho: 0, dx, dy };
-    const a = rho / Math.max(X / ax, Y / ay);
+    const a = rho / norm(X / ax, Y / ay);
     return { rho, k: a * a / ((1 - a) * (1 - a)), dx, dy };
   };
   const at = (f, dx, dy) => [cx + (bx ? dx * f : dx), cy + (by ? dy * f : dy)];
@@ -65,6 +118,7 @@ Lens.hole = (k, o) => {
     toSource(x, y) {
       if (!inside(x, y) || on(x, y)) return null;
       const r = ray(x, y);
+      if (r.rho >= 1) return [x, y];
       return r.rho === 0 ? [cx, cy] : at(Math.max(0, 1 - r.k * (1 - r.rho) ** 2 / (r.rho * r.rho)), r.dx, r.dy);
     },
     toScreen(sx, sy) {
@@ -77,6 +131,7 @@ Lens.hole = (k, o) => {
         if (bx) { t(k.x - o.x, k.x - 1e-6, sy); t(o.x + o.w - k.x - k.w, k.x + k.w, sy); }
         return p;
       }
+      if (s >= 1) return [sx, sy];
       return at(2 * r.k / (2 * r.k - s + Math.sqrt(s * s + 4 * r.k * (1 - s))) / s, r.dx, r.dy);
     },
   };
