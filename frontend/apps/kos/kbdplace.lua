@@ -4,7 +4,11 @@ slot that the window layout manager gives it (like an IntelliJ tool window).
 
     docked    full width at the bottom. ui/dock.lua gives it its own strip, so nothing is
               hidden under it (ARCHITECTURE.md principle 6).
-    split     docked, with the keys in two halves at the screen's edges for two thumbs.
+    split     the keys in two halves at the bottom corners for two thumbs. The middle is not
+              drawn (masih 2026-12-23: see-through, no black bar): the text under it stays
+              visible, and KbdPlace.get().gap is that free rectangle, for the touchpad and
+              custom keys. On a wide screen (unfolded Fold, >= WIDE_DP) a keyboard that was
+              never set to a mode opens split by itself.
     floating  a smaller keyboard over the windows. Drag its handle to move it; drop it near
               the bottom edge and it docks again.
 
@@ -17,7 +21,7 @@ The window layout manager can place it too:
 After every change, and when it opens or closes, the keyboard broadcasts
 "KeyboardPlacementChanged" with KbdPlace.get(). dockInto with the same rect again is a no-op.
 
-Settings: keyboard_mode ("docked"/"split"/"floating"), keyboard_float = {x, y, w} as
+Settings: keyboard_mode ("docked"/"split"/"floating", unset = docked, or split when wide), keyboard_float = {x, y, w} as
 fractions of the screen, so a fold or rotation keeps the place.
 
 The functions marked pure carry no device code (tools/corridor/kbdplace_test.lua).
@@ -29,6 +33,8 @@ local KbdPlace = {
     FLOAT_W = 0.72,      -- default floating width, share of the screen width
     FLOAT_MIN_W = 0.40,
     SPLIT_GAP = 0.30,    -- share of the width left empty between the two halves
+    WIDE_DP = 600,       -- this wide (dp) or more: an unset mode means split
+    last_gap = nil,      -- the free middle of a split keyboard (screen pixels), or nil
     slot = nil,          -- rect from the layout manager, or nil
     keyboard = nil,      -- the VirtualKeyboard on screen, or nil
     last_rect = nil,
@@ -104,6 +110,20 @@ function KbdPlace.splitIndex(widths)
     return math.max(1, best)
 end
 
+--- pure: the mode in force. saved = keyboard_mode (nil when never chosen); w_px and dpi of the screen.
+function KbdPlace.effectiveMode(saved, w_px, dpi)
+    if KbdPlace.MODES[saved] then return saved end
+    local dp = (w_px or 0) / (((dpi and dpi > 0) and dpi or 160) / 160)
+    return dp >= KbdPlace.WIDE_DP and "split" or "docked"
+end
+
+--- pure: the free middle of a split keyboard: between the halves, as tall as they are.
+function KbdPlace.gapRect(sw, sh, left_w, right_w, kh)
+    local w = sw - left_w - right_w
+    if w <= 0 then return nil end
+    return { x = left_w, y = sh - kh, w = w, h = kh }
+end
+
 --- pure: the next mode for the handle's mode button: docked -> split -> floating -> docked
 function KbdPlace.nextMode(mode)
     if mode == "docked" then return "split" end
@@ -115,13 +135,21 @@ end
 
 --- The user's mode (the layout manager's slot does not change it).
 function KbdPlace.mode()
-    local m = setting("keyboard_mode", "docked")
-    return KbdPlace.MODES[m] and m or "docked"
+    local w, dpi = 0, 160
+    local ok, Device = pcall(require, "device")
+    if ok and type(Device) == "table" and Device.screen then
+        local sc = Device.screen
+        w = (sc.full_bb and sc.full_bb:getWidth()) or (sc.getWidth and sc:getWidth()) or 0
+        dpi = (sc.getDPI and sc:getDPI()) or 160
+    end
+    return KbdPlace.effectiveMode(setting("keyboard_mode", nil), w, dpi)
 end
 
 --- Is the keyboard drawn over the windows (so ui/dock.lua must not give it a strip)?
 function KbdPlace.overlays()
-    return KbdPlace.slot ~= nil or KbdPlace.mode() == "floating"
+    if KbdPlace.slot ~= nil then return true end
+    local m = KbdPlace.mode()
+    return m == "floating" or m == "split"
 end
 
 function KbdPlace.floatFrac()
@@ -137,6 +165,7 @@ function KbdPlace.get()
     return {
         mode = KbdPlace.slot and "slot" or KbdPlace.mode(),
         rect = KbdPlace.last_rect,
+        gap = KbdPlace.last_gap,
         visible = kb ~= nil and kb.visible == true,
     }
 end
@@ -181,9 +210,10 @@ function KbdPlace.dockInto(rect)
 end
 
 --- Called by the keyboard after it laid itself out.
-function KbdPlace.announce(keyboard, rect)
+function KbdPlace.announce(keyboard, rect, gap)
     KbdPlace.keyboard = keyboard
     KbdPlace.last_rect = rect
+    KbdPlace.last_gap = gap
     local ok, UIManager = pcall(require, "ui/uimanager")
     local ok_e, Event = pcall(require, "ui/event")
     if ok and ok_e and UIManager.broadcastEvent then
@@ -193,12 +223,12 @@ end
 
 --- Called when the keyboard opens or closes: the layout manager reserves its space only while it is up.
 function KbdPlace.visibilityChanged(keyboard)
-    KbdPlace.announce(keyboard, KbdPlace.last_rect)
+    KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap)
 end
 
 function KbdPlace.forget(keyboard)
     if KbdPlace.keyboard == keyboard then
-        KbdPlace.announce(keyboard, KbdPlace.last_rect) -- visible = false now
+        KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap) -- visible = false now
         KbdPlace.keyboard = nil
     end
 end

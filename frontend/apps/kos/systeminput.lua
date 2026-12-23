@@ -97,17 +97,28 @@ function jni_bridge.available()
     return has_bridge
 end
 
-function jni_bridge.open(hint)
+--- Opens the field; `word` (the word before the cursor) is put in it, so the phone's keyboard
+-- sees it (suggestions, translation). Older launchers have no systemInputOpenWith: then the field
+-- opens empty and open() returns false, so Lua does not expect the word there.
+function jni_bridge.open(hint, word)
     local android = activity()
-    if not android then return end
-    android.jni:context(android.app.activity.vm, function(jni)
+    if not android then return false end
+    return android.jni:context(android.app.activity.vm, function(jni)
         local env = jni.env
-        local mid = methodId(env, android, "systemInputOpen", "(Ljava/lang/String;)V")
-        if not mid then return end
         local jhint = env[0].NewStringUTF(env, hint or "")
-        env[0].CallVoidMethod(env, android.app.activity.clazz, mid, jhint)
+        local with = word and word ~= "" and methodId(env, android, "systemInputOpenWith", "(Ljava/lang/String;Ljava/lang/String;)V")
+        if with then
+            local jword = env[0].NewStringUTF(env, word)
+            env[0].CallVoidMethod(env, android.app.activity.clazz, with, jhint, jword)
+            env[0].DeleteLocalRef(env, jword)
+            env[0].DeleteLocalRef(env, jhint)
+            return true
+        end
+        local mid = methodId(env, android, "systemInputOpen", "(Ljava/lang/String;)V")
+        if mid then env[0].CallVoidMethod(env, android.app.activity.clazz, mid, jhint) end
         env[0].DeleteLocalRef(env, jhint)
-    end)
+        return false
+    end) == true
 end
 
 function jni_bridge.state()
@@ -140,6 +151,18 @@ local function bridge()
 end
 
 ---------------------------------------------------------------- session
+
+--- pure: the word right before the cursor. chars = list of characters, pos = where the next
+-- character goes (InputText's charlist and charpos). Stops at white space; "" when there is none.
+function SystemInput.wordBefore(chars, pos)
+    local out = {}
+    local i = (pos or (#chars + 1)) - 1
+    while i >= 1 and chars[i] and not chars[i]:match("^%s$") do
+        table.insert(out, 1, chars[i])
+        i = i - 1
+    end
+    return table.concat(out)
+end
 
 --- True when this launcher can open the phone's keyboard.
 function SystemInput.available()
@@ -182,12 +205,17 @@ function SystemInput.open(input, opts)
     if not input or not SystemInput.available() then return false end
     if SystemInput.session then SystemInput.finish() end
     local session = { input = input, seq = -1, text = "", dels = 0 }
-    -- The first poll returns the fresh field (empty): start from there, not from an old one.
+    -- The first poll returns the fresh field: start from there, not from an old one.
     local first = SystemInput.parse(bridge().state() or "")
-    bridge().open(opts.hint or "")
-    -- UniOS's keyboard stays where it is: hiding it would give its strip back to the windows
-    -- (ui/dock.lua, the workspace's keyboard slot) and re-tile the whole screen, and showing
-    -- it again afterwards would re-tile it once more. The phone's keyboard just floats over it.
+    -- The word before the cursor goes into the field (masih 2026-12-23: the keyboard must have the
+    -- word, for its suggestions and translation). It is already in UniOS's field, so a change of it
+    -- there replaces it here.
+    local word = SystemInput.wordBefore(input.charlist or {}, input.charpos)
+    if bridge().open(opts.hint or "", word) == true then session.text = word end
+    -- UniOS's own keyboard closes meanwhile (masih 2026-12-23: two keyboards on screen, a dead
+    -- one under the working one, took half the screen). Tapping the field brings it back.
+    local kb = opts.keyboard or input.keyboard
+    if kb and kb.isVisible and kb:isVisible() and kb.hideKeyboard then kb:hideKeyboard() end
     session.skip_seq = first and first.seq
     SystemInput.session = session
     SystemInput.schedule()

@@ -57,6 +57,16 @@ check(K.splitIndex({ 1, 1 }) == 1, "two keys")
 -- nextMode cycle
 check(K.nextMode("docked") == "split" and K.nextMode("split") == "floating" and K.nextMode("floating") == "docked", "cycle")
 
+-- the mode in force: chosen, or split on a wide screen when never chosen
+check(K.effectiveMode(nil, 904, 360) == "docked", "Fold cover (402 dp): docked")
+check(K.effectiveMode(nil, 1812, 360) == "split", "Fold unfolded (805 dp): split")
+check(K.effectiveMode("docked", 1812, 360) == "docked", "a chosen mode wins")
+check(K.effectiveMode("bogus", 1812, 360) == "split", "a bad setting counts as never chosen")
+-- the free middle of a split keyboard
+local gr = K.gapRect(1812, 2176, 600, 610, 500)
+check(gr.x == 600 and gr.w == 602 and gr.y == 1676 and gr.h == 500, "gap between the halves")
+check(K.gapRect(1000, 2000, 500, 500, 400) == nil, "no gap when the halves touch")
+
 -- modes and settings
 check(K.mode() == "docked", "default docked")
 settings.keyboard_mode = "bogus"
@@ -72,6 +82,14 @@ local g = K.get()
 check(g.mode == "docked" and g.visible == true and g.rect.h == 400, "get() while docked")
 check(events[#events].name == "KeyboardPlacementChanged" and events[#events].arg.visible == true, "event sent")
 
+docked_kb = kb
+K.setMode("split")
+check(K.overlays(), "split is drawn over the windows (see-through middle), no dock strip")
+K.announce(kb, { x = 0, y = 1600, w = 1000, h = 400 }, { x = 350, y = 1600, w = 300, h = 400 })
+check(K.get().gap.w == 300, "get() tells the gap")
+K.setMode("docked")
+check(attached == 1, "back to docked attaches")
+attached, released, kb.resized = 0, 0, 0
 docked_kb = kb
 K.setMode("floating")
 check(settings.keyboard_mode == "floating" and K.overlays(), "floating saved and overlays")

@@ -63,13 +63,15 @@ function launcher.set(text, dels, status)
 end
 SI.bridge = {
     available = function() return true end,
-    open = function() launcher.opened = launcher.opened + 1; launcher.set("", 0, 1) end,
+    -- like the launcher: the field opens with the word before the cursor in it
+    open = function(_, word) launcher.opened = launcher.opened + 1; launcher.set(word or "", 0, 1); return true end,
     state = function()
         return launcher.seq .. "\t" .. launcher.status .. "\t" .. launcher.dels .. "\t" .. launcher.text
     end,
     close = function() launcher.closed = launcher.closed + 1; launcher.status = 0 end,
 }
 local field = { chars = { "x", "y" } }
+field.charlist = field.chars -- charpos nil: the cursor is at the end
 function field:addChars(s) for _, c in ipairs(SI.utf8chars(s)) do table.insert(self.chars, c) end end
 function field:delChar() table.remove(self.chars) end
 function field:value() return table.concat(self.chars) end
@@ -83,31 +85,39 @@ field.keyboard = kb
 launcher.set("old text", 0, 2)
 check(SI.open(field, {}) == true, "open")
 check(launcher.opened == 1 and SI.isOpen(), "launcher opened")
-check(kb.visible == true, "UniOS keyboard stays put (no re-tiling) while the phone keyboard is open")
+check(kb.visible == false, "UniOS keyboard closes while the phone keyboard is open (no two keyboards)")
+check(launcher.text == "xy", "the word before the cursor is in the phone field")
 tick()
-check(field:value() == "xy", "old text ignored")
-launcher.set("سل"); tick()
+check(field:value() == "xy", "old text ignored, the word is not typed twice")
+launcher.set("xyسل"); tick()
 check(field:value() == "xyسل", "typed persian mirrored")
-launcher.set("سلام"); tick()
+launcher.set("xyسلام"); tick()
 check(field:value() == "xyسلام", "more typing")
 tick()
 check(field:value() == "xyسلام", "unchanged poll is a no-op")
+launcher.set("hello", 0); tick()
+check(field:value() == "hello", "the phone keyboard replaced the word (translation, correction)")
 launcher.set("", 0); tick()
-check(field:value() == "xy", "cleared in phone field")
+check(field:value() == "", "cleared in phone field")
 launcher.set("", 1); tick()
-check(field:value() == "x", "backspace on empty deletes UniOS text")
+check(field:value() == "", "backspace on empty with nothing left")
 launcher.set("ok", 1, 2); tick()
-check(field:value() == "xok", "final text applied on Done")
+check(field:value() == "ok", "final text applied on Done")
 check(not SI.isOpen() and launcher.closed == 1, "session closed after Done")
-check(kb.visible == true, "UniOS keyboard still there after Done")
+check(kb.visible == false, "UniOS keyboard stays closed after Done (tap the field to get it)")
 check(#scheduled == 0, "no polling after close")
 
 -- "always" mode: UniOS's keyboard was never shown, and opening/closing never shows it
 settings.keyboard_use_system_ime = true
 kb.visible = false
 SI.open(field, {})
-launcher.set("z", nil, 2); tick()
-check(field:value() == "xokz" and kb.visible == false, "always mode never shows UniOS keyboard")
+launcher.set("okz", nil, 2); tick()
+check(field:value() == "okz" and kb.visible == false, "always mode never shows UniOS keyboard")
+-- the word before the cursor, pure
+check(SI.wordBefore({ "a", " ", "b", "c" }, 5) == "bc", "word before the cursor")
+check(SI.wordBefore({ "a", " ", "b", "c" }, 3) == "", "cursor after a space: no word")
+check(SI.wordBefore({ "س", "ل", "ا", "م", " ", "x" }, 5) == "سلام", "persian word, cursor inside the text")
+check(SI.wordBefore({}, 1) == "", "empty field")
 settings.keyboard_use_system_ime = nil
 
 -- no bridge: open says no, nothing changes
