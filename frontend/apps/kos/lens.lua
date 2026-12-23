@@ -163,13 +163,28 @@ local Hole = {}
 Hole.__index = Hole
 
 --- The rectangle that takes part when a shape floats: `reach` times the shape's size on every side,
--- cut off at the screen.
-function Lens.reachRect(shape, screen, reach)
+-- cut off at the screen. keep: rectangles that must not be bent (the dialog one types into); the side
+-- where one lies ends there.
+function Lens.reachRect(shape, screen, reach, keep)
     reach = reach or 0.6
     local dx, dy = floor(shape.w * reach), floor(shape.h * reach)
     local x0, y0 = max(screen.x, shape.x - dx), max(screen.y, shape.y - dy)
     local x1 = min(screen.x + screen.w, shape.x + shape.w + dx)
     local y1 = min(screen.y + screen.h, shape.y + shape.h + dy)
+    for _, k in ipairs(keep or {}) do
+        if k.x < x1 and k.x + k.w > x0 and k.y < y1 and k.y + k.h > y0 then
+            -- cut on the side that costs least; a rectangle that the shape itself covers can't be kept
+            local cuts = {}
+            if k.y + k.h <= shape.y then cuts[#cuts + 1] = { k.y + k.h - y0, "top" } end
+            if k.y >= shape.y + shape.h then cuts[#cuts + 1] = { y1 - k.y, "bottom" } end
+            if k.x + k.w <= shape.x then cuts[#cuts + 1] = { k.x + k.w - x0, "left" } end
+            if k.x >= shape.x + shape.w then cuts[#cuts + 1] = { x1 - k.x, "right" } end
+            table.sort(cuts, function(a, b) return a[1] < b[1] end)
+            local side = cuts[1] and cuts[1][2]
+            if side == "top" then y0 = k.y + k.h elseif side == "bottom" then y1 = k.y
+            elseif side == "left" then x0 = k.x + k.w elseif side == "right" then x1 = k.x end
+        end
+    end
     return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
 end
 
@@ -279,19 +294,21 @@ end
 ---------------------------------------------------------------- for a keyboard
 
 --- The mapping for a keyboard as apps/kos/kbdplace.lua describes it: { mode, rect, gap, visible }.
--- screen: {x, y, w, h}. nil when nothing is to be bent (closed, or docked with its own room).
-function Lens.forKeyboard(place, screen, reach)
+-- screen: {x, y, w, h}. covered: rectangles inside the gap that hold something else (a touchpad, keys).
+-- keep: rectangles that stay as they are around a floating keyboard.
+-- nil when nothing is to be bent: closed, docked with its own room, or no room left in the gap.
+function Lens.forKeyboard(place, screen, covered, keep, reach)
     if not (place and place.visible and place.rect) then return nil end
     local r = place.rect
-    if place.mode == "split" and place.gap and place.gap.w > 0 and place.gap.h > 0 then
-        local g, rows = place.gap, {}
-        for i = 1, r.h do
-            local y = r.y + i - 1
-            rows[i] = (y >= g.y and y < g.y + g.h) and { { g.x, g.x + g.w } } or {}
-        end
-        return Lens.gap({ x = r.x, y = r.y, w = r.w, h = r.h }, rows)
-    elseif place.mode == "floating" then
-        return Lens.hole({ x = r.x, y = r.y, w = r.w, h = r.h }, Lens.reachRect(r, screen, reach))
+    r = { x = r.x, y = r.y, w = r.w, h = r.h }
+    if place.mode == "split" and place.gap then
+        local g = place.gap
+        local taken = { { x = r.x, y = r.y, w = g.x - r.x, h = r.h }, { x = g.x + g.w, y = r.y, w = r.x + r.w - g.x - g.w, h = r.h },
+            { x = g.x, y = r.y, w = g.w, h = g.y - r.y }, { x = g.x, y = g.y + g.h, w = g.w, h = r.y + r.h - g.y - g.h } }
+        for _, c in ipairs(covered or {}) do taken[#taken + 1] = c end
+        return Lens.gap(r, Lens.freeRows(r, taken))
+    elseif place.mode == "floating" or place.mode == "reach" then
+        return Lens.hole(r, Lens.reachRect(r, screen, reach, keep))
     end
     return nil
 end

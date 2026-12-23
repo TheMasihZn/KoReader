@@ -291,6 +291,12 @@ do
                 modeItem("split", _("Split")),
                 modeItem("floating", _("Floating")),
                 {
+                    text = _("Show what the keyboard covers"),
+                    help_text = _("Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it is bent around the keyboard. You can touch it there as usual."),
+                    checked_func = function() return require("apps/kos/lensview").enabled() end,
+                    callback = function() require("apps/kos/lensview").setEnabled(not require("apps/kos/lensview").enabled()) end,
+                },
+                {
                     text = _("Show the handle on the keyboard"),
                     checked_func = function() return G_reader_settings:nilOrTrue("keyboard_handle") end,
                     callback = function() G_reader_settings:flipNilOrTrue("keyboard_handle") end,

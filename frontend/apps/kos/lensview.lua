@@ -71,28 +71,73 @@ end
 
 local function free()
     if LensView.clean then LensView.clean:free() end
-    LensView.map, LensView.plan, LensView.clean, LensView.key, LensView.bent = nil, nil, nil, nil, false
+    LensView.map, LensView.plan, LensView.clean, LensView.key, LensView.full_key, LensView.bent = nil, nil, nil, nil, nil, false
+end
+
+-- The dialog one is typing into stays straight.
+local function dialogRect(keyboard)
+    local dialog = keyboard.inputbox and keyboard.inputbox.parent
+    local d = dialog and not dialog.fullscreen and dialog.dialog_frame and dialog.dialog_frame.dimen
+    return d and d.x and { x = d.x, y = d.y, w = d.w, h = d.h } or nil
+end
+
+-- A keyboard that floats over the dialog one types into pushes it aside (apps/kos/overlap.lua: neither
+-- may lie on the other). While the keyboard is being dragged the dialog waits.
+local function makeRoomForDialog(keyboard)
+    local k, d = keyboard.placement_rect, dialogRect(keyboard)
+    local movable = d and keyboard.inputbox.parent.movable
+    if not (k and movable and movable.setMovedOffset) or keyboard.float_live or keyboard.gap_rect
+        or not require("apps/kos/kbdplace").overlays() then return end
+    local Overlap = require("apps/kos/overlap")
+    if not Overlap.touch(k, d) then return end
+    local Screen = require("device").screen
+    local placed = Overlap.solve({
+        { id = "keyboard", x = k.x, y = k.y, w = k.w, h = k.h, priority = 1 },
+        { id = "dialog", x = d.x, y = d.y, w = d.w, h = d.h, priority = 2 },
+    }, { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() })
+    local to = placed[2]
+    if not to then return end -- no room anywhere: it stays where it is, under the keyboard
+    local offset = movable:getMovedOffset()
+    movable:setMovedOffset{ x = offset.x + to.x - d.x, y = offset.y + to.y - d.y }
+    uiManager():setDirty("all", "ui")
+end
+
+-- Where the keyboard is, as one text: another text means the mapping has to be prepared again.
+local function placeKey(keyboard)
+    local place = require("apps/kos/kbdplace").get()
+    local r, g = keyboard.placement_rect, place.gap or {}
+    if not (r and place.visible) then return nil end
+    -- What else lies in the gap: widget:covers() gives rectangles; a widget without it fills the gap.
+    local covered = {}
+    if keyboard.gap_widget and place.gap then
+        covered = keyboard.gap_widget.covers and keyboard.gap_widget:covers() or { place.gap }
+    end
+    local parts = { place.mode, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
+    local keep = place.gap == nil and dialogRect(keyboard) or nil
+    for _, list in ipairs{ covered, { keep } } do
+        for _, c in ipairs(list) do
+            for _, v in ipairs{ c.x, c.y, c.w, c.h } do parts[#parts + 1] = v end
+        end
+    end
+    return table.concat(parts, ","), place, r, covered, { keep }
 end
 
 -- The mapping for the keyboard as it stands now; prepared again only when that changed.
 local function prepare(keyboard, bb)
-    local place = require("apps/kos/kbdplace").get()
-    local r, g = keyboard.placement_rect, place.gap or {}
-    if not (LensView.enabled() and r and place.visible and usable(bb)) or flowsBelow(keyboard) then return false end
+    local key, place, r, covered, keep = placeKey(keyboard)
+    if not (key and LensView.enabled() and usable(bb)) or flowsBelow(keyboard) then free() return false end
     local w, h = bb:getWidth(), bb:getHeight()
-    local quick = keyboard.float_live ~= nil -- being dragged
-    local key = table.concat({ place.mode, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, w, h,
-        bb:getType(), tostring(quick) }, ",")
-    if key == LensView.key then return LensView.map ~= nil end
+    local full_key = table.concat({ key, w, h, bb:getType() }, ",")
+    if full_key == LensView.full_key then return LensView.map ~= nil end
     free()
-    LensView.key = key
+    LensView.key, LensView.full_key = key, full_key
     local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap },
-        { x = 0, y = 0, w = w, h = h })
+        { x = 0, y = 0, w = w, h = h }, covered, keep)
     if not map then return false end
     local s = map.source
     if s.x < 0 or s.y < 0 or s.x + s.w > w or s.y + s.h > h then return false end
     LensView.map = map
-    LensView.plan = LensWarp.new(map, w, h, quick)
+    LensView.plan = LensWarp.new(map, w, h, keyboard.float_live ~= nil) -- quicker while it is dragged
     LensView.clean = require("ffi/blitbuffer").new(s.w, s.h, bb:getType())
     return true
 end
@@ -118,28 +163,20 @@ local function restore()
     LensView.bent = false
 end
 
---- Just before the keyboard paints itself.
+--- Just before the keyboard paints itself. When the bent picture is still on the screen, only the
+-- keyboard itself is painted again and there is nothing to do.
 function LensView.beforeKeyboard(keyboard, bb)
-    local old = LensView.key
-    if LensView.bent and LensView.key and not LensView.fresh then
-        -- Only the keyboard itself is painted again. Same place: the bent picture is still there.
-        local before = LensView.map
-        local r = keyboard.placement_rect
-        if before and r and before.kb and before.kb.x == r.x and before.kb.y == r.y and before.kb.w == r.w and before.kb.h == r.h then return end
-        restore()
-    end
-    LensView.fresh = false
-    if not prepare(keyboard, bb) then return end
-    local map, s = LensView.map, LensView.map.source
-    local r = keyboard.placement_rect
-    map.kb = { x = r.x, y = r.y, w = r.w, h = r.h }
+    if LensView.bent or not prepare(keyboard, bb) then return end
+    local s = LensView.map.source
     LensView.clean:blitFrom(bb, 0, 0, s.x, s.y, s.w, s.h)
     local dst, bw = pixels(bb)
     LensView.plan:draw(dst, (pixels(LensView.clean)), bw)
+    if LensView.map.kind == "hole" then -- what was here is beside the keyboard now, not behind its keys too
+        local k = LensView.map.shape
+        bb:paintRect(k.x, k.y, k.w, k.h, require("ffi/blitbuffer").COLOR_WHITE)
+    end
     LensView.bent = true
-    local Geom = require("ui/geometry")
-    uiManager():setDirty(nil, "ui", Geom:new{ x = s.x, y = s.y, w = s.w, h = s.h })
-    return old ~= LensView.key
+    uiManager():setDirty(nil, "ui", require("ui/geometry"):new{ x = s.x, y = s.y, w = s.w, h = s.h })
 end
 
 ---------------------------------------------------------------- places
@@ -205,17 +242,19 @@ function LensView.install()
 
     local repaint = UIManager._repaint
     UIManager._repaint = function(self, ...)
+        local open = require("apps/kos/kbdplace").keyboard
+        if open and open.visible and next(self._dirty) then
+            local ok, err = pcall(makeRoomForDialog, open)
+            if not ok then logger.warn("LensView:", err) end
+        end
         if LensView.bent then
             local keyboard = require("apps/kos/kbdplace").keyboard
-            if not keyboard or not keyboard.visible then -- closed: leave the plain picture behind
+            if not keyboard or not keyboard.visible then -- closed: leave the untouched picture behind
                 restore()
                 free()
-            elseif paintsBelow(keyboard) then
+            elseif paintsBelow(keyboard) or (self._dirty[keyboard] and placeKey(keyboard) ~= LensView.key) then
                 restore()
-                LensView.fresh = true
             end
-        else
-            LensView.fresh = true
         end
         return repaint(self, ...)
     end
