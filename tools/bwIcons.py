@@ -30,7 +30,7 @@ APPS = {
     "search": "search", "dictionary": "book_letter", "wikipedia": "globe", "audio": "speaker_2",
     "windows": "window_multiple", "settings": "settings", "focus": "timer", "gemma": "chat_sparkle",
     "canvas": "draw_shape", "logcat": "document_text", "debugger": "bug", "share": "share_android",
-    "phase": "data_trending", "restbot": "bot", "entropy": "scales", "alphabet": "text_font", "livestate": "globe_arrow_forward",
+    "phase": "data_trending", "restbot": "bot", "idetouchpad": "cursor_click", "entropy": "scales", "alphabet": "text_font", "livestate": "globe_arrow_forward",
     "formulas": "math_formula", "themes": "paint_brush", "quicktoggles": "options", "reminders": "alert",
     "servicecenter": "server", "terminal": ">_", "colabai": "rocket", "errorinbox": "error_circle",
     "frames": "slide_multiple", "voicewave": "mic", "experiments": "beaker", "ideoutputs": "branch_fork",

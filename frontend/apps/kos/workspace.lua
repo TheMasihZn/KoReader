@@ -806,6 +806,7 @@ function Workspace:closePane(pane, keep)
     if #self:allPanes() == 0 then
         if self.shown then UIManager:close(self, "ui") end
         self:_forget()
+        if not keep then require("apps/kos/closedwindows").homeIfEmpty() end
         return
     end
     if self.shown then self:_showOrHide() end

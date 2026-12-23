@@ -5,5 +5,5 @@ The bar with the voice animation and the back arrow has to be the same bar as th
 the drag handle belong at the bottom, where the thumb is.
 
 - Kind: code
-- Code: frontend/apps/kos/winstyle.lua, frontend/apps/kos/wintaskbar.lua, frontend/apps/kos/winstart.lua, frontend/apps/kos/windesktop.lua, frontend/apps/kos/wintitlebar.lua, tools/winIcons.py
-- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winlook_test.lua
+- Code: frontend/apps/kos/winstyle.lua, frontend/apps/kos/wintaskbar.lua, frontend/apps/kos/winstart.lua, frontend/apps/kos/windesktop.lua, frontend/apps/kos/lastframe.lua, frontend/apps/kos/winwall.lua, frontend/apps/kos/startpage.lua, frontend/apps/kos/wintitlebar.lua, tools/winIcons.py
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winlook_test.lua; tools/windowTests/run.sh desktop

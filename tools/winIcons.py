@@ -118,6 +118,13 @@ def main(src):
           '<rect x="15" y="34" width="18" height="4" rx="2" fill="#1F7FD1"/>')
     for name, (glyph, colour) in GLYPHS.items():
         write(name, shape(paths(src, glyph), colour, "scale(2)"))
+    # the back button of the taskbar: a round one in the accent colour, by day and by night
+    for name, top, bottom, ink in (("day", "#2A86DE", "#005FB8", "#FFFFFF"), ("night", "#8ADCFF", "#4FB9EA", "#000000")):
+        write("back." + name,
+              '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/>'
+              '<stop offset="1" stop-color="%s"/></linearGradient></defs>'
+              '<circle cx="24" cy="24" r="23" fill="url(#g)"/>' % (top, bottom)
+              + shape(paths(src, "arrow_left_24_filled"), ink, "translate(9.6 9.6) scale(1.2)"))
     write("file.folder", '<path d="M5 13a4 4 0 0 1 4-4h9l5 5h16a4 4 0 0 1 4 4v5H5z" fill="#D9930D"/>'
           '<path d="M5 21a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v15a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" fill="#FFCA3A"/>')
     for kind, (glyph, colour) in FILES.items():

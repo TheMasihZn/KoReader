@@ -87,7 +87,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (167)
+## kos modules (169)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -160,6 +160,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **keyboardmodel**: [frontend/apps/kos/keyboardmodel.lua](frontend/apps/kos/keyboardmodel.lua) — How far a finger travels over a keyboard, and where it should wait.
 - **keyboardtoolbar**: [frontend/apps/kos/keyboardtoolbar.lua](frontend/apps/kos/keyboardtoolbar.lua) — The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds.
 - **keyjump**: [frontend/apps/kos/keyjump.lua](frontend/apps/kos/keyjump.lua) — Key jump: a key press is a way to press what you are looking at.
+- **lastframe**: [frontend/apps/kos/lastframe.lua](frontend/apps/kos/lastframe.lua) — The last picture of each program, so that it can be shown as what it looked like instead of a bare icon: enlarged to fill its tile, with the program's icon in the middle (Masih, 2…
 - **latexart**: [frontend/apps/kos/latexart.lua](frontend/apps/kos/latexart.lua) — LaTeX art: pictures drawn from a scene, not from characters.
 - **latexpreview**: [frontend/apps/kos/latexpreview.lua](frontend/apps/kos/latexpreview.lua) — Live LaTeX preview while typing (UniOS).
 - **layoutmap**: [frontend/apps/kos/layoutmap.lua](frontend/apps/kos/layoutmap.lua) — Search that still finds things when you typed with the wrong keyboard layout.
@@ -254,6 +255,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **winstyle**: [frontend/apps/kos/winstyle.lua](frontend/apps/kos/winstyle.lua) — The Windows 11 look of UniOS: colours, icons and a small drawing kit shared by the desktop (windesktop.lua), the taskbar (wintaskbar.lua), the Start menu (winstart.lua) and the ti…
 - **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The Windows 11 taskbar: Start, search, Task View (all windows and desktops) and the apps in the middle; Wi-Fi, battery and the clock on the right. It takes the place of the naviga…
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's icon and name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left. A…
+- **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — UniOS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from UniOS on Android and viewing the live computer scre…
 
@@ -315,7 +317,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (134)
+## Tools and tests (136)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -348,6 +350,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/keyboard_test.lua](tools/corridor/keyboard_test.lua)
 - [tools/corridor/kos_ui_test.lua](tools/corridor/kos_ui_test.lua)
 - [tools/corridor/kospath.lua](tools/corridor/kospath.lua)
+- [tools/corridor/lastframe_test.lua](tools/corridor/lastframe_test.lua)
 - [tools/corridor/layoutmap_test.lua](tools/corridor/layoutmap_test.lua)
 - [tools/corridor/lens_test.lua](tools/corridor/lens_test.lua)
 - [tools/corridor/librosa_seed.py](tools/corridor/librosa_seed.py)
@@ -439,6 +442,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
 - [tools/windowTests/closed.lua](tools/windowTests/closed.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
+- [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)

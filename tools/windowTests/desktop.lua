@@ -1,0 +1,81 @@
+-- The desktop: programs as their last picture (apps/kos/lastframe.lua), the back button of the bar, which does what
+-- Android's Back does (apps/kos/startpage.lua), and the smooth wallpaper (apps/kos/winwall.lua).
+dofile(DIR .. "/pre.lua")
+local UIManager = require("ui/uimanager")
+local Device = require("device")
+Device.hasKeys = function() return true end -- as on Android: Back is a key
+local Event = require("ui/event")
+local Screen = Device.screen
+local lfs = require("libs/libkoreader-lfs")
+local Windows = require("apps/kos/windows")
+local LastFrame = require("apps/kos/lastframe")
+local StartPage = require("apps/kos/startpage")
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local function top()
+    for i = #UIManager._window_stack, 1, -1 do
+        local w = UIManager._window_stack[i].widget
+        if not w.toast then return w end
+    end
+end
+local function onDesktop() return top().name == "kos_desktop" end
+local function name() return tostring(top().name or top().title) end
+local function open(id) UIManager:broadcastEvent(Event:new("KosOpenApp", id)) end
+local function shot(what) Screen:shot(OUT .. "/" .. TAG .. "-" .. what .. ".png") end
+local data = require("datastorage"):getDataDir()
+local book = OUT .. "/desktop-" .. TAG .. ".txt"
+local steps = {
+    function() UIManager:broadcastEvent(Event:new("ShowAppLauncher")) end,
+    function()
+        check(onDesktop(), "the desktop is open: " .. name())
+        check(not LastFrame.has("settings"), "no picture before the first use")
+        open("settings")
+    end,
+    function() end, function() end,
+    function() check(#Windows.list == 1 and not onDesktop(), "an app is open: " .. name()) StartPage.back() end,
+    function() end,
+    function()
+        check(onDesktop() and #Windows.list == 0, "back from the only app: the desktop, " .. name())
+        check(LastFrame.has("settings"), "the app left its picture")
+        StartPage.back()
+    end,
+    function()
+        check(onDesktop(), "back on the desktop stays there: " .. name())
+        local f = io.open(book, "w") f:write("A book.\n") f:close()
+        require("apps/reader/readerui"):showReader(book)
+    end,
+    function() end, function() end, function() end,
+    function() check(top().document ~= nil, "a book is open: " .. name()) StartPage.back() end,
+    function() end, function() end,
+    function()
+        check(onDesktop(), "back from the book: the desktop, " .. name())
+        check(LastFrame.has("continue"), "the book left its picture")
+        G_reader_settings:saveSetting("back_to_exit", "always")
+        check(not StartPage.backEndsHere(), "a chosen Back setting stays")
+        G_reader_settings:delSetting("back_to_exit")
+        shot("pictures")
+        G_reader_settings:saveSetting("kos_win_pictures", false)
+        check(not LastFrame.has("settings"), "switched off")
+        UIManager:setDirty("all", "ui")
+    end,
+    function()
+        shot("icons")
+        G_reader_settings:delSetting("kos_win_pictures")
+        local found
+        for file in lfs.dir(data .. "/cache") do found = found or file:match("^wallpaper%-%d+x%d+%-day%.raw$") end
+        check(found ~= nil, "the smooth wallpaper is kept as a file")
+        check(lfs.attributes(data .. "/cache/lastframe/settings.png", "size") > 1000, "the picture is a file")
+        os.remove(book)
+    end,
+}
+local function run(i)
+    if not steps[i] then
+        log(n .. " checks, " .. failed .. " failed")
+        return UIManager:quit(failed == 0 and 0 or 1)
+    end
+    local ok, err = xpcall(steps[i], debug.traceback)
+    if not ok then failed = failed + 1 log("ERROR step", i, err) end
+    UIManager:scheduleIn(0.7, function() run(i + 1) end)
+end
+run(1)

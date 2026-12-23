@@ -25,7 +25,10 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    Corners are 8 round for cards, 4 for controls.
 2. **Bar**: 48 high, along the whole bottom edge, once for the whole screen: below windows, books and the keyboard.
    Where the system cannot keep that strip free, each window draws the same bar at its own bottom.
-   - Left end: a back arrow 44 wide (to the desktop), then the voice, 60 wide (tap: dictate). While someone speaks only
+   - Left end: a round back button in a cell 44 wide, 32 across, in the accent colour with a white arrow (black at night);
+     it shrinks by 4 while it is pressed. Tap: exactly what the system's own Back does, one step (close the menu, dialog or
+     window in front; from the file manager or a book with nothing left to go back to: the desktop). Hold: straight to
+     the desktop. Then the voice, 60 wide (tap: dictate). While someone speaks only
      the voice part is drawn again, not the bar.
    - Right end, from the edge: a 12 wide strip (tap: show the desktop), clock over date 76 wide, battery, Wi-Fi.
      Clock, battery and Wi-Fi open the quick settings. The bar is redrawn at each full minute.
@@ -50,10 +53,18 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    - Under an open app a mark 6 wide; under the one in front a mark 16 wide in the accent colour.
 3. **Pins** (step `toggle`): an id that is in the list is taken out; one that is not is added at the end.
    Ids of apps that no longer exist are skipped when drawing, and stay in the list.
-4. **Desktop icons** (step `icon`): cells go down, then to the next column at the right. rows = floor(h / cell height),
+4. **Desktop**: each program is a tile 100 x 100 with round corners (8) that shows its last picture, and its icon, 36,
+   stands in the middle on a white rim 2 wide; the title is below. Cell 112 x 136. A program without a picture has a plain
+   tile in the card colour. With pictures switched off: the icon alone, 44, in a cell of 88 x 92.
+   - **Last picture**: taken when a program leaves the screen (its window closes or is put away, or the desktop comes over
+     it), not while a menu or dialog covers it, unless there is no picture yet; without the keyboard. Kept as a file, at
+     most 480 wide, in day colours. A window marked private is never photographed.
+   - **Cover** (step `cover`): the picture is made larger or smaller until it covers the tile: scale = max(w / sw, h / sh);
+     each side is rounded to the nearest whole number and is at least the tile's. What sticks out at the right and at the bottom is cut.
+   - **Where** (step `icon`): cells go down, then to the next column at the right. rows = floor(h / cell height),
    at least 1. An icon whose column does not fit is not drawn, except that the first column always is.
-   Tap opens, hold on the picture changes it, hold on the name opens the app's menu, hold on nothing opens the
-   desktop's menu. The icons stay inside the area that side bars and docked windows leave free.
+   Tap opens, hold on the icon changes it, hold on the rest of the tile or the name opens the app's menu, hold on nothing opens the
+   desktop's menu. Every long press on the desktop also fits the interface to the size of the window. The icons stay inside the area that side bars and docked windows leave free.
 5. **Start** (step `start`): a card above the bar, at most 560 wide and 600 high: search field, the apps as a grid with
    cells 84 x 82 or, under "All", as an A to Z list, page dots, and a foot with settings and power.
    columns = floor(w / cell width) and rows = floor(h / cell height), each at least 1; pages = count / (columns *
@@ -80,7 +91,10 @@ What is drawn, and which touch area does what. Nothing else on the screen change
      edge = 0.98 - 0.075 i - (0.34 - 0.03 i) sin(pi (0.9 u + 0.06 i)) + 0.05 sin(6 u + 1.3 i); d = v - edge.
      When d > 0: shade = exp(-5.5 d); fold colour = 18 + 70 shade, 84 + 96 shade, 190 + 60 shade, at night times
      0.45, 0.45, 0.62; cover = min(1, 60 d) * (0.30 + 0.30 shade); colour = colour + (fold colour - colour) * cover.
-   - round to the nearest whole number, halves up.
+   - step `wallpaper`: round to the nearest whole number, halves up.
+   - on the screen, so that no steps show (step `level`): each pixel by itself; level = floor(value + noise), kept
+     between 0 and 255, with a new random noise from 0 up to 1 for each pixel, the same for its three colours. Done
+     once for each screen size and for day and night, in the background, and kept as a file.
 9. **Pictures**: glyphs come from Microsoft's Fluent UI System Icons (MIT licence; ship the licence text).
    tools/winIcons.py turns them into the files the interface uses.
 10. **Controls**, wherever they stand:
@@ -119,6 +133,8 @@ Each line of windowsLook.input is a list of steps; the same line of windowsLook.
 | ["start", w, h, cell width, cell height, count] | [columns, rows, pages] |
 | ["hit", list of [x, y, w, h], x, y] | number of the area from 1, or 0 |
 | ["wallpaper", u, v, night] | [red, green, blue] |
+| ["cover", picture w, picture h, tile w, tile h] | [width, height] of the picture then |
+| ["level", value, noise] | the whole level |
 
 ## Translate
 

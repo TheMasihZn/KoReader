@@ -41,6 +41,11 @@ function STEPS.windowsLook()
             end
             return out
         end,
+        cover = function(...)
+            local _, w, h = require("apps/kos/lastframe").cover(...)
+            return { w, h }
+        end,
+        level = function(value, noise) return require("apps/kos/winwall").level(value, noise) end,
         place = function(...)
             local p = Taskbar.plan(...)
             return { p.x, p.shown }

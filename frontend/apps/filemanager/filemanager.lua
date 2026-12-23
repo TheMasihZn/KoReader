@@ -570,6 +570,8 @@ function FileChooser:onBack()
     local back_to_exit = G_reader_settings:readSetting("back_to_exit", "prompt")
     local back_in_filemanager = G_reader_settings:readSetting("back_in_filemanager", "default")
     if back_in_filemanager == "default" then
+        local StartPage = require("apps/kos/startpage")
+        if StartPage.backEndsHere() then return StartPage.go() end
         -- "leave": the file browser is the bottom of KOReader's own stack, so Back closes
         -- KOReader for real and Android shows the app it came from (nothing stays hidden).
         if back_to_exit == "always" or back_to_exit == "leave" then

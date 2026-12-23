@@ -2,7 +2,8 @@
 The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns
 from the top left, and the taskbar. The launcher plugin opens it (event ShowAppLauncher).
 
-Tap an icon to open the app; hold it to change the icon (apps/kos/iconeditor.lua); hold the name to pin or remove it; hold an empty spot for wallpaper and settings.
+Programs are shown as their last picture with the icon in the middle.
+Tap one to open it; hold its icon to change the icon (apps/kos/iconeditor.lua); hold the name to pin or remove it; hold an empty spot for wallpaper and settings.
 A long press on any of these also fits the interface to the size of the window.
 The wallpaper is the one chosen in Overview (setting overview_wallpaper), or a drawn one.
 Icons that don't fit are left out; every app is in the Start menu.
@@ -43,6 +44,11 @@ local function desktopMenu()
             UIManager:setDirty("all", "full")
         end)
     end
+    local pictures = require("apps/kos/lastframe").enabled()
+    rows[#rows + 1] = row(pictures and _("Show programs as icons") or _("Show programs as their last picture"), function()
+        G_reader_settings:saveSetting("kos_win_pictures", not pictures)
+        UIManager:setDirty("all", "full")
+    end)
     rows[#rows + 1] = row(_("Open windows"), function() require("apps/kos/windows").showSwitcher() end)
     rows[#rows + 1] = row(_("Turn off the Windows look"), function()
         G_reader_settings:saveSetting("kos_win_look", false)
@@ -78,7 +84,14 @@ local function windowClass()
         p.bb:blitFrom(Style.wallpaper(self.width, h), p.x, p.y, 0, 0, self.width, h)
         p:hit(0, 0, self.width, h, nil, desktopMenu)
         local dp = Style.dp
+        -- each program as its last picture with the icon in its middle (apps/kos/lastframe.lua), or as its icon alone
+        local LastFrame = require("apps/kos/lastframe")
+        local pictures = LastFrame.enabled()
         local m, cw, ch, ic = dp(8), dp(88), dp(92), dp(44)
+        local tw, th = ic, ic
+        if pictures then
+            cw, ch, ic, tw, th = dp(112), dp(136), dp(36), dp(100), dp(100)
+        end
         -- A long press in a corner of the screen asks ALM (apps/kos/almcorner.lua), so the icons, which open their
         -- icon window on a long press, start to the right of that corner.
         local area = Style.workArea(self.width, self.height) -- beside a bar at the left and docked windows
@@ -104,11 +117,19 @@ local function windowClass()
                 if not x then break end
                 x, y = x + left, y + area.y + m
             end
-            p:app(app, x + math.floor((cw - ic) / 2), y + dp(8), ic)
-            p:text(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
+            local ix, iy = x + math.floor((cw - ic) / 2), y + dp(8) + math.floor((th - ic) / 2)
+            if pictures then
+                local tx, ty, r = x + math.floor((cw - tw) / 2), y + dp(8), dp(8)
+                if not LastFrame.paint(p, app, tx, ty, tw, th, r) then p:round(tx, ty, tw, th, r, p.c.card) end
+                -- a light rim keeps a black icon apart from a dark picture
+                local rim = dp(2)
+                p:round(ix - rim, iy - rim, ic + 2 * rim, ic + 2 * rim, dp(9), { 255, 255, 255 })
+            end
+            p:app(app, ix, iy, ic)
+            p:text(app.title, x + dp(2), y + th + dp(12), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
             p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
             -- hold the picture itself: change it; hold the name: the app's menu
-            p:hit(x + math.floor((cw - ic) / 2), y + dp(8), ic, ic, function() Style.open(app) end, function()
+            p:hit(ix, iy, ic, ic, function() Style.open(app) end, function()
                 require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
             end)
         end
@@ -136,6 +157,7 @@ local function windowClass()
         UIManager:setDirty(self, "full")
     end
     Window.onSetDimensions = Window.onScreenResize
+    function Window:onWallpaperReady() UIManager:setDirty(self, "ui") end
     function Window:onWorkAreaChanged() UIManager:setDirty(self, "ui") end
     function Window:onKeyboardPlacementChanged() UIManager:setDirty(self, "ui") end
     return Window
@@ -143,6 +165,9 @@ end
 
 function Desktop.open(on_close)
     local UIManager = require("ui/uimanager")
+    local LastFrame = require("apps/kos/lastframe")
+    LastFrame.install()
+    LastFrame.keepTop() -- what the desktop is about to cover
     local window = windowClass():new{ on_close = on_close }
     UIManager:show(window, "full")
     return window

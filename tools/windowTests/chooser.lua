@@ -119,10 +119,13 @@ local steps = {
         check(names(window.files_view.file_chooser):find("outside.txt"), "a change by another program is found")
         window:close(true)
         check(next(require("apps/kos/filesview").open) == nil, "nothing is left open")
-        G_reader_settings:delSetting("kos_place_files") -- else Files opens in a window again
+    end,
+    function()
+        check(top().name == "kos_desktop", "the last window closed: the desktop")
+        require("apps/kos/windowstate").set("files", { place = "full" }) -- else Files opens in a window again
         ChooseFile.show(root .. "/sub")
     end,
-    function() check(fm.file_chooser.path == root .. "/sub", "Files opens where it was asked to") end,
+    function() check(fm.file_chooser.path == root .. "/sub", "Files opens where it was asked to: " .. fm.file_chooser.path) end,
 }
 local i = 0
 local function step()

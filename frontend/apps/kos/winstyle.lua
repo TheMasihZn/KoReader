@@ -115,17 +115,24 @@ function Style.hitAt(hits, x, y)
     end
 end
 
---- Colour of the wallpaper at (u, v) in 0..1: light blue sky with folded ribbons rising from below.
-function Style.wallpaperAt(u, v, dark)
-    local top, bottom = { 214, 230, 247 }, { 150, 190, 232 }
-    if dark then top, bottom = { 10, 16, 32 }, { 14, 30, 66 } end
-    local r = top[1] + (bottom[1] - top[1]) * v
-    local g = top[2] + (bottom[2] - top[2]) * v
-    local b = top[3] + (bottom[3] - top[3]) * v
+--- Heights where the five folds of the wallpaper begin at u (0..1, left to right).
+function Style.wallpaperFolds(u)
+    local edges = {}
     for i = 1, 5 do
-        local edge = 0.98 - i * 0.075 - (0.34 - i * 0.03) * math.sin(math.pi * (u * 0.9 + 0.06 * i))
+        edges[i] = 0.98 - i * 0.075 - (0.34 - i * 0.03) * math.sin(math.pi * (u * 0.9 + 0.06 * i))
             + 0.05 * math.sin(6 * u + i * 1.3)
-        local d = v - edge
+    end
+    return edges
+end
+
+--- Colour of the wallpaper at height v (0..1) where the folds begin at e1..e5: light blue sky with folded ribbons
+-- rising from below. Three numbers from 0 to 255, not rounded.
+function Style.wallpaperColour(v, dark, e1, e2, e3, e4, e5)
+    local r, g, b
+    if dark then r, g, b = 10 + 4 * v, 16 + 14 * v, 32 + 34 * v
+    else r, g, b = 214 - 64 * v, 230 - 40 * v, 247 - 15 * v end
+    for i = 1, 5 do
+        local d = v - (i == 1 and e1 or i == 2 and e2 or i == 3 and e3 or i == 4 and e4 or e5)
         if d > 0 then
             local shade = math.exp(-d * 5.5)     -- bright at the fold, deeper further in
             local cr, cg, cb = 18 + 70 * shade, 84 + 96 * shade, 190 + 60 * shade
@@ -134,6 +141,12 @@ function Style.wallpaperAt(u, v, dark)
             r, g, b = r + (cr - r) * a, g + (cg - g) * a, b + (cb - b) * a
         end
     end
+    return r, g, b
+end
+
+--- The same at a point, rounded.
+function Style.wallpaperAt(u, v, dark)
+    local r, g, b = Style.wallpaperColour(v, dark, unpack(Style.wallpaperFolds(u)))
     return math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)
 end
 
@@ -224,6 +237,12 @@ function Style.paintIcon(bb, file, x, y, size, keep_colour)
 end
 
 local wall = {}
+--- Read or draw the wallpaper again (the fine drawing is ready).
+function Style.forgetWallpaper()
+    if wall.bb then wall.bb:free() end
+    wall = {}
+end
+
 --- The desktop background as a w×h buffer, made once per size: the chosen picture, or the drawn one.
 function Style.wallpaper(w, h)
     local Blitbuffer = require("ffi/blitbuffer")
@@ -246,20 +265,7 @@ function Style.wallpaper(w, h)
             if dark then bb:invertRect(0, 0, w, h) end
         end)
     end
-    if not done then
-        local sw, sh = math.max(2, math.ceil(w / 4)), math.max(2, math.ceil(h / 4))
-        local small = Blitbuffer.new(sw, sh, Blitbuffer.TYPE_BBRGB32)
-        for y = 0, sh - 1 do
-            for x = 0, sw - 1 do
-                local r, g, b = Style.wallpaperAt(x / (sw - 1), y / (sh - 1), dark)
-                if dark then r, g, b = 255 - r, 255 - g, 255 - b end
-                small:setPixel(x, y, Blitbuffer.ColorRGB32(r, g, b, 0xFF))
-            end
-        end
-        small = RenderImage:scaleBlitBuffer(small, w, h, true)
-        bb:blitFrom(small, 0, 0, 0, 0, w, h)
-        small:free()
-    end
+    if not done then require("apps/kos/winwall").draw(bb, w, h, dark) end
     wall = { key = key, bb = bb }
     return bb
 end

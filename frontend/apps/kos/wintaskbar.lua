@@ -249,8 +249,11 @@ local function barClass()
 
         -- left end: back to the start page, the voice
         if l.arrow > 0 then
-            p:icon("back", math.floor((l.arrow - ic) / 2), math.floor((h - ic) / 2), ic)
-            p:hit(0, 0, l.arrow, h, function() closeStart(); StartPage.go() end)
+            -- a round button in the accent colour; it gives way a little while it is pressed
+            local size = math.min(dp(32), l.arrow - dp(6)) - (self.back_pressed and dp(4) or 0)
+            p:icon(Style.dark() and "back.night" or "back.day", math.floor((l.arrow - size) / 2) + dp(1),
+                math.floor((h - size) / 2), size, true)
+            p:hit(0, 0, l.arrow, h, function() self:pressBack(StartPage.back) end, function() self:pressBack(StartPage.go) end)
         end
         self.voice_rect = nil
         if voice then
@@ -305,6 +308,17 @@ local function barClass()
             p:hit(bx, 0, cell, h, function() tapEntry(e) end, function() holdEntry(e) end)
         end
     end
+    --- Shows the back button pressed, then acts: one step back, or on a long press straight to the desktop.
+    function Bar:pressBack(act)
+        local UIManager = require("ui/uimanager")
+        self.back_pressed = true
+        if self.host then self.host:refresh() else UIManager:setDirty("all", "ui") end
+        UIManager:forceRePaint()
+        self.back_pressed = nil
+        if self.host then self.host:refresh() else UIManager:setDirty("all", "ui") end
+        if require("apps/kos/winstart").isOpen() then closeStart() else act() end
+    end
+
     --- The voice alone, where it was drawn last (while someone speaks this runs many times a second).
     function Bar:paintVoice(bb)
         local r, bg = self.voice_rect, Style.palette(Style.dark()).bar

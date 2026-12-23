@@ -122,7 +122,8 @@ function ReaderBack:onBack()
     end
 
     local back_in_reader = G_reader_settings:readSetting("back_in_reader", "previous_location")
-    local back_to_exit = G_reader_settings:readSetting("back_to_exit", "prompt")
+    local StartPage = require("apps/kos/startpage")
+    local back_to_exit = StartPage.backEndsHere() and "desktop" or G_reader_settings:readSetting("back_to_exit", "prompt")
 
     if back_in_reader == "previous_read_page" then
         if #self.location_stack > 0 then
@@ -138,7 +139,7 @@ function ReaderBack:onBack()
                 UIManager:nextTick(self._addPreviousLocationToStackCallback)
                 return true
             end
-        elseif back_to_exit ~= "leave" and (not self.back_resist or back_to_exit == "disable") then
+        elseif back_to_exit ~= "leave" and back_to_exit ~= "desktop" and (not self.back_resist or back_to_exit == "disable") then
             -- Show a one time notification when location stack is empty.
             -- On next "Back" only, proceed with the default behaviour (unless
             -- it's disabled, in which case we always show this notification)
@@ -158,7 +159,7 @@ function ReaderBack:onBack()
             self.ui.link:onGoBackLink(true) -- show_notification_if_empty=true
             return true
         end
-        if back_to_exit == "leave" then
+        if back_to_exit == "leave" or back_to_exit == "desktop" then
             if self.ui.link:onGoBackLink(false) then
                 return true -- some location restored
             end
@@ -181,7 +182,9 @@ function ReaderBack:onBack()
     end
 
     -- location stack empty, or back_in_reader == "default"
-    if back_to_exit == "leave" then
+    if back_to_exit == "desktop" then
+        StartPage.go()
+    elseif back_to_exit == "leave" then
         -- Back returns to where the book was opened from: KOReader's file browser, or else
         -- (another app, the home screen) KOReader closes and Android shows that app again.
         if self.ui.came_from == "filemanager" then

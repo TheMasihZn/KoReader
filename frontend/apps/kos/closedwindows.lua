@@ -110,7 +110,8 @@ local function finish(win)
     if win.free then win:free() end
 end
 
-local function homeIfEmpty()
+--- After the last window was closed: the desktop, not the file browser (setting kos_home_landing).
+function Closed.homeIfEmpty()
     local UIManager = require("ui/uimanager")
     if not (G_reader_settings and G_reader_settings:nilOrTrue("kos_home_landing")) then return end
     UIManager:nextTick(function()
@@ -144,7 +145,7 @@ function Closed.putAway(win)
         require("ui/uimanager"):close(win)
         Windows.remove(win)
     end
-    homeIfEmpty()
+    Closed.homeIfEmpty()
     for _, e in ipairs(Closed.tooMany(Closed.list, Closed.KEEP)) do
         local old = e.win
         e.win = nil

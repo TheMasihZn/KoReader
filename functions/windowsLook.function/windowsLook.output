@@ -7,3 +7,5 @@
 [2,1,1,0,0]
 [[214,230,247],[124,185,240],[46,118,209],[14,45,119],[16,48,123]]
 [[104,150,true,true,true,true,38],[104,150,true,true,true,true,38],[104,116,false,true,true,true,38],[104,90,false,false,true,true,38],[104,70,false,false,true,true,38],[104,70,false,false,false,true,38],[84,70,false,false,false,false,36],[84,70,false,false,false,false,36],[104,70,false,false,false,true,38]]
+[[100,120],[240,100],[100,100],[97,116]]
+[100,101,255,0,100]

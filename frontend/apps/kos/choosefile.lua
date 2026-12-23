@@ -429,9 +429,12 @@ function ChooseFile.show(path)
     if not fm or require("apps/kos/fileswindow").wanted(Style.pick(Style.apps(), { "files" })[1]) then
         return require("apps/kos/fileswindow").open(folder, file)
     end
-    Style.open(Style.pick(Style.apps(), { "files" })[1]) -- goes to the home folder
+    Style.open(Style.pick(Style.apps(), { "files" })[1])
+    -- That goes to the home folder, a few turns later when the desktop has to close first: go on from there.
     ui():tickAfterNext(function()
-        if fm == package.loaded["apps/filemanager/filemanager"].instance then fm.file_chooser:changeToPath(folder, file) end
+        ui():tickAfterNext(function()
+            if fm == package.loaded["apps/filemanager/filemanager"].instance then fm.file_chooser:changeToPath(folder, file) end
+        end)
     end)
 end
 

@@ -278,4 +278,17 @@ function StartPage.go()
     return true
 end
 
+--- One step back, exactly as Android's own Back button: it closes the keyboard, menu, dialog or window in front;
+-- from Explorer or a book with nothing left to go back to, it goes to the desktop (StartPage.go).
+function StartPage.back()
+    if not require("apps/kos/inputlayer").key("Back", "bar") then return StartPage.go() end
+end
+
+--- Does Back end on the desktop, instead of asking whether to leave UniOS? Yes with the Windows look, unless Back was
+-- set to always exit or to do nothing ("prompt" and "leave" are what KOReader saves by itself on the first start).
+function StartPage.backEndsHere()
+    local choice = G_reader_settings:readSetting("back_to_exit")
+    return choice ~= "always" and choice ~= "disable" and require("apps/kos/winstyle").enabled()
+end
+
 return StartPage
