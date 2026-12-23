@@ -43,6 +43,7 @@ local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
 local DockLayout = require("apps/kos/docklayout")
 local Event = require("ui/event")
+local DragShape = require("apps/kos/dragshape")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local Resources = require("apps/kos/resources")
@@ -1273,42 +1274,15 @@ function Workspace:paintTo(bb, x, y)
         end
         self:_paintStripes(bb, x, y)
     end
+    local lifted = self.move and self.move.lifted -- the drag shape shows this window
     for _, pane in ipairs(self) do
-        pane:paintTo(bb, x + pane.rect.x, y + pane.rect.y)
-        if pane.place == "float" and pane ~= self.maximized then self:_paintGrip(bb, x, y, pane.rect, pane.bar_low) end
+        if pane ~= lifted then
+            pane:paintTo(bb, x + pane.rect.x, y + pane.rect.y)
+            if pane.place == "float" and pane ~= self.maximized then self:_paintGrip(bb, x, y, pane.rect, pane.bar_low) end
+        end
     end
     if self.bar_widget then
         self.bar_widget:paintTo(bb, x, y + self.dimen.h - self.bar_widget:getSize().h)
-    end
-    if self.move then
-        local t = Size.border.thick * 3
-        -- Outline the window being moved, and shade where it would land.
-        local src = self.move.pane
-        if src and src.dimen then
-            bb:paintBorder(x + src.dimen.x, y + src.dimen.y, src.dimen.w, src.dimen.h, t, Blitbuffer.COLOR_DARK_GRAY)
-        end
-        local target = self.move.target
-        if self.move.edge then
-            local r = self:_edgePreview(self.move.edge)
-            bb:lightenRect(x + r.x, y + r.y, r.w, r.h, 0.5)
-            bb:paintBorder(x + r.x, y + r.y, r.w, r.h, t, Blitbuffer.COLOR_BLACK)
-        elseif target and target.dimen then
-            local rx, ry, rw, rh = dropRect(target.dimen, self.move.zone)
-            bb:lightenRect(x + rx, y + ry, rw, rh, 0.5)
-            bb:paintBorder(x + rx, y + ry, rw, rh, t, Blitbuffer.COLOR_BLACK)
-        end
-    end
-    if self.sizing and self.sizing.outline then
-        local r = self.sizing.outline
-        bb:paintBorder(x + r.x, y + r.y, r.w, r.h, Size.border.thick * 2, Blitbuffer.COLOR_DARK_GRAY)
-    end
-    if self.drag then
-        -- The gap itself moves along with the finger.
-        local d, p = self.drag.divider, self.drag.pos - math.floor(self.divider_w / 2)
-        local r = d.horizontal and Geom:new{ x = p, y = d.rect.y, w = d.rect.w, h = d.rect.h }
-            or Geom:new{ x = d.rect.x, y = p, w = d.rect.w, h = d.rect.h }
-        bb:paintRect(x + r.x, y + r.y, r.w, r.h, Blitbuffer.COLOR_LIGHT_GRAY)
-        self:_paintDivider(bb, x, y, { rect = r, horizontal = d.horizontal })
     end
 end
 
@@ -1477,6 +1451,20 @@ function Workspace:_titleBarAt(pos)
     end
 end
 
+--- Can the finger at `pos` drag something here: a bar, a stripe button, a divider or the edge of a floating window?
+function Workspace:isGrip(pos)
+    if self:_dragSource(pos) or self:_dividerAt(pos) then return true end
+    if self.maximized then return false end
+    for i = #self, 1, -1 do
+        local p = self[i]
+        if p.place == "float" and DockLayout.gripAt(p.rect, pos, Screen:scaleBySize(12), Screen:scaleBySize(28), p.bar_low) then
+            return true
+        end
+        if p.dimen:contains(pos) then return false end
+    end
+    return false
+end
+
 -- What a finger that went down at `pos` drags: a title bar or a stripe button.
 function Workspace:_dragSource(pos)
     if not pos then return end
@@ -1498,11 +1486,10 @@ function Workspace:_edgeAt(pane, pos)
     return DockLayout.edgeAt(self:area(), pos, Screen:scaleBySize(24), pane.bar_low)
 end
 
--- Follows the finger: which edge or window would take the drop. Floating windows move along,
--- except on e-ink, where only the outline of the target is drawn.
+-- Follows the finger: which edge or window would take the drop. Nothing is laid out or painted here:
+-- what the finger drags is the shape (_showDrag).
 function Workspace:_updateMove(pos)
     local m = self.move
-    local area = self:area()
     m.pos = pos
     m.edge = self:_edgeAt(m.pane, pos)
     if m.from_edge then
@@ -1511,9 +1498,6 @@ function Workspace:_updateMove(pos)
     m.target, m.zone = nil, nil
     if m.pane.place == "float" and self.maximized ~= m.pane then
         m.pane.float_want = { x = pos.x - m.dx, y = pos.y - m.dy, w = m.pane.float_want.w, h = m.pane.float_want.h }
-        if not Device:hasEinkScreen() then
-            m.pane:setRect(DockLayout.fitFloat(area, m.pane.float_want, self.min_size))
-        end
     elseif not m.edge then
         local docked = self.solved.docks[m.pane.place]
         local target = self:_paneAt(pos, docked and docked.overlay and m.pane or nil)
@@ -1524,13 +1508,65 @@ function Workspace:_updateMove(pos)
     end
 end
 
---- The finger lifted at `pos`: put the window where the preview showed it.
+-- Where a window that leaves its dock or the whole screen would float.
+function Workspace:_floatUnder(pane, pos)
+    local want = pane.float_want or DockLayout.cascade(self:area(), 0, 1)
+    -- the finger stays on the bar
+    local dy = pane.bar_low and want.h - (pane.dimen.h - self.move.dy) or self.move.dy
+    return { x = pos.x - math.floor(want.w / 2), y = pos.y - dy, w = want.w, h = want.h }
+end
+
+--- What the drag shape has to be now: the place that would take the window, else the window under the finger.
+-- Returns its rectangle and style (apps/kos/dragshape.lua).
+function Workspace:dragPlace()
+    if self.sizing then return self.sizing.outline, "outline" end
+    if self.drag then
+        local d, p = self.drag.divider, self.drag.pos - math.floor(self.divider_w / 2)
+        if d.horizontal then return { x = p, y = d.rect.y, w = d.rect.w, h = d.rect.h }, "bar" end
+        return { x = d.rect.x, y = p, w = d.rect.w, h = d.rect.h }, "bar"
+    end
+    local m = self.move
+    if not (m and m.pos) then return end
+    if m.edge then return self:_edgePreview(m.edge), "place" end
+    if m.target and m.target.dimen then
+        local x, y, w, h = dropRect(m.target.dimen, m.zone)
+        return { x = x, y = y, w = w, h = h }, "place"
+    end
+    local pane = m.pane
+    if self.maximized == pane or self.docks[pane.place] then return self:_floatUnder(pane, m.pos), "outline" end
+    local r = pane.place == "float" and pane.float_want or pane.dimen
+    return { x = m.pos.x - m.dx, y = m.pos.y - m.dy, w = r.w, h = r.h }, pane.place == "float" and "window" or "outline"
+end
+
+-- Moves the shape. The only repaint of a drag is the one that leaves the lifted window out.
+function Workspace:_showDrag()
+    if not DragShape.active() or not self.shape_on then
+        self.shape_on = true
+        local pane = self.move and self.move.pane
+        DragShape.grab(pane and pane.place == "float" and self.maximized ~= pane and pane.rect or nil)
+    end
+    DragShape.to(self:dragPlace())
+    local m = self.move
+    if m and not m.lifted and m.pane.place == "float" and self.maximized ~= m.pane and DragShape.ready() then
+        m.lifted = m.pane
+        self:dirty("fast", m.pane.rect:copy())
+    end
+end
+
+function Workspace:_endShape()
+    self.shape_on = nil
+    DragShape.finish()
+end
+
+--- The finger lifted at `pos`: put the window where the shape showed it.
 function Workspace:_drop(pos)
     local m = self.move
     local before = m.before -- a float dropped on an edge remembers where it floated
     self:_updateMove(pos)
-    self.move = nil
     local pane = m.pane
+    local under = (self.maximized == pane or self.docks[pane.place]) and self:_floatUnder(pane, pos)
+    self.move = nil
+    self:_endShape()
     if m.edge == "top" then
         if before then pane.float_want = before end
         self.maximized, self.focused = pane, pane
@@ -1555,10 +1591,7 @@ function Workspace:_drop(pos)
         self:relayout()
     elseif self.maximized == pane or self.docks[pane.place] then
         -- pulled out of a dock or off the whole screen, onto nothing: it floats under the finger
-        local area = self:area()
-        local want = pane.float_want or DockLayout.cascade(area, 0, 1)
-        local dy = pane.bar_low and want.h - (pane.dimen.h - m.dy) or m.dy -- the finger stays on the bar
-        self:placePane(pane, "float", { want = { x = pos.x - math.floor(want.w / 2), y = pos.y - dy, w = want.w, h = want.h } })
+        self:placePane(pane, "float", { want = under })
     else
         self:dirty("ui")
     end
@@ -1580,7 +1613,7 @@ function Workspace:_handleMoveGesture(ges)
             end
         end
         self:_updateMove(ges.pos)
-        self:dirty("fast")
+        self:_showDrag()
         return true
     elseif kind == "pan_release" then
         if not self.move then return false end
@@ -1622,10 +1655,11 @@ function Workspace:_handleResizeGesture(ges)
     if not pos then self.sizing = nil return false end
     z.outline = DockLayout.resize(z.from, z.grip, pos.x - z.start.x, pos.y - z.start.y, self.min_size)
     if kind == "pan" then
-        self:dirty("fast")
+        self:_showDrag()
         return true
     end
     self.sizing = nil
+    self:_endShape()
     z.pane.float_want = DockLayout.fitFloat(self:area(), z.outline, self.min_size)
     self.focused = z.pane
     self:relayout()
@@ -1758,6 +1792,7 @@ function Workspace:_cancelDrag()
     local pane = self.move and self.move.pane
     if pane and pane.place == "float" and pane.rect then pane.float_want = pane.rect:copy() end
     self.move, self.drag, self.sizing, self._drag_from = nil, nil, nil, nil
+    self:_endShape()
     if self.shown then self:dirty("ui") end
 end
 
@@ -1776,8 +1811,9 @@ function Workspace:threeFinger(phase, x, y, scale)
     local docked = self.docks[z.pane.place] and self.maximized ~= z.pane
     z.outline = DockLayout.fitFloat(self:area(),
         DockLayout.scale(z.from, scale, docked and 0 or x - z.x, docked and 0 or y - z.y, self.min_size), self.min_size)
-    if phase == "move" then self:dirty("fast") return true end
+    if phase == "move" then self:_showDrag() return true end
     self.sizing = nil
+    self:_endShape()
     local moved = math.abs(x - z.x) + math.abs(y - z.y) > Screen:scaleBySize(40)
     if docked then
         for _, d in ipairs(self.dividers) do
@@ -1885,12 +1921,13 @@ function Workspace:_handleDividerGesture(ges)
         if not d then return false end
         local p = d.horizontal and ges.pos.x or ges.pos.y
         self.drag = { divider = d, pos = p }
-        self:dirty("fast")
+        self:_showDrag()
         return true
     elseif kind == "pan_release" then
         if not self.drag then return false end
         local d = self.drag.divider
         self.drag = nil
+        self:_endShape()
         self:_moveDivider(d, d.horizontal and ges.pos.x or ges.pos.y)
         self:relayout()
         return true

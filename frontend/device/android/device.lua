@@ -301,6 +301,7 @@ end
 
 function Device:init()
     AndroidBars.attach(callLauncher)
+    require("apps/kos/dragshape").attach(callLauncher)
     installWindowSizeHooks()
     if AndroidBars.available() then -- set before the hooks, from the whole display
         android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
