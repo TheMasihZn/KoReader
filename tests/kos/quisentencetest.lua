@@ -70,6 +70,14 @@ local m = request.messages
 assert(m[#m].content == "الان وقت کار است" and m[#m - 2].content == odd and m[#m - 1].content == "panel open terminal right\npanel open plan")
 assert(request.grammar:find('"terminal"', 1, true) and not request.grammar:find('"nowhere"', 1, true))
 
+-- the short request for our own model has the form it was taught
+local compact = QuiSentence.compact("  what  is in the shopping list? ", qui)
+local lines_of = {}
+for l in compact.messages[1].content:gmatch("[^\n]+") do lines_of[#lines_of + 1] = l end
+assert(#compact.messages == 1 and compact.grammar == request.grammar)
+assert(lines_of[1]:find("^apps: dictionary, files, history, plan, ") and lines_of[2] == "lists: notes=Notes (3), shopping=خرید (2)", compact.messages[1].content)
+assert(lines_of[3] == "snapshots: 0000" and lines_of[4] == "say: what is in the shopping list?" and #lines_of == 4)
+
 -- a change without a sentence has no such label; taken back = no longer learned
 qui:script("panel close plan")
 assert(not files["/s/fold.jsonl"]:match("[^\n]*\n$"):find('"sentence"', 1, true))
