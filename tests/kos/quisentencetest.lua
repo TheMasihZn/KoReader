@@ -75,7 +75,7 @@ local compact = QuiSentence.compact("  what  is in the shopping list? ", qui)
 local lines_of = {}
 for l in compact.messages[1].content:gmatch("[^\n]+") do lines_of[#lines_of + 1] = l end
 assert(#compact.messages == 1 and compact.grammar == request.grammar)
-assert(lines_of[1]:find("^apps: dictionary, files, history, plan, ") and lines_of[2] == "lists: notes=Notes (3), shopping=خرید (2)", compact.messages[1].content)
+assert(lines_of[1]:find("^apps: dictionary, files, history, plan, ") and lines_of[2] == "lists: notes=Notes (3), shopping=Shopping (2)", compact.messages[1].content)
 assert(lines_of[3] == "snapshots: 0000" and lines_of[4] == "say: what is in the shopping list?" and #lines_of == 4)
 
 -- a change without a sentence has no such label; taken back = no longer learned

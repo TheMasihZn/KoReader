@@ -1,10 +1,10 @@
 --[[
 How many sentences a model turns into the right commands, by language.
 
-    luajit tools/commandModel/measure.lua <request|compact> <server> <held.tsv>… [-- none <sentences.tsv>]
+    luajit tools/commandModel/measure.lua <request|compact>[+words] <server> <held.tsv>…
 
-request = the long request for a general model, compact = the short one for our own. The model answers alone here: neither the
-known words (quiwords.lua) nor learned sentences help it. A line of a tsv: sentence<TAB>commands joined with "|", other right
+request = the long request for a general model, compact = the short one for our own. The model answers alone, unless "+words" is
+added: then the known words (quiwords.lua) are tried first, as in UniOS. A line of a tsv: sentence<TAB>commands joined with "|", other right
 answers after " OR ". The server is llama-server, for example http://127.0.0.1:8080.
 ]]
 package.path = "frontend/?.lua;" .. package.path
@@ -45,21 +45,25 @@ local function language(s)
     return de >= it and de > 0 and "de" or it > 0 and "it" or "en"
 end
 
-local make, server = S[arg[1]], arg[2]
+local make, words, server = S[arg[1]:match("^%a+")], arg[1]:find("+words", 1, true), arg[2]
 local sum, order, spent = {}, {}, 0
 local body = os.tmpname()
 for i = 3, #arg do
     for l in io.lines(arg[i]) do
         local sentence, want = l:match("^(.-)\t(.*)$")
-        local f = assert(io.open(body, "w"))
-        f:write(Q.encode(assert(make(sentence, qui))))
-        f:close()
-        local p = io.popen(("curl -s -w '\\n%%{time_total}' -d @%s %s/v1/chat/completions"):format(body, server))
-        local answer, seconds = p:read("*a"):match("^(.*)\n([%d%.]+)$")
-        p:close()
-        spent = spent + tonumber(seconds)
-        local raw = assert(Q.decode(answer)).choices[1].message.content
-        local lines, why = S.read(raw, qui, sentence)
+        local lines, why, raw
+        if words then lines, why = S.known(sentence, qui) end
+        if not lines and why ~= "not" then
+            local f = assert(io.open(body, "w"))
+            f:write(Q.encode(assert(make(sentence, qui))))
+            f:close()
+            local p = io.popen(("curl -s -w '\\n%%{time_total}' -d @%s %s/v1/chat/completions"):format(body, server))
+            local answer, seconds = p:read("*a"):match("^(.*)\n([%d%.]+)$")
+            p:close()
+            spent = spent + tonumber(seconds)
+            raw = assert(Q.decode(answer)).choices[1].message.content
+            lines, why = S.read(raw, qui, sentence)
+        end
         local got, how = lines and table.concat(lines, "|") or "none", nil
         for right in (want .. " OR "):gmatch("(.-) OR ") do if right == got then how = "right" end end
         how = how or got == "none" and "silent" or "wrong"
@@ -67,7 +71,7 @@ for i = 3, #arg do
             if not sum[group] then sum[group] = { right = 0, silent = 0, wrong = 0, n = 0 } order[#order + 1] = group end
             sum[group][how], sum[group].n = sum[group][how] + 1, sum[group].n + 1
         end
-        if how ~= "right" then print(how, sentence, "=> " .. got, "wanted " .. want, lines and "" or why .. " [" .. raw:gsub("\n", "|") .. "]") end
+        if how ~= "right" then print(how, sentence, "=> " .. got, "wanted " .. want, raw and "[" .. raw:gsub("\n", "|") .. "]" or "words") end
     end
 end
 os.remove(body)

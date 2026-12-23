@@ -12,6 +12,7 @@ import json
 import math
 import random
 import resource
+import shutil
 import time
 from pathlib import Path
 
@@ -105,7 +106,11 @@ def main():
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "step": step + 1}, new)
             new.replace(last)
     model.to(torch.bfloat16).save_pretrained(out / "model")
-    tok.save_pretrained(out / "model")
+    # the base model's own descriptions: llama.cpp's converter reads the tokenizer that newer transformers write
+    # without an error, but then the model answers much worse
+    for f in Path(a.base).iterdir():
+        if f.suffix in (".json", ".jinja") and "index" not in f.name or f.name == "tokenizer.model":
+            shutil.copy(f, out / "model" / f.name)
     print("done", flush=True)
 
 
