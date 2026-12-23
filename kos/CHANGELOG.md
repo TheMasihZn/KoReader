@@ -27,6 +27,8 @@ Write what changed in plain facts, one line each.
 - The float button of a floating window shows a dock icon; Files has no minimize and maximize buttons any more.
 - Fix: "Quick toggles" (now "Quick settings") and other plugin windows in the Home search did not open while an app window was open.
 - Fix: on a folded phone the main button of a dialog was blank when its text needed two lines.
+- Choosing a file or folder opens one more window of Files with everything it can do (`frontend/apps/kos/choosefile.lua`), with a name field, file types and the buttons below the list. All of UniOS uses it, ALM too, where a button leads on to Android's own picker for files in other apps. Other programs ask with a file in `pick/` and `kos:pick/<id>`; `kos:show/<path>` shows a file in Files.
+- Files in a window is the whole Files now (`frontend/apps/kos/filesview.lua`), with its own folder, history and selection. All instances follow each other and changes made by other programs, and share one clipboard.
 - Themes: a list longer than the window scrolls, so the taskbar stays on screen.
 - Fix: opening the top menu failed when the Focus plugin was on (a loop variable hid the translate function).
 - Fix: bringing back a minimized window that holds a text box closed KOReader.
