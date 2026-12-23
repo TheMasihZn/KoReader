@@ -189,9 +189,20 @@ dofile("tools/corridor/quicktiles_test.lua")(check)
 dofile("tools/corridor/winlook_test.lua")(check)
 dofile("tools/corridor/appicons_test.lua")(check)
 dofile("tools/corridor/winexplorer_test.lua")(check)
+dofile("tools/corridor/choosefile_test.lua")(check)
+dofile("tools/corridor/uiparts_test.lua")(check)
 
 -- Saved functions: their examples, on the code -----------------------------------
 dofile("tools/corridor/functioncases_test.lua")(check)
+
+-- Q lists as a folder tree ------------------------------------------------------
+dofile("tools/corridor/qtree_tree_test.lua")(check)
+
+-- Q emoji and "all one" ---------------------------------------------------------
+dofile("tools/corridor/qemoji_test.lua")(check)
+
+-- Q policy, NFC tags, NFC mailbox -----------------------------------------------
+dofile("tools/corridor/qrules_test.lua")(check)
 
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

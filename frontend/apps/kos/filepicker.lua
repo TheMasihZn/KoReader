@@ -1,5 +1,6 @@
 --[[--
-Choose files with Android's own file picker, any type, from any app that offers files (Drive included).
+Choose files of any type: in Files (apps/kos/choosefile.lua), or with Android's own file picker from any app that offers
+files (Drive included).
 
     FilePicker.pick(folder, function(paths) … end)   -- paths: list, empty when nothing was chosen
 
@@ -68,7 +69,17 @@ local function ownChooser(callback)
     })
 end
 
+--- With the Windows look: Files itself, with a button to Android's picker for files in other apps.
 function FilePicker.pick(folder, callback)
+    local ok, Style = pcall(require, "apps/kos/winstyle")
+    if FilePicker.bridge or not (ok and Style.enabled()) then return FilePicker.fromAndroid(folder, callback) end
+    require("apps/kos/choosefile").choose({
+        mode = "open", multiple = true,
+        outside = require("device"):isAndroid() and function() FilePicker.fromAndroid(folder, callback) end or nil,
+    }, callback)
+end
+
+function FilePicker.fromAndroid(folder, callback)
     local b = bridge()
     if b.open(folder) ~= "waiting" then return ownChooser(callback) end
     local UIManager = require("ui/uimanager")

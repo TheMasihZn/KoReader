@@ -1,0 +1,79 @@
+# Function: chooseFile.function
+
+## Input Contract
+
+A request, every field optional; null and wrong types count as missing:
+
+- mode: "open" (files), "save" (a name in a folder), "folder", "any" (files or a folder; the default).
+- multiple: more than one file; only for open and any.
+- title; start: the folder to begin in, or a file, which is then marked; name: the name proposed for save.
+- extensions: which files are shown, such as ["java", "kt"]; hidden: show hidden files this time.
+
+## Output Contract
+
+A list of absolute paths, once. Empty when nothing was chosen, however the window was closed.
+
+## Execution Behavior
+
+1. **Clean the request**: unknown mode = any. Endings in lowercase, without "*." or "." in front; empty ones and "*" are
+   dropped; none left = no filter.
+2. **Begin** in start. When it does not exist, in its nearest parent folder that does. Without start: the folder of the
+   last choice, else the home folder.
+3. **Show one more instance of the file manager** (see fileExplorer) in a window of its own: address, search, left pane,
+   sort, view, new folder, rename, cut, copy, paste, select. It has its own folder, history and selection; the clipboard is
+   shared with all other instances.
+4. **Below the list, a strip**: the name field, the file types, Cancel, and the main button. In two rows below 520 dp.
+   - Name field: what is picked, or the folder. A tap lets the person type a name, or a path to go to.
+   - File types: only with a filter; a tap switches between them and all files.
+5. **Which files are shown** (step `matches`): the name, in any case, ends in "." and one of the endings, with at least one
+   character before it. Folders always.
+6. **A tap on a file** (step `tap`):
+   - one file wanted: it is picked and replaces the one before; a tap on the picked one takes it at once.
+   - multiple: it is added at the end, or taken out when it was picked. Nothing is taken before the main button.
+   - save: its name goes into the name field. folder: files are grey and do nothing.
+   Picked files have a tick in place of their picture. A tap on a file in search, history or a collection counts too.
+7. **Main button** (step `result`), grey while there is no answer:
+   - folder: the folder shown. save: the folder shown and the name.
+   - open: the picked files in the order they were picked. any: the same, or the folder shown when none is picked.
+   - **Name for save** (step `saveName`): white space off both ends; no name when it is empty, "." or "..", or has a "/" or a
+     control character. When endings were asked for and the name has none, one trailing dot is dropped and the first
+     ending added.
+   - save asks before it replaces an existing file, and refuses the name of a folder.
+8. **Other programs** ask through files: `<data folder>/pick/<id>.request` with the request as JSON, then they open
+   `kos:pick/<id>`. The answer is `<data folder>/pick/<id>.answer`: {"id": id, "paths": […]}, written under another name
+   first and then renamed. The asker deletes both. An id has only letters, digits, "-" and "_".
+   `kos:show/<percent-encoded path>` opens the file manager where this path is, with the file marked.
+
+## Staying the same
+
+- When a folder is read again in one instance (after new, rename, delete, paste, sort, hidden files), all others read
+  theirs again. When an instance goes to another folder, the others look only whether theirs changed.
+- Changes by other programs: while an instance is in a window, the folder's time of change is looked at every 3 seconds;
+  for the full screen when the system comes back to the front.
+- Sort order and hidden files are one setting for all. They are saved at once, so other programs can read them.
+
+## Rules
+
+- The answer comes exactly once. A window closed in any way answers with nothing.
+- There is one file manager. A chooser is never a smaller copy with fewer abilities.
+- An existing file is never replaced without a question.
+
+## Cases
+
+Each line is a list of steps; the same line of chooseFile.output is the list of answers.
+
+| Step | Answer |
+|---|---|
+| ["matches", name, endings] | true or false |
+| ["saveName", name, endings] | the name, or false |
+| ["tap", mode, multiple, picked, path] | [picked, taken] |
+| ["result", mode, folder, picked, name, endings] | the paths, or false |
+
+An empty list of endings means none were asked for.
+
+## Translate
+
+1. The steps of the table first; compare every line with chooseFile.output, exactly.
+2. Make the target's file manager able to exist more than once; then add the strip. Do not write a second list.
+3. Try by hand: one, several, a folder, saving over a file, closing with Back, a file made by another program meanwhile.
+4. Add its path to Translations in chooseFile.description.

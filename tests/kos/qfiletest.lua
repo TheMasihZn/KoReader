@@ -48,26 +48,27 @@ function fs.list(d)
     end
     table.sort(out); return out
 end
-local root = "/k/Q"; dirs[root] = true
-files[root .. "/plan.md"] = "p"
-F.descend(fs, root, "2026-12-21", "one")
-files[root .. "/Q/!summarize in Persian.fa.md"] = "summarize level 1"
-files[root .. "/Q/!done task.md"] = "x"
-files[root .. "/Q/=done task.md"] = "answer"
-dirs[root .. "/Q/Notes"] = true; files[root .. "/Q/Notes/a, b.md"] = "comma"
+local root = "/k/Q"; dirs[root] = true; dirs[root .. "/Q"] = true
+-- φ0 = the current OS (read-write), φ1 = the version before (sealed)
+files[root .. "/Q/plan.md"] = "p"
+files[root .. "/!summarize in Persian.fa.md"] = "summarize level 1"
+files[root .. "/!done task.md"] = "x"
+files[root .. "/=done task.md"] = "answer"
+files[root .. "/span.tsv"] = "0\tsink\tc\tv\n"
+dirs[root .. "/Notes"] = true; files[root .. "/Notes/a, b.md"] = "comma"
 local res = QF.refresh(fs, root, F.levels(fs, root), "2026-12-21T14:10Z")
-assert(res[0].entries >= 2 and res[1].pending == 1, "one pending task in φ1")
-local l1 = QF.parse(files[root .. "/Q/level.q"])
-assert(l1.label == "Q1" and l1.header.sealed == "no" and l1.header.pending == "1")
-local recs = QF.records(QF.section(l1, "csv", "index").body)
+assert(res[0].entries >= 2 and res[0].pending == 1 and res[1].pending == 0, "one pending task in φ0")
+local l0 = QF.parse(files[root .. "/level.q"])
+assert(l0.label == "Q" and l0.header.sealed == "no" and l0.header.pending == "1")
+local recs = QF.records(QF.section(l0, "csv", "index").body)
 local by = {}
 for _, r in ipairs(recs) do by[r.path] = r end
-assert(by["Q/!summarize in Persian.fa.md"].deferred == "pending" and by["Q/!summarize in Persian.fa.md"].lang == "fa")
-assert(by["Q/!done task.md"].deferred == "done" and by["Q/=done task.md"].deferred == "answer")
-assert(by["Q/Notes/a, b.md"].address == "Q1.Notes.a, b.md" and by["Q/Notes"].kind == "dir")
-assert(by["Q/level.q"] == nil and by["Q/span.tsv"])
-local l0 = QF.parse(files[root .. "/level.q"])
-assert(l0.header.sealed == "yes" and QF.section(l0, "prompt").body:find("sealed, append%-only"))
-for _, r in ipairs(QF.records(QF.section(l0, "csv", "index").body)) do assert(r.path:sub(1, 2) ~= "Q/", "deeper levels not listed in φ0") end
-assert(F.canChange(fs, root, "level.q", "write"), "generated level.q may be rewritten on a sealed level")
+assert(by["!summarize in Persian.fa.md"].deferred == "pending" and by["!summarize in Persian.fa.md"].lang == "fa")
+assert(by["!done task.md"].deferred == "done" and by["=done task.md"].deferred == "answer")
+assert(by["Notes/a, b.md"].address == "Q.Notes.a, b.md" and by["Notes"].kind == "dir")
+assert(by["level.q"] == nil and by["span.tsv"] and by["Q/plan.md"] == nil, "deeper levels not listed in φ0")
+local l1 = QF.parse(files[root .. "/Q/level.q"])
+assert(l1.label == "Q1" and l1.header.sealed == "yes" and QF.section(l1, "prompt").body:find("sealed, append%-only"))
+assert(QF.records(QF.section(l1, "csv", "index").body)[1].address == "Q1.plan.md")
+assert(F.canChange(fs, root, "Q/level.q", "write"), "generated level.q may be rewritten on a sealed level")
 print("q file ok")

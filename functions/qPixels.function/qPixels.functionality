@@ -1,0 +1,36 @@
+# Function: qPixels.function
+
+## Input Contract
+
+- `data`: bytes (any, also empty).
+- `width`: pixels per row, a whole number ≥ 1 (512 by default).
+
+## Output Contract
+
+- `png_hex`: the PNG file, as hex. Decoding it gives `data` back byte for byte.
+
+## Execution Behavior
+
+1. payload = `QI` + length of data as 4 bytes big-endian + data.
+2. Rows of width × 3 bytes; height = ceil(payload / row bytes), at least 1; pad the last row with zero bytes.
+3. Each row is the byte 0 (filter none) + its bytes; all rows together = raw.
+4. zlib stream: bytes 0x78 0x01, then stored blocks of at most 65535 bytes (header byte 1 for the last block, 0
+   otherwise; length and its one's complement, little-endian), then Adler-32 of raw, big-endian.
+5. PNG: signature 89 50 4E 47 0D 0A 1A 0A; chunk IHDR (width, height, bit depth 8, colour type 2 = RGB, 0, 0, 0);
+   one IDAT with the zlib stream; IEND. Each chunk: length (4 bytes big-endian), type, data, CRC-32 of type + data.
+
+Decoding checks every CRC, reads only stored blocks, requires filter 0 on every row and `QI` at the start,
+and returns the length-prefixed bytes. Anything else: an error, no bytes.
+
+## Rules
+
+- Lossless: any byte, any length. Any PNG viewer shows the image.
+- Not for photos: it does not compress.
+
+## Translate
+
+Needs: bytes, CRC-32 (polynomial 0xEDB88320), Adler-32, big- and little-endian integers.
+
+## Cases
+
+Line n of qPixels.output answers line n of qPixels.input.

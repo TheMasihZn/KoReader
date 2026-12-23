@@ -1,0 +1,30 @@
+# Function: overlapRule.function
+
+## Input Contract
+
+`["solve", items, area, maybe covered]`. An item is [id, priority, x, y, w, h, smallest w, smallest h] with its wanted
+place (without a smallest size it does not shrink). area and the places that may be covered at any moment are [x, y, w, h].
+
+## Output Contract
+
+`[placed, left out]`. placed: [id, x, y, w, h] from the back to the front. left out: the ids of priority 1 or more that
+have no room even at their smallest size; they are not shown rather than laid over something.
+
+## Execution Behavior
+
+1. Items of priority 0 and less stay where they want to be, the lowest at the back.
+2. Then 1, 2, 3 ... one after the other (equal priorities in the given order). What is already placed and the places that
+   may be covered are taken.
+3. An item takes the free place nearest to its wanted one (distance of the top left corners), at full size. It is enough to
+   try, on each axis, the wanted value and the values where it touches the area's or a taken rectangle's edge.
+4. No place at full size: the smallest size is tried; if that fits, 10 halvings find the largest share between smallest and
+   full size (both sides by the same share, rounded down) that still has a place.
+
+## Rules
+
+- No two items of priority 1 or more touch, and none lies in a place that may be covered.
+- Items of priority 0 and less are never moved.
+
+## Translate
+
+Only comparisons and sorting. Trying the edges in the same order (wanted, low, high, then the taken ones) keeps ties equal.

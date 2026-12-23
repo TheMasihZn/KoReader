@@ -1,62 +1,94 @@
 # Q fractal: Q inside Q
 
-Decided by masih on 2026-12-21. Code: `frontend/apps/kos/qfractal.lua`, `qcentral.lua` and `qfile.lua` (pure Lua), menu in
-`plugins/q.koplugin` (Q → Fractal levels / Go one level in / Integrate a level),
-tests `tests/kos/qfractaltest.lua`, `qcentraltest.lua`, `qfiletest.lua`.
+Decided by masih on 2026-12-21; the layout changed on 2026-12-22/23 (Q at the root, the
+current OS on top, older versions inside). Code: `frontend/apps/kos/qfractal.lua`,
+`qsink.lua`, `qpixels.lua`, `qcentral.lua`, `qfile.lua` (pure Lua); `tools/q/qsink.lua`
+(shell); menu in `plugins/q.koplugin`. Tests: `tests/kos/q*test.lua` (in-memory copies) and
+the sink run on real temporary folders.
 
 ## Where things live on every device
 
-masih copies his own folders to the root of the storage a person can reach, and Q into the
-KOReader folder, wherever KOReader is installed.
+Q sits at the root of the storage a person can reach, and KOReader sits inside Q.
+An Android app cannot write to the real root `/`, so on Android the root is `/sdcard`.
 
-| Device | Own folders (root) | KOReader folder | Q |
-|---|---|---|---|
-| Kindle (jailbroken) | `/mnt/us` | `/mnt/us/koreader` | `/mnt/us/koreader/Q` |
-| Kobo | `/mnt/onboard` | `/mnt/onboard/.adds/koreader` | `/mnt/onboard/.adds/koreader/Q` |
-| PocketBook | `/mnt/ext1` | `/mnt/ext1/applications/koreader` | `/mnt/ext1/applications/koreader/Q` |
-| Android (Fold 5, S23 FE…) | `/sdcard` | `/sdcard/koreader` (data folder; the APK is not reachable) | `/sdcard/koreader/Q` |
-| Second Android instance | `/sdcard` | `/sdcard/<appname>` | `/sdcard/<appname>/Q` |
-| reMarkable | `/home/root` | `/home/root/koreader` | `/home/root/koreader/Q` |
-| Linux/macOS desktop | `$HOME` | `~/.config/koreader` (AppImage, Flatpak) or the folder it runs from | `<that>/Q` |
+| Device | Q | KOReader inside Q |
+|---|---|---|
+| Android (Fold 5, S23 FE…) | `/sdcard/Q` | `/sdcard/Q/koreader` |
+| Kindle (jailbroken) | `/mnt/us/Q` | `/mnt/us/Q/koreader` |
+| Kobo | `/mnt/onboard/Q` | `/mnt/onboard/Q/koreader` |
+| PocketBook | `/mnt/ext1/Q` | `/mnt/ext1/Q/koreader` |
+| desktop | `~/Q` | `~/Q/koreader` |
 
-The roots come from each device's `home_dir` in `frontend/device/*/device.lua`; the KOReader
-folder is `DataStorage:getDataDir()` made absolute (on e-readers KOReader runs from its own
-folder, so it is the current folder). The Kindle path was checked against the KOReader
-install guides; check it again on the device itself the first time.
-
-Which Q is used, in order: the folder chosen in the Q menu, then `<kodir>/Q` if it exists,
-then the old `<storage root>/Q` if it exists (so the Fold keeps working until Q is moved),
-then `<kodir>/Q` is created. Nothing is moved automatically (see the 2026-12-16 incident).
-
-"Sync Q" syncs Q wherever it sits: `q-sync.sh` takes Q from its own place (`<Q>/.q/bin`).
+- Which Q is used: the folder chosen in the Q menu; else the folder KOReader sits in when it
+  is named Q; else `<root>/Q`; else `<koreader>/Q` (the 2026-12-21 layout); else `<root>/Q` is made.
+- Android: KOReader uses `/sdcard/Q/koreader` as soon as that folder exists (`datastorage.lua`),
+  otherwise `/sdcard/koreader` as before. Nothing is moved by the app. Moving the folder is a
+  step masih does, with KOReader closed. On a Kindle, KUAL's menu entry must point to the new
+  place after the move.
+- "Sync Q" syncs Q wherever it sits: `q-sync.sh` takes Q from its own place (`<Q>/.q/bin`).
 
 ## Levels
 
 ```
-<kodir>/Q            φ0   sealed, append-only   integral.md = ∫ of φ1..φn
-<kodir>/Q/Q          φ1   sealed, append-only   integral.md = ∫ of φ2..φn
-<kodir>/Q/Q/Q        φ2   active desktop, read-write
+/sdcard/Q            φ0   the current operating system, read-write
+  .integral          every file of every level below, with its content
+  .integral.png      the same bytes as a colour image (when large)
+  pinned.tsv         what is kept on top on every sink
+  pathMap.jsonl      old address -> new address, one line per move
+  koreader/  .q/     always on top
+  Q/                 φ1   the version before, sealed (append-only)
+    functions.qlink  "Q.functions": this pinned folder was moved up
+    Q/               φ2   older still
 ```
 
-- One chain: each level holds at most one inner `Q`. The deepest level is the active desktop.
-- Updating the OS = going one level in: the active level is sealed (`.sealed`), a new empty
-  inner `Q` opens. Nothing is moved or copied, so no update rewrites old files on any device.
-- Sealed levels are legacy code: everyone reads them, nobody overwrites or deletes in them.
-  Only `integral.md`, `span.tsv` and text logs (`.md .tsv .jsonl .log .stream .srt`) can grow.
-- Each level is one step of formal entropy, φ, not a span of clock time. `span.tsv` keeps
-  the clock time of each open and seal only as a label: `φ \t open|seal \t clock \t note`.
+- One chain, older inward. Every level below φ0 is sealed legacy: everyone reads it, nobody
+  overwrites or deletes in it; only text logs (`.md .tsv .jsonl .log .stream .srt`) can grow.
+- A level is one step of formal entropy, φ, not a span of clock time; `span.tsv` keeps the
+  clock time of each sink only as a label.
 
-## Integral and lazy reading
+## Sinking Q one level
 
-- To integrate level φk: read everything in φk+1..φn (`integrand`, cut at a byte budget,
-  16 KB by default), write a summary, append it to `φk/integral.md` as a new section.
-  The integrand also quotes the nearest deeper integral, which already covers what is below it.
-- To answer something (a person or a language model): read `φ0/integral.md`. If it answers,
-  stop. If not, go one level in and read the next integral. A deeper level is never read
-  when a shallower one answered. Hops = levels opened; a file in `Q/Q/x` is 3 hops away.
-- This is how a model's memory is fitted: only the bytes it needs, when it needs them, taken
-  straight from the data, and when an integral is not enough it reads the level below
-  instead of guessing.
+When Q grows past a size, the whole Q goes one level in:
+
+1. make `Q~` beside Q (two folders named Q cannot sit side by side)
+2. move `Q` into `Q~/Q`
+3. rename `Q~` to `Q`
+4. move back up: `.q`, `koreader`, `pathMap.jsonl`, `pinned.tsv`, and every entry of
+   `pinned.tsv`. Moved, never copied. A pinned entry leaves `<name>.qlink` behind, holding its
+   new dotted address, and the move is a line in `pathMap.jsonl` (DotPath's reference table),
+   so an old address still finds the file.
+5. write `Q/.integral` (and `Q/.integral.png` when it is over 1 MB)
+6. record every rename in `Q/.q/sink.log`
+
+`tools/q/qsink.lua plan` shows all of this without changing anything; `sink` does it; `undo`
+reverses the last sink from `sink.log`, and whatever the sink generated is put aside in
+`Q~undone.N`, never deleted. `integrate` writes `.integral` in every level without moving
+anything, for a Q that was sunk by hand. Run it with KOReader and sync closed, on a copy first.
+
+`pinned.tsv`: one line per entry, `target \t source \t note`; target is the path on top,
+source where it is now (empty = the same path in the level just sunk). "pull" moves every entry
+whose source exists and whose target does not.
+
+## Integral
+
+- `.integral` is a `.q` container: `@file <path>` sections hold a text file exactly (a body
+  line starting with `@` is written `@@`; `@end nonl` marks a file without a final newline),
+  `@binary <path>` holds size and md5 (the bytes stay in their level), `@summary` sections are
+  summaries a model appended. Each sink carries the lower `.integral` one level further in,
+  so reading `φ0/.integral` equals reading every file of every level below.
+- `.integral.png`: the same bytes as an 8-bit RGB PNG, one pixel = 3 bytes (an alphabet of
+  2^24 colours), `QI` + length in the first two pixels, stored without compression so any
+  viewer shows it and `qpixels.lua` reads it back exactly.
+- Lazy reading: read φ0 and its `.integral`; open a lower level only if `.integral` is missing.
+
+## Offline devices and the online node
+
+- The full snapshot lives on one online node: the central Q on Drive (or a device with
+  `full = yes` in `Q/.q/central.conf`).
+- Offline devices pull only φ0 (with `.integral`): `q-sync` excludes `/Q/**` when pulling.
+  Pushing still uploads everything; devices only add.
+- Q menu → "Offline cleanup plan" lists files of older levels whose bytes another device or
+  the central Q holds (`Q/.q/evict-plan.tsv`). It deletes nothing; deleting waits for masih.
 
 ## Central Q on Google Drive, one master
 
@@ -73,7 +105,7 @@ then `<kodir>/Q` is created. Nothing is moved automatically (see the 2026-12-16 
 
   `q-sync.sh` and `q-sync.ps1` then sync against that folder (`gdrive,root_folder_id=<id>:`)
   instead of `gdrive:Q`. Devices only add (`rclone copy`, never delete).
-- One master shapes Q: `Q/.q/master.json` names it (the first device that goes one level in
+- One master shapes Q: `Q/.q/master.json` names it (the first device that integrates or sinks
   becomes master). Only the master seals levels, writes integrals and merges duplicates.
   Other devices only add files; their menu says who the master is.
 - Shift: when the master opens a new level it appends a line to `Q/.q/shift.jsonl`
@@ -97,7 +129,7 @@ then `<kodir>/Q` is created. Nothing is moved automatically (see the 2026-12-16 
 ## level.q: the small file in every level
 
 Every level has `level.q`, generated (Q menu → "Write level.q in every level", and after
-each "Go one level in"). It is the first thing any person or model reads in that folder.
+each sink and integration). It is the first thing any person or model reads in that folder.
 
 ```
 #!q 1 Q2 clock=2026-12-21T14:10Z pending=1 phi=2 sealed=no

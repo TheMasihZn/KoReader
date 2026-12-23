@@ -1,0 +1,9 @@
+Puts a touchpad with the person's own keys in the free middle of the split keyboard and makes the keys and the finger work on the text field.
+
+Why: masih, 2026-12-23: the custom keys (copy, Ctrl+C) belong in the see-through middle of the split keyboard, so that IntelliJ's keyboard and touchpad and the system's become one.
+
+- Kind: code
+- Code: frontend/apps/kos/gappad.lua, frontend/ui/widget/virtualkeyboard.lua
+- Translations: the system keyboard's version is keyboardPad in TheMasihZn/IntellijCommunityAndroid
+- Used by: UniOS keyboard, mode split; setting keyboard_gap_pad
+- Check: luajit tools/corridor/gappad_test.lua

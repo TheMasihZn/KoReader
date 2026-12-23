@@ -1,0 +1,35 @@
+extensions,type,title,open,like,about
+jar,jar,Java program,run ide inside,,A program runs with IntelliJ's Java in a sandbox; a library opens in IntelliJ
+qap,qap,UniOS program,run ide inside,,"One program: a ZIP with the program, its source, a .desktop launcher and its older versions"
+project,project,UniOS workspace,ide inside,,Several programs that belong together
+simulation simulation.zip,simulation,Simulation,run ide inside,,A simulation page with its manifest.json
+function,function,UniOS function,text ide inside,md,"What a function does, takes and gives, in words"
+kos,kos,UniOS package,app:kos_package app:kos_runner inside,,New UniOS files in one ZIP
+record,record,Record,app:kos_runner text inside,yaml,One moment: a header with key: value lines and what follows
+chat,chat,Chat,inside ide,,One conversation: header.yaml and its records
+book,book,UniOS book,inside ide,,book.content.md and book.manifest.json
+memory,memory,Memory,inside ide,,A set of records
+formulas,formulas,Formulas,app:formulas text ide,,Formulas that can be computed: Name = expression
+action,action,Action,text ide,yaml,A command as a file
+snapshot,snapshot,Snapshot,text ide,md,What changed since the last snapshot
+prompt,prompt,Prompt,text ide,md,A text for an assistant
+q,qnote,Q note,text ide,md,"What a level of Q holds: @prompt, @csv, @tsv, @latex and @md parts"
+tex latex ltx,latex,LaTeX,app:latexview text ide,tex,A text with formulas
+csv tsv,sheet,Table,app:sheets text ide,csv,Every table; the name says what is in it
+xlsx,sheet,Excel workbook,app:sheets android,,A table from Excel
+json jsonl ndjson geojson,json,JSON,app:jsonview text ide,json,Structured data
+py,python,Python program,text run ide,py,
+sh,shell,Shell script,text run ide,sh,
+js mjs,javascript,JavaScript,text run ide,js,
+ts tsx jsx,typescript,TypeScript,text ide,ts,
+kt kts,kotlin,Kotlin program,text run ide,kt,"Runs with the compiler that comes with IntelliJ"
+java,java,Java source,text run ide,java,
+lua,lua,Lua program,text run ide,lua,
+yaml yml,yaml,YAML,text ide,yaml,
+toml ini conf properties gradle,config,Settings file,text ide,properties,
+ipynb,notebook,Notebook,run ide text,json,A Python notebook
+mp4 mkv webm avi mov 3gp m4v mpg mpeg wmv flv ogv,video,Video,vlc android,,
+mp3 m4a ogg opus wav flac aac wma,audio,Sound,vlc android,,
+apk,apk,Android app,android apkproject inside,,"Install it, or take it apart into an IntelliJ project"
+apks xapk apkm,apk,Android app in parts,apkproject inside,,Take it apart into an IntelliJ project
+pptx,presentation,Presentation,android inside,,

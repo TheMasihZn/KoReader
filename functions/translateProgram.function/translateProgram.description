@@ -1,0 +1,8 @@
+Translates a program whose source we have, such as a MATLAB simulation, into a UniOS program with the same numbers and UniOS's own screen.
+
+Why: masih, 2026-12-23: MATLAB files and any other program with source must run as if a developer had written them for
+our system, files, language and structure. The original language no longer matters.
+
+- Kind: work
+- Code: frontend/apps/kos/mat.lua, frontend/apps/kos/dioderectifier.lua, plugins/dioderectifier.koplugin/main.lua, plugins/dioderectifier.koplugin/_meta.lua, translations/diodeRectifier/diodeRectifier.m, tests/kos/translationtest.lua
+- Check: luajit tests/kos/translationtest.lua; with GNU Octave installed also: luajit tests/kos/translationtest.lua --octave

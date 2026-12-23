@@ -197,6 +197,8 @@ pcall(function() require("apps/kos/framelog").install(UIManager, require("device
 -- One shape for everything that is dragged, and the pen's trail (apps/kos/dragshape.lua)
 pcall(function() require("apps/kos/dragshape").install() end)
 pcall(function() require("apps/kos/dialogplace").install() end)
+-- KOReader OS: what the split or floating keyboard covers is bent into the free space (apps/kos/lensview.lua)
+pcall(function() require("apps/kos/lensview").install() end)
 
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)

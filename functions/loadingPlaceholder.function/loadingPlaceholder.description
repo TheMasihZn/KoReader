@@ -1,0 +1,9 @@
+Shows that something is being loaded: the old content stays, faint, and bubbles in the opposite colour rise behind it.
+
+Why: masih, 2026-12-23: one placeholder for the whole system, instead of a different sign for waiting in every program.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/loading.lua
+- Translations: U.load in apps/web-runtime/uniosUi.js of the private repository IntellijCommunityAndroid
+- Used by: nothing yet
+- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh controls

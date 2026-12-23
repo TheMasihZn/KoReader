@@ -410,7 +410,7 @@ function FileSearcher:onMenuSelect(item)
                 filemanagerutil.showSearchResultsOpenFileDialog(self.ui, item.text, item.path,
                     FileSearcher.search_string, item.found_pos, self.close_callback)
             elseif DocumentRegistry:hasProvider(item.path, nil, true) then
-                filemanagerutil.openFile(self.ui, item.path, self.close_callback)
+                require("apps/kos/filehandlers").tap(self.ui, item.path, self.close_callback)
             end
         else
             self._manager.update_files = nil

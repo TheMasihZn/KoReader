@@ -1,0 +1,51 @@
+# Function: reachKeys.function
+
+plan(area, keys, opts) -> { size, keys = [ [id, x, y, w, h] ], dropped = [id] }
+
+## Input Contract
+
+**area** in screen pixels: `{kind: "rect", x, y, w, h}`, `{kind: "circle", cx, cy, r}` or
+`{kind: "polygon", points: [[x, y], ...]}` (any outline, e.g. drawn by the user).
+
+**keys** in the layout's own order: `{id, group, rank}`. group: `essential` (space, backspace, enter, shift,
+symbols, the mode key), `letter`, or `other` (digits, punctuation, globe, arrows). rank: lower is more important
+(UniOS: space 1, backspace 2, enter 3, shift 4, symbols 5, mode 6, globe 7, others 8, arrows 9).
+
+**opts**: min_px (smallest key side; UniOS uses 7 mm at the screen's dpi), max_px (largest; default the smaller side
+of the area's box), gap (px between keys, default 0), anchor {x, y} (where the thumb rests; default the area's centre:
+the circle's centre, the mean of the polygon's points, the box's centre).
+
+The example lines are [area, keys, opts]; the output lines list each placed key as [id, x, y, w, h].
+
+## Output Contract
+
+size: the key side chosen. keys: every placed key with its square (the space bar may be wider). dropped: the ids that
+did not fit, least important first out; when any are dropped one cell holds a key with id "more" (the caller pages
+the dropped keys in behind it). No two keys overlap; every key lies inside the area.
+
+## Execution Behavior
+
+1. A square of side s at (x, y) fits when its 4 corners, 4 edge middles and centre are inside the area
+   (rect: inclusive edges; circle: distance <= r; polygon: even-odd ray test).
+2. Cells for side s: walk the area's bounding box in rows of pitch s + gap from its top-left, once with rows
+   aligned and once with every second row shifted by half a pitch; keep the walk with more fitting squares.
+   Positions rounded to whole pixels.
+3. Size: from max_px down, step max(1, floor(s * 0.04)), the first s whose cells hold every key; if none down to
+   min_px, s = min_px.
+4. Sort cells by squared distance of their centre from the anchor (ties: smaller x first).
+5. Sort keys: essential, then letter, then other; inside a group by rank, then by their given order. If there are
+   more keys than cells, keep the first (cells - 1) and add "more" (other, last).
+6. Spare = cells - keys. If spare > 0 and space is kept: it takes a run of n = 1 + min(spare, 2) cells side by side
+   in one row (the most comfortable run start first; n down to 2 if no such run), width n*s + (n-1)*gap.
+7. From the remaining cells in comfort order: each essential key takes the next cell; the letters take the next
+   (number of letters) cells, which are then ordered by y then x, and given to the letters in their order (so the
+   layout's neighbours stay neighbours); the other keys take the next cells.
+
+## Rules
+
+- No key smaller than min_px, ever: keys are dropped behind "more" instead.
+- Pure: no screen, no files.
+
+## Translate
+
+Only arithmetic and sorting. Keep the two walks, the step rule and the tie-breaks, or the cases will differ.
