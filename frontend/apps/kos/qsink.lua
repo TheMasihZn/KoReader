@@ -286,6 +286,8 @@ function QSink.undo(fs, root)
     local aside = temp .. "undone." .. n
     fs.mkdir(join(aside, "links"))
     fs.append(join(root, QSink.LOG), "# undone\n")
+    -- the seal the sink put on the level below goes aside too, so that level is the top again as it was
+    if fs.kind(join(join(root, "Q"), ".sealed")) then fs.rename(join(join(root, "Q"), ".sealed"), join(aside, "sealed")) end
     for i = #last.moves, 1, -1 do
         local from, to = last.moves[i][1], last.moves[i][2]
         if fs.kind(from .. LINK) then

@@ -61,3 +61,16 @@ local phiOf = dofile("frontend/apps/kos/qfractal.lua").phiOf
 local adj = C.adjacent(fake, phiOf, 1)
 assert(#adj == 2 and adj[1].hash == "c" and adj[2].hash == "b", "same level first, far apart dropped")
 print("q central adjacent ok")
+-- cleanup plan for offline devices: only older levels, only what the online node keeps
+local man = {
+    ["today.md"] = { md5 = "a", size = 10 },
+    ["Q/old.pdf"] = { md5 = "b", size = 900 },
+    ["Q/Q/older.md"] = { md5 = "c", size = 50 },
+    ["Q/only-here.md"] = { md5 = "d", size = 70 },
+    ["Q/used.md"] = { md5 = "e", size = 5 },
+    [".q/ledger.tsv"] = { md5 = "f", size = 3 },
+}
+local online = { a = true, b = true, c = true, e = true, f = true }
+local plan, freed = C.evictPlan(man, function(md5) return online[md5] end, { used = { ["Q/used.md"] = true } })
+assert(#plan == 2 and plan[1].rel == "Q/old.pdf" and plan[2].rel == "Q/Q/older.md" and freed == 950, #plan)
+print("q central evict plan ok")

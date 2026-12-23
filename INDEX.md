@@ -85,7 +85,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (135)
+## kos modules (137)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -173,7 +173,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **qcore**: [frontend/apps/kos/qcore.lua](frontend/apps/kos/qcore.lua) — The Rust kernel (kernel/qcore) from Lua, and the check that it does what qstate.lua does. On Android the APK holds it as libqcore.so. UniOS still runs qstate.lua; `QUI kernel` com…
 - **qfile**: [frontend/apps/kos/qfile.lua](frontend/apps/kos/qfile.lua) — The .q file: one small text file per Q level, `level.q`, that any person or model reads first. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in. Spec: doc/qFractal.md.
 - **qfractal**: [frontend/apps/kos/qfractal.lua](frontend/apps/kos/qfractal.lua) — Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in, so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
+- **qpixels**: [frontend/apps/kos/qpixels.lua](frontend/apps/kos/qpixels.lua) — Q pixels: any bytes as a colour image and back, losslessly. Used for `.integral.png` when an integral grows large (masih: information encoded in colour space; every pixel is one l…
 - **qsettings**: [frontend/apps/kos/qsettings.lua](frontend/apps/kos/qsettings.lua) — QSettings: every setting lives in Q and reaches every other Q.
+- **qsink**: [frontend/apps/kos/qsink.lua](frontend/apps/kos/qsink.lua) — Q sink: push the whole Q one level into the fractal, keep what is needed on top, and write the integral that makes the lower levels unnecessary to read. Pure Lua (5.1-5.5, LuaJIT)…
 - **qstate**: [frontend/apps/kos/qstate.lua](frontend/apps/kos/qstate.lua) — QState: one active state, saved only as its changes. Pure Lua (5.1-5.4, LuaJIT); the file system is passed in, so KOReader, a PC script and the tests run the same code. Spec and d…
 - **qui**: [frontend/apps/kos/qui.lua](frontend/apps/kos/qui.lua) — QUI: the script of the UI. Lines of text in, changes of the one active state out. Pure Lua (5.1-5.4, LuaJIT); windows and the network are passed in as hooks. Design: doc/qui.md.
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
@@ -280,7 +282,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (107)
+## Tools and tests (108)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -369,6 +371,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/phonemePipeline/liveIpa.py](tools/phonemePipeline/liveIpa.py)
 - [tools/phonemePipeline/phonetics.py](tools/phonemePipeline/phonetics.py)
 - [tools/phonemePipeline/test_phonemePipeline.py](tools/phonemePipeline/test_phonemePipeline.py)
+- [tools/q/qsink.lua](tools/q/qsink.lua)
 - [tools/touchChannels/gazeCalibration.py](tools/touchChannels/gazeCalibration.py)
 - [tools/touchChannels/gazeTrack.py](tools/touchChannels/gazeTrack.py)
 - [tools/touchChannels/handTrack.py](tools/touchChannels/handTrack.py)

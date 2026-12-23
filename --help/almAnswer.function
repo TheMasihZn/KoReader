@@ -1,0 +1,143 @@
+=== almAnswer.description ===
+Answers every question put to ALM: a language model when one can, else one of 302 fixed answers with a verse and a verdict.
+
+Why: ALM must always answer, also with an empty question, without a server and without a network. The fixed answers
+are the first ALM (an estekhareh); the model came later and must not take their place.
+
+- Kind: code
+- Code: frontend/apps/kos/almanswers.lua, plugins/alm.koplugin/main.lua, plugins/alm.koplugin/source.csv
+- Translations: rand.sh (bash, the first version; it does not run in Android's own sh)
+- Used by: menu Tools > ALM, a long press on a corner, gestures alm_ask and alm_run_script, `ko alm <question>` in the terminal
+- See also: almChronicle.function (what is kept of every answer), newFiles.function, pickFile.function
+- Check: luajit tests/kos/almfunctionstest.lua; luajit tools/corridor/alm_test.lua
+- Packed from: KoReader 32de759 2026-12-23T13:02:37+00:00
+
+=== almAnswer.functionality ===
+# Function: almAnswer.function
+
+## Input Contract
+
+- **question**: text, may be empty or only white space.
+- **files**: list of paths the person chose, may be empty.
+- **llm**: the switch "LLM" in Quick settings, true or false.
+- **local**: true when the model inside the APK is used, false for a server the person entered.
+- **status**: the state of the inside model, one text: `none`, `off`, `unpacking <percent>`, `nospace <MB>`, `starting`,
+  `ready` or `failed <reason>`. Only looked at when local is true.
+- **the table** source.csv: UTF-8, first line is a heading, then one row for every odd page from 1 to 603 (302 rows):
+  `<page>.html,<value>,<verse>,<verdict>,<advice>`. No field is quoted, so every comma separates. The value is 2 (very
+  good), 1 (good), 0 (in between) or -1 (bad). Rows are not in page order. Other lines are ignored.
+
+## Output Contract
+
+- **by**: `model` or `alm`.
+- **why**: only when a model was wanted and did not answer: one sentence for the person that says what kept it.
+- For `model`: the model's text. For `alm`: page, value, verse, verdict and advice of one row.
+
+## Execution Behavior
+
+1. When the question has nothing but white space and there are no files: answer from the table, no why.
+2. When llm is false: answer from the table. why = `The LLM is switched off in Quick settings.` Nothing is sent.
+3. When local is true, look at the status, then start the inside model (starting twice does no harm). For these the
+   answer comes from the table at once and nothing is sent:
+   - unpacking: `The model on this phone is being unpacked (<percent>%). This happens once.`
+   - starting or off: `The model on this phone is starting. Ask again in a few seconds.`
+   - nospace: `The model on this phone needs <MB> MB more free storage.`
+   - failed: `The model on this phone did not start: <reason>`
+4. In every other case send the question to the model (OpenAI chat format, not streamed). An answer that is not HTTP
+   200, or without text in choices[0].message.content, is an error: answer from the table with
+   why = `The model did not answer: <error>`. For HTTP and connection errors the error is `server answered <status>`.
+5. **Answer from the table**: sort the rows by page. Take a random whole number of 32 bits from the system's own source
+   (/dev/urandom; the clock would repeat within a second). The row is number (random mod 302), counted from 0.
+6. **Previous and next** go to the neighbouring row in page order. Before 1 and after 603 there is nothing.
+7. Put every answer into the chronicle (almChronicle.function), the ones of the model too. Looking at previous and next
+   writes nothing. Save adds a note of the person to the answer that is shown.
+8. Show why above the verse, because a verse can be longer than the screen; the window scrolls. With a why there is also
+   a button that asks the model the same question again.
+
+**Files in a question to the model:** each file goes in front of the question as `File <name>:` and its text, parts
+separated by an empty line. Room for all files together: 6000 bytes for the inside model, 60000 for a server. A file that
+is cut says `File <name> (only its beginning):` and never ends inside a character. An empty file, or one with a zero byte,
+is only named: `File <name> (its content can't be read as text)`. With files the inside model gets no earlier messages;
+without files it gets the last 8. A server gets all of them.
+
+## Rules
+
+- There is always an answer. An error of the model is never the whole answer.
+- The person sees whether the model or the table answered.
+- An empty question is never sent to a model.
+- The texts of the table are not translated or changed. Only the sentences of the program are translated.
+
+## Translate
+
+1. Keep source.csv as it is and read it with the rules above.
+2. Run every line of almAnswer.input and compare with the same line of almAnswer.output.
+3. The random number is a parameter in the cases, so they always give the same row.
+
+## Cases
+
+Each line of almAnswer.input is one step, the same line of almAnswer.output its answer:
+
+| Step | Answer |
+|---|---|
+| ["draw", random] | the page |
+| ["at", page] | [page, value, verse, verdict, advice], null when there is no such page |
+| ["step", page, by] | the page after `by` rows, null when there is none |
+| ["reply", { question, files, llm, local, status, error }] | [by, why or null]; error absent: the model answers |
+
+=== almAnswer.input ===
+["draw", 0]
+["draw", 1]
+["draw", 301]
+["draw", 302]
+["draw", 4294967295]
+["at", 1]
+["at", 141]
+["at", 2]
+["at", 605]
+["step", 1, 1]
+["step", 1, -1]
+["step", 603, 1]
+["step", 603, -1]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "ready", "local": true}]
+["reply", {"question": "", "files": [], "llm": true, "status": "ready", "local": true}]
+["reply", {"question": " \n\t", "files": [], "llm": false, "status": "ready", "local": true}]
+["reply", {"question": "", "files": ["/a.txt"], "llm": true, "status": "ready", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": false, "status": "ready", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "unpacking 43", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "off", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "starting", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "nospace 512", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "failed (1) bad file", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "none", "local": true}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "none", "local": true, "error": "server answered connection refused"}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "ready", "local": true, "error": "could not read the answer"}]
+["reply", {"question": "Should I go?", "files": [], "llm": true, "status": "unpacking 43", "local": false}]
+
+=== almAnswer.output ===
+1
+3
+603
+1
+7
+[1, 2, "به نام خداوند بخشنده بخشايشگر (1)", "بسیار خوب است با توکل به خدا اقدام نمایید.", "بسیار خوب و پر نفع خواهد بود و ان‌شاءالله سود خوبی عایدتان خواهد شد."]
+[141, 1, "(آرى،) اين است پروردگار شما! هيچ معبودى جز او نيست; آفريدگار همه چيز است; او را بپرستيد و او نگهبان و مدبر همه موجودات است. (102)", "خوب است با توکل به‌خدا اقدام کنید و در انجام واجبات دینی کوشا باشید.", "با توکل به‌خدا و با حفظ موازین شرعی اقدام کنید ان‌شاءالله سود خواهید برد."]
+null
+null
+3
+null
+null
+601
+["model", null]
+["alm", null]
+["alm", null]
+["model", null]
+["alm", "The LLM is switched off in Quick settings."]
+["alm", "The model on this phone is being unpacked (43%). This happens once."]
+["alm", "The model on this phone is starting. Ask again in a few seconds."]
+["alm", "The model on this phone is starting. Ask again in a few seconds."]
+["alm", "The model on this phone needs 512 MB more free storage."]
+["alm", "The model on this phone did not start: (1) bad file"]
+["model", null]
+["alm", "The model did not answer: server answered connection refused"]
+["alm", "The model did not answer: could not read the answer"]
+["model", null]

@@ -1,0 +1,93 @@
+=== cornerAsksAlm.description ===
+Decides whether a long press on the screen is on a corner, and then always opens Ask ALM, before any window gets the touch.
+
+Why: Masih, 2026-12-22: a long press on a corner must always open ALM and ask. Before, a file row, the taskbar or a window
+in that corner took the touch first.
+
+- Kind: code
+- Code: frontend/apps/kos/almcorner.lua, frontend/ui/uimanager.lua, plugins/gestures.koplugin/main.lua, tests/kos/onekoreaderfunctiontest.lua
+- Check: <koreader>/luajit tests/kos/onekoreaderfunctiontest.lua <koreader>/libs/libkoreader-lfs.so; luajit tools/corridor/gestures_alm_test.lua
+- Packed from: KoReader 32de759 2026-12-23T13:02:37+00:00
+
+=== cornerAsksAlm.functionality ===
+# Function: cornerAsksAlm.function
+
+## Input Contract
+
+- A gesture: its kind (`hold` is the long press) and its position in pixels.
+- The screen size, and the window on top. Notices that let touches through do not count as a window.
+- The setting `kos_alm_corners`: on unless it is set to false.
+- Whether touch input is switched off, and whether the ALM plugin is on.
+
+## Output Contract
+
+One of:
+
+- `ask`: the Ask ALM window opens and no window gets the gesture.
+- `pass`: the gesture goes on to the windows as if this function did not exist.
+- `ALM is switched off. Turn it on in the plugin manager.`: this text is shown and no window gets the gesture.
+
+## Execution Behavior
+
+Runs where gestures are handed out, before the first window gets one. The answer is `pass` when any of these holds:
+
+1. The gesture is not a long press, or the setting is off.
+2. Touch input is switched off.
+3. The window on top is modal, or its name starts with `ScreenSaver`.
+4. The window on top neither covers the full screen nor is the layer that holds the floating and docked windows.
+   So small dialogs and the on-screen keyboard keep their own corners.
+5. The position is in none of the four corners. A corner is 1/8 of the width by 1/8 of the height, edges included
+   (KOReader's defaults DTAP_ZONE_TOP_LEFT, _TOP_RIGHT, _BOTTOM_LEFT and _BOTTOM_RIGHT).
+
+Otherwise the open book, or else the file browser, gets the event `AlmAsk`. When nobody handles it, show the text above.
+
+## Rules
+
+- With the setting on it wins over the corner actions in the gesture settings and over "ignore long-press on corners".
+  Those saved choices are not changed; they count again when the setting is off.
+- An error in this function never loses the gesture: the windows get it.
+- The switch is in the gesture settings, under long-press on corner: "Every corner always asks ALM".
+
+## Translate
+
+Write it from this text, run every line of `.input` and compare with the same line of `.output`.
+
+## Cases
+
+Input, one JSON object per line: `screen` [width, height], `pos` [x, y], `gesture` (left out: `hold`), `top` the window on
+top (`full` covers the screen, `modal`, `name`; the text `layer` is the layer of floating windows), `setting`, `touchOff`,
+`almOff`. Output: the answer as JSON text.
+
+=== cornerAsksAlm.input ===
+{"screen":[800,1000],"pos":[5,5],"top":{"full":true}}
+{"screen":[800,1000],"pos":[795,5],"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,995],"top":{"full":true}}
+{"screen":[800,1000],"pos":[795,995],"top":{"full":true}}
+{"screen":[800,1000],"pos":[100,125],"top":{"full":true}}
+{"screen":[800,1000],"pos":[101,125],"top":{"full":true}}
+{"screen":[800,1000],"pos":[400,500],"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"gesture":"tap","top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"top":"layer"}
+{"screen":[800,1000],"pos":[5,5],"top":{}}
+{"screen":[800,1000],"pos":[5,5],"top":{"full":true,"modal":true}}
+{"screen":[800,1000],"pos":[5,5],"top":{"full":true,"name":"ScreenSaver"}}
+{"screen":[800,1000],"pos":[5,5],"touchOff":true,"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"setting":false,"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"almOff":true,"top":{"full":true}}
+
+=== cornerAsksAlm.output ===
+"ask"
+"ask"
+"ask"
+"ask"
+"ask"
+"pass"
+"pass"
+"pass"
+"ask"
+"pass"
+"pass"
+"pass"
+"pass"
+"pass"
+"ALM is switched off. Turn it on in the plugin manager."

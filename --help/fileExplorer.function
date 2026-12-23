@@ -1,0 +1,118 @@
+=== fileExplorer.description ===
+Shows a folder like the Windows 11 File Explorer, on a screen that may be a folded phone, an unfolded one or a low window.
+
+Why: Masih, 2026-12-22: the interface should look like Windows. The list of files stays the one the system already has,
+so selecting, covers and collections keep working; only what stands around it is new.
+
+- Kind: code
+- Code: frontend/apps/kos/winexplorer.lua, frontend/apps/kos/winlist.lua
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winexplorer_test.lua
+- Packed from: KoReader 32de759 2026-12-23T13:02:37+00:00
+
+=== fileExplorer.functionality ===
+# Function: fileExplorer.function
+
+## Input Contract
+
+- A folder: its path and its items, each with name, whether it is a folder, size in bytes and time of last change.
+- The size of the window in dp (density independent pixels).
+- What the user does: open a folder, back, forward, up, sort, select, search.
+
+## Output Contract
+
+The parts that are drawn around the list and in its rows, and the folder to show after each action.
+
+## Execution Behavior
+
+1. **Parts, from the top**: address row (back, forward, up, refresh, the path as buttons, search); command row (new
+   folder, paste, select, sort, view, all actions); left pane (home, recent, favourites, shortcuts, folders of the
+   device); the list with its headings; the window's own bar with title and window buttons (see windowsLook).
+   In a low window (step `short`: height below 340) there is one row of buttons, no headings and no left pane.
+2. **Left pane** (step `pane`, width and height of the window): 0 = none, when the width is below 540, or
+   width / height is below 0.6, or the window is low. Otherwise 26 % of the width, rounded down, kept in 150 to 230.
+3. **Columns** (step `columns`, width of the list): date, type, size. From 540: 120, 56, 82. From 380: 120, 0, 82.
+   Below: 0, 0, 82. 0 = not shown. The name gets the rest. A tap on a heading sorts by it, a second tap turns the
+   order round.
+4. **Path** (step `first`): the widths of the path's buttons, the room, and the width of the "…" button. When all of
+   them fit, all are shown. Otherwise leave out buttons from the start, one by one, until the rest and "…" fit. The
+   last one, the folder itself, is always shown. The answer is the number (from 1) of the first one shown.
+5. **Kind of a file** (step `kind`): the letters and digits after the last dot, when something other than "/" stands
+   before that dot. The kind follows from them in lowercase; the type column shows them in capitals.
+   - pdf: pdf djvu xps
+   - book: epub epub3 fb2 mobi azw azw3 prc chm cbz cbr cbt pdb
+   - image: png jpg jpeg gif svg webp bmp tif tiff
+   - text: txt md log rtf doc docx tex
+   - code: lua py js json html htm xhtml xml css sh kt java csv tsv yml yaml
+   - audio: mp3 m4a ogg opus wav flac
+   - video: mp4 mkv webm avi mov
+   - archive: zip 7z rar tar gz apk
+   - other: everything else. Without such an ending the type is empty text.
+6. **Back and forward**: two lists and the folder shown now; all empty at first.
+   - `visit` path: the same folder again changes nothing. Otherwise the folder shown now goes to the end of back (the
+     oldest is dropped when there are more than 50), forward becomes empty, and path is shown.
+   - `back`: take the last one from back, put the folder shown now at the end of forward, and show it. Nothing in back:
+     nothing happens. `forward` is the same the other way round.
+7. **The other lists**: History, Favorites and collections, and the results of a search look the same: the window bar with
+   title and close (its button at the left opens the list's menu), a picture of the kind before each name, no lines
+   between the rows, the text at the right end smaller and in the second colour. They have no path, no pane and no
+   headings, and cannot float or dock. The first start switches them from covers to rows, once.
+   - Which picture (step `row`): from the path when the row has one. A folder when the path ends in "/" or the row is
+     marked as no file; otherwise the kind of the file. A row with a name and no path is a collection: a folder.
+   - Which app stands on the bar (step `list`): history, search, favorites for the collection "favorites", and
+     collections for every other collection and for the list of them.
+   - Date in History (step `date`): from 480 wide, date and time of day. Narrower, so that the name keeps its room: only
+     the time for today, only the date (2026-12-21) for every other day.
+
+## Rules
+
+- The name always keeps the most space: at least 150 on every list from 240 wide.
+- Going back does not lose the way forward; opening another folder does.
+- The list reports each folder it shows, also after back and forward. That report must not count as a new step.
+- No code and no artwork of Windows (see windowsLook).
+
+## Cases
+
+Each line of fileExplorer.input is a list of steps on a new, empty history; the same line of fileExplorer.output is the
+list of answers.
+
+| Step | Answer |
+|---|---|
+| ["visit", path] | [folders in back, folders in forward] |
+| ["back"], ["forward"] | the folder to show, or false |
+| ["kind", file name] | [kind, type] |
+| ["pane", width, height] | width of the left pane |
+| ["short", height] | true or false |
+| ["columns", width] | [date, type, size] |
+| ["row", path or "", a file: "yes", "no" or "" (unknown), name or ""] | kind, or false |
+| ["list", name of the list, name of the collection or ""] | id of the app |
+| ["date", year, month, day, hour of the entry, year, month, day, hour of now] | "time" or "date" |
+| ["first", widths, room, width of "…"] | number of the first button shown |
+
+## Translate
+
+1. Write the steps of the table first and compare every line with fileExplorer.output, exactly.
+2. Put the parts around the file list that the target system already has; do not write a second list.
+3. Look at it at 402 x 1029, 805 x 967 and 805 x 300 dp.
+4. Add its path to Translations in fileExplorer.description.
+
+=== fileExplorer.input ===
+[["back"],["visit","/a"],["visit","/a/b"],["visit","/a/b"],["visit","/a/b/c"],["back"],["visit","/a/b"],["forward"],["back"],["visit","/z"],["forward"],["back"],["back"],["back"]]
+[["kind","a.PDF"],["kind","x.tar.gz"],["kind",".hidden"],["kind","noext"],["kind","/d.x/file"],["kind","n.md"],["kind","a.xyz"],["kind","a."],["kind","s.opus"],["kind","film.mkv"],["kind","p.JPEG"],["kind","نامه.docx"],["kind",""]]
+[["pane",805,967],["pane",402,1029],["pane",805,300],["pane",540,400],["pane",1200,800],["pane",540,1000]]
+[["short",339],["short",340]]
+[["columns",800],["columns",540],["columns",539],["columns",380],["columns",379]]
+[["first",[50,50,50],150,20],["first",[50,50,50],125,20],["first",[50,50,50],110,20],["first",[50,50,500],100,20],["first",[70],10,20]]
+[["row","/a/b.pdf","",""],["row","/a/Notes/","",""],["row","/a/Notes","no",""],["row","/a/Notes","yes",""],["row","","","Favorites"],["row","","",""]]
+[["list","history",""],["list","filesearcher",""],["list","collections","favorites"],["list","collections","Physics"],["list","collections",""]]
+[["date",2026,12,22,1,2026,12,22,23],["date",2026,12,21,23,2026,12,22,0],["date",2025,12,22,9,2026,12,22,9]]
+
+=== fileExplorer.output ===
+[false,[0,0],[1,0],[1,0],[2,0],"/a/b",[1,1],"/a/b/c","/a/b",[2,0],false,"/a/b","/a",false]
+[["pdf","PDF"],["archive","GZ"],["other",""],["other",""],["other",""],["text","MD"],["other","XYZ"],["other",""],["audio","OPUS"],["video","MKV"],["image","JPEG"],["text","DOCX"],["other",""]]
+[209,0,0,150,230,0]
+[true,false]
+[[120,56,82],[120,56,82],[120,0,82],[120,0,82],[0,0,82]]
+[1,2,3,3,1]
+["pdf","folder","folder","other","folder",false]
+["history","search","favorites","collections","collections"]
+["time","date","date"]

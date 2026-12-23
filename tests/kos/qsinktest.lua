@@ -63,6 +63,7 @@ assert(QSink.undo(fs, root))
 assert(QSink.undo(fs, root))
 assert(not QSink.undo(fs, root), "nothing left to undo")
 for p, v in pairs(before) do assert(fs.files[p] == v, "restored " .. p) end
+for p in pairs(fs.files) do assert(p:sub(1, #root + 1) ~= root .. "/" or before[p] or p == root .. "/.q/sink.log", "nothing extra after undo: " .. p) end
 assert(fs.kind("/sdcard/Q~undone.1") and fs.kind("/sdcard/Q~undone.2"), "generated files kept aside, not deleted")
 for p in pairs(fs.files) do assert(not (p:sub(1, #root + 1) == root .. "/" and p:find("qlink"))) end
 assert(fs.kind("/sdcard/Q~undone.1/links") and fs.kind("/sdcard/Q~undone.2/top/.integral"))
