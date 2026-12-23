@@ -197,6 +197,8 @@ function Closed.event(name, id)
                 for _, app in ipairs(require("apps/kos/appregistry"):getApps()) do
                     if app.id == app_id then entry = { id = id, app = app } end
                 end
+                local program = not entry and require("apps/kos/nativewindow").program(app_id)
+                if program then entry = { id = id, app = program } end
             end
             if not entry then
                 for _, w in ipairs(windows().list) do if w.kos_app and w.kos_app.id == app_id then windows().raise(w) return end end

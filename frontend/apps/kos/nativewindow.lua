@@ -10,8 +10,13 @@ UniOS covers. After every repaint this module works out where that is and tells 
     NativeWindow.open{ app = {id, title, …},     what AppRegistry knows of it
         title, component = "dev.apkintellij.MainActivity",
         action, data, extras = {name = text | boolean | whole number},
-        single = true }                          bring its window to the front when it is open already
+        single = true,                           bring its window to the front when it is open already
+        fresh = true }                           and start its content anew
         → window (AppWindow or pane), or nil when it can't be opened here
+
+    NativeWindow.program(id)                     a program that a screen of ours opened (a Linux program, a web page): the
+        launcher sends what it needs, and UniOS keeps that (setting kos_native_programs), so that it opens again
+        from Android's recents and from the taskbar
 
 Works for screens of this APK only. Android lets no ordinary app put the screens of other apps into its windows.
 
@@ -71,7 +76,7 @@ local function windowOf(n) return n.win and (n.win.moved_to or n.win) end
 --- The open window of an app, or nil.
 function NativeWindow.find(app_id)
     for _, n in pairs(open) do
-        if n.app and n.app.id == app_id then return windowOf(n) end
+        if n.app and n.app.id == app_id then return windowOf(n), n end
     end
 end
 
@@ -218,11 +223,24 @@ local function newView(n, width, height)
     return n.view
 end
 
+local function start(id, o)
+    call("nativeOpen", require("apps/kos/qstate").encode{ id = id, component = o.component,
+        action = o.action or "", data = o.data or "", extras = next(o.extras or {}) and o.extras or nil })
+end
+
 function NativeWindow.open(o)
     if not call then return nil end
     local Windows = require("apps/kos/windows")
     if o.single then
-        local win = NativeWindow.find(o.app.id)
+        local win, old = NativeWindow.find(o.app.id)
+        if win and o.fresh then -- the same window with a new screen in it
+            open[old.id] = nil
+            call("nativeClose", old.id)
+            started = started + 1
+            old.id = old.id:gsub("%.%d+$", "") .. "." .. started
+            open[old.id] = old
+            start(old.id, o)
+        end
         if win and require("apps/kos/closedwindows").entryOf(win) then return require("apps/kos/closedwindows").bring(o.app.id) end
         if win then Windows.raise(win) return win end
     end
@@ -246,9 +264,48 @@ function NativeWindow.open(o)
     Windows.launching_app = before
     if not ok then open[n.id] = nil error(win) end
     n.win = win
-    call("nativeOpen", require("apps/kos/qstate").encode{ id = n.id, component = o.component,
-        action = o.action or "", data = o.data or "", extras = next(o.extras or {}) and o.extras or nil })
+    start(n.id, o)
     return win
+end
+
+---------------------------------------------------------------- programs our own screens open
+
+local MAX_PROGRAMS = 40
+
+--- The app of a program that was opened before, for AppRegistry:launch, or nil.
+function NativeWindow.program(id)
+    local spec = (G_reader_settings:readSetting("kos_native_programs") or {})[id]
+    if not spec then return nil end
+    local icon = spec.icon ~= "" and spec.icon or nil
+    local app = { id = id, title = spec.title, single = true, windowed = true, tap_only = true, no_pair = true }
+    if not (icon and io.open(icon, "rb")) then icon = require("apps/kos/appicons").app({ id = id:gsub("[^%w%.%-]", "-") }) end
+    app.icon_args = { file = icon }
+    app.wrapper_launch = function()
+        NativeWindow.open{ app = app, single = true, fresh = spec.fresh, component = spec.component, action = spec.action,
+            data = spec.data, extras = spec.extras }
+        spec.fresh = nil
+    end
+    return app
+end
+
+local function openProgram(text)
+    local spec = require("apps/kos/qstate").decode(text)
+    if type(spec) ~= "table" or not spec.id then return end
+    if spec.component == "dev.apkintellij.MainActivity" or spec.component == "zn.masih.apps.AppsActivity" then
+        local AppRegistry = require("apps/kos/appregistry")
+        AppRegistry:launch(AppRegistry.app(spec.component:match("^dev") and "intellij" or "allapps"))
+        return
+    end
+    local all, ids = G_reader_settings:readSetting("kos_native_programs") or {}, {}
+    spec.at = os.time()
+    all[spec.id] = spec
+    for id in pairs(all) do ids[#ids + 1] = id end
+    table.sort(ids, function(a, b) return (all[a].at or 0) > (all[b].at or 0) end)
+    for i = MAX_PROGRAMS + 1, #ids do all[ids[i]] = nil end
+    G_reader_settings:saveSetting("kos_native_programs", all)
+    if spec.fresh then require("apps/kos/closedwindows").bring(spec.id) end -- its window is used again
+    require("apps/kos/appregistry"):launch(NativeWindow.program(spec.id))
+    spec.fresh = nil
 end
 
 ---------------------------------------------------------------- what the user does inside
@@ -270,6 +327,12 @@ function handlers.failed(n, text)
         text = require("ffi/util").template(require("gettext")("Could not open %1:\n%2"), n.app and n.app.title or n.id, text),
         icon = "notice-warning",
     })
+end
+
+function handlers.title(n, text)
+    local win = windowOf(n)
+    -- the names of UniOS's own apps stay; a page's own title belongs on its bar
+    if n.app and n.app.tap_only and win.setTitle and text ~= win.title then win:setTitle(text) end
 end
 
 function handlers.focus(n)
@@ -312,7 +375,10 @@ function NativeWindow.wake()
             local n, follow = open[e.id], events[i + 1]
             -- of many moves in a row only the last one counts
             local old = e.name == "three-move" and follow and follow.name == "three-move" and follow.id == e.id
-            if e.id == "recents" then
+            if e.id == "program" then
+                local ok, err = pcall(openProgram, e.text)
+                if not ok then require("logger").err("NativeWindow: program", err) end
+            elseif e.id == "recents" then
                 local ok, err = pcall(require("apps/kos/closedwindows").event, e.name, e.text)
                 if not ok then require("logger").err("ClosedWindows:", err) end
             end
