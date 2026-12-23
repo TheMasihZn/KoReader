@@ -96,7 +96,8 @@ local function add(e, rect, native)
     table.insert(Closed.list, e)
     if call then -- while the window is still on the screen: the launcher takes its picture
         call("recentsAdd", require("apps/kos/qstate").encode{ id = e.id, title = e.title, icon = iconFile(e.app),
-            native = native or "", x = rect.x, y = rect.y, w = rect.w, h = rect.h })
+            native = native or "", x = rect.x, y = rect.y, w = rect.w, h = rect.h,
+            private = e.win and e.win.private and true or nil }) -- private: no picture is taken
     end
 end
 

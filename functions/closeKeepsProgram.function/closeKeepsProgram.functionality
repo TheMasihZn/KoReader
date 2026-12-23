@@ -30,6 +30,7 @@ host's recents, each with name, icon and last picture.
 
 - Closing never throws work away, so it asks nothing.
 - One entry per id, never two.
+- A window marked private is never photographed: its entry shows a white picture, and an older saved picture is deleted.
 
 ## Translate
 

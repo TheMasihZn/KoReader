@@ -32,7 +32,8 @@ add(function() local w = open("studio") check(w == A and w.mark == "same", "the 
     check(removed[1] == "studio" and #C.list == 0, "out of recents")
     check(A.rect.w == was.w and A.rect.h == was.h and A.rect.x == was.x, "as large and where it was") end)
 add(function() Screen:shot(OUT .. "/" .. TAG .. "-again.png") B = open("formulas") end)
-add(function() A.title_bar.on_close() B.title_bar.on_close() check(#W.list == 0 and #C.list == 2, "both away") C.event("open", "studio") end)
+add(function() A.private = true A.title_bar.on_close() B.title_bar.on_close() check(#W.list == 0 and #C.list == 2, "both away")
+    check(added[2].private == true and not added[1].private and not added[3].private, "no picture of a private window") A.private = nil C.event("open", "studio") end)
 add(function() check(#W.list == 1 and W.list[1] == A and W.isActive(A), "opened from recents") local ended B.on_close = function() ended = true end
     C.event("gone", "formulas") check(ended and #C.list == 0, "swiped away: ended") C.event("open", "formulas") end)
 add(function() check(#W.list == 2 and W.list[2].kos_app.id == "formulas" and W.list[2] ~= B, "an entry of an earlier start opens the program")
