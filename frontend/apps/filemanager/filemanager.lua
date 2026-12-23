@@ -458,9 +458,17 @@ function FileManager:addFileActions(file_chooser)
         end
 
         if file_manager.file_dialog_added_buttons ~= nil then
+            -- for rows that belong to more than the browser: which one was held, and how to close its menu
+            local menu = { fm = file_manager, close = function() UIManager:close(self.file_dialog) end }
             for _, row_func in ipairs(file_manager.file_dialog_added_buttons) do
-                local row = row_func(file, is_file, book_props)
+                local row = row_func(file, is_file, book_props, menu)
                 if row ~= nil then
+                    if file_manager.embedded then -- plugins close the menu of the browser, not of a window
+                        for _i, button in ipairs(row) do
+                            local callback = button.callback
+                            if callback then button.callback = function() menu.close() callback() end end
+                        end
+                    end
                     table.insert(buttons, row)
                 end
             end

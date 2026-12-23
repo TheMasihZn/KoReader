@@ -4,6 +4,8 @@ One section per version. The release script copies the section matching `kos/VER
 Write what changed in plain facts, one line each.
 
 ## Unreleased
+- Share through Q (`frontend/apps/kos/qshare.lua`): hold a file or folder in Explorer, or select several and tap Share. A copy goes into Q/Shared, which the other devices get with the next sync; the original stays, nothing in Q is overwritten, keys and passwords are left out. Files in Q show which devices have them. The left pane lists Q and Shared.
+- Menu rows of plugins ("Open with…", "Send to laptop") close the menu in a window of Explorer too.
 - Diode rectifier (`plugins/dioderectifier.koplugin`): the first program translated from MATLAB. Every number equals GNU Octave's run of the original (`translations/diodeRectifier`). `frontend/apps/kos/mat.lua` holds MATLAB's arithmetic once for all translated programs. Method: `functions/translateProgram.function`.
 - `tests/kos/cboundarytest.lua` keeps C calls out of UniOS's own code, except the loader of the Rust kernel.
 - QUI understands a sentence (`frontend/apps/kos/quisentence.lua`, button "Sentence…"): plain sentences in Persian, English, Italian and German by their words, the others with the model on the phone. The commands are shown before they run and can be corrected; a confirmed sentence is known the next time. By voice through a voice button of your own ("The rest is a command for QUI").

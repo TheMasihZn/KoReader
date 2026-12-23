@@ -1,0 +1,5 @@
+[["name","a.txt",[]],["name","a.txt",["a.txt"]],["name","a.txt",["a.txt","a (2).txt"]],["name","folder",["folder"]],["name",".profile",[".profile"]],["name","x.tar.gz",["x.tar.gz"]],["name","نامه.txt",["نامه.txt"]]]
+[["plan",{"/s/a.txt":"1"},"/s/a.txt",[]],["plan",{"/s/a.txt":"1","/s/Q/Shared/a.txt":"1"},"/s/a.txt",[]],["plan",{"/s/a.txt":"2","/s/Q/Shared/a.txt":"1"},"/s/a.txt",[]],["plan",{"/s/a.txt":"2","/s/Q/Shared/a.txt":"1","/s/Q/Shared/a (2).txt":"2"},"/s/a.txt",[]]]
+[["plan",{"/s/d/b":"1","/s/d/a":"2","/s/d/in/c":"3","/s/d/my.key":"4"},"/s/d/",["my.key"]],["plan",{"/s/d/a":"2","/s/Q/Shared/d/a":"2","/s/Q/Shared/d/more":"5"},"/s/d",[]],["plan",{"/s/d/a":"2","/s/d/b":"3","/s/Q/Shared/d/a":"2"},"/s/d",[]]]
+[["plan",{"/s/my.key":"4"},"/s/my.key",["my.key"]],["plan",{"/s/d/my.key":"4"},"/s/d",["my.key"]],["plan",{"/s/a":"1"},"/s/gone",[]],["plan",{"/s/a":"1","/s/Q/b":"2"},"/s",[]],["plan",{"/s/Q/b":"2"},"/s/Q",[]],["plan",{"/s/Q/x/b":"2"},"/s/Q/x/b",[]],["plan",{"/s/Q/my.key":"2"},"/s/Q/my.key",["my.key"]]]
+[["where",{"fold":{"a":"1"},"kindle":{"a":"1"},"laptop":{"a":"2"},"tab":{}},"a","fold"],["where",{"fold":{},"kindle":{"a":"1"}},"a","fold"]]

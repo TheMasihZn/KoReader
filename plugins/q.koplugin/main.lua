@@ -100,6 +100,7 @@ function Q:init()
     self._startup_synced = false
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
+    if self.ui.addFileDialogButtons then require("apps/kos/qshare").addButton(self.ui) end
     self.publish_task = function()
         local _m, _s, delta = self:publish()
         -- Share and download ASAP: trigger async Drive upload+pull on startup or any file change
@@ -350,6 +351,26 @@ function Q:triggerAsapTransport()
     if now - (self._last_sync_ts or 0) < SYNC_COOLDOWN then return false end
     self._last_sync_ts = now
     return self:dispatchAsyncTransport() ~= nil
+end
+
+--- Files put something into Q (apps/kos/qshare.lua): it goes out now, also shortly after another sync.
+function Q:onQShared()
+    self._last_sync_ts = 0
+    self:schedule(1)
+end
+
+--- What never leaves this device: secrets and KOReader's own data beside a book.
+function Q.neverShared(path)
+    return QTree.isSecret(path) or QTree.isSdr(path) or QTree.isPartial(path)
+end
+
+--- How shared files travel, for the message that says so.
+function Q:shareInfo()
+    local rules = self:policy()
+    return {
+        auto = self:publishing() and self:syncAsap(),
+        toDrive = function(rel) return QRules.toDrive(rules, rel) end,
+    }
 end
 
 function Q:schedule(seconds)

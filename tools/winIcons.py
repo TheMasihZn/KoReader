@@ -63,6 +63,7 @@ for ours, theirs in {
     "back": "arrow_left", "forward": "arrow_right", "up": "arrow_up", "refresh": "arrow_clockwise", "new": "add",
     "paste": "clipboard_paste", "select": "multiselect_ltr", "sort": "arrow_sort", "view": "grid", "more": "more_horizontal",
     "home": "home", "star": "star", "storage": "storage", "history": "history", "phone": "phone",
+    "share": "share",
     "sort_up": "chevron_up", "sort_down": "chevron_down",
 }.items():
     GLYPHS[ours] = (theirs + "_24_regular", INK)

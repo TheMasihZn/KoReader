@@ -209,6 +209,16 @@ function Explorer.viewMenu(fm)
     choice(_("View"), rows)
 end
 
+--- Shares what is selected, in the order of the names, and ends the selection.
+function Explorer.shareSelected(fm)
+    local paths = {}
+    for path in pairs(fm.selected_files or {}) do paths[#paths + 1] = path end
+    if #paths == 0 then return end
+    table.sort(paths)
+    fm:onToggleSelectMode(true)
+    require("apps/kos/qshare").run(fm, paths)
+end
+
 ---------------------------------------------------------------- header
 
 local Header
@@ -369,6 +379,7 @@ local function headerClass()
             left = {
                 { icon = "select", label = require("ffi/util").template(_("Selected: %1"), n), tap = all },
                 { icon = "more", label = _("Actions"), tap = all },
+                fm.q and { icon = "share", label = _("Share"), tap = function() Explorer.shareSelected(fm) end } or nil,
                 { icon = "close", label = _("Cancel"), tap = function() fm:onToggleSelectMode(true) end },
             }
         else
@@ -575,6 +586,10 @@ function Explorer.places(fm)
         if seen[path] or lfs.attributes(path, "mode") ~= "directory" then return end
         seen[path] = true
         out[#out + 1] = { text = text or path:match("([^/]+)$") or path, icon = "file.folder", colour = true, path = path }
+    end
+    if fm.q and fm.q.root then -- what is in here is on every device
+        folder(fm.q.root, "Q")
+        folder(fm.q.root .. "/" .. require("apps/kos/qshare").FOLDER, _("Shared"))
     end
     -- folder shortcuts of the user
     local pins = {}
