@@ -3,6 +3,6 @@ Shares files and folders through Q: a copy goes into Q/Shared, which every devic
 Why: masih, 2026-12-23: files are shared through Q, from inside Explorer; one Q file system for all devices.
 
 - Kind: code
-- Code: frontend/apps/kos/qshare.lua, plugins/q.koplugin/main.lua (onQShared, neverShared, shareInfo), frontend/apps/kos/winexplorer.lua
+- Code: frontend/apps/kos/qshare.lua, plugins/q.koplugin/main.lua, frontend/apps/kos/winexplorer.lua
 - Check: luajit tools/corridor/functioncases_test.lua; tools/windowTests/run.sh share
 - See also: chooseFile.function (the windows of Explorer), qSink.function (what happens to Q when it grows)
