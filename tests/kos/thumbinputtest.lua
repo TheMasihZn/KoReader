@@ -121,6 +121,19 @@ assert(#r == 2 and r[1].record.meaning[1] == "do:back" and r[1].likely > 0.8 and
 -- colours: the shape as 32 coloured cells, and back
 local cells = MC.toColors(slow)
 assert(#cells == 32 and MC.same(MC.fromColors(cells), slow), "nothing is lost")
+---- the stick's speed: the same way for any frame rate, no jump in speed, and it comes to rest
+local function ride(step)
+    local x, v, most, before = 0, 0, 0, 0
+    for i = 1, 480 / step do
+        local d
+        d, v = T.follow(v, i * step <= 240 and 1000 or 0, step / 1000)
+        x, most, before = x + d, math.max(most, math.abs(v - before)), v
+    end
+    return x, v, most
+end
+local x4, v4, most = ride(4)
+local x40, v40 = ride(40)
+assert(math.abs(x4 - x40) < 1e-6 and math.abs(v4 - v40) < 1e-6 and math.abs(x4 - 240) < 2 and v4 < 20 and most < 70)
 ---- the cases of functions/thumbInput.function; "write" as argument writes the answers
 local function case(line)
     local out, k = {}, false
