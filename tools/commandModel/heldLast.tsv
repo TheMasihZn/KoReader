@@ -1,0 +1,41 @@
+خط فرمانو برام راه بنداز	panel open terminal
+سابقهٔ کتابامو بیار ببینم	panel open history
+لغت‌نامه رو بفرست گوشهٔ راست	panel open dictionary right
+تنظیماتو بذار پایین صفحه بمونه	panel open settings bottom
+ویکی‌پدیا رو تو یه پنجرهٔ شناور می‌خوام	panel open wikipedia float
+این ترمینال رو نمی‌خوام دیگه، جمعش کن	panel close terminal
+پنجرهٔ تاریخچه رو قایمش کن لطفاً	panel close history
+سه تا نون بربری هم بخریم، بنویس تو لیست خرید	delta shopping + سه تا نون بربری OR delta shopping + سه تا نون بربری هم بخریم
+به یادداشت‌هام اضافه کن که سه‌شنبه کلاس ندارم	delta notes + سه‌شنبه کلاس ندارم OR delta notes + که سه‌شنبه کلاس ندارم
+لیست خرید: پودر لباسشویی	delta shopping + پودر لباسشویی
+اولین چیز تو لیست خرید رو خریدم، حذفش کن	delta shopping - 1
+خط آخر یادداشت‌ها رو بردار	delta notes - 3
+برام بگو تو یادداشت‌هام چی نوشته	show notes
+خرابش کردم، برگردون به قبلش	back
+وضعیت رو ذخیره کن قبل از اینکه خراب شه	snapshot
+برگردیم به 0000	back 0000
+لپ‌تاپ و گوشی رو با هم هماهنگ کن	sync
+هر چی رو گوشی قبلیم باز مونده بیار رو این یکی	resume
+ترمینال سمت چپ، ویکی‌پدیا سمت راست	panel open terminal left|panel open wikipedia right
+استودیو رو ببند و تم‌ها رو باز کن	panel close studio|panel open themes
+به تنظیمات دست نزن	none
+چرا گربه‌ها این‌قدر می‌خوابن؟	none
+یه جوک بگو بخندیم	none
+قیمت دلار چنده	none
+let's have the wiki docked to the right edge	panel open wikipedia right
+I'm finished with the studio	panel close studio
+we need two lemons, write that on the shopping list	delta shopping + two lemons
+strike the first note	delta notes - 1
+hold on, reverse that	back
+make sure my laptop has all of this too	sync
+history left, dictionary right	panel open history left|panel open dictionary right
+who wrote war and peace	none
+turn the volume down a little	none
+fammi vedere le impostazioni qui sotto	panel open settings bottom
+il terminale non mi serve, chiudilo	panel close terminal
+serve anche il burro, scrivilo nella lista della spesa	delta shopping + il burro OR delta shopping + burro
+che ore sono a new york	none
+ich hätte gern Wikipedia unten	panel open wikipedia bottom
+die Einstellungen kannst du schließen	panel close settings
+erinnere dich an diesen Stand, ich komme zurück	snapshot
+wie hoch ist die zugspitze	none

@@ -269,7 +269,7 @@ function Qui:notUnderstood(sentence, why)
 end
 
 --- Asks the model's server; runs in a subprocess, so it returns text only: "+" and the answer, or "-" and why not.
-local function askModel(body)
+local function askModel(endpoint, body)
     local JSON = require("json")
     local http = require("socket.http")
     local ltn12 = require("ltn12")
@@ -277,7 +277,7 @@ local function askModel(body)
     local sink = {}
     socketutil:set_timeout(10, 180)
     local ok, code = http.request{
-        url = require("apps/kos/localmodel").ENDPOINT, method = "POST",
+        url = endpoint, method = "POST",
         headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body) },
         source = ltn12.source.string(body), sink = ltn12.sink.table(sink),
     }
@@ -291,33 +291,51 @@ end
 
 --[[--
 A sentence to commands; nothing runs. done(lines, sure) or done(nil, why).
-sure: nothing was guessed, the words are known or the person confirmed this sentence before.
+sure: nothing was guessed: the person confirmed this sentence before, or every word is known (and our own model agrees).
 ask(work, answered) runs work() beside the screen and calls answered(text); it may never call it, when the person stops it.
 ]]
 function Qui:understand(sentence, ask, done)
     sentence = sentence:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
     local qui = self:engine()
     local lines, how = QuiSentence.known(sentence, qui)
-    if lines then return done(lines, true) end
-    if how == "not" then return done(nil, _("This says what not to do, so nothing was done.")) end
+    if how == "learned" then return done(lines, true) end
 
+    -- Our own small model reads every sentence when its file is there: it is right more often than the known words.
+    -- Without it, the known words come first and the large model gets the rest.
     local LocalModel = require("apps/kos/localmodel")
-    if not require("apps/kos/services").enabled("llm") or LocalModel.state() == "none" then
-        return done(nil, _("Not understood, and the model on this device is not available."))
+    local small, enabled = LocalModel.commands, require("apps/kos/services").enabled("llm")
+    if enabled then small.start() end
+    local own = enabled and small.state() == "ready"
+    if not own then
+        if lines then return done(lines, true) end
+        if how == "not" then return done(nil, _("This says what not to do, so nothing was done.")) end
+        if enabled and LocalModel.state() ~= "ready" then
+            local state = small.state()
+            if state == "off" or state == "starting" or state == "unpacking" then return done(nil, small.waitText()) end
+        end
+        if not enabled or LocalModel.state() == "none" then
+            return done(nil, _("Not understood, and the model on this device is not available."))
+        end
+        local wait = LocalModel.waitText()
+        if wait then
+            LocalModel.start()
+            return done(nil, wait)
+        end
     end
-    local wait = LocalModel.waitText()
-    if wait then
-        LocalModel.start()
-        return done(nil, wait)
-    end
-    local request, why = QuiSentence.request(sentence, qui)
+    local request, why = QuiSentence[own and "compact" or "request"](sentence, qui)
     if not request then return done(nil, why) end
-    local body = require("json").encode(request)
-    ask(function() return askModel(body) end, function(answer)
+    local body, endpoint = require("json").encode(request), own and small.ENDPOINT or LocalModel.ENDPOINT
+    ask(function() return askModel(endpoint, body) end, function(answer)
         answer = answer or "-"
-        if answer:sub(1, 1) == "-" then return done(nil, _("The model did not answer: ") .. answer:sub(2)) end
+        if answer:sub(1, 1) == "-" then
+            if lines then return done(lines, true) end
+            return done(nil, _("The model did not answer: ") .. answer:sub(2))
+        end
         local found, reason = QuiSentence.read(answer:sub(2), qui, sentence)
-        if found then return done(found, false) end
+        -- sure only when the model and the known words say the same
+        if found then return done(found, lines ~= nil and table.concat(found, "\n") == table.concat(lines, "\n")) end
+        if lines then return done(lines, false) end
+        if how == "not" then return done(nil, _("This says what not to do, so nothing was done.")) end
         done(nil, reason == "none" and _("There is no command for this.") or _("Not understood: ") .. tostring(reason))
     end)
 end
@@ -344,6 +362,8 @@ function Qui:onQuiSentence(sentence)
     if type(sentence) == "string" and sentence:find("%S") then
         self:sentence(sentence)
     else
+        -- so that it is awake when the sentence is written
+        if require("apps/kos/services").enabled("llm") then require("apps/kos/localmodel").commands.start() end
         self:ask(_("What should be done?"), false, function(t) self:sentence(t) end)
     end
     return true

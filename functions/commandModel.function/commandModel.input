@@ -1,0 +1,4 @@
+{"apps": {"terminal": "Terminal", "settings": "Settings", "SSH": "SSH server"}, "lists": {"notes": ["Notes", 3]}, "snapshots": ["0000"], "say": "open the terminal on the right"}
+{"apps": {"texteditor": "Text editor", "files": "Files", "plan": "Plan"}, "lists": {"shopping": ["خرید", 2], "notes": ["یادداشت‌ها", 1]}, "snapshots": [], "say": "یک خط به خرید اضافه کن: نان"}
+{"apps": {"jsonview": "JSON viewer", "budget": "Monthly budget"}, "lists": {}, "snapshots": ["0000", "0012"], "say": "zurück zu 0012"}
+{"apps": {}, "lists": {"todo": ["To do", 0]}, "snapshots": [], "say": "cosa c'è nella lista?"}
