@@ -309,7 +309,9 @@ local function frame()
     s.started, s.ended = started, ended
     DragShape.stats.frames = DragShape.stats.frames + 1
     DragShape.stats.ms = DragShape.stats.ms + ended - started
-    s.slow = ended - started > DragShape.SLOW_MS and s.slow + 1 or 0
+    if s.shown_style == "window" then -- only the picture can be replaced by something quicker
+        s.slow = ended - started > DragShape.SLOW_MS and s.slow + 1 or 0
+    end
     if s.slow >= 3 and not s.view then s.simple = true end
     if s.off then plan() end
 end
