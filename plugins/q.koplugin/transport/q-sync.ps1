@@ -68,6 +68,9 @@ $CommonFlags = @(
     "--exclude", "secrets/**", "--exclude", ".secrets/**",
     "--log-file", $Log, "--log-level", "INFO"
 )
+# local-only paths (Q/.q/policy.tsv: builds, APKs, models) never go to Drive; the Q plugin writes this list
+$DriveExcludes = Join-Path $Q ".q\drive-excludes.txt"
+if (Test-Path $DriveExcludes) { $CommonFlags += @("--exclude-from", $DriveExcludes) }
 
 function Get-LedgerMaxSeq([string]$Path) {
     if (-not (Test-Path $Path)) { return 0 }

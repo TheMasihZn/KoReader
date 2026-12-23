@@ -35,6 +35,10 @@ local QTree = dofile(plugin_dir .. "/qtree.lua")
 local QFractal = require("apps/kos/qfractal")
 local QCentral = require("apps/kos/qcentral")
 local QFile = require("apps/kos/qfile")
+local QEmoji = dofile(plugin_dir .. "/qemoji.lua")
+local QRules = dofile(plugin_dir .. "/qrules.lua")
+local EMOJI_TSV = util.readFromFile(plugin_dir .. "/emoji256.tsv", "rb") or ""
+local EMOJI = QEmoji.parse(EMOJI_TSV)
 
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
@@ -410,6 +414,105 @@ function Q:seedTransport()
         local data = util.readFromFile(plugin_dir .. "/transport/" .. name, "rb")
         if data then writeIfChanged(bin .. "/" .. name, data) end
     end
+    -- the emoji list, so every node and the PC tools pick the same emoji for the same hash
+    if #EMOJI == 256 then writeIfChanged(self.root .. "/" .. QTree.META_DIR .. "/emoji256.tsv", EMOJI_TSV) end
+    -- rules that live in Q: written once with defaults, then edited in Q by the person
+    local policy_path = self.root .. "/" .. QTree.META_DIR .. "/policy.tsv"
+    if not util.readFromFile(policy_path, "rb") then util.writeToFile(QRules.DEFAULT_POLICY, policy_path, true) end
+    if util.makePath(self.root .. "/nfc") and not util.readFromFile(self.root .. "/nfc/tags.tsv", "rb") then
+        util.writeToFile(QRules.DEFAULT_TAGS, self.root .. "/nfc/tags.tsv", true)
+    end
+    -- local-only paths (builds, APKs, models) never go to Drive: the transport reads this file
+    writeIfChanged(self.root .. "/" .. QTree.META_DIR .. "/drive-excludes.txt", QRules.driveExcludes(self:policy()))
+end
+
+--- The rules of Q/.q/policy.tsv (defaults when the file is missing or empty).
+function Q:policy()
+    local rules = QRules.parsePolicy(util.readFromFile(self.root .. "/" .. QTree.META_DIR .. "/policy.tsv", "rb"))
+    if #rules == 0 then rules = QRules.parsePolicy(QRules.DEFAULT_POLICY) end
+    return rules
+end
+
+--- { [journal name] = md5 } of Q/.q/settings/*.qset (settings and layout of every node).
+function Q:settingsHashes(cache)
+    local out = {}
+    local dir = self.root .. "/" .. QTree.META_DIR .. "/settings"
+    fs.walk(dir, function(rel, size, mtime)
+        if rel:find("/") or not rel:match("%.qset$") then return end
+        local key = QTree.META_DIR .. "/settings/" .. rel
+        local c = cache and cache[key]
+        if c and c.size == size and c.mtime == mtime then
+            out[rel] = c.md5
+        else
+            out[rel] = fs.md5(dir .. "/" .. rel)
+            if cache and out[rel] then cache[key] = { size = size, mtime = mtime, md5 = out[rel] } end
+        end
+    end)
+    return out
+end
+
+--- This node's Q state hash: files + settings journals (what state.txt holds).
+function Q:stateHash(manifest)
+    return QTree.stateHash(manifest, md5string, self:settingsHashes())
+end
+
+--- Q state emoji of this node (4 emoji, equal on two nodes exactly when their Qs are equal).
+function Q:stateEmoji(manifest)
+    return QEmoji.fromHex(EMOJI, self:stateHash(manifest), QEmoji.STATE_COUNT)
+end
+
+--- { [id] = hex } from every node's Q/.q/sessions/<id>/state.txt.
+function Q:readAllStates()
+    local states = {}
+    local sessions = self.root .. "/" .. QTree.META_DIR .. "/sessions"
+    local ok, iter, dir_obj = pcall(lfs.dir, sessions)
+    if not ok then return states end
+    for id in iter, dir_obj do
+        if id ~= "." and id ~= ".." then
+            local text = util.readFromFile(sessions .. "/" .. id .. "/state.txt", "rb")
+            local hex = text and text:match("^(%x+)")
+            if hex then states[id] = hex end
+        end
+    end
+    return states
+end
+
+--- Node emoji of an instance id (3 emoji, shown above the node).
+function Q:nodeEmoji(id)
+    return QEmoji.fromHex(EMOJI, md5string(id), QEmoji.NODE_COUNT)
+end
+
+--[[--
+The "everything is one" banner: one line for the whole Q, then one per node with its node emoji
+and its Q state emoji. Returns text, oneness.
+]]
+function Q:onenessText(manifests)
+    local o = QTree.oneness(manifests, md5string, self:readAllStates())
+    local lines = {}
+    if o.one then
+        local e = QEmoji.fromHex(EMOJI, o.hash[o.ids[1]], QEmoji.STATE_COUNT)
+        lines[1] = _("All one · همه یکی‌اند") .. "  " .. QEmoji.label(e, "fa")
+        lines[2] = ("%d nodes: same files, same settings, same layout."):format(#o.ids)
+    elseif #o.ids < 2 then
+        lines[1] = _("Only this node so far · فقط همین نود")
+    else
+        lines[1] = ("Not one yet · هنوز یکی نیستند: %d different states on %d nodes"):format(o.groups, #o.ids)
+    end
+    for _i, id in ipairs(o.ids) do
+        local mark = (id == self:instanceId()) and " (this)" or ""
+        lines[#lines + 1] = ("%s %s%s  →  %s"):format(QEmoji.emojiText(self:nodeEmoji(id)), id, mark,
+            QEmoji.label(QEmoji.fromHex(EMOJI, o.hash[id], QEmoji.STATE_COUNT), "fa"))
+    end
+    return table.concat(lines, "\n"), o
+end
+
+function Q:showOneness()
+    local manifest, stats = self:publish()
+    if not manifest then
+        UIManager:show(InfoMessage:new{ text = _("Q is not writable: ") .. tostring(stats) })
+        return
+    end
+    UIManager:show(InfoMessage:new{ text = (self:onenessText(self:readAllManifests())) })
 end
 
 --- Appends a new delta revision to Q/.q/ledger.tsv and generates/appends
@@ -481,10 +584,13 @@ function Q:publish()
     local cache = cache_settings:readSetting("files", {})
     local t0 = os.time()
     local manifest, stats = QTree.scan(fs, self.root, cache)
+    local settings_hashes = self:settingsHashes(cache)
     cache_settings:saveSetting("files", cache)
     cache_settings:flush()
     local fp = QTree.fingerprint(manifest, md5string)
     writeIfChanged(dir .. "/manifest.tsv", QTree.serialize(manifest))
+    -- files + settings: other nodes compare this to see whether everything is one
+    writeIfChanged(dir .. "/state.txt", QTree.stateHash(manifest, md5string, settings_hashes) .. "\n")
     local version = require("version"):getCurrentRevision()
     writeIfChanged(dir .. "/presence.json", QTree.presence{
         instanceId = self:instanceId(),
@@ -502,6 +608,15 @@ function Q:publish()
     -- otherwise append only newly added or changed files.
     local ledger_exists = util.readFromFile(self.root .. "/" .. QTree.LEDGER_REL, "rb") ~= nil
     local diff = QTree.diff(ledger_exists and prev_manifest or {}, manifest)
+    -- the Drive ledger lists only what goes to Drive; local-only files travel by cable/Wi-Fi/BLE
+    local rules = self:policy()
+    for _i, k in ipairs({ "added", "updated" }) do
+        local kept = {}
+        for _j, e in ipairs(diff[k] or {}) do
+            if QRules.toDrive(rules, e.path) then kept[#kept + 1] = e end
+        end
+        diff[k] = kept
+    end
     local delta = self:appendUpdateScripts(diff, fp)
 
     logger.info("Q: published", stats.files, "files,", stats.hashed, "hashed in", os.time() - t0, "s",
@@ -680,8 +795,10 @@ function Q:showStatus()
         UIManager:show(InfoMessage:new{ text = _("Q is not writable: ") .. tostring(stats) })
         return
     end
-    local state = QTree.entangle(self:readAllManifests())
-    local text = ("Q: %s\ntotal node count (entangled devices): %d / %d seen\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
+    local manifests = self:readAllManifests()
+    local state = QTree.entangle(manifests)
+    local banner, oneness = self:onenessText(manifests)
+    local text = banner .. "\n\n" .. ("Q: %s\ntotal node count (entangled devices): %d / %d seen\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
         self.root, state.node_count or 0, state.total_devices or 0, self:instanceId(), stats.files, stats.bytes / 1048576)
         .. QTree.report(state)
     -- diverged and partial paths as a folder tree, one group folder each
@@ -702,7 +819,8 @@ function Q:showStatus()
     end
     self:showTree{
         title = _("Q entanglement"),
-        subtitle = string.format(_("%.1f %% entangled · %d diverged · %d partial"),
+        subtitle = (oneness.one and (_("All one") .. " " .. QEmoji.emojiText(self:stateEmoji(manifest)) .. " · ") or "")
+            .. string.format(_("%.1f %% entangled · %d diverged · %d partial"),
             100 * (state.ratio or 0), #state.diverged, #state.partial),
         details = text,
         entries = entries,
@@ -774,6 +892,7 @@ function Q:addToMainMenu(menu_items)
             { text = _("Integrate a level"), callback = function() self:writeIntegrand() end },
             { text = _("Overlaps between files (dedup report)"), callback = function() self:dedupReport() end },
             { text = _("Write level.q in every level"), callback = function() self:refreshLevelFiles() end },
+            { text = _("Are all nodes one? (emoji)"), callback = function() self:showOneness() end },
             {
                 text = _("Share & download ASAP (auto-sync)"),
                 help_text = _("Uploads new local Q files and downloads remote updates asynchronously as soon as KOReader opens, resumes, or detects changes."),

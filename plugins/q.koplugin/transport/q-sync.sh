@@ -67,6 +67,10 @@ RCLONE_COMMON=(
     --exclude "id_rsa*" --exclude "id_ed25519*" --exclude "id_ecdsa*"
     --exclude "secrets/**" --exclude ".secrets/**"
 )
+# local-only paths (Q/.q/policy.tsv: builds, APKs, models) never go to Drive; the Q plugin writes this list
+if [ -f "$Q/.q/drive-excludes.txt" ]; then
+    RCLONE_COMMON+=(--exclude-from "$Q/.q/drive-excludes.txt")
+fi
 
 push_drive() {
     log "push $Q -> $Q_REMOTE"

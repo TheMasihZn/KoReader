@@ -150,6 +150,45 @@ function QTree.fingerprint(manifest, md5string)
     return md5string(QTree.serialize(manifest))
 end
 
+--- What makes two Qs "the same": every path and its content, nothing else (mtime and the
+--- order files arrived in differ between devices, so they are left out). settings (optional)
+--- = { [journal name] = md5 } of Q/.q/settings/*.qset, the settings and screen layout of every
+--- node (frontend/apps/kos/qsettings.lua), so equal state also means equal settings.
+function QTree.contentText(manifest, settings)
+    local lines = {}
+    for _, rel in ipairs(sortedKeys(manifest or {})) do
+        lines[#lines + 1] = manifest[rel].md5 .. "\t" .. rel
+    end
+    for _, name in ipairs(sortedKeys(settings or {})) do
+        lines[#lines + 1] = settings[name] .. "\t" .. QTree.META_DIR .. "/settings/" .. name
+    end
+    return table.concat(lines, "\n") .. "\n"
+end
+
+--- Hex hash of contentText: equal on two devices exactly when their Qs hold the same files
+--- and the same settings journals. The Q state emoji are its first bytes (qemoji.lua).
+--- Each node writes its own to Q/.q/sessions/<id>/state.txt.
+function QTree.stateHash(manifest, md5string, settings)
+    return md5string(QTree.contentText(manifest, settings))
+end
+
+--[[--
+Are all nodes one? manifests = { [instanceId] = manifest }.
+Returns { one = bool, ids = { sorted }, hash = { [id] = hex }, groups = n distinct states }.
+states (optional) = { [id] = hex from that node's state.txt }. One means at least two nodes and
+every node's state is the same.
+]]
+function QTree.oneness(manifests, md5string, states)
+    local ids = sortedKeys(manifests or {})
+    local hash, seen, groups = {}, {}, 0
+    for _, id in ipairs(ids) do
+        -- a node's own state.txt (files + settings) when it wrote one, else its files only
+        hash[id] = (states and states[id]) or QTree.stateHash(manifests[id], md5string)
+        if not seen[hash[id]] then seen[hash[id]] = true; groups = groups + 1 end
+    end
+    return { one = #ids >= 2 and groups == 1, ids = ids, hash = hash, groups = groups }
+end
+
 --[[--
 Compares the manifests of all instances: manifests = { [instanceId] = manifest }.
 Returns {
