@@ -1,5 +1,5 @@
 --[[--
-Runs the examples of the saved functions windowsLook, fileExplorer, chooseFile, claudePrograms, uiControls and loadingPlaceholder (functions/*.function) on the
+Runs the examples of the saved functions windowsLook, fileExplorer, claudePrograms and others (functions/*.function) on the
 code they were written from. Run by tools/corridor/test.lua, or alone from the repository root:
     luajit tools/corridor/functioncases_test.lua            compare
     luajit tools/corridor/functioncases_test.lua --print windowsLook     print the answers, for new examples
@@ -131,6 +131,19 @@ function STEPS.claudePrograms()
             for _, a in ipairs(apps) do a.tap_only = true end
             local new_pins, new_seen = P.newPins(apps, pins, seen)
             return new_pins and { new_pins, new_seen } or false
+        end,
+    }
+end
+
+function STEPS.openFile()
+    local F = require("apps/kos/filetypes")
+    return {
+        find = function(user, shipped, path, declared)
+            local t, ext = F.lookup(F.merge(F.parse(user), F.parse(shipped)), path, declared ~= "" and declared or nil)
+            return t and { t.type, t.title, table.concat(t.open, " "), t.like, ext or "" } or false
+        end,
+        always = function(user, ext, way, open)
+            return F.withDefault(user, ext, way, { type = "t", title = "T", like = "", about = "", open = open })
         end,
     }
 end

@@ -87,29 +87,36 @@ end
 
 --- Asks "All apps" to run a program. Returns false when Android refused (an older APK has no such screen).
 function Programs.open(project)
+    return Programs.screen("zn.masih.apps.AppsActivity", { ["zn.masih.apps.PLAY"] = project })
+end
+
+--- Opens a screen of this APK in a task of its own, with text extras (ASCII only: JNI's text is not plain UTF-8).
+function Programs.screen(class_name, extras)
     local a = androidApp()
     if not a then return false end
     return a.jni:context(a.app.activity.vm, function(jni)
         local ffi = require("ffi")
         local env, activity = jni.env, a.app.activity.clazz
         local e = env[0]
-        local NEW_TASK = 0x10000000 -- "All apps" has a task of its own
+        local NEW_TASK = 0x10000000
         local function failed()
             if e.ExceptionCheck(env) == 0 then return false end
             e.ExceptionClear(env)
             return true
         end
         -- All local references go away when the frame is popped.
-        if e.PushLocalFrame(env, 16) ~= 0 then failed() return false end
+        if e.PushLocalFrame(env, 32) ~= 0 then failed() return false end
         local class = e.FindClass(env, "android/content/Intent")
         local intent = e.NewObject(env, class, e.GetMethodID(env, class, "<init>", "()V"))
         local function call(name, signature, ...)
             e.CallObjectMethod(env, intent, e.GetMethodID(env, class, name, signature), ...)
         end
         call("setClassName", "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
-            activity, e.NewStringUTF(env, "zn.masih.apps.AppsActivity"))
-        call("putExtra", "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
-            e.NewStringUTF(env, "zn.masih.apps.PLAY"), e.NewStringUTF(env, project))
+            activity, e.NewStringUTF(env, class_name))
+        for name, value in pairs(extras) do
+            call("putExtra", "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                e.NewStringUTF(env, name), e.NewStringUTF(env, value))
+        end
         call("addFlags", "(I)Landroid/content/Intent;", ffi.cast("int32_t", NEW_TASK))
         local start = e.GetMethodID(env, e.GetObjectClass(env, activity), "startActivity", "(Landroid/content/Intent;)V")
         e.CallVoidMethod(env, activity, start, intent)

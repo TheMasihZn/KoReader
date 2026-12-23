@@ -295,7 +295,7 @@ function FileManager:addFileActions(file_chooser)
             file_manager.selected_files[item.path] = item.dim
             self:updateItems(1, true)
         else
-            filemanagerutil.openFile(file_manager, item.path)
+            require("apps/kos/filehandlers").tap(file_manager, item.path)
         end
         return true
     end

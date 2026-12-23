@@ -402,9 +402,7 @@ function Device:init()
                         UIManager:scheduleIn(0.2, function()
                             -- .kos / .record and other kos file types go to their app, books to the reader
                             local ok, FileHandlers = pcall(require, "apps/kos/filehandlers")
-                            if ok and #FileHandlers:forFile(new_file) > 0 then
-                                FileHandlers:open(new_file)
-                            else
+                            if not (ok and FileHandlers:openShared(new_file)) then
                                 require("apps/reader/readerui"):doShowReader(new_file)
                             end
                         end)
