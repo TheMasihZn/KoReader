@@ -4,6 +4,7 @@ One section per version. The release script copies the section matching `kos/VER
 Write what changed in plain facts, one line each.
 
 ## Unreleased
+- QUI understands a sentence (`frontend/apps/kos/quisentence.lua`, button "Sentence…"): plain sentences in Persian, English, Italian and German by their words, the others with the model on the phone. The commands are shown before they run and can be corrected; a confirmed sentence is known the next time. By voice through a voice button of your own ("The rest is a command for QUI").
 - Live state and its word vectors are saved as functions (`functions/liveState.function`, `functions/wordVectors.function`), with a Python version (`tools/livestate.py`).
 - Live state app (`plugins/livestate.koplugin`, `frontend/apps/kos/livestate.lua`): everything said or typed joins one active state, an arrow on the unit sphere. Later sentences can change earlier ones, in Persian and English: "go back two words and replace it with …", "دو کلمه برو عقب و با … عوضش کن", delete, undo, "go back three words and run that" (runs voice buttons and triggers). Three views: Sphere, Codes (word codes, 51 cells), Numbers (the vector, its turn, qubit 0). Step or play through the frames; a snapshot is marked good, bad or other.
 - The stream is append-only and saves only the change of each frame, so a frame minus its change is the one before: `Q/.q/state/speech/<day>/<device>.jsonl`, written with `qstate.lua`. Devices share one state; a new one starts each day or after 500 words. Setting `kos_live_state`, on by default.
@@ -21,6 +22,11 @@ Write what changed in plain facts, one line each.
 - Files on the taskbar, tapped inside a book, opens Files instead of the desktop. Switching the Windows look inside a book no longer raises an error.
 - Programs made in Claude Code or with another AI (`frontend/apps/kos/claudeprograms.lua`): they are listed in Start, Home and search, and each new one gets an icon on the desktop. A tap opens it in its sandbox; voice, REST calls and QUI cannot start one. Needs an APK with the "Claude" or "AI" tab in All apps.
 - Taskbar on a folded phone: search and Task View no longer lie on top of Wi-Fi and battery. A narrow bar leaves out the date, then Wi-Fi and battery, then Task View and search (both are still reached from Start).
+- History, Favorites, collections and search results have the Windows look (`frontend/apps/kos/winlist.lua`): the window bar in thumb reach, file type icons, no lines, grey details. The first start switches them from covers to plain rows once. On a folded phone History shows only the date, or the time for today.
+- The panel at the bottom of a book, text fields and check boxes follow the Windows look: chosen options in the accent colour, tabs on a grey bar, a line in the accent colour under the field being typed in.
+- The float button of a floating window shows a dock icon; Files has no minimize and maximize buttons any more.
+- Fix: "Quick toggles" (now "Quick settings") and other plugin windows in the Home search did not open while an app window was open.
+- Fix: on a folded phone the main button of a dialog was blank when its text needed two lines.
 - Themes: a list longer than the window scrolls, so the taskbar stays on screen.
 - Fix: opening the top menu failed when the Focus plugin was on (a loop variable hid the translate function).
 - Fix: bringing back a minimized window that holds a text box closed KOReader.

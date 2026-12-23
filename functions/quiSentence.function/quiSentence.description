@@ -1,0 +1,9 @@
+Turns a sentence, spoken or written, in Persian, English, Italian or German, into QUI commands that are shown before they run.
+
+Why: masih can say what the screen should do; a language model translates words to commands, and only a fixed engine acts.
+
+- Kind: code
+- Code: frontend/apps/kos/quisentence.lua, frontend/apps/kos/quiwords.lua, tests/kos/quisentencetest.lua
+- Translations: none
+- Used by: plugins/qui.koplugin/main.lua (button "Sentence…", event QuiSentence), frontend/apps/kos/voicecommands.lua (builtin:qui)
+- Check: luajit tests/kos/quisentencetest.lua

@@ -1,7 +1,7 @@
 --[[--
 Files dressed as the Windows 11 File Explorer, while the Windows look is on (setting kos_win_look).
 
-    caption        folder name, minimize and close (both show the desktop)
+    caption        folder name, split, float, and close (shows the desktop)
     address row    back, forward, up, refresh, the path as buttons, search
     command row    New folder, Paste, Select, Sort, View, …(all actions), menu
     left pane      Home, recent, favourites, folder shortcuts, folders of the device (wide screens only)
@@ -282,12 +282,11 @@ local function headerClass()
         local app = Style.pick(Style.apps(), { "files" })[1]
         local ic = dp(20)
         if app then p:app(app, dp(12), math.floor((h - ic) / 2), ic) end
-        p:text(Explorer.folderName(self.path), dp(42), 0, w - (w >= dp(400) and 4 or 3) * bw - dp(50), c.text, { size = 15, middle = h })
+        p:text(Explorer.folderName(self.path), dp(42), 0, w - (w >= dp(400) and 3 or 2) * bw - dp(50), c.text, { size = 15, middle = h })
         if w >= dp(400) then
-            self:button(p, { icon = "split", x = w - 4 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "tile") end })
+            self:button(p, { icon = "split", x = w - 3 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "tile") end })
         end
-        self:button(p, { icon = "float", x = w - 3 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "float") end })
-        self:button(p, { icon = "minimize", x = w - 2 * bw, y = 0, w = bw, h = h, tap = desktop })
+        self:button(p, { icon = "float", x = w - 2 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "float") end })
         self:button(p, { icon = "close", x = w - bw, y = 0, w = bw, h = h, tap = desktop })
         -- the free part of the caption opens KOReader's menu, as the top of the screen always did
         end
@@ -423,6 +422,7 @@ local function rowIcon(kind)
     row_icons[kind] = icon
     return icon
 end
+Explorer.rowIcon = rowIcon
 
 --- The date, type and size columns of one row, in place of the single text at its right end.
 local function details(item, cols, last)
@@ -606,11 +606,18 @@ end
 
 --- The first time, the list is switched to plain rows with columns, as in Explorer. Covers are one tap away in View.
 local function detailsOnce(fm)
-    if G_reader_settings:isTrue("kos_win_details") then return end
+    if G_reader_settings:isTrue("kos_win_details") and G_reader_settings:isTrue("kos_win_details_lists") then return end
     ui():nextTick(function() -- plugins are loaded after the layout
         if not fm.coverbrowser then return end
-        G_reader_settings:makeTrue("kos_win_details")
-        fm.coverbrowser:setDisplayMode(nil)
+        if not G_reader_settings:isTrue("kos_win_details") then
+            G_reader_settings:makeTrue("kos_win_details")
+            fm.coverbrowser:setDisplayMode(nil)
+        end
+        if not G_reader_settings:isTrue("kos_win_details_lists") then -- History, Favorites and collections
+            G_reader_settings:makeTrue("kos_win_details_lists")
+            fm.coverbrowser.setupWidgetDisplayMode("history", nil)
+            fm.coverbrowser.setupWidgetDisplayMode("collections", nil)
+        end
     end)
 end
 
@@ -637,8 +644,6 @@ function Explorer.windowBar(fm, width)
         maximized = true,
         on_split = function() Explorer.asWindow(fm, "tile") end,
         on_float = function() Explorer.asWindow(fm, "float") end,
-        on_minimize = desktop,
-        on_maximize = function() Explorer.asWindow(fm, "float") end,
         on_close = desktop,
     }
     local holder = InputContainer:new{ bar }

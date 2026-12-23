@@ -1603,6 +1603,17 @@ arguments are:
                                    { qm_anchor = ges.pos } - anchor position
                                    { gesture = ges } - a `gestures` object
 --]]--
+--- Runs one action without a value, by an event that every window gets, not only the top one.
+-- Actions that need a value are left to execute().
+function Dispatcher:broadcast(action)
+    local s = settingsList[action]
+    if not s or s.category ~= "none" or s.configurable then return self:execute({ [action] = true }) end
+    if not self:isActionEnabled(s) then return end
+    Notification:setNotifySource(Notification.SOURCE_DISPATCHER)
+    UIManager:broadcastEvent(s.arg ~= nil and Event:new(s.event, s.arg) or Event:new(s.event))
+    Notification:resetNotifySource()
+end
+
 function Dispatcher:execute(settings, exec_props)
     if ((exec_props == nil or exec_props.qm_show == nil) and settings.settings and settings.settings.show_as_quickmenu)
             or (exec_props and exec_props.qm_show) then

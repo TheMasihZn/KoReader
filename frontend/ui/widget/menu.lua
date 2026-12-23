@@ -25,6 +25,7 @@ local UIManager = require("ui/uimanager")
 local UnderlineContainer = require("ui/widget/container/underlinecontainer")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
+local WinList = require("apps/kos/winlist")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local ffiUtil = require("ffi/util")
 local logger = require("logger")
@@ -689,7 +690,7 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
 
     if no_recalculate_dimen then return end
 
-    self.items_top_y = top_height
+    self.items_top_y = self.bar_low and 0 or top_height
     self.available_height = available_height
     self.item_dimen = Geom:new{
         x = 0, y = 0,
@@ -736,7 +737,8 @@ function Menu:init()
         if self.subtitle == nil and (self.show_path or self.title_bar_fm_style) then
             self.subtitle = ""
         end
-        self.title_bar = self.custom_title_bar or TitleBar:new{
+        self.win_list = WinList.wants(self)
+        self.title_bar = self.custom_title_bar or self.win_list and WinList.bar(self) or TitleBar:new{
             width = self.dimen.w,
             fullscreen = "true",
             align = "center",
@@ -907,13 +909,22 @@ function Menu:init()
     }
 
     local header = self.no_title and VerticalSpan:new{ width = 0 } or self.title_bar
+    -- the window bar of a list in the Windows look can stand at the bottom, below the page numbers
+    self.bar_low = self.win_list and self.title_bar.bottom
+    if self.win_list then
+        self.state_w = self.state_w or Screen:scaleBySize(34)
+        self.line_color = Blitbuffer.COLOR_WHITE
+    end
+    if self.bar_low then header = VerticalSpan:new{ width = 0 } end
     local body = self.item_group
     local footer = BottomContainer:new{
         dimen = self.inner_dimen:copy(),
-        self.page_info,
+        self.bar_low and VerticalGroup:new{ self.page_info, self.title_bar } or self.page_info,
     }
+    local return_dimen = self.inner_dimen:copy()
+    if self.bar_low then return_dimen.h = return_dimen.h - self.title_bar:getHeight() end
     local page_return = BottomContainer:new{
-        dimen = self.inner_dimen:copy(),
+        dimen = return_dimen,
         WidgetContainer:new{
             dimen = Geom:new{
                 x = 0, y = 0,
@@ -1121,6 +1132,7 @@ function Menu:updateItems(select_number, no_recalculate_dimen)
         local item = self.item_table[index]
         if item == nil then break end
         item.idx = index -- index is valid only for items that have been displayed
+        if self.win_list then WinList.row(self, item) end
         if index == self.itemnumber then -- focused item
             select_number = idx
         end

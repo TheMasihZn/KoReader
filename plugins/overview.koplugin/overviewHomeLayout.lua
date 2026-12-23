@@ -25,7 +25,7 @@ return {
         { action = "show_voxel_room",     label = _("Minecraft 3D Voxel Room (1:1 Scan)") },
         { action = "show_formulas",       label = _("Formulas") },
         { action = "show_json_viewer",    label = _("JSON viewer (pretty print)") },
-        { action = "show_quick_toggles",  label = _("Quick toggles") },
+        { action = "show_quick_toggles",  label = _("Quick settings") },
         { action = "errorinbox_prompt",   label = _("Error inbox: give me the errors") },
         { action = "errorinbox_add",      label = _("Error inbox: add an error") },
         { action = "q_sync_now",          label = _("Sync Q with Google Drive") },

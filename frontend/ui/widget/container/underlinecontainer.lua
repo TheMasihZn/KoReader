@@ -10,6 +10,10 @@ local Geom = require("ui/geometry")
 local Size = require("ui/size")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
+local function paintRect(bb, x, y, w, h, color)
+    if Blitbuffer.isColor8(color) then bb:paintRect(x, y, w, h, color) else bb:paintRectRGB32(x, y, w, h, color) end
+end
+
 local UnderlineContainer = WidgetContainer:extend{
     linesize = Size.line.thick,
     -- Line thickness while focused. The extra thickness (focus_linesize - linesize) is
@@ -76,7 +80,7 @@ function UnderlineContainer:_paintFocusBar(bb, line_x, bottom, line_width)
     -- Unfocused, we paint the bar over with the background: that is what undraws it.
     local color = self.focused and self.color or self.background
     if not color then return end
-    bb:paintRect(line_x, self:_focusBarTop(bottom), line_width, h, color)
+    paintRect(bb, line_x, self:_focusBarTop(bottom), line_width, h, color)
 end
 
 --- Repaint the line and the focus bar above it, leaving the child content alone.
@@ -88,7 +92,7 @@ function UnderlineContainer:repaintFocusIndicator(bb)
     local line_x, line_width = self:_getLineXAndWidth()
     local bottom = self.dimen.y + self:getSize().h
     self:_paintFocusBar(bb, line_x, bottom, line_width)
-    bb:paintRect(line_x, bottom - self.linesize, line_width, self.linesize, self.color)
+    paintRect(bb, line_x, bottom - self.linesize, line_width, self.linesize, self.color)
     return true
 end
 
@@ -124,7 +128,7 @@ function UnderlineContainer:paintTo(bb, x, y)
     end
     self[1]:paintTo(bb, x, p_y)
     local linesize = self.focused and self.focus_linesize or self.linesize
-    bb:paintRect(line_x, bottom - linesize, line_width, linesize, self.color)
+    paintRect(bb, line_x, bottom - linesize, line_width, linesize, self.color)
     if self.focused then
         self:_paintFocusBar(bb, line_x, bottom, line_width)
     end

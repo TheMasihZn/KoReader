@@ -4,3 +4,6 @@
 [true,false]
 [[120,56,82],[120,56,82],[120,0,82],[120,0,82],[0,0,82]]
 [1,2,3,3,1]
+["pdf","folder","folder","other","folder",false]
+["history","search","favorites","collections","collections"]
+["time","date","date"]
