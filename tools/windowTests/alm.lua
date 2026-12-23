@@ -1,0 +1,105 @@
+-- A long press on a corner shows one ALM answer that goes by itself: on the desktop, over an app, over search,
+-- over dialogs with and without a keyboard.
+dofile(DIR .. "/pre.lua")
+G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- a PC has keys of its own
+local UIManager = require("ui/uimanager")
+local Event = require("ui/event")
+local Geom = require("ui/geometry")
+local Screen = require("device").screen
+local W, H = Screen:getWidth(), Screen:getHeight()
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local function touch(kind, x, y)
+    UIManager:sendEvent(Event:new("Gesture", { ges = kind, pos = Geom:new{ x = x, y = y, w = 0, h = 0 },
+        time = require("ui/time").now() }))
+end
+local function top()
+    for i = #UIManager._window_stack, 1, -1 do
+        local w = UIManager._window_stack[i].widget
+        if not w.toast then return w end
+    end
+end
+local function card()
+    for _, w in ipairs(UIManager._window_stack) do if w.widget.name == "alm_glance" then return w.widget end end
+end
+local function shot(name) UIManager:forceRePaint() Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
+local CORNERS = { { 6, 6 }, { W - 6, 6 }, { 6, H - 6 }, { W - 6, H - 6 } }
+local function everyCorner(where, corners)
+    local below, last = top(), nil
+    for i, c in ipairs(corners or CORNERS) do
+        touch("hold", c[1], c[2]) touch("hold_release", c[1], c[2])
+        local now = card()
+        check(now and now ~= last, where .. ": corner " .. i .. " gives an answer")
+        check(top() == below, where .. ": corner " .. i .. " opens no window")
+        last = now
+    end
+    UIManager:forceRePaint()
+    if last then
+        local d = last.dimen
+        check(d.x >= 0 and d.y >= 0 and d.x + d.w <= W and d.h <= H * 0.55, where .. ": the card fits")
+    end
+    shot(where)
+end
+local AlmGlance = require("apps/kos/almglance")
+local seconds = AlmGlance.seconds
+local dialog
+local function keyboard() local k = top() return k and k.is_keyboard and k or nil end
+local steps = {
+    function()
+        everyCorner("desktop")
+        touch("tap", card().dimen.x + 20, card().dimen.y + 20)
+        check(not card(), "a tap puts it away")
+        AlmGlance.seconds = function() return 1 end
+        touch("hold", 6, 6) check(card(), "shown again")
+    end,
+    function()
+        check(not card(), "it goes by itself")
+        AlmGlance.seconds = seconds
+        require("apps/kos/usearch").show()
+    end,
+    function() everyCorner("search", keyboard() and { CORNERS[1], CORNERS[2] }) end,
+    function()
+        pcall(dofile, DIR .. "/pre.lua")
+        dialog = require("ui/widget/inputdialog"):new{ title = "Name", input = "abc",
+            buttons = { { { text = "Close", id = "close", callback = function() UIManager:close(dialog) end } } } }
+        UIManager:show(dialog) dialog:onShowKeyboard()
+    end,
+    function()
+        local k = keyboard()
+        check(k, "the keyboard is open")
+        everyCorner("dialog", { CORNERS[1], CORNERS[2] })
+        check(keyboard() == k and dialog:getInputText() == "abc", "the keyboard and the text stay")
+        UIManager:close(card())
+        touch("hold", k.dimen.x + 30, k.dimen.y + k.dimen.h - 30)
+        check(not card(), "a key keeps its long press")
+    end,
+    function()
+        pcall(dofile, DIR .. "/pre.lua")
+        UIManager:show(require("ui/widget/confirmbox"):new{ text = "A question" })
+    end,
+    function() everyCorner("question") UIManager:close(card()) UIManager:close(top())
+        UIManager:broadcastEvent(Event:new("KosOpenApp", "settings")) end,
+    function()
+        everyCorner("app")
+        local d = card().dimen
+        touch("hold", d.x + d.w / 2, d.y + d.h - 10)
+        check(not card() and top().buttons, "holding the card opens what ALM can do")
+        shot("menu")
+        top().buttons[1][1].callback()
+    end,
+    function() check((top().title or ""):find("^ALM #"), "the same answer stays open") shot("open") UIManager:close(top())
+        local all = require("apps/kos/appregistry").app("alm") check(all, "ALM is an app") require("apps/kos/appregistry"):launch(all)
+        check(top().buttons and #top().buttons == 4, "the app is the list") UIManager:close(top()) end,
+    function() pcall(dofile, DIR .. "/pre.lua") require("apps/filemanager/filemanager").instance.alm:showChronicle()
+        check(select(2, top().text:gsub("#", "")) >= 14, "every answer is in the chronicle") end,
+}
+local i = 0
+local function step()
+    i = i + 1
+    if not steps[i] then log(n .. " checks, " .. failed .. " failed") return UIManager:quit(0) end
+    local ok, err = xpcall(steps[i], debug.traceback)
+    if not ok then failed = failed + 1 log("ERROR step", i, tostring(err)) end
+    UIManager:scheduleIn(2.5, step)
+end
+step()

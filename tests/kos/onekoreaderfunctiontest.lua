@@ -87,7 +87,7 @@ function RUN.cornerAsksAlm(case)
     package.loaded["ui/uimanager"] = { show = function(_, o) result = o.text end }
     package.loaded["apps/filemanager/filemanager"] = { instance = { handleEvent = function(_, e)
         if case.almOff then return false end
-        result = e == "AlmAsk" and "ask" or e
+        result = e == "AlmGlance" and "answer" or e
         return true
     end } }
     _G.G_reader_settings = { nilOrTrue = function() return case.setting ~= false end }
@@ -97,6 +97,8 @@ function RUN.cornerAsksAlm(case)
     _G.G_defaults = { readSetting = function(_, k) return zones[k] end }
     local top = case.top == "layer" and layer
         or { covers_fullscreen = case.top.full, modal = case.top.modal, name = case.top.name }
+    local k = case.top.keyboard
+    if k then top.is_keyboard, top.dimen = true, { x = k[1], y = k[2], w = k[3], h = k[4] } end
     local taken = dofile("frontend/apps/kos/almcorner.lua").handle(
         { ges = case.gesture or "hold", pos = { x = case.pos[1], y = case.pos[2] } }, top)
     assert(taken == (result ~= "pass"), "taken and result disagree")
