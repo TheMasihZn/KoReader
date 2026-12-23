@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (67)
+## Plugins and apps (68)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -67,7 +67,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Quick settings** (app): [plugins/quicktoggles.koplugin](plugins/quicktoggles.koplugin) — Android quick-settings tiles for KOReader and kos features: Wi-Fi, night mode, light, rotation lock, Back button, keyboard dock, Q sync, text and interface size, plugins and more.…
 - **Reading comfort** (app): [plugins/readingcomfort.koplugin](plugins/readingcomfort.koplugin) — Fonts and settings that many people with dyslexia or ADHD find easier to read: OpenDyslexic, Atkinson Hyperlegible, Lexend and Andika, for books and/or menus, plus a comfortable-s…
 - **Reminders** (app): [plugins/reminders.koplugin](plugins/reminders.koplugin) — Reminders that fire when something happens, not at a clock time: when you come back to the device, plug or unplug the charger, go online, open a book or an app, or after every N p…
-- **REST and bot** (app): [plugins/restbot.koplugin](plugins/restbot.koplugin) — Telegram messages and HTTP requests become REST calls on this device: GET and SET settings, open apps, send events, add routes on the fly. New routes wait for your approval here.…
+- **REST** (app): [plugins/restbot.koplugin](plugins/restbot.koplugin) — HTTP requests become REST calls on this device: GET and SET settings, open apps, send events, add routes on the fly. New routes wait for your approval here. Only the tokens you li…
 - **Service Center** (app): [plugins/servicecenter.koplugin](plugins/servicecenter.koplugin) — One-tap hub for reusable Google Colab background jobs, Google Services & Actions, local LLM/Gemma code workflows, one-liners, and adaptive ping-pong reply-timeout scheduling.
 - **Settings** (app): [plugins/settings.koplugin](plugins/settings.koplugin) — Every setting under one of three heads: Time, Space, Energy. The first ones in each head are the ones that change the most. Search finds a setting by any name it has had (brightne…
 - **Share** (app): [plugins/share.koplugin](plugins/share.koplugin) — Send files to your laptop's shared folder and fetch files from it, over Wi-Fi. Uses the same laptop address and PIN as the Gemma app. Also adds "Send to laptop" to a file's long-p…
@@ -75,6 +75,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Snapshots** (app): [plugins/snapshot.koplugin](plugins/snapshot.koplugin) — Save where an unfinished discussion stands as one plain Markdown file: decisions, open questions, the next step and the formulas in play. Each one is numbered 0000, 0001, … (after…
 - **SSH**: [plugins/SSH.koplugin](plugins/SSH.koplugin) — Connect and transfer files to the device using SSH.
 - **Studio** (app): [plugins/studio.koplugin](plugins/studio.koplugin) — Write KOReader OS apps on the device: create an app from a template, edit its files, check them for errors, read the log, and package the app as a .zip to share.
+- **Telegram** (app): [plugins/telegram.koplugin](plugins/telegram.koplugin) — Your own Telegram bots as a way into UniOS: a bot can be the phone's clipboard, or take sentences and commands. A bot obeys only your Telegram account. Steps that can't be undone…
 - **Terminal emulator** (app): [plugins/terminal.koplugin](plugins/terminal.koplugin) — KOReader's terminal emulator. In KOReader OS it is also an app on Home; the title bar has minimize (the shell keeps running) and close.
 - **Text editor**: [plugins/texteditor.koplugin](plugins/texteditor.koplugin) — A basic text editor for making small changes to plain text files.
 - **Themes** (app): [plugins/themes.koplugin](plugins/themes.koplugin) — One default look for every app, and any app can have its own. Font size, line strength, corner roundness, spacing, icon size. Save a look under a name and switch to it later.
@@ -87,7 +88,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (162)
+## kos modules (163)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -221,7 +222,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **subscreen**: [frontend/apps/kos/subscreen.lua](frontend/apps/kos/subscreen.lua) — A part of the screen that a widget takes for the whole screen.
 - **swipetype**: [frontend/apps/kos/swipetype.lua](frontend/apps/kos/swipetype.lua) — SwipeType: swipe typing and word suggestions for UniOS's own keyboard, sharing what it learns with the phone keyboard (IntellijCommunityAndroid keyboard/ime: SwipeDecoder, WordMod…
 - **systeminput**: [frontend/apps/kos/systeminput.lua](frontend/apps/kos/systeminput.lua) — The phone's own keyboard for UniOS text fields.
-- **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — Telegram bot as a front door to the REST router. The device asks Telegram for new messages (long polling from the device outwards), so nothing on the device is open to the interne…
+- **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — One Telegram bot as a way into UniOS: what a message means, who may send it, what is asked first. Pure Lua, no network and no screen: updates go in, calls for Telegram come out in…
+- **telegramnet**: [frontend/apps/kos/telegramnet.lua](frontend/apps/kos/telegramnet.lua) — The way to Telegram: calls in a process of their own, so the screen never waits, over TLS that is checked.
 - **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
 - **threefinger**: [frontend/apps/kos/threefinger.lua](frontend/apps/kos/threefinger.lua) — Three fingers on a window: pull them together or apart to resize it, move them to move it.
 - **thumbinput**: [frontend/apps/kos/thumbinput.lua](frontend/apps/kos/thumbinput.lua) — The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be done there. Asked for by masih, 2026-12-23. In words: fu…
@@ -252,7 +254,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — KOReader OS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from KOReader OS on Android and viewing the live compute…
 
-## Documents (55)
+## Documents (56)
 
 - [doc/Apps.md](doc/Apps.md) — Writing apps for KOReader OS
 - [doc/Building.md](doc/Building.md) — Setting up a build environment for KOReader
@@ -305,12 +307,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/standards/threadsLikeGit.md](doc/standards/threadsLikeGit.md) — Threads of thought like git
 - [doc/standards/trackFormat.md](doc/standards/trackFormat.md) — One track format for everything physical
 - [doc/statelessOs.md](doc/statelessOs.md) — Stateless OS: seeds, checkpoints, shared desktop
+- [doc/telegram.md](doc/telegram.md) — UniOS from Telegram
 - [doc/thoughtsInIntellij.md](doc/thoughtsInIntellij.md) — Threads of thought in IntelliJ's Git log
 - [doc/touchChannels.md](doc/touchChannels.md) — Touch channels: fingers, gaze and muscles as entropy frames
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (129)
+## Tools and tests (131)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -437,6 +440,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
+- [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
+- [tools/windowTests/telegramStandIn.py](tools/windowTests/telegramStandIn.py)
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/winIcons.py](tools/winIcons.py)

@@ -1,0 +1,9 @@
+Lets a Telegram bot work the system: its owner's messages become commands, clipboard texts and files; nobody else is obeyed.
+
+Why: masih wants to reach UniOS from Telegram, from any device; who controls the bot controls the phone, so who may, and what is asked first, matters most.
+
+- Kind: code
+- Code: frontend/apps/kos/telegrambot.lua, frontend/apps/kos/telegramnet.lua, plugins/telegram.koplugin/main.lua, tests/kos/bottest.lua, tools/windowTests/telegram.lua, tools/windowTests/telegramStandIn.py
+- Translations: none
+- Used by: plugins/telegram.koplugin/main.lua
+- Check: luajit tests/kos/bottest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh telegram
