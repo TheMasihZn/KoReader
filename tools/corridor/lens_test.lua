@@ -7,12 +7,14 @@ math.randomseed(7)
 
 -- there and back again, one-to-one, inside the free space
 local function roundTrips(name, map, count)
-    local worst, out, lost = 0, 0, 0
+    local worst, out, lost, hidden = 0, 0, 0, 0
     local s, b = map.source, map.bounds
     for _ = 1, count do
         local sx, sy = s.x + math.random() * s.w, s.y + math.random() * s.h
         local x, y = map:toScreen(sx, sy)
-        if not map:contains(x, y) then out = out + 1 else
+        if not map:contains(x, y) then
+            if map.kind == "gap" then out = out + 1 else hidden = hidden + 1 end
+        else
             local qx, qy = map:toSource(x, y)
             worst = math.max(worst, math.abs(qx - sx), math.abs(qy - sy))
         end
@@ -25,6 +27,7 @@ local function roundTrips(name, map, count)
     end
     ok(worst < 1e-3, name .. ": back at the same place, worst " .. worst)
     ok(out == 0, name .. ": " .. out .. " places land on the keyboard")
+    ok(hidden < count * 0.012, name .. ": " .. hidden .. " of " .. count .. " places are behind the keyboard's round corners")
     ok(lost == 0, name .. ": " .. lost .. " places lost")
 end
 
@@ -92,14 +95,102 @@ ok(Lens.hole(screen, screen) == nil, "a shape as big as the screen: no mapping")
 
 ok(Lens.forKeyboard({ mode = "docked", visible = true, rect = band }, screen) == nil, "docked: nothing bent")
 ok(Lens.forKeyboard({ mode = "split", visible = false, rect = band, gap = band }, screen) == nil, "closed: nothing bent")
-ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen).kind == "gap", "split: gap")
+ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen).kind == "bridge", "split: bridge")
 ok(Lens.forKeyboard({ mode = "floating", visible = true, rect = places.middle }, screen).kind == "hole", "floating: hole")
 local pad = Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen, { { x = 634, y = 1700, w = 544, h = 300 } })
 roundTrips("half of the gap holds a touchpad", pad, 5000)
-ok(pad.bounds.h == 300 and not pad:contains(900, 1750), "the touchpad's place is left alone")
+ok(pad.kind == "bridge" and pad.bounds.y + pad.bounds.h == 1700 and not pad:contains(900, 1750), "the touchpad's place is left alone")
 ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen, { { x = 634, y = 1400, w = 544, h = 600 } }) == nil, "a full gap: nothing bent")
 local kept = Lens.reachRect(places.middle, screen, 0.6, { { x = 400, y = 500, w = 800, h = 380 } })
 ok(kept.y == 880 and kept.x == 0 and kept.h > 580, "a dialog above the keyboard stays straight")
 roundTrips("beside a dialog", Lens.hole(places.middle, kept), 5000)
+
+-- Differentiable: on straight ways the largest change of place and of speed from step to step must fade
+-- with the step. A jump keeps the first, a crease keeps the second.
+local function change(map, d, ways)
+    math.randomseed(5)
+    local s, place, speed = map.source, 0, 0
+    for _ = 1, ways do
+        local ax, ay = s.x + math.random() * s.w, s.y - 60 + math.random() * (s.h + 50)
+        local t = math.random() * 2 * math.pi
+        local px, py, vx, vy
+        for i = 0, 120 / d do
+            local x, y = ax + math.cos(t) * i * d, ay + math.sin(t) * i * d
+            -- not over the edge of the screen, nor through the pole, which is seen on all sides of the shape
+            if x > s.x and x < s.x + s.w and y < s.y + s.h - 1
+                and (map.kind ~= "hole" or math.abs(x - map.cx) + math.abs(y - map.cy) > 150) then
+                local a, b = map:toScreen(x, y)
+                a, b = a or x, b or y
+                if px then
+                    local ux, uy = (a - px) / d, (b - py) / d
+                    place = math.max(place, math.abs(a - px) + math.abs(b - py))
+                    if vx then speed = math.max(speed, math.abs(ux - vx) + math.abs(uy - vy)) end
+                    vx, vy = ux, uy
+                end
+                px, py = a, b
+            else
+                px, vx = nil, nil
+            end
+        end
+    end
+    return place, speed
+end
+local whole = { x = 634, y = 1400, w = 544, h = 600 }
+local function split(rect, gap, covered, keep)
+    return Lens.forKeyboard({ mode = "split", visible = true, rect = rect, gap = gap }, screen, covered, keep)
+end
+local smooth = {
+    split = split(band, whole),
+    ["split, off centre"] = split({ x = 0, y = 1280, w = 1812, h = 720 }, { x = 634, y = 1280, w = 482, h = 720 }),
+    ["split, keys at the end of the gap"] = split(band, whole, { { x = 634, y = 1800, w = 544, h = 200 } }),
+    ["split, a dialog above"] = split(band, whole, nil, { { x = 400, y = 900, w = 900, h = 420 } }),
+    ["split, narrow phone"] = Lens.forKeyboard({ mode = "split", visible = true, rect = { x = 0, y = 1150, w = 720, h = 550 },
+        gap = { x = 250, y = 1150, w = 220, h = 550 } }, { x = 0, y = 0, w = 720, h = 1700 }),
+    hourglass = Lens.bridge(band, whole, 400, function(y)
+        local r = 272 * (0.675 + 0.325 * math.cos(2 * math.pi * (y - 1400) / 600))
+        return 906 - r, 906 + r
+    end),
+    floating = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 700, y = 1300, w = 900, h = 500 } }, screen),
+    ["floating at the edge"] = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 612, y = 1476, w = 1200, h = 700 } }, screen),
+}
+for name, map in pairs(smooth) do
+    if map.kind == "bridge" then
+        roundTrips("bridge " .. name, map, 20000)
+        local o, s, empty = map.bounds, map.source, 0
+        for _ = 1, 20000 do -- every free place shows something
+            local x, y = o.x + math.random() * o.w, o.y + math.random() * o.h
+            if map:contains(x, y) then
+                local u, v = map:toSource(x, y)
+                if u < s.x - 1e-6 or u > s.x + s.w + 1e-6 or v < s.y - 1e-6 or v > s.y + s.h + 1e-6 then empty = empty + 1 end
+            end
+        end
+        ok(empty == 0, "bridge " .. name .. ": " .. empty .. " empty places")
+    end
+    local p1, v1 = change(map, 0.5, 150)
+    local p2, v2 = change(map, 0.05, 150)
+    ok(p2 < p1 * 0.15, ("%s: no jump, %.3f then %.3f"):format(name, p1, p2))
+    ok(v2 < v1 * 0.2, ("%s: no crease, %.4f then %.4f"):format(name, v1, v2))
+end
+local p1 = change(Lens.gap(band, shapes.rectangle), 0.5, 150)
+local p2 = change(Lens.gap(band, shapes.rectangle), 0.05, 150)
+ok(p2 > p1 * 0.5, "this test sees the jump of the plain gap")
+ok(split(band, whole, { { x = 634, y = 1400, w = 544, h = 100 } }).kind == "gap", "a gap closed at the top: no bridge")
+ok(smooth["split, a dialog above"].bounds.y >= 1320, "a dialog above the split keyboard stays straight")
+
+-- the pointer that changes sides
+local p, v, fastest, past = 0, 300, 0, 0
+for _ = 1, 2000 do
+    local q, u = Lens.glide(p, v, 500, 0.001)
+    fastest = math.max(fastest, math.abs((q - p) / 0.001 - v))
+    past = math.max(past, q - 500)
+    p, v = q, u
+end
+ok(past < 1e-9, "glide does not swing past")
+ok(fastest < 200, "glide begins with the speed the pointer had, " .. fastest)
+ok(math.abs(p - 500) < 1e-6 and math.abs(v) < 1e-4, "glide arrives")
+local a, av = Lens.glide(0, 300, 500, 0.1)
+local b, bv = 0, 300
+for _ = 1, 10 do b, bv = Lens.glide(b, bv, 500, 0.01) end
+ok(math.abs(a - b) < 1e-9 and math.abs(av - bv) < 1e-7, "glide is the same at any frame rate")
 print(string.format("%d checks, %d failed", n, bad))
 os.exit(bad == 0 and 0 or 1)

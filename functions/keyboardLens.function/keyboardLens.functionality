@@ -1,6 +1,6 @@
 # Function: keyboardLens.function
 
-Two mappings between "source" (the program's own, unbent place) and "screen" (where it is seen). Coordinates are
+Three mappings between "source" (the program's own, unbent place) and "screen" (where it is seen). Coordinates are
 continuous: pixel i covers [i, i + 1). Rectangles are [x, y, w, h].
 
 ## Input Contract
@@ -9,6 +9,9 @@ An example line is a list of steps; the first makes a map, the others ask it som
 
 - `["gap", band, covered]`: band is the covered rectangle (whole pixels); covered are the rectangles inside it that hold
   something (key blocks, a touchpad). What is left of the band, of any shape, is the free space.
+- `["bridge", band, mouth, room]`: the same band, when the free space is the rectangle `mouth` that is open at the top (its top
+  is the band's top). room: how many pixels above the band may take part.
+- `["glide", place, speed, to, dt]`: no map; one step of a pointer whose place changes sides (seconds, pixels).
 - `["hole", shape, screen, reach, keep]`: shape is a floating keyboard. reach (0.6): how far around it things bend, as a
   share of its size. keep: rectangles that must stay straight, such as the dialog one types into.
 - `["toScreen", x, y]`, `["toSource", x, y]`, `["scale", x, y]` (how much the picture shrinks at a source place).
@@ -16,6 +19,7 @@ An example line is a list of steps; the first makes a map, the others ask it som
 ## Output Contract
 
 - gap: `["gap", bounds of the free space]`; hole: `["hole", the rectangle O that takes part]`; false when nothing can be bent.
+- bridge: `["bridge", the rectangle that takes part]`; false when room is under 24 pixels: use gap then. glide: `[place, speed]`.
 - toScreen: `[x, y]` in thousandths of a pixel, false outside the bent part. toSource: the same, false on the keyboard and
   outside the bent part (nothing moved there: use the place itself). scale: `[across, down]` in thousandths, 1000 = unchanged.
 
@@ -27,13 +31,31 @@ free area above y, A = whole free area; band C.
     toSource   u = (free length left of x in this row) / L(y),  v = A(y) / A,  source = (C.x + u C.w, C.y + v C.h)
     toScreen   the last row whose A(y) <= v A;  in it the place with u L(y) free length to its left
 
+Bridge. A pointer that crosses from the upper screen into the gap keeps its motion: place and speed never jump.
+c(p) = (1 - cos pi p) / 2 for p in 0..1, 0 before, 1 after. Sides l, r: from the band's edges to the mouth's.
+
+1. room = min(room, floor(0.7 max(l, r))). B = the band's top, y0 = B - room, y1 = B - room / 2,
+   y2 = B + min(0.06 room, mouth.h / 4), hinge = (y2 - B) / 2. all, seen = height from y0 to the band's and to the mouth's end.
+2. toScreen: s = sy - y0, t = y0 + s / (1 + q s) with q = 1 / seen - 1 / all (keys at the end of the gap squeeze what is above
+   them, more and more towards the end); xi = c((t - y1) / (y2 - y1)); each side moves from the band's edge to the mouth's by xi;
+   x = the place between them with the same share u as in the source; y = t + e(x) c((t - y0) / (y1 - y0)).
+3. e(x), 0 over the mouth. Else p = share of the side, 0 at the band's edge; E = B - y1, D = y2 - y1; d(p) = E - D acos(1 - 2p) / pi.
+   p >= 0.15: d above hinge, 0 below -hinge, (d + hinge)^2 / (4 hinge) between. p < 0.15: the cube in z = 0.15 - p that has
+   value, slope and curvature of d at 0.15 and the value E at the edge.
+4. toSource: solve p + g c(p) = (y - y0) / (y1 - y0) with g = e(x) / (y1 - y0) by Newton between brackets (t = y - e(x) from y1 + e(x)
+   on), then the steps of 2 backwards.
+5. An outline narrower than the mouth further down takes the mouth's place in 2. A gap closed at the top has no bridge: gap.
+
+glide: critically damped, exact for any dt, w = 18 per second: d = place - to, b = speed + w d;
+place = to + (d + b dt) exp(-w dt), speed = (speed - w b dt) exp(-w dt).
+
 Hole. O = the shape widened by floor(reach * size) on each side, cut at the screen, and cut at the edge of each keep
 rectangle that lies beside the shape (on the side that costs least). K = the shape.
 
 1. Pole c, on each axis: c = K.lo + K.size * l / (l + r), l and r the room between K and O on both sides.
 2. ax = K.w / O.w, ay = K.h / O.h. An axis with a share of 0.995 or more is not bent and counts as 0 below.
-3. X, Y = distance from c as a share of the distance from c to O's edge on that side; rho = max(X, Y);
-   a = rho / max(X / ax, Y / ay) (where the ray leaves K); k = a^2 / (1 - a)^2.
+3. X, Y = distance from c as a share of the distance from c to O's edge on that side; rho = |(X, Y)|, a = rho / |(X / ax, Y / ay)|,
+   |(u, v)| = (u^12 + v^12)^(1/12), a rectangle with round corners (the plain one has creases); rho >= 1: not moved; a is where the ray leaves K; k = a^2 / (1 - a)^2.
 4. toSource: s = rho - k (1 - rho)^2 / rho.   toScreen: rho = 2k / (2k - s + sqrt(s^2 + 4k (1 - s))).
 5. The place keeps its direction from c; its distance is multiplied by s / rho (or rho / s).
 6. The pole itself has no direction: toScreen gives the nearest edge of K that has room beside it.
@@ -46,7 +68,10 @@ down by itself where the picture is squeezed.
 
 ## Rules
 
-- One-to-one: toScreen(toSource(p)) = p. No two places share a picture and none is lost.
+- One-to-one: toScreen(toSource(p)) = p. No two places share a picture. bridge and hole hide up to 1 in 100 places behind the
+  keyboard's corners: the price for being differentiable. gap hides none, but jumps at the band's edge.
+- Halving the step of a straight way halves the largest change of place and of speed (bridge, hole). Only the pole of a hole is
+  seen on all sides at once; a pointer that crosses it glides over.
 - At the edge of O nothing has moved, so there is no seam.
 - What is being typed into is never bent. Things of priority 1 and more are not covered (overlapRule.function).
 - A window that lays its content out around the keyboard itself (flowAround.function) is not bent as well.

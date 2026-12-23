@@ -6,13 +6,34 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | Keyboard | What happens |
 |---|---|
 | docked | nothing; the program has its own room |
-| split | the whole covered band goes into the gap between the halves, whatever the gap's shape |
+| split | the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
+| split, with something at the top of the gap or a dialog close above | the covered band alone goes into what is free, of any shape (mapping 2); a pointer jumps at its edge |
 | floating, reach | the content bends around the keyboard, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
 The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, on by default).
 
-## Mapping 1: a gap of any shape
+## Mapping 1: a bridge into the gap
+
+masih, 2026-12-23: the pointer's motion must not break off when it passes from the upper screen into the gap, like an object in an
+Einstein-Rosen bridge; everything differentiable, written as formulas, with smooth edges, giving up exactness where needed.
+
+B is the top of the keyboard, y0 < y1 < B < y2. c(p) = (1 - cos pi p) / 2 is a smooth step.
+
+    source -> screen   t  = sy  (or y0 + s / (1 + q s), s = sy - y0, when keys fill the end of the gap)
+                       xi = c((t - y1) / (y2 - y1))
+                       x  = left(xi) + u (right(xi) - left(xi))      the sides move from the screen's edge to the gap's
+                       y  = t + e(x) c((t - y0) / (y1 - y0))         fills what the narrowing left free above the keys
+    screen -> source   p + g c(p) = w, solved like Kepler's equation M = E - e sin E; the rest directly
+
+*One-to-one.* Two steps, each in one direction only: x rises with u at fixed t; y rises with t at fixed x, because e(x) >= 0 and c rises.
+*Differentiable.* c has slope 0 at both ends, so nothing breaks at y0, y1, B or y2. e(x) is rounded at its two ends.
+*Nothing empty.* The side passes column x at t = b(x). e(x) >= B - b(x), so its picture reaches the keyboard.
+*What it costs.* About 1 place in 1,000 lies behind the keyboard's corners, and a strip above the keyboard
+is bent too (at most 0.7 of the width of one half, less when a dialog stands there). It is a bridge in how it behaves; the profile is a cosine, not a solution of
+Einstein's equations. The lens of mapping 3 is Einstein's.
+
+## Mapping 2: a gap of any shape
 
 C is the covered band. For a row y of the gap, L(y) is its free length, A(y) the free area above it, A the whole free area.
 
@@ -26,13 +47,14 @@ even distributions.)
 
 Two free pieces beside each other, or rows without room, need nothing special.
 
-## Mapping 2: around a floating keyboard
+## Mapping 3: around a floating keyboard
 
 K is the keyboard, O a wider rectangle around it (0.6 of its size on each side, cut at the screen and at a dialog that
 must stay straight). All of O's picture goes into the ring between K and O.
 
     pole on each axis    c = K.lo + K.size l / (l + r)        l, r: room between K and O on the two sides
-    on a ray from c      rho = distance (1 = edge of O),  a = edge of K,  k = a^2 / (1 - a)^2
+    size of a place      |(X, Y)| = (X^12 + Y^12)^(1/12), X and Y as shares of the way from c to O's edge
+    on a ray from c      rho = |(X, Y)| (1 = the rim),  a = edge of K,  k = a^2 / (1 - a)^2
     screen -> source     s = rho - k (1 - rho)^2 / rho
     source -> screen     rho = 2k / (2k - s + sqrt(s^2 + 4k (1 - s)))
 
@@ -44,6 +66,13 @@ all the way and no two places share a picture; at the edge of O place and slope 
 by rho gives (1 - k) rho^2 + (2k - s) rho - k = 0; its root between a and 1, written without a division by 1 - k (which can
 be 0), is the formula above.
 
+*Why the 12.* With max(X, Y), a plain rectangle, the picture has a crease along the diagonals. The norm rounds the corners of the rim
+and of the ring, so place and slope are continuous everywhere outside the pole. Under 1 percent of the places go behind the
+keyboard's corners.
+
+*Through the centre.* The pole is seen all around the keyboard, as the Einstein ring. A pointer that crosses it comes out on the other
+side. `Lens.glide` (a critically damped spring, exact for any frame time) carries it over with its speed kept.
+
 *The pole* keeps its place when K is scaled up to O, so a keyboard at the edge of the screen has its pole on that edge.
 A keyboard as wide as O is bent around on the other axis only.
 
@@ -51,7 +80,7 @@ A keyboard as wide as O is bent around on the other axis only.
 
 | File | What |
 |---|---|
-| `frontend/apps/kos/lens.lua` | both mappings, pure arithmetic |
+| `frontend/apps/kos/lens.lua` | all mappings, pure arithmetic |
 | `frontend/apps/kos/lenswarp.lua` | the picture: tables made once per keyboard place, 4 samples per pixel, 1 while dragging |
 | `frontend/apps/kos/lensview.lua` | puts it into UniOS: keeps the unbent picture, maps gestures, keeps dialogs straight |
 | `frontend/apps/kos/flowaround.lua` | text and items around rectangles |
@@ -71,11 +100,10 @@ For other parts of UniOS, `require("apps/kos/lensview")`:
 
 | | prepare | each picture |
 |---|---|---|
-| split, 1812 x 650 | 1.1 ms once | 2.6 ms (95 of 100 under 5.3) |
-| floating, 1812 x 1320 | 44 ms once | 13.3 ms (95 of 100 under 15.2) |
-| floating, while it is dragged | 14.2 ms each time | 2.6 ms |
+| split, 1812 x 1093 | 35 ms once | 4.5 ms (95 of 100 under 6.1) |
+| floating, 1812 x 1100 | 37 ms once | 9.4 ms (95 of 100 under 10.0) |
 
-Bending alone. With UniOS's whole repaint at 1812 x 2000, dragging the floating keyboard took 46 to 68 ms per picture.
+Bending alone. With UniOS's whole repaint at 1812 x 2000, dragging the floating keyboard took 36 to 42 ms per picture.
 No phone has been measured. A film at 30 pictures per second leaves 33 ms.
 
 ## On Android
@@ -92,7 +120,7 @@ unbent content, and touches there reach the app.
 
 ## Checks
 
-    luajit tools/corridor/lens_test.lua                there and back again, area, seams (1,162 checks)
+    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,239 checks)
     luajit tools/corridor/flowaround_test.lua          1,802 checks
     luajit tools/corridor/overlap_test.lua             1,503 checks
     luajit tools/corridor/functioncases_test.lua       the examples of the saved functions

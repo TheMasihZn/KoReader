@@ -6,7 +6,7 @@ the space the keyboard wastes; a floating keyboard bends what is behind it aroun
 gravitational lens in front of a black hole. The program under it knows nothing of this: it goes on
 drawing its full, unbent picture, and touches are mapped back into it.
 
-Two mappings. Both are one-to-one and have an exact inverse. "Source" is the program's own, unbent
+Three mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
 place; "screen" is where it is seen. Coordinates are continuous: pixel i covers [i, i+1).
 
 1. Lens.gap: the covered band C (a rectangle, W x H) goes into a free space G of ANY shape inside it,
@@ -20,21 +20,41 @@ place; "screen" is where it is seen. Coordinates are continuous: pixel i covers 
    This is the Knothe-Rosenblatt map. Its Jacobian is the constant A / (W H): every part of the
    covered picture gets the same share of the free area, so nothing is lost, whatever the shape.
 
-2. Lens.hole: a rectangle K lies inside a wider rectangle O. The picture of the whole of O goes into
-   the ring O minus K; at the edge of O nothing has moved, so it joins the rest without a seam.
+2. Lens.bridge: the same band, when the free space is open at the top (the gap of a split keyboard).
+   masih 2026-12-23: a pointer that goes from the upper screen into the gap must keep its motion, like an
+   object in an Einstein-Rosen bridge; everything must be differentiable. In Lens.gap the picture jumps
+   at the edge of the band; here it narrows on the way, in a part of the screen above the keyboard.
+   With B the top of the band, y0 < y1 < B < y2 (y2 = B + r, r a rounded corner), c(p) = (1 - cos pi p) / 2:
+
+       t  = sy, or y0 + s / (1 + q s) with s = sy - y0 when something fills the end of the gap
+       xi = c((t - y1) / (y2 - y1))                        0 above, 1 in the gap
+       x  = left(xi) + u (right(xi) - left(xi))            u = share of the width; both sides move from the
+                                                           edge of the screen to the edge of the gap with xi
+       y  = t + e(x) c((t - y0) / (y1 - y0))               fills what the narrowing left free above the keys
+
+   e(x) >= B - (the t where the side passes x), so nothing stays empty; equal to it but for its two ends,
+   where it is rounded to stay differentiable. What that costs is a sliver behind the keyboard's corners.
+   Back: t + e(x) c(...) = y is solved like Kepler's equation (Newton, always rising), the rest directly.
+   At y0 and everywhere inside, place and slope are continuous: a moving pointer never jumps or breaks its line.
+
+3. Lens.hole: a rectangle K lies inside a wider rectangle O. What is behind K goes around it; at the rim
+   nothing has moved, so it joins the rest without a seam.
    Pole c: the point that keeps its place when K is scaled up to O, on each axis
        c = K.lo + K.size * l / (l + r)      l, r = room between K and O on the two sides
    (a keyboard that touches the edge of the screen has its pole on that edge, and it still works).
    X, Y = distance from c as a share of the distance from c to O's edge on that side, both 0..1 in
-   size. rho = max(|X|, |Y|) is 1 on the edge of O. On the ray through (X, Y) the edge of K is at
-       a = rho / max(|X| / ax, |Y| / ay)    ax = K.w / O.w,  ay = K.h / O.h
+   size. rho = |(X, Y)| in the norm (X^n + Y^n)^(1/n), n = 12: a rectangle with round corners, because the
+   plain rectangle (n = infinity) has a crease along its diagonals. The rim is rho = 1; K's edge is at
+       a = rho / |(X / ax, Y / ay)|         ax = K.w / O.w,  ay = K.h / O.h
    Along the ray, with k = a^2 / (1 - a)^2:
        screen -> source   s = rho - k (1 - rho)^2 / rho
        source -> screen   rho = 2k / (2k - s + sqrt(s^2 + 4k (1 - s)))
    Without the factor (1 - rho)^2 / (1 - a)^2 this is Einstein's equation of a point lens,
-   s = rho - a^2 / rho, and a is its Einstein ring; the factor fades the lens out at the edge of O.
+   s = rho - a^2 / rho, and a is its Einstein ring; the factor fades the lens out at the rim.
    s(a) = 0, s(1) = 1, s'(1) = 1 and s' >= 1 on the whole ring, so no two places ever share a picture.
    A keyboard as wide as O leaves no room beside it: then only the other axis is bent.
+   The pole itself is seen all around K (the Einstein ring). A pointer that crosses it changes sides:
+   Lens.glide carries it over there with its speed kept.
 
 Everything in this file is pure (tools/corridor/lens_test.lua); apps/kos/lensview.lua puts it on the
 screen. Saved as functions/keyboardLens.function: change both together.
@@ -44,6 +64,7 @@ local floor, max, min, abs, sqrt = math.floor, math.max, math.min, math.abs, mat
 
 local Lens = {
     FULL = 0.995, -- a shape that fills this share of an axis leaves no room beside it
+    NORM = 12,    -- how square the ring around a floating shape is
 }
 
 ---------------------------------------------------------------- 1. any free space inside a band
@@ -157,7 +178,127 @@ function Gap:scaleAt(sx, sy)
     return len / self.band.w, self.total / (self.band.h * len)
 end
 
----------------------------------------------------------------- 2. around a floating shape
+---------------------------------------------------------------- 2. into a gap that is open at the top
+
+local Bridge = {}
+Bridge.__index = Bridge
+local cos, acos, pi = math.cos, math.acos, math.pi
+
+local function ramp(p) return p <= 0 and 0 or p >= 1 and 1 or (1 - cos(pi * p)) / 2 end
+
+local MIN_ROOM = 24 -- pixels above the keyboard; with less the way in would be a jump again
+local NEAR = 0.15   -- the share of a side, at the edge of the screen, where e(x) is rounded
+
+--- band {x, y, w, h}: what is covered. mouth {x, y, w, h}: the free space, its top on the band's top.
+-- room: how many pixels above the band may take part. shape(y): left, right edge of the free space in row
+-- y, if it is not the whole mouth; never wider than the mouth. nil when there is too little room.
+function Lens.bridge(band, mouth, room, shape)
+    local l, r = mouth.x - band.x, band.x + band.w - mouth.x - mouth.w
+    room = min(room, floor(0.7 * max(l, r)))
+    if room < MIN_ROOM or mouth.w < 1 or mouth.h < 1 or max(l, r) < 1 then return nil end
+    local B = band.y
+    local y0, y1 = B - room, B - room / 2
+    local round = min(0.06 * room, mouth.h / 4)
+    local all, seen = band.y + band.h - y0, mouth.y + mouth.h - y0
+    return setmetatable({
+        kind = "bridge", band = band, mouth = mouth, shape = shape, l = l, r = r,
+        B = B, y0 = y0, y1 = y1, y2 = B + round, hinge = round / 2,
+        q = 1 / seen - 1 / all, -- 0 when the gap is as deep as the band
+        bounds = { x = band.x, y = y0, w = band.w, h = seen },
+        source = { x = band.x, y = y0, w = band.w, h = all },
+    }, Bridge)
+end
+
+-- Both edges of the narrowing at height t.
+function Bridge:_sides(t)
+    local m, b = self.mouth, self.band
+    local l, r = m.x, m.x + m.w
+    if self.shape and t > self.B then l, r = self.shape(t) end
+    local xi = ramp((t - self.y1) / (self.y2 - self.y1))
+    return b.x + (l - b.x) * xi, b.x + b.w + (r - b.x - b.w) * xi
+end
+
+--- e(x): how far column x is stretched down to the keyboard.
+function Bridge:_stretch(x)
+    local m, size, from = self.mouth, nil, nil
+    if x < m.x then size, from = self.l, x - self.band.x
+    elseif x > m.x + m.w then size, from = self.r, self.band.x + self.band.w - x
+    else return 0 end
+    local q = max(0, from / size)
+    local D, E = self.y2 - self.y1, self.B - self.y1
+    if q < NEAR then -- value, slope and curvature go on from NEAR; at the edge exactly E
+        local w = NEAR * (1 - NEAR)
+        local d0 = E - D * acos(1 - 2 * NEAR) / pi
+        local d1 = -D / (pi * sqrt(w))
+        local d2 = D * (1 - 2 * NEAR) / (2 * pi * w * sqrt(w))
+        local z = NEAR - q
+        local k = (E - d0 + d1 * NEAR - d2 / 2 * NEAR * NEAR) / (NEAR * NEAR * NEAR)
+        return d0 - d1 * z + d2 / 2 * z * z + k * z * z * z
+    end
+    local d, h = E - D * acos(max(-1, 1 - 2 * q)) / pi, self.hinge
+    if d >= h then return d elseif d <= -h then return 0 end
+    return (d + h) * (d + h) / (4 * h)
+end
+
+--- Is (x, y) free? Above the band all is, below its top only the gap.
+function Bridge:contains(x, y)
+    local b = self.bounds
+    if x < b.x or x >= b.x + b.w or y < b.y or y >= b.y + b.h then return false end
+    if y < self.B then return true end
+    local l, r = self.mouth.x, self.mouth.x + self.mouth.w
+    if self.shape then l, r = self.shape(y) end
+    return x >= l and x < r
+end
+
+-- The formula, also a little outside the free space (lenswarp.lua interpolates across its edges).
+function Bridge:_back(x, y)
+    local e, t = self:_stretch(x), y
+    local y0, H = self.y0, self.y1 - self.y0
+    if e > 0 and y > y0 then
+        if y >= self.y1 + e then t = y - e else
+            -- p + (e / H) c(p) = (y - y0) / H. Newton, kept between the last two sides of the answer.
+            local g, want, lo, hi = e / H, (y - y0) / H, 0, 1
+            local p = min(1, want / (1 + g))
+            for _ = 1, 12 do
+                local miss = p + g * (1 - cos(pi * p)) / 2 - want
+                if miss > 0 then hi = p else lo = p end
+                if abs(miss) < 1e-12 then break end
+                p = p - miss / (1 + g * pi / 2 * math.sin(pi * p))
+                if p <= lo or p >= hi then p = (lo + hi) / 2 end
+            end
+            t = y0 + p * H
+        end
+    end
+    local l, r = self:_sides(t)
+    local s = t - y0
+    return self.band.x + self.band.w * (x - l) / (r - l), y0 + (s > 0 and s / (1 - self.q * s) or s)
+end
+
+-- The free pieces of pixel row y, for lenswarp.lua.
+function Bridge:_free(y)
+    if y < self.B then return { { self.band.x, self.band.x + self.band.w } } end
+    if self.shape then return { { self.shape(y + 0.5) } } end
+    return { { self.mouth.x, self.mouth.x + self.mouth.w } }
+end
+
+--- Screen to source; nil on the keyboard and outside the part that takes part.
+function Bridge:toSource(x, y)
+    if not self:contains(x, y) then return nil end
+    return self:_back(x, y)
+end
+
+--- Source to screen; nil outside. A few places lie behind the keyboard's corners: contains() is false there.
+function Bridge:toScreen(sx, sy)
+    local b = self.source
+    if sx < b.x or sx >= b.x + b.w or sy < b.y or sy >= b.y + b.h then return nil end
+    local s = sy - self.y0
+    local t = self.y0 + s / (1 + self.q * s)
+    local l, r = self:_sides(t)
+    local x = l + (r - l) * (sx - b.x) / b.w
+    return x, t + self:_stretch(x) * ramp((t - self.y0) / (self.y1 - self.y0))
+end
+
+---------------------------------------------------------------- 3. around a floating shape
 
 local Hole = {}
 Hole.__index = Hole
@@ -217,11 +358,17 @@ function Hole:_shares(x, y)
     return (self.bend_x and ox > 0) and abs(dx) / ox or 0, (self.bend_y and oy > 0) and abs(dy) / oy or 0, dx, dy
 end
 
--- distance from the pole (1 = edge of O) and k of the ray
+local function norm(X, Y) -- (X^n + Y^n)^(1/n), without tiny numbers
+    local big = max(X, Y)
+    if big == 0 then return 0 end
+    return big * (1 + (min(X, Y) / big) ^ Lens.NORM) ^ (1 / Lens.NORM)
+end
+
+-- distance from the pole (1 = the rim) and k of the ray
 function Hole:_ray(X, Y)
-    local rho = max(X, Y)
+    local rho = norm(X, Y)
     if rho == 0 then return 0, 0 end
-    local a = rho / max(X / self.ax, Y / self.ay)
+    local a = rho / norm(X / self.ax, Y / self.ay)
     return rho, a * a / ((1 - a) * (1 - a))
 end
 
@@ -242,7 +389,20 @@ function Hole:_factor(x, y)
     local X, Y, dx, dy = self:_shares(x, y)
     local rho, k = self:_ray(X, Y)
     if rho == 0 then return 0, dx, dy end
+    if rho >= 1 then return 1, dx, dy end
     return 1 - k * (1 - rho) * (1 - rho) / (rho * rho), dx, dy
+end
+
+-- The free pieces of pixel row y, for lenswarp.lua.
+function Hole:_free(y)
+    local o, k = self.bounds, self.shape
+    if y < k.y or y >= k.y + k.h then return { { o.x, o.x + o.w } } end
+    return { { o.x, k.x }, { k.x + k.w, o.x + o.w } }
+end
+
+function Hole:_back(x, y)
+    local f, dx, dy = self:_factor(x, y)
+    return self.cx + (self.bend_x and dx * f or dx), self.cy + (self.bend_y and dy * f or dy)
 end
 
 --- Screen to source; nil outside O and on the shape itself.
@@ -259,6 +419,7 @@ function Hole:toScreen(sx, sy)
     local X, Y, dx, dy = self:_shares(sx, sy)
     if max(X, Y) < 1e-9 then return self:_nearestEdge(sx, sy) end
     local s, k = self:_ray(X, Y)
+    if s >= 1 then return sx, sy end
     local rho = 2 * k / (2 * k - s + sqrt(s * s + 4 * k * (1 - s)))
     local f = rho / s
     return self.cx + (self.bend_x and dx * f or dx), self.cy + (self.bend_y and dy * f or dy)
@@ -283,12 +444,25 @@ function Hole:_nearestEdge(sx, sy)
 end
 
 --- How much the picture shrinks at a source place: across, down. Measured over one pixel.
-function Hole:scaleAt(sx, sy)
+local function measured(self, sx, sy)
     local x, y = self:toScreen(sx, sy)
     local x2 = self:toScreen(sx + 1, sy)
     local _, y3 = self:toScreen(sx, sy + 1)
     if not (x and x2 and y3) then return 1, 1 end
     return abs(x2 - x), abs(y3 - y)
+end
+Hole.scaleAt, Bridge.scaleAt = measured, measured
+
+---------------------------------------------------------------- a pointer that changes sides
+
+--- One step of a critically damped spring, exact for any dt: the place p with speed v goes to `to`
+-- without a jump in place or speed and without swinging past. 1 / w seconds is its time. One axis;
+-- returns the new p and v.
+function Lens.glide(p, v, to, dt, w)
+    w = w or 18
+    local d = p - to
+    local b, fade = v + w * d, math.exp(-w * dt)
+    return to + (d + b * dt) * fade, (v - w * b * dt) * fade
 end
 
 ---------------------------------------------------------------- for a keyboard
@@ -305,7 +479,21 @@ function Lens.forKeyboard(place, screen, covered, keep, reach)
         local g = place.gap
         local taken = { { x = r.x, y = r.y, w = g.x - r.x, h = r.h }, { x = g.x + g.w, y = r.y, w = r.x + r.w - g.x - g.w, h = r.h },
             { x = g.x, y = r.y, w = g.w, h = g.y - r.y }, { x = g.x, y = g.y + g.h, w = g.w, h = r.y + r.h - g.y - g.h } }
-        for _, c in ipairs(covered or {}) do taken[#taken + 1] = c end
+        -- Open at the top and free down to one line: the picture runs into it without a break.
+        local bottom, open = g.y + g.h, g.y <= r.y
+        for _, c in ipairs(covered or {}) do
+            taken[#taken + 1] = c
+            if c.w > 0 and c.h > 0 then
+                if c.x > g.x or c.x + c.w < g.x + g.w or c.y + c.h < g.y + g.h then open = false end
+                bottom = min(bottom, c.y)
+            end
+        end
+        if open and bottom > r.y then
+            local top = screen.y
+            for _, k in ipairs(keep or {}) do if k.y < r.y then top = max(top, min(r.y, k.y + k.h)) end end
+            local map = Lens.bridge(r, { x = g.x, y = r.y, w = g.w, h = bottom - r.y }, r.y - top)
+            if map then return map end
+        end
         return Lens.gap(r, Lens.freeRows(r, taken))
     elseif place.mode == "floating" or place.mode == "reach" then
         return Lens.hole(r, Lens.reachRect(r, screen, reach, keep))

@@ -313,34 +313,37 @@ local function padClass()
 
     function Pad:setSize(w, h)
         self.w, self.h = w, h
-        self.keys, self.rects = GapPad.keys(), {}
+        self.keys, self.rects, self.strip_y = GapPad.keys(), {}, nil
         local dp = Style.dp(100) / 100
         if w >= GapPad.MIN_W * dp and h >= GapPad.MIN_H * dp then
             self.rects = GapPad.place(#self.keys, w, h, dp)
             self.on = true
+            self.strip_y = h - self:stripH()
+            for _, r in ipairs(self.rects) do r.y = r.y + self.strip_y end
         else
             self.on = false
         end
     end
 
-    -- The strip of the keys, as wide as the pad. Below it the picture under the keyboard is shown bent.
+    -- The strip of the keys, as wide as the pad, at its lower edge. Above it the picture under the keyboard is
+    -- shown bent, and runs into the gap from above without a break.
     function Pad:stripH()
         local last = self.on and self.rects[#self.rects]
-        return last and math.min(self.h, last.y + last.h + Style.dp(GapPad.KEY_GAP)) or 0
+        return last and math.min(self.h, last.y - (self.strip_y or 0) + last.h + Style.dp(GapPad.KEY_GAP)) or 0
     end
 
     --- What the pad hides, for apps/kos/lensview.lua: what the keyboard covers is bent into the rest, and
     -- touches there reach it. A drag that starts on the strip still moves the text cursor.
     function Pad:covers()
         local d, h = self.dimen, self:stripH()
-        return d and h > 0 and { { x = d.x, y = d.y, w = self.w, h = h } } or {}
+        return d and h > 0 and { { x = d.x, y = d.y + self.strip_y, w = self.w, h = h } } or {}
     end
 
     function Pad:paintTo(bb, x, y)
         if not self.on then return end
         local p = Style.painter(bb, x, y)
         if require("apps/kos/lensview").active() then -- else two pictures would mix between the keys
-            bb:paintRect(x, y, self.w, self:stripH(), require("ffi/blitbuffer").COLOR_LIGHT_GRAY)
+            bb:paintRect(x, y + (self.strip_y or 0), self.w, self:stripH(), require("ffi/blitbuffer").COLOR_LIGHT_GRAY)
         end
         local radius, icon = Style.dp(8), Style.dp(20)
         for i, r in ipairs(self.rects) do

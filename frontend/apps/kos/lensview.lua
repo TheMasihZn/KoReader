@@ -3,7 +3,8 @@ LensView: shows what UniOS's own keyboard covers, bent into the free space (apps
 
 It sits between the windows and the screen. The windows paint their full picture as always. Just
 before the keyboard paints itself, the covered part of that picture is copied away, bent, and drawn
-into the space between the halves (split) or around the keyboard (floating). Before the next painting
+into the space between the halves (split) or around the keyboard (floating). A strip above a split
+keyboard takes part, so that the picture and a pointer run into the gap without a break. Before the next painting
 under the keyboard the untouched picture is put back, so windows that repaint only a part of
 themselves never see anything bent. Touches in the bent area are sent on with the place in the
 untouched picture, past the keyboard.
@@ -113,7 +114,7 @@ local function placeKey(keyboard)
         covered = keyboard.gap_widget.covers and keyboard.gap_widget:covers() or { place.gap }
     end
     local parts = { place.mode, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
-    local keep = place.gap == nil and dialogRect(keyboard) or nil
+    local keep = dialogRect(keyboard)
     for _, list in ipairs{ covered, { keep } } do
         for _, c in ipairs(list) do
             for _, v in ipairs{ c.x, c.y, c.w, c.h } do parts[#parts + 1] = v end
