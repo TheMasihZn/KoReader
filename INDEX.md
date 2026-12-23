@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (67)
+## Plugins and apps (68)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -57,6 +57,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Overview**: [plugins/overview.koplugin](plugins/overview.koplugin) — Home screen: one search field over a wallpaper. Search a name to see the contact and every message with them, from every app, in time order.
 - **Pendulums** (app): [plugins/pendulums.koplugin](plugins/pendulums.koplugin) — Double, triple and N pendulums swinging together, drawn as LaTeX art with the equations of each frame below. Change the number, lengths, masses, gravity and start angles under Par…
 - **Phase** (app): [plugins/phase.koplugin](plugins/phase.koplugin) — Where the records of KOReader OS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in…
+- **Point and speak** (app): [plugins/pointspeak.koplugin](plugins/pointspeak.koplugin) — Point, say "from here", point again, say "up to here": the text in between is selected, and what you say next is a comment on it. Teach your own sentences by saying them three tim…
 - **Preview**: [plugins/preview.koplugin](plugins/preview.koplugin) — Adds "Preview" to a file's long-press menu: a picture for images and book covers, the first lines for text files. Pictures are made only when you ask, and kept in one small shared…
 - **Shell bridge** (app): [plugins/privbridge.koplugin](plugins/privbridge.koplugin) — On-device Android Wireless Debugging pairing and persistent uid-2000 shell bridge (:privbridge). Self-grants WRITE_SECURE_SETTINGS and runs shell-level commands from KOReader OS L…
 - **Profiles**: [plugins/profiles.koplugin](plugins/profiles.koplugin) — This plugin allows combining multiple settings to make switchable 'profiles'.
@@ -87,7 +88,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (162)
+## kos modules (167)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -186,6 +187,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
 - **pngtosvg**: [frontend/apps/kos/pngtosvg.lua](frontend/apps/kos/pngtosvg.lua) — PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images following KOReader OS's central ONE-Theme core SVG rule.
 - **pointer**: [frontend/apps/kos/pointer.lua](frontend/apps/kos/pointer.lua) — The pointer of the thumb area's stick (apps/kos/thumbinput.lua): moves by a push, clicks by a tap on the back of the phone.
+- **pointertrail**: [frontend/apps/kos/pointertrail.lua](frontend/apps/kos/pointertrail.lua) — Where the pointer was at any moment, kept as its changes only: between two changes it stands still.
+- **pointing**: [frontend/apps/kos/pointing.lua](frontend/apps/kos/pointing.lua) — Pointing and speaking together: "start here", the pointer moves, "up to here", and what is said next is a comment on the text in between.
 - **privgate**: [frontend/apps/kos/privgate.lua](frontend/apps/kos/privgate.lua) — Who may run shell (uid 2000) commands through the UniOS Shell Bridge (`apps/kos/privgate.lua`).
 - **privshell**: [frontend/apps/kos/privshell.lua](frontend/apps/kos/privshell.lua) — UniOS Privileged Shell Bridge client for KOReader OS (`apps/kos/privshell.lua`).
 - **qcentral**: [frontend/apps/kos/qcentral.lua](frontend/apps/kos/qcentral.lua) — Q central: every device's Q goes into one central Q on Google Drive, one master shapes it. Pure Lua (5.1-5.5, LuaJIT); file system and hash are passed in. Spec: doc/qFractal.md.
@@ -209,7 +212,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **runner**: [frontend/apps/kos/runner.lua](frontend/apps/kos/runner.lua) — Runner: tap a compiled file (.kos, .zip, .record) and KOReader looks inside it for what can run, then sends the run request to the system underneath (Android, or the Kindle's Linu…
 - **sandboxpolicy**: [frontend/apps/kos/sandboxpolicy.lua](frontend/apps/kos/sandboxpolicy.lua) — What the top-level model may do inside the sandbox, decided in one place. The model proposes an action, this module answers "allow", "confirm" (a person says yes on the screen, or…
 - **scaling**: [frontend/apps/kos/scaling.lua](frontend/apps/kos/scaling.lua) — dp / sp scaling for KOReader OS, the way Android does it.
+- **screeneye**: [frontend/apps/kos/screeneye.lua](frontend/apps/kos/screeneye.lua) — The one that always reads along: a second user on the same screen, with a pointer and a keyboard of its own.
 - **screenfill**: [frontend/apps/kos/screenfill.lua](frontend/apps/kos/screenfill.lua) — Keeps the parts of the window that no widget lays out in the theme's background colour.
+- **screenmarks**: [frontend/apps/kos/screenmarks.lua](frontend/apps/kos/screenmarks.lua) — Marks over everything that is on the screen: where a selection begins, what the reader reads, a question for the thumb.
+- **screentext**: [frontend/apps/kos/screentext.lua](frontend/apps/kos/screentext.lua) — What stands on the screen, as text and places, read from the program itself: no picture, no guessing.
 - **servicecenter**: [frontend/apps/kos/servicecenter.lua](frontend/apps/kos/servicecenter.lua) — ServiceCenter: adaptive ping-pong message cadence predictor + reusable one-tap Service & Automation Hub (Google Colab background workers, Google Services/Actions, local Gemma/LLM…
 - **services**: [frontend/apps/kos/services.lua](frontend/apps/kos/services.lua) — Services: every background service of kos is a switch.
 - **settingsmap**: [frontend/apps/kos/settingsmap.lua](frontend/apps/kos/settingsmap.lua) — The settings, grouped by what they cost: TIME (waiting, repeating, response), SPACE (memory, storage, size on screen) and ENERGY (power). The classic settings menu stays underneat…
@@ -310,7 +316,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (129)
+## Tools and tests (130)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -435,6 +441,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
+- [tools/windowTests/point.lua](tools/windowTests/point.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
