@@ -19,6 +19,7 @@ fi
 failed=0
 for test in ${1:-bookAndEditor windows bar lists}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
+        case "$size" in "${ONLY:-}"*) ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
         tag="$test-${w}x$h"
         home="$OUT/home-$tag"

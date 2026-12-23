@@ -302,6 +302,7 @@ end
 --- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
+    if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
     local TextWidget = require("ui/widget/textwidget")
     local face = require("ui/font"):getFace("cfont", opts.size or 14)
     local t = TextWidget:new{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }

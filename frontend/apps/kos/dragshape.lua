@@ -382,10 +382,17 @@ end
 
 local pen -- the touch that may leave a trail: { start, on }
 
+local wants -- see trailWhere
+
+--- For an area that is drawn on (thumb input): fn(x, y) says whether a touch that starts there leaves a trail, also a
+-- finger's and also without S Pen mode. nil ends it.
+function DragShape.trailWhere(fn) wants = fn end
+
 local function trail(detector, tevs)
-    if not DragShape.penMode() then pen = nil return end
-    listenForPen()
     local t = tevs[1]
+    local asked = pen and pen.asked or not pen and wants and t and t.x and t.y and wants(t.x, t.y)
+    if not (asked or DragShape.penMode()) then pen = nil return end
+    listenForPen()
     if not t or #tevs > 1 or t.id == -1 then
         local was_on = pen and pen.on
         pen = nil
@@ -393,10 +400,10 @@ local function trail(detector, tevs)
         if was_on and s and not s.want then UI():nextTick(function() if s and not s.want then DragShape.finish() end end) end
         return
     end
-    if not (t.x and t.y) or is_pen == false then return end
+    if not (t.x and t.y) or is_pen == false and not asked then return end
     local pos = require("ui/geometry"):new{ x = t.x, y = t.y, w = 0, h = 0 }
     if Dev().screen:getTouchRotation() ~= 0 then pos = detector:adjustGesCoordinate({ ges = "pan", pos = pos }).pos end
-    if not pen then pen = { start = pos, points = { { pos.x, pos.y } } } return end
+    if not pen then pen = { asked = asked, start = pos, points = { { pos.x, pos.y } } } return end
     if not pen.on then
         pen.points[#pen.points + 1] = { pos.x, pos.y }
         if math.abs(pos.x - pen.start.x) + math.abs(pos.y - pen.start.y) < px(8) then return end

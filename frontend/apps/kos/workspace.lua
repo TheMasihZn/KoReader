@@ -1839,6 +1839,12 @@ end
 
 --- A touch belongs to the topmost window under it, never to one behind it.
 function Workspace:_routeGesture(ges, event)
+    -- A finger that rested on a bar before it moved drags the window as well.
+    if ges.ges == "hold_pan" and (self:_dragging() or self:_dragSource(ges.start_pos)) then
+        ges = setmetatable({ ges = "pan" }, { __index = ges })
+    elseif self:_dragging() and (ges.ges == "hold_release" or ges.ges == "hold_pan_release") then
+        ges = setmetatable({ ges = "pan_release" }, { __index = ges })
+    end
     -- A drag ends with its own finger. When the lift got lost (a second finger, a dialog on top), another gesture or
     -- another finger must not go on with it.
     local from = ges.ges == "pan" and ges.start_pos and ges.start_pos.x .. "," .. ges.start_pos.y
