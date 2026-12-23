@@ -292,11 +292,24 @@ local function showLayer()
     UI():show(layer, "fast", require("ui/geometry"):new{ x = 0, y = 0, w = 1, h = 1 })
 end
 
+-- Does UniOS's keyboard, or what it bends aside (lensview.lua), lie on this place? The screen has no whole picture then.
+local function underKeyboard(r)
+    local place, lens = package.loaded["apps/kos/kbdplace"], package.loaded["apps/kos/lensview"]
+    local keyboard = place and place.keyboard
+    if not (keyboard and keyboard.visible) then return false end
+    local map = lens and lens.active()
+    for _, k in pairs{ keys = keyboard.placement_rect, bent = map and map.bounds } do
+        if r.x < k.x + k.w and k.x < r.x + r.w and r.y < k.y + k.h and k.y < r.y + r.h then return true end
+    end
+    return false
+end
+
 --- A drag starts. `rect`: the window on the screen that the shape takes over, or nil.
 function DragShape.grab(rect)
     local um = UI()
     if next(um._dirty) then um:forceRePaint() end -- the picture is taken from what the user sees
     if not s then begin() end
+    if rect and underKeyboard(rect) then rect, s.simple = nil, true end -- the outline moves instead
     if s.view then
         launcher("dragShape", rect and DragShape.message("grab", rect, {}) or "none;;")
     else

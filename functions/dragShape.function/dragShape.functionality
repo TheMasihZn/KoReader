@@ -46,6 +46,7 @@ The shape at the newest place, the trail of the pen, and after the drag a screen
 
 - A frame never waits for the timer that recognises a long press.
 - Anything may be painted below the shape during a drag, and nothing may keep a trace of it afterwards.
+- A window that lies partly under the on-screen keyboard is dragged as an outline: the screen has no whole picture of it.
 - A drag that loses its end (a second finger, a dialog) is cancelled, and its shape goes.
 
 ## Translate
