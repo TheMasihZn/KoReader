@@ -22,6 +22,10 @@ The shape at the newest place, the trail of the pen, and after the drag a screen
    there, paint the windows once without the dragged one. No window is painted again until the finger lifts.
 3. **What it is.** Over an edge or another window it becomes the place where the window would land; elsewhere the window
    under the finger. Resizing: the outline of the new size. A divider: a bar.
+   Between the finger and a landing place the shape glides: at the change, the difference between the old and the new
+   wanted place becomes an offset with the speed the shape has. A critically damped spring takes it to nothing, exact for
+   any time between two frames: `offset(t) = (d + (v + w d) t) e^(-w t)` with w = 30 a second, for x, y, width and height.
+   Place and speed never jump. While the size changes the shape is a light area, for the picture has one size. Not on e-ink.
 4. **Only the newest place counts.** `to` just remembers it. One frame is drawn for all touches that are waiting. After a
    frame there is a pause of 2 ms in which the touches that came in meanwhile are read, then the next frame goes straight
    to the newest place. Old places are never drawn.
