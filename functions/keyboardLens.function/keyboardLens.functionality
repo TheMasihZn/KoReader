@@ -1,0 +1,58 @@
+# Function: keyboardLens.function
+
+Two mappings between "source" (the program's own, unbent place) and "screen" (where it is seen). Coordinates are
+continuous: pixel i covers [i, i + 1). Rectangles are [x, y, w, h].
+
+## Input Contract
+
+An example line is a list of steps; the first makes a map, the others ask it something.
+
+- `["gap", band, covered]`: band is the covered rectangle (whole pixels); covered are the rectangles inside it that hold
+  something (key blocks, a touchpad). What is left of the band, of any shape, is the free space.
+- `["hole", shape, screen, reach, keep]`: shape is a floating keyboard. reach (0.6): how far around it things bend, as a
+  share of its size. keep: rectangles that must stay straight, such as the dialog one types into.
+- `["toScreen", x, y]`, `["toSource", x, y]`, `["scale", x, y]` (how much the picture shrinks at a source place).
+
+## Output Contract
+
+- gap: `["gap", bounds of the free space]`; hole: `["hole", the rectangle O that takes part]`; false when nothing can be bent.
+- toScreen: `[x, y]` in thousandths of a pixel, false outside the bent part. toSource: the same, false on the keyboard and
+  outside the bent part (nothing moved there: use the place itself). scale: `[across, down]` in thousandths, 1000 = unchanged.
+
+## Execution Behavior
+
+Gap (Knothe-Rosenblatt map, equal share of area for everything). For a row y: L(y) = free length of the row, A(y) =
+free area above y, A = whole free area; band C.
+
+    toSource   u = (free length left of x in this row) / L(y),  v = A(y) / A,  source = (C.x + u C.w, C.y + v C.h)
+    toScreen   the last row whose A(y) <= v A;  in it the place with u L(y) free length to its left
+
+Hole. O = the shape widened by floor(reach * size) on each side, cut at the screen, and cut at the edge of each keep
+rectangle that lies beside the shape (on the side that costs least). K = the shape.
+
+1. Pole c, on each axis: c = K.lo + K.size * l / (l + r), l and r the room between K and O on both sides.
+2. ax = K.w / O.w, ay = K.h / O.h. An axis with a share of 0.995 or more is not bent and counts as 0 below.
+3. X, Y = distance from c as a share of the distance from c to O's edge on that side; rho = max(X, Y);
+   a = rho / max(X / ax, Y / ay) (where the ray leaves K); k = a^2 / (1 - a)^2.
+4. toSource: s = rho - k (1 - rho)^2 / rho.   toScreen: rho = 2k / (2k - s + sqrt(s^2 + 4k (1 - s))).
+5. The place keeps its direction from c; its distance is multiplied by s / rho (or rho / s).
+6. The pole itself has no direction: toScreen gives the nearest edge of K that has room beside it.
+
+Drawing: for every screen pixel of the bent part take the program's picture at toSource, with 4 samples spread over the
+pixel (squeezed text stays readable), one while something is being dragged. Keep the program's untouched picture apart
+from the bent one, so that a repaint never bends twice. Touches, mouse and stick: a finger on the bent part acts at
+toSource; a drag is mapped point by point. The pointer lives in source places and is drawn at toScreen, so it slows
+down by itself where the picture is squeezed.
+
+## Rules
+
+- One-to-one: toScreen(toSource(p)) = p. No two places share a picture and none is lost.
+- At the edge of O nothing has moved, so there is no seam.
+- What is being typed into is never bent. Things of priority 1 and more are not covered (overlapRule.function).
+- A window that lays its content out around the keyboard itself (flowAround.function) is not bent as well.
+- The bent content is never blended with the keyboard.
+
+## Translate
+
+The formulas are plain arithmetic. On a graphics chip the gap needs a small table: one entry for each row, or for each
+strip of rows with the same free pieces. Compare with the examples; one thousandth of difference is rounding.

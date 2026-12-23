@@ -1,0 +1,33 @@
+# Function: flowAround.function
+
+## Input Contract
+
+Shapes are rectangles [x, y, w, h] that nothing may touch.
+
+- `["pieces", x0, x1, y0, y1, shapes, min]`: a strip of the screen and the narrowest useful piece.
+- `["text", area, line height, shapes, words, space, min, right to left]`: words are widths, or a line break.
+- `["grid", area, cell width, cell height, shapes, n]`: n cells of one size.
+
+## Output Contract
+
+- pieces: the free pieces [x0, x1], left to right.
+- text: `[[word number, x, y] ..., first word that did not fit or 0]`. x is the word's left edge in both directions.
+- grid: the places [x, y]; fewer than n when the area is full.
+
+## Execution Behavior
+
+- pieces: start with the whole strip; every shape that touches the strip's height cuts its width out; drop pieces under min.
+- text: line by line from the top of the area. Within a line go through the pieces in reading order (from the right for
+  right to left) and fill each with words, `space` apart, as long as they fit. A line break ends the line. A line that
+  took no word because the next one is too wide is left empty and the next line is tried; when the widest piece is as
+  wide as the area, or no other line is left, the word stands alone at the left of the widest piece.
+- grid: column by column from the top left, each column from the top down; a cell that touches a shape is skipped.
+
+## Rules
+
+- Nothing touches a shape, except a single word that is wider than every piece.
+- Items keep their order.
+
+## Translate
+
+Only comparisons and sums. Words are numbered from 1 here; the JavaScript version numbers them from 0.
