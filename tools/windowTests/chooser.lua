@@ -119,7 +119,6 @@ local steps = {
         check(names(window.files_view.file_chooser):find("outside.txt"), "a change by another program is found")
         window:close(true)
         check(next(require("apps/kos/filesview").open) == nil, "nothing is left open")
-<<<<<<< HEAD
     end,
     function()
         check(top().name == "kos_desktop", "the last window closed: the desktop")
@@ -127,11 +126,6 @@ local steps = {
         ChooseFile.show(root .. "/sub")
     end,
     function() check(fm.file_chooser.path == root .. "/sub", "Files opens where it was asked to: " .. fm.file_chooser.path) end,
-=======
-        G_reader_settings:saveSetting("kos_place_files", { place = "full" }) -- else Files opens in a window again
-        ChooseFile.show(root .. "/sub")
-    end,
-    function() check(fm.file_chooser.path == root .. "/sub", "Files opens where it was asked to") end,
     function() -- windows that make room are the default: then Files is one of them
         G_reader_settings:saveSetting("kos_make_room", true)
         G_reader_settings:saveSetting("kos_place_files", { place = "float" })
@@ -145,7 +139,6 @@ local steps = {
         G_reader_settings:saveSetting("kos_make_room", false)
         G_reader_settings:delSetting("kos_place_files")
     end,
->>>>>>> origin/claude/nativeWindows
 }
 local i = 0
 local function step()
