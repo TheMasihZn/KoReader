@@ -1,0 +1,28 @@
+# Function: dialogPlace.function
+
+## Input Contract
+
+[place, width, height, limit, x, y, w, h]: the remembered middle as shares { x, y } of the screen; the screen; the lowest line a
+dialog may reach (the top of an open keyboard, else height); where the dialog of size w x h would lie without this.
+
+## Output Contract
+
+[dx, dy]: how far to move it.
+
+## Execution Behavior
+
+1. Wanted left = place.x * width - w / 2, rounded to the nearest whole number, then at most width - w, then at least 0. The top the same with
+   height and the smaller of limit and height. The answer is the difference to x and y.
+2. When a dialog closes that the user had moved, remember its middle as shares, one place per program: the one in front when it
+   opened, else the open book, else Files.
+3. The next dialog of that program is put there before it is painted for the first time.
+
+## Rules
+
+- A menu that belongs to a button or a finger, and a passing notice, stay where they are.
+- A dialog that the user did not move changes nothing.
+- No dialog lies partly outside the screen, unless it is larger; then its upper left corner is visible.
+
+## Translate
+
+Write step 1 and compare each line of dialogPlace.input with the same line of dialogPlace.output.

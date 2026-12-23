@@ -9,15 +9,16 @@
 ## Output Contract
 
 The bar at the bottom edge of the window (or at the top), content above it. Buttons from left to right, those that apply:
-pair, opacity, rotate, swap, split, float, minimize, maximize, close. Float and split show a mark while they are on.
+pair, opacity, rotate, swap, split, float, close. Float and split show a mark while they are on.
 A window too narrow for all shows fewer; the window menu always has all of them.
 
 ## Execution Behavior
 
-1. **Which buttons.** Always split, float, minimize, maximize, close. Pair: when the app can be opened by its id (not a
+1. **Which buttons.** Always split, float, close. No minimize and no maximize: close does what minimize did, and
+   dropping the window at the top edge still maximizes it. Pair: when the app can be opened by its id (not a
    book or the Text editor). Rotate and swap: in a split. Opacity: while floating. Home itself has none of the options.
-2. **Float.** Not floating: float, and remember where it was. Floating: go back there; it came from the full screen:
-   maximize. Floating and maximized: restore.
+2. **Float or dock.** One button. Not floating: float, and remember where it was. Floating: dock where it was docked last,
+   else at the nearer side.
 3. **Split.** Not in a split: into the centre beside the others; alone there: show Home to choose a second app for the other
    half. In a split: this window alone (maximize); maximized in the centre: restore.
 4. **Swap.** Change places with the next window of the same split, or the one before when it is the last. The two halves
@@ -36,7 +37,8 @@ A window too narrow for all shows fewer; the window menu always has all of them.
 
 - A button that cannot do anything now is left out, not greyed.
 - A tap on a button in the bar never reaches the content.
-- Closing asks the app first when it has unsaved work.
+- Close doesn't end the program (closeKeepsProgram.function), so it asks nothing. A book or a file in the Text editor closes as
+  before: it saves itself or asks.
 
 ## Translate
 

@@ -1,9 +1,10 @@
-pair, split, float, minimize, maximize, close; no swap, rotate or opacity
+pair, split, float, close; no swap, rotate or opacity
 it floats, with the bar under the finger
 it floats under the finger and no dock is offered
 it docks at the bottom
 it floats and float is marked
 it is docked at the bottom again and float is not marked
+it is gone from the screen and the window list; opening Studio shows the same window with its content, in the same place and size
 opacity 50%, kept for the app
 solid again, 100%
 it is in the centre and Home asks for the second app

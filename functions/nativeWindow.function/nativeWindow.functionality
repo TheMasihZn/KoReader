@@ -1,0 +1,47 @@
+# Function: nativeWindow.function
+
+## Input Contract
+
+`plan(items)`: the windows that hold a host screen, the lowest first. Each: { id, rect, covers, touch, focus, opacity }: its
+content area in pixels, the rectangles that lie over it, whether it may take touches and keys, 0 to 1.
+
+To open one: { app, component, action, data, extras, single, fresh }. single: bring its window to the front when it is open. fresh:
+start its content anew in the same window.
+
+## Output Contract
+
+plan gives one line per window that is at least partly visible: `id;x,y,w,h;flags;opacity in percent;x,y,w,h|x,y,w,h…`. flags: t =
+touches, f = keys. After the last semicolon: the visible parts (windowLayout.function, visible).
+What happens inside comes back as lines `id<tab>event<tab>text`: open, failed, closed, title, focus, hide, corner, three-start,
+three-move, three-end.
+
+## Execution Behavior
+
+1. **One window manager.** UniOS's own decides where every window is. A host window is an ordinary window with an empty white
+   content. The host lays its screen exactly over that content and cuts away what is covered.
+2. After every repaint of UniOS, and at each step of a drag, work out the plan: walk through everything on the screen from the
+   lowest up; covers of a window are all rectangles above it, dialogs and the keyboard included, and its own resize mark. A dialog
+   above takes touches and keys away. Send the plan only when it differs from the last one.
+3. **Android.** The screen is an Activity of the same app, run inside UniOS's Activity (LocalActivityManager). Its view lies in a panel
+   window of its own over UniOS's surface, clipped to the visible parts. From Android 13 on only the visible parts take touches;
+   before, a partly covered window takes none until it is brought to the front.
+4. A touch inside a window that has no keys: event focus. Three fingers inside: the three- events, so the window is moved and
+   resized as everywhere. Back: the screen's own Back; when it has none, the screen closes.
+5. The launcher wakes Lua when something happened. Lua never asks in a loop.
+6. **Programs that our own screens open** (Linux programs, web pages of projects) come as an event `program`: UniOS makes the
+   window, keeps what is needed to open it again, and shows its name and icon like those of its own apps.
+7. **Programs of other makers** can't be put inside: Android lets no ordinary app do that. They start in Android's small
+   movable window, 360 x 600 dp at the lower right, at most 9/10 of the screen, when the phone has such windows (feature
+   freeform window management, its developer setting, or Samsung). Otherwise beside UniOS in split screen when Android can.
+
+## Rules
+
+- A window with nothing visible is not in the plan, and the host hides it.
+- The new screen must not inherit the look of UniOS's Activity.
+- Screens that run inside UniOS run in its process: whatever they do wrong while starting is caught and shown as a message.
+- Other apps must not be able to name a screen of ours to open: only our own process may ask.
+
+## Translate
+
+1. Write `plan` and compare each line of nativeWindow.input (JSON, the items) with nativeWindow.output (JSON text).
+2. Connect the host: on a website an element placed over the canvas (clip-path does the cutting), on a desktop a child window.

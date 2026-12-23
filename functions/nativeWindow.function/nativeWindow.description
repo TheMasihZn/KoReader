@@ -1,0 +1,9 @@
+Puts screens the host system draws (IntelliJ, a Linux program, a web page) into UniOS's own windows, with all their features.
+
+Why: masih wants one window manager for KOReader, UniOS and IntelliJ, and programs from All apps inside it, not over the whole
+screen. Two window managers would each hide what the other shows.
+
+- Kind: code
+- Code: frontend/apps/kos/nativewindow.lua, frontend/apps/kos/docklayout.lua, frontend/apps/kos/appregistry.lua, frontend/device/android/device.lua
+- Translations: Kotlin, the Android side in IntellijCommunityAndroid: koreaderapp system/NativeWindows.kt, system/NativePlan.kt, apps UniWindow.kt
+- Check: luajit tests/kos/nativewindowtest.lua and tools/windowTests/run.sh native; on Android .github/bars/native.sh
