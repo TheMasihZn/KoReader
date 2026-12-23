@@ -1,0 +1,30 @@
+steps keys:ctrl+c
+steps keys:Ctrl+A ctrl+x
+steps keys:Control+V
+steps keys:shift+left shift+left
+steps keys:enter
+steps keys:a B
+steps keys:+
+steps keys:plus
+steps keys:ctrl+s
+steps keys:f5
+steps keys:ctrl+c ctrl+s
+steps keys:
+steps text:سلام دنیا
+steps text:
+steps app:keyboard
+steps app:menu
+steps mouse:left
+steps sh:git pull
+walk 5 3 12
+walk 30 10 12
+walk -25 24 12
+walk 3 -40 12
+walk 24 24 12
+place 4 212 350 1
+place 9 212 350 1
+place 5 160 120 1
+place 3 40 200 1
+keys [strip]|Esc = keys:esc|[buttons]|Run = keys:shift+f10|Copy = keys:ctrl+c @side 0.5,0.1 #icon:none|Hi = text:a = b
+keys Copy = keys:ctrl+c
+keys [buttons]|Copy

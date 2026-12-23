@@ -301,6 +301,12 @@ do
                     checked_func = function() return G_reader_settings:nilOrTrue("keyboard_handle") end,
                     callback = function() G_reader_settings:flipNilOrTrue("keyboard_handle") end,
                 },
+                {
+                    text = _("Touchpad with your keys in the middle of the split keyboard"),
+                    help_text = _("Slide a finger there to move the text cursor; tap, then tap and drag to select. The keys are the ones of IntelliJ's touchpad that mean something in a text field; they are in settings/touchpad.keys."),
+                    checked_func = function() return G_reader_settings:nilOrTrue("keyboard_gap_pad") end,
+                    callback = function() G_reader_settings:flipNilOrTrue("keyboard_gap_pad") end,
+                },
             },
         })
     end
