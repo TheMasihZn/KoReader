@@ -1,0 +1,34 @@
+# Function: gapPad.function
+
+## Input Contract
+
+One question a line:
+
+- `steps <action>`: what a key with this action does here. Actions as in touchpadActions.
+- `walk <x> <y> <step>`: how far the text cursor goes when the finger has travelled x, y and one place takes `step`.
+- `place <n> <w> <h> <dp>`: where n keys go in a middle of w by h pixels, with dp pixels to one dp.
+- `keys <layout text>`: which keys of a layout (format of touchLayout, `|` for a line break) are shown, and with which icon.
+
+## Output Contract
+
+- steps: the steps with `; ` between them, or `none` when the action means nothing in a text field; such a key is not shown.
+- walk: direction or `none`, number of places, and the way that is left.
+- place: x,y,w,h of every key that fits, or `none`.
+- keys: `label (icon or "label"): steps` with ` | ` between them, or `error` when a line can't be read (then the default keys are used).
+
+## Execution Behavior
+
+1. steps: `text:` types its text; `app:keyboard` hides the keyboard; other app, mouse and sh actions mean nothing. `keys:` is a list of chords; one unknown chord makes the whole key mean nothing. Known: ctrl with a, c, x, v, z, left, right, home, end, backspace; shift with left, right, up, down, home, end; left, right, up, down, home, end, pgup, pgdn, backspace, del, enter, tab (4 spaces), space, plus, esc (hides the keyboard); any single character types itself.
+2. walk: only the longer of the two directions counts, sideways when equal. Whole places are taken off; the way in the other direction is forgotten as soon as the cursor moves.
+3. place: keys are 46 by 38 dp with 5 dp between them, as many in a row as fit, each row centred, from the top, using at most 55 % of the height. The rest is for the finger. A middle under 120 by 120 dp stays empty.
+4. keys: only the lines under [buttons]. The icon is the one named in the line; otherwise copy, cut, paste, undo, all and keyboard have one of their own; `none` means the label.
+
+The finger: moving it moves the text cursor, 12 dp for a place. A drag that starts within half a second after a tap selects from where the cursor was.
+
+The selection: from the place where it began to the cursor. It ends when the cursor moves without selecting or the text changes in another way. Typing, pasting and deleting with these keys replace it. Copy and cut without a selection take the line. A password is never copied. Undo brings back the last deletion only.
+
+Nothing is painted between the keys: what is under the keyboard stays visible. A touch that begins in the middle never reaches the keys around it.
+
+## Limits
+
+Letters typed on the keyboard itself do not replace the selection; they end it. Tried in the emulator at 1812 by 2176, not on a phone.
