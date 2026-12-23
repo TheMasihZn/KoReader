@@ -25,15 +25,16 @@ local AndroidBars = {}
 
 ---------------------------------------------------------------- pure
 
---- What the launcher reports: "l,t,r,b;strip;keyboard;x:name,x:name;button size;w,h" -> table, or nil.
+--- What the launcher reports: "l,t,r,b;strip;keyboard;x:name,x:name;button size;w,h;covered" -> table, or nil.
+-- An older launcher leaves out the last part.
 function AndroidBars.parseState(s)
-    local l, t, r, b, strip, keyboard, buttons, size, w, h =
-        (s or ""):match("^(%d+),(%d+),(%d+),(%d+);(%d+);(%d+);([^;]*);(%d+);(%d+),(%d+)$")
+    local l, t, r, b, strip, keyboard, buttons, size, w, h, covered =
+        (s or ""):match("^(%d+),(%d+),(%d+),(%d+);(%d+);(%d+);([^;]*);(%d+);(%d+),(%d+);?(%d*)$")
     if not l then return nil end
     local st = {
         left = tonumber(l), top = tonumber(t), right = tonumber(r), bottom = tonumber(b),
         strip = tonumber(strip), keyboard = tonumber(keyboard), size = tonumber(size), buttons = {},
-        w = tonumber(w), h = tonumber(h),
+        w = tonumber(w), h = tonumber(h), covered = tonumber(covered) or 0,
     }
     for x, name in buttons:gmatch("(%-?%d+):(%a+)") do
         st.buttons[#st.buttons + 1] = { x = tonumber(x), name = name }
@@ -69,6 +70,7 @@ function AndroidBars.wish(w)
     local t = { "status=" .. flag(w.status), "nav=" .. flag(w.nav), "buttons=" .. table.concat(w.buttons or {}, ","),
         "bg=" .. (w.bg or "ff000000"), "dark=" .. flag(w.dark), "home=" .. flag(w.home), "recents=" .. flag(w.recents) }
     if w.room then t[#t + 1] = "room=1" end
+    if w.covered then t[#t + 1] = "covered=1" end
     if w.camera then t[#t + 1] = string.format("camera=%d.%03d", math.floor(w.camera), math.floor(w.camera % 1 * 1000 + 0.5)) end
     return table.concat(t, ";")
 end
@@ -107,6 +109,10 @@ end
 function AndroidBars.phoneKeyboardHeight() return state and state.keyboard or 0 end
 
 function AndroidBars.available() return state ~= nil end
+
+--- How many of the lowest rows Android may cover for a moment without telling (its taskbar sliding up, or
+-- the hidden navigation bar after a swipe). Only what matters least belongs there: UniOS's own bar.
+function AndroidBars.coveredRows() return state and state.covered or 0 end
 
 --- Does UniOS end above the phone's keyboard while that is open?
 function AndroidBars.makesRoom()
@@ -175,7 +181,7 @@ function AndroidBars.sync()
     local Windows = package.loaded["apps/kos/windows"]
     local text = AndroidBars.wish{
         status = AndroidBars.shown(c, "status", place), nav = AndroidBars.shown(c, "nav", place),
-        buttons = buttons, camera = c.camera, room = AndroidBars.makesRoom(),
+        buttons = buttons, camera = c.camera, room = AndroidBars.makesRoom(), covered = true,
         home = G_reader_settings:nilOrTrue("kos_android_home") and not atHome(win),
         recents = G_reader_settings:nilOrTrue("kos_android_recents")
             and Windows ~= nil and #Windows.list > 0 and (switcher == nil or win ~= switcher),
@@ -220,8 +226,14 @@ end
 -- or nil. `check_size` looks whether the surface has another size (it changes a moment after the report).
 function AndroidBars.wake(check_size, key_event)
     local before = captionElsewhere(caption_window)
+    local rows = AndroidBars.coveredRows()
     AndroidBars.read()
     check_size()
+    if AndroidBars.coveredRows() ~= rows then
+        require("ui/uimanager"):nextTick(function()
+            require("ui/uimanager"):broadcastEvent(require("ui/event"):new("CoveredRowsChanged"))
+        end)
+    end
     refreshCaption(before)
     local SystemInput = package.loaded["apps/kos/systeminput"]
     if SystemInput then SystemInput.wake() end
