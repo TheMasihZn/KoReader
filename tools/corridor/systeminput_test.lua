@@ -18,6 +18,7 @@ G_reader_settings = {
 local scheduled, later = {}, {} -- later: a second or more
 package.loaded["ui/uimanager"] = {
     scheduleIn = function(_, s, fn) table.insert(s < 1 and scheduled or later, fn) end,
+    nextTick = function(_, fn) table.insert(scheduled, fn) end,
     unschedule = function(_, fn)
         for i = #scheduled, 1, -1 do if scheduled[i] == fn then table.remove(scheduled, i) end end
     end,
@@ -163,6 +164,20 @@ SI.leave(after)
 for _, fn in ipairs(later) do fn() end
 check(not SI.isOpen(), "room: no field came back, the session ends")
 SI.makesRoom = function() return false end
+
+-- a launcher that wakes KOReader for each change is asked at once, and seldom otherwise
+SI.bridge.wakes = function() return true end
+local typed = newField("")
+SI.open(typed, {})
+launcher.set("x"); SI.wake()
+check(#scheduled == 1, "wake: one poll waits, not two")
+tick()
+check(typed:value() == "x", "wake: the text arrives")
+check(#scheduled == 0, "wake: the next poll is the seldom one")
+SI.finish()
+SI.wake()
+check(#scheduled == 0, "wake: nothing without an open field")
+SI.bridge.wakes = nil
 
 -- no bridge: open says no, nothing changes
 SI.bridge.available = function() return false end
