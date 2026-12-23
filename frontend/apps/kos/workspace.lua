@@ -398,7 +398,10 @@ end
 -- @return the Pane
 function Workspace:addPane(params, opts)
     opts = opts or {}
-    local pane = Pane:new{
+    if opts.room and (opts.place == "tile" or opts.place == "float") then require("apps/kos/windows").joinLayout() end
+    local pane = opts.pane -- one that was closed before (Windows.restore)
+    if pane then pane.workspace, pane.rect, pane.was_full, pane.pushed = self, nil, nil, nil end
+    pane = pane or Pane:new{
         title = params.title,
         subtitle = params.subtitle,
         build = params.build,
@@ -414,23 +417,87 @@ function Workspace:addPane(params, opts)
         pane.origin = opts.window
         pane.float_from = "max"
         require("apps/kos/windows").replace(opts.window, pane)
-    else
+    elseif not opts.pane then
         require("apps/kos/windows").add(pane)
     end
     pane.desk = self.desk
     pane.opacity = opts.opacity
     local place = opts.place or "tile"
+    if opts.room then place, opts = self:_makeRoom(pane, place, opts) end
     if place == "tile" and not self:_roomForTile(opts) then place = "float" end
     if place == "float" and opts.shares then
         pane.float_want = DockLayout.fromShares(self:area(), opts.shares)
     end
     self.maximized = opts.max and pane or nil
     self:_attach(pane, place, opts)
-    self.focused = pane
+    if opts.room and place == "float" then self:_pushAside(pane) end
+    pane.focus_before, self.focused = self.focused, pane
     self:show()
     -- "Dock left" on Home is a choice for next time as well.
     if opts.place and opts.place ~= "tile" and not opts.auto and not opts.window then self:_remember(pane) end
     return pane
+end
+
+--- Chooses the place of a new window so that it hides nothing: beside the windows of the centre, sharing it with them
+-- (a full-screen window or book joins the centre first), or floating where there is none.
+function Workspace:_makeRoom(pane, place, opts)
+    local Windows = require("apps/kos/windows")
+    if place ~= "tile" and place ~= "float" then return place, opts end -- docks leave the rest visible
+    local area = self:area()
+    local w, h = Windows.smallest(pane.kos_app)
+    if opts.shares then
+        local r = DockLayout.fromShares(area, opts.shares)
+        w, h = r.w, r.h
+    end
+    w, h = math.min(w, area.w), math.min(h, area.h)
+    if #self:getPanes() > 0 then
+        self.maximized = nil
+        if not self:_roomForTile({}) then return "float", opts end
+        local big = self:largestPane()
+        local r = big.rect or area
+        local o = {}
+        for k, v in pairs(opts) do o[k] = v end
+        o.max = nil
+        o.dir = self:defaultDir(r)
+        o.next_to = big
+        -- as large as it was, but the others keep at least half
+        o.share = math.max(0.2, math.min(0.5, o.dir == "row" and w / r.w or h / r.h))
+        return "tile", o
+    end
+    if place == "tile" and not (opts.shares and (opts.shares.w < 0.97 or opts.shares.h < 0.97)) then return place, opts end
+    -- never open before: at the lower right, where the thumb is
+    pane.float_want = opts.shares and DockLayout.fromShares(area, opts.shares)
+        or { x = area.x + area.w - w, y = area.y + area.h - h, w = w, h = h }
+    return "float", opts
+end
+
+--- Moves the floating windows out of the way of a new one. They return when it closes, unless the user moved them.
+function Workspace:_pushAside(pane)
+    if self.maximized == pane then return end
+    local others, taken = {}, {}
+    for _, p in ipairs(self.floats) do
+        if p ~= pane and not p.off and p.float_want then
+            others[#others + 1] = p
+            taken[#taken + 1] = DockLayout.fitFloat(self:area(), p.float_want, self.min_size)
+        end
+    end
+    if #others == 0 then return end
+    local new, places = DockLayout.makeRoom(self:area(), taken, pane.float_want, Size.line.thick, self.min_size)
+    if not new then return end
+    pane.float_want, pane.pushed = new, {}
+    for i, p in ipairs(others) do
+        if places[i] ~= taken[i] then
+            pane.pushed[#pane.pushed + 1] = { pane = p, from = p.float_want, to = places[i] }
+            p.float_want = places[i]
+        end
+    end
+end
+
+local function comeBack(pane)
+    for _, m in ipairs(pane.pushed or {}) do
+        if m.pane.float_want == m.to then m.pane.float_want = m.from end
+    end
+    pane.pushed = nil
 end
 
 --- Is the workspace the front window (dialogs and the keyboard above it don't count)?
@@ -616,6 +683,7 @@ end
 -- @param place "tile" | "float" | "left" | "right" | "bottom"
 function Workspace:placePane(pane, place, opts)
     if not self:_release(pane) then return end
+    if not self.batch then pane.was_full, pane.pushed = nil, nil end -- the user decides now
     if place == "float" and pane.place ~= "float" then -- one tap on the float button brings it back there
         pane.float_from = self.maximized == pane and "max" or pane.place
     end
@@ -632,6 +700,8 @@ function Workspace:_remember(pane)
     local shares
     if pane.place == "float" and pane.float_want then
         shares = DockLayout.toShares(self:area(), pane.float_want)
+    elseif pane.place == "tile" and pane.rect and not pane.was_full then
+        shares = DockLayout.toShares(self:area(), pane.rect)
     end
     require("apps/kos/windows").rememberPlace(pane, pane.place, shares)
 end
@@ -712,23 +782,40 @@ function Workspace:hideWorkspace()
     self:_markHidden()
 end
 
-function Workspace:closePane(pane)
+--- Closes a window. `keep`: only takes it out of here, its program goes on (apps/kos/closedwindows.lua).
+function Workspace:closePane(pane, keep)
+    if pane.was_full then require("apps/kos/windows").rememberPlace(pane, "full")
+    elseif self.maximized ~= pane then self:_remember(pane) end -- it opens again as it is now
     if self.maximized == pane then self.maximized = nil end
     if not self:_release(pane) then return end
+    comeBack(pane)
     require("apps/kos/windows").closeKeyboardOf(pane)
     require("apps/kos/windows").remove(pane)
-    if pane.on_close then
-        pcall(pane.on_close, pane)
-        pane.on_close = nil
+    if not keep then
+        if pane.on_close then
+            pcall(pane.on_close, pane)
+            pane.on_close = nil
+        end
+        pane:free()
     end
-    pane:free()
-    if self.focused == pane then self:_focusNext() end
+    if self.focused == pane then
+        self:_focusNext()
+        local before = pane.focus_before
+        if before and before.workspace == self and self:isVisible(before) then self.focused = before end
+    end
     if #self:allPanes() == 0 then
         if self.shown then UIManager:close(self, "ui") end
         self:_forget()
         return
     end
     if self.shown then self:_showOrHide() end
+    -- A book that made room gets the whole screen back once it is alone.
+    local rest = self:allPanes()
+    if #rest == 1 and rest[1].was_full and rest[1].kos_app and rest[1].kos_app.id == "book" then
+        UIManager:nextTick(function()
+            if self:allPanes()[1] == rest[1] and not self:allPanes()[2] then require("apps/kos/guestwindow").bookFullScreen() end
+        end)
+    end
 end
 
 function Workspace:_replaceNode(old, new)
@@ -764,6 +851,23 @@ function Workspace:toggleFloat(pane)
     else
         self:toggleMaximize(pane)
     end
+end
+
+--- The button of the window bar: a floating window docks, where it was docked last or at the nearer side;
+-- any other window floats.
+function Workspace:floatOrDock(pane)
+    if self.maximized == pane then self.maximized = nil end
+    if pane.place ~= "float" then
+        local from = pane.place
+        self:placePane(pane, "float")
+        pane.float_from = from
+        return
+    end
+    local from, area, r = pane.float_from, self:area(), pane.rect
+    if not from or from == "max" then
+        from = r.x + r.w / 2 < area.x + area.w / 2 and "left" or "right"
+    end
+    self:placePane(pane, from)
 end
 
 --- Is this window one of several in the centre, on the screen now?

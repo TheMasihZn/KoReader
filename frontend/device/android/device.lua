@@ -229,6 +229,7 @@ function Device:_installAndroidBars()
     backend.waitForEvent = function(sec, usec)
         local ok, ev, timer = waitForEvent(sec, usec)
         if ok == false and ev == C.EINTR then
+            require("apps/kos/nativewindow").wake()
             local events = AndroidBars.wake(function() self:_checkWindowSize() end, key)
             if events and not android.isBackButtonIgnored() then return true, events end
         end
@@ -301,6 +302,8 @@ end
 
 function Device:init()
     AndroidBars.attach(callLauncher)
+    require("apps/kos/nativewindow").attach(callLauncher)
+    require("apps/kos/closedwindows").attach(callLauncher)
     require("apps/kos/dragshape").attach(callLauncher)
     require("apps/kos/actions").attach(callLauncher)
     installWindowSizeHooks()
@@ -548,6 +551,8 @@ function Device:UIManagerReady(uimgr)
     -- (ui/dock.lua). After start-up: the widget modules require UIManager themselves.
     uimgr:nextTick(function()
         AndroidBars.start()
+        -- UniOS was started from the entry of a closed program in Android's recents
+        uimgr:scheduleIn(1, function() require("apps/kos/nativewindow").wake() end)
         local ok, err = pcall(function() require("ui/dock").install() end)
         if not ok then logger.warn("Dock: not installed", err) end
     end)

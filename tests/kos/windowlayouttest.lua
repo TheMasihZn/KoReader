@@ -28,7 +28,7 @@ local answers = {}
 for line in io.lines(base .. ".input") do
     local case = assert(decode(line))
     local a, b = D[case[1]]((table.unpack or unpack)(case, 2))
-    answers[#answers + 1] = encode(case[1] == "grid" and { a, b } or a)
+    answers[#answers + 1] = encode((case[1] == "grid" or case[1] == "makeRoom" and a) and { a, b } or a)
 end
 if os.getenv("WRITE") then
     local f = assert(io.open(base .. ".output", "w"))

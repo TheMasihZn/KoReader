@@ -192,7 +192,7 @@ function GuestWindow.bookFullScreen()
     return SubScreen.outside(function()
         local g, ws = reading, reading.pane.workspace
         local r = unhost(g)
-        windows().rememberPlace(g.pane, "tile") -- the next book opens on the whole screen too
+        g.pane.was_full = true -- the next book opens on the whole screen too
         g.pane:close(true)
         if ws.shown and ws.root then windows().toFront(r) end
         UIManager:setDirty("all", "full")
@@ -216,6 +216,7 @@ function GuestWindow.beforeShow(widget)
             return
         end
         local saved = G_reader_settings:readSetting("kos_place_book")
+        if type(saved) == "table" and saved.place == "full" then return end
         if type(saved) == "table" or G_reader_settings:readSetting("kos_open_as") == "window" then
             local t = windows().targetFor(BOOK)
             GuestWindow.placeBook(t.place, t)

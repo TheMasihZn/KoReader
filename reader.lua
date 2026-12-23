@@ -201,6 +201,7 @@ pcall(function() require("apps/kos/lensview").install() end)
 pcall(function() require("apps/kos/thumbinput").install() end)
 -- One shape for everything that is dragged, and the pen's trail (apps/kos/dragshape.lua)
 pcall(function() require("apps/kos/dragshape").install() end)
+pcall(function() require("apps/kos/dialogplace").install() end)
 
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)

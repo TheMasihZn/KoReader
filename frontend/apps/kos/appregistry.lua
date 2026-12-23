@@ -59,6 +59,22 @@ AppRegistry.builtins = {
     { id = "assistant", title = _("Azar-Nava"), icon = "column.two", order = 11,
       description = _("The assistant's panel, in a third of the screen beside the app you are using (side by side, or stacked when the screen is tall)."),
       launch = function() require("apps/kos/assistslot").openAssistant() end },
+    { id = "intellij", title = _("IntelliJ"), icon = "appbar.tools", order = 12, single = true, windowed = true, window = { minWidth = 480, minHeight = 420 },
+      description = _("IntelliJ in a window of UniOS: float it, dock it or put it beside other apps. The first start unpacks it."),
+      available = function() return require("apps/kos/nativewindow").available() end,
+      launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("intellij"), single = true,
+          component = "dev.apkintellij.MainActivity" } end },
+    { id = "allapps", title = _("All apps"), icon = "appbar.menu", order = 13, single = true, windowed = true,
+      description = _("Android apps, Linux, Java and Python programs, and your projects from IntelliJ, GitHub and Claude. Yours open in windows of UniOS, other makers' in Android's small window."),
+      available = function() return require("apps/kos/nativewindow").available() end,
+      launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("allapps"), single = true,
+          component = "zn.masih.apps.AppsActivity" } end },
+    { id = "idetouchpad", title = _("Touchpad for IntelliJ"), icon = "appbar.tools", order = 14, single = true, windowed = true,
+      window = { minWidth = 300, minHeight = 300 },
+      description = _("Touchpad and keys as a window of their own, for an IntelliJ that is open in a window."),
+      available = function() return require("apps/kos/nativewindow").available() end,
+      launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("idetouchpad"), single = true,
+          component = "dev.apkintellij.PadActivity" } end },
     { id = "settings", title = _("Settings"), icon = "appbar.settings", action = "show_menu", order = 20,
       description = _("The KOReader menu.") },
 }
@@ -101,13 +117,18 @@ local function resolveIcon(id, icon, plugin_path)
         or AppIcons.ownFile(icon, plugin_path) or AppIcons.app({ id = id }) }
 end
 
+--- One app of the current view, or nil.
+function AppRegistry.app(id)
+    for _, app in ipairs(AppRegistry:getApps()) do if app.id == id then return app end end
+end
+
 --- Returns the list of apps for the current view, sorted.
 -- Each entry: { id, title, description, icon_args, launch = function() }
 function AppRegistry:getApps()
     local view = currentView()
     local apps = {}
     for _, b in ipairs(self.builtins) do
-        if b.where == nil or b.where == view then
+        if (b.where == nil or b.where == view) and (not b.available or b.available()) then
             table.insert(apps, {
                 id = b.id,
                 title = b.title,
@@ -119,6 +140,9 @@ function AppRegistry:getApps()
                 wrapper_launch = b.launch,
                 needs = b.needs,
                 status = b.status,
+                single = b.single,
+                window = b.window, -- { minWidth, minHeight } in dp: the smallest window it works in
+                windowed = b.windowed, -- opens an AppWindow although it is no plugin
             })
         end
     end
@@ -136,6 +160,7 @@ function AppRegistry:getApps()
                 icon_args = resolveIcon(name, app.icon, instance.path),
                 icon_file = function() return resolveIcon(name, app.icon, instance.path).file end,
                 order = app.order or 50,
+                window = app.window,
                 plugin = instance,
                 wrapper_launch = app.launch,
                 event = app.event,
@@ -224,7 +249,7 @@ end
 
 --- Can this app run in a split-view window? (Only apps that open an AppWindow, and Files.)
 function AppRegistry:canSplit(app)
-    if app.id == "files" or app.id == "texteditor" then return true end -- apps/kos/fileswindow.lua, guestwindow.lua
+    if app.windowed or app.id == "files" or app.id == "texteditor" then return true end -- apps/kos/fileswindow.lua, guestwindow.lua
     return app.plugin ~= nil and not app.wrapper_launch and not app.event and not app.action
         and type(app.plugin.launchApp) == "function"
 end
@@ -250,6 +275,7 @@ function AppRegistry:launch(app, opts)
             return
         end
     end
+    if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end
     local Debugger = require("apps/kos/debugger")
     if Debugger.isDisabled(app.id) then
         UIManager:show(InfoMessage:new{

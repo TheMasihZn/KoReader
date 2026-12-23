@@ -87,6 +87,12 @@ end
 
 --- Asks "All apps" to run a program. Returns false when Android refused (an older APK has no such screen).
 function Programs.open(project)
+    local NativeWindow = require("apps/kos/nativewindow")
+    if NativeWindow.available() then -- "All apps" in a window prepares it, opens its window and closes itself
+        local app = require("apps/kos/appregistry").app("allapps")
+        return NativeWindow.open{ app = app, single = true, fresh = true, component = "zn.masih.apps.AppsActivity",
+            extras = { ["zn.masih.apps.PLAY"] = project } } ~= nil
+    end
     return Programs.screen("zn.masih.apps.AppsActivity", { ["zn.masih.apps.PLAY"] = project })
 end
 

@@ -230,4 +230,93 @@ function DockLayout.fromShares(area, s)
     return rect(area.x + s.x * area.w, area.y + s.y * area.h, s.w * area.w, s.h * area.h)
 end
 
+local function apart(a, b, gap)
+    return a.x + a.w + gap <= b.x or b.x + b.w + gap <= a.x or a.y + a.h + gap <= b.y or b.y + b.h + gap <= a.y
+end
+
+--- Pure: the place nearest to `want` where a window of its size hides none of `taken`, or nil.
+function DockLayout.freeSpot(area, taken, want, gap)
+    local xs, ys = { want.x, area.x, area.x + area.w - want.w }, { want.y, area.y, area.y + area.h - want.h }
+    for _, t in ipairs(taken) do
+        xs[#xs + 1], xs[#xs + 2] = t.x - gap - want.w, t.x + t.w + gap
+        ys[#ys + 1], ys[#ys + 2] = t.y - gap - want.h, t.y + t.h + gap
+    end
+    local best, best_d
+    for _, x in ipairs(xs) do
+        for _, y in ipairs(ys) do
+            local r = rect(x, y, want.w, want.h)
+            local ok = r.x >= area.x and r.y >= area.y and r.x + r.w <= area.x + area.w and r.y + r.h <= area.y + area.h
+            for _, t in ipairs(taken) do ok = ok and apart(r, t, gap) end
+            local d = (r.x - want.x) ^ 2 + (r.y - want.y) ^ 2
+            if ok and (not best_d or d < best_d) then best, best_d = r, d end
+        end
+    end
+    return best
+end
+
+--- Pure: makes room for a new floating window, as a puzzle does for a new piece.
+-- `taken`: the windows on the screen; `want`: where the new one would go; `min`: no side gets shorter than this.
+-- Returns the new window's place and the others' places, in order, or nil when they can't all be seen at once.
+-- First a free spot. Then the others are pushed together towards one side, all by the same measure, so they keep their
+-- arrangement. Last, an even grid.
+function DockLayout.makeRoom(area, taken, want, gap, min)
+    want = DockLayout.fitFloat(area, want, min)
+    local spot = DockLayout.freeSpot(area, taken, want, gap)
+    if spot then return spot, taken end
+    local best, best_loss
+    for _, side in ipairs{ "right", "left", "bottom", "top" } do
+        local across = side == "right" or side == "left"
+        local new, rest = rect(want.x, want.y, want.w, want.h), rect(area.x, area.y, area.w, area.h)
+        if across then
+            rest.w = area.w - want.w - gap
+            new.x = side == "right" and area.x + area.w - want.w or area.x
+            if side == "left" then rest.x = area.x + want.w + gap end
+        else
+            rest.h = area.h - want.h - gap
+            new.y = side == "bottom" and area.y + area.h - want.h or area.y
+            if side == "top" then rest.y = area.y + want.h + gap end
+        end
+        local fx, fy = rest.w / area.w, rest.h / area.h
+        local out, ok = {}, fx > 0 and fy > 0
+        for i, t in ipairs(taken) do
+            local r = rect(rest.x + (t.x - area.x) * fx, rest.y + (t.y - area.y) * fy, t.w * fx, t.h * fy)
+            ok = ok and r.w >= min and r.h >= min
+            -- Windows that lay over each other before would still do so: only the grid helps.
+            for j = 1, i - 1 do ok = ok and apart(r, out[j], 0) end
+            out[i] = r
+        end
+        local loss = 1 - fx * fy
+        if ok and (not best or loss < best_loss) then best, best_loss = { new, out }, loss end
+    end
+    if best then return best[1], best[2] end
+    local cells = DockLayout.spread(area, #taken + 1, gap, min, 1)
+    for i, c in ipairs(cells) do
+        for j = 1, i - 1 do if not apart(c, cells[j], 0) then return nil end end
+    end
+    return table.remove(cells), cells
+end
+
+--- Pure: the parts of `r` that none of `covers` hides, as rectangles that don't overlap each other. Left to right in
+-- rows as long as the covers allow; {} when nothing is left.
+function DockLayout.visible(r, covers)
+    local parts = r.w > 0 and r.h > 0 and { rect(r.x, r.y, r.w, r.h) } or {}
+    for _, c in ipairs(covers) do
+        local left = {}
+        for _, p in ipairs(parts) do
+            local x1, y1 = math.max(p.x, c.x), math.max(p.y, c.y)
+            local x2, y2 = math.min(p.x + p.w, c.x + c.w), math.min(p.y + p.h, c.y + c.h)
+            if x1 >= x2 or y1 >= y2 then
+                left[#left + 1] = p
+            else
+                if y1 > p.y then left[#left + 1] = rect(p.x, p.y, p.w, y1 - p.y) end
+                if x1 > p.x then left[#left + 1] = rect(p.x, y1, x1 - p.x, y2 - y1) end
+                if x2 < p.x + p.w then left[#left + 1] = rect(x2, y1, p.x + p.w - x2, y2 - y1) end
+                if y2 < p.y + p.h then left[#left + 1] = rect(p.x, y2, p.w, p.y + p.h - y2) end
+            end
+        end
+        parts = left
+    end
+    return parts
+end
+
 return DockLayout

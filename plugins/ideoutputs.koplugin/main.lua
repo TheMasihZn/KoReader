@@ -339,6 +339,11 @@ function IdeOutputs:launchBundledIde()
 end
 
 function IdeOutputs:launchIde()
+    if require("apps/kos/nativewindow").available() then -- in a window of UniOS, like every app
+        local AppRegistry = require("apps/kos/appregistry")
+        AppRegistry:launch(AppRegistry.app("intellij"))
+        return
+    end
     if self:launchBundledIde() then return end
     local package = G_reader_settings:readSetting("kos_ide_package") or IDE_PACKAGE
     local rc = os.execute("monkey -p " .. shellQuote(package) .. " -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")

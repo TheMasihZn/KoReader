@@ -196,6 +196,7 @@ function MovableContainer:paintTo(bb, x, y)
         self:ensureAnchor(x, y)
         self._anchor_ensured = true
     end
+    if self._kos_place then require("apps/kos/dialogplace").apply(self, x, y) end
     -- We just need to shift painting by our _moved_offset_x/y
     self.dimen.x = x + self._moved_offset_x
     self.dimen.y = y + self._moved_offset_y

@@ -155,7 +155,7 @@ local function buttonsFor(win)
     local Windows = package.loaded["apps/kos/windows"]
     for _, w in ipairs(Windows and Windows.list or {}) do
         if w == win and not w.workspace and w.title_bar and not (w.ratio and w.ratio > 0) then
-            return { "home", "min", "restore", "close" }, win
+            return { "home", "restore", "close" }, win
         end
     end
     return { "home" }
@@ -211,8 +211,8 @@ function AndroidBars.act(name)
         AndroidBars.sync()
     elseif caption_window then
         if name == "min" then Windows.minimize(caption_window)
-        elseif name == "restore" then caption_window:toggleMaximize()
-        elseif name == "close" then caption_window:close() end
+        elseif name == "restore" then Windows.place(caption_window, "float")
+        elseif name == "close" then Windows.putAway(caption_window) end
     end
 end
 
@@ -356,7 +356,7 @@ function AndroidBars.menu()
             barMenu("nav", _("Navigation bar")),
             { text = _("Camera"), separator = true, sub_item_table = {
                 toggle(_("Window buttons beside the camera"), "kos_camera_buttons",
-                    _("Without the status bar, Home, minimize, maximize and close stand beside the camera, and nothing else is drawn there.")),
+                    _("Without the status bar, Home, float and close stand beside the camera, and nothing else is drawn there.")),
                 camera(_("Camera: where Android says"), nil),
                 camera(_("Camera: top, middle"), 0.5),
                 camera(_("Camera: top, middle of the right half"), 0.75),

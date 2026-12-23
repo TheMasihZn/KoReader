@@ -4,6 +4,7 @@ Studio on the full screen: drag its bar sideways by 160 px along the bottom edge
 Studio floating: drag its bar to the bottom edge of the screen
 Studio docked at the bottom: tap float
 The same window again: tap float
+Studio floating: tap close, then open Studio
 Studio floating: tap opacity twice
 The same window again: tap opacity
 Studio floating, nothing in the centre: tap split

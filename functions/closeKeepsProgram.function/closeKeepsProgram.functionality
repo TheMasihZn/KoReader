@@ -1,0 +1,37 @@
+# Function: closeKeepsProgram.function
+
+## Input Contract
+
+Close on a window; opening an app; from the host's list of recent programs: an entry was tapped or swiped away.
+
+## Output Contract
+
+A list of closed programs: { id, app, title, window or nothing, file for a book }, one entry per id. The same entries in the
+host's recents, each with name, icon and last picture.
+
+## Execution Behavior
+
+1. The id: the app's id; for its second window id#2, and so on; for a book `book:` and its path.
+2. **Close.** Take the picture of the window while it is still on the screen. Remember place and size. Take the window out of the
+   layout and the window list, but keep it and its program. Add the entry, replacing one with the same id. When no window is left,
+   show Home.
+3. A window without an app of its own really closes. A book or a file in the Text editor closes as before; the book gets an entry that
+   opens the file.
+4. **Open** the app, or tap its entry in UniOS's window list or in the host's recents: the same window comes back with its
+   content, at its last place and size, and the entry goes. Without a kept window (UniOS was started anew, or it was ended) the app
+   starts, or the file opens.
+5. **Swipe the entry away**, or "End" in UniOS's list: the program ends. One with unsaved work is kept in UniOS's list.
+6. At most 5 programs wait with everything they hold in memory. Beyond that the oldest without unsaved work ends; its entry stays.
+7. **Android.** An entry is a task of its own: an Activity with the address `unios-closed:<id>`, opened as a document without
+   animation. It shows the picture, and once that is drawn it moves its task to the back. Started again from recents, it opens UniOS
+   with the id and removes its task. Linux programs that are put away are frozen until they come back, as when Android hid them.
+
+## Rules
+
+- Closing never throws work away, so it asks nothing.
+- One entry per id, never two.
+
+## Translate
+
+Each line of closeKeepsProgram.input is a situation, the same line of the output what is true afterwards. On a host without a list
+of recent programs only UniOS's own list is used.

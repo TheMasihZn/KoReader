@@ -1,0 +1,8 @@
+Opens a program's next dialog where its last dialog was closed.
+
+Why: masih: the hand and the eye are there already, and layout, drawing and changed pixels stay few.
+
+- Kind: code
+- Code: frontend/apps/kos/dialogplace.lua, frontend/ui/widget/container/movablecontainer.lua
+- Translations: none
+- Check: luajit tests/kos/dialogplacetest.lua and tools/windowTests/run.sh native
