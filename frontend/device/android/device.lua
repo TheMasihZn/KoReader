@@ -303,6 +303,7 @@ end
 function Device:init()
     AndroidBars.attach(callLauncher)
     require("apps/kos/nativewindow").attach(callLauncher)
+    require("apps/kos/closedwindows").attach(callLauncher)
     installWindowSizeHooks()
     if AndroidBars.available() then -- set before the hooks, from the whole display
         android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
@@ -547,6 +548,8 @@ function Device:UIManagerReady(uimgr)
     -- (ui/dock.lua). After start-up: the widget modules require UIManager themselves.
     uimgr:nextTick(function()
         AndroidBars.start()
+        -- UniOS was started from the entry of a closed program in Android's recents
+        uimgr:scheduleIn(1, function() require("apps/kos/nativewindow").wake() end)
         local ok, err = pcall(function() require("ui/dock").install() end)
         if not ok then logger.warn("Dock: not installed", err) end
     end)

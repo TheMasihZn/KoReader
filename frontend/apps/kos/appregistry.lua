@@ -264,6 +264,7 @@ function AppRegistry:launch(app, opts)
             return
         end
     end
+    if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end
     local Debugger = require("apps/kos/debugger")
     if Debugger.isDisabled(app.id) then
         UIManager:show(InfoMessage:new{

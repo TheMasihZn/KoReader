@@ -203,7 +203,7 @@ function AppWindow:_layout()
             -- long-press Home: this window's menu (split view, new window, all windows)
             left_icon_hold_callback = function() Windows.windowMenu(self) end,
             left_icon_tap_callback = show_home and function() self:goHome() end or nil,
-            close_callback = function() self:close() end,
+            close_callback = function() if self.in_switcher == false then self:close() else Windows.putAway(self) end end,
             show_parent = self,
         }
     end

@@ -75,6 +75,11 @@ function NativeWindow.find(app_id)
     end
 end
 
+--- The launcher's name for what a window holds, or nil.
+function NativeWindow.idOf(win)
+    for id, n in pairs(open) do if windowOf(n) == win then return id end end
+end
+
 -- What a widget of the window stack covers on the screen.
 local function coverOf(widget)
     local Screen = require("device").screen
@@ -218,6 +223,7 @@ function NativeWindow.open(o)
     local Windows = require("apps/kos/windows")
     if o.single then
         local win = NativeWindow.find(o.app.id)
+        if win and require("apps/kos/closedwindows").entryOf(win) then return require("apps/kos/closedwindows").bring(o.app.id) end
         if win then Windows.raise(win) return win end
     end
     hook()
@@ -252,7 +258,10 @@ local handlers = {}
 function handlers.closed(n)
     open[n.id] = nil -- it is gone already: on_close has nothing to tell the launcher
     local win = windowOf(n)
-    if win then win:close(true) end
+    if not win then return end
+    local Closed = require("apps/kos/closedwindows")
+    local away = Closed.entryOf(win)
+    if away then Closed.drop(away) else win:close(true) end
 end
 
 function handlers.failed(n, text)
@@ -268,7 +277,7 @@ function handlers.focus(n)
     if win.workspace then win.workspace:_focus(win) end
 end
 
-function handlers.hide(n) require("apps/kos/windows").minimize(windowOf(n)) end
+function handlers.hide(n) require("apps/kos/windows").putAway(windowOf(n)) end
 
 local function point(text)
     local x, y, scale = text:match("^(%-?%d+),(%-?%d+),([%d%.eE%-]+)$")
@@ -295,7 +304,7 @@ end
 
 --- Called when the launcher woke KOReader.
 function NativeWindow.wake()
-    if not call or next(open) == nil then return end
+    if not call then return end
     local events = NativeWindow.parseEvents(call("nativeTake"))
     if #events == 0 then return end
     require("ui/uimanager"):nextTick(function()
@@ -303,6 +312,10 @@ function NativeWindow.wake()
             local n, follow = open[e.id], events[i + 1]
             -- of many moves in a row only the last one counts
             local old = e.name == "three-move" and follow and follow.name == "three-move" and follow.id == e.id
+            if e.id == "recents" then
+                local ok, err = pcall(require("apps/kos/closedwindows").event, e.name, e.text)
+                if not ok then require("logger").err("ClosedWindows:", err) end
+            end
             if n and handlers[e.name] and not old then
                 local ok, err = pcall(handlers[e.name], n, e.text)
                 if not ok then require("logger").err("NativeWindow:", e.name, err) end

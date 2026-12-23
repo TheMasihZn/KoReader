@@ -398,7 +398,9 @@ end
 function Workspace:addPane(params, opts)
     opts = opts or {}
     if opts.room and (opts.place == "tile" or opts.place == "float") then require("apps/kos/windows").joinLayout() end
-    local pane = Pane:new{
+    local pane = opts.pane -- one that was closed before (Windows.restore)
+    if pane then pane.workspace, pane.rect, pane.was_full, pane.pushed = self, nil, nil, nil end
+    pane = pane or Pane:new{
         title = params.title,
         subtitle = params.subtitle,
         build = params.build,
@@ -414,7 +416,7 @@ function Workspace:addPane(params, opts)
         pane.origin = opts.window
         pane.float_from = "max"
         require("apps/kos/windows").replace(opts.window, pane)
-    else
+    elseif not opts.pane then
         require("apps/kos/windows").add(pane)
     end
     pane.desk = self.desk
@@ -779,7 +781,8 @@ function Workspace:hideWorkspace()
     self:_markHidden()
 end
 
-function Workspace:closePane(pane)
+--- Closes a window. `keep`: only takes it out of here, its program goes on (apps/kos/closedwindows.lua).
+function Workspace:closePane(pane, keep)
     if pane.was_full then require("apps/kos/windows").rememberPlace(pane, "full")
     elseif self.maximized ~= pane then self:_remember(pane) end -- it opens again as it is now
     if self.maximized == pane then self.maximized = nil end
@@ -787,11 +790,13 @@ function Workspace:closePane(pane)
     comeBack(pane)
     require("apps/kos/windows").closeKeyboardOf(pane)
     require("apps/kos/windows").remove(pane)
-    if pane.on_close then
-        pcall(pane.on_close, pane)
-        pane.on_close = nil
+    if not keep then
+        if pane.on_close then
+            pcall(pane.on_close, pane)
+            pane.on_close = nil
+        end
+        pane:free()
     end
-    pane:free()
     if self.focused == pane then
         self:_focusNext()
         local before = pane.focus_before

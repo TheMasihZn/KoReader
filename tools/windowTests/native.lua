@@ -73,7 +73,7 @@ add(function() check(I.rect.w < I._was.w, "three fingers inside resize it " .. I
 add(function() end)
 add(function() local l = line(id) check(I.place == "left" and l and inside(l.rect, I.rect), "docked " .. plan) shot("docked") say(id, "hide") end)
 add(function() end)
-add(function() check(plan == "", "hidden " .. plan) W.raise(I) end)
+add(function() check(plan == "" and #closed == 0, "put away, still running " .. plan) Reg:launch(app("intellij"), { force = true }) end)
 add(function() end)
 add(function() check(line(id), "shown again") W.newDesktop() end)
 add(function() end)

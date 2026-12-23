@@ -124,6 +124,7 @@ function Windows.barOptions(win, opts)
     if win.in_switcher == false then return opts end -- Home stays where it is
     -- One button floats the window or docks it, and Close takes it away: it stays in Android's recents.
     opts.on_minimize, opts.on_maximize = nil, nil
+    opts.on_close = function() Windows.putAway(win) end
     local ws = win.workspace
     local app = win.kos_app or Windows.launching_app -- a window learns its app just after its first layout
     if app and app.id and not app.no_pair then opts.on_pair = function() Windows.pair(win) end end
@@ -293,6 +294,26 @@ function Windows.raise(win)
     end
 end
 
+--- The Close button: off the screen, but not ended (apps/kos/closedwindows.lua).
+function Windows.putAway(win) require("apps/kos/closedwindows").putAway(win) end
+
+--- Shows a window again that was put away. `target`: where, as Windows.targetFor gives it; nil = the whole screen.
+function Windows.restore(win, target)
+    local Workspace = require("apps/kos/workspace")
+    table.insert(Windows.list, win)
+    win.desk = Workspace.current
+    if isPane(win) then
+        local opts = { pane = win }
+        for k, v in pairs(target or { place = "tile", max = true, auto = true }) do opts[k] = v end
+        Workspace:getInstance():addPane({}, opts)
+    elseif target then
+        Windows.place(win, target.place or "tile", target)
+    else
+        win._minimized = true
+        Windows.raise(win)
+    end
+end
+
 --- Another window of the same app. In the split view it opens beside `win`.
 function Windows.newInstance(win)
     local app = win.kos_app
@@ -306,9 +327,9 @@ function Windows.newInstance(win)
     end
     local AppRegistry = require("apps/kos/appregistry")
     if isPane(win) then
-        AppRegistry:launch(app, { split = { next_to = win } })
+        AppRegistry:launch(app, { split = { next_to = win }, new = true })
     else
-        AppRegistry:launch(app)
+        AppRegistry:launch(app, { new = true })
     end
 end
 
@@ -342,15 +363,16 @@ function Windows.place(win, place, opts)
         win._keep_in_list = true -- its entry in the list goes to the pane
         UIManager:close(win)
     end
-    local shares
+    local shares = opts and opts.shares
     if opts and opts.want then shares = require("apps/kos/docklayout").toShares(ws:area(), opts.want) end
-    local pane = ws:addPane(params, { place = place, window = win, shares = shares })
+    local pane = ws:addPane(params, { place = place, window = win, shares = shares,
+        room = opts and opts.room, max = opts and opts.max, opacity = opts and opts.opacity })
     -- The app still holds the old window: send its calls to the pane.
     for _, method in ipairs{ "refresh", "setTitle", "close", "goHome" } do
         win[method] = function(_, ...) return pane[method](pane, ...) end
     end
     win.moved_to = pane
-    if not ws.batch then Windows.rememberPlace(pane, place) end
+    if not ws.batch and not (opts and opts.auto) then Windows.rememberPlace(pane, place) end
     return pane
 end
 
@@ -750,6 +772,7 @@ Windows.windowMenu = windowMenu
 --- All open windows: tap one to bring it to the front, hold it for more.
 function Windows.showSwitcher()
     local Menu = require("ui/widget/menu")
+    local Closed = require("apps/kos/closedwindows")
     local desk = Windows.desktops()
     local menu
     local function items()
@@ -761,6 +784,10 @@ function Windows.showSwitcher()
                 mandatory = (desk.count > 1 and T(_("Desktop %1"), w.desk or 1) .. " · " or "") .. (w._minimized and _("minimized") or (isPane(w) and (PLACES[w.place] or _("split view")) or _("full screen"))),
                 win = w,
             })
+        end
+        for i = #Closed.list, 1, -1 do
+            local e = Closed.list[i]
+            table.insert(t, { text = e.title, mandatory = _("closed"), closed = e, run = function() Closed.bringEntry(e) end })
         end
         local book, title = GuestWindow().book()
         if book then
@@ -806,6 +833,13 @@ function Windows.showSwitcher()
             end
         end,
         onMenuHold = function(_, item)
+            if item.closed then
+                UIManager:show(require("ui/widget/confirmbox"):new{
+                    text = T(_("End %1? What isn't saved in it is lost."), item.closed.title),
+                    ok_text = _("End"),
+                    ok_callback = function() UIManager:close(menu) Closed.drop(item.closed) end,
+                })
+            end
             if item.book then GuestWindow().bookMenu(function() UIManager:close(menu) end) end
             if item.win then windowMenu(item.win, function() UIManager:close(menu) end) end
             if item.desk and desk.count > 1 then

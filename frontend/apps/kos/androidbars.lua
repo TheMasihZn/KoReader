@@ -206,7 +206,7 @@ function AndroidBars.act(name)
     elseif caption_window then
         if name == "min" then Windows.minimize(caption_window)
         elseif name == "restore" then caption_window:toggleMaximize()
-        elseif name == "close" then caption_window:close() end
+        elseif name == "close" then Windows.putAway(caption_window) end
     end
 end
 
