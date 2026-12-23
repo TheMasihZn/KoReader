@@ -86,7 +86,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (137)
+## kos modules (140)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -184,6 +184,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **quicktiles**: [frontend/apps/kos/quicktiles.lua](frontend/apps/kos/quicktiles.lua) — Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon, a label and a state line, filled when on and outlined when off. Tap toggle…
 - **quisentence**: [frontend/apps/kos/quisentence.lua](frontend/apps/kos/quisentence.lua) — A sentence, spoken or written in any language, to QUI commands (apps/kos/qui.lua). Pure Lua: the caller sends the request (plugins/qui.koplugin) and shows the commands before they…
 - **quiwords**: [frontend/apps/kos/quiwords.lua](frontend/apps/kos/quiwords.lua) — Reads a plain sentence (Persian, English, Italian, German) as QUI commands by its words, without a model.
+- **reachkeys**: [frontend/apps/kos/reachkeys.lua](frontend/apps/kos/reachkeys.lua) — Reach keyboard: lays the keys out inside the area a thumb can reach, whatever its shape (masih 2026-12-23): a rectangle, a circle, or any outline the user drew (a polygon), even o…
 - **recordheader**: [frontend/apps/kos/recordheader.lua](frontend/apps/kos/recordheader.lua) — Lossless .record header construct & centralized custom file-type detection for KOReader OS.
 - **resources**: [frontend/apps/kos/resources.lua](frontend/apps/kos/resources.lua) — Which variant of a layout, text or picture fits here and now, the way Android picks resources.
 - **restrouter**: [frontend/apps/kos/restrouter.lua](frontend/apps/kos/restrouter.lua) — REST router. A request is { method, path, body, client, local_ui }, an answer is status, table. Telegram messages, HTTP requests on this device and the laptop bridge all end up he…
@@ -285,7 +286,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (109)
+## Tools and tests (110)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -330,6 +331,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/qsettings_runtime_test.lua](tools/corridor/qsettings_runtime_test.lua)
 - [tools/corridor/qsettings_test.lua](tools/corridor/qsettings_test.lua)
 - [tools/corridor/quicktiles_test.lua](tools/corridor/quicktiles_test.lua)
+- [tools/corridor/reachkeys_test.lua](tools/corridor/reachkeys_test.lua)
 - [tools/corridor/screenfill_test.lua](tools/corridor/screenfill_test.lua)
 - [tools/corridor/shortcuts_test.lua](tools/corridor/shortcuts_test.lua)
 - [tools/corridor/standards_check.lua](tools/corridor/standards_check.lua)
