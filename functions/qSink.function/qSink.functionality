@@ -1,0 +1,64 @@
+# Function: qSink.function
+
+Q at the root of the storage is level φ0, the current operating system. Q/Q is φ1, the version before, Q/Q/Q φ2,
+and so on. Sinking makes the current Q the version before.
+
+## Input Contract
+
+- `cmd`: `sink`, `integrate`, `sinkundo` (a sink, then an undo), or the shell commands `plan`, `pull`, `undo`.
+- `clock`: a label (ISO time). It is written into files; it never decides the order.
+- `q`: the files of the Q folder, path relative to Q → exact bytes. A path that starts with `Q~/` is a file in a
+  folder named `Q~` beside Q (an unfinished sink).
+- `pinned.tsv` inside q, one line per entry: `target \t source \t note`. Target: a path on top. Source: where it is
+  now, relative to the top; empty means `Q/` + target. Lines starting with `#`, and a first line `target …`, are skipped.
+
+## Output Contract
+
+- `q`: every file of Q afterwards, path → bytes (`.integral.png` shown as its size).
+- or `error`: why nothing was changed.
+
+## Execution Behavior
+
+sink:
+1. If `Q~` exists beside Q: error, nothing changes.
+2. Make `Q~`; move `Q` to `Q~/Q`; rename `Q~` to `Q`.
+3. Move back up, if present in `Q/Q`: `.q`, `koreader`, `pathMap.jsonl`, `pinned.tsv`.
+4. Append `{"version":…,"from":"Q","to":"Q.Q","t":clock}` to `pathMap.jsonl`.
+5. For each pinned entry whose source exists and whose target does not: move source to target, write
+   `<source>.qlink` holding the target's dotted address (`Q.` + path with `/` as `.`) and a newline, append
+   `{"version","from","to","t"}` with both dotted addresses to `pathMap.jsonl`.
+6. Write `.integral` (below). If it is over 1 MB (or the limit is 0), also `.integral.png` = qPixels(.integral).
+7. Write `Q/.sealed` = clock + newline; append `0 \t sink \t clock \t version` to `span.tsv`.
+8. Append to `.q/sink.log`: `# sink <clock> <version>` and one `from \t to` line per rename, in order.
+
+.integral of a level L (made from L/Q):
+- Line 1: `#!q 1 ∫Q clock=<clock> files=<n> phi=0`.
+- Every file under L/Q except the folder L/Q/Q, and at L/Q's top `.integral`, `.integral.png`, `level.q`, `.sealed`,
+  and any `*.qlink`; walked in byte order of names, depth first.
+  - Text (no NUL byte): `@file Q/<path>`, then the content without its final newline, each line starting with `@`
+    written with one more `@`. Empty file: no body. Content not ending in a newline: a line `@end nonl` after it.
+  - Binary: `@binary Q/<path>`, then `size=<bytes>\tmd5=<hex or empty>`.
+- Then the lines of L/Q/.integral without its first line, with `@file X`/`@binary X` turned into `@file Q/X`. If L/Q/Q
+  exists and L/Q/.integral does not, it is made first (the same rule one level down).
+- Reading it back gives every lower file exactly; `@summary` sections are skipped by the reader.
+
+integrate: from the deepest level that has a Q inside it up to the top, write .integral as above. Nothing moves.
+
+undo: read `.q/sink.log`, take the last `# sink` block not followed by its `# undone`, append `# undone`, move
+`Q/.sealed` and every `<from>.qlink` into `Q~undone.<n>` beside Q, reverse every rename in reverse order, and
+rename what is left of `Q~` to `Q~undone.<n>/top`. Nothing is deleted.
+
+## Rules
+
+- Never copy what is moved; never delete. A rename that fails undoes the renames already done.
+- Run with KOReader and sync closed. Only the master (`.q/master.json`) reshapes Q.
+- Lower levels are sealed: read by everyone, only text logs may grow.
+
+## Translate
+
+Needs: list a folder (sorted by bytes of the names), read and write whole files, append, make folders, rename (fails
+when the target exists), and qPixels for the image. Paths use `/`.
+
+## Cases
+
+Line n of qSink.output answers line n of qSink.input.

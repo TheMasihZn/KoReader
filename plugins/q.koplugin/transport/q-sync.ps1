@@ -38,6 +38,11 @@ if (-not $Remote) {
         }
     }
 }
+$script:CentralFull = ""
+$fullConf = Join-Path $Q ".q\central.conf"
+if (Test-Path $fullConf) {
+    foreach ($line in Get-Content $fullConf) { if ($line -match '^\s*full\s*=\s*(\w+)') { $script:CentralFull = $Matches[1] } }
+}
 New-Item -ItemType Directory -Force -Path (Split-Path $Log), $StateDir, (Join-Path $Q ".q\sessions"), (Join-Path $Q ".q\updates") | Out-Null
 
 function Write-QLog([string]$Text) {
@@ -105,7 +110,10 @@ function Invoke-QPull {
     if (Test-Path $upd) {
         try { & $upd -Sync -Worker -Refreshed -Q $Q -Remote $Remote -StateDir $StateDir } catch { Write-QLog "delta step note: $_" }
     }
-    & rclone copy $Remote $Q @CommonFlags
+    # Offline devices keep only φ0 (with .integral); "full = yes" in central.conf keeps every level.
+    $pullFlags = @()
+    if (-not ($script:CentralFull -match '^(yes|true|1)$')) { $pullFlags = @("--exclude", "/Q/**") }
+    & rclone copy $Remote $Q @CommonFlags @pullFlags
     if ($LASTEXITCODE -ne 0) { throw "rclone pull failed (exit $LASTEXITCODE, see $Log)" }
     $latest = Get-LedgerMaxSeq (Join-Path $Q ".q\ledger.tsv")
     if ($latest -gt 0) {

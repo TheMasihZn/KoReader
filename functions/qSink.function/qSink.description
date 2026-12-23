@@ -1,0 +1,10 @@
+Pushes the whole Q one level into the fractal and writes one .integral that holds every lower file, so nobody reads lower levels.
+
+Why: Masih, 2026-12-23: when the operating system grows too big for a context window, Q goes one level in (Q inside Q);
+the files the system and the models need every time stay on top, moved not copied, with a link left behind; every
+lower file lives on in the .integral of the level above, and as colours in .integral.png when it is large.
+
+- Kind: code
+- Code: frontend/apps/kos/qsink.lua, frontend/apps/kos/qfractal.lua, tools/q/qsink.lua, plugins/q.koplugin/main.lua, doc/qFractal.md
+- Uses: qPixels.function (the .integral.png)
+- Check: luajit tests/kos/qsinktest.lua (from the repo root, with package.preload of apps/kos/qpixels as in the test); on folders: <koreader>/luajit tools/q/qsink.lua plan <copy of Q>

@@ -173,40 +173,68 @@ function Q:showFractal()
     local lines = { _("Q: ") .. self.root .. " (" .. tostring(self.root_reason) .. ")", "" }
     for _, lv in ipairs(QFractal.levels(fs, self.root)) do
         local span = fs.read(lv.path .. "/" .. QFractal.SPAN) or ""
-        local first = span:match("^%d+\topen\t([^\t]*)") or ""
-        local last = span:match("\tseal\t([^\t]*)\t[^\n]*\n$") or (lv.sealed and "?" or _("now"))
+        local sunk = span:match("\tsink\t([^\t]*)\t[^\n]*\n$") or ""
         local integral = fs.kind(lv.path .. "/" .. QFractal.INTEGRAL) == "file"
-        lines[#lines + 1] = ("φ%d  %s  %s → %s  %d hop(s)%s"):format(lv.phi,
-            lv.sealed and _("sealed, append-only") or _("active, read-write"),
-            first, last, lv.phi + 1, integral and _("  ∫ integral") or "")
+        lines[#lines + 1] = ("φ%d  %s  %s  %d hop(s)%s"):format(lv.phi,
+            lv.sealed and _("older version, append-only") or _("current OS, read-write"),
+            sunk ~= "" and (_("last sink ") .. sunk) or "", lv.phi + 1,
+            integral and _("  .integral holds every level below") or "")
     end
     UIManager:show(TextViewer:new{ title = _("Q fractal"), text = table.concat(lines, "\n"), text_type = "code" })
 end
 
 --- Seal the active level and open a new inner Q (nothing is moved).
-function Q:descendFractal()
+--- Integrate every level (no file is moved): Q/.integral then holds every lower file. Master only.
+-- Sinking itself (moving the whole Q one level in) runs from a shell with KOReader closed:
+-- tools/q/qsink.lua plan|sink|undo (doc/qFractal.md).
+function Q:integrateFractal()
     local ConfirmBox = require("ui/widget/confirmbox")
     local fs, me = self:fractalFs(), self:instanceId()
     local master = QCentral.master(fs, self.root)
     if master and master ~= me then
-        UIManager:show(InfoMessage:new{ text = ("Only the master (%s) changes the shape of Q. This device adds files; the master seals levels."):format(master) })
+        UIManager:show(InfoMessage:new{ text = ("Only the master (%s) writes the integrals of Q."):format(master) })
         return
     end
-    local act = QFractal.active(fs, self.root)
     UIManager:show(ConfirmBox:new{
-        text = ("Seal φ%d (it becomes append-only) and open φ%d inside it as the new active desktop?"):format(act.phi, act.phi + 1)
+        text = _("Write .integral in every level that has a level below it? It copies every lower file's text into one file; nothing is moved or deleted.")
             .. (master and "" or ("\n\nNo master yet: this device (%s) becomes the master of Q."):format(me)),
-        ok_text = _("Go one level in"),
+        ok_text = _("Integrate"),
         ok_callback = function()
             local clock = os.date("!%Y-%m-%dT%H:%MZ")
             QCentral.claimMaster(fs, self.root, me, clock)
-            local lv = QFractal.descend(fs, self.root, clock, "from menu")
-            QCentral.signalShift(fs, self.root, me, lv.phi, lv.path:sub(#self.root + 2), clock, "from menu")
+            local hash = function(sx) local u = md5(); u(sx); return u() end
+            local res = require("apps/kos/qsink").integrateAll(fs, self.root, clock, hash)
             QFile.refresh(fs, self.root, QFractal.levels(fs, self.root), clock)
-            self:schedule(1)
-            UIManager:show(InfoMessage:new{ text = ("φ%d open: %s"):format(lv.phi, lv.path), timeout = 3 })
+            local lines = {}
+            for phi = 0, 64 do
+                if res[phi] then lines[#lines + 1] = ("φ%d: %d files, %d carried%s"):format(phi, res[phi].files,
+                    res[phi].carried, res[phi].png and ", .integral.png" or "") end
+            end
+            UIManager:show(InfoMessage:new{ text = #lines > 0 and table.concat(lines, "\n") or _("Q has one level only.") })
         end,
     })
+end
+
+--- Offline cleanup plan: files of older levels that the online node also holds. Changes nothing.
+function Q:evictPlan()
+    local manifest = self:publish()
+    if not manifest then return end
+    local held = {}
+    for id, m in pairs(self:readAllManifests() or {}) do
+        if id ~= self:instanceId() then for _, e in pairs(m) do if e.md5 then held[e.md5] = true end end end
+    end
+    local pinned = {}
+    for _, e in ipairs(require("apps/kos/qsink").pinned(self:fractalFs(), self.root)) do pinned[e.target] = true end
+    local plan, bytes = QCentral.evictPlan(manifest, function(h) return held[h] end, { pinned = pinned })
+    local lines = { ("# Offline cleanup plan %s"):format(os.date("!%Y-%m-%dT%H:%MZ")), "",
+        ("%d files, %d bytes could go from this device: another device or the central Q holds the same bytes."):format(#plan, bytes),
+        "Nothing was deleted. Only older levels (Q/…) are listed; the current level, .q and pinned files stay.", "" }
+    for i = 1, math.min(#plan, 500) do lines[#lines + 1] = ("%d\t%s"):format(plan[i].size, plan[i].rel) end
+    local text = table.concat(lines, "\n") .. "\n"
+    util.makePath(self.root .. "/" .. QTree.META_DIR)
+    local h = io.open(self.root .. "/" .. QTree.META_DIR .. "/evict-plan.tsv", "wb")
+    if h then h:write(text); h:close() end
+    UIManager:show(TextViewer:new{ title = _("Offline cleanup plan"), text = text, text_type = "code" })
 end
 
 --- Rewrites level.q in every level: CSV index, pending "!" tasks, span, prompt for models.
@@ -649,7 +677,8 @@ function Q:addToMainMenu(menu_items)
             { text = _("Open Q"), callback = function() self:openInFileBrowser() end },
             { text = _("Entanglement status"), callback = function() self:showStatus() end },
             { text = _("Fractal levels (Q inside Q)"), callback = function() self:showFractal() end },
-            { text = _("Go one level in (seal active level)"), callback = function() self:descendFractal() end },
+            { text = _("Integrate every level (.integral)"), callback = function() self:integrateFractal() end },
+            { text = _("Offline cleanup plan (changes nothing)"), callback = function() self:evictPlan() end },
             { text = _("Integrate a level"), callback = function() self:writeIntegrand() end },
             { text = _("Overlaps between files (dedup report)"), callback = function() self:dedupReport() end },
             { text = _("Write level.q in every level"), callback = function() self:refreshLevelFiles() end },

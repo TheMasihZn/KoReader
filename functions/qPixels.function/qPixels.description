@@ -1,0 +1,8 @@
+Writes any bytes as a colour image (PNG) and reads them back exactly: every pixel is one letter of a 2^24-colour alphabet.
+
+Why: Masih, 2026-12-23: when an integral grows too large, its information is encoded in colour space; the image is the file.
+
+- Kind: code
+- Code: frontend/apps/kos/qpixels.lua
+- Used by: qSink.function (.integral.png)
+- Check: luajit tests/kos/qpixelstest.lua
