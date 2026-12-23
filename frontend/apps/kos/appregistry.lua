@@ -59,7 +59,7 @@ AppRegistry.builtins = {
     { id = "assistant", title = _("Azar-Nava"), icon = "column.two", order = 11,
       description = _("The assistant's panel, in a third of the screen beside the app you are using (side by side, or stacked when the screen is tall)."),
       launch = function() require("apps/kos/assistslot").openAssistant() end },
-    { id = "intellij", title = _("IntelliJ"), icon = "appbar.tools", order = 12, single = true, windowed = true,
+    { id = "intellij", title = _("IntelliJ"), icon = "appbar.tools", order = 12, single = true, windowed = true, window = { minWidth = 480, minHeight = 420 },
       description = _("IntelliJ in a window of UniOS: float it, dock it or put it beside other apps. The first start unpacks it."),
       available = function() return require("apps/kos/nativewindow").available() end,
       launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("intellij"), single = true,
@@ -130,6 +130,7 @@ function AppRegistry:getApps()
                 needs = b.needs,
                 status = b.status,
                 single = b.single,
+                window = b.window, -- { minWidth, minHeight } in dp: the smallest window it works in
                 windowed = b.windowed, -- opens an AppWindow although it is no plugin
             })
         end
@@ -148,6 +149,7 @@ function AppRegistry:getApps()
                 icon_args = resolveIcon(name, app.icon, instance.path),
                 icon_file = function() return resolveIcon(name, app.icon, instance.path).file end,
                 order = app.order or 50,
+                window = app.window,
                 plugin = instance,
                 wrapper_launch = app.launch,
                 event = app.event,

@@ -298,6 +298,7 @@ function AppWindow:close(force)
         return
     end
     UIManager:close(self)
+    if self.in_switcher ~= false then require("apps/kos/windows").rememberPlace(self, "full") end
     require("apps/kos/windows").remove(self)
     if self.on_close then
         self.on_close(self)

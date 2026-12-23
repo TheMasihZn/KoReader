@@ -122,6 +122,8 @@ end
 --- Adds the window options that suit where `win` is now. A button without a callback is left out.
 function Windows.barOptions(win, opts)
     if win.in_switcher == false then return opts end -- Home stays where it is
+    -- One button floats the window or docks it, and Close takes it away: it stays in Android's recents.
+    opts.on_minimize, opts.on_maximize = nil, nil
     local ws = win.workspace
     local app = win.kos_app or Windows.launching_app -- a window learns its app just after its first layout
     if app and app.id and not app.no_pair then opts.on_pair = function() Windows.pair(win) end end
@@ -135,7 +137,7 @@ function Windows.barOptions(win, opts)
     end
     opts.floating = win.place == "float" and ws.maximized ~= win
     opts.split = ws:isSplit(win)
-    opts.on_float = function() ws:toggleFloat(win) end
+    opts.on_float = function() ws:floatOrDock(win) end
     opts.on_split = function() ws:toggleSplit(win) end
     if opts.split then
         opts.on_swap = function() ws:swapNeighbour(win) end
@@ -358,40 +360,90 @@ function Windows.toSplit(win)
     return Windows.place(win, "tile")
 end
 
---- An app's windows open again where the last one was put. The centre is the default, so it is not saved.
+--- A program's window opens again where and as large as its last one was. "full": it filled the screen.
 function Windows.rememberPlace(win, place, shares)
-    local opacity = place == "float" and win.opacity or nil
     local app = win.kos_app
     if not (app and app.id and G_reader_settings) then return end
-    local key = "kos_place_" .. app.id
-    if place == "tile" then G_reader_settings:delSetting(key)
-    else G_reader_settings:saveSetting(key, { place = place, shares = shares, opacity = opacity }) end
+    require("apps/kos/windowstate").set(app.id, { place = place, shares = shares, opacity = place == "float" and win.opacity or nil })
 end
 
 --- Maximized is remembered too, for apps that have a place to come back to.
 function Windows.rememberMax(win, max)
     local app = win.kos_app
     if not (app and app.id and G_reader_settings) then return end
-    local key = "kos_place_" .. app.id
-    local saved = G_reader_settings:readSetting(key)
-    if type(saved) ~= "table" then return end
-    saved.max = max or nil
-    G_reader_settings:saveSetting(key, saved)
+    local WindowState = require("apps/kos/windowstate")
+    local saved = WindowState.get(app.id)
+    if not saved then return end
+    WindowState.set(app.id, { place = saved.place, shares = saved.shares, opacity = saved.opacity, max = max or nil })
+end
+
+--- Programs open in small windows that make room for each other (setting kos_make_room, default on).
+function Windows.makesRoom()
+    return G_reader_settings ~= nil and G_reader_settings:nilOrTrue("kos_make_room")
+end
+
+--- The smallest window a program works in: its own window.minWidth and window.minHeight in dp, else a small phone's.
+function Windows.smallest(app)
+    local Screen = require("device").screen
+    local w = app and app.window or {}
+    return Screen:scaleBySize(w.minWidth or 320), Screen:scaleBySize(w.minHeight or 480)
 end
 
 --- Where a new window goes: nil = full screen, or addPane options for the workspace.
--- The app's own saved place first. Otherwise, a window opened while the workspace is in front joins it
--- (setting kos_open_in_layout, default on), so opening an app never covers docked and floating windows.
+-- The program's last place and size first; a program that was never open gets its smallest window.
+-- With kos_make_room off: a window opened while the workspace is in front joins it (setting kos_open_in_layout,
+-- default on), others fill the screen.
 function Windows.targetFor(app)
     if not G_reader_settings then return nil end
-    local saved = app and app.id and G_reader_settings:readSetting("kos_place_" .. app.id)
-    if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares, max = saved.max,
-        opacity = saved.opacity, auto = true } end
+    local saved = app and app.id and require("apps/kos/windowstate").get(app.id)
+    local room = Windows.makesRoom() and app ~= nil
+    if saved and saved.place and saved.place ~= "full" then
+        return { place = saved.place, shares = saved.shares, max = saved.max, opacity = saved.opacity, auto = true, room = room }
+    end
+    if saved and saved.place == "full" and room then
+        return Windows.othersVisible() and { place = "tile", auto = true, room = true } or nil
+    end
+    if room then return { place = "float", auto = true, room = true, smallest = true } end
     if app and G_reader_settings:readSetting("kos_open_as") == "window" then return { place = "float", auto = true } end
     if not G_reader_settings:nilOrTrue("kos_open_in_layout") then return nil end
     local Workspace = package.loaded["apps/kos/workspace"]
     local ws = Workspace and Workspace.instance
     if ws and ws:isInFront() and ws:hasSideWindows() then return { place = app and "tile" or "float", auto = true } end
+end
+
+-- The full-screen window or book the user sees now; a new window would hide it.
+local function fullInFront()
+    for _, w in ipairs(Windows.list) do
+        if not isPane(w) and (Windows.isActive(w) or Windows.isBehindWorkspace(w)) then return w end
+    end
+    local book = GuestWindow().book()
+    if book and (Windows.isActive(book) or Windows.isBehindWorkspace(book)) then return book end
+end
+
+--- Is a program or a book on the screen now?
+function Windows.othersVisible()
+    if fullInFront() then return true end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    return ws ~= nil and ws:isInFront() and ws:_hasContent()
+end
+
+--- A full-screen window becomes a piece of the layout before a new window opens over it.
+function Windows.joinLayout()
+    local w = fullInFront()
+    if not w then return end
+    local book = GuestWindow().book()
+    local ws = require("apps/kos/workspace"):getInstance()
+    ws.batch = true -- not a choice of the user for this app
+    local ok, err = pcall(function()
+        if w == book then GuestWindow().placeBook("tile", { auto = true })
+        else Windows.place(w, "tile") end
+    end)
+    ws.batch = nil
+    if not ok then logger.err("Windows: could not make room:", err) return end
+    local pane = w == book and GuestWindow().bookPane() or w.moved_to
+    if pane then pane.was_full = true end
+    return pane
 end
 
 --- The space for full-screen windows: the screen above the bar, without the stripes and open docks beside them.
