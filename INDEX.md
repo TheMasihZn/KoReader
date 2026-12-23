@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (66)
+## Plugins and apps (67)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -78,6 +78,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Terminal emulator** (app): [plugins/terminal.koplugin](plugins/terminal.koplugin) — KOReader's terminal emulator. In KOReader OS it is also an app on Home; the title bar has minimize (the shell keeps running) and close.
 - **Text editor**: [plugins/texteditor.koplugin](plugins/texteditor.koplugin) — A basic text editor for making small changes to plain text files.
 - **Themes** (app): [plugins/themes.koplugin](plugins/themes.koplugin) — One default look for every app, and any app can have its own. Font size, line strength, corner roundness, spacing, icon size. Save a look under a name and switch to it later.
+- **Thumb input** (app): [plugins/thumbinput.koplugin](plugins/thumbinput.koplugin) — Draw once around the place your thumb reaches without effort. In that area you draw characters of your own for letters, commands and any action; resting there turns it into a poin…
 - **Updates** (app): [plugins/updates.koplugin](plugins/updates.koplugin) — Install updates for KOReader's own apps from a .zip, and keep your own edited copies of built-in app files. Each replacement can be switched on and off. If KOReader stops starting…
 - **File versions** (app): [plugins/versions.koplugin](plugins/versions.koplugin) — Keep every change of a file: a folder named after the file holds the file, a change log (who changed it, when, why, and only the part that changed) and a script that rebuilds any…
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
@@ -86,9 +87,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (156)
+## kos modules (162)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
+- **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (KOReader OS).
@@ -183,6 +185,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
 - **pngtosvg**: [frontend/apps/kos/pngtosvg.lua](frontend/apps/kos/pngtosvg.lua) — PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images following KOReader OS's central ONE-Theme core SVG rule.
+- **pointer**: [frontend/apps/kos/pointer.lua](frontend/apps/kos/pointer.lua) — The pointer of the thumb area's stick (apps/kos/thumbinput.lua): moves by a push, clicks by a tap on the back of the phone.
 - **privgate**: [frontend/apps/kos/privgate.lua](frontend/apps/kos/privgate.lua) — Who may run shell (uid 2000) commands through the UniOS Shell Bridge (`apps/kos/privgate.lua`).
 - **privshell**: [frontend/apps/kos/privshell.lua](frontend/apps/kos/privshell.lua) — UniOS Privileged Shell Bridge client for KOReader OS (`apps/kos/privshell.lua`).
 - **qcentral**: [frontend/apps/kos/qcentral.lua](frontend/apps/kos/qcentral.lua) — Q central: every device's Q goes into one central Q on Google Drive, one master shapes it. Pure Lua (5.1-5.5, LuaJIT); file system and hash are passed in. Spec: doc/qFractal.md.
@@ -221,8 +224,12 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — Telegram bot as a front door to the REST router. The device asks Telegram for new messages (long polling from the device outwards), so nothing on the device is open to the interne…
 - **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
 - **threefinger**: [frontend/apps/kos/threefinger.lua](frontend/apps/kos/threefinger.lua) — Three fingers on a window: pull them together or apart to resize it, move them to move it.
+- **thumbinput**: [frontend/apps/kos/thumbinput.lua](frontend/apps/kos/thumbinput.lua) — The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be done there. Asked for by masih, 2026-12-23. In words: fu…
 - **thumbkbd**: [frontend/apps/kos/thumbkbd.lua](frontend/apps/kos/thumbkbd.lua) — Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (KOReader OS).
+- **thumbring**: [frontend/apps/kos/thumbring.lua](frontend/apps/kos/thumbring.lua) — The functions around the thumb area (apps/kos/thumbinput.lua), like the bezel of a watch.
 - **thumbs**: [frontend/apps/kos/thumbs.lua](frontend/apps/kos/thumbs.lua) — Thumbnails: a small picture of what is inside a file, made only when asked for, kept in ONE shared cache with a size cap, oldest removed first.
+- **thumbshape**: [frontend/apps/kos/thumbshape.lua](frontend/apps/kos/thumbshape.lua) — The area that a thumb reaches, as the user drew it: one closed line, smoothed (apps/kos/thumbinput.lua).
+- **thumbtouch**: [frontend/apps/kos/thumbtouch.lua](frontend/apps/kos/thumbtouch.lua) — What one touch on the thumb area means. Pure Lua: times in ms, places in pixels (apps/kos/thumbinput.lua).
 - **toipa**: [frontend/apps/kos/toipa.lua](frontend/apps/kos/toipa.lua) — To IPA: text → IPA, so that what is copied in UniOS is IPA (Masih, 2026-12-19: "IPA becomes our official language … everything I copy, I copy only as IPA").
 - **touchcache**: [frontend/apps/kos/touchcache.lua](frontend/apps/kos/touchcache.lua) — TouchCache: pre-rendered immediate-touch optimistic frame cache for KOReader OS.
 - **triggers**: [frontend/apps/kos/triggers.lua](frontend/apps/kos/triggers.lua) — Triggers: one layer for every way you can tell the phone to do something.
@@ -303,7 +310,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (128)
+## Tools and tests (129)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -430,6 +437,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
+- [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/winIcons.py](tools/winIcons.py)
 - [tools/xkb_to_lua.lua](tools/xkb_to_lua.lua)
