@@ -124,5 +124,12 @@ K.forget(kb)
 check(#events == n + 1 and events[#events].arg.visible == false, "closing sends visible=false")
 check(K.get().visible == false, "no keyboard, not visible")
 
+-- where the keys are
+local kr = K.keyRects({ mode = "split", visible = true, rect = { x = 0, y = 900, w = 1000, h = 300 }, gap = { x = 350, y = 900, w = 250, h = 300 } })
+check(#kr == 2 and kr[1].w == 350 and kr[2].x == 600 and kr[2].w == 400, "split: two halves")
+check(#K.keyRects({ mode = "floating", visible = true, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 1, "floating: one rectangle")
+check(#K.keyRects({ mode = "docked", visible = true, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 0, "docked: its own strip")
+check(#K.keyRects({ mode = "floating", visible = false, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 0, "closed: none")
+
 print(string.format("kbdplace: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)

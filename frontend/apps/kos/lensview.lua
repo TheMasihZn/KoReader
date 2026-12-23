@@ -166,6 +166,10 @@ end
 --- Just before the keyboard paints itself. When the bent picture is still on the screen, only the
 -- keyboard itself is painted again and there is nothing to do.
 function LensView.beforeKeyboard(keyboard, bb)
+    local d = dialogRect(keyboard) -- a dialog that just opened has a place only now that it was painted
+    if d and keyboard.placement_rect and not keyboard.float_live and require("apps/kos/overlap").touch(keyboard.placement_rect, d) then
+        uiManager():nextTick(function() if keyboard.visible then makeRoomForDialog(keyboard) end end)
+    end
     if LensView.bent or not prepare(keyboard, bb) then return end
     local s = LensView.map.source
     LensView.clean:blitFrom(bb, 0, 0, s.x, s.y, s.w, s.h)
