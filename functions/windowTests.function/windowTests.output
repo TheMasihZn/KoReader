@@ -6,3 +6,4 @@ chooser 1812x2000: 26 checks, 0 failed; 720x1700: 26 checks, 0 failed; 1400x900:
 controls 1812x2000: 100 checks, 0 failed; 720x1700: 100 checks, 0 failed; 1400x900: 100 checks, 0 failed
 keyboardLens 1812x2000: 20 checks, 0 failed; 720x1700: 20 checks, 0 failed; 1400x900: 20 checks, 0 failed
 drag 1812x2000: 27 checks, 0 failed; 720x1700: 27 checks, 0 failed; 1400x900: 27 checks, 0 failed
+thumb 1812x2000: 60 checks, 0 failed; 720x1700: 60 checks, 0 failed; 1400x900: 60 checks, 0 failed
