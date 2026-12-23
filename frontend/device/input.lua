@@ -1703,6 +1703,10 @@ function Input:waitEvent(now, deadline)
                                 Event:new("Gesture", self.gesture_detector:adjustGesCoordinate(touch_ges))
                             }
                         end -- if touch_ges
+                    else
+                        -- KOReader OS: it was UIManager's deadline, not the timer's. Go back, so that scheduled work (a frame
+                        -- of a drag or an animation) doesn't stand still until the hold timer expires. The timer stays queued.
+                        break
                     end -- if poll_deadline reached
                 else
                     -- Something went wrong, jump to error handling *now*

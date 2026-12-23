@@ -1,6 +1,6 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
-#   KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room]
+#   KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -17,8 +17,9 @@ if [ -z "${DISPLAY:-}" ]; then
     sleep 2
 fi
 failed=0
-for test in ${1:-bookAndEditor windows bar native room closed}; do
+for test in ${1:-bookAndEditor windows bar native room closed lists}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
+        case "$size" in "${ONLY:-}"*) ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
         tag="$test-${w}x$h"
         home="$OUT/home-$tag"

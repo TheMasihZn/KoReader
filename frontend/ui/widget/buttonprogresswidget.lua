@@ -158,7 +158,9 @@ function ButtonProgressWidget:update()
             if highlighted then
                 -- The button and its frame background will be inverted,
                 -- so invert the color we want so it gets inverted back
-                button.frame.background = Blitbuffer.COLOR_DARK_GRAY:invert()
+                local accent = require("apps/kos/winstyle").accent()
+                button.frame.background = (accent or Blitbuffer.COLOR_DARK_GRAY):invert()
+                if accent then button.frame.bordersize, button.frame.padding = 0, button.frame.padding + button.frame.bordersize end
                 button = FrameContainer:new{ -- add margin back
                     margin = button_margin,
                     padding = 0,

@@ -7,6 +7,7 @@ saved only as its changes. Design and open decisions: the "QUI and kernel" desig
 |---|---|
 | `frontend/apps/kos/qstate.lua` | the state and its log; pure Lua, format described at the top |
 | `frontend/apps/kos/qui.lua` | the commands; pure Lua, list at the top |
+| `frontend/apps/kos/quisentence.lua`, `quiwords.lua` | a sentence in plain language to commands; `functions/quiSentence.function`, `tests/kos/quisentencetest.lua` |
 | `plugins/qui.koplugin` | the window, the panels, the files |
 | `tests/kos/qstatetest.lua`, `tests/kos/quitest.lua` | `luajit tests/kos/qstatetest.lua` from the repo root |
 | `kernel/qcore` | the same state in Rust, for programs outside Lua; C interface in `qcore.h` |
@@ -50,6 +51,17 @@ and to even by C and Rust. Both texts read back as the same number.
 In UniOS, `frontend/apps/kos/qcore.lua` loads it. The APK workflow (repository IntellijCommunityAndroid) runs
 `android.sh`. `QUI kernel` replays this device's log in both versions, runs the same commands in both on a copy in
 memory, and says whether they agree and how long each took. It writes nothing.
+
+## Sentences
+
+QUI > "Sentence…", the gesture action "QUI: say it in a sentence", or event `QuiSentence` with the text. By voice: teach
+a voice button, choose "The rest is a command for QUI"; the words after your word are the sentence. Nothing is bound
+until you teach it.
+
+A sentence is read from the log (you confirmed it before), else by its words (Persian, English, Italian, German), else
+by the model on the device. Its commands are always shown first: Run, Correct, Cancel. What you run or correct is kept
+on the change as `sentence` and `commands`, and is known the next time. The numbers measured are in the function.
+The model alone is often wrong, so read the command before you run it.
 
 ## Not done yet
 

@@ -100,7 +100,8 @@ end
 function Overview:runKoreaderApp(app)
     self:hide()
     UIManager:nextTick(function()
-        Dispatcher:execute({ [app.action] = true })
+        -- to all windows: with an app window open, the event of execute() ends there and never reaches the plugins
+        Dispatcher:broadcast(app.action)
     end)
 end
 

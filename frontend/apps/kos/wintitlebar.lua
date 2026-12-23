@@ -9,12 +9,13 @@ The bar stands at the bottom of the window, where the thumb is, or at the top: s
         width = 800, title = "Gemma", subtitle = nil, show_parent = window,
         home = true, on_home = fn, on_home_hold = fn,
         on_minimize = fn, on_maximize = fn, on_close = fn,
-        on_float = fn, floating = false,    -- one tap: pop the window out, or put it back
+        on_float = fn, floating = false,    -- one tap: pop the window out; while floating, dock it (its icon says which)
         on_split = fn, split = false,       -- beside the others
         on_swap = fn, on_rotate = fn,       -- two windows change places; side by side or one above the other
         on_opacity = fn, on_pair = fn,      -- see through it; save two apps that open together
         maximized = false,          -- which icon the middle button shows
-        on_menu = fn, menu_icon = "kos.win.menu",   -- optional button at the far left
+        on_menu = fn, on_menu_hold = fn, menu_icon = "kos.win.menu",   -- optional button at the far left
+        fixed = true,               -- the window can't be dragged: no grip
         app = win.kos_app,          -- optional; default: the app of show_parent
     }
     bar:getHeight(); bar:setTitle(t); bar:setSubTitle(t)
@@ -108,7 +109,9 @@ function WinTitleBar:_build()
     local row = HorizontalGroup:new{ align = "center" }
     local left_w = 0
     if self.on_menu then
-        table.insert(row, self:_button(self.menu_icon or "kos.win.menu", self.on_menu))
+        self.left_button = self:_button(self.menu_icon or "kos.win.menu", self.on_menu, self.on_menu_hold)
+        self.left_button.image.dimen = self.left_button.dimen -- where menus that belong to it open
+        table.insert(row, self.left_button)
         left_w = left_w + button_w
     end
     if self.home then
@@ -126,10 +129,13 @@ function WinTitleBar:_build()
         names, cell_dp = Style.captionPlan(math.floor((self.width - left_w) * 100 / dp100), has)
         for _, name in ipairs(names) do
             local icon = name == "maximize" and self.maximized and "restore" or name
-            local active = name == "float" and self.floating or name == "split" and self.split
+            if name == "float" and self.floating then icon = "dock" end -- the same button puts the window back
+            local active = name == "split" and self.split
             right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, cell_dp, active)
         end
     end
+    self.buttons = { self.left_button }
+    for _, b in ipairs(right) do self.buttons[#self.buttons + 1] = b end
     local right_w = #right * Screen:scaleBySize(cell_dp)
 
     -- a window learns its app just after its first layout; until then it is the one being launched
@@ -178,7 +184,7 @@ function WinTitleBar:_build()
     local used = left_w + pad + app_w + lines:getSize().w + pad
     local free = self.width - right_w - used
     local grip = Screen:scaleBySize(36)
-    self.grip = self.bottom and free >= grip + 2 * pad and { x = used + math.floor((free - grip) / 2), w = grip } or nil
+    self.grip = self.bottom and not self.fixed and free >= grip + 2 * pad and { x = used + math.floor((free - grip) / 2), w = grip } or nil
     self.dimen = Geom:new{ w = self.width, h = self.bar_h + Size.line.medium }
 end
 

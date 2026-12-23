@@ -96,6 +96,8 @@ local function menuClass()
         if w < dp(360) then pad = dp(14) end
         local inner = w - 2 * pad
 
+        -- the window itself is as large as the screen, to close on a touch beside the card; this is what one sees
+        self.card = { x = x, y = y, w = w, h = h }
         p:hit(0, 0, self.width, self.height - bar_h, Start.close)
         p:card(x, y, w, h, dp(8), c.card, c.stroke, true)
         p:hit(x, y, w, h) -- the card itself: nothing to press, but it doesn't close the menu

@@ -4,5 +4,5 @@ Why: Masih, 2026-12-22: the interface should look like Windows. The list of file
 so selecting, covers and collections keep working; only what stands around it is new.
 
 - Kind: code
-- Code: frontend/apps/kos/winexplorer.lua
+- Code: frontend/apps/kos/winexplorer.lua, frontend/apps/kos/winlist.lua
 - Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winexplorer_test.lua

@@ -40,6 +40,16 @@ The parts that are drawn around the list and in its rows, and the folder to show
      oldest is dropped when there are more than 50), forward becomes empty, and path is shown.
    - `back`: take the last one from back, put the folder shown now at the end of forward, and show it. Nothing in back:
      nothing happens. `forward` is the same the other way round.
+7. **The other lists**: History, Favorites and collections, and the results of a search look the same: the window bar with
+   title and close (its button at the left opens the list's menu), a picture of the kind before each name, no lines
+   between the rows, the text at the right end smaller and in the second colour. They have no path, no pane and no
+   headings, and cannot float or dock. The first start switches them from covers to rows, once.
+   - Which picture (step `row`): from the path when the row has one. A folder when the path ends in "/" or the row is
+     marked as no file; otherwise the kind of the file. A row with a name and no path is a collection: a folder.
+   - Which app stands on the bar (step `list`): history, search, favorites for the collection "favorites", and
+     collections for every other collection and for the list of them.
+   - Date in History (step `date`): from 480 wide, date and time of day. Narrower, so that the name keeps its room: only
+     the time for today, only the date (2026-12-21) for every other day.
 
 ## Rules
 
@@ -61,6 +71,9 @@ list of answers.
 | ["pane", width, height] | width of the left pane |
 | ["short", height] | true or false |
 | ["columns", width] | [date, type, size] |
+| ["row", path or "", a file: "yes", "no" or "" (unknown), name or ""] | kind, or false |
+| ["list", name of the list, name of the collection or ""] | id of the app |
+| ["date", year, month, day, hour of the entry, year, month, day, hour of now] | "time" or "date" |
 | ["first", widths, room, width of "…"] | number of the first button shown |
 
 ## Translate
