@@ -55,7 +55,15 @@ check(K.splitIndex({ 1.5, 1, 1, 1, 1, 1, 1, 1, 1.5 }) == 4 or K.splitIndex({ 1.5
 check(K.splitIndex({ 1.5, 1, 1, 3, 1, 1, 1.5 }) == 3 or K.splitIndex({ 1.5, 1, 1, 3, 1, 1, 1.5 }) == 4, "space bar row")
 check(K.splitIndex({ 1, 1 }) == 1, "two keys")
 -- nextMode cycle
-check(K.nextMode("docked") == "split" and K.nextMode("split") == "floating" and K.nextMode("floating") == "docked", "cycle")
+check(K.nextMode("docked") == "split" and K.nextMode("split") == "floating" and K.nextMode("floating") == "reach"
+    and K.nextMode("reach") == "docked", "cycle")
+-- the area the thumb reaches
+local ra = K.reachArea(904, 2316, 360, nil)
+check(ra.kind == "polygon" and #ra.points == 14, "default reach area: a quarter disc")
+local rr = math.floor(ra.points[2][1] + 0.5)
+check(rr == 904 - 859, "radius 95% of a narrow screen (65 mm would be wider)")
+local saved = K.reachArea(1000, 2000, 160, { kind = "rect", x = 0.1, y = 0.5, w = 0.5, h = 0.25 })
+check(saved.x == 100 and saved.y == 1000 and saved.w == 500 and saved.h == 500, "saved area in fractions")
 
 -- the mode in force: chosen, or split on a wide screen when never chosen
 check(K.effectiveMode(nil, 904, 360) == "docked", "Fold cover (402 dp): docked")

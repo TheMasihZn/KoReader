@@ -11,6 +11,9 @@ slot that the window layout manager gives it (like an IntelliJ tool window).
               never set to a mode opens split by itself.
     floating  a smaller keyboard over the windows. Drag its handle to move it; drop it near
               the bottom edge and it docks again.
+    reach     the keys laid out inside the area the thumb reaches, any shape (apps/kos/reachkeys):
+              setting keyboard_reach_area, or by default a quarter disc at the bottom right corner
+              (one hand) as large as a thumb reaches.
 
 The window layout manager can place it too:
     KbdPlace.dockInto(rect)   the keyboard fills rect (full-screen pixels), and ui/dock.lua
@@ -28,7 +31,7 @@ The functions marked pure carry no device code (tools/corridor/kbdplace_test.lua
 ]]
 
 local KbdPlace = {
-    MODES = { docked = true, split = true, floating = true },
+    MODES = { docked = true, split = true, floating = true, reach = true },
     SNAP_PX = 48,        -- drop a floating keyboard this close to the bottom: it docks
     FLOAT_W = 0.72,      -- default floating width, share of the screen width
     FLOAT_MIN_W = 0.40,
@@ -128,7 +131,32 @@ end
 function KbdPlace.nextMode(mode)
     if mode == "docked" then return "split" end
     if mode == "split" then return "floating" end
+    if mode == "floating" then return "reach" end
     return "docked"
+end
+
+--- pure: the area the thumb reaches, in screen pixels, for reach mode. saved = keyboard_reach_area:
+-- { kind = "polygon", points = { {fx, fy}, ... } } or { kind = "circle", cx, cy, r } or
+-- { kind = "rect", x, y, w, h }, in fractions of the screen's width (x) and height (y; r of the
+-- width), so a fold or rotation keeps it. Default: a quarter disc at the bottom right corner with
+-- the radius a thumb reaches (65 mm, at most 95% of the width and 45% of the height).
+function KbdPlace.reachArea(sw, sh, dpi, saved)
+    if type(saved) == "table" and saved.kind == "polygon" and type(saved.points) == "table" and #saved.points >= 3 then
+        local pts = {}
+        for i, p in ipairs(saved.points) do pts[i] = { (p[1] or p.x) * sw, (p[2] or p.y) * sh } end
+        return { kind = "polygon", points = pts }
+    elseif type(saved) == "table" and saved.kind == "circle" and saved.r then
+        return { kind = "circle", cx = saved.cx * sw, cy = saved.cy * sh, r = saved.r * sw }
+    elseif type(saved) == "table" and saved.kind == "rect" and saved.w then
+        return { kind = "rect", x = saved.x * sw, y = saved.y * sh, w = saved.w * sw, h = saved.h * sh }
+    end
+    local r = math.min(65 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, sh * 0.45)
+    local pts = { { sw, sh } }
+    for i = 0, 12 do
+        local a = math.pi + i / 12 * (math.pi / 2) -- from the left (180°) up to straight up (270°)
+        pts[#pts + 1] = { sw + r * math.cos(a), sh + r * math.sin(a) }
+    end
+    return { kind = "polygon", points = pts }
 end
 
 ---------------------------------------------------------------- runtime
@@ -149,7 +177,7 @@ end
 function KbdPlace.overlays()
     if KbdPlace.slot ~= nil then return true end
     local m = KbdPlace.mode()
-    return m == "floating" or m == "split"
+    return m == "floating" or m == "split" or m == "reach"
 end
 
 function KbdPlace.floatFrac()
