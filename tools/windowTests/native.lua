@@ -88,6 +88,18 @@ add(function() check(#opened == 2 and opened[2].id ~= id, "opens again under a n
 add(function() end)
 add(function() check(not N.find("intellij") and #closed == 1, "closed from inside") for _, w in ipairs(W.list) do check(w.kos_app.id ~= "intellij", "out of the list") end end)
 
+-- a file for IntelliJ: a new one starts with it; an open one got it from the launcher and only comes to the front
+local function ide(extras) say("program", "open", require("apps/kos/qstate").encode{ id = "MainActivity", title = "Main", icon = "",
+    component = "dev.apkintellij.MainActivity", action = "", data = "", extras = extras }) end
+local ide_n
+add(function() ide_n = #opened ide{ ["dev.apkintellij.OPEN"] = "/sdcard/Q/a.kt" } end)
+add(function() end)
+add(function() check(#opened == ide_n + 1 and opened[#opened].extras["dev.apkintellij.OPEN"] == "/sdcard/Q/a.kt", "IntelliJ starts with the file") ide{} end)
+add(function() end)
+add(function() check(#opened == ide_n + 1 and N.find("intellij"), "the open IntelliJ is used") N.find("intellij"):close(true) Reg:launch(app("intellij"), { force = true }) end)
+add(function() end)
+add(function() check(not (opened[#opened].extras or {})["dev.apkintellij.OPEN"], "the file is not opened twice") N.find("intellij"):close(true) end)
+
 local P, add_k, add_id, add_x
 local function program(fresh) say("program", "open", require("apps/kos/qstate").encode{ id = "unios-app:calc", title = "Calculator", icon = "",
     component = "zn.masih.apps.LinuxAppActivity", action = "", data = "unios-app:calc", extras = { ["zn.masih.apps.ID"] = "calc" }, fresh = fresh }) end

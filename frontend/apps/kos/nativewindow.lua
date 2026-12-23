@@ -293,7 +293,9 @@ local function openProgram(text)
     if type(spec) ~= "table" or not spec.id then return end
     if spec.component == "dev.apkintellij.MainActivity" or spec.component == "zn.masih.apps.AppsActivity" then
         local AppRegistry = require("apps/kos/appregistry")
+        NativeWindow.asked = spec.extras -- what it shall open, when it starts only now
         AppRegistry:launch(AppRegistry.app(spec.component:match("^dev") and "intellij" or "allapps"))
+        NativeWindow.asked = nil
         return
     end
     local all, ids = G_reader_settings:readSetting("kos_native_programs") or {}, {}
