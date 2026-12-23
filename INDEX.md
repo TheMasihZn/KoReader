@@ -86,7 +86,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (155)
+## kos modules (156)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **adapters**: [frontend/apps/kos/adapters.lua](frontend/apps/kos/adapters.lua) — Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can disturb them on purpose, and ends in a place: another chain,…
@@ -119,6 +119,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **displayprofiles**: [frontend/apps/kos/displayprofiles.lua](frontend/apps/kos/displayprofiles.lua) — A DPI for each screen, for foldables (Galaxy Fold: cover screen vs unfolded).
 - **docklayout**: [frontend/apps/kos/docklayout.lua](frontend/apps/kos/docklayout.lua) — Dock layout: where the tool windows, the centre and the floating windows go, the way IntelliJ arranges them. Pure geometry: no widgets, no state, tested on a desktop Lua (tests/ko…
 - **dotpath**: [frontend/apps/kos/dotpath.lua](frontend/apps/kos/dotpath.lua) — Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
+- **dragshape**: [frontend/apps/kos/dragshape.lua](frontend/apps/kos/dragshape.lua) — One shape that follows the finger, for everything that is dragged.
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
@@ -302,7 +303,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (127)
+## Tools and tests (128)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -424,6 +425,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
+- [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
