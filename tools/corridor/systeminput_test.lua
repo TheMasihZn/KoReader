@@ -120,6 +120,16 @@ check(SI.wordBefore({ "س", "ل", "ا", "م", " ", "x" }, 5) == "سلام", "per
 check(SI.wordBefore({}, 1) == "", "empty field")
 settings.keyboard_use_system_ime = nil
 
+-- a failing state() (Java or JNI error) never escapes poll(): three in a row close the session
+local real_state = SI.bridge.state
+SI.open(field, {})
+SI.bridge.state = function() error("string length overflow") end
+local ok1 = pcall(tick)
+check(ok1 and SI.isOpen(), "one failed poll: no error, still open")
+pcall(tick); pcall(tick)
+check(not SI.isOpen(), "three failed polls close the session")
+SI.bridge.state = real_state
+
 -- no bridge: open says no, nothing changes
 SI.bridge.available = function() return false end
 check(SI.open(field, {}) == false and not SI.isOpen(), "no bridge, no session")

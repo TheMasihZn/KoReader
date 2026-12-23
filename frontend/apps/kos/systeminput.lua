@@ -26,6 +26,7 @@ The pure parts (parse, plan, utf8chars) carry no device code, for tools/corridor
 local SystemInput = {
     OPEN = 1,
     POLL_S = 0.1,
+    MAX_STATE_BYTES = 1024 * 1024, -- a longer (or negative) length from Java is refused
     SETTING_ALWAYS = "keyboard_use_system_ime",
     SETTING_STRIP = "keyboard_system_ime_strip",
     session = nil,
@@ -129,8 +130,20 @@ function jni_bridge.state()
         local mid = methodId(env, android, "systemInputState", "()Ljava/lang/String;")
         if not mid then return nil end
         local jstr = env[0].CallObjectMethod(env, android.app.activity.clazz, mid)
+        if env[0].ExceptionCheck(env) ~= 0 then env[0].ExceptionClear(env) end
         if jstr == nil then return nil end
-        local s = jni:to_string(jstr)
+        -- Not jni:to_string: its length is trusted as is, and a bad one ended the whole process with
+        -- LuaJIT's "unprotected error in call to Lua API (string length overflow)" (thread "Fit UniOS
+        -- around Android's bars", 2026-12-23: 37 of 43 runs with the phone keyboard open).
+        local s
+        local len = tonumber(env[0].GetStringUTFLength(env, jstr)) or -1
+        if len >= 0 and len < SystemInput.MAX_STATE_BYTES then
+            local utf = env[0].GetStringUTFChars(env, jstr, nil)
+            if utf ~= nil then
+                s = require("ffi").string(utf, len)
+                env[0].ReleaseStringUTFChars(env, jstr, utf)
+            end
+        end
         env[0].DeleteLocalRef(env, jstr)
         return s
     end)
@@ -225,7 +238,16 @@ end
 function SystemInput.poll()
     local session = SystemInput.session
     if not session then return end
-    local state = bridge().state()
+    -- protected: an error here runs outside any pcall (a scheduled task) and would end the process
+    local ok_state, state = pcall(bridge().state)
+    if not ok_state then
+        local ok_l, logger = pcall(require, "logger")
+        if ok_l then logger.warn("SystemInput: state failed:", state) end
+        SystemInput.failures = (SystemInput.failures or 0) + 1
+        if SystemInput.failures >= 3 then SystemInput.finish() else SystemInput.schedule() end
+        return
+    end
+    SystemInput.failures = 0
     local st = SystemInput.parse(state or "")
     -- Ignore the state from before our open() reached the UI thread.
     if st and session.skip_seq and st.seq <= session.skip_seq then
