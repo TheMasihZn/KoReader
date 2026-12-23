@@ -4,7 +4,7 @@ Why: Masih, 2026-12-23: a long press on any corner must show one row of the ALM 
 did, and must not open a dialog.
 
 - Kind: code
-- Code: frontend/apps/kos/almglance.lua, plugins/alm.koplugin/main.lua (onAlmGlance, onAlmMenu)
+- Code: frontend/apps/kos/almglance.lua, plugins/alm.koplugin/main.lua
 - Used by: cornerAsksAlm.function, gesture alm_glance, the list of the app ALM
 - See also: almAnswer.function (the draw and the table), almChronicle.function (what is kept)
 - Check: luajit tests/kos/almfunctionstest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh alm
