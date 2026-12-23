@@ -321,11 +321,16 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (133)
+## Tools and tests (138)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
 - [tools/bwIcons.py](tools/bwIcons.py)
+- [tools/commandModel/generate.py](tools/commandModel/generate.py)
+- [tools/commandModel/measure.lua](tools/commandModel/measure.lua)
+- [tools/commandModel/phrases.py](tools/commandModel/phrases.py)
+- [tools/commandModel/test.py](tools/commandModel/test.py)
+- [tools/commandModel/train.py](tools/commandModel/train.py)
 - [tools/corridor/actionfile_test.lua](tools/corridor/actionfile_test.lua)
 - [tools/corridor/alm_test.lua](tools/corridor/alm_test.lua)
 - [tools/corridor/androidbars_test.lua](tools/corridor/androidbars_test.lua)

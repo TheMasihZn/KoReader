@@ -1,0 +1,65 @@
+# Function: commandModel.function
+
+## Input Contract
+
+1. **A base model**: FunctionGemma 270M it (safetensors, Gemma Terms of Use).
+2. **Talk that is no command**: MASSIVE 1.1 of Amazon (CC BY 4.0), en-US, fa-IR, it-IT, de-DE; only its train part.
+3. **Our own phrases**: `phrases.py`, what people call each program and list, and the ways to ask for each command.
+4. **Sentences that measure it**: `held*.tsv`, written by hand. None of them may stand in the training sentences.
+
+The cases of this function are the prompt: `{"apps": {id: title}, "lists": {id: [title, number of lines]},
+"snapshots": [name], "say": sentence}` to the text the model gets. Training and UniOS must build the same text.
+
+## Output Contract
+
+One GGUF file of 292 MB (8 bits), `quiCommand-270m-q8.gguf`. Placed in `Q/.q/models/commands/` it is used at once. Its
+answer is `none` or up to 4 QUI commands, one per line (function quiSentence).
+
+## Execution Behavior
+
+1. **The prompt**, four lines, as the only message of the person:
+   `apps: a, b=Title of b` sorted by id, the title only when it differs from the id apart from spaces, signs and size of
+   letters; `lists: notes=Notes (3)` with the number of lines; `snapshots: 0000, 0001`; `say: ` and the sentence.
+2. **Make sentences** (`generate.py`, 24,000): choose a language (Persian most), a set of names that exist (45 % all
+   programs, else 4 to 24, with invented ones among them, so that the model reads names and does not only remember them),
+   and a command; fill one of the phrases. About a tenth are two commands. A third are no command: talk from MASSIVE, programs that
+   do not exist, "don't open …". Persian also without half spaces, with the spoken "o" for "ra", and with Persian digits.
+3. **Train** (`train.py`): the word vectors stay as they are, the loss looks at the answer only, AdamW at 3e-5 falling
+   along a cosine, 16 sentences a step, bfloat16. 1,500 steps took about 2 hours on 4 processor cores and up to 13 GB of memory.
+4. **Convert**: llama.cpp's `convert_hf_to_gguf.py <out>/model --outtype q8_0`. The tokenizer and settings files must be
+   those of the base model; train.py copies them.
+5. **Measure** (`measure.lua`), beside the model it should replace, with sentences that neither training nor choice of
+   phrases has seen. Read every wrong answer.
+6. **In UniOS**: a sentence that was confirmed before needs no model. Else our own model reads it when its file is there.
+   It is called sure only when the known words say the same. Without the file: known words, then the large model.
+   Every answer goes through the same check, and is shown before it runs.
+
+## Rules
+
+- A new way to say something goes into `phrases.py`, never copied from a `held` file. After changing phrases because of
+  a `held` file, write new held sentences.
+- The large model stays for conversation. This one can do nothing but commands.
+- Pass on the Gemma Terms of Use with the file, say that it was changed, and name MASSIVE.
+
+## Translate
+
+Another language: its phrases, names, numbers and places in `phrases.py`, its MASSIVE file, and its own held sentences.
+
+How the present model was made: 400 steps on 24,000 first sentences (15 % with all programs), then 1,500 steps on 24,000
+made with the settings above. Measured on 2026-12-23, llama.cpp b13605, 4 cores of a cloud PC, each model alone:
+
+| Sentences | our model | Gemma 3 1B it Q4_K_M |
+|---|---|---|
+| heldLast, 41 new ones | 35 right, 3 wrong, 3 nothing | 17 right, 12 wrong, 12 nothing |
+| of these Persian, 24 | 22 right, 0 wrong | 9 right, 7 wrong |
+| held, 48 | 37 right | 24 right |
+| heldEarlier, 105 | 100 right | 65 right |
+| talk of MASSIVE's test part, 200 | 1 took it for a command | 46 took it for a command |
+| time for one sentence | 0.21 s | 0.40 s |
+| memory | 0.7 GB | 1.6 GB |
+
+The held sentences were written by the same author as the phrases, so real speech will do worse. No phone has been
+measured. Weak spots: two wishes in one unusual sentence, "sync" said in other words, Italian and German short forms.
+
+A trap: with the tokenizer files that transformers 5 writes, llama.cpp's converter reports success, but the model gets
+321 instead of 336 of 353 sentences right. Only measuring the finished file shows it.
