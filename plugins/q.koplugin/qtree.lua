@@ -592,4 +592,77 @@ function QTree.masterUpdateAppendLinePs1(seq, step_base, added_n, updated_n, ts,
         seq, step_base, ts, instance_id, added_n or 0, updated_n or 0)
 end
 
+-- Folder tree for lists of paths (update status, entanglement) -------------------------------------
+-- Lists of changed files are shown as a hierarchy, like a file browser: folders first, each with how
+-- many files it holds, opened and closed by tap. A folder holding only one folder is shown joined
+-- ("a/b/c"), like an IDE's compact folders.
+
+--- Tree of `entries` (each a table with `.path`, "dir/sub/file").
+-- Node: { name, path, dirs = {node...}, files = {{ name, entry }...}, count = files below }.
+-- opts.keep_top: top-level folders are never joined with what they hold (group folders).
+function QTree.pathTree(entries, opts)
+    local function newNode(name, path) return { name = name, path = path, dirs = {}, files = {}, count = 0, by = {} } end
+    local root = newNode("", "")
+    for _, e in ipairs(entries or {}) do
+        local parts = {}
+        for p in tostring(e.path):gmatch("[^/]+") do parts[#parts + 1] = p end
+        local node = root
+        root.count = root.count + 1
+        for i = 1, #parts - 1 do
+            local name = parts[i]
+            local child = node.by[name]
+            if not child then
+                child = newNode(name, node.path == "" and name or (node.path .. "/" .. name))
+                node.by[name] = child
+                node.dirs[#node.dirs + 1] = child
+            end
+            child.count = child.count + 1
+            node = child
+        end
+        node.files[#node.files + 1] = { name = parts[#parts] or tostring(e.path), entry = e }
+    end
+    local keep_top = opts and opts.keep_top
+    local function finish(node, depth)
+        node.by = nil
+        for i, d in ipairs(node.dirs) do
+            finish(d, depth + 1)
+            -- compact: a folder whose only content is one folder becomes "a/b"
+            while not (keep_top and depth == 0) and #d.files == 0 and #d.dirs == 1 do
+                local only = d.dirs[1]
+                d = { name = d.name .. "/" .. only.name, path = only.path, dirs = only.dirs, files = only.files, count = only.count }
+            end
+            node.dirs[i] = d
+        end
+        table.sort(node.dirs, function(a, b) return a.name:lower() < b.name:lower() end)
+        table.sort(node.files, function(a, b) return a.name:lower() < b.name:lower() end)
+    end
+    finish(root, 0)
+    return root
+end
+
+--- The visible rows of a tree: folders first, then files; a folder's content only when
+-- `expanded[folder.path]` is true. Row: { depth, kind = "dir"|"file", name, path, count, open, entry }.
+function QTree.treeRows(node, expanded, depth, out)
+    expanded, depth, out = expanded or {}, depth or 0, out or {}
+    for _, d in ipairs(node.dirs) do
+        local open = expanded[d.path] and true or false
+        out[#out + 1] = { depth = depth, kind = "dir", name = d.name, path = d.path, count = d.count, open = open }
+        if open then QTree.treeRows(d, expanded, depth + 1, out) end
+    end
+    for _, f in ipairs(node.files) do
+        out[#out + 1] = { depth = depth, kind = "file", name = f.name, path = f.entry.path, entry = f.entry }
+    end
+    return out
+end
+
+--- Every folder path of a tree (for "Open all").
+function QTree.treeDirs(node, out)
+    out = out or {}
+    for _, d in ipairs(node.dirs) do
+        out[#out + 1] = d.path
+        QTree.treeDirs(d, out)
+    end
+    return out
+end
+
 return QTree

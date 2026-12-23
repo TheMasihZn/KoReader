@@ -578,18 +578,86 @@ function Q:checkUpdates()
         "  Check only:   bash " .. self.root .. "/.q/updates/q-update.sh check",
         "  Windows:      .\\Q\\.q\\updates\\q-update.ps1",
     }
-    if #plan.to_download > 0 then
-        out[#out + 1] = ""
-        out[#out + 1] = "Files to download:"
-        for i, item in ipairs(plan.to_download) do
-            if i > 40 then
-                out[#out + 1] = string.format("  … %d more", #plan.to_download - 40)
-                break
-            end
-            out[#out + 1] = string.format("  [%s rev %04d] %s", item.reason, item.seq, item.path)
-        end
+    local entries = {}
+    for _, item in ipairs(plan.to_download) do
+        entries[#entries + 1] = { path = item.path, info = string.format("%s · rev %04d", item.reason, item.seq) }
     end
-    UIManager:show(TextViewer:new{ title = _("Q update status"), text = table.concat(out, "\n"), text_type = "code" })
+    self:showTree{
+        title = _("Q update status"),
+        subtitle = plan.up_to_date and _("Up to date")
+            or string.format(_("Behind: %d file(s) missing or outdated"), #plan.to_download),
+        details = table.concat(out, "\n"),
+        entries = entries,
+        empty = _("Nothing to download."),
+    }
+end
+
+--- The files of a Q list as a folder tree, like the file browser: folders first with how many files
+-- they hold, tap a folder to open or close it. `p.entries`: { path, info }; `p.details`: the text the
+-- "Details" row shows; `p.keep_top`: the first level are group folders (never joined).
+function Q:showTree(p)
+    local Menu = require("ui/widget/menu")
+    local tree = QTree.pathTree(p.entries, { keep_top = p.keep_top })
+    local expanded = {}
+    if p.keep_top then
+        for _, d in ipairs(tree.dirs) do expanded[d.path] = true end -- groups start open
+    end
+    local menu
+    local function items()
+        local t = {}
+        if p.details then
+            t[#t + 1] = { text = "ⓘ " .. _("Details"), callback = function()
+                UIManager:show(TextViewer:new{ title = p.title, text = p.details, text_type = "code" })
+            end }
+        end
+        local all = QTree.treeDirs(tree)
+        if #all > 0 then
+            local any_closed = false
+            for _, d in ipairs(all) do if not expanded[d] then any_closed = true break end end
+            t[#t + 1] = { text = any_closed and ("⊞ " .. _("Open all folders")) or ("⊟ " .. _("Close all folders")),
+                callback = function()
+                    for _, d in ipairs(all) do expanded[d] = any_closed or nil end
+                    menu:switchItemTable(nil, items(), 1)
+                end }
+        end
+        local rows = QTree.treeRows(tree, expanded)
+        if #rows == 0 and p.empty then
+            t[#t + 1] = { text = p.empty, select_enabled = false }
+        end
+        for _, r in ipairs(rows) do
+            local indent = string.rep("\u{2003}", r.depth)
+            if r.kind == "dir" then
+                local index = #t + 1
+                t[index] = {
+                    text = indent .. (r.open and "▾ " or "▸ ") .. r.name .. "/",
+                    mandatory = tostring(r.count),
+                    bold = true,
+                    callback = function()
+                        expanded[r.path] = (not r.open) or nil
+                        menu:switchItemTable(nil, items(), index)
+                    end,
+                }
+            else
+                t[#t + 1] = {
+                    text = indent .. "\u{2003}" .. r.name,
+                    mandatory = r.entry.info,
+                    callback = function()
+                        UIManager:show(InfoMessage:new{ text = r.path .. (r.entry.info and ("\n\n" .. r.entry.info) or "") })
+                    end,
+                }
+            end
+        end
+        return t
+    end
+    menu = Menu:new{
+        title = p.title,
+        subtitle = p.subtitle,
+        item_table = items(),
+        covers_fullscreen = true,
+        is_borderless = true,
+        is_popout = false,
+    }
+    UIManager:show(menu)
 end
 
 function Q:readAllManifests()
@@ -616,7 +684,31 @@ function Q:showStatus()
     local text = ("Q: %s\ntotal node count (entangled devices): %d / %d seen\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
         self.root, state.node_count or 0, state.total_devices or 0, self:instanceId(), stats.files, stats.bytes / 1048576)
         .. QTree.report(state)
-    UIManager:show(TextViewer:new{ title = _("Q entanglement"), text = text, text_type = "code" })
+    -- diverged and partial paths as a folder tree, one group folder each
+    local function who(rel)
+        local have, miss = 0, {}
+        for _, id in ipairs(state.instances) do
+            if state.detail[rel] and state.detail[rel][id] then have = have + 1 else miss[#miss + 1] = id end
+        end
+        if #miss > 0 then return string.format("%d/%d · missing on %s", have, #state.instances, table.concat(miss, ", ")) end
+        return string.format("%d/%d", have, #state.instances)
+    end
+    local entries = {}
+    for _, rel in ipairs(state.diverged) do
+        entries[#entries + 1] = { path = "Diverged (different content)/" .. rel, info = who(rel) }
+    end
+    for _, rel in ipairs(state.partial) do
+        entries[#entries + 1] = { path = "Partial (not on every device yet)/" .. rel, info = who(rel) }
+    end
+    self:showTree{
+        title = _("Q entanglement"),
+        subtitle = string.format(_("%.1f %% entangled · %d diverged · %d partial"),
+            100 * (state.ratio or 0), #state.diverged, #state.partial),
+        details = text,
+        entries = entries,
+        keep_top = true,
+        empty = _("Every path is the same on every device."),
+    }
 end
 
 function Q:openInFileBrowser()
