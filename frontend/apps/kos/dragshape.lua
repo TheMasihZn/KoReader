@@ -388,8 +388,20 @@ local wants -- see trailWhere
 -- finger's and also without S Pen mode. nil ends it.
 function DragShape.trailWhere(fn) wants = fn end
 
+--- The touch that is down now leaves no trail from here on (the thumb area became a pointing stick).
+function DragShape.dropTrail()
+    if not pen then return end
+    local was_on = pen.on
+    pen = { off = true }
+    if was_on and s and not s.want then DragShape.finish() end
+end
+
 local function trail(detector, tevs)
     local t = tevs[1]
+    if pen and pen.off then
+        if not t or t.id == -1 then pen = nil end
+        return
+    end
     local asked = pen and pen.asked or not pen and wants and t and t.x and t.y and wants(t.x, t.y)
     if not (asked or DragShape.penMode()) then pen = nil return end
     listenForPen()

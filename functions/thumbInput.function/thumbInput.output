@@ -1,0 +1,9 @@
+stroke; over
+tap; over
+pause; stroke; over
+pause; stroke; over
+stick; stickEnd; over
+slot 2; fire 2; slot; over
+slot 2; fire 2; fire 2 again; slot; over
+slot 2; slot 3; fire 3; slot; over
+nothing
