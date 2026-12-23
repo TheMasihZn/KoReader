@@ -24,6 +24,7 @@ function DeviceListener:onToggleNightMode()
     UIManager:setDirty("all", "full")
     UIManager:ToggleNightMode(not night_mode)
     G_reader_settings:saveSetting("night_mode", not night_mode)
+    G_reader_settings:flush() -- IntelliJ reads it from the file
 end
 
 function DeviceListener:onSetNightMode(night_mode_on)

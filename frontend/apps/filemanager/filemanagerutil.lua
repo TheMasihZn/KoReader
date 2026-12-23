@@ -497,6 +497,10 @@ function filemanagerutil.showSearchResultsOpenFileDialog(caller_ui, text, file, 
 end
 
 function filemanagerutil.openFile(ui, file, caller_pre_callback, no_dialog, after_open_callback)
+    if ui.openFrom then -- an instance of Files in a window (apps/kos/filesview.lua)
+        if ui:openFrom(file, caller_pre_callback) then return end
+        ui = require("apps/kos/filesview").host()
+    end
     local openFile = function()
         if caller_pre_callback then
             caller_pre_callback()

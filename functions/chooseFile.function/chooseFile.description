@@ -1,0 +1,9 @@
+Lets the person choose files, a folder, or a name to save under, in one more window of the full file manager.
+
+Why: Masih, 2026-12-23: every file chooser should be another instance of the file manager, with all its abilities, that
+gives back a path; all instances show the same files and stay in sync; IntelliJ and other programs use it too.
+
+- Kind: code
+- Code: frontend/apps/kos/choosefile.lua, frontend/apps/kos/filesview.lua, frontend/apps/kos/fileswindow.lua
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/choosefile_test.lua; tools/windowTests/run.sh chooser
+- See also: fileExplorer.function (what the window looks like), pickFile.function (Android's own picker, for files of other apps)

@@ -579,6 +579,8 @@ function InputText:init()
     if self.focused and not self.for_measurement_only then
         Device:startTextInput()
     end
+    local SystemInput = package.loaded["apps/kos/systeminput"]
+    if SystemInput and SystemInput.session then SystemInput.adopt(self) end
 end
 
 function InputText:initPasswordToggle()
@@ -1038,9 +1040,7 @@ end
 
 function InputText:onCloseWidget()
     local ok_si, SystemInput = pcall(require, "apps/kos/systeminput")
-    if ok_si and SystemInput.session and SystemInput.session.input == self then
-        SystemInput.finish()
-    end
+    if ok_si then SystemInput.leave(self) end
     if self.keyboard then
         self.keyboard:free()
     end

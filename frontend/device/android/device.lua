@@ -261,6 +261,8 @@ function Device:_checkWindowSize()
         return false
     end
     if size_changed then
+        local SystemInput = package.loaded["apps/kos/systeminput"]
+        if SystemInput then SystemInput.resized() end
         self.screen:resize()
     end
     -- Pop-up / freeform window resize: check if proportional window-fit scaling changed,
@@ -385,6 +387,9 @@ function Device:init()
                         UIManager:scheduleIn(0.1, function()
                             UIManager:broadcastEvent(Event:new("ShowQuickToggles"))
                         end)
+                    elseif new_file ~= nil and new_file:match("^kos:%l+/") then
+                        -- another program asks for a file, or shows one in Files
+                        UIManager:scheduleIn(0.1, function() require("apps/kos/choosefile").intent(new_file) end)
                     elseif new_file ~= nil and lfs.attributes(new_file, "mode") == "file" then
                         -- we cannot blit to a window here since we have no focus yet.
                         local InfoMessage = require("ui/widget/infomessage")

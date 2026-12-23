@@ -1,0 +1,4 @@
+[true,true,false,false,true,false,true,true]
+["a.txt","Main.java","Main.java","Main.txt",false,false,false,false,".gitignore","نامه.txt"]
+[[["/a/x"],false],[["/a/y"],false],[["/a/y"],true],[["/a/x","/a/y"],false],[["/a/y"],false],[[],false]]
+[false,["/a"],["/b/x"],["/a/y","/a/x"],["/a"],["/n.kt"],false,["/a/n.kt"]]

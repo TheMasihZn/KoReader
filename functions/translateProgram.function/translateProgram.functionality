@@ -1,0 +1,69 @@
+# Function: translateProgram.function
+
+A large model carries this out, not the small one on the phone. The worked example is a diode rectifier.
+
+## Input Contract
+
+- The source of a program, in any language, and the right to use it (its licence is kept beside it).
+- A way to run the original, or numbers it gave. For MATLAB that is GNU Octave, when the program uses no toolbox that
+  Octave lacks. Without either, a translation can be written but not be called right.
+
+The cases are calls of MATLAB's own arithmetic, one per line, as Octave 8.4 answers them with 17 digits.
+
+## Output Contract
+
+1. `translations/<name>/`: the original, unchanged, and `expected.json` with its numbers.
+2. `frontend/apps/kos/<name>.lua`: the calculation alone. No screen, no files, no clock. A list `PARAMS` says what can
+   be changed: id, title, unit, value, min, max, whole.
+3. `plugins/<name>.koplugin`: the screen, made of UniOS's parts. The fields come from `PARAMS`.
+4. A test that compares every series with the original.
+
+## Execution Behavior
+
+1. Read the whole original. Write down inputs, outputs, state between steps, random numbers, files, and what it draws.
+2. Separate calculation from screen. In a script, the constants at the top become `PARAMS`.
+3. If the original is a script without inputs, wrap it in a function so that it can run with several inputs. Change
+   nothing else in it.
+4. Run the original with at least five inputs: the usual one and hard ones (very small, very large, an effect switched
+   off, few steps, many steps). Keep the numbers with 17 digits.
+5. Write the calculation in the order of the original, line by line, with the same names. Do not make it "better": a
+   different order of additions gives different last digits, and then a real mistake is hard to see.
+6. Take what the source language does differently from one shared file, never a copy: for MATLAB `apps/kos/mat.lua`.
+   Add what is missing there, with a case here.
+7. Compare every point of every series. Allowed: 1e-9 of the largest value of the series. If it is worse, find the first
+   point that differs and the first quantity in it; do not raise the limit. Chaotic programs: compare the first steps
+   and the conserved quantities, and say so.
+8. Make a small mistake in the translation on purpose and see that the test finds it.
+9. Build the screen: a plot becomes a scene, constants become controls, printed lines become the text under the
+   picture, an animation becomes Play and Step. Use the shared UniOS controls where they exist.
+10. Open the program in UniOS at three sizes (function windowTests) and look at the pictures.
+
+## Rules
+
+- No C, and no program that is started beside it: the translation is in the system's own language. A part that is too
+  slow goes into the kernel as a service with a name, once, for all programs.
+- A shared part is stored once and called by name. Nothing is copied from one program into another.
+- The original stays unchanged beside the translation.
+- Say what was left out.
+
+## Translate
+
+What MATLAB does differently from most languages:
+
+| MATLAB | Meaning |
+|---|---|
+| `v(1)`, `v(end)` | counting starts at 1; `v(end+1) = x` makes the list longer |
+| `round(-2.5)` | halves go away from zero: -3 |
+| `mod(-1,3)`, `rem(-1,3)` | 2 and -1; `mod(x,0)` is x |
+| `0:0.1:0.3` | includes 0.3 although the sum misses it by a rounding error; `1:0` is empty |
+| `linspace` | both ends exact; Octave counts from both ends, which changes last digits |
+| `.*` and `*` | element by element, and matrix product |
+| `A(:)`, `A(k)` | columns first |
+| `std`, `var` | divide by n - 1 |
+| `max`, `min` | leave NaN out |
+| `x'` | transposed and conjugated |
+| `=` | copies; in Lua a table is shared, so copy it where the original changes it later |
+| `rand`, `randn` | the same numbers cannot be made elsewhere: save them once from the original and use them in the test |
+
+Result of the example on 2026-12-23: 6 inputs, 18,024 points, all equal to the last digit between Octave 8.4 and LuaJIT
+on the same PC. Another processor or library may change last digits of `exp` and `sin`.

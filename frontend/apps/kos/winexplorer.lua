@@ -42,6 +42,7 @@ function Explorer.step(nav, from)
     return path
 end
 
+--- Which kind of file an ending means. IntelliJ's file views use the same table.
 local KINDS = {
     pdf = "pdf", djvu = "pdf", xps = "pdf",
     epub = "book", epub3 = "book", fb2 = "book", mobi = "book", azw = "book", azw3 = "book", prc = "book", chm = "book", cbz = "book", cbr = "book", cbt = "book", pdb = "book",
@@ -52,6 +53,8 @@ local KINDS = {
     mp4 = "video", mkv = "video", webm = "video", avi = "video", mov = "video",
     zip = "archive", ["7z"] = "archive", rar = "archive", tar = "archive", gz = "archive", apk = "archive",
 }
+
+Explorer.KINDS = KINDS
 
 --- Kind (icon) and extension of a file name.
 function Explorer.kind(name)
@@ -106,6 +109,15 @@ local CAPTION, ADDRESS, COMMANDS, HEADINGS = 40, 46, 42, 28
 
 local function sizes(fm)
     local dp = Style.dp
+    if fm.embedded then -- inside a window, which has its own bar (apps/kos/filesview.lua)
+        local w, h = fm.dimen.w, fm.dimen.h
+        local short = Explorer.isShort(widthDp(h))
+        local head = dp(ADDRESS) + (short and 0 or dp(COMMANDS))
+        local pane_dp = Explorer.paneWidth(widthDp(w), widthDp(h))
+        local pane = pane_dp > 0 and dp(pane_dp) or 0
+        return { w = w, h = h, head = head, bar = 0, pane = pane, list_w = w - pane, body_h = h - head, bottom = true,
+            headings = short and 0 or dp(HEADINGS), short = short, x = 0, y = 0, screen_w = w }
+    end
     local w, h = fm.dimen and fm.dimen.w, fm.dimen and fm.dimen.h
     if not w then
         local s = require("device").screen:getSize()
@@ -176,7 +188,11 @@ function Explorer.viewMenu(fm)
             rows[#rows + 1] = {
                 text = m[2] and m[1] or _("Details"),
                 checked = not m[2] and function() return now == nil end or nil,
-                tap = function() cover:setDisplayMode(m[2]); redraw(fm) end,
+                tap = function()
+                    cover:setDisplayMode(m[2])
+                    require("apps/kos/filesview").check() -- the other instances too
+                    redraw(fm)
+                end,
             }
         end
     end
@@ -623,12 +639,7 @@ end
 
 --- Files leaves the full screen: a window with the same folder (apps/kos/fileswindow.lua), floating or beside others.
 function Explorer.asWindow(fm, place, opts)
-    local Windows = require("apps/kos/windows")
-    Windows.launching_app = Style.pick(Style.apps(), { "files" })[1] -- its icon, on the bar and the taskbar
-    local ok, win = pcall(require("apps/kos/fileswindow").open, fm.file_chooser.path)
-    Windows.launching_app = nil
-    if not ok then error(win, 0) end
-    return Windows.place(win, place, opts)
+    return require("apps/kos/windows").place(require("apps/kos/fileswindow").open(fm.file_chooser.path), place, opts)
 end
 
 --- The bar at the bottom of Files, like that of the other windows. Held and moved, it pulls Files off the full screen.
@@ -669,6 +680,9 @@ function Explorer.windowBar(fm, width)
     return holder
 end
 
+--- One more instance of Files that gives back what is chosen in it (apps/kos/choosefile.lua).
+function Explorer.choose(request, callback) return require("apps/kos/choosefile").choose(request, callback) end
+
 function Explorer.frame(fm, file_chooser)
     detailsOnce(fm)
     local HorizontalGroup = require("ui/widget/horizontalgroup")
@@ -688,7 +702,7 @@ function Explorer.frame(fm, file_chooser)
     -- beside a bar at the left the whole window moves over; the taskbar keeps the width of the screen
     local window = VerticalGroup:new{ align = "left", allow_mirroring = false, fm.title_bar, body }
     fm._win_bar = nil
-    if s.bottom then
+    if s.bottom and not fm.embedded then
         fm._win_bar = Explorer.windowBar(fm, s.w)
         table.insert(window, fm._win_bar)
     end
