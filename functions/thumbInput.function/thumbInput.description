@@ -6,4 +6,4 @@ a command or any action, the red pointing stick of old ThinkPads, a knock on the
 - Kind: code
 - Code: frontend/apps/kos/thumbinput.lua, frontend/apps/kos/thumbtouch.lua, frontend/apps/kos/thumbshape.lua, frontend/apps/kos/thumbring.lua, frontend/apps/kos/pointer.lua, frontend/apps/kos/actions.lua, frontend/apps/kos/magiccharset.lua, plugins/thumbinput.koplugin/main.lua
 - Translations: Kotlin, for Android's part: koreaderapp system/ThumbBridge.kt and system/KnockDetector.kt in IntellijCommunityAndroid
-- Check: luajit tests/kos/thumbinputtest.lua and tools/windowTests/run.sh thumb
+- Check: luajit tests/kos/thumbinputtest.lua, luajit tests/kos/pointertest.lua and tools/windowTests/run.sh thumb

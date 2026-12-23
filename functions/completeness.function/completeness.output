@@ -1,0 +1,8 @@
+q there (it has no window of its own), a ok, b ok
+a fail (not in this build, or switched off under Plugins), b ok
+a fail (attempt to index a nil value), b fail (no window came), c ok
+a fail (no such font), b ok
+a ok, b ok
+onlyWifi there (opening it would switch something), onlyGone fail (not in this build, or switched off under Plugins)
+a ok, b fail (UniOS ended while it was opening), c ok
+q there (it has no window of its own), alm fail (not loaded)

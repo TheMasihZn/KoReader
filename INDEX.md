@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (69)
+## Plugins and apps (70)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -27,6 +27,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Canvas** (app): [plugins/canvas.koplugin](plugins/canvas.koplugin) — An endless page. Drag to move over it in every direction, hold an empty spot to put a note or an app there, hold an item to move or remove it.
 - **Cloud storage**: [plugins/cloudstorage.koplugin](plugins/cloudstorage.koplugin) — Provides access to cloud storage.
 - **Colab AI** (app): [plugins/colabai.koplugin](plugins/colabai.koplugin) — On-demand Google Colab AI chats directly from the main search bar (colab.research.google.com), append-only Q/colab/chat-log.jsonl history, and embedded 127.0.0.1 HTTP micro-app se…
+- **Is UniOS complete?** (app): [plugins/completeness.koplugin](plugins/completeness.koplugin) — Opens every program made so far, one after the other, and says which work. Afterwards it does the same with the pages, screens and big files of the APK.
 - **Cover browser**: [plugins/coverbrowser.koplugin](plugins/coverbrowser.koplugin) — Alternative display modes for file browser and history.
 - **Debugger** (app): [plugins/debugger.koplugin](plugins/debugger.koplugin) — Debug session report (breakpoints, snapshots, most called functions) and ADB devices. Breakpoints are set from the laptop or a script and record the variables without stopping the…
 - **Diode rectifier** (app): [plugins/dioderectifier.koplugin](plugins/dioderectifier.koplugin) — A half-wave rectifier with a smoothing capacitor: voltages and diode current over time. Translated from a MATLAB program.
@@ -89,7 +90,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (168)
+## kos modules (169)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -115,6 +116,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **claudeprograms**: [frontend/apps/kos/claudeprograms.lua](frontend/apps/kos/claudeprograms.lua) — Programs the user made with an AI (Claude Code, Gemini, ChatGPT…; all have ids "project:claude/<name>"), as apps of UniOS (desktop, Start, taskbar, Home and search).
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for KOReader OS apps (the Lua layer every app can use).
+- **completeness**: [frontend/apps/kos/completeness.lua](frontend/apps/kos/completeness.lua) — Is UniOS complete? Every program made so far is on a list; this looks whether each one is in this build and opens.
 - **contextmenu**: [frontend/apps/kos/contextmenu.lua](frontend/apps/kos/contextmenu.lua) — The right-click of a touch screen: hold something and a small menu opens right there, with buttons big enough for a finger.
 - **cursorframe**: [frontend/apps/kos/cursorframe.lua](frontend/apps/kos/cursorframe.lua) — Cursor frame: where we are, at every moment (stated by Masih, 2026-12-19).
 - **debugger**: [frontend/apps/kos/debugger.lua](frontend/apps/kos/debugger.lua) — Debugger for KOReader OS apps.
@@ -319,7 +321,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (132)
+## Tools and tests (133)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -440,6 +442,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
+- [tools/windowTests/completeness.lua](tools/windowTests/completeness.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)

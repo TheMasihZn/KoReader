@@ -23,6 +23,7 @@ local ThumbTouch = {
     RUN = 450,        -- ms on a function until it runs by itself
     AGAIN = 300,      -- ms between two runs of a function that repeats
     STICK_AGAIN = 1000, -- ms of rest in the middle of a touch until the pointing stick begins
+    FOLLOW = 0.06,    -- s, how fast the pointer's speed follows the stick
 }
 ThumbTouch.__index = ThumbTouch
 
@@ -43,8 +44,16 @@ function ThumbTouch.push(cfg, dx, dy)
     return v * dx / d, v * dy / d
 end
 
+--- The way and the new speed after dt seconds, on one axis, when the speed v follows g: v' = (g - v) / FOLLOW, solved
+-- exactly, so that place and speed are smooth and do not depend on how often the screen is drawn.
+function ThumbTouch.follow(v, g, dt)
+    local fade = math.exp(-dt / ThumbTouch.FOLLOW)
+    return g * dt + (v - g) * ThumbTouch.FOLLOW * (1 - fade), g + (v - g) * fade
+end
+
 function ThumbTouch:_go(state)
     self.state = state
+    if state == "stick" then self.vx, self.vy = 0, 0 end
 end
 
 function ThumbTouch:_enter(slot, t)
@@ -94,10 +103,14 @@ function ThumbTouch:tick(t)
     if not state then return end
     local rest = t - self.rest_at
     if state == "stick" then
-        local vx, vy = ThumbTouch.push(self.cfg, self.x - self.ox, self.y - self.oy)
+        local gx, gy = ThumbTouch.push(self.cfg, self.x - self.ox, self.y - self.oy)
         local dt = math.min(100, t - self.t) / 1000
         self.t = t
-        if vx ~= 0 or vy ~= 0 then self.on("nudge", vx * dt, vy * dt) end
+        if gx == 0 and gy == 0 and self.vx ^ 2 + self.vy ^ 2 < 4 then self.vx, self.vy = 0, 0 return end -- at rest
+        local dx, dy
+        dx, self.vx = ThumbTouch.follow(self.vx, gx, dt)
+        dy, self.vy = ThumbTouch.follow(self.vy, gy, dt)
+        self.on("nudge", dx, dy)
     elseif state == "ring" then
         if not self.slot or rest < ThumbTouch.RUN then return end
         if not self.fired then

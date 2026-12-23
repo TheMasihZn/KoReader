@@ -1,0 +1,37 @@
+# Function: completeness.function
+
+## Input Contract
+
+A list of programs that must be there, written by hand, and a list of parts that have no window. Each line of the
+cases is `programs|parts|parts that are loaded`; a program is its id and what it does when it is opened: `window`,
+`screen` (something outside the list of windows), `nothing`, `error`, `bad paint` (an error while it is drawn),
+`bad close`, `dies` (UniOS itself ends) or `missing`. Ids that begin with `only` are looked up and not opened.
+
+## Output Contract
+
+One result per item: `ok` (it opened and drew without an error), `there` (in this build, not opened, with the reason),
+or `fail` with the reason. Parts come first, then the programs in the order of the list. The results are also written to
+a file after each step.
+
+## Execution Behavior
+
+1. Read the results of the last time. If the last line says `opening`, UniOS ended at that program: it becomes a
+   failure, the results before it are kept, and the check goes on after it. Otherwise start anew.
+2. Parts: is it loaded?
+3. For each program: not found is a failure. One that would switch something on or off is only looked up. One whose
+   window is open already counts as working and is left alone.
+4. Otherwise write `opening` to the file, remember all that is open, open the program, and wait 1.2 seconds.
+5. Close everything that was not open before. An error while starting or drawing, or no window at all, is a failure.
+6. Go on with the next one. At the end show the failures first.
+
+## Rules
+
+- The list is never made from what is there: then nothing could be missing. A new program is added to it when it is
+  finished; the test stops when a program of the repository is not on it.
+- The check changes nothing: no reminder fires, no window of the user closes, no switch is turned.
+- It only knows that a program opens. Whether it calculates right is the task of its own test.
+
+## Translate
+
+"Window" is any screen object the system keeps in a list or on a stack. Where a drawing error cannot be caught, use the
+file with `opening` for it as well.
