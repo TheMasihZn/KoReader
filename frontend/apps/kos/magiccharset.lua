@@ -102,6 +102,20 @@ function MC.same(a, b)
     return #a == #b
 end
 
+--- The shape as 32 colours, for a picture of the screen to hold it whole: red = x, green = y, blue = how far along
+-- the stroke. Drawn as 32 cells from left to right, it can be read back from the picture.
+function MC.toColors(g)
+    local out = {}
+    for i, q in ipairs(g) do out[i] = { q[1], q[2], (i - 1) * 8 } end
+    return out
+end
+
+function MC.fromColors(cells)
+    local g = {}
+    for _, c in ipairs(cells) do g[math.floor(c[3] / 8 + 0.5) + 1] = { c[1], c[2] } end
+    return g
+end
+
 ---------------------------------------------------------------- algebra: glyph -> glyph
 
 function MC.reverse(a)
@@ -297,6 +311,26 @@ function Alphabet:recognize(glyph)
     return nil, best_d
 end
 
+--- The characters nearest to a drawing, the likeliest first: { { record =, distance =, likely = 0..1 }, ... }.
+-- `likely` is a share: all characters together make 1. Each is measured with its own tolerance.
+function Alphabet:rank(glyph, n)
+    local all, sum = {}, 0
+    for _, r in ipairs(self:list()) do
+        local d = MC.distance(glyph, r.glyph)
+        local weight = math.exp(-(d / r.tolerance) ^ 2)
+        all[#all + 1] = { record = r, distance = d, likely = weight }
+        sum = sum + weight
+    end
+    for _, e in ipairs(all) do e.likely = sum > 0 and e.likely / sum or 0 end
+    table.sort(all, function(a, b)
+        if a.likely ~= b.likely then return a.likely > b.likely end
+        if a.distance ~= b.distance then return a.distance < b.distance end
+        return a.record.id < b.record.id
+    end)
+    for i = #all, (n or 3) + 1, -1 do all[i] = nil end
+    return all
+end
+
 function Alphabet:check(samples)
     if #samples < 3 then return nil, "draw it three times" end
     local gs = {}
@@ -344,6 +378,14 @@ function Alphabet:retire(id)
     self:_append({ id = id, form = self.chars[id].form, kind = "stroke", meaning = self.chars[id].meaning,
         tolerance = self.chars[id].tolerance, samples = 0, retired = true })
     return true
+end
+
+--- Another meaning for the same shape: a new record under the same number, the old line stays in the file.
+function Alphabet:redefine(id, meaning)
+    local r = self.chars[id]
+    if not r then return nil end
+    return self:_append({ id = id, form = r.form, kind = "stroke", meaning = type(meaning) == "table" and meaning or { meaning },
+        tolerance = r.tolerance, samples = r.samples })
 end
 
 function Alphabet:item(id)
