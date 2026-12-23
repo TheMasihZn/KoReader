@@ -1,0 +1,11 @@
+say Press Save.
+say بزن روی ذخیره
+say Drag the picture to Trash
+say Type Hello World into Name
+say It works
+final Delete all
+final Save
+screen Files | Could not open the book | Close
+screen Files | Really delete it? | Close
+watch deadline |; screen Could not open it | The deadline is Monday
+screen Files | Close

@@ -1,0 +1,43 @@
+# Function: screenReader.function
+
+## Input Contract
+
+- The windows of the system, each time one of them was painted anew. Nothing is read from pictures: the windows are painted
+  once more into a buffer nobody sees, and the text widgets tell what they draw and where.
+- A list of things in reading order: { text, x, y, w, h, kind }, kind is text, button, icon, book or field.
+- Sentences the person says: press, long press, drag and type, in Persian, English, German and Italian.
+- Words the person wants to be told about.
+- The input file: `say sentence`, `final name of a button`, or `screen` and the texts on it, parted by ` | `; `watch words | ` before it.
+
+## Output Contract
+
+- A blue frame and a blue arrow go over what is new. A red frame and one line of text show what needs the person.
+- A question with two buttons, Confirm and No, before anything is pressed. After Confirm: the touch, sent like a finger's.
+- The output file: what the sentence asks for (`tap name`, `drag a > b`, `type text > field`, `nothing`), `final` or
+  `not final`, and the number of the text that needs the person with the reason, or `nothing`.
+
+## Execution Behavior
+
+1. Wait 0.8 s after the last repaint, read the screen, and go over what was not there before: at most 40 steps of 0.12 to
+   0.6 s, four lines of a book at once.
+2. What needs the person: a word they watch for, before an error, before a question. Each is shown once, for 8 s.
+3. If nothing does and the language model of the phone is running already, ask it for the number of the line that needs
+   the person, at most every 20 s, in a process of its own. The model is never started for this.
+4. A sentence such as "press Save" looks for the name among what is shown: the exact name first, then one that begins so,
+   then one that contains it. Two that fit equally: mark both and ask for more of the name.
+5. Before acting, show what would happen on the thing itself, and say so if its name means something that can't be undone.
+   Confirm lies in the ring of the thumb area, or at the lower right without one. After 30 s the question goes away.
+6. After Confirm read the screen again. Only if the same thing is still at the same place is it pressed.
+
+## Rules
+
+- Off until the person switches it on. While it is on, a small eye shows at the edge; a finger on it switches it off.
+- Only a finger confirms. A touch made by a program, by the knock on the back of the phone or by a voice never does.
+- What it reads is not written down and does not leave the phone. A password field is never read, also when its letters are shown.
+- Nothing runs while the screen does not change. The windows are not painted again for its marks: what a mark covers is kept and put back.
+- It sees the system's own windows, not other Android apps.
+
+## Translate
+
+What is new, what needs the person, the sentences and the names need no system: translate them first and run the cases. A
+system must give its texts with their places, a layer above all windows, and a way to send a touch.
