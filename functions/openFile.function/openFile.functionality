@@ -1,0 +1,81 @@
+# Function: openFile.function
+
+## Input Contract
+
+- **The user's list** `Q/fileTypes.data.csv`, may be missing. "Always open with" writes here.
+- **The shipped list** `Q/.q/fileTypes.data.csv`, a copy of the one in the program, renewed at start.
+- **A path**, and the first 2048 bytes of the file when its name is not enough.
+
+A list is CSV (RFC 4180, a byte order mark is allowed) with a header line. Columns are found by name, in any order, and
+unknown ones are kept: `extensions,type,title,open,like,about`.
+
+- extensions: without the first dot, separated by spaces. One may hold a dot: `simulation.zip`.
+- type: the word after `type:` in a `---record` header.
+- open: the ways to open it, best first, separated by spaces (below).
+- like: an extension that is written alike, for colours and icons.
+
+## Output Contract
+
+- The entry of the type, `{ type, title, open, like, about }`, and the extension that found it; or nothing.
+- After "always": the new text of the user's list.
+
+## Execution Behavior
+
+### Join the lists
+
+1. Lines without extensions and without a type are skipped. Extensions, type and like become lowercase.
+2. The user's list comes first, then the shipped one. For each extension, and separately for each type, the first line of a
+   list counts. What the user's line leaves empty (type, title, like, about, open) is taken from the shipped line.
+
+### Find the entry of a file
+
+1. When the file starts with `---record`, read the lines up to `---`; `type: x` names its type. That type wins, or else an
+   extension of that name.
+2. Otherwise take the name without its folder, lowercase. From the first dot that is not the first character: when what
+   follows is a known extension, that is it. Else go on with the next dot. So the longest known ending wins.
+3. Nothing found: the type is unknown. Offer every way that works for any file; never start it by itself.
+
+### The ways
+
+| Word | What it does |
+|---|---|
+| run | runs it in a sandbox (runFile.function) |
+| ide | opens it in IntelliJ |
+| vlc | plays it (playFilm.function) |
+| apkproject | takes an .apk apart into an IntelliJ project |
+| text, document, inside | the text editor, the reader, a look into the ZIP |
+| android | another Android app |
+| app:ID, program:NAME | an app of UniOS, a program of the user (it gets a copy of the file) |
+
+A tap uses the first way in `open` that works here; a word that is not known is passed over. A menu offers the others.
+Only a tap may start a program: a file that another app hands over is shown, not run.
+
+### Always open files that end in EXT with WAY
+
+1. The new order: WAY, then the entry's other ways as they were.
+2. When the user's list has a line for EXT alone, change its `open`. When the line has more extensions, take EXT out of it
+   and make a copy of the line for EXT. When there is none, make a line with the entry's type, title and like.
+3. A new line goes right after the header. Everything else in the list stays as it is.
+4. Write a new file beside it and rename it, so there is never half a list. When the old one cannot be read, change nothing.
+
+A change in the user's list counts within two seconds, without a restart.
+
+## Rules
+
+- One list. A program that needs to know a type reads it and has none of its own.
+- A line of the user is never overwritten by an update.
+
+## Cases
+
+One line of openFile.input is a list of steps, the same line of openFile.output their answers.
+
+| Step | Answer |
+|---|---|
+| ["find", user's list, shipped list, path, declared type or ""] | [type, title, the ways joined by a space, like, extension] or false |
+| ["always", user's list, EXT, WAY, the entry's ways] | the new text of the list |
+
+## Translate
+
+1. Write it from the text above; the first half of filetypes.lua is plain text work without any screen.
+2. Compare the cases. Then add a line for a type of your own to the user's list and open such a file.
+3. Add its path to `- Translations:` in openFile.description.
