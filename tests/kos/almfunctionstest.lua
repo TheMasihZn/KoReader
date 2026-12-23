@@ -1,9 +1,10 @@
--- Runs the examples of functions/{almAnswer,almChronicle,newFiles}.function on the code.
+-- Runs the examples of functions/{almAnswer,almGlance,almChronicle,newFiles}.function on the code.
 -- From the repository root: luajit tests/kos/almfunctionstest.lua   (--print shows the answers of the code)
 package.path = "frontend/?.lua;" .. package.path
 local JsonPretty = require("apps/kos/jsonpretty")
 local AlmAnswers = require("apps/kos/almanswers")
 local Chronicle = require("apps/kos/chronicle")
+local AlmGlance = require("apps/kos/almglance")
 local PRINT = arg[1] == "--print"
 
 ---------------------------------------------------------------- JSON with null
@@ -64,6 +65,11 @@ local steps = {
     at = function(n) local a = answers:at(n); return a and { a.index, a.value, a.verse, a.verdict, a.advice } end,
     step = function(n, by) local a = answers:step(n, by); return a and a.index end,
     reply = reply,
+    seconds = function(chars) return string.format("%.2f", AlmGlance.seconds(chars)) end,
+    place = function(a, dp)
+        local x, w, h = AlmGlance.place({ x = a[1], y = a[2], w = a[3], h = a[4] }, dp)
+        return { x, w, h }
+    end,
     path = Chronicle.path,
     encode = Chronicle.encode,
     heard = function(chronicle, store, now)
@@ -100,7 +106,7 @@ local function newFiles(c)
 end
 
 local bad, count = 0, 0
-for _, name in ipairs({ "almAnswer", "almChronicle", "newFiles" }) do
+for _, name in ipairs({ "almAnswer", "almGlance", "almChronicle", "newFiles" }) do
     local base = "functions/" .. name .. ".function/" .. name
     local want = io.open(base .. ".output", "rb")
     for line in io.lines(base .. ".input") do

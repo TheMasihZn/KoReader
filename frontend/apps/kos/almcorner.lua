@@ -1,10 +1,13 @@
 --[[--
-Long-press on a corner always asks ALM, whatever screen is open and whatever the gesture settings say.
+Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
+
+One answer, drawn at random, on a small card that goes away by itself (apps/kos/almglance.lua); no dialog opens.
 
 The Gestures plugin can only see a corner when nothing on the screen takes the touch first: a file row, the
-taskbar, or a window did. So UIManager asks here before it gives a long-press to the windows.
-Left alone: small dialogs, anything while a keyboard is on top (its keys sit in the corners), the lock screen,
-and touch input that is switched off.
+taskbar, a window or a dialog did. So UIManager asks here before it gives a long-press to the windows. Search
+windows and dialogs, with or without a keyboard, are no exception.
+Left alone: the keys of an open keyboard (holding one has its own meaning), the lock screen, and touch input that
+is switched off.
 Setting kos_alm_corners (default on). Off: each corner does what Gestures says.
 ]]
 local AlmCorner = {
@@ -25,13 +28,21 @@ function AlmCorner.inCorner(pos, sw, sh, zones)
     return false
 end
 
---- Does the window on top fill the screen, so its corners are the screen's corners?
-function AlmCorner.isScreen(widget)
-    if not widget or widget.modal or (widget.name or ""):match("^ScreenSaver") then return false end
-    if widget.covers_fullscreen then return true end
-    -- floating and docked windows share one screen-sized layer that lets the screen below show through
-    local Workspace = package.loaded["apps/kos/workspace"]
-    return Workspace ~= nil and widget == Workspace.instance
+--- Is this place in a corner of the screen, with the setting on?
+function AlmCorner.at(pos)
+    if not AlmCorner.enabled() then return false end
+    local Screen = require("device").screen
+    local zones = {}
+    for i, key in ipairs(AlmCorner.ZONES) do zones[i] = G_defaults:readSetting(key) end
+    return AlmCorner.inCorner(pos, Screen:getWidth(), Screen:getHeight(), zones)
+end
+
+--- Does what is on top keep this touch for itself? The lock screen does everywhere, a keyboard on its keys.
+function AlmCorner.isTaken(widget, pos)
+    if not widget then return true end
+    if (widget.name or ""):match("^ScreenSaver") then return true end
+    local d = widget.is_keyboard and widget.dimen
+    return d and pos.x >= d.x and pos.x < d.x + d.w and pos.y >= d.y and pos.y < d.y + d.h or false
 end
 
 local function currentUI()
@@ -43,18 +54,13 @@ end
 
 --- Called for every gesture; returns true when it was a corner long-press and ALM took it.
 function AlmCorner.handle(ges, top_widget)
-    if not (ges and ges.ges == "hold" and ges.pos and AlmCorner.enabled()) then return false end
+    if not (ges and ges.ges == "hold" and ges.pos and AlmCorner.at(ges.pos)) then return false end
     local InputContainer = require("ui/widget/container/inputcontainer")
     if InputContainer._onGesture then return false end -- touch input is switched off
-    if not AlmCorner.isScreen(top_widget) then return false end
-    local Screen = require("device").screen
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
-    local zones = {}
-    for i, key in ipairs(AlmCorner.ZONES) do zones[i] = G_defaults:readSetting(key) end
-    if not AlmCorner.inCorner(ges.pos, sw, sh, zones) then return false end
+    if AlmCorner.isTaken(top_widget, ges.pos) then return false end
     local ui = currentUI()
     if not ui then return false end
-    if not ui:handleEvent(require("ui/event"):new("AlmAsk")) then
+    if not ui:handleEvent(require("ui/event"):new("AlmGlance")) then
         local _ = require("gettext")
         require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
             text = _("ALM is switched off. Turn it on in the plugin manager."),

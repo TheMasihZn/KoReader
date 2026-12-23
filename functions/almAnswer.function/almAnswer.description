@@ -6,6 +6,6 @@ are the first ALM (an estekhareh); the model came later and must not take their 
 - Kind: code
 - Code: frontend/apps/kos/almanswers.lua, plugins/alm.koplugin/main.lua, plugins/alm.koplugin/source.csv
 - Translations: rand.sh (bash, the first version; it does not run in Android's own sh)
-- Used by: menu Tools > ALM, a long press on a corner, gestures alm_ask and alm_run_script, `ko alm <question>` in the terminal
-- See also: almChronicle.function (what is kept of every answer), newFiles.function, pickFile.function
+- Used by: menu Tools > ALM, a long press on a corner (almGlance.function), gestures alm_glance, alm_menu, alm_ask and alm_run_script, `ko alm <question>` in the terminal
+- See also: almGlance.function (the answer that comes and goes), almChronicle.function (what is kept of every answer), newFiles.function, pickFile.function
 - Check: luajit tests/kos/almfunctionstest.lua; luajit tools/corridor/alm_test.lua

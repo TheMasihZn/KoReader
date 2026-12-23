@@ -13,3 +13,7 @@
 {"screen":[800,1000],"pos":[5,5],"touchOff":true,"top":{"full":true}}
 {"screen":[800,1000],"pos":[5,5],"setting":false,"top":{"full":true}}
 {"screen":[800,1000],"pos":[5,5],"almOff":true,"top":{"full":true}}
+{"screen":[800,1000],"pos":[5,5],"top":{"modal":true,"keyboard":[0,600,800,400]}}
+{"screen":[800,1000],"pos":[5,995],"top":{"modal":true,"keyboard":[0,600,800,400]}}
+{"screen":[800,1000],"pos":[795,995],"top":{"modal":true,"keyboard":[200,500,300,300]}}
+{"screen":[800,1000],"pos":[5,995],"top":{"modal":true,"keyboard":[0,600,800,395]}}

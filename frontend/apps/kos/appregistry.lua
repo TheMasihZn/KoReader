@@ -64,6 +64,11 @@ AppRegistry.builtins = {
       available = function() return require("apps/kos/nativewindow").available() end,
       launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("intellij"), single = true,
           component = "dev.apkintellij.MainActivity" } end },
+    { id = "qtodo", title = _("QTodo"), icon = "check", order = 13, single = true, windowed = true, window = { minWidth = 280, minHeight = 320 },
+      description = _("Q's to-do list, in a window of UniOS. Its widget for the Android home screen shows the same rows."),
+      available = function() return require("apps/kos/nativewindow").available() end,
+      launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("qtodo"), single = true,
+          component = "zn.masih.qtodo.MainActivity" } end },
     { id = "settings", title = _("Settings"), icon = "appbar.settings", action = "show_menu", order = 20,
       description = _("The KOReader menu.") },
 }

@@ -9,8 +9,11 @@ Every answer is added by itself to the chronicle in Q/alm, together with what th
 heard since the answer before it (apps/kos/chronicle.lua). Nothing has to be pasted or imported.
 
 Ways in:
+  * a long press on any corner of the screen: one answer on a card that goes by itself (apps/kos/almcorner.lua);
+    hold that card for everything else ALM can do
+  * the app "ALM" on the desktop, in Start, on the taskbar and in search: the list of what it can do
   * menu: Tools > ALM
-  * gestures: the "ALM: ask", "ALM: answer without a model" and "ALM: new conversation" actions
+  * gestures: the "ALM: one answer", "ALM: ask", "ALM: answer without a model" and "ALM: new conversation" actions
   * terminal emulator: `ko alm <question>` (see terminal.koplugin/ko)
   * any plugin: UIManager:broadcastEvent(Event:new("AlmAsk", text))
 
@@ -18,6 +21,7 @@ Ways in:
 --]]
 
 local AlmAnswers = require("apps/kos/almanswers")
+local AlmGlance = require("apps/kos/almglance")
 local Chronicle = require("apps/kos/chronicle")
 local Dispatcher = require("dispatcher")
 local InfoMessage = require("ui/widget/infomessage")
@@ -42,6 +46,13 @@ local PLUGIN_DIR = debug.getinfo(1, "S").source:match("^@(.*/)") or "plugins/alm
 local Alm = WidgetContainer:extend{
     name = "alm",
     is_doc_only = false,
+    app = {
+        title = _("ALM"),
+        description = _("One of ALM's answers, a question to the language model, or the chronicle of all answers."),
+        order = 8,
+        no_pair = true, -- a list, not a window
+        launch = function(self) self:onAlmMenu() end,
+    },
 }
 
 -- Shared by every ALM instance (reader and file manager), so the
@@ -92,6 +103,10 @@ function Alm:onKosServiceLlmChanged()
 end
 
 function Alm:onDispatcherRegisterActions()
+    Dispatcher:registerAction("alm_glance",
+        { category = "none", event = "AlmGlance", title = _("ALM: one answer"), general = true })
+    Dispatcher:registerAction("alm_menu",
+        { category = "none", event = "AlmMenu", title = _("ALM: everything it can do"), general = true })
     Dispatcher:registerAction("alm_ask",
         { category = "none", event = "AlmAsk", title = _("ALM: ask"), general = true })
     -- the name of the first ALM's action, so gestures set for it work again
@@ -112,6 +127,10 @@ function Alm:addToMainMenu(menu_items)
         text = _("ALM"),
         sorting_hint = "tools",
         sub_item_table = {
+            {
+                text = _("One answer"),
+                callback = function() self:onAlmGlance() end,
+            },
             {
                 text = _("Ask…"),
                 callback = function() self:onAlmAsk() end,
@@ -190,6 +209,40 @@ function Alm:onAlmAsk(text)
     local new_files = Chronicle.newFiles(qRoot(), since, require("libs/libkoreader-lfs"))
     G_reader_settings:saveSetting("alm_files_seen", now)
     self:openAsk("", {}, new_files)
+    return true
+end
+
+--- One random answer on a card that goes by itself. Shown first and written down after, so nothing delays it.
+function Alm:onAlmGlance()
+    local a = self:drawAnswer()
+    if not a then return true end
+    AlmGlance.show(a, function() self:onAlmMenu(a) end)
+    UIManager:nextTick(function() self:recordAnswer(a, "", {}) end)
+    return true
+end
+
+--- Everything ALM can do, in one list. `a`: the answer that was just shown, if any.
+function Alm:onAlmMenu(a)
+    local dialog
+    local function item(text, run)
+        return {{ text = text, align = "left", callback = function()
+            UIManager:close(dialog)
+            run()
+        end }}
+    end
+    local buttons = {}
+    if type(a) == "table" and a.index then
+        buttons[1] = item(T(_("Open this answer (#%1)"), a.index), function() self:showOldAnswer(a, "", {}) end)
+        buttons[2] = item(_("Save it with a note"), function() self:askNote(a) end)
+    end
+    for _i, b in ipairs{
+        item(_("One answer"), function() self:onAlmGlance() end),
+        item(_("Ask…"), function() self:onAlmAsk() end),
+        item(_("Chronicle"), function() self:showChronicle() end),
+        item(_("New conversation"), function() self:onAlmReset() end),
+    } do buttons[#buttons + 1] = b end
+    dialog = require("ui/widget/buttondialog"):new{ title = _("ALM"), buttons = buttons }
+    UIManager:show(dialog)
     return true
 end
 
@@ -315,8 +368,8 @@ function Alm:ask(question, files)
     end)
 end
 
---- One of the 302 answers of the first ALM. `why`: what kept the model from answering, if it was asked.
-function Alm:answerWithoutModel(question, files, why)
+--- One of the 302 answers of the first ALM, or nil when its table can't be read (which is then said).
+function Alm:drawAnswer()
     if not answers then
         local err
         answers, err = AlmAnswers.load(PLUGIN_DIR .. "source.csv")
@@ -325,10 +378,19 @@ function Alm:answerWithoutModel(question, files, why)
             return
         end
     end
-    local a = answers:draw()
-    local entry = self:record{ kind = "ask", by = "alm", q = question ~= "" and question or nil, index = a.index,
+    return answers:draw()
+end
+
+function Alm:recordAnswer(a, question, files, why)
+    return self:record{ kind = "ask", by = "alm", q = question ~= "" and question or nil, index = a.index,
         value = a.value, answer = a.verdict .. "\n" .. a.advice, why = why, files = files }
-    self:showOldAnswer(a, question, files, why, entry.heard)
+end
+
+--- An answer in a window that stays. `why`: what kept the model from answering, if it was asked.
+function Alm:answerWithoutModel(question, files, why)
+    local a = self:drawAnswer()
+    if not a then return end
+    self:showOldAnswer(a, question, files, why, self:recordAnswer(a, question, files, why).heard)
 end
 
 function Alm:showOldAnswer(a, question, files, why, heard)

@@ -62,8 +62,8 @@ end
 
 --- Default apps on the desktop, on the taskbar and first in Start. Changed by holding an app.
 Style.DEFAULTS = {
-    kos_win_desktop = { "files", "continue", "history", "gemma", "terminal", "texteditor", "settings" },
-    kos_win_taskbar = { "files", "gemma", "terminal", "settings" },
+    kos_win_desktop = { "files", "continue", "history", "alm", "qtodo", "gemma", "terminal", "texteditor", "settings" },
+    kos_win_taskbar = { "files", "alm", "qtodo", "gemma", "terminal", "settings" },
 }
 
 function Style.pins(key, settings)

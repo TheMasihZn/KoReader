@@ -1,0 +1,43 @@
+# Function: almGlance.function
+
+## Input Contract
+
+- An answer: page, value, verse, verdict, advice (almAnswer.function, "Answer from the table").
+- The free part of the screen, x, y, width and height in pixels, without the taskbar and docked windows.
+- dp: pixels in one dp.
+
+## Output Contract
+
+A card on the screen. No window opens, an open keyboard stays open and a text field keeps its text and cursor.
+
+## Execution Behavior
+
+1. Draw the answer and show the card at once. Only then write the answer into the chronicle, so nothing delays the card.
+2. On the card, from top to bottom: verdict (bold), advice, verse. Persian runs from right to left.
+3. **Place**: margin = 12 dp rounded down. Width = the smaller of area width - 2 margins and 460 dp rounded down.
+   x = area x + (area width - width) / 2, rounded down. Largest height = 45 % of the area height, rounded down.
+   The card is as high as its text; a verse that does not fit ends in "…", the verdict and advice stay whole.
+   The top is always the same, so only these pixels are drawn again.
+4. **Time**: 3 seconds + 1 second for every 20 characters of verse, verdict and advice; at least 5, at most 20 seconds.
+   Then the card goes away.
+5. **Touches**: a tap anywhere puts the card away. On the card the tap does nothing else; beside it the tap also does
+   what it always does there. A long press on a corner of the screen shows the next answer in place of this one, also
+   where the card covers the corner. A long press elsewhere on the card puts it away and opens the list of what ALM can
+   do: open this answer, save it with a note, one answer, ask, chronicle, new conversation. All else passes through.
+6. When the screen changes its size the card goes away.
+
+## Rules
+
+- At most one card at a time.
+- It lies above everything, dialogs and keyboards included, and never takes the focus.
+
+## Translate
+
+Write steps 3 and 4 from this text and run every line of `.input` against the same line of `.output`.
+
+## Cases
+
+| Step | Answer |
+|---|---|
+| ["seconds", characters] | seconds as text with two decimals |
+| ["place", [x, y, width, height], dp] | [x, width, largest height] |

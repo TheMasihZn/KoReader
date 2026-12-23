@@ -11,7 +11,7 @@
 
 One of:
 
-- `ask`: the Ask ALM window opens and no window gets the gesture.
+- `answer`: ALM shows one answer (function almGlance) and no window gets the gesture.
 - `pass`: the gesture goes on to the windows as if this function did not exist.
 - `ALM is switched off. Turn it on in the plugin manager.`: this text is shown and no window gets the gesture.
 
@@ -21,13 +21,13 @@ Runs where gestures are handed out, before the first window gets one. The answer
 
 1. The gesture is not a long press, or the setting is off.
 2. Touch input is switched off.
-3. The window on top is modal, or its name starts with `ScreenSaver`.
-4. The window on top neither covers the full screen nor is the layer that holds the floating and docked windows.
-   So small dialogs and the on-screen keyboard keep their own corners.
+3. The name of the window on top starts with `ScreenSaver`.
+4. The window on top is a keyboard and the position is on it, its left and upper edges included, the others not:
+   holding a key has a meaning of its own. Beside the keyboard a corner is ALM's.
 5. The position is in none of the four corners. A corner is 1/8 of the width by 1/8 of the height, edges included
    (KOReader's defaults DTAP_ZONE_TOP_LEFT, _TOP_RIGHT, _BOTTOM_LEFT and _BOTTOM_RIGHT).
 
-Otherwise the open book, or else the file browser, gets the event `AlmAsk`. When nobody handles it, show the text above.
+Otherwise the open book, or else the file browser, gets the event `AlmGlance`. When nobody handles it, show the text above.
 
 ## Rules
 
@@ -35,6 +35,7 @@ Otherwise the open book, or else the file browser, gets the event `AlmAsk`. When
   Those saved choices are not changed; they count again when the setting is off.
 - An error in this function never loses the gesture: the windows get it.
 - The switch is in the gesture settings, under long-press on corner: "Every corner always asks ALM".
+- Dialogs, search windows, menus and floating windows are no exception.
 
 ## Translate
 
@@ -43,5 +44,5 @@ Write it from this text, run every line of `.input` and compare with the same li
 ## Cases
 
 Input, one JSON object per line: `screen` [width, height], `pos` [x, y], `gesture` (left out: `hold`), `top` the window on
-top (`full` covers the screen, `modal`, `name`; the text `layer` is the layer of floating windows), `setting`, `touchOff`,
+top (`full` covers the screen, `modal`, `name`, `keyboard` [x, y, width, height]; the text `layer` is the layer of floating windows), `setting`, `touchOff`,
 `almOff`. Output: the answer as JSON text.
