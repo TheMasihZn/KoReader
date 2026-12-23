@@ -534,6 +534,13 @@ end
 --- A finger tapped the back of the phone (system/ThumbBridge.kt). Two of them are two clicks: a double click.
 function ThumbInput.knock() return Pointer.click(1) end
 
+local touched_at -- when a finger last came down or left: that shakes the phone too
+function ThumbInput.knocked()
+    local time = require("ui/time")
+    if touched_at and time.monotonic() - touched_at < time.ms(150) then return false end
+    return ThumbInput.knock()
+end
+
 local function gesture(name, x, y)
     UI():sendEvent(require("ui/event"):new("Gesture", { ges = name, time = require("ui/time").monotonic(),
         pos = require("ui/geometry"):new{ x = x, y = y, w = 0, h = 0 } }))
@@ -659,10 +666,13 @@ function ThumbInput.install()
         return capturing(x, y) ~= nil or where(x, y) == "area"
     end)
     local feedEvent = detector.feedEvent
+    local fingers = {}
     detector.feedEvent = function(self, tevs)
         if #captures == 0 and slot_of_touch == nil and not ThumbInput.isOn() then return feedEvent(self, tevs) end
         local others = {}
         for _i, t in ipairs(tevs) do
+            if t.id == -1 or fingers[t.slot or 0] ~= t.id then touched_at = require("ui/time").monotonic() end
+            fingers[t.slot or 0] = t.id
             local ok, taken = pcall(take, self, t, #tevs == 1)
             if not ok then
                 require("logger").warn("ThumbInput:", taken)

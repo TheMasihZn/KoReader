@@ -220,7 +220,7 @@ function AndroidBars.wake(check_size, key_event)
     local events
     for key in (call("navTake") or ""):gmatch("%a+") do
         if key == "knock" then -- a finger tapped the back of the phone
-            require("ui/uimanager"):nextTick(function() require("apps/kos/thumbinput").knock() end)
+            require("ui/uimanager"):nextTick(function() require("apps/kos/thumbinput").knocked() end)
         elseif key == "back" then
             events = events or {}
             events[#events + 1] = key_event(1)

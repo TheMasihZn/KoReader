@@ -6,8 +6,9 @@ The pointer of the thumb area's stick (apps/kos/thumbinput.lua): moves by a push
     Pointer.click(count), Pointer.hold()    at its place -> false when no pointer is shown
     Pointer.rect()              what it covers on the screen, or nil
 
-x and y are the program's own pixels, over the whole screen. Where the content is drawn bent (apps/kos/lens.lua,
-between the halves of the keyboard) the pointer is drawn at the bent place, so it slows down there by itself.
+x and y are the program's own pixels, over the whole screen. Where the content is drawn bent (apps/kos/lensview.lua,
+between the halves of the keyboard) the pointer is drawn at the bent place, so it slows down there by itself,
+and is clicked at the bent place, from which the lens finds x, y again.
 Every change goes to apps/kos/pointertrail.lua, which knows where the pointer was while a word was spoken.
 ]]
 
@@ -20,7 +21,7 @@ local function optional(name)
     local ok, m = pcall(require, name)
     return ok and type(m) == "table" and m or nil
 end
-local Lens, Trail = optional("apps/kos/lens"), optional("apps/kos/pointertrail")
+local Lens, Trail = optional("apps/kos/lensview"), optional("apps/kos/pointertrail")
 
 local function UI() return require("ui/uimanager") end
 local function Screen() return require("device").screen end
@@ -62,10 +63,20 @@ function Pointer.nudge(dx, dy, source)
     if at then Pointer.moveTo(at.x + dx, at.y + dy, source or at.source) end
 end
 
+-- Where x, y are drawn.
+local function drawn()
+    if Lens and Lens.toScreen then
+        local ok, x, y = pcall(Lens.toScreen, at.x, at.y)
+        if ok and x and y then return x, y end
+    end
+    return at.x, at.y
+end
+
 local function act(name, count)
     if not at or not at.visible then return false end
     stay()
-    local x, y = math.floor(at.x), math.floor(at.y)
+    local x, y = drawn()
+    x, y = math.floor(x), math.floor(y)
     for _ = 1, count or 1 do require("apps/kos/inputlayer")[name](x, y, "pointer") end
     return true
 end
@@ -76,11 +87,7 @@ local function size() return math.max(14, Screen():scaleBySize(20)) end
 
 function Pointer.rect()
     if not at or not at.visible then return nil end
-    local x, y = at.x, at.y
-    if Lens and Lens.toScreen then
-        local ok, lx, ly = pcall(Lens.toScreen, x, y)
-        if ok and lx then x, y = lx, ly end
-    end
+    local x, y = drawn()
     local s = size()
     return { x = math.floor(x) - 1, y = math.floor(y) - 1, w = math.floor(s * 0.72) + 3, h = s + 3 }
 end

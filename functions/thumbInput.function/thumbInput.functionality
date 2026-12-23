@@ -1,0 +1,55 @@
+# Function: thumbInput.function
+
+## Input Contract
+
+- Once: a line drawn with the finger around the place the thumb reaches without effort. One area for each size of the screen.
+- One touch as places and times (ms). `where(x, y)` says what lies there: the area, one of the functions around it, or nothing.
+- The user's characters: a shape of 32 points in 0..255, a meaning and how far a drawing may be from it.
+- A knock on the back of the phone, from the motion sensor, helped by the microphone while it listens anyway.
+- The input file holds the pure part, what one touch means: `down x y ms`, `move x y ms`, `up x y ms`, and `known` or
+  `unknown` for whether the drawing at a pause is one of the characters. In it the area is x and y below 300, and the
+  functions 1, 2, 3 ... are 100 wide in y 320 to 400. A resting finger moves at most 12 px.
+
+## Output Contract
+
+- A meaning is carried out: text goes into the open field or the row of characters, a command to the start screen, an
+  action is run. Or the pointer moves, or it clicks, or a function around the area runs.
+- The output file lists what happens: `stroke` (a finished drawing), `pause` (the drawing so far, taken if known),
+  `stick`, `stickEnd`, `slot n` (function n is chosen), `slot` (none any more), `fire n`, `fire n again`, `tap`, `over`.
+
+## Execution Behavior
+
+1. **The area.** Make the drawn line even (96 points), close it and smooth it; never a rectangle. Shown almost transparent
+   with a thin border over everything but the taskbar, or inside a window of its own that can be docked. On a screen of
+   another size it keeps its corner. A docked keyboard moves it up. Its outline is shared with the keyboard.
+2. **The pause is the sign.** Only where the speed of the finger falls to zero does the area look for something special.
+   Moving draws. A pause of 350 ms on the way takes the character so far if it is known, and the next one starts there.
+3. **The likeness.** A drawing becomes 32 points at equal distances, scaled into its box, so neither speed nor size matters.
+   The nearest character wins if it is within that character's own distance. Nothing near enough: show the drawing and
+   offer "New", with the three nearest and a list of all actions, each with a sentence that explains it.
+4. **The stick.** A finger that comes down and stays 350 ms is a stick: it stays where it is and the push gives the speed,
+   nothing within the dead zone, slow and exact first, then faster, with a limit.
+5. **Clicks.** A knock on the back clicks where the pointer is, two are a double click. A tap in the area does the same
+   while a pointer is shown; without one the tap belongs to what lies below.
+6. **The knock.** Take gravity and slow movement out of the acceleration. A knock is a spike towards the user that is
+   stronger than the movement sideways, follows a quiet moment and is gone after some hundredths of a second. A weak one
+   counts only together with a sudden sound. The sensor runs only while the area is on.
+7. **The ring.** Functions lie around the area where there is room, each as large as its icon, text and the space around
+   them. Going out to one and waiting 450 ms runs it, and some again every 300 ms; lifting on it runs it as well. What
+   does not fit comes with "More". Other parts of the system can offer a function for a while, such as "Confirm".
+8. **A character's shape as colours.** 32 points are 32 coloured cells: x, y and the place on the way are the three
+   colours, so a picture of the screen holds the shape completely and it can be read back.
+
+## Rules
+
+- A knock right after a finger came down or left (150 ms) is ignored: the finger itself shook the phone.
+- A knock never confirms something that can't be undone.
+- Only what changed is painted: moving the pointer repaints two small places. With a finger at rest nothing is painted.
+- Characters are only ever added to the file; a changed one is a new line, the newest counts.
+- One finger. A second one ends the touch and nothing happens.
+
+## Translate
+
+The touch, the shape, the ring, the likeness and the knock detector need no system: translate them first and run the cases.
+Around them a system must give raw touches, a layer above all windows that touches fall through, a way to send a click, and
+a motion sensor.

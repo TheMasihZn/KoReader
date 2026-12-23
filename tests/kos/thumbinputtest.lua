@@ -121,4 +121,29 @@ assert(#r == 2 and r[1].record.meaning[1] == "do:back" and r[1].likely > 0.8 and
 -- colours: the shape as 32 coloured cells, and back
 local cells = MC.toColors(slow)
 assert(#cells == 32 and MC.same(MC.fromColors(cells), slow), "nothing is lost")
+---- the cases of functions/thumbInput.function; "write" as argument writes the answers
+local function case(line)
+    local out, k = {}, false
+    local t = T.new(cfg, function(what, a, c)
+        if what == "nudge" then return end
+        local n = (what == "slot" or what == "fire") and a and " " .. a or ""
+        out[#out + 1] = what .. n .. (what == "fire" and c and " again" or "")
+        if what == "pause" then return k end
+    end, where)
+    for step in line:gmatch("[^;]+") do
+        local name, x, y, ms = step:match("(%a+) (%d+) (%d+) (%d+)")
+        if name then t[name](t, tonumber(ms), tonumber(x), tonumber(y)) else k = step:match("%a+") == "known" end
+    end
+    return #out > 0 and table.concat(out, "; ") or "nothing"
+end
+local base, answers = "functions/thumbInput.function/thumbInput.", {}
+for line in io.lines(base .. "input") do answers[#answers + 1] = case(line) end
+if arg[1] == "write" then
+    local f = assert(io.open(base .. "output", "w"))
+    f:write(table.concat(answers, "\n"), "\n")
+    f:close()
+end
+local i = 0
+for line in io.lines(base .. "output") do i = i + 1 assert(line == answers[i], "case " .. i .. ": " .. tostring(answers[i])) end
+assert(i == #answers)
 print("thumb input ok")
