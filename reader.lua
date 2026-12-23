@@ -207,6 +207,7 @@ end)
 pcall(function() require("apps/kos/thumbinput").install() end)
 -- One shape for everything that is dragged, and the pen's trail (apps/kos/dragshape.lua)
 pcall(function() require("apps/kos/dragshape").install() end)
+-- Dialogs open where the last one was closed (apps/kos/dialogplace.lua)
 pcall(function() require("apps/kos/dialogplace").install() end)
 
 -- Apply developer patches

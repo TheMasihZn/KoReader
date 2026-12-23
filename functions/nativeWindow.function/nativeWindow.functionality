@@ -30,6 +30,8 @@ three-move, three-end.
 5. The launcher wakes Lua when something happened. Lua never asks in a loop.
 6. **Programs that our own screens open** (Linux programs, web pages of projects) come as an event `program`: UniOS makes the
    window, keeps what is needed to open it again, and shows its name and icon like those of its own apps.
+   One of them may be asked to open a file (IntelliJ). When its screen is there, also in a closed window, the host gives the file to
+   that screen and UniOS brings the window to the front; otherwise the new screen starts with the file. Never both.
 7. **Programs of other makers** can't be put inside: Android lets no ordinary app do that. They start in Android's small
    movable window, 360 x 600 dp at the lower right, at most 9/10 of the screen, when the phone has such windows (feature
    freeform window management, its developer setting, or Samsung). Otherwise beside UniOS in split screen when Android can.
