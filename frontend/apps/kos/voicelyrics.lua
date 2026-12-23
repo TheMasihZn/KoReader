@@ -194,6 +194,20 @@ function VoiceLyrics.parseChunk(chunk)
     return out
 end
 
+--- The same lines with their times: { text, start, ts, words = { { word, from, to }, … } }, times in clock ms.
+function VoiceLyrics.parseRecords(chunk)
+    local out = {}
+    for line in (chunk .. "\n"):gmatch("(.-)\n") do
+        local text = VoiceLyrics.parseChunk(line)[1]
+        if text then
+            local ok, r = pcall(function() return require("json").decode(line) end)
+            r = ok and type(r) == "table" and r or {}
+            out[#out + 1] = { text = text, start = r.start, ts = r.ts, words = type(r.words) == "table" and r.words or nil }
+        end
+    end
+    return out
+end
+
 ---------------------------------------------------------------- runtime (KOReader UI)
 
 local function findFocusedInput()
@@ -366,13 +380,20 @@ function VoiceLyrics.pollFeed(q_root, st)
     f:close()
     st.file_offset = size
     local lines = VoiceLyrics.parseChunk(chunk)
+    local records = VoiceLyrics.parseRecords(chunk)
+    local ok_p, Pointing = pcall(require, "apps/kos/pointing")
     -- the same sentences also join the one active state (Live state app, apps/kos/livestate.lua)
     local ok_ls, LiveState = pcall(require, "apps/kos/livestate")
-    for _i, line in ipairs(lines) do
+    for i, line in ipairs(lines) do
         if ok_ls and (not G_reader_settings or G_reader_settings:nilOrTrue("kos_live_state")) then
             pcall(LiveState.said, line, q_root)
         end
-        VoiceLyrics.ingest(line, st)
+        -- "from here", "up to here" and a comment on what lies between are not written anywhere else
+        if ok_p and records[i] and records[i].text == line then
+            local ok_h, rest = pcall(Pointing.heard, records[i])
+            if ok_h then line = rest else require("logger").warn("VoiceLyrics:", rest) end
+        end
+        if line then VoiceLyrics.ingest(line, st) end
     end
     return #lines
 end

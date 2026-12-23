@@ -1,0 +1,8 @@
+from 100 100; to 400 700; text this is wrong
+from 104 98
+from 100 100; to 400 700; text غلطه
+text it is far from here
+done point.from; done point.to; text nice
+cancel
+text I never mind the noise
+done app.formulas

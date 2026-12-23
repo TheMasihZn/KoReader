@@ -136,6 +136,9 @@ function SubScreen.outside(fn, ...)
     return call(nil, fn, ...)
 end
 
+--- The part of the screen that is being painted or touched right now, or nil: the whole one.
+function SubScreen.where() return scope and scope.rect end
+
 --- The rectangle a widget was given, or nil.
 function SubScreen.rectOf(widget)
     return rawget(widget, "_sub_rect")

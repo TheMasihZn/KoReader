@@ -1,0 +1,10 @@
+A second user on the screen: reads along with its own pointer, and presses, drags and types only after the person confirms.
+
+Why: masih wants, beside the model that always listens, one that always reads: text and what has no text. It should draw
+attention like another person would, with its own mouse and keyboard and in its own colours, but its clicks need a
+confirm button under the thumb. What can't be undone is the person's own responsibility.
+
+- Kind: code
+- Code: frontend/apps/kos/screeneye.lua, frontend/apps/kos/screentext.lua, frontend/apps/kos/screenmarks.lua, frontend/apps/kos/inputlayer.lua, plugins/pointspeak.koplugin/main.lua
+- Translations: none yet
+- Check: luajit tests/kos/pointingtest.lua (it runs the cases of this function) and tools/windowTests/run.sh point

@@ -45,7 +45,8 @@ local function ring(x, y)
         local Blitbuffer = require("ffi/blitbuffer")
         local Widget = require("ui/widget/widget")
         local r = Device.screen:scaleBySize(18)
-        local Ring = Widget:extend{ dimen = Geom:new{ x = x - r, y = y - r, w = 2 * r, h = 2 * r } }
+        -- a toast: as an ordinary window on top it would keep the touch from the window it is meant for
+        local Ring = Widget:extend{ toast = true, dimen = Geom:new{ x = x - r, y = y - r, w = 2 * r, h = 2 * r } }
         function Ring:paintTo(bb, px, py)
             bb:paintRoundedRect(self.dimen.x, self.dimen.y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_DARK_GRAY, r)
             bb:paintRoundedRect(self.dimen.x + 3, self.dimen.y + 3, self.dimen.w - 6, self.dimen.h - 6, Blitbuffer.COLOR_WHITE, r - 3)
@@ -59,7 +60,12 @@ end
 local function gesture(ges, pos, extra)
     local g = { ges = ges, pos = Geom:new{ x = pos.x, y = pos.y, w = 0, h = 0 }, time = require("ui/time").realtime() }
     for k, v in pairs(extra or {}) do g[k] = v end
-    UIManager:sendEvent(Event:new("Gesture", g))
+    -- While this is set, a touch comes from a program: it must never confirm anything (apps/kos/screeneye.lua).
+    local before = IL.acting
+    IL.acting = true
+    local ok, err = pcall(UIManager.sendEvent, UIManager, Event:new("Gesture", g))
+    IL.acting = before
+    if not ok then error(err, 0) end
 end
 
 function IL.tap(x, y, who)
@@ -75,6 +81,23 @@ function IL.hold(x, y, who)
     ring(x, y)
     local ok, err = pcall(gesture, "hold", { x = x, y = y })
     trace(who, "hold", x .. "," .. y, ok and "ok" or tostring(err))
+    return ok
+end
+
+--- A drag: a finger that goes from one place to another and lifts there.
+function IL.drag(x1, y1, x2, y2, who)
+    local detail = string.format("%d,%d > %d,%d", x1, y1, x2, y2)
+    if not IL.enabled then trace(who, "drag", detail, "blocked") return false end
+    ring(x2, y2)
+    local start = Geom:new{ x = x1, y = y1, w = 0, h = 0 }
+    local ok, err = pcall(function()
+        for i = 1, 8 do
+            local pos = { x = math.floor(x1 + (x2 - x1) * i / 8), y = math.floor(y1 + (y2 - y1) * i / 8) }
+            gesture("pan", pos, { start_pos = start, relative = { x = pos.x - x1, y = pos.y - y1 }, distance = 0, direction = "east" })
+        end
+        gesture("pan_release", { x = x2, y = y2 }, { start_pos = start })
+    end)
+    trace(who, "drag", detail, ok and "ok" or tostring(err))
     return ok
 end
 

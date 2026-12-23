@@ -304,7 +304,11 @@ function Alm:ask(question, files)
     UIManager:show(waiting)
     UIManager:forceRePaint()
     UIManager:nextTick(function()
-        local answer, err = self:request(question, files)
+        local asked = question
+        -- a spoken question goes with the places the pointer was at while it was said (apps/kos/pointing.lua)
+        local ok, Pointing = pcall(require, "apps/kos/pointing")
+        if ok then asked = Pointing.withPlaces(question) end
+        local answer, err = self:request(asked, files)
         UIManager:close(waiting)
         if not answer then
             self:answerWithoutModel(question, files, T(_("The model did not answer: %1"), err or _("no answer")))

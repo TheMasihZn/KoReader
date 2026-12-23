@@ -7,6 +7,7 @@ call it by name.
     Actions.run(id)       -> true, or false and why
     Actions.meaning(id)   "do:<id>": how a character stands for it (apps/kos/magiccharset.lua)
     Actions.book()        the whole list as text for a language model
+    Actions.register{ group, title, list }   actions of another file, called <group>.<name>
 
 Ids:  system.back … (below)      app.<UniOS app>      android.<package>      action.<KOReader action>
 
@@ -119,6 +120,13 @@ local SYSTEM = {
 
 local groups = { system = _("System"), app = _("UniOS apps"), action = _("Actions"), android = _("Android apps") }
 
+-- Actions of other files: Actions.register{ group = "point", title = "Pointing", list = { { name, title, icon, note, fn }, … } }
+local registered = {}
+function Actions.register(r)
+    groups[r.group] = r.title
+    registered[r.group] = r.list
+end
+
 ---------------------------------------------------------------- the list
 
 local function notesFile() return require("apps/kos/home").get() .. "/kosMagic/notes.jsonl" end
@@ -154,6 +162,9 @@ function Actions.list(quick)
         out[#out + 1] = entry("app", app.id, app.title or app.id, nil, app.description or _("Opens this app."))
         out[#out].icon_file = app.icon_file
     end
+    for group, list in pairs(registered) do
+        for _i, s in ipairs(list) do out[#out + 1] = entry(group, s[1], s[2], s[3], s[4], s[6]) end
+    end
     if quick then return out end
     local Dispatcher = require("dispatcher")
     Dispatcher:init()
@@ -184,6 +195,9 @@ function Actions.get(id)
         local s = system(name)
         return s and entry("system", s[1], s[2], s[3], s[4], s[6])
     end
+    for _i, s in ipairs(registered[group] or {}) do
+        if s[1] == name then return entry(group, s[1], s[2], s[3], s[4], s[6]) end
+    end
     for _i, a in ipairs(Actions.list(group == "app")) do if a.id == id then return a end end
 end
 
@@ -191,8 +205,9 @@ function Actions.meaning(id) return "do:" .. id end
 
 function Actions.run(id)
     local group, name = tostring(id):match("^(%a+)%.(.+)$")
-    if group == "system" then
-        local s = system(name)
+    if group == "system" or registered[group] then
+        local s = group == "system" and system(name)
+        for _i, other in ipairs(registered[group] or {}) do if other[1] == name then s = other end end
         if s then
             local ok, done, why = pcall(s[5])
             if not ok then require("logger").warn("Actions:", id, done) return false, tostring(done) end
