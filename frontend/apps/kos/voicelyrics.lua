@@ -202,14 +202,17 @@ local function findFocusedInput()
     for i = #stack, 1, -1 do
         local w = stack[i] and stack[i].widget
         if w and not w.toast then
-            local inp = w.input or w._input_widget or w.input_widget
-            if inp and type(inp.addChars) == "function" then
-                return inp, w
+            -- InputDialog's own `input` is its text, a string: look at each, not only the first that is set
+            for _i, key in ipairs({ "input", "_input_widget", "input_widget" }) do
+                local inp = w[key]
+                if type(inp) == "table" and type(inp.addChars) == "function" then return inp, w end
             end
         end
     end
     return nil, nil
 end
+
+VoiceLyrics.focusedInput = findFocusedInput -- also for characters drawn with the thumb (apps/kos/thumbinput.lua)
 
 local function injectText(text)
     if not text or text == "" then return false end
@@ -228,6 +231,7 @@ local function injectText(text)
     end
     return false
 end
+VoiceLyrics.inject = function(text) return injectText(text) end -- for apps/kos/voicecompose.lua
 
 local function refreshOverviewIfVisible()
     local UIManager = require("ui/uimanager")

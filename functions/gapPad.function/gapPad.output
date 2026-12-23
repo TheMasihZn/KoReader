@@ -1,0 +1,30 @@
+copy
+all; cut
+paste
+select left; select left
+type \n
+type a; type B
+none
+type +
+none
+none
+none
+none
+type سلام دنیا
+none
+hide
+none
+none
+none
+none 0 rest 5,3
+right 2 rest 6,0
+left 2 rest -1,0
+up 3 rest 0,-4
+right 2 rest 0,0
+6,5,46,38 57,5,46,38 108,5,46,38 159,5,46,38
+6,5,46,38 57,5,46,38 108,5,46,38 159,5,46,38 6,48,46,38 57,48,46,38 108,48,46,38 159,48,46,38 83,91,46,38
+6,5,46,38 57,5,46,38 108,5,46,38
+-3,5,46,38 -3,48,46,38
+Copy (label): copy | Hi (label): type a = b
+error
+error

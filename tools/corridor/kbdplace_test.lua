@@ -55,7 +55,25 @@ check(K.splitIndex({ 1.5, 1, 1, 1, 1, 1, 1, 1, 1.5 }) == 4 or K.splitIndex({ 1.5
 check(K.splitIndex({ 1.5, 1, 1, 3, 1, 1, 1.5 }) == 3 or K.splitIndex({ 1.5, 1, 1, 3, 1, 1, 1.5 }) == 4, "space bar row")
 check(K.splitIndex({ 1, 1 }) == 1, "two keys")
 -- nextMode cycle
-check(K.nextMode("docked") == "split" and K.nextMode("split") == "floating" and K.nextMode("floating") == "docked", "cycle")
+check(K.nextMode("docked") == "split" and K.nextMode("split") == "floating" and K.nextMode("floating") == "reach"
+    and K.nextMode("reach") == "docked", "cycle")
+-- the area the thumb reaches
+local ra = K.reachArea(904, 2316, 360, nil)
+check(ra.kind == "polygon" and #ra.points == 14, "default reach area: a quarter disc")
+local rr = math.floor(ra.points[2][1] + 0.5)
+check(rr == 904 - 859, "radius 95% of a narrow screen (65 mm would be wider)")
+local saved = K.reachArea(1000, 2000, 160, { kind = "rect", x = 0.1, y = 0.5, w = 0.5, h = 0.25 })
+check(saved.x == 100 and saved.y == 1000 and saved.w == 500 and saved.h == 500, "saved area in fractions")
+
+-- the mode in force: chosen, or split on a wide screen when never chosen
+check(K.effectiveMode(nil, 904, 360) == "docked", "Fold cover (402 dp): docked")
+check(K.effectiveMode(nil, 1812, 360) == "split", "Fold unfolded (805 dp): split")
+check(K.effectiveMode("docked", 1812, 360) == "docked", "a chosen mode wins")
+check(K.effectiveMode("bogus", 1812, 360) == "split", "a bad setting counts as never chosen")
+-- the free middle of a split keyboard
+local gr = K.gapRect(1812, 2176, 600, 610, 500)
+check(gr.x == 600 and gr.w == 602 and gr.y == 1676 and gr.h == 500, "gap between the halves")
+check(K.gapRect(1000, 2000, 500, 500, 400) == nil, "no gap when the halves touch")
 
 -- modes and settings
 check(K.mode() == "docked", "default docked")
@@ -72,6 +90,14 @@ local g = K.get()
 check(g.mode == "docked" and g.visible == true and g.rect.h == 400, "get() while docked")
 check(events[#events].name == "KeyboardPlacementChanged" and events[#events].arg.visible == true, "event sent")
 
+docked_kb = kb
+K.setMode("split")
+check(K.overlays(), "split is drawn over the windows (see-through middle), no dock strip")
+K.announce(kb, { x = 0, y = 1600, w = 1000, h = 400 }, { x = 350, y = 1600, w = 300, h = 400 })
+check(K.get().gap.w == 300, "get() tells the gap")
+K.setMode("docked")
+check(attached == 1, "back to docked attaches")
+attached, released, kb.resized = 0, 0, 0
 docked_kb = kb
 K.setMode("floating")
 check(settings.keyboard_mode == "floating" and K.overlays(), "floating saved and overlays")
@@ -97,6 +123,13 @@ kb.visible = false
 K.forget(kb)
 check(#events == n + 1 and events[#events].arg.visible == false, "closing sends visible=false")
 check(K.get().visible == false, "no keyboard, not visible")
+
+-- where the keys are
+local kr = K.keyRects({ mode = "split", visible = true, rect = { x = 0, y = 900, w = 1000, h = 300 }, gap = { x = 350, y = 900, w = 250, h = 300 } })
+check(#kr == 2 and kr[1].w == 350 and kr[2].x == 600 and kr[2].w == 400, "split: two halves")
+check(#K.keyRects({ mode = "floating", visible = true, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 1, "floating: one rectangle")
+check(#K.keyRects({ mode = "docked", visible = true, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 0, "docked: its own strip")
+check(#K.keyRects({ mode = "floating", visible = false, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 0, "closed: none")
 
 print(string.format("kbdplace: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)

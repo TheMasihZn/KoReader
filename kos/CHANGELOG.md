@@ -4,6 +4,8 @@ One section per version. The release script copies the section matching `kos/VER
 Write what changed in plain facts, one line each.
 
 ## Unreleased
+- Diode rectifier (`plugins/dioderectifier.koplugin`): the first program translated from MATLAB. Every number equals GNU Octave's run of the original (`translations/diodeRectifier`). `frontend/apps/kos/mat.lua` holds MATLAB's arithmetic once for all translated programs. Method: `functions/translateProgram.function`.
+- `tests/kos/cboundarytest.lua` keeps C calls out of UniOS's own code, except the loader of the Rust kernel.
 - QUI understands a sentence (`frontend/apps/kos/quisentence.lua`, button "Sentence…"): plain sentences in Persian, English, Italian and German by their words, the others with the model on the phone. The commands are shown before they run and can be corrected; a confirmed sentence is known the next time. By voice through a voice button of your own ("The rest is a command for QUI").
 - Live state and its word vectors are saved as functions (`functions/liveState.function`, `functions/wordVectors.function`), with a Python version (`tools/livestate.py`).
 - Live state app (`plugins/livestate.koplugin`, `frontend/apps/kos/livestate.lua`): everything said or typed joins one active state, an arrow on the unit sphere. Later sentences can change earlier ones, in Persian and English: "go back two words and replace it with …", "دو کلمه برو عقب و با … عوضش کن", delete, undo, "go back three words and run that" (runs voice buttons and triggers). Three views: Sphere, Codes (word codes, 51 cells), Numbers (the vector, its turn, qubit 0). Step or play through the frames; a snapshot is marked good, bad or other.

@@ -1,0 +1,9 @@
+Finds which program opens a file, from one list of file types that everyone can add a line to; no code changes for a new type.
+
+Why: masih, 2026-12-22: opening a file with a fitting program must work "also for every newly emerging file type". UniOS and
+the plugin in IntelliJ read the same two lists, so a type is described once.
+
+- Kind: code
+- Code: frontend/apps/kos/filetypes.lua, frontend/apps/kos/fileTypes.data.csv, frontend/apps/kos/openfile.lua, frontend/apps/kos/filehandlers.lua
+- Uses: runFile.function and playFilm.function (in the repository IntellijCommunityAndroid), for the ways that start a program
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tests/kos/filetypestest.lua

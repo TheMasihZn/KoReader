@@ -585,6 +585,13 @@ function Windows.threeFinger(phase, x, y, scale)
     end
 end
 
+--- Can what lies at this point of the screen be dragged? (apps/kos/dragshape.lua)
+function Windows.isGrip(x, y)
+    local Workspace = package.loaded["apps/kos/workspace"]
+    local ws = Workspace and Workspace.instance
+    return ws and ws:isInFront() and ws:isGrip(require("ui/geometry"):new{ x = x, y = y, w = 0, h = 0 }) or false
+end
+
 --- All fingers left the screen: a drag that is still going lost its end.
 function Windows.fingersUp()
     local Workspace = package.loaded["apps/kos/workspace"]

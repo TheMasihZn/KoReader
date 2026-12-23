@@ -261,6 +261,8 @@ function Device:_checkWindowSize()
         return false
     end
     if size_changed then
+        local SystemInput = package.loaded["apps/kos/systeminput"]
+        if SystemInput then SystemInput.resized() end
         self.screen:resize()
     end
     -- Pop-up / freeform window resize: check if proportional window-fit scaling changed,
@@ -299,6 +301,8 @@ end
 
 function Device:init()
     AndroidBars.attach(callLauncher)
+    require("apps/kos/dragshape").attach(callLauncher)
+    require("apps/kos/actions").attach(callLauncher)
     installWindowSizeHooks()
     if AndroidBars.available() then -- set before the hooks, from the whole display
         android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
@@ -398,9 +402,7 @@ function Device:init()
                         UIManager:scheduleIn(0.2, function()
                             -- .kos / .record and other kos file types go to their app, books to the reader
                             local ok, FileHandlers = pcall(require, "apps/kos/filehandlers")
-                            if ok and #FileHandlers:forFile(new_file) > 0 then
-                                FileHandlers:open(new_file)
-                            else
+                            if not (ok and FileHandlers:openShared(new_file)) then
                                 require("apps/reader/readerui"):doShowReader(new_file)
                             end
                         end)

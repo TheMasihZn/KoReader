@@ -1,0 +1,10 @@
+Turns a list of values into controls: a program says what can be changed, UniOS picks and draws the control.
+
+Why: masih, 2026-12-23: programs may not carry a look of their own; a control follows from the kind of the value, takes
+no more room than it needs, and a number that can be edited looks like all text, only bold.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/values.lua, frontend/apps/kos/ui/controls.lua, frontend/apps/kos/ui/tokens.json, tools/uiTokens.lua
+- Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js and uniosUi.css
+- Used by: frontend/apps/kos/simwindow.lua (Pendulums, Light lab)
+- Check: luajit tools/corridor/functioncases_test.lua, luajit tools/corridor/uiparts_test.lua, tools/windowTests/run.sh controls

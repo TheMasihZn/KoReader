@@ -58,7 +58,8 @@ local function windowClass()
     local Screen = require("device").screen
     local UIManager = require("ui/uimanager")
     local Geom = require("ui/geometry")
-    Window = Style.panel():extend{ name = "kos_desktop", covers_fullscreen = true, takes_all = true, in_switcher = false }
+    Window = Style.panel():extend{ name = "kos_desktop", covers_fullscreen = true, takes_all = true, in_switcher = false,
+        flows_around = true } -- the icons make room for a keyboard, so nothing here is bent (apps/kos/lensview.lua)
 
     function Window:init()
         self.width, self.height = Screen:getWidth(), Screen:getHeight()
@@ -89,10 +90,20 @@ local function windowClass()
         local apps = Style.apps()
         require("apps/kos/claudeprograms").toDesktop(apps)
         local shown = Style.pick(apps, Style.pins("kos_win_desktop"))
+        local KbdPlace = require("apps/kos/kbdplace")
+        local keys = KbdPlace.keyRects(KbdPlace.get())
+        local free = #keys > 0 and require("apps/kos/flowaround").grid({ x = left, y = area.y + m,
+            w = area.x + area.w - left - m, h = area.h - 2 * m }, cw, ch, keys, #shown)
         for i, app in ipairs(shown) do
-            local x, y = Desktop.place(area.x + area.w - left - m, area.h - 2 * m, cw, ch, i)
-            if not x then break end
-            x, y = x + left, y + area.y + m
+            local x, y
+            if free then
+                if not free[i] then break end
+                x, y = free[i][1], free[i][2]
+            else
+                x, y = Desktop.place(area.x + area.w - left - m, area.h - 2 * m, cw, ch, i)
+                if not x then break end
+                x, y = x + left, y + area.y + m
+            end
             p:app(app, x + math.floor((cw - ic) / 2), y + dp(8), ic)
             p:text(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
             p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
@@ -126,6 +137,7 @@ local function windowClass()
     end
     Window.onSetDimensions = Window.onScreenResize
     function Window:onWorkAreaChanged() UIManager:setDirty(self, "ui") end
+    function Window:onKeyboardPlacementChanged() UIManager:setDirty(self, "ui") end
     return Window
 end
 

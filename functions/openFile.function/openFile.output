@@ -1,0 +1,3 @@
+[["jar","Java program","run ide inside","","jar"],["simulation","Simulation","run ide","","simulation.zip"],["zip","ZIP","inside","","zip"],false,false,false,["simulation","Simulation","run ide","",""],["python","Python program","text run","py","py"]]
+[["","New thing","program:viewer text","json","new"],["jar","Java program","ide","","jar"],["python","Python program","ide run","py","py"],["jar","Java program","run ide inside","","jar"]]
+["extensions,type,title,open,like,about\njar,t,T,ide run inside,,\n","extensions,type,title,open,like,about\npy,t,Mine,ide run,,\"a, b\"\njar,,Mine,run,,\"a, b\"\n","extensions,open,mine\npy,run text,keep\n","extensions,open\nnew,text\npy\n"]

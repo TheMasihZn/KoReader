@@ -1,0 +1,11 @@
+Lays keyboard keys out inside any area a thumb can reach (rectangle, circle, drawn outline), never smaller than a fingertip.
+
+Why: masih, 2026-12-23: a keyboard that fits the real estate the hand can reach, of any shape (even taller than wide);
+keys never below a pressable size; less important keys (arrows, a big space bar) give way first; spare room is used,
+not wasted; the layout's optimised order decides where keys go.
+
+- Kind: code
+- Code: frontend/apps/kos/reachkeys.lua, frontend/apps/kos/kbdplace.lua, frontend/ui/widget/virtualkeyboard.lua
+- Translations: none yet
+- Used by: UniOS keyboard mode "reach" (the mode key steps docked, split, floating, reach); area from setting keyboard_reach_area
+- Check: luajit tools/corridor/reachkeys_test.lua; luajit tools/corridor/kbdplace_test.lua

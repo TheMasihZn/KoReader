@@ -4,3 +4,7 @@ KO_RUN=/tmp/run tools/windowTests/run.sh bar
 KO_RUN=/tmp/run tools/windowTests/run.sh lists
 KO_RUN=/tmp/run tools/windowTests/run.sh chooser
 KO_RUN=/tmp/run tools/windowTests/run.sh rescale
+KO_RUN=/tmp/run tools/windowTests/run.sh controls
+KO_RUN=/tmp/run tools/windowTests/run.sh keyboardLens
+KO_RUN=/tmp/run tools/windowTests/run.sh drag
+KO_RUN=/tmp/run tools/windowTests/run.sh thumb

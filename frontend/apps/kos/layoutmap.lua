@@ -157,6 +157,16 @@ function LayoutMap.variants(query)
             if not seen[v] then seen[v] = true; list[#list + 1] = v end
         end
     end
+    -- by sound: the query re-rendered in every script of the sound-aligned keyboards (phonemekeys.lua)
+    local ok, PK = pcall(require, "apps/kos/phonemekeys")
+    if ok and PK then
+        for _, from in ipairs({ "en", "fa" }) do
+            for _, v in pairs(PK.allRenderings(q, from)) do
+                v = LayoutMap.fold(v)
+                if v ~= "" and not seen[v] then seen[v] = true; list[#list + 1] = v end
+            end
+        end
+    end
     return list
 end
 

@@ -116,6 +116,13 @@ ges_hook(nil, ges)
 flush()
 check(ges.ges == "tap", "a tap below is the window's")
 
+check(wish:find(";room=1", 1, true), "room for the phone's keyboard by default")
+settings.kos_phone_keyboard_room = false
+B.sync()
+check(not wish:find("room", 1, true) and not B.makesRoom(), "room switched off")
+settings.kos_phone_keyboard_room = nil
+B.sync()
+
 -- window controls at the bottom: only Home stays beside the camera
 WinTitleBar.atBottom = function() return true end
 B.sync()

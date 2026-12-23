@@ -96,7 +96,8 @@ function IdeOutputs:itemMenu(item)
         add(_("Run inside KOReader"), function() self:runLua(item.path) end)
         add(_("View"), function() self:openFile(item.path) end)
     elseif item.kind == "jar" then
-        add(_("Open in IntelliJ (APKintellij)"), function() self:openInIde(item.path) end)
+        add(_("Run in a sandbox"), function() self:openJar("run", item.path) end)
+        add(_("Look inside in IntelliJ"), function() self:openJar("ide", item.path) end)
     else
         add(_("Open"), function() self:openFile(item.path) end)
     end
@@ -298,6 +299,11 @@ function IdeOutputs:showFolder(path)
     else
         FileManager:showFiles(dir, path)
     end
+end
+
+function IdeOutputs:openJar(how, path)
+    local choice = require("apps/kos/openfile").choice(how, path)
+    if choice then choice.open() else self:openInIde(path) end
 end
 
 function IdeOutputs:openInIde(path)

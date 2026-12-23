@@ -1,0 +1,58 @@
+# Function: dragShape.function
+
+## Input Contract
+
+- `grab(rect)`: a drag starts. `rect` is a window that is on the screen now, or nothing.
+- `to(rect, style)`: where the shape belongs now; called for every touch. Styles: `window` (the window's picture),
+  `place` (a light area with a border: the window would land here), `outline`, `bar` (filled: a divider).
+- `finish()`: the finger lifted, or the drag was cancelled.
+- Every touch of the pen, while S Pen mode is on. The mode is a switch of the user, off at first.
+- Whether the screen is e-ink, and whether the platform has a view that lies above everything (Android).
+
+## Output Contract
+
+The shape at the newest place, the trail of the pen, and after the drag a screen without any mark of either.
+`ready()` says when the shape shows the window's picture, so that the window itself can be left out.
+
+## Execution Behavior
+
+1. **One shape, always there.** The idea is the floating card of the game Dirty7J: it is loaded and hidden. A touch gives
+   it the card's picture and place, the card in the hand disappears, and only the floating card moves.
+2. **Start.** Paint what is waiting, copy the window's pixels into the shape, show it at the window's place. Once it is
+   there, paint the windows once without the dragged one. No window is painted again until the finger lifts.
+3. **What it is.** Over an edge or another window it becomes the place where the window would land; elsewhere the window
+   under the finger. Resizing: the outline of the new size. A divider: a bar.
+4. **Only the newest place counts.** `to` just remembers it. One frame is drawn for all touches that are waiting. After a
+   frame there is a pause of 2 ms in which the touches that came in meanwhile are read, then the next frame goes straight
+   to the newest place. Old places are never drawn.
+5. **Drawing without a view of its own.** Keep a copy of the screen without the shape. For a step, copy back only what the
+   shape uncovers (`exposed`: at most four rectangles), then draw the shape, then refresh the rectangle around both.
+   When windows are painted during a drag, take the shape off the buffer first, renew the copy, and put it back before
+   anything is shown.
+6. **Drawing with a view (Android).** Send the place to the view and return. The view draws the newest one once per frame of
+   the display. It takes the window's picture from the screen by itself.
+7. **Too slow.** Three frames in a row over 33 ms: the picture becomes an outline for the rest of the drag.
+8. **E-ink.** Always an outline, on a grid of 8 pixels, at most every 100 ms. Refresh only its edges with the fastest mode
+   (`edgeUpdates`: each edge together with its old place, or apart after a jump); the clean pixels inside stay untouched.
+   The faint shadows of old edges are not wiped: they show the movement. After the drag one refresh with a flash cleans
+   the area that was touched.
+9. **Trail.** Every touch is a point of it, also those whose frame was skipped. New pieces are drawn into the copy of the
+   screen, so they appear by themselves when the shape moves away. It is there until the pen lifts. Android says whether a
+   touch is the pen; then a finger leaves no trail. Elsewhere every touch counts as the pen while the mode is on.
+   An area for drawing can ask for a trail without the mode (`trailWhere`).
+10. **Start distance.** On a bar, a divider or a window's edge a drag starts after 8 dp, elsewhere after KOReader's 35.
+
+## Rules
+
+- A frame never waits for the timer that recognises a long press.
+- Anything may be painted below the shape during a drag, and nothing may keep a trace of it afterwards.
+- A window that lies partly under the on-screen keyboard is dragged as an outline: the screen has no whole picture of it.
+- A drag that loses its end (a second finger, a dialog) is cancelled, and its shape goes.
+
+## Translate
+
+1. Build `exposed`, `edges`, `edgeUpdates`, `union`, `clip`, `wait` and `message` first. Each line of dragShape.input is
+   `[name, arguments…]`; the same line of dragShape.output is the answer. Edges are top, bottom, left, right.
+2. Where the platform has a view that the display moves by itself, use it for step 6 and leave step 5 out.
+3. Then try it with a finger that sends a touch every 4 ms and a screen that needs 25 ms for a frame: the shape must end at
+   the finger, with far fewer frames than touches.

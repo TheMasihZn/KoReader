@@ -623,6 +623,8 @@ tick = function()
         if Runtime.vl_poll >= 0.8 then
             Runtime.vl_poll = 0
             pcall(VoiceLyrics.pollFeed, q_root)
+            local ok_vc, VoiceCompose = pcall(require, "apps/kos/voicecompose")
+            if ok_vc then pcall(VoiceCompose.tick, q_root) end
         end
     end
     UIManager:scheduleIn(next_dt, tick)
@@ -764,6 +766,21 @@ function VoiceWave:addToMainMenu(menu_items)
                     if not on then callVoid("recordingStop")
                     elseif Runtime.on then callInt("recordingStart") end
                 end,
+            },
+            {
+                text = _("Write what I meant (tidy)"),
+                help_text = _("Takes the last thing you said (sounds + words) and writes it cleaned up: fillers, stutters and false starts removed, your own terms (Q/voice/glossary.tsv) and quotes (Q/refs) kept exactly. You see it first and choose to write it. Uses the PC backend when one is on, else the local model."),
+                callback = function()
+                    local ok_vc, VoiceCompose = pcall(require, "apps/kos/voicecompose")
+                    local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+                    if ok_vc then VoiceCompose.tidyLast(q_root) end
+                end,
+            },
+            {
+                text = _("This device is a backend for other phones"),
+                help_text = _("For the PC (this app in an Android emulator): announces itself in Q/.sync/backends and answers other phones' writing jobs (Q/.sync/jobs) with its local language model."),
+                checked_func = function() return G_reader_settings:isTrue("voice_backend") end,
+                callback = function() G_reader_settings:flipNilOrFalse("voice_backend") end,
             },
             {
                 text = _("Write sounds (IPA)"),

@@ -35,6 +35,10 @@ local QTree = dofile(plugin_dir .. "/qtree.lua")
 local QFractal = require("apps/kos/qfractal")
 local QCentral = require("apps/kos/qcentral")
 local QFile = require("apps/kos/qfile")
+local QEmoji = dofile(plugin_dir .. "/qemoji.lua")
+local QRules = dofile(plugin_dir .. "/qrules.lua")
+local EMOJI_TSV = util.readFromFile(plugin_dir .. "/emoji256.tsv", "rb") or ""
+local EMOJI = QEmoji.parse(EMOJI_TSV)
 
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
@@ -173,40 +177,68 @@ function Q:showFractal()
     local lines = { _("Q: ") .. self.root .. " (" .. tostring(self.root_reason) .. ")", "" }
     for _, lv in ipairs(QFractal.levels(fs, self.root)) do
         local span = fs.read(lv.path .. "/" .. QFractal.SPAN) or ""
-        local first = span:match("^%d+\topen\t([^\t]*)") or ""
-        local last = span:match("\tseal\t([^\t]*)\t[^\n]*\n$") or (lv.sealed and "?" or _("now"))
+        local sunk = span:match("\tsink\t([^\t]*)\t[^\n]*\n$") or ""
         local integral = fs.kind(lv.path .. "/" .. QFractal.INTEGRAL) == "file"
-        lines[#lines + 1] = ("φ%d  %s  %s → %s  %d hop(s)%s"):format(lv.phi,
-            lv.sealed and _("sealed, append-only") or _("active, read-write"),
-            first, last, lv.phi + 1, integral and _("  ∫ integral") or "")
+        lines[#lines + 1] = ("φ%d  %s  %s  %d hop(s)%s"):format(lv.phi,
+            lv.sealed and _("older version, append-only") or _("current OS, read-write"),
+            sunk ~= "" and (_("last sink ") .. sunk) or "", lv.phi + 1,
+            integral and _("  .integral holds every level below") or "")
     end
     UIManager:show(TextViewer:new{ title = _("Q fractal"), text = table.concat(lines, "\n"), text_type = "code" })
 end
 
 --- Seal the active level and open a new inner Q (nothing is moved).
-function Q:descendFractal()
+--- Integrate every level (no file is moved): Q/.integral then holds every lower file. Master only.
+-- Sinking itself (moving the whole Q one level in) runs from a shell with KOReader closed:
+-- tools/q/qsink.lua plan|sink|undo (doc/qFractal.md).
+function Q:integrateFractal()
     local ConfirmBox = require("ui/widget/confirmbox")
     local fs, me = self:fractalFs(), self:instanceId()
     local master = QCentral.master(fs, self.root)
     if master and master ~= me then
-        UIManager:show(InfoMessage:new{ text = ("Only the master (%s) changes the shape of Q. This device adds files; the master seals levels."):format(master) })
+        UIManager:show(InfoMessage:new{ text = ("Only the master (%s) writes the integrals of Q."):format(master) })
         return
     end
-    local act = QFractal.active(fs, self.root)
     UIManager:show(ConfirmBox:new{
-        text = ("Seal φ%d (it becomes append-only) and open φ%d inside it as the new active desktop?"):format(act.phi, act.phi + 1)
+        text = _("Write .integral in every level that has a level below it? It copies every lower file's text into one file; nothing is moved or deleted.")
             .. (master and "" or ("\n\nNo master yet: this device (%s) becomes the master of Q."):format(me)),
-        ok_text = _("Go one level in"),
+        ok_text = _("Integrate"),
         ok_callback = function()
             local clock = os.date("!%Y-%m-%dT%H:%MZ")
             QCentral.claimMaster(fs, self.root, me, clock)
-            local lv = QFractal.descend(fs, self.root, clock, "from menu")
-            QCentral.signalShift(fs, self.root, me, lv.phi, lv.path:sub(#self.root + 2), clock, "from menu")
+            local hash = function(sx) local u = md5(); u(sx); return u() end
+            local res = require("apps/kos/qsink").integrateAll(fs, self.root, clock, hash)
             QFile.refresh(fs, self.root, QFractal.levels(fs, self.root), clock)
-            self:schedule(1)
-            UIManager:show(InfoMessage:new{ text = ("φ%d open: %s"):format(lv.phi, lv.path), timeout = 3 })
+            local lines = {}
+            for phi = 0, 64 do
+                if res[phi] then lines[#lines + 1] = ("φ%d: %d files, %d carried%s"):format(phi, res[phi].files,
+                    res[phi].carried, res[phi].png and ", .integral.png" or "") end
+            end
+            UIManager:show(InfoMessage:new{ text = #lines > 0 and table.concat(lines, "\n") or _("Q has one level only.") })
         end,
     })
+end
+
+--- Offline cleanup plan: files of older levels that the online node also holds. Changes nothing.
+function Q:evictPlan()
+    local manifest = self:publish()
+    if not manifest then return end
+    local held = {}
+    for id, m in pairs(self:readAllManifests() or {}) do
+        if id ~= self:instanceId() then for _, e in pairs(m) do if e.md5 then held[e.md5] = true end end end
+    end
+    local pinned = {}
+    for _, e in ipairs(require("apps/kos/qsink").pinned(self:fractalFs(), self.root)) do pinned[e.target] = true end
+    local plan, bytes = QCentral.evictPlan(manifest, function(h) return held[h] end, { pinned = pinned })
+    local lines = { ("# Offline cleanup plan %s"):format(os.date("!%Y-%m-%dT%H:%MZ")), "",
+        ("%d files, %d bytes could go from this device: another device or the central Q holds the same bytes."):format(#plan, bytes),
+        "Nothing was deleted. Only older levels (Q/…) are listed; the current level, .q and pinned files stay.", "" }
+    for i = 1, math.min(#plan, 500) do lines[#lines + 1] = ("%d\t%s"):format(plan[i].size, plan[i].rel) end
+    local text = table.concat(lines, "\n") .. "\n"
+    util.makePath(self.root .. "/" .. QTree.META_DIR)
+    local h = io.open(self.root .. "/" .. QTree.META_DIR .. "/evict-plan.tsv", "wb")
+    if h then h:write(text); h:close() end
+    UIManager:show(TextViewer:new{ title = _("Offline cleanup plan"), text = text, text_type = "code" })
 end
 
 --- Rewrites level.q in every level: CSV index, pending "!" tasks, span, prompt for models.
@@ -382,6 +414,105 @@ function Q:seedTransport()
         local data = util.readFromFile(plugin_dir .. "/transport/" .. name, "rb")
         if data then writeIfChanged(bin .. "/" .. name, data) end
     end
+    -- the emoji list, so every node and the PC tools pick the same emoji for the same hash
+    if #EMOJI == 256 then writeIfChanged(self.root .. "/" .. QTree.META_DIR .. "/emoji256.tsv", EMOJI_TSV) end
+    -- rules that live in Q: written once with defaults, then edited in Q by the person
+    local policy_path = self.root .. "/" .. QTree.META_DIR .. "/policy.tsv"
+    if not util.readFromFile(policy_path, "rb") then util.writeToFile(QRules.DEFAULT_POLICY, policy_path, true) end
+    if util.makePath(self.root .. "/nfc") and not util.readFromFile(self.root .. "/nfc/tags.tsv", "rb") then
+        util.writeToFile(QRules.DEFAULT_TAGS, self.root .. "/nfc/tags.tsv", true)
+    end
+    -- local-only paths (builds, APKs, models) never go to Drive: the transport reads this file
+    writeIfChanged(self.root .. "/" .. QTree.META_DIR .. "/drive-excludes.txt", QRules.driveExcludes(self:policy()))
+end
+
+--- The rules of Q/.q/policy.tsv (defaults when the file is missing or empty).
+function Q:policy()
+    local rules = QRules.parsePolicy(util.readFromFile(self.root .. "/" .. QTree.META_DIR .. "/policy.tsv", "rb"))
+    if #rules == 0 then rules = QRules.parsePolicy(QRules.DEFAULT_POLICY) end
+    return rules
+end
+
+--- { [journal name] = md5 } of Q/.q/settings/*.qset (settings and layout of every node).
+function Q:settingsHashes(cache)
+    local out = {}
+    local dir = self.root .. "/" .. QTree.META_DIR .. "/settings"
+    fs.walk(dir, function(rel, size, mtime)
+        if rel:find("/") or not rel:match("%.qset$") then return end
+        local key = QTree.META_DIR .. "/settings/" .. rel
+        local c = cache and cache[key]
+        if c and c.size == size and c.mtime == mtime then
+            out[rel] = c.md5
+        else
+            out[rel] = fs.md5(dir .. "/" .. rel)
+            if cache and out[rel] then cache[key] = { size = size, mtime = mtime, md5 = out[rel] } end
+        end
+    end)
+    return out
+end
+
+--- This node's Q state hash: files + settings journals (what state.txt holds).
+function Q:stateHash(manifest)
+    return QTree.stateHash(manifest, md5string, self:settingsHashes())
+end
+
+--- Q state emoji of this node (4 emoji, equal on two nodes exactly when their Qs are equal).
+function Q:stateEmoji(manifest)
+    return QEmoji.fromHex(EMOJI, self:stateHash(manifest), QEmoji.STATE_COUNT)
+end
+
+--- { [id] = hex } from every node's Q/.q/sessions/<id>/state.txt.
+function Q:readAllStates()
+    local states = {}
+    local sessions = self.root .. "/" .. QTree.META_DIR .. "/sessions"
+    local ok, iter, dir_obj = pcall(lfs.dir, sessions)
+    if not ok then return states end
+    for id in iter, dir_obj do
+        if id ~= "." and id ~= ".." then
+            local text = util.readFromFile(sessions .. "/" .. id .. "/state.txt", "rb")
+            local hex = text and text:match("^(%x+)")
+            if hex then states[id] = hex end
+        end
+    end
+    return states
+end
+
+--- Node emoji of an instance id (3 emoji, shown above the node).
+function Q:nodeEmoji(id)
+    return QEmoji.fromHex(EMOJI, md5string(id), QEmoji.NODE_COUNT)
+end
+
+--[[--
+The "everything is one" banner: one line for the whole Q, then one per node with its node emoji
+and its Q state emoji. Returns text, oneness.
+]]
+function Q:onenessText(manifests)
+    local o = QTree.oneness(manifests, md5string, self:readAllStates())
+    local lines = {}
+    if o.one then
+        local e = QEmoji.fromHex(EMOJI, o.hash[o.ids[1]], QEmoji.STATE_COUNT)
+        lines[1] = _("All one · همه یکی‌اند") .. "  " .. QEmoji.label(e, "fa")
+        lines[2] = ("%d nodes: same files, same settings, same layout."):format(#o.ids)
+    elseif #o.ids < 2 then
+        lines[1] = _("Only this node so far · فقط همین نود")
+    else
+        lines[1] = ("Not one yet · هنوز یکی نیستند: %d different states on %d nodes"):format(o.groups, #o.ids)
+    end
+    for _i, id in ipairs(o.ids) do
+        local mark = (id == self:instanceId()) and " (this)" or ""
+        lines[#lines + 1] = ("%s %s%s  →  %s"):format(QEmoji.emojiText(self:nodeEmoji(id)), id, mark,
+            QEmoji.label(QEmoji.fromHex(EMOJI, o.hash[id], QEmoji.STATE_COUNT), "fa"))
+    end
+    return table.concat(lines, "\n"), o
+end
+
+function Q:showOneness()
+    local manifest, stats = self:publish()
+    if not manifest then
+        UIManager:show(InfoMessage:new{ text = _("Q is not writable: ") .. tostring(stats) })
+        return
+    end
+    UIManager:show(InfoMessage:new{ text = (self:onenessText(self:readAllManifests())) })
 end
 
 --- Appends a new delta revision to Q/.q/ledger.tsv and generates/appends
@@ -453,10 +584,13 @@ function Q:publish()
     local cache = cache_settings:readSetting("files", {})
     local t0 = os.time()
     local manifest, stats = QTree.scan(fs, self.root, cache)
+    local settings_hashes = self:settingsHashes(cache)
     cache_settings:saveSetting("files", cache)
     cache_settings:flush()
     local fp = QTree.fingerprint(manifest, md5string)
     writeIfChanged(dir .. "/manifest.tsv", QTree.serialize(manifest))
+    -- files + settings: other nodes compare this to see whether everything is one
+    writeIfChanged(dir .. "/state.txt", QTree.stateHash(manifest, md5string, settings_hashes) .. "\n")
     local version = require("version"):getCurrentRevision()
     writeIfChanged(dir .. "/presence.json", QTree.presence{
         instanceId = self:instanceId(),
@@ -474,6 +608,15 @@ function Q:publish()
     -- otherwise append only newly added or changed files.
     local ledger_exists = util.readFromFile(self.root .. "/" .. QTree.LEDGER_REL, "rb") ~= nil
     local diff = QTree.diff(ledger_exists and prev_manifest or {}, manifest)
+    -- the Drive ledger lists only what goes to Drive; local-only files travel by cable/Wi-Fi/BLE
+    local rules = self:policy()
+    for _i, k in ipairs({ "added", "updated" }) do
+        local kept = {}
+        for _j, e in ipairs(diff[k] or {}) do
+            if QRules.toDrive(rules, e.path) then kept[#kept + 1] = e end
+        end
+        diff[k] = kept
+    end
     local delta = self:appendUpdateScripts(diff, fp)
 
     logger.info("Q: published", stats.files, "files,", stats.hashed, "hashed in", os.time() - t0, "s",
@@ -550,18 +693,86 @@ function Q:checkUpdates()
         "  Check only:   bash " .. self.root .. "/.q/updates/q-update.sh check",
         "  Windows:      .\\Q\\.q\\updates\\q-update.ps1",
     }
-    if #plan.to_download > 0 then
-        out[#out + 1] = ""
-        out[#out + 1] = "Files to download:"
-        for i, item in ipairs(plan.to_download) do
-            if i > 40 then
-                out[#out + 1] = string.format("  … %d more", #plan.to_download - 40)
-                break
-            end
-            out[#out + 1] = string.format("  [%s rev %04d] %s", item.reason, item.seq, item.path)
-        end
+    local entries = {}
+    for _, item in ipairs(plan.to_download) do
+        entries[#entries + 1] = { path = item.path, info = string.format("%s · rev %04d", item.reason, item.seq) }
     end
-    UIManager:show(TextViewer:new{ title = _("Q update status"), text = table.concat(out, "\n"), text_type = "code" })
+    self:showTree{
+        title = _("Q update status"),
+        subtitle = plan.up_to_date and _("Up to date")
+            or string.format(_("Behind: %d file(s) missing or outdated"), #plan.to_download),
+        details = table.concat(out, "\n"),
+        entries = entries,
+        empty = _("Nothing to download."),
+    }
+end
+
+--- The files of a Q list as a folder tree, like the file browser: folders first with how many files
+-- they hold, tap a folder to open or close it. `p.entries`: { path, info }; `p.details`: the text the
+-- "Details" row shows; `p.keep_top`: the first level are group folders (never joined).
+function Q:showTree(p)
+    local Menu = require("ui/widget/menu")
+    local tree = QTree.pathTree(p.entries, { keep_top = p.keep_top })
+    local expanded = {}
+    if p.keep_top then
+        for _, d in ipairs(tree.dirs) do expanded[d.path] = true end -- groups start open
+    end
+    local menu
+    local function items()
+        local t = {}
+        if p.details then
+            t[#t + 1] = { text = "ⓘ " .. _("Details"), callback = function()
+                UIManager:show(TextViewer:new{ title = p.title, text = p.details, text_type = "code" })
+            end }
+        end
+        local all = QTree.treeDirs(tree)
+        if #all > 0 then
+            local any_closed = false
+            for _, d in ipairs(all) do if not expanded[d] then any_closed = true break end end
+            t[#t + 1] = { text = any_closed and ("⊞ " .. _("Open all folders")) or ("⊟ " .. _("Close all folders")),
+                callback = function()
+                    for _, d in ipairs(all) do expanded[d] = any_closed or nil end
+                    menu:switchItemTable(nil, items(), 1)
+                end }
+        end
+        local rows = QTree.treeRows(tree, expanded)
+        if #rows == 0 and p.empty then
+            t[#t + 1] = { text = p.empty, select_enabled = false }
+        end
+        for _, r in ipairs(rows) do
+            local indent = string.rep("\u{2003}", r.depth)
+            if r.kind == "dir" then
+                local index = #t + 1
+                t[index] = {
+                    text = indent .. (r.open and "▾ " or "▸ ") .. r.name .. "/",
+                    mandatory = tostring(r.count),
+                    bold = true,
+                    callback = function()
+                        expanded[r.path] = (not r.open) or nil
+                        menu:switchItemTable(nil, items(), index)
+                    end,
+                }
+            else
+                t[#t + 1] = {
+                    text = indent .. "\u{2003}" .. r.name,
+                    mandatory = r.entry.info,
+                    callback = function()
+                        UIManager:show(InfoMessage:new{ text = r.path .. (r.entry.info and ("\n\n" .. r.entry.info) or "") })
+                    end,
+                }
+            end
+        end
+        return t
+    end
+    menu = Menu:new{
+        title = p.title,
+        subtitle = p.subtitle,
+        item_table = items(),
+        covers_fullscreen = true,
+        is_borderless = true,
+        is_popout = false,
+    }
+    UIManager:show(menu)
 end
 
 function Q:readAllManifests()
@@ -584,11 +795,38 @@ function Q:showStatus()
         UIManager:show(InfoMessage:new{ text = _("Q is not writable: ") .. tostring(stats) })
         return
     end
-    local state = QTree.entangle(self:readAllManifests())
-    local text = ("Q: %s\ntotal node count (entangled devices): %d / %d seen\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
+    local manifests = self:readAllManifests()
+    local state = QTree.entangle(manifests)
+    local banner, oneness = self:onenessText(manifests)
+    local text = banner .. "\n\n" .. ("Q: %s\ntotal node count (entangled devices): %d / %d seen\nthis instance: %s (%d files, %.1f MB)\n\n"):format(
         self.root, state.node_count or 0, state.total_devices or 0, self:instanceId(), stats.files, stats.bytes / 1048576)
         .. QTree.report(state)
-    UIManager:show(TextViewer:new{ title = _("Q entanglement"), text = text, text_type = "code" })
+    -- diverged and partial paths as a folder tree, one group folder each
+    local function who(rel)
+        local have, miss = 0, {}
+        for _, id in ipairs(state.instances) do
+            if state.detail[rel] and state.detail[rel][id] then have = have + 1 else miss[#miss + 1] = id end
+        end
+        if #miss > 0 then return string.format("%d/%d · missing on %s", have, #state.instances, table.concat(miss, ", ")) end
+        return string.format("%d/%d", have, #state.instances)
+    end
+    local entries = {}
+    for _, rel in ipairs(state.diverged) do
+        entries[#entries + 1] = { path = "Diverged (different content)/" .. rel, info = who(rel) }
+    end
+    for _, rel in ipairs(state.partial) do
+        entries[#entries + 1] = { path = "Partial (not on every device yet)/" .. rel, info = who(rel) }
+    end
+    self:showTree{
+        title = _("Q entanglement"),
+        subtitle = (oneness.one and (_("All one") .. " " .. QEmoji.emojiText(self:stateEmoji(manifest)) .. " · ") or "")
+            .. string.format(_("%.1f %% entangled · %d diverged · %d partial"),
+            100 * (state.ratio or 0), #state.diverged, #state.partial),
+        details = text,
+        entries = entries,
+        keep_top = true,
+        empty = _("Every path is the same on every device."),
+    }
 end
 
 function Q:openInFileBrowser()
@@ -649,10 +887,12 @@ function Q:addToMainMenu(menu_items)
             { text = _("Open Q"), callback = function() self:openInFileBrowser() end },
             { text = _("Entanglement status"), callback = function() self:showStatus() end },
             { text = _("Fractal levels (Q inside Q)"), callback = function() self:showFractal() end },
-            { text = _("Go one level in (seal active level)"), callback = function() self:descendFractal() end },
+            { text = _("Integrate every level (.integral)"), callback = function() self:integrateFractal() end },
+            { text = _("Offline cleanup plan (changes nothing)"), callback = function() self:evictPlan() end },
             { text = _("Integrate a level"), callback = function() self:writeIntegrand() end },
             { text = _("Overlaps between files (dedup report)"), callback = function() self:dedupReport() end },
             { text = _("Write level.q in every level"), callback = function() self:refreshLevelFiles() end },
+            { text = _("Are all nodes one? (emoji)"), callback = function() self:showOneness() end },
             {
                 text = _("Share & download ASAP (auto-sync)"),
                 help_text = _("Uploads new local Q files and downloads remote updates asynchronously as soon as KOReader opens, resumes, or detects changes."),

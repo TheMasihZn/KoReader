@@ -173,7 +173,10 @@ function RecordHeader.detectType(path, head_text)
         local ext = path:match("%.([^/%.]+)$")
         if ext then
             ext = ext:lower()
-            return RecordHeader.TYPES[ext] or ext
+            if RecordHeader.TYPES[ext] then return RecordHeader.TYPES[ext] end
+            -- the shared list, where new types are added (not there when this file is used alone)
+            local ok, entry = pcall(function() return require("apps/kos/filetypes").find(path:match("[^/]*$")) end)
+            return ok and entry and entry.type ~= "" and entry.type or ext
         end
     end
     return nil

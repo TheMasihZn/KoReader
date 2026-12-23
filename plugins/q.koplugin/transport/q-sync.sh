@@ -32,6 +32,7 @@ Q="${Q:-$DEFAULT_Q}"
 CENTRAL_ID=""
 if [ -f "$Q/.q/central.conf" ]; then
     CENTRAL_ID="$(sed -n 's/^[[:space:]]*root_folder_id[[:space:]]*=[[:space:]]*\([A-Za-z0-9_-]*\).*/\1/p' "$Q/.q/central.conf" | head -n1)"
+    CENTRAL_FULL="$(sed -n 's/^[[:space:]]*full[[:space:]]*=[[:space:]]*\([A-Za-z]*\).*/\1/p' "$Q/.q/central.conf" | head -n1)"
     CENTRAL_REMOTE="$(sed -n 's/^[[:space:]]*remote[[:space:]]*=[[:space:]]*\([A-Za-z0-9_-]*\).*/\1/p' "$Q/.q/central.conf" | head -n1)"
 fi
 if [ -z "${Q_REMOTE:-}" ] && [ -n "$CENTRAL_ID" ]; then
@@ -58,6 +59,11 @@ RCLONE_COMMON=(
     # settings travel key by key through Q/.q/settings/*.qset (apps/kos/qsettings.lua), never as whole files,
     # so one device never overwrites another device's own values (screen, window, Q id, caches)
     --exclude "apps/*/settings.reader.lua*" --exclude "apps/*/settings/**"
+    # KOReader inside Q (Q/koreader): this device's settings, cache, history and logs stay here (QTree.DEVICE_LOCAL)
+    --exclude "/koreader/settings.reader.lua*" --exclude "/koreader/settings/**" --exclude "/koreader/cache/**"
+    --exclude "/koreader/history/**" --exclude "/koreader/history.lua*" --exclude "/koreader/docsettings/**"
+    --exclude "/koreader/ota/**" --exclude "/koreader/clipboard/**" --exclude "/koreader/crash*.log"
+    --exclude "/koreader/unified.lua"
     # secrets never leave the device (same list as QSecrets.kt)
     --ignore-case
     --exclude "*.key" --exclude "*.token" --exclude "*.secret" --exclude "*.pem"
@@ -66,6 +72,10 @@ RCLONE_COMMON=(
     --exclude "id_rsa*" --exclude "id_ed25519*" --exclude "id_ecdsa*"
     --exclude "secrets/**" --exclude ".secrets/**"
 )
+# local-only paths (Q/.q/policy.tsv: builds, APKs, models) never go to Drive; the Q plugin writes this list
+if [ -f "$Q/.q/drive-excludes.txt" ]; then
+    RCLONE_COMMON+=(--exclude-from "$Q/.q/drive-excludes.txt")
+fi
 
 push_drive() {
     log "push $Q -> $Q_REMOTE"
@@ -90,8 +100,17 @@ check_updates() {
     return 0
 }
 
+# Offline devices keep only the current operating system (φ0, with .integral holding the
+# levels below); the full snapshot lives on the online node (central Drive, or a device with
+# "full = yes" in Q/.q/central.conf). Pushing still uploads everything: devices only add.
+PULL_FILTER=()
+case "${CENTRAL_FULL:-}" in
+    yes|true|1) ;;
+    *) PULL_FILTER=(--exclude "/Q/**") ;;
+esac
+
 pull_drive() {
-    log "pull $Q_REMOTE -> $Q"
+    log "pull $Q_REMOTE -> $Q (${PULL_FILTER[*]:-full})"
     # 1. Fetch latest ledger and append-only catch-up scripts first
     rclone copy "$Q_REMOTE/.q/ledger.tsv" "$Q/.q" --transfers=2 >/dev/null 2>&1 || true
     rclone copy "$Q_REMOTE/.q/updates" "$Q/.q/updates" --transfers=4 >/dev/null 2>&1 || true
@@ -104,6 +123,7 @@ pull_drive() {
     rclone copy "$Q_REMOTE" "$Q" \
         --update \
         "${RCLONE_COMMON[@]}" \
+        "${PULL_FILTER[@]}" \
         --log-file "$Q_LOG" --log-level INFO
     # Advance local_seq to latest seq in ledger after full convergence
     if [ -f "$Q/.q/ledger.tsv" ]; then
