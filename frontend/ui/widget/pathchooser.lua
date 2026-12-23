@@ -21,6 +21,14 @@ local PathChooser = FileChooser:extend{
     detailed_file_info = true, -- show size and last mod time in Select message (if select_file=true only)
 }
 
+--- With the Windows look it is one more instance of Files instead (apps/kos/choosefile.lua), with the same options.
+function PathChooser:new(o)
+    if self == PathChooser and require("apps/kos/winexplorer").enabled() then
+        return require("apps/kos/choosefile").fromPathChooser(o or {})
+    end
+    return FileChooser.new(self, o)
+end
+
 function PathChooser:init()
     self.ui = require("apps/reader/readerui").instance or require("apps/filemanager/filemanager").instance
 

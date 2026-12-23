@@ -1,5 +1,5 @@
 --[[--
-Runs the examples of the saved functions windowsLook, fileExplorer and claudePrograms (functions/*.function) on the
+Runs the examples of the saved functions windowsLook, fileExplorer, chooseFile and claudePrograms (functions/*.function) on the
 code they were written from. Run by tools/corridor/test.lua, or alone from the repository root:
     luajit tools/corridor/functioncases_test.lua            compare
     luajit tools/corridor/functioncases_test.lua --print windowsLook     print the answers, for new examples
@@ -94,6 +94,19 @@ function STEPS.fileExplorer()
         date = function(y1, m1, d1, h1, y2, m2, d2, h2)
             return WinList.dateForm(os.time{ year = y1, month = m1, day = d1, hour = h1 },
                 os.time{ year = y2, month = m2, day = d2, hour = h2 })
+        end,
+    }
+end
+
+function STEPS.chooseFile()
+    local C = require("apps/kos/choosefile")
+    local function some(list) return #list > 0 and list or nil end
+    return {
+        matches = function(name, ext) return C.matches(name, some(ext)) end,
+        saveName = function(name, ext) return C.saveName(name, some(ext)) or false end,
+        tap = function(mode, multiple, picked, path) return { C.tap({ mode = mode, multiple = multiple }, picked, path) } end,
+        result = function(mode, folder, picked, name, ext)
+            return C.result({ mode = mode, extensions = some(ext) }, folder, picked, name) or false
         end,
     }
 end
