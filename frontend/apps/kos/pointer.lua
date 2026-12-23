@@ -22,6 +22,7 @@ local function optional(name)
     return ok and type(m) == "table" and m or nil
 end
 local Lens, Trail = optional("apps/kos/lensview"), optional("apps/kos/pointertrail")
+local Bend = optional("apps/kos/lens")
 
 local function UI() return require("ui/uimanager") end
 local function Screen() return require("device").screen end
@@ -30,9 +31,59 @@ function Pointer.onChange(fn) changed = fn end
 
 function Pointer.get() return at and { x = at.x, y = at.y, visible = at.visible, source = at.source, at = at.at } end
 
+-- Where x, y are drawn.
+local function drawn()
+    if Lens and Lens.toScreen then
+        local ok, x, y = pcall(Lens.toScreen, at.x, at.y)
+        if ok and x and y then return x, y end
+    end
+    return at.x, at.y
+end
+
+-- Where the pointer is painted: at drawn(), except while it crosses to the other side of a floating keyboard. There
+-- drawn() leaps, and the picture glides after it with the speed it had (Lens.glide).
+local shown -- { x, y, vx, vy, t, gliding }, px and px per second
+
+local function seconds() local time = require("ui/time") return time.to_us(time.monotonic()) / 1e6 end
+
+local function glide()
+    if not (shown and shown.gliding and at and at.visible) then shown = nil return end
+    local x, y = drawn()
+    local t = seconds()
+    local dt = math.min(0.1, t - shown.t)
+    shown.t = t
+    shown.x, shown.vx = Bend.glide(shown.x, shown.vx, x, dt)
+    shown.y, shown.vy = Bend.glide(shown.y, shown.vy, y, dt)
+    if math.abs(x - shown.x) + math.abs(y - shown.y) < 1 and math.abs(shown.vx) + math.abs(shown.vy) < 60 then
+        shown = { x = x, y = y, vx = 0, vy = 0, t = t }
+    else UI():scheduleIn(0.016, glide) end
+    if changed then changed() end
+end
+
+-- After a move of `way` px: is it seen as one, or did the bent picture leap?
+local function follow(way, smooth)
+    local x, y = drawn()
+    local t = seconds()
+    if shown and shown.gliding and smooth then return end
+    local before = shown
+    shown = { x = x, y = y, vx = 0, vy = 0, t = t }
+    if not (before and smooth) then return end
+    local dx, dy = x - before.x, y - before.y
+    if Bend and Bend.glide and Lens and math.sqrt(dx * dx + dy * dy) > 4 * way + Screen():scaleBySize(24)
+        and not require("device"):hasEinkScreen() then
+        shown.x, shown.y, shown.vx, shown.vy, shown.gliding = before.x, before.y, before.vx, before.vy, true
+        UI():scheduleIn(0.016, glide)
+    else
+        local dt = math.max(0.004, t - before.t)
+        shown.vx, shown.vy = dx / dt, dy / dt
+    end
+end
+
 local function hide()
     if at and at.visible then
         at.visible = false
+        UI():unschedule(glide)
+        shown = nil
         if changed then changed() end
     end
 end
@@ -47,9 +98,11 @@ function Pointer.moveTo(x, y, source)
     x = math.max(0, math.min(Screen():getWidth() - 1, x))
     y = math.max(0, math.min(Screen():getHeight() - 1, y))
     local same = at and at.x == x and at.y == y
+    local way = at and math.sqrt((x - at.x) ^ 2 + (y - at.y) ^ 2) or 0
     if not same then
         local time = require("ui/time")
         at = { x = x, y = y, visible = at and at.visible, source = source, at = math.floor(time.to_ms(time.realtime())) }
+        follow(way, source == "stick" and at.visible)
         if Trail and Trail.moved then pcall(Trail.moved, x, y, source) end
     end
     stay()
@@ -61,15 +114,6 @@ end
 
 function Pointer.nudge(dx, dy, source)
     if at then Pointer.moveTo(at.x + dx, at.y + dy, source or at.source) end
-end
-
--- Where x, y are drawn.
-local function drawn()
-    if Lens and Lens.toScreen then
-        local ok, x, y = pcall(Lens.toScreen, at.x, at.y)
-        if ok and x and y then return x, y end
-    end
-    return at.x, at.y
 end
 
 local function act(name, count)
@@ -88,6 +132,7 @@ local function size() return math.max(14, Screen():scaleBySize(20)) end
 function Pointer.rect()
     if not at or not at.visible then return nil end
     local x, y = drawn()
+    if shown and shown.gliding then x, y = shown.x, shown.y end
     local s = size()
     return { x = math.floor(x) - 1, y = math.floor(y) - 1, w = math.floor(s * 0.72) + 3, h = s + 3 }
 end
