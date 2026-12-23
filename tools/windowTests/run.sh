@@ -1,6 +1,6 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -17,7 +17,7 @@ if [ -z "${DISPLAY:-}" ]; then
     sleep 2
 fi
 failed=0
-for test in ${1:-bookAndEditor windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb}; do
+for test in ${1:-bookAndEditor windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
         case "${SIZE:-$size}" in "$size") ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
@@ -33,8 +33,17 @@ UIManager:scheduleIn(4, function()
     if not ok then io.stderr:write("DRIVE FAIL ", tostring(err), "\n") UIManager:quit(1) end
 end)
 LUA
+        standin=
+        if [ "$test" = telegram ]; then
+            port=$((20000 + RANDOM % 20000))
+            python3 "$DIR/telegramStandIn.py" "$port" 2>"$OUT/$tag-standin.log" &
+            standin=$!
+            export UNIOS_TELEGRAM_STANDIN="http://127.0.0.1:$port"
+            sleep 1
+        fi
         (cd "$RUN" && HOME="$home" KO_MULTIUSER=1 EMULATE_READER_W=$w EMULATE_READER_H=$h EMULATE_READER_DPI=$dpi \
             timeout 150 ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
+        [ -z "$standin" ] || kill "$standin"
         grep -a "DRIVE FAIL\|DRIVE ERROR\|luajit:" "$OUT/$tag.log"
         result=$(grep -a -o "[0-9]* checks, [0-9]* failed" "$OUT/$tag.log")
         echo "$test ${w}x$h: ${result:-did not finish, see $OUT/$tag.log}"

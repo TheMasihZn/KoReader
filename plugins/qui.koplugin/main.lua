@@ -289,39 +289,53 @@ local function askModel(body)
     return type(answer) == "string" and "+" .. answer or "-" .. _("could not read the answer")
 end
 
-function Qui:sentence(sentence)
+--[[--
+A sentence to commands; nothing runs. done(lines, sure) or done(nil, why).
+sure: nothing was guessed, the words are known or the person confirmed this sentence before.
+ask(work, answered) runs work() beside the screen and calls answered(text); it may never call it, when the person stops it.
+]]
+function Qui:understand(sentence, ask, done)
     sentence = sentence:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
     local qui = self:engine()
     local lines, how = QuiSentence.known(sentence, qui)
-    if lines then return self:propose(sentence, lines) end
-    if how == "not" then return self:notUnderstood(sentence, _("This says what not to do, so nothing was done.")) end
+    if lines then return done(lines, true) end
+    if how == "not" then return done(nil, _("This says what not to do, so nothing was done.")) end
 
     local LocalModel = require("apps/kos/localmodel")
     if not require("apps/kos/services").enabled("llm") or LocalModel.state() == "none" then
-        return self:notUnderstood(sentence, _("Not understood, and the model on this device is not available."))
+        return done(nil, _("Not understood, and the model on this device is not available."))
     end
     local wait = LocalModel.waitText()
     if wait then
         LocalModel.start()
-        return self:notUnderstood(sentence, wait)
+        return done(nil, wait)
     end
     local request, why = QuiSentence.request(sentence, qui)
-    if not request then return self:notUnderstood(sentence, why) end
+    if not request then return done(nil, why) end
     local body = require("json").encode(request)
-    local Trapper = require("ui/trapper")
-    Trapper:wrap(function()
-        local completed, answer = Trapper:dismissableRunInSubprocess(function() return askModel(body) end,
-            _("Reading the sentence… (tap to stop)"), true)
-        Trapper:clear()
-        if not completed then return end
+    ask(function() return askModel(body) end, function(answer)
         answer = answer or "-"
-        if answer:sub(1, 1) == "-" then
-            return self:notUnderstood(sentence, _("The model did not answer: ") .. answer:sub(2))
-        end
+        if answer:sub(1, 1) == "-" then return done(nil, _("The model did not answer: ") .. answer:sub(2)) end
         local found, reason = QuiSentence.read(answer:sub(2), qui, sentence)
-        if found then return self:propose(sentence, found) end
-        self:notUnderstood(sentence, reason == "none" and _("There is no command for this.")
-            or _("Not understood: ") .. tostring(reason))
+        if found then return done(found, false) end
+        done(nil, reason == "none" and _("There is no command for this.") or _("Not understood: ") .. tostring(reason))
+    end)
+end
+
+function Qui:explain(lines) return QuiSentence.explain(lines, self:engine()) end
+
+function Qui:sentence(sentence)
+    sentence = sentence:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    self:understand(sentence, function(work, answered)
+        local Trapper = require("ui/trapper")
+        Trapper:wrap(function()
+            local completed, answer = Trapper:dismissableRunInSubprocess(work, _("Reading the sentence… (tap to stop)"), true)
+            Trapper:clear()
+            if completed then answered(answer) end
+        end)
+    end, function(lines, why)
+        if lines then return self:propose(sentence, lines) end
+        self:notUnderstood(sentence, why)
     end)
 end
 

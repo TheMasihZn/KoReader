@@ -30,6 +30,7 @@ QSettings.LOCAL_KEYS = {
     "^q_instance_id$", "^q_root$", "^q_settings_sync$", "^device_id$",
     "^last", "^home_dir$", "dpi", "^screen_", "^window_", "frontlight", "^dev_",
     "migration", "_shown_version$", "^quickstart", "^kosync", "^gestures_alm_hold_corners$", "^extra_plugin_paths$",
+    "^kos_telegram", "^kos_rest_tokens$", "^kos_rest_clients$", -- keys to this device
 }
 QSettings.LOCAL_FILES = { "cache", "cursor", "heatmap", "history", "%.old$", "^settings/q_" }
 

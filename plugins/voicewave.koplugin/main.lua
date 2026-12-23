@@ -668,6 +668,7 @@ function Ipa.start()
     else
         Ipa.tries = 0
         if state == 2 and not Ipa.polling then Ipa.polling = true; UIManager:scheduleIn(0.5, Ipa.poll) end
+        if state == 2 then pcall(function() require("apps/kos/pointing").start() end) end -- sentences known by their sound
     end
 end
 

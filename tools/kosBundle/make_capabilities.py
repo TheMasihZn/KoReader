@@ -55,7 +55,7 @@ protocols = [
     {"name": "kosLink", "about": "Frame protocol to small devices (ESP32, ATmega): 0x7E, version, type, seq, len, payload, CRC-16/CCITT. Lua: apps/kos/linkproto, C: embedded/kosLink.", "files": ["frontend/apps/kos/linkproto.lua", "embedded/kosLink/kosLink.c"]},
     {"name": "REST router", "about": "GET, PUT, POST, DELETE on paths; scopes read, write, control, admin; routes added at run time wait for approval on the screen.", "files": ["frontend/apps/kos/restrouter.lua"]},
     {"name": "Laptop bridge", "about": "HTTP with X-Bridge-Pin and X-Bridge-Client; registry of clients with scopes info, chat, audio, files.read, files.write.", "files": ["tools/gemmaBridge/gemma_bridge.py", "tools/gemmaBridge/registry.py"]},
-    {"name": "Telegram front door", "about": "The device polls a bot; only listed chats are answered; messages become REST calls.", "files": ["frontend/apps/kos/telegrambot.lua"]},
+    {"name": "Telegram front door", "about": "The phone asks Telegram; a bot obeys only the account it is paired with; messages become commands, clipboard texts and files.", "files": ["frontend/apps/kos/telegrambot.lua", "frontend/apps/kos/telegramnet.lua"]},
 ]
 policy = {"about": "What the model may do on its own: allow, confirm, deny, from apps/kos/sandboxpolicy.lua", "file": "frontend/apps/kos/sandboxpolicy.lua"}
 data = {"version": read("kos/VERSION").strip(), "modules": modules, "plugins": plugins, "routes": routes, "clib": clib, "protocols": protocols, "policy": policy}

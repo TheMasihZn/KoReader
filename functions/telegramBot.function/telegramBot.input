@@ -1,0 +1,13 @@
+{"role":"interface","pairing":true,"steps":[{"from":777,"say":"hello"},{"from":5550001,"say":"/start K7K7K7K7K7"},{"from":777,"say":"K7K7K7K7K7"}]}
+{"role":"clipboard","pairing":true,"steps":[{"from":5550001,"say":"k7k7k7k7k7"},{"from":5550001,"say":"یک متن برای گوشی"},{"from":5550001,"say":"/clip"},{"from":5550001,"say":"/open terminal"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"panel open terminal right"},{"from":5550001,"press":"b1"},{"from":5550001,"press":"b1"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"panel open terminal"},{"from":5550001,"say":"panel close terminal"},{"from":5550001,"press":"b1"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"QUI sync"},{"from":5550001,"press":"b2"},{"from":5550001,"press":"b1"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"همگام کن\nsync"},{"from":5550001,"say":"panel open terminal\nsync"},{"from":5550001,"press":"b1"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"open the terminal"},{"from":5550001,"say":"put the terminal there"},{"from":5550001,"press":"b2"},{"from":5550001,"say":"make it quiet and send all"},{"from":5550001,"say":"what time is it?"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"/open text"},{"from":5550001,"press":"b1"},{"from":5550001,"say":"/open nothing"},{"from":5550001,"say":"Louder"},{"from":5550001,"say":"/do clear history"},{"from":5550001,"press":"b3"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"panel open terminal","age":600},{"from":5550001,"press":"b1"},{"from":5550001,"say":"panel open terminal","age":120}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"sync"},{"from":5550001,"press":"b1","wait":601}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"/tap 10 20"},{"from":5550001,"say":"/tap 10"},{"from":5550001,"say":"/swipe 1 2 3 4"},{"from":5550001,"say":"/key Nokey"},{"from":5550001,"say":"/type سلام"},{"from":5550001,"say":"/screen@mybot"},{"from":5550001,"say":"/copy a  b"},{"from":5550001,"say":"/dance"},{"from":5550001,"say":"/help"},{"from":5550001,"say":"/off"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":5550001,"say":"GET /settings/kos_x"},{"from":5550001,"say":"DELETE /routes/r1"},{"from":5550001,"press":"b1"},{"from":5550001,"file":"note.pdf"},{"from":5550001},{"from":5550001,"say":"panel open nowhere"}]}
+{"role":"interface","owner":"5550001","steps":[{"from":777,"say":"panel open terminal"},{"from":5550001,"say":"panel open terminal","group":-100},{"from":777,"say":"/off"}]}
