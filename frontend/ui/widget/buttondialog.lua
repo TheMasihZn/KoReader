@@ -94,7 +94,44 @@ function ButtonDialog:_besideFinger()
     return Motion and Motion.touched()
 end
 
+-- UniOS: a long menu shows its first lines, the line that is chosen now, and "More": few choices are quicker to
+-- decide on. The order never changes. Lists in pages and menus whose buttons others reach by id stay whole.
+local MENU_MOST, MENU_FIRST = 7, 5
+function ButtonDialog.fold(rows)
+    if #rows <= MENU_MOST then return end
+    local first, left = {}, 0
+    for i, row in ipairs(rows) do
+        local chosen = false
+        for _, b in ipairs(row) do
+            if b.id then return end
+            chosen = chosen or b.checked_func ~= nil and b.checked_func()
+        end
+        if i <= MENU_FIRST or chosen then first[#first + 1] = row else left = left + 1 end
+    end
+    if left > 1 then return first, left end
+end
+
+function ButtonDialog:_foldMenu()
+    if self.all_choices or self.anchor or self.rows_per_page or self._added_widgets or not self.buttons then return end
+    if not package.loaded["apps/kos/ui/motion"] then return end
+    local rows, all = 0, self.buttons
+    for _, row in ipairs(all) do if #row == 1 then rows = rows + 1 end end
+    if rows * 2 < #all then return end -- a pad of buttons, not a menu
+    local first, left = ButtonDialog.fold(all)
+    if not first then return end
+    first[#first + 1] = {{ text = require("ffi/util").template(require("gettext")("More (%1)"), left), align = all[1][1].align, callback = function()
+        local Motion = require("apps/kos/ui/motion")
+        local from = self.movable.dimen
+        self.buttons, self.all_choices = all, true
+        Motion.open(function() return self.movable.dimen end, from:copy())
+        self:reinit()
+        UIManager:setDirty(self, "ui")
+    end }}
+    self.buttons = first
+end
+
 function ButtonDialog:init()
+    self:_foldMenu()
     -- If the device doesn't support Kaleido wfm, or color is disabled, don't bother tweaking the wfm
     if self.colorful and not (Screen:isColorEnabled() and Device:hasKaleidoWfm()) then
         self.colorful = false

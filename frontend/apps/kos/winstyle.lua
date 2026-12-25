@@ -446,7 +446,7 @@ function Style.panel()
     function Panel:_touch(ges, kind)
         local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y, Style.dp(10))
         local Motion = package.loaded["apps/kos/ui/motion"]
-        if h and Motion then Motion.from(h) end -- what opens now grows out of it
+        if h and Motion then Motion.hit(h, ges) end -- what opens now grows out of it
         if h and h[kind] then h[kind]() end
         return h ~= nil or self.takes_all == true
     end

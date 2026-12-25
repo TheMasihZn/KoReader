@@ -16,7 +16,10 @@ local function send(kind, x, y, more)
     for k, v in pairs(more or {}) do g[k] = v end
     UIManager:sendEvent(Event:new("Gesture", g))
 end
-local function same(a, b) return Motion.changed(a, b) == nil end
+local function same(a, b) -- the clock on the taskbar may go on
+    local d = Motion.changed(a, b)
+    return d == nil or d.y >= Screen:getHeight() - require("apps/kos/winstyle").dp(48)
+end
 -- What the screen would show without any movement, painted anew.
 local function truth()
     UIManager:setDirty("all", "ui")
@@ -174,8 +177,55 @@ steps{
         moved("a pulse")
         UIManager:close(holder)
     end },
+    { "a menu with many choices", function()
+        local rows, chosen = {}, 9
+        for i = 1, 11 do rows[i] = { { text = "Choice " .. i, checked_func = function() return i == chosen end, callback = function() end } } end
+        dialog = ButtonDialog:new{ title = "Sort", buttons = rows }
+        UIManager:show(dialog)
+        check(#dialog.buttons == 7, "five, the chosen one and More: " .. #dialog.buttons)
+        check(dialog.buttons[6][1].text == "Choice 9", "the chosen one is seen")
+        check(dialog.buttons[7][1].text:find("5", 1, true) ~= nil, dialog.buttons[7][1].text)
+    end },
+    { "more", function()
+        shot("few")
+        watch("more")
+        dialog.buttons[7][1].callback()
+    end },
+    { "all of them", function()
+        check(#dialog.buttons == 11, "all choices: " .. #dialog.buttons)
+        moved("the menu that grows")
+        shot("all")
+        UIManager:close(dialog)
+        check(ButtonDialog.fold({ {}, {}, {} }) == nil, "a short menu stays as it is")
+    end },
+    { "a program", function()
+        local AR = require("apps/kos/appregistry")
+        for _, a in ipairs(AR:getApps()) do if a.id == "pendulums" then AR:launch(a, { force = true }) end end
+        Motion.press{ x = 10, y = 10, w = 50, h = 50 }
+    end },
+    { "play and pause", function()
+        local function look(w, text, depth)
+            if type(w) ~= "table" or depth > 14 then return end
+            if w.text == text and w.callback then return w end
+            for i = 1, #w do local hit = look(w[i], text, depth + 1) if hit then return hit end end
+        end
+        local window = require("apps/kos/windows").list[1]
+        local b = look(window, "Play", 0)
+        check(b ~= nil, "there is a Play button")
+        local d = b.dimen
+        dialog = window
+        dialog.runs, dialog.look = Motion.stats.runs, look
+        send("touch", d.x + d.w / 2, d.y + d.h / 2)
+        send("tap", d.x + d.w / 2, d.y + d.h / 2)
+    end, 0.15 },
+    { "it plays", function()
+        check(Motion.stats.runs > dialog.runs, "Play turns into Pause through a blur")
+        check(dialog.look(dialog, "Pause", 0) ~= nil, "and it plays")
+    end },
+    { "closed", function() dialog:close(true) end },
     { "off", function()
         G_reader_settings:saveSetting("kos_motion", false)
+        check(not Motion.enabled(), "the setting is read")
         local runs = Motion.stats.runs
         dialog = ConfirmBox:new{ text = "Off?" }
         send("tap", 100, 100)

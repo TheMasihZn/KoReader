@@ -1,0 +1,133 @@
+-- Opens every part of UniOS and measures it against the rules of functions/motionRules.function: how big the things to
+-- touch are, how many choices a menu has, and how long it takes until something is seen. Writes OUT/audit-<size>.tsv.
+dofile(DIR .. "/pre.lua")
+local UIManager = require("ui/uimanager")
+local Event = require("ui/event")
+local Geom = require("ui/geometry")
+local Screen = require("device").screen
+local Style = require("apps/kos/winstyle")
+local Motion = require("apps/kos/ui/motion")
+local time = require("ui/time")
+local AppRegistry, Windows = require("apps/kos/appregistry"), require("apps/kos/windows")
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local SMALL, SLOW = 36, 400 -- dp, with 10 dp around it that count too; milliseconds
+local ALLOWED = { terminal = 2, texteditor = 2, jsonview = 2 } -- the keyboard's own small keys and handle
+local out = io.open(OUT .. "/" .. TAG .. ".tsv", "w")
+local dp = Style.dp(100) / 100
+
+--- Every thing in a widget that takes a tap: { name, x, y, w, h }.
+local function targets(root)
+    local found, seen = {}, {}
+    local function look(w, depth)
+        if type(w) ~= "table" or seen[w] or depth > 40 then return end
+        seen[w] = true
+        for _, h in ipairs(type(w.hits) == "table" and w.hits or {}) do
+            if h.tap then found[#found + 1] = { name = "area", x = h.x, y = h.y, w = h.w, h = h.h } end
+        end
+        for name, ev in pairs(type(w.ges_events) == "table" and w.ges_events or {}) do
+            local g = type(ev) == "table" and ev[1]
+            if type(g) == "table" and g.ges == "tap" then
+                local ok, r = pcall(function() return type(g.range) == "function" and g.range() or g.range end)
+                if ok and type(r) == "table" and r.w and r.w > 0 and r.h > 0 and r.w * r.h < Screen:getWidth() * Screen:getHeight() / 3
+                    and w.enabled ~= false and (w.callback or w.tap_input or not (w.icon or w.text)) then
+                    found[#found + 1] = { name = tostring(w.text or w.icon or w.title or name), x = r.x or 0, y = r.y or 0, w = r.w, h = r.h }
+                end
+            end
+        end
+        for i = 1, #w do look(w[i], depth + 1) end
+    end
+    look(root, 0)
+    return found
+end
+
+local function shown(before)
+    local list = {}
+    for _, w in ipairs(Windows.list) do if not before[w] then list[#list + 1] = w end end
+    for _, s in ipairs(UIManager._window_stack) do
+        local w = s.widget
+        if not before[w] and not w.toast and w.name ~= "Workspace" then list[#list + 1] = w end
+    end
+    return list
+end
+
+local function measure(id, before, ms)
+    local small, count = {}, 0
+    for _, w in ipairs(shown(before)) do
+        for _, t in ipairs(targets(w)) do
+            count = count + 1
+            local tw, th = t.w / dp, t.h / dp
+            local edge = t.x <= 0 or t.x + t.w >= Screen:getWidth() -- the edge of the screen stops the finger
+            if math.min(edge and tw * 2 or tw, th) < SMALL then small[#small + 1] = ("%s %dx%d"):format(t.name:gsub("%s+", " "):sub(1, 24), tw, th) end
+        end
+        local menu = w.buttontable and w.buttons
+        if menu then check(#menu <= 8, id .. ": " .. #menu .. " choices at once") end
+    end
+    out:write(table.concat({ id, math.floor(ms), count, #small, table.concat(small, "; ") }, "\t"), "\n")
+    out:flush()
+    check(#small <= (ALLOWED[id] or 0), id .. ": " .. #small .. " things are small to touch: " .. table.concat(small, "; "):sub(1, 200))
+    check(ms <= SLOW, id .. ": " .. math.floor(ms) .. " ms until something is seen")
+    if #small > 0 then log("SMALL", id, #small, table.concat(small, "; "):sub(1, 300)) end
+    if ms > SLOW then log("SLOW", id, math.floor(ms)) end
+end
+
+local function set()
+    local s = {}
+    for _, w in ipairs(UIManager._window_stack) do s[w.widget] = true end
+    for _, w in ipairs(Windows.list) do s[w] = true end
+    return s
+end
+
+local function closeNew(before)
+    for _ = 1, 20 do
+        local list = shown(before)
+        local w = list[1]
+        if not w then return end
+        if w.kos_app or w.close then pcall(w.close, w, true) Windows.remove(w) end
+        pcall(UIManager.close, UIManager, w)
+        for i = #UIManager._window_stack, 1, -1 do if UIManager._window_stack[i].widget == w then table.remove(UIManager._window_stack, i) end end
+    end
+end
+
+local jobs = {}
+local function part(id, fn) jobs[#jobs + 1] = { id, fn } end
+part("start", function() require("apps/kos/winstart").toggle() end)
+part("desktop", function() require("apps/kos/windesktop").open() end)
+part("switcher", function() Windows.showSwitcher() end)
+part("sort", function() require("apps/kos/winexplorer").sortMenu(require("apps/filemanager/filemanager").instance) end)
+part("view", function() require("apps/kos/winexplorer").viewMenu(require("apps/filemanager/filemanager").instance) end)
+part("top menu", function() require("apps/filemanager/filemanager").instance.menu:onShowMenu() end)
+part("keyboard", function()
+    local d = require("ui/widget/inputdialog"):new{ title = "Name", input = "", buttons = { { { text = "Cancel" }, { text = "OK" } } } }
+    UIManager:show(d) d:onShowKeyboard()
+end)
+for _, a in ipairs(AppRegistry:getApps()) do part(a.id, function() AppRegistry:launch(a, { force = true, check = true }) end) end
+
+local at = 0
+local function step()
+    at = at + 1
+    local job = jobs[at]
+    if not job or os.getenv("AUDIT_MOST") and at > tonumber(os.getenv("AUDIT_MOST")) then
+        out:close()
+        log(("%d checks, %d failed"):format(n, failed))
+        return UIManager:quit(0)
+    end
+    local before = set()
+    UIManager:sendEvent(Event:new("Gesture", { ges = "touch", pos = Geom:new{ x = 200, y = 200, w = 0, h = 0 }, time = time.now() }))
+    local t0 = time.now()
+    local ok, err = xpcall(job[2], debug.traceback)
+    check(ok, job[1] .. ": " .. tostring(err))
+    local painted, perr = pcall(UIManager._repaint, UIManager)
+    check(painted, job[1] .. " paints: " .. tostring(perr))
+    local ms = time.to_ms(time.now() - t0)
+    UIManager:scheduleIn(0.5, function()
+        pcall(measure, job[1], before, ms)
+        UIManager:forceRePaint()
+        Screen:shot(OUT .. "/" .. TAG .. "-" .. job[1]:gsub("%W", "") .. ".png")
+        closeNew(before)
+        UIManager:setDirty("all", "ui")
+        UIManager:nextTick(step)
+    end)
+end
+step()

@@ -245,7 +245,10 @@ function Motion.hit(range, ges)
     if not (range and range.w and range.w > 0 and range.h > 0) then return end
     local Screen = Dev().screen
     if range.w * range.h > Screen:getWidth() * Screen:getHeight() / 4 then return end
-    if touched.rough or range.w * range.h < touched.w * touched.h then Motion.from(range) end
+    if touched.rough or range.w * range.h < touched.w * touched.h then
+        Motion.from(range)
+        if ges.ges == "tap" then Motion.press(range) end
+    end
 end
 
 local function origin()
@@ -468,6 +471,18 @@ function Motion.swap(rect)
     waiting[#waiting + 1] = { r = r, old = patch(bb, r), at = now() }
 end
 
+--- A button is pressed: if only its own face is another one afterwards (Play and Pause), the two cross over.
+function Motion.press(rect)
+    if not ready() or effects[1] then return end
+    local bb, margin = screen().bb, 3
+    local bw, bh = bb:getWidth(), bb:getHeight()
+    local r = clip(rect, bw, bh)
+    if not r or r.w * r.h > dp(120) ^ 2 then return end
+    local wide = clip({ x = r.x - margin, y = r.y - margin, w = r.w + 2 * margin, h = r.h + 2 * margin }, bw, bh)
+    for i = #waiting, 1, -1 do if waiting[i].press then table.remove(waiting, i).old:free() end end
+    waiting[#waiting + 1] = { r = wide, old = patch(bb, wide), at = now(), press = true, margin = min(margin, r.x - wide.x, r.y - wide.y) }
+end
+
 --- What was just set answers with one glow. rect: a rectangle, or a function that gives it once everything is painted.
 function Motion.pulse(rect)
     if ready() and #pulses < 3 then pulses[#pulses + 1] = { rect = rect, at = now() } end
@@ -638,10 +653,23 @@ end
 local function startSmall()
     local bb = screen().bb
     local w, h = bb:getWidth(), bb:getHeight()
-    for i = #waiting, 1, -1 do
-        local s = waiting[i]
-        waiting[i] = nil
-        if effects[1] and not effects[1].small or now() - s.at > 0.5 then s.old:free()
+    local asked = {}
+    for i = #waiting, 1, -1 do asked[i], waiting[i] = waiting[i], nil end
+    for _, s in ipairs(asked) do
+        local new = s.press and not effects[1] and now() - s.at < 0.5 and s.r.x + s.r.w <= w and s.r.y + s.r.h <= h and patch(bb, s.r)
+        if new then
+            local d = Motion.changed(s.old, new)
+            if not d then -- not yet: a program may answer a moment later
+                waiting[#waiting + 1] = s
+            elseif d.x < s.margin or d.y < s.margin or d.x + d.w > s.r.w - s.margin or d.y + d.h > s.r.h - s.margin then
+                s.old:free() -- more than the button is new: not one face for another
+            else
+                local e = crossfade(s.r, s.old, patch(bb, s.r))
+                add(e)
+                e.draw(bb, 0)
+            end
+            new:free()
+        elseif effects[1] and not effects[1].small or now() - s.at > 0.5 or s.press then s.old:free()
         elseif s.r.x + s.r.w <= w and s.r.y + s.r.h <= h then
             local e = crossfade(s.r, s.old, patch(bb, s.r))
             add(e)

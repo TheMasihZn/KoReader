@@ -439,6 +439,7 @@ function Plugin:launchApp()
 
             local pad = Size.padding.default
             local inner_w = math.max(200, width - 2 * pad)
+            local finger = require("apps/kos/winstyle").dp(42) -- nothing to touch is lower than a finger needs
 
             local merged = GDriveUI.mergeEntries(
                 scanLocalEntries(State.subpath),
@@ -465,7 +466,7 @@ function Plugin:launchApp()
 
             -- ROW 1: Top "🔍✦ Get answers from Drive" pill bar
             local search_h = Size.item.height_big
-            local sync_w = math.min(92, math.floor(inner_w * 0.22))
+            local sync_w = math.min(math.max(92, 2 * finger), math.floor(inner_w * 0.22))
             local pill_w = inner_w - sync_w - pad
             local search_txt = (State.query ~= "")
                 and ("🔍  " .. State.query .. "   (✕ tap to edit)")
@@ -515,7 +516,7 @@ function Plugin:launchApp()
 
             -- ROW 2: Show-path breadcrumb bar (`... > () Q > Folder ▾`) + `[✓ ☰ | ⊞]` toggle
             local crumbs = GDriveUI.buildBreadcrumbs(State.subpath, "() Q")
-            local toggle_w = 104
+            local toggle_w = math.max(104, 2 * finger)
             local path_max_w = inner_w - toggle_w - pad
             local crumb_group = HorizontalGroup:new{}
             local used_pw = 0
@@ -532,11 +533,11 @@ function Plugin:launchApp()
                     fgcolor = fg_primary,
                     max_width = math.max(48, math.floor(path_max_w / #crumbs) - 12),
                 }
-                local cw = math.min(path_max_w - used_pw, tw:getSize().w + 16)
+                local cw = math.min(path_max_w - used_pw, math.max(finger, tw:getSize().w + 16))
                 if cw > 24 then
                     crumb_group[#crumb_group + 1] = TapBox:new{
                         box_w = cw,
-                        box_h = Size.item.height_default,
+                        box_h = math.max(finger, Size.item.height_default),
                         bg = bg_canvas,
                         border = 0,
                         radius = 8,
@@ -553,7 +554,7 @@ function Plugin:launchApp()
             end
             local view_toggle = TapBox:new{
                 box_w = toggle_w,
-                box_h = Size.item.height_default,
+                box_h = math.max(finger, Size.item.height_default),
                 bg = bg_chip,
                 border = 1,
                 border_color = hairline,
@@ -577,7 +578,7 @@ function Plugin:launchApp()
             }
 
             -- ROW 3: `[✦ Ask Gemini]` + `[Suggest file moves]` + `[Type ▾]` `[People ▾]` `[Modified ▾]` `[Source ▾]`
-            local chip_h = math.max(30, math.floor(Size.item.height_default * 0.86))
+            local chip_h = math.max(finger, math.floor(Size.item.height_default * 0.86))
             local function makeChip(label, filled, cb)
                 local tw = TextWidget:new{
                     text = label,
@@ -650,14 +651,14 @@ function Plugin:launchApp()
 
             -- ROW 4: Column Header (`Name ↑ | Owner | Date modified | File size | ≡ Sort`)
             local wide = (inner_w >= 520)
-            local col_menu_w = 38
+            local col_menu_w = finger
             local col_size_w = wide and math.floor(inner_w * 0.14) or math.floor(inner_w * 0.22)
             local col_date_w = wide and math.floor(inner_w * 0.24) or 0
             local col_owner_w = wide and math.floor(inner_w * 0.12) or 0
             local col_name_w = inner_w - col_owner_w - col_date_w - col_size_w - col_menu_w
 
             local arrow = State.sort_asc and " ↑" or " ↓"
-            local hdr_h = math.max(30, math.floor(Size.item.height_default * 0.85))
+            local hdr_h = math.max(finger, math.floor(Size.item.height_default * 0.85))
             local header_row = HorizontalGroup:new{
                 TapBox:new{
                     box_w = col_name_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4,
@@ -706,8 +707,8 @@ function Plugin:launchApp()
             }
 
             -- ROWS 5+: Paginated File Rows (zero scroll lag, exact fit inside `height`)
-            local row_h = Size.item.height_default
-            local chrome_h = search_h + Size.item.height_default + chip_rows:getSize().h + hdr_h + pad * 6 + row_h
+            local row_h = math.max(finger, Size.item.height_default)
+            local chrome_h = search_h + row_h + chip_rows:getSize().h + hdr_h + pad * 6 + row_h
             local avail_h = math.max(row_h * 3, height - chrome_h)
             local per_page = math.max(3, math.floor(avail_h / (row_h + 2)))
             if State.view_mode == "grid" then per_page = per_page * 2 end

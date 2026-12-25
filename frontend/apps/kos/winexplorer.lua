@@ -110,7 +110,7 @@ local function widthDp(px) return math.floor(px / Style.dp(100) * 100) end
 function Explorer.enabled() return Style.enabled() end
 
 -- Heights in dp. The pane and the list lie between header and taskbar.
-local CAPTION, ADDRESS, COMMANDS, HEADINGS = 40, 46, 42, 28
+local CAPTION, ADDRESS, COMMANDS, HEADINGS = 40, 46, 42, 36
 
 local function sizes(fm)
     local dp = Style.dp
@@ -262,7 +262,8 @@ local function headerClass()
         p:card(x, y, w, h, dp(4), c.field, c.stroke)
         local anchor = require("ui/geometry"):new{ x = p.x + x, y = p.y + y, w = w, h = h }
         self.left_button = { image = { dimen = anchor } } -- FileManager hangs its folder menu here
-        p:hit(x, y, w, h, function() fm:showGoToPathDialog() end)
+        local top, tall = y - math.floor((dp(ADDRESS) - h) / 2), dp(ADDRESS) -- the finger may use the whole row
+        p:hit(x, top, w, tall, function() fm:showGoToPathDialog() end)
         local ic, sep = dp(18), dp(16)
         p:icon("file.folder", x + dp(8), y + math.floor((h - ic) / 2), ic, true)
         local segments = fm:getPathSegments(self.path or "/")
@@ -274,7 +275,7 @@ local function headerClass()
         local first = Explorer.firstSegment(widths, x + w - dp(6) - px, more)
         if first > 1 then
             p:text("…", px, y, more, c.text, { size = 14, align = "center", middle = h })
-            p:hit(px, y, more, h, function() fm:onShowFolderMenu() end)
+            p:hit(px - dp(4), top, more + dp(8), tall, function() fm:onShowFolderMenu() end)
             px = px + more
         end
         for i = first, #segments do
@@ -282,7 +283,7 @@ local function headerClass()
             p:icon("right", px + dp(2), y + math.floor((h - dp(12)) / 2), dp(12))
             p:text(s.text, px + sep + dp(3), y, math.min(sw - sep - dp(4), x + w - px - sep - dp(6)), s.path and c.text or c.text2, { size = 14, middle = h })
             if s.path and i < #segments then
-                p:hit(px, y, sw, h, function() fm:onBreadcrumbTap(s.path) end, function() fm:showGoToPathDialog() end)
+                p:hit(px, top, sw, tall, function() fm:onBreadcrumbTap(s.path) end, function() fm:showGoToPathDialog() end)
             end
             px = px + sw
         end
