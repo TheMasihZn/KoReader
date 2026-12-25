@@ -537,11 +537,6 @@ function QuickToggles:launchApp()
                 refresh()
             end }
         end
-        if pages > 1 then
-            btn{ text = "‹", enabled = state.page > 1, callback = function() go(-1) end }
-            btn{ text = T("%1 / %2", state.page, pages), enabled = false, callback = function() end }
-            btn{ text = "›", enabled = state.page < pages, callback = function() go(1) end }
-        end
         if state.edit then
             btn{ text = _("Done"), callback = function()
                 state.edit, state.pool_view, state.selected, state.page = false, false, nil, 1
@@ -560,7 +555,10 @@ function QuickToggles:launchApp()
             end }
         end
         local bar = ButtonTable:new{ width = inner_w, show_parent = w, buttons = { row } }
-        local bar_h = bar:getSize().h
+        -- where we are when the tiles fill more than one page; its room is kept, so that nothing jumps in edit mode
+        local place = require("apps/kos/ui/seekbar"):new{ width = inner_w, height = dp(36), show_parent = w,
+            get = function() return state.page, pages end, go = function(page) go(page - state.page) end }
+        local bar_h = bar:getSize().h + place.height
 
         local g = QuickTiles.grid(width, height - header_h, ppd, #list, bar_h)
         pages = g.pages
@@ -606,6 +604,7 @@ function QuickToggles:launchApp()
         end
         body[#body + 1] = grid
         body[#body + 1] = VerticalSpan:new{ width = filler }
+        body[#body + 1] = place
         body[#body + 1] = bar
 
         return Panel:new{

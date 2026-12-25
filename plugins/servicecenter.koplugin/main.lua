@@ -443,7 +443,7 @@ function Plugin:launchApp()
             }
 
             return VerticalGroup:new{
-                align = "center",
+                align = "left",
                 VerticalSpan:new{ width = pad },
                 radar_box,
                 VerticalSpan:new{ width = math.floor(pad / 2) },

@@ -88,20 +88,42 @@ function ScrollableContainer:getScrollbarWidth()
     return 0
 end
 
---- Rows of the content, so that no page ends in the middle of one: the parts of a vertical group.
-local function rowsOf(content)
-    local group = content
-    while group and not group._offsets and group[1] and not group[2] do group = group[1] end
-    if not group or not group[2] or not group.getSize then return end
-    local _, offsets = group:getSize(), group._offsets
-    if type(offsets) ~= "table" or #offsets ~= #group then return end
-    local rows, last = {}, content:getSize().h
-    for i = 1, #group do
-        local top, below = offsets[i].y, offsets[i + 1] and offsets[i + 1].y or last
-        if i > 1 and top < offsets[i - 1].y then return end -- not one below the other
-        if below > top then rows[#rows + 1] = { row_num = #rows + 1, top = top, bottom = below - 1 } end
+-- The vertical group in a widget that is little more than that group (a table of buttons, a frame), and where it starts.
+local function groupIn(widget)
+    local group, y = widget, 0
+    while group and not group.align and group[1] and not group[2] do
+        y = y + (group.padding_top or group.padding or 0) + (group.margin or 0) + (group.bordersize or 0)
+        group = group[1]
     end
-    return rows[2] and rows or nil
+    if not group or not group[2] or group.overlap_offset or not group.getSize or not group.resetLayout then return end
+    group:getSize()
+    local offsets = group._offsets
+    if type(offsets) ~= "table" or #offsets ~= #group then return end
+    for i = 2, #group do
+        if offsets[i].y < offsets[i - 1].y + group[i - 1]:getSize().h then return end -- not one below the other
+    end
+    return group, y
+end
+
+--- Rows of the content, so that no page ends in the middle of one: the parts of vertical groups, also of groups in groups.
+local function rowsOf(content)
+    local rows = {}
+    local function walk(widget, y, depth)
+        local group, inside = groupIn(widget)
+        if not group or depth > 4 then return false end
+        for i = 1, #group do
+            local top, h = y + inside + group._offsets[i].y, group[i]:getSize().h
+            if h > 0 and not walk(group[i], top, depth + 1) then rows[#rows + 1] = { top = top, h = h } end
+        end
+        return true
+    end
+    if not walk(content, 0, 0) or not rows[2] then return end
+    for i, r in ipairs(rows) do -- what lies between two rows belongs to the upper one
+        r.row_num, r.bottom = i, (rows[i + 1] and rows[i + 1].top or content:getSize().h) - 1
+        r.content_top, r.content_bottom = r.top, r.top + r.h - 1
+    end
+    rows[1].top = 0
+    return rows
 end
 
 function ScrollableContainer:init()
