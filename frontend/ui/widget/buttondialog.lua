@@ -259,7 +259,9 @@ function ButtonDialog:init()
             end
         end
         -- (Comment the next line to test ScrollableContainer behaviour when things do not fit)
-        max_height = row_height * fit_rows
+        local line = Screen:scaleBySize(36) -- the quiet line below the rows, which says where we are
+        if row_height * fit_rows + line > max_height then fit_rows = math.max(1, math.floor((max_height - line) / row_height)) end
+        max_height = row_height * fit_rows + line
         scrollbar_width = ScrollableContainer:getScrollbarWidth()
         self.cropping_widget = ScrollableContainer:new{
             dimen = Geom:new{

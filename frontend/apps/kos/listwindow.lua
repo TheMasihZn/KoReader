@@ -41,6 +41,7 @@ function ListWindow.list(o)
     local function current() return window and (window.moved_to or window) end
     window = AppWindow:open{
         title = o.title,
+        edge = true, -- a list has a margin of its own
         subtitle = type(o.subtitle) == "function" and o.subtitle() or o.subtitle,
         on_close = function(w)
             if window then window.list_closed = true end

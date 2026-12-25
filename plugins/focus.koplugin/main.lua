@@ -448,11 +448,11 @@ function Focus:build(window, width, height)
     table.insert(group, TextWidget:new{ text = _("FOCUS TIMER"), face = Font:getFace("smallinfofontbold"), fgcolor = require("ffi/blitbuffer").COLOR_DARK_GRAY })
     local mins, left = minutesLeft()
     local t = State.timer
-    local big = TextWidget:new{
-        text = mins and T(_("%1 min"), mins) or "—",
-        face = Font:getFace("tfont", 44),
-    }
-    table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = inner, h = big:getSize().h + Size.padding.large }, big })
+    if mins then
+        table.insert(group, TextWidget:new{ text = T(_("%1 min"), mins), face = Font:getFace("tfont", 44) })
+    else
+        table.insert(group, VerticalSpan:new{ width = Size.padding.default })
+    end
     if t then
         local total = t.minutes * 60
         table.insert(group, ProgressWidget:new{

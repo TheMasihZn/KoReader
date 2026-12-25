@@ -36,6 +36,7 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
+local Widget = require("ui/widget/widget")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
 local _ = require("gettext")
@@ -70,32 +71,51 @@ local Tile = InputContainer:extend{
     on_hold = nil,
 }
 
+-- The strokes of an icon in one colour, with whatever is behind them left alone.
+local Inked = Widget:extend{}
+function Inked:getSize() return Geom:new{ w = self.size, h = self.size } end
+function Inked:paintTo(bb, x, y)
+    local ink = Blitbuffer.new(self.size, self.size, Blitbuffer.TYPE_BBRGB32)
+    ink:fill(Blitbuffer.COLOR_WHITE)
+    self.icon:paintTo(ink, 0, 0)
+    ink:invertRect(0, 0, self.size, self.size)
+    local mask = Blitbuffer.new(self.size, self.size, Blitbuffer.TYPE_BB8)
+    mask:blitFrom(ink, 0, 0, 0, 0, self.size, self.size)
+    ink:free()
+    bb:colorblitFromRGB32(mask, x, y, 0, 0, self.size, self.size, self.color:getColorRGB32())
+    mask:free()
+end
+function Inked:free() self.icon:free() end
+
 local function iconArgs(tile, size)
-    if tile.icon_file then return { file = tile.icon_file, width = size, height = size } end
-    return { icon = tile.icon or "kos.qs.plugin", width = size, height = size }
+    if tile.icon_file then return { file = tile.icon_file, width = size, height = size, alpha = true } end
+    return { icon = tile.icon or "kos.qs.plugin", width = size, height = size, alpha = true }
 end
 
 function Tile:init()
     local dp = function(v) return math.max(1, math.floor(v * self.ppd + 0.5)) end
     local D = QuickTiles.DP
     local active = self.state.active
-    local bg = active and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_WHITE
-    local fg = active and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
-    local sub_fg = active and Blitbuffer.Color8(0xD0) or Blitbuffer.COLOR_DARK_GRAY
-    local border = self.selected and dp(3) or dp(1.5)
-    local border_color = (active or self.selected) and Blitbuffer.COLOR_BLACK or Blitbuffer.Color8(0x90)
+    -- on = the accent colour, off = a quiet panel; both from the one palette (apps/kos/winstyle.lua)
+    local Style = require("apps/kos/winstyle")
+    local palette, dark = Style.palette(Style.dark()), Style.dark()
+    local bg = Style.color(active and palette.accent or palette.button)
+    local fg = active and not dark and Blitbuffer.COLOR_WHITE or active and Style.color{ 0, 0, 0 } or Blitbuffer.COLOR_BLACK
+    local sub_fg = active and fg or Blitbuffer.COLOR_DARK_GRAY
+    local border = self.selected and dp(3) or 0
+    local border_color = Blitbuffer.COLOR_BLACK
     local pad_x = dp(14)
     local icon_size = dp(D.icon)
     local text_w = math.max(1, self.width - 2 * border - 2 * pad_x - icon_size - dp(12))
 
     local args = iconArgs(self.tile, icon_size)
-    args.invert = active -- white strokes on the black fill
     local ok_icon, icon = pcall(IconWidget.new, IconWidget, args)
     if not ok_icon then
         logger.warn("QuickToggles: icon", self.tile.icon, icon)
         args.icon, args.file = "kos.qs.plugin", nil
         icon = IconWidget:new(args)
     end
+    icon = Inked:new{ icon = icon, color = fg, size = icon_size }
 
     local label = TextWidget:new{
         text = _(self.tile.title),
@@ -128,7 +148,7 @@ function Tile:init()
             margin_v = 0,
             radius = dp(2),
             bordersize = 0,
-            bgcolor = active and Blitbuffer.Color8(0x60) or Blitbuffer.Color8(0xC0),
+            bgcolor = Blitbuffer.Color8(0xA0),
             fillcolor = fg,
         }
     end

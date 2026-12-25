@@ -209,6 +209,8 @@ local function loadIcon(file, size, keep_colour)
 end
 
 function Style.paintIcon(bb, file, x, y, size, keep_colour)
+    local night = not keep_colour and Style.dark() and require("apps/kos/appicons").nightTile(file)
+    if night then file, keep_colour = night, true end
     local ok, icon = pcall(loadIcon, file, size, keep_colour)
     if not ok or not icon then return end
     local w, h = icon.bb:getWidth(), icon.bb:getHeight()

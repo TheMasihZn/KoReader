@@ -20,7 +20,7 @@ local HorizontalScrollBar = require("ui/widget/horizontalscrollbar")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Math = require("optmath")
 local UIManager = require("ui/uimanager")
-local VerticalScrollBar = require("ui/widget/verticalscrollbar")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Input = Device.input
 local Screen = Device.screen
 local logger = require("logger")
@@ -82,12 +82,26 @@ local ScrollableContainer = InputContainer:extend{
     _crop_h_limited = nil,
 }
 
-function ScrollableContainer:getScrollbarWidth(scroll_bar_width)
-    -- Return the width taken by the (default) scroll bar and its paddings
-    if not scroll_bar_width then
-        scroll_bar_width = self.scroll_bar_width
+-- UniOS: nothing stands on the right. What is longer than its place has pages like a book, and a quiet line below them
+-- (apps/kos/ui/seekbar.lua). So the content always has the full width.
+function ScrollableContainer:getScrollbarWidth()
+    return 0
+end
+
+--- Rows of the content, so that no page ends in the middle of one: the parts of a vertical group.
+local function rowsOf(content)
+    local group = content
+    while group and not group._offsets and group[1] and not group[2] do group = group[1] end
+    if not group or not group[2] or not group.getSize then return end
+    local _, offsets = group:getSize(), group._offsets
+    if type(offsets) ~= "table" or #offsets ~= #group then return end
+    local rows, last = {}, content:getSize().h
+    for i = 1, #group do
+        local top, below = offsets[i].y, offsets[i + 1] and offsets[i + 1].y or last
+        if i > 1 and top < offsets[i - 1].y then return end -- not one below the other
+        if below > top then rows[#rows + 1] = { row_num = #rows + 1, top = top, bottom = below - 1 } end
     end
-    return 3 * scroll_bar_width
+    return rows[2] and rows or nil
 end
 
 function ScrollableContainer:init()
@@ -139,48 +153,37 @@ function ScrollableContainer:initState()
         self._is_scrollable = true
         self._crop_w = self.dimen.w
         self._crop_h = self.dimen.h
-        if self._max_scroll_offset_y > 0 then
-            -- Adding a vertical scrollbar reduces the available width: recompute
-            self._max_scroll_offset_x = math.max(0, content_size.w - (self.dimen.w - 3*self.scroll_bar_width))
-        end
-        if self._max_scroll_offset_x > 0 then
-            -- Adding a horizontal scrollbar reduces the available height: recompute
-            self._max_scroll_offset_y = math.max(0, content_size.h - (self.dimen.h - 3*self.scroll_bar_width))
-            if self._max_scroll_offset_y > 0 then
-                -- And re-compute again if we have to now add a vertical scrollbar
-                self._max_scroll_offset_x = math.max(0, content_size.w - (self.dimen.w - 3*self.scroll_bar_width))
-            end
-        end
+        local line_h = Screen:scaleBySize(36) -- of the line below; both lines take from the height
+        if self._max_scroll_offset_x > 0 then self._crop_h = self._crop_h - 3*self.scroll_bar_width end
+        if content_size.h > self._crop_h then self._crop_h = self._crop_h - line_h end
+        self._max_scroll_offset_y = math.max(0, content_size.h - self._crop_h)
         -- Scrollbars won't be classic sub-widgets, we'll handle their painting ourselves
         if self._max_scroll_offset_y > 0 then
-            self._v_scroll_bar = VerticalScrollBar:new{
-                width = self.scroll_bar_width,
-                height = self.dimen.h,
-                scroll_callback = function(ratio)
-                    self:scrollToRatio(nil, ratio)
-                end
+            self._v_scroll_bar = SeekBar:new{
+                width = self.dimen.w,
+                height = line_h,
+                show_parent = self.show_parent,
+                get = function()
+                    local pages = math.ceil(content_size.h / self._crop_h)
+                    local y = math.max(0, math.min(self._max_scroll_offset_y, self._scroll_offset_y))
+                    return y >= self._max_scroll_offset_y and pages or math.min(pages, math.floor(y / self._crop_h) + 1), pages
+                end,
+                part = function() return self._crop_h / content_size.h end,
+                where = function() return math.max(0, math.min(self._max_scroll_offset_y, self._scroll_offset_y)) / content_size.h end,
+                exact = function(ratio) self:scrollToRatio(nil, ratio) end,
             }
-            self._crop_w = self.dimen.w - 3*self.scroll_bar_width
+            if not self.step_scroll_grid and not self.step_scroll_grid_func then self.step_scroll_grid = rowsOf(self[1]) end
+            self.hide_truncated_grid_items = self.step_scroll_grid ~= nil or self.step_scroll_grid_func ~= nil
         end
         if self._max_scroll_offset_x > 0 then
             self._h_scroll_bar_shift = 0
-            if self._v_scroll_bar then
-                -- Reduce its width so to not overlap with the vertical scroll bar
-                self._h_scroll_bar_shift = 3*self.scroll_bar_width
-            end
             self._h_scroll_bar = HorizontalScrollBar:new{
                 height = self.scroll_bar_width,
-                width = self.dimen.w - self._h_scroll_bar_shift,
+                width = self.dimen.w,
                 scroll_callback = function(ratio)
                     self:scrollToRatio(ratio, nil)
                 end
             }
-            self._crop_h = self.dimen.h - 3*self.scroll_bar_width
-        end
-        if BD.mirroredUILayout() then
-            if self._v_scroll_bar then
-                self._crop_dx = self.dimen.w - self._crop_w
-            end
         end
         if self.step_scroll_grid_func then
             self.step_scroll_grid = self.step_scroll_grid_func()
@@ -204,12 +207,6 @@ function ScrollableContainer:getCropRegion()
 end
 
 function ScrollableContainer:_updateScrollBars()
-    if self._v_scroll_bar then
-        local dheight = self._crop_h / (self._max_scroll_offset_y + self._crop_h)
-        local low = self._scroll_offset_y / (self._max_scroll_offset_y + self._crop_h)
-        local high = low + dheight
-        self._v_scroll_bar:set(low, high)
-    end
     if self._h_scroll_bar then
         local dwidth = self._crop_w / (self._max_scroll_offset_x + self._crop_w)
         local low = self._scroll_offset_x / (self._max_scroll_offset_x + self._crop_w)
@@ -456,18 +453,10 @@ function ScrollableContainer:paintTo(bb, x, y)
 
     -- Draw our scrollbars over
     if self._h_scroll_bar then
-        if _mirroredUI then
-            self._h_scroll_bar:paintTo(bb, x + self._h_scroll_bar_shift, y + self.dimen.h - 2*self.scroll_bar_width)
-        else
-            self._h_scroll_bar:paintTo(bb, x, y + self.dimen.h - 2*self.scroll_bar_width)
-        end
+        self._h_scroll_bar:paintTo(bb, x, y + self._crop_h + self.scroll_bar_width)
     end
     if self._v_scroll_bar then
-        if _mirroredUI then
-            self._v_scroll_bar:paintTo(bb, x + self.scroll_bar_width, y)
-        else
-            self._v_scroll_bar:paintTo(bb, x + self.dimen.w - 2*self.scroll_bar_width, y)
-        end
+        self._v_scroll_bar:paintTo(bb, x, y + self.dimen.h - self._v_scroll_bar.height)
     end
 end
 
@@ -511,6 +500,10 @@ function ScrollableContainer:onScrollableSwipe(_, ges)
     self:_endLive(true)
     local was_x, was_y = self._scroll_offset_x, self._scroll_offset_y
     local direction = ges.direction
+    if self._v_scroll_bar and not self._h_scroll_bar then -- pages turn as in a book
+        local way = BD.flipDirectionIfMirroredUILayout(direction)
+        direction = way == "west" and "north" or way == "east" and "south" or direction
+    end
     if self.swipe_full_view then
         -- Swipe by a full visible area, no matter the swipe distance
         if     direction == "north"     then self:_scrollBy(0, self._crop_h, true)

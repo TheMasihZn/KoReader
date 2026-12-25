@@ -3,7 +3,7 @@ Logcat: a colour-coded log viewer for KOReader OS.
 
 Sources: the Android log (this app's own process, no permission needed),
 koreader/forkPreview.log and koreader/crash.log. Filter by level and text.
-Newest lines come first on screen; "Older" pages backwards.
+Newest lines come first on screen; a swipe or the line below them goes back in time.
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -13,6 +13,7 @@ local Device = require("device")
 local Font = require("ui/font")
 local InputDialog = require("ui/widget/inputdialog")
 local LogLines = require("loglines")
+local SeekBar = require("apps/kos/ui/seekbar")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -107,11 +108,6 @@ function Logcat:build(window, width, height)
             end },
             { text = _("Refresh"), callback = function() State.back = 0 window:refresh() end },
         },
-        {
-            { text = _("Older"), enabled = State.back + 1 < pages, callback = function() State.back = State.back + 1 window:refresh() end },
-            { text = (State.back + 1) .. " / " .. pages, enabled = false },
-            { text = _("Newer"), enabled = State.back > 0, callback = function() State.back = State.back - 1 window:refresh() end },
-        },
     }
     local group = VerticalGroup:new{
         align = "left",
@@ -123,11 +119,18 @@ function Logcat:build(window, width, height)
     elseif #entries == 0 then
         table.insert(group, TextWidget:new{ text = _("No lines match."), face = face, max_width = width })
     end
+    local list = VerticalGroup:new{ align = "left" }
     for _i, e in ipairs(page) do
-        table.insert(group, TextWidget:new{
+        table.insert(list, TextWidget:new{
             text = e.text, face = face, fgcolor = COLORS[e.level] or Blitbuffer.COLOR_BLACK,
             max_width = width, truncate_with_ellipsis = true,
         })
+    end
+    if list[1] then -- the newest page is the last one, as in a book that is still being written
+        local function at() return pages - State.back, pages end
+        local function go(n) State.back = pages - n window:refresh() end
+        table.insert(group, SeekBar.pages(list, at, go))
+        table.insert(group, SeekBar:new{ width = width, get = at, go = go, show_parent = window })
     end
     return group
 end

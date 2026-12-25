@@ -7,11 +7,10 @@ local Device = require("device")
 local HtmlBoxWidget = require("ui/widget/htmlboxwidget")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
-local HorizontalGroup = require("ui/widget/horizontalgroup")
-local HorizontalSpan = require("ui/widget/horizontalspan")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
-local VerticalScrollBar = require("ui/widget/verticalscrollbar")
+local SeekBar = require("apps/kos/ui/seekbar")
+local VerticalGroup = require("ui/widget/verticalgroup")
 local Input = Device.input
 local Screen = Device.screen
 
@@ -28,8 +27,8 @@ local ScrollHtmlWidget = InputContainer:extend{
     dimen = nil,
     width = 0,
     height = 0,
-    scroll_bar_width = Screen:scaleBySize(6),
-    text_scroll_span = Screen:scaleBySize(12),
+    scroll_bar_width = 0, -- UniOS: a quiet line below the text instead (apps/kos/ui/seekbar.lua)
+    text_scroll_span = 0,
     on_clear_search = nil,
 }
 
@@ -47,22 +46,25 @@ function ScrollHtmlWidget:init()
 
     self.htmlbox_widget:setContent(self.html_body, self.css, self.default_font_size, self.is_xhtml, nil, self.html_resource_directory)
 
-    self.v_scroll_bar = VerticalScrollBar:new{
+    local bar_height = Screen:scaleBySize(16)
+    if self.htmlbox_widget.page_count > 1 and not self._shorter and self.height > 4 * bar_height then
+        self._shorter = true
+        self.htmlbox_widget:free()
+        self.height = self.height - bar_height
+        return self:init()
+    end
+    self.v_scroll_bar = SeekBar.forText{
         enable = self.htmlbox_widget.page_count > 1,
-        width = self.scroll_bar_width,
-        height = self.height,
-        scroll_callback = function(ratio)
-            self:scrollToRatio(ratio)
-        end
+        width = self.htmlbox_widget:getSize().w,
+        height = self._shorter and bar_height or 0,
+        reach = Screen:scaleBySize(20),
+        show_parent = self.dialog,
+        scroll = function(ratio) self:scrollToRatio(ratio) end,
     }
 
     self:_updateScrollBar()
 
-    local horizontal_group = HorizontalGroup:new{}
-    table.insert(horizontal_group, self.htmlbox_widget)
-    table.insert(horizontal_group, HorizontalSpan:new{width=self.text_scroll_span})
-    table.insert(horizontal_group, self.v_scroll_bar)
-    self[1] = horizontal_group
+    self[1] = VerticalGroup:new{ align = "left", self.htmlbox_widget, self._shorter and self.v_scroll_bar or nil }
 
     self.dimen = Geom:new(self[1]:getSize())
 
