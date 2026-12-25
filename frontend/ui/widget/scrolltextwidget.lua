@@ -7,12 +7,11 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
-local HorizontalGroup = require("ui/widget/horizontalgroup")
-local HorizontalSpan = require("ui/widget/horizontalspan")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Math = require("optmath")
 local TextBoxWidget = require("ui/widget/textboxwidget")
-local VerticalScrollBar = require("ui/widget/verticalscrollbar")
+local SeekBar = require("apps/kos/ui/seekbar")
+local VerticalGroup = require("ui/widget/verticalgroup")
 local UIManager = require("ui/uimanager")
 local Input = Device.input
 local Screen = Device.screen
@@ -30,8 +29,9 @@ local ScrollTextWidget = InputContainer:extend{
     fgcolor = Blitbuffer.COLOR_BLACK,
     width = Screen:scaleBySize(400),
     height = Screen:scaleBySize(20),
-    scroll_bar_width = Screen:scaleBySize(6),
-    text_scroll_span = Screen:scaleBySize(12),
+    -- UniOS: nothing stands on the right; a quiet line below the text says where we are (apps/kos/ui/seekbar.lua)
+    scroll_bar_width = 0,
+    text_scroll_span = 0,
     dialog = nil,
     images = nil,
     -- See TextBoxWidget for details about these options
@@ -73,24 +73,26 @@ function ScrollTextWidget:init()
         highlight_text_selection = self.highlight_text_selection,
         on_clear_search = self.on_clear_search,
     }
+    local bar_height = Screen:scaleBySize(16)
+    if not self.editable and not self._shorter and not self.for_measurement_only and self.height and self.height > 4 * bar_height
+        and self.text_widget:getVisLineCount() < self.text_widget:getAllLineCount() then -- once more, with room for the line
+        self._shorter = true
+        self.text_widget:free(true)
+        self.height = self.height - bar_height
+        return self:init()
+    end
     local visible_line_count = self.text_widget:getVisLineCount()
     local total_line_count = self.text_widget:getAllLineCount()
-    self.v_scroll_bar = VerticalScrollBar:new{
+    self.v_scroll_bar = SeekBar.forText{
         enable = visible_line_count < total_line_count,
-        low = 0,
-        high = visible_line_count / total_line_count,
-        width = self.scroll_bar_width,
-        height = self.text_widget:getTextHeight(),
-        scroll_callback = function(ratio)
-            self:scrollToRatio(ratio, false)
-        end
+        width = self.text_widget:getSize().w,
+        height = self._shorter and bar_height or Screen:scaleBySize(5),
+        reach = Screen:scaleBySize(20),
+        show_parent = self.dialog,
+        scroll = function(ratio) self:scrollToRatio(ratio, false) end,
     }
     self:updateScrollBar()
-    local horizontal_group = HorizontalGroup:new{ align = "top" }
-    table.insert(horizontal_group, self.text_widget)
-    table.insert(horizontal_group, HorizontalSpan:new{width=self.text_scroll_span})
-    table.insert(horizontal_group, self.v_scroll_bar)
-    self[1] = horizontal_group
+    self[1] = VerticalGroup:new{ align = "left", self.text_widget, self._shorter and self.v_scroll_bar or nil }
     self.dimen = Geom:new(self[1]:getSize())
     if Device:isTouchDevice() then
         self.ges_events = {
@@ -127,6 +129,14 @@ function ScrollTextWidget:init()
             ScrollDown = { { Input.group.PgFwd } },
             ScrollUp = { { Input.group.PgBack } },
         }
+    end
+end
+
+-- While text is typed no line of it is given away: the bar lies on the lower edge and only shows the place.
+function ScrollTextWidget:paintTo(bb, x, y)
+    InputContainer.paintTo(self, bb, x, y)
+    if not self._shorter and not self.for_measurement_only then
+        self.v_scroll_bar:paintTo(bb, x, y + self.dimen.h - self.v_scroll_bar.height)
     end
 end
 

@@ -124,26 +124,10 @@ function Style.hitAt(hits, x, y, slop)
     return best
 end
 
---- Colour of the wallpaper at (u, v) in 0..1: light blue sky with folded ribbons rising from below.
-function Style.wallpaperAt(u, v, dark)
-    local top, bottom = { 214, 230, 247 }, { 150, 190, 232 }
-    if dark then top, bottom = { 10, 16, 32 }, { 14, 30, 66 } end
-    local r = top[1] + (bottom[1] - top[1]) * v
-    local g = top[2] + (bottom[2] - top[2]) * v
-    local b = top[3] + (bottom[3] - top[3]) * v
-    for i = 1, 5 do
-        local edge = 0.98 - i * 0.075 - (0.34 - i * 0.03) * math.sin(math.pi * (u * 0.9 + 0.06 * i))
-            + 0.05 * math.sin(6 * u + i * 1.3)
-        local d = v - edge
-        if d > 0 then
-            local shade = math.exp(-d * 5.5)     -- bright at the fold, deeper further in
-            local cr, cg, cb = 18 + 70 * shade, 84 + 96 * shade, 190 + 60 * shade
-            if dark then cr, cg, cb = cr * 0.45, cg * 0.45, cb * 0.62 end
-            local a = math.min(1, d * 60) * (0.30 + 0.30 * shade)
-            r, g, b = r + (cr - r) * a, g + (cg - g) * a, b + (cb - b) * a
-        end
-    end
-    return math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)
+--- Colour of the wallpaper at (u, v) in 0..1: the gradient that lies under everything.
+function Style.wallpaperAt(u, v, dark, aspect)
+    local c = require("apps/kos/ui/sky").at(u, v, dark, aspect)
+    return math.floor(c[1] + 0.5), math.floor(c[2] + 0.5), math.floor(c[3] + 0.5)
 end
 
 ---------------------------------------------------------------- on the device
@@ -225,6 +209,8 @@ local function loadIcon(file, size, keep_colour)
 end
 
 function Style.paintIcon(bb, file, x, y, size, keep_colour)
+    local night = not keep_colour and Style.dark() and require("apps/kos/appicons").nightTile(file)
+    if night then file, keep_colour = night, true end
     local ok, icon = pcall(loadIcon, file, size, keep_colour)
     if not ok or not icon then return end
     local w, h = icon.bb:getWidth(), icon.bb:getHeight()
@@ -255,12 +241,14 @@ function Style.wallpaper(w, h)
             if dark then bb:invertRect(0, 0, w, h) end
         end)
     end
-    if not done then
+    if not done and require("apps/kos/ui/sky").active() then
+        bb:fill(Blitbuffer.COLOR_WHITE) -- the gradient lies under it already
+    elseif not done then
         local sw, sh = math.max(2, math.ceil(w / 4)), math.max(2, math.ceil(h / 4))
         local small = Blitbuffer.new(sw, sh, Blitbuffer.TYPE_BBRGB32)
         for y = 0, sh - 1 do
             for x = 0, sw - 1 do
-                local r, g, b = Style.wallpaperAt(x / (sw - 1), y / (sh - 1), dark)
+                local r, g, b = Style.wallpaperAt(x / (sw - 1), y / (sh - 1), dark, w / h)
                 if dark then r, g, b = 255 - r, 255 - g, 255 - b end
                 small:setPixel(x, y, Blitbuffer.ColorRGB32(r, g, b, 0xFF))
             end
@@ -309,13 +297,42 @@ function Painter:app(app, x, y, size)
     Style.paintIcon(self.bb, file, self.x + x, self.y + y, size, colour)
 end
 
+--- A TextWidget that is not cut: what is longer than max_width gets smaller letters, down to 0.8 of their size.
+function Style.fit(args)
+    local TextWidget, Font = require("ui/widget/textwidget"), require("ui/font")
+    local face = args.face
+    local t = TextWidget:new(args)
+    for step = 9, 8, -1 do
+        if not args.max_width or not t:isTruncated() then break end
+        t:free()
+        local again = {}
+        for k, v in pairs(args) do again[k] = v end
+        again.face = Font:getFace(face.orig_font, face.orig_size * step / 10)
+        t = TextWidget:new(again)
+    end
+    return t
+end
+
+--- The name below an icon: on two lines when one is too short for it.
+function Painter:name(str, x, y, w, rgb, opts)
+    local best, first, second = self:measure(str, opts), str, nil
+    if best > w then
+        for i in str:gmatch("() ") do
+            local a, b = str:sub(1, i - 1), str:sub(i + 1)
+            local longest = math.max(self:measure(a, opts), self:measure(b, opts))
+            if longest < best then best, first, second = longest, a, b end
+        end
+    end
+    local h = self:text(first, x, y, w, rgb, opts)
+    return second and h + self:text(second, x, y + h, w, rgb, opts) or h
+end
+
 --- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
     if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
-    local TextWidget = require("ui/widget/textwidget")
     local face = require("ui/font"):getFace("cfont", opts.size or 14)
-    local t = TextWidget:new{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
+    local t = Style.fit{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
     local s = t:getSize()
     local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
     if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end

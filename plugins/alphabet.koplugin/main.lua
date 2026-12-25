@@ -330,8 +330,7 @@ function AlphabetApp:launchApp()
     local function build(w, width, height)
         local group = VerticalGroup:new{ align = "left" }
         table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 15), width = width, text = status })
-        local pad_h = math.max(120, height - 260)
-        table.insert(group, Pad:new{ width = width, height = pad_h, row = row, on_stroke = onStroke, show_parent = w })
+        local head_h = group[1]:getSize().h
         local names = {}
         for i, it in ipairs(row) do names[i] = it.id and it.meaning[1] and meaningText(it) or it.id and tostring(it.id) or "?" end
         table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 15), width = width,
@@ -372,6 +371,9 @@ function AlphabetApp:launchApp()
                 { text = _("My characters"), callback = function() self:showCharacters() end },
             },
         } })
+        -- the room to draw in is what the lines and buttons leave
+        local rest = head_h + group[2]:getSize().h + group[3]:getSize().h
+        table.insert(group, 2, Pad:new{ width = width, height = math.max(120, height - rest), row = row, on_stroke = onStroke, show_parent = w })
         return group
     end
     win = AppWindow:open{ title = _("Alphabet"), build = build }

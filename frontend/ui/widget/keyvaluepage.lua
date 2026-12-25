@@ -35,6 +35,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextViewer = require("ui/widget/textviewer")
 local TextWidget = require("ui/widget/textwidget")
@@ -355,43 +356,6 @@ function KeyValuePage:init()
         bordersize = 0,
         show_parent = self.show_parent,
     }
-    -- group for page info
-    local chevron_left = "chevron.left"
-    local chevron_right = "chevron.right"
-    local chevron_first = "chevron.first"
-    local chevron_last = "chevron.last"
-    if BD.mirroredUILayout() then
-        chevron_left, chevron_right = chevron_right, chevron_left
-        chevron_first, chevron_last = chevron_last, chevron_first
-    end
-    self.page_info_left_chev = self.page_info_left_chev or Button:new{
-        icon = chevron_left,
-        callback = function() self:prevPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_right_chev = self.page_info_right_chev or Button:new{
-        icon = chevron_right,
-        callback = function() self:nextPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_first_chev = self.page_info_first_chev or Button:new{
-        icon = chevron_first,
-        callback = function() self:goToPage(1) end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_last_chev = self.page_info_last_chev or Button:new{
-        icon = chevron_last,
-        callback = function() self:goToPage(self.pages) end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_spacer = HorizontalSpan:new{
-        width = Screen:scaleBySize(32),
-    }
-
     if self.callback_return == nil and self.return_button == nil then
         self.page_return_arrow:hide()
     elseif self.callback_return == nil then
@@ -406,11 +370,6 @@ function KeyValuePage:init()
             width = self.dimen.w - self.page_return_arrow:getSize().w - Size.span.horizontal_small,
         },
     }
-
-    self.page_info_left_chev:hide()
-    self.page_info_right_chev:hide()
-    self.page_info_first_chev:hide()
-    self.page_info_last_chev:hide()
 
     self.page_info_text = self.page_info_text or Button:new{
         text = "",
@@ -433,16 +392,13 @@ function KeyValuePage:init()
         text_font_face = "pgfont",
         text_font_bold = false,
     }
-    self.page_info = HorizontalGroup:new{
-        self.page_info_first_chev,
-        self.page_info_spacer,
-        self.page_info_left_chev,
-        self.page_info_spacer,
-        self.page_info_text,
-        self.page_info_spacer,
-        self.page_info_right_chev,
-        self.page_info_spacer,
-        self.page_info_last_chev,
+    self.page_info = SeekBar:new{
+        width = self.dimen.w,
+        show_parent = self.show_parent or self,
+        empty = _("No items"),
+        get = function() return self.show_page, self.pages end,
+        go = function(page) self:goToPage(page) end,
+        hold = function() self.page_info_text:onInput(self.page_info_text.hold_input) end,
     }
 
     local padding = Size.padding.large
@@ -741,32 +697,6 @@ function KeyValuePage:_populateItems()
         end
     end
 
-    -- update page information
-    if self.pages >= 1 then
-        self.page_info_text:setText(T(_("Page %1 of %2"), self.show_page, self.pages))
-        if self.pages > 1 then
-            self.page_info_text:enable()
-        else
-            self.page_info_text:disableWithoutDimming()
-        end
-        self.page_info_left_chev:show()
-        self.page_info_right_chev:show()
-        self.page_info_first_chev:show()
-        self.page_info_last_chev:show()
-
-        self.page_info_left_chev:enableDisable(self.show_page > 1)
-        self.page_info_right_chev:enableDisable(self.show_page < self.pages)
-        self.page_info_first_chev:enableDisable(self.show_page > 1)
-        self.page_info_last_chev:enableDisable(self.show_page < self.pages)
-    else
-        self.page_info_text:setText(_("No items"))
-        self.page_info_text:disableWithoutDimming()
-
-        self.page_info_left_chev:hide()
-        self.page_info_right_chev:hide()
-        self.page_info_first_chev:hide()
-        self.page_info_last_chev:hide()
-    end
     self:moveFocusTo(1, 1, bit.bor(FocusManager.FOCUS_ONLY_ON_NT, FocusManager.NOT_UNFOCUS))
     UIManager:setDirty(self, function()
         return "ui", self.dimen

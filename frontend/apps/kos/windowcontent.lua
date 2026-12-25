@@ -4,7 +4,10 @@ Builds what an app shows in a window of a given size, for full-screen windows an
 * The app's `build(window, width, height)` runs with the window as its screen (apps/kos/subscreen.lua), and finds
   what suits this size in `window.config` (apps/kos/resources.lua).
 * `max_content_dp` keeps content at a readable width, centred (Android's "expanded" layouts).
-* Content that is taller than the window scrolls instead of being cut off.
+* Content that is taller than the window gets pages instead of being cut off.
+* Nothing starts at the very edge: the content has a margin, except where a program says `edge = true` because it
+  brings lines or a picture that go from side to side.
+* Buttons are as wide as what they say, not as wide as the window (ButtonTable.natural).
 ]]
 
 local Geom = require("ui/geometry")
@@ -17,7 +20,11 @@ local WindowContent = {}
 
 local function run(win, width, height)
     win.config = Resources.config(width, height)
+    local ButtonTable = require("ui/widget/buttontable")
+    local natural = ButtonTable.natural
+    ButtonTable.natural = true
     local ok, result = pcall(SubScreen.run, width, height, win.build, win, width, height)
+    ButtonTable.natural = natural
     if ok then return result end
     logger.err("Window: build failed for", win.title, result)
 end
@@ -27,8 +34,16 @@ local function heightOf(content)
     return ok and size and size.h or 0
 end
 
+--- The empty strip beside and above the content.
+function WindowContent.margin(win, width)
+    if win.edge then return 0, 0 end
+    return math.min(Screen:scaleBySize(16), math.floor(width / 16)), Screen:scaleBySize(8)
+end
+
 --- @return the widget to show in width x height, or nil
-function WindowContent.build(win, width, height)
+function WindowContent.build(win, full_width, full_height)
+    local side, above = WindowContent.margin(win, full_width)
+    local width, height = full_width - 2 * side, math.max(0, full_height - above)
     local content_w = win.max_content_dp and math.min(width, Screen:scaleBySize(win.max_content_dp)) or width
     win.content_width, win.content_height = content_w, height
     if win._scroller and win.cropping_widget == win._scroller then win.cropping_widget = nil end
@@ -38,32 +53,28 @@ function WindowContent.build(win, width, height)
     local content = run(win, content_w, height)
     if not content then return end
     if height > 0 and heightOf(content) > height + Screen:scaleBySize(2) then
-        local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
-        local bar = ScrollableContainer:getScrollbarWidth()
-        if content_w + bar > width then -- once more, with room for the scroll bar
-            content_w = width - bar
-            win.content_width = content_w
-            content = run(win, content_w, height)
-            if not content then return end
-        end
-        local scroller = ScrollableContainer:new{
-            dimen = Geom:new{ x = 0, y = 0, w = math.min(width, content_w + bar), h = height },
+        local scroller = require("ui/widget/container/scrollablecontainer"):new{
+            dimen = Geom:new{ x = 0, y = 0, w = content_w, h = height },
             show_parent = win,
-            swipe_full_view = false,
             content,
         }
         scroller:initState()
         if before then -- built again: stay where the user was
-            local y = math.min(before:getScrolledOffset().y, scroller._max_scroll_offset_y)
+            local y = before:getScrolledOffset().y
+            -- the last page may begin lower than the lowest offset, with room below it: only another length moves it
+            if before._max_scroll_offset_y ~= scroller._max_scroll_offset_y then y = math.min(y, scroller._max_scroll_offset_y) end
             scroller:setScrolledOffset(Geom:new{ x = 0, y = y })
-            scroller:_updateScrollBars()
+            scroller:_hideTruncatedGridItemsIfRequested()
         end
         win._scroller, win.cropping_widget = scroller, scroller
-        content, content_w = scroller, scroller.dimen.w
+        content = scroller
     end
-    if content_w >= width then return content end
-    return require("ui/widget/container/centercontainer"):new{
-        dimen = Geom:new{ w = width, h = height }, ignore_if_over = "height", content,
+    if side == 0 and content_w >= width then return content end
+    return require("ui/widget/container/framecontainer"):new{
+        bordersize = 0, margin = 0, padding = 0,
+        padding_left = side + math.floor((width - content_w) / 2), padding_top = above,
+        width = full_width,
+        content,
     }
 end
 

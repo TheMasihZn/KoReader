@@ -1,0 +1,9 @@
+The one look of UniOS: a night blue (or pale blue) gradient under everything, so that nothing on any screen is white.
+
+Why: masih, 2026-12-25: the look of the program Simulations for the whole operating system; no white.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/sky.lua, kernel/qcore/src/sky.rs, frontend/apps/kos/ui/tokens.json, tests/kos/skytest.lua
+- Translations: the private repository IntellijCommunityAndroid: motion/src/main/res/values/unios.xml and Look.kt (Android), look (Compose), apps/web-runtime/uniosUi.css and keys.js (web)
+- Used by: reader.lua, all programs without knowing it
+- Check: luajit tests/kos/skytest.lua, cargo test in kernel/qcore, luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh audit

@@ -48,7 +48,7 @@ function Experiments:launchApp()
         local r = Archimedes.compute(inp)
         local face = Font:getFace("infont", 15)
         local group = VerticalGroup:new{ align = "left" }
-        table.insert(group, TextBoxWidget:new{ face = Font:getFace("tfont", 20), width = width, alignment = "center",
+        table.insert(group, TextBoxWidget:new{ face = Font:getFace("tfont", 20), width = width,
             text = r.volume and T(_("Volume_object = %1 (method %2)"), f(r.volume, "cm³"), r.method) or _("Volume_object = —") })
         table.insert(group, TextBoxWidget:new{ face = face, width = width, text = T(_(
             "A %1 · B %2 · C %3\nDensity_object = %4 · Buoyant_Force = %5%6"),

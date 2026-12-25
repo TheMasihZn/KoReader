@@ -185,6 +185,11 @@ function Material.surfaceKit(opts)
         surf_high = Material.tone(90, tint)
     end
 
+    if Material.paper then -- the gradient of ui/sky.lua lies under everything: the background is just paper
+        bg_top = dark and { 0, 0, 0 } or { 255, 255, 255 }
+        bg_bot = bg_top
+    end
+
     local surface_mid = Material.mix(surf_top, surf_bot, 0.5)
     local bg_mid = Material.mix(bg_top, bg_bot, 0.5)
     local on_surface = Material.solveContrast(surface_mid, mode, tint)

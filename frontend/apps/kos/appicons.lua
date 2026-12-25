@@ -241,6 +241,25 @@ function AppIcons.line(id, text, used)
     return AppIcons.file(name, text, used), name
 end
 
+--- A black tile with a white sign would be turned into a white tile in the night look. There it is a blue one instead.
+-- The file of the blue one, or nil for any other icon.
+function AppIcons.nightTile(file)
+    local name = file:match("(kos%.app%.[%w_%-]+)%.svg$") or file:match("(%d+%-black%-%w+)%.svg$")
+    if not name then return nil end
+    local night = ("%s/night-%s.svg"):format(cacheDir(), name)
+    if file:sub(1, #BUILT_IN) == BUILT_IN and exists(night) then return night end
+    local f = io.open(file, "rb")
+    local svg = f and f:read("*a")
+    if f then f:close() end
+    if not svg or AppIcons.hasColour(svg) or not svg:find('fill="#f', 1, true) then return nil end
+    svg = svg:gsub('"#000"', '"' .. AppIcons.NIGHT .. '"'):gsub('"#000000"', '"' .. AppIcons.NIGHT .. '"')
+    makeDir(cacheDir())
+    if not write(night, svg) then return nil end
+    seen[night] = true
+    return night
+end
+AppIcons.NIGHT = "#34507f"
+
 local coloured = {}
 --- Does this icon file have a colour of its own? (Then night mode leaves it alone.)
 function AppIcons.isColoured(file)

@@ -1,0 +1,9 @@
+A quiet line below lists and long texts that says where you are and takes you elsewhere; pages turn like in a book.
+
+Why: masih, 2026-12-25: no "Page 1 of 1" with arrows, no scroll bar from top to bottom at the right, but KOReader's own
+pages to the left and right, and a seek bar at the bottom that does not draw attention.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/seekbar.lua, tests/kos/skytest.lua
+- Used by: menu, keyvaluepage, touchmenu, sortwidget, scrolltextwidget, scrollhtmlwidget, container/scrollablecontainer in frontend/ui/widget, Google Drive, Logcat, Quick settings
+- Check: luajit tests/kos/skytest.lua, luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh lists

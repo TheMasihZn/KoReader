@@ -76,10 +76,6 @@ What is drawn, and which touch area does what. Nothing else on the screen change
 8. **Wallpaper** (step `wallpaper`): the user's picture, or this one, for each point u (left to right), v (top to
    bottom), both 0 to 1:
    - ground: from 214,230,247 at the top to 150,190,232 at the bottom; at night from 10,16,32 to 14,30,66; straight.
-   - for i = 1 to 5, one fold over the other:
-     edge = 0.98 - 0.075 i - (0.34 - 0.03 i) sin(pi (0.9 u + 0.06 i)) + 0.05 sin(6 u + 1.3 i); d = v - edge.
-     When d > 0: shade = exp(-5.5 d); fold colour = 18 + 70 shade, 84 + 96 shade, 190 + 60 shade, at night times
-     0.45, 0.45, 0.62; cover = min(1, 60 d) * (0.30 + 0.30 shade); colour = colour + (fold colour - colour) * cover.
    - round to the nearest whole number, halves up.
 9. **Pictures**: glyphs come from Microsoft's Fluent UI System Icons (MIT licence; ship the licence text).
    tools/winIcons.py turns them into the files the interface uses.

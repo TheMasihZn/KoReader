@@ -19,6 +19,8 @@ local Button = require("ui/widget/button")
 local ButtonDialog = require("ui/widget/buttondialog")
 local ButtonTable = require("ui/widget/buttontable")
 local CenterContainer = require("ui/widget/container/centercontainer")
+local LeftContainer = require("ui/widget/container/leftcontainer")
+local SeekBar = require("apps/kos/ui/seekbar")
 local ConfirmBox = require("ui/widget/confirmbox")
 local Dispatcher = require("dispatcher")
 local Event = require("ui/event")
@@ -184,7 +186,7 @@ function TapBox:init()
         color = self.border_color or Blitbuffer.COLOR_GRAY_9,
         background = self.bg,
         radius = self.radius,
-        CenterContainer:new{
+        (self.left and LeftContainer or CenterContainer):new{
             dimen = Geom:new{
                 w = math.max(8, self.box_w - 2 * self.pad_h - 2 * self.border),
                 h = math.max(8, self.box_h - 2 * self.border),
@@ -470,7 +472,7 @@ function Plugin:launchApp()
             local pill_w = inner_w - sync_w - pad
             local search_txt = (State.query ~= "")
                 and ("🔍  " .. State.query .. "   (✕ tap to edit)")
-                or _("🔍✦  Get answers from Drive")
+                or _("✦  Get answers from Drive")
             local search_pill = TapBox:new{
                 box_w = pill_w,
                 box_h = search_h,
@@ -541,7 +543,7 @@ function Plugin:launchApp()
                         bg = bg_canvas,
                         border = 0,
                         radius = 8,
-                        pad_h = 4,
+                        pad_h = 4, left = true,
                         child = tw,
                         on_tap = function()
                             State.subpath = c.subpath
@@ -661,7 +663,7 @@ function Plugin:launchApp()
             local hdr_h = math.max(finger, math.floor(Size.item.height_default * 0.85))
             local header_row = HorizontalGroup:new{
                 TapBox:new{
-                    box_w = col_name_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4,
+                    box_w = col_name_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
                     child = TextWidget:new{
                         text = _("Name") .. (State.sort_by == "name" and arrow or ""),
                         face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_name_w - 8,
@@ -675,14 +677,14 @@ function Plugin:launchApp()
             }
             if col_owner_w > 0 then
                 header_row[#header_row + 1] = TapBox:new{
-                    box_w = col_owner_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4,
+                    box_w = col_owner_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
                     child = TextWidget:new{ text = _("Owner"), face = face_sm, bold = true, fgcolor = fg_muted },
                 }
             end
             if col_date_w > 0 then
                 header_row[#header_row + 1] = TapBox:new{
-                    box_w = col_date_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4,
-                    child = TextWidget:new{
+                    box_w = col_date_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
+                    child = require("apps/kos/winstyle").fit{
                         text = _("Date modified") .. (State.sort_by == "mtime" and arrow or ""),
                         face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_date_w - 8,
                     },
@@ -694,7 +696,7 @@ function Plugin:launchApp()
                 }
             end
             header_row[#header_row + 1] = TapBox:new{
-                box_w = col_size_w + col_menu_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4,
+                box_w = col_size_w + col_menu_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
                 child = TextWidget:new{
                     text = _("File size") .. (State.sort_by == "size" and arrow or " · ≡"),
                     face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_size_w + col_menu_w - 8,
@@ -750,7 +752,7 @@ function Plugin:launchApp()
                                 radius = 10,
                                 pad_h = 8,
                                 child = TextWidget:new{
-                                    text = string.format("[%s] %s", entry.badge, entry.name),
+                                    text = (entry.is_dir and "\u{F114}" or "\u{F016}") .. "  " .. entry.name,
                                     face = face_sm,
                                     fgcolor = fg_primary,
                                     max_width = cell_w - 18,
@@ -770,9 +772,9 @@ function Plugin:launchApp()
                     local src_dot = (entry.source == "gdrive") and " ☁" or ((entry.source == "synced") and " ✓" or "")
                     local item_row = HorizontalGroup:new{
                         TapBox:new{
-                            box_w = col_name_w, box_h = row_h, bg = bg_canvas, pad_h = 4,
+                            box_w = col_name_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
                             child = TextWidget:new{
-                                text = string.format("[%s]  %s%s", entry.badge, entry.name, src_dot),
+                                text = (entry.is_dir and "\u{F114}" or "\u{F016}") .. "  " .. entry.name .. src_dot,
                                 face = face_md,
                                 bold = entry.is_dir,
                                 fgcolor = fg_primary,
@@ -784,7 +786,7 @@ function Plugin:launchApp()
                     }
                     if col_owner_w > 0 then
                         item_row[#item_row + 1] = TapBox:new{
-                            box_w = col_owner_w, box_h = row_h, bg = bg_canvas, pad_h = 4,
+                            box_w = col_owner_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
                             child = TextWidget:new{
                                 text = "● " .. (entry.owner or "me"),
                                 face = face_sm, fgcolor = fg_muted, max_width = col_owner_w - 8,
@@ -794,17 +796,17 @@ function Plugin:launchApp()
                     end
                     if col_date_w > 0 then
                         item_row[#item_row + 1] = TapBox:new{
-                            box_w = col_date_w, box_h = row_h, bg = bg_canvas, pad_h = 4,
-                            child = TextWidget:new{
-                                text = GDriveUI.formatDate(entry.mtime, entry.owner),
+                            box_w = col_date_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
+                            child = require("apps/kos/winstyle").fit{
+                                text = GDriveUI.formatDate(entry.mtime, ""), -- who: its own column
                                 face = face_sm, fgcolor = fg_muted, max_width = col_date_w - 8,
                             },
                             on_tap = function() self:openEntry(entry) end,
                         }
                     end
                     item_row[#item_row + 1] = TapBox:new{
-                        box_w = col_size_w, box_h = row_h, bg = bg_canvas, pad_h = 4,
-                        child = TextWidget:new{
+                        box_w = col_size_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
+                        child = require("apps/kos/winstyle").fit{
                             text = GDriveUI.formatSize(entry.size, entry.is_dir),
                             face = face_sm, fgcolor = fg_muted, max_width = col_size_w - 8,
                         },
@@ -823,10 +825,14 @@ function Plugin:launchApp()
                 end
             end
 
-            -- Footer pagination + Up folder bar
-            local footer = ButtonTable:new{
-                width = inner_w,
-                shrink_unneeded_width = false,
+            -- Up, and where we are; the list turns its pages like a book
+            local function at() return State.page, total_pages end
+            local function go(page)
+                State.page = page
+                if State.win then State.win:refresh() end
+            end
+            local up = ButtonTable:new{
+                width = math.floor(inner_w / 4),
                 buttons = {{
                     {
                         text = _("↑ Up"),
@@ -834,33 +840,12 @@ function Plugin:launchApp()
                         callback = function()
                             local norm = GDriveUI.normalizeSubpath(State.subpath)
                             State.subpath = norm:match("^(.*)/[^/]+$") or ""
-                            State.page = 1
-                            if State.win then State.win:refresh() end
-                        end,
-                    },
-                    {
-                        text = "◀",
-                        enabled = State.page > 1,
-                        callback = function()
-                            State.page = math.max(1, State.page - 1)
-                            if State.win then State.win:refresh() end
-                        end,
-                    },
-                    {
-                        text = string.format("%d / %d (%d)", State.page, total_pages, #visible),
-                        enabled = false,
-                        callback = function() end,
-                    },
-                    {
-                        text = "▶",
-                        enabled = State.page < total_pages,
-                        callback = function()
-                            State.page = math.min(total_pages, State.page + 1)
-                            if State.win then State.win:refresh() end
+                            go(1)
                         end,
                     },
                 }},
             }
+            local footer = HorizontalGroup:new{ align = "center", up, SeekBar:new{ width = math.floor(inner_w / 2), get = at, go = go } }
 
             return FrameContainer:new{
                 width = width,
@@ -878,7 +863,7 @@ function Plugin:launchApp()
                     chip_rows,
                     VerticalSpan:new{ width = math.floor(pad * 0.5) },
                     header_row,
-                    list_group,
+                    SeekBar.pages(list_group, at, go),
                     VerticalSpan:new{ width = math.floor(pad * 0.5) },
                     footer,
                 },

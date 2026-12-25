@@ -25,6 +25,12 @@ QBuf qcore_undo(const QState *s, const uint8_t *by, size_t by_len, const uint8_t
                 const uint8_t *labels, size_t labels_len, int64_t t);
 QBuf qcore_restore(const QState *s, const uint8_t *by, size_t by_len, const uint8_t *name, size_t name_len,
                    const uint8_t *labels, size_t labels_len, int64_t t);
+void qcore_sky(uint8_t *out, size_t w, size_t h, uint32_t top, uint32_t bottom);
+void qcore_present(uint8_t *out, size_t out_stride, const uint8_t *page, size_t page_stride,
+                   const uint8_t *sky, size_t sky_stride, size_t w, size_t h, int32_t mode);
+void qcore_shade(uint8_t *page, size_t stride, size_t w, size_t h, uint8_t light);
+void qcore_grow(uint8_t *out, size_t out_stride, const uint8_t *picture, size_t picture_stride, int32_t w, int32_t h,
+                const int32_t *from, const int32_t *to, int32_t radius, uint32_t seen);
 ]]
 
 local ffi, lib
@@ -41,6 +47,40 @@ function QCore.load(path)
     if not ok then return nil, tostring(res) end
     lib = res
     return true
+end
+
+--- The part that puts the gradient under what is painted (ui/sky.lua): functions for Blitbuffers of four bytes a pixel.
+-- nil and why when this APK's kernel is older than they are.
+function QCore.screen()
+    local ok, why = QCore.load(os.getenv("QCORE_LIB"))
+    if not ok then return nil, why end
+    local sky, present, shade
+    ok, why = pcall(function() sky, present, shade = lib.qcore_sky, lib.qcore_present, lib.qcore_shade end)
+    if not ok then return nil, tostring(why) end
+    local function at(bb, x, y) return ffi.cast("uint8_t *", bb.data) + tonumber(bb.stride) * y + 4 * x end
+    return {
+        sky = function(bb, top, bottom) sky(at(bb, 0, 0), bb.w, bb.h, top, bottom) end,
+        present = function(out, page, under, x, y, w, h, mode)
+            if w > 0 and h > 0 then
+                present(at(out, x, y), out.stride, at(page, x, y), page.stride, at(under, x, y), under.stride, w, h, mode)
+            end
+        end,
+        shade = function(bb, x, y, w, h, light) shade(at(bb, x, y), bb.stride, w, h, light) end,
+    }
+end
+
+--- grow(out, picture, from, to, radius, seen) for two Blitbuffers of the same size, four bytes a pixel; or nil.
+function QCore.grow()
+    if not QCore.load(os.getenv("QCORE_LIB")) then return end
+    local ok, grow = pcall(function() return lib.qcore_grow end)
+    if not ok then return end
+    local a, b = ffi.new("int32_t[4]"), ffi.new("int32_t[4]")
+    return function(out, picture, from, to, radius, seen)
+        a[0], a[1], a[2], a[3] = from.x, from.y, from.w, from.h
+        b[0], b[1], b[2], b[3] = to.x, to.y, to.w, to.h
+        grow(ffi.cast("uint8_t *", out.data), out.stride, ffi.cast("uint8_t *", picture.data), picture.stride, out.w, out.h,
+            a, b, radius, math.floor(seen * 256 + 0.5))
+    end
 end
 
 --- A new, empty state. Call free() when done.

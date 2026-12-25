@@ -17,6 +17,7 @@ local Math = require("optmath")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local PerceptualLayout = require("ui/perceptualLayout")
 local RightContainer = require("ui/widget/container/rightcontainer")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
@@ -34,6 +35,7 @@ local _ = require("gettext")
 local Input = Device.input
 local Screen = Device.screen
 local T = ffiUtil.template
+local WinStyle = require("apps/kos/winstyle")
 
 --[[--
 Widget that displays a shortcut icon for menu item.
@@ -663,9 +665,9 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
         top_height = self.title_bar:getHeight()
     end
     local bottom_height = 0
-    if self.page_return_arrow and self.page_info_text then
+    if self.page_return_arrow and self.page_info then
         -- The extra padding is for UX reasons only, to leave a bit of space above the footer.
-        bottom_height = math.max(self.page_return_arrow:getSize().h, self.page_info_text:getSize().h)
+        bottom_height = math.max(self.page_return_arrow:getSize().h, self.page_info:getSize().h)
                       + Size.padding.button
     end
     local available_height = self.inner_dimen.h - top_height - bottom_height
@@ -766,47 +768,6 @@ function Menu:init()
 
     -- group for items
     self.item_group = VerticalGroup:new{}
-    -- group for page info
-    local chevron_left = "chevron.left"
-    local chevron_right = "chevron.right"
-    local chevron_first = "chevron.first"
-    local chevron_last = "chevron.last"
-    if BD.mirroredUILayout() then
-        chevron_left, chevron_right = chevron_right, chevron_left
-        chevron_first, chevron_last = chevron_last, chevron_first
-    end
-    self.page_info_left_chev = self.page_info_left_chev or Button:new{
-        icon = chevron_left,
-        callback = function() self:onPrevPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_right_chev = self.page_info_right_chev or Button:new{
-        icon = chevron_right,
-        callback = function() self:onNextPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_first_chev = self.page_info_first_chev or Button:new{
-        icon = chevron_first,
-        callback = function() self:onFirstPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_last_chev = self.page_info_last_chev or Button:new{
-        icon = chevron_last,
-        callback = function() self:onLastPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_spacer = HorizontalSpan:new{
-        width = Screen:scaleBySize(32),
-    }
-    self.page_info_left_chev:hide()
-    self.page_info_right_chev:hide()
-    self.page_info_first_chev:hide()
-    self.page_info_last_chev:hide()
-
     local buttons = {
         {
             {
@@ -875,16 +836,14 @@ function Menu:init()
             buttons = buttons,
         },
     }
-    self.page_info = HorizontalGroup:new{
-        self.page_info_first_chev,
-        self.page_info_spacer,
-        self.page_info_left_chev,
-        self.page_info_spacer,
-        self.page_info_text,
-        self.page_info_spacer,
-        self.page_info_right_chev,
-        self.page_info_spacer,
-        self.page_info_last_chev,
+    -- where we are in the list, in place of "Page 1 of 1" and four arrows (apps/kos/ui/seekbar.lua)
+    self.page_info = SeekBar:new{
+        width = self.inner_dimen.w,
+        show_parent = self.show_parent or self,
+        empty = _("No items"),
+        get = function() return self.page, self.page_num end,
+        go = function(page) self:onGotoPage(page) end,
+        hold = function() self:onShowGotoDialog() end,
     }
 
     -- return button
@@ -1074,32 +1033,9 @@ function Menu:updatePageInfo(select_number)
             --       we use FOCUS_ONLY_ON_NT as we don't want to see the initial underline on Touch devices.
             self:moveFocusTo(x, y, is_focused and FocusManager.FORCED_FOCUS or FocusManager.FOCUS_ONLY_ON_NT)
         end
-        -- update page information
-        self.page_info_text:setText(T(_("Page %1 of %2"), self.page, self.page_num))
-        if self.page_num > 1 then
-            self.page_info_text:enable()
-        else
-            self.page_info_text:disableWithoutDimming()
-        end
-        self.page_info_left_chev:show()
-        self.page_info_right_chev:show()
-        self.page_info_first_chev:show()
-        self.page_info_last_chev:show()
         self.page_return_arrow:showHide(self.onReturn ~= nil)
-
-        self.page_info_left_chev:enableDisable(self.page > 1)
-        self.page_info_right_chev:enableDisable(self.page < self.page_num)
-        self.page_info_first_chev:enableDisable(self.page > 1)
-        self.page_info_last_chev:enableDisable(self.page < self.page_num)
         self.page_return_arrow:enableDisable(#self.paths > 0)
     else
-        self.page_info_text:setText(_("No items"))
-        self.page_info_text:disableWithoutDimming()
-
-        self.page_info_left_chev:hide()
-        self.page_info_right_chev:hide()
-        self.page_info_first_chev:hide()
-        self.page_info_last_chev:hide()
         self.page_return_arrow:showHide(self.onReturn ~= nil)
     end
 end
@@ -1162,7 +1098,7 @@ function Menu:updateItems(select_number, no_recalculate_dimen)
             font_size = self.font_size,
             infont_size = self.items_mandatory_font_size or (self.font_size - 4),
             dimen = self.item_dimen:copy(),
-            shortcut = item_shortcut,
+            shortcut = not WinStyle.enabled() and item_shortcut or nil, -- the key works all the same, a box with a letter before every line says nothing
             shortcut_style = shortcut_style,
             entry = item,
             menu = self,

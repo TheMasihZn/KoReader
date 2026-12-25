@@ -353,7 +353,7 @@ function ChooseFile.window(request, callback)
     local AppWindow = require("apps/kos/appwindow")
     job.window = require("apps/kos/subscreen").outside(AppWindow.new, AppWindow, {
         title = r.title or defaultTitle(r),
-        in_switcher = false, home_button = false, choosing = job,
+        in_switcher = false, home_button = false, choosing = job, edge = true,
         kos_app = Style.pick(Style.apps(), { "files" })[1],
         build = function(win, width, height)
             local class = stripClass()

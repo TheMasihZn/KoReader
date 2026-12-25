@@ -72,6 +72,52 @@ local function measure(id, before, ms)
     if ms > SLOW then log("SLOW", id, math.floor(ms)) end
 end
 
+local Sky, Blitbuffer = require("apps/kos/ui/sky"), require("ffi/blitbuffer")
+--- What masih should never have to point at (2026-12-25): white areas, text at the very edge, words that are cut.
+local function looks(id, before)
+    local page = Screen.full_bb or Screen.bb
+    local seen = Sky.present(page)
+    local w, h, white, all = seen:getWidth(), seen:getHeight(), 0, 0
+    for y = 3, h - 1, 23 do
+        for x = 3, w - 1, 23 do
+            local c = seen:getPixel(x, y):getColorRGB32()
+            all = all + 1
+            if c.r > 235 and c.g > 235 and c.b > 235 then white = white + 1 end
+        end
+    end
+    check(white < all * 0.06, ("%s: %d %% of the screen is white"):format(id, white * 100 / all))
+    -- the margin of a program's content
+    local top = Windows.list[#Windows.list]
+    if top and not before[top] and top.bar_rect and not top.edge and not id:find("terminal") then
+        local bar, ink = top.bar_rect, 0
+        for y = bar.y + bar.h + math.floor(dp * 8), h - math.floor(dp * 60), 3 do
+            for x = 0, math.floor(dp * 4), 2 do
+                local c = seen:getPixel(x, y):getColorRGB32()
+                if Style.dark() == (c.r > 128) then ink = ink + 1 end
+            end
+        end
+        check(ink == 0, id .. ": something stands at the very edge, " .. ink .. " pixels")
+    end
+    seen:free()
+    -- words that are cut, and things beyond the screen
+    local cut, out_of = {}, {}
+    local done = {}
+    local function look(wi, depth)
+        if type(wi) ~= "table" or done[wi] or depth > 40 then return end
+        done[wi] = true
+        if rawget(wi, "_is_truncated") and wi.text then cut[#cut + 1] = tostring(wi.text):sub(1, 40) end
+        local d = wi.dimen
+        if (wi.callback or wi.tap_input) and d and d.x and d.w and d.w > 0 and (d.x < -1 or d.x + d.w > w + 1) then
+            out_of[#out_of + 1] = tostring(wi.text or wi.icon)
+        end
+        for i = 1, #wi do look(wi[i], depth + 1) end
+    end
+    for _, wi in ipairs(shown(before)) do look(wi, 0) end
+    check(#out_of == 0, id .. ": beyond the screen: " .. table.concat(out_of, "; "))
+    if #cut > 0 then log("CUT", id, #cut, table.concat(cut, "; "):sub(1, 300)) end
+    check(#cut <= 1, id .. ": " .. #cut .. " texts are cut") -- one: a path or a sentence below the title
+end
+
 local function set()
     local s = {}
     for _, w in ipairs(UIManager._window_stack) do s[w.widget] = true end
@@ -104,9 +150,12 @@ part("keyboard", function()
 end)
 for _, a in ipairs(AppRegistry:getApps()) do part(a.id, function() AppRegistry:launch(a, { force = true, check = true }) end) end
 
-local at = 0
+-- AUDIT_PICTURES=no: only the checks, which is much faster
+-- AUDIT_PART=2/3: only the second third of the parts, so that several can run at the same time
+local mine, of = (os.getenv("AUDIT_PART") or "1/1"):match("(%d+)/(%d+)")
+local at = mine - of
 local function step()
-    at = at + 1
+    at = at + of
     local job = jobs[at]
     if not job or os.getenv("AUDIT_MOST") and at > tonumber(os.getenv("AUDIT_MOST")) then
         out:close()
@@ -124,7 +173,9 @@ local function step()
     UIManager:scheduleIn(0.5, function()
         pcall(measure, job[1], before, ms)
         UIManager:forceRePaint()
-        Screen:shot(OUT .. "/" .. TAG .. "-" .. job[1]:gsub("%W", "") .. ".png")
+        local fine, why = pcall(looks, job[1], before)
+        check(fine, job[1] .. ": " .. tostring(why))
+        if os.getenv("AUDIT_PICTURES") ~= "no" then Screen:shot(OUT .. "/" .. TAG .. "-" .. job[1]:gsub("%W", "") .. ".png") end
         closeNew(before)
         UIManager:setDirty("all", "ui")
         UIManager:nextTick(step)
