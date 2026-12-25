@@ -41,6 +41,18 @@ local a, b = { x = 10, y = 20, w = 30, h = 40 }, { x = 0, y = 0, w = 500, h = 80
 for _, k in ipairs{ "x", "y", "w", "h" } do
     check(Motion.between(a, b, 0)[k] == a[k] and Motion.between(a, b, 1)[k] == b[k], "from one to the other: " .. k)
 end
+-- what opens keeps its shape, can be read from the first picture on, and starts on the screen
+for _, from in ipairs{ { x = 10, y = 20, w = 30, h = 40 }, { x = 690, y = 1650, w = 30, h = 40 }, { x = 0, y = 0, w = 720, h = 90 } } do
+    for _, to in ipairs{ { x = 60, y = 500, w = 600, h = 300 }, { x = 0, y = 0, w = 720, h = 1700 }, { x = 200, y = 100, w = 120, h = 900 } } do
+        local s = Motion.start(from, to, 720, 1700)
+        for p = 0, 1, 0.1 do
+            local r = Motion.between(s, to, p)
+            check(math.abs(r.w / r.h - to.w / to.h) < 1e-9, "the shape stays")
+            check(r.w >= 0.6 * to.w - 1e-9 and r.w <= to.w + 1e-9, "big enough to read")
+            check(r.x >= -1e-9 and r.y >= -1e-9 and r.x + r.w <= 720 + 1e-6 and r.y + r.h <= 1700 + 1e-6, "on the screen")
+        end
+    end
+end
 for i = 0, 11 do check(Motion.inset(12, i) >= Motion.inset(12, i + 1), "corner row " .. i) end
 check(Motion.inset(12, 12) == 0, "below the corner the edge is straight")
 

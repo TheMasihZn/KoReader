@@ -27,6 +27,7 @@ local Motion = {
     SPEED = 34,       -- 1 / seconds: of the spring that opens and closes
     NUDGE_SPEED = 24,
     PULSE = 0.36, SWAP = 0.18,
+    SMALLEST = 0.6,   -- the first size of what opens, of its real one
     DIM = 0.32,       -- how dark the rest gets behind a question
     stats = { frames = 0, worst = 0, runs = 0 },
 }
@@ -78,6 +79,17 @@ end
 function Motion.between(a, b, p)
     local r = {}
     for _, k in ipairs{ "x", "y", "w", "h" } do r[k] = a[k] + (b[k] - a[k]) * p end
+    return r
+end
+
+--- Where something of the size of `to` begins when it comes out of `from`: in the same shape, so that nothing in it is cut
+-- or stretched, and not smaller than 0.6 of itself, so that it can be read from the first picture on. Its middle is the
+-- middle of `from`, as far as it then fits into w × h.
+function Motion.start(from, to, w, h)
+    local s = max(Motion.SMALLEST, min(1, max(from.w / to.w, from.h / to.h)))
+    local r = { w = to.w * s, h = to.h * s }
+    r.x = max(0, min(w - r.w, from.x + from.w / 2 - r.w / 2))
+    r.y = max(0, min(h - r.h, from.y + from.h / 2 - r.h / 2))
     return r
 end
 
@@ -318,10 +330,22 @@ local function frame()
     next_at = now() + max(0.004, took * 0.25)
 end
 
+local grow -- the kernel's (kernel/qcore/src/grow.rs), false when this APK's kernel is older
+local function grown(bb, picture, d, r, radius, seen)
+    if grow == nil then grow = require("apps/kos/qcore").grow() or false end
+    if not grow or bb:getType() ~= require("ffi/blitbuffer").TYPE_BBRGB32 then return blit(bb, picture, d, seen) end
+    local function inMemory(q)
+        local x, y, w, h = bb:getPhysicalRect(q.x, q.y, q.w, q.h)
+        return { x = x, y = y, w = w, h = h }
+    end
+    grow(bb, picture, inMemory(d), inMemory(r), radius, seen)
+end
+
 --- `picture` holds the thing that opens or closes, `ground` what is there without it. p: how open it is.
 local function reveal(o)
     local w, h = o.picture:getWidth(), o.picture:getHeight()
-    local d, from, full = o.rect, o.from, { x = 0, y = 0, w = w, h = h }
+    local d, full = o.rect, { x = 0, y = 0, w = w, h = h }
+    local from = o.mask and o.from or Motion.start(o.from, d, w, h)
     local radius = dp(8)
     local dims = o.dim and full
     local before
@@ -330,25 +354,26 @@ local function reveal(o)
         local r = whole(Motion.between(from, d, p))
         if dims then
             blit(bb, o.ground, full)
-            around(d, w, h, function(r2) blit(bb, o.picture, r2, p) end)
-            require("apps/kos/ui/sky").shade(bb, d.x, d.y, d.w, d.h, Motion.DIM * p)
+            require("apps/kos/ui/sky").shade(bb, 0, 0, w, h, Motion.DIM * p)
         elseif before then
             blit(bb, o.ground, before)
         end
-        -- the finished picture, its middle in the middle of the mask; at the start the old thing shines through
-        local a = min(1, 0.25 + p * 3)
-        local dx, dy = floor(d.x + d.w / 2 - r.x - r.w / 2 + 0.5), floor(d.y + d.h / 2 - r.y - r.h / 2 + 0.5)
-        rounded(r, radius, function(x, y, pw, ph)
-            local sx, sy = x + dx, y + dy
-            if sx < d.x then x, pw, sx = x + d.x - sx, pw - d.x + sx, d.x end
-            if sy < d.y then y, ph, sy = y + d.y - sy, ph - d.y + sy, d.y end
-            pw, ph = min(pw, d.x + d.w - sx), min(ph, d.y + d.h - sy)
-            if x < 0 then sx, pw, x = sx - x, pw + x, 0 end
-            if y < 0 then sy, ph, y = sy - y, ph + y, 0 end
-            pw, ph = min(pw, w - x), min(ph, h - y)
-            if pw <= 0 or ph <= 0 then return end
-            if a < 1 then bb:addblitFrom(o.picture, x, y, sx, sy, pw, ph, a) else bb:blitFrom(o.picture, x, y, sx, sy, pw, ph) end
-        end)
+        -- the finished picture, whole at any size; at the start the old thing shines through
+        local seen = min(1, 0.25 + p * 3)
+        if o.mask then -- the same thing with more in it unrolls from its upper left corner; its words keep their size
+            local dx, dy = d.x - r.x, d.y - r.y
+            rounded(r, radius, function(x, y, pw, ph)
+                local left, top = max(0, -x, -x - dx), max(0, -y, -y - dy)
+                x, y = x + left, y + top
+                pw = min(pw - left, w - x, d.x + d.w - x - dx)
+                ph = min(ph - top, h - y, d.y + d.h - y - dy)
+                if pw <= 0 or ph <= 0 then return end
+                if seen < 1 then bb:addblitFrom(o.picture, x, y, x + dx, y + dy, pw, ph, seen)
+                else bb:blitFrom(o.picture, x, y, x + dx, y + dy, pw, ph) end
+            end)
+        else
+            grown(bb, o.picture, d, r, radius, seen)
+        end
         before = clip(r, w, h)
     end
     return {
@@ -630,7 +655,7 @@ local function repaintMoving(repaint, um)
             local from = open.from or shut and shut.rect or origin()
             from = from and { x = from.x, y = from.y, w = from.w, h = from.h } or { x = d.x, y = d.y + d.h / 2, w = d.w, h = 1 }
             if open.widget then open.widget._motion_from = from end
-            o = { picture = after, ground = before, rect = d, from = from, dim = dim }
+            o = { picture = after, ground = before, rect = d, from = from, dim = dim, mask = open.from ~= nil }
             if not dim then around(d, w, h, function(r) blit(before, after, r) end) end
         end
     elseif shut then

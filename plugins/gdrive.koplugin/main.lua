@@ -472,7 +472,7 @@ function Plugin:launchApp()
             local pill_w = inner_w - sync_w - pad
             local search_txt = (State.query ~= "")
                 and ("🔍  " .. State.query .. "   (✕ tap to edit)")
-                or _("🔍✦  Get answers from Drive")
+                or _("✦  Get answers from Drive")
             local search_pill = TapBox:new{
                 box_w = pill_w,
                 box_h = search_h,

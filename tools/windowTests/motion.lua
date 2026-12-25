@@ -10,6 +10,7 @@ local time = require("ui/time")
 local n, failed = 0, 0
 local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
 local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local Sky = require("apps/kos/ui/sky")
 local function shot(name) Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
 local function send(kind, x, y, more)
     local g = { ges = kind, pos = Geom:new{ x = x, y = y, w = 0, h = 0 }, relative = { x = 0, y = 0 }, distance = 0, time = time.now() }
@@ -47,7 +48,7 @@ UIManager._checkTasks = function(self)
     if watched and Motion.running() then
         watched.frames = watched.frames + 1
         watched.first = watched.first or time.now()
-        if watched.frames == 4 and watched.shot then shot(watched.shot) end
+        if watched.frames == 4 and watched.shot then watched.seen = Sky.present(Screen.bb) end -- written later: that takes long
     end
     local wait, at = frame(self)
     if watched and watched.first and not watched.last and not Motion.running() then watched.last = time.now() end
@@ -55,6 +56,7 @@ UIManager._checkTasks = function(self)
 end
 local function watch(name) watched = { frames = 0, shot = name } end
 local function moved(what)
+    if watched.seen then watched.seen:writePNG(OUT .. "/" .. TAG .. "-" .. watched.shot .. ".png") watched.seen = nil end
     check(watched.frames >= 3, what .. " moves: " .. watched.frames .. " frames")
     local took = watched.last and watched.first and time.to_ms(watched.last - watched.first) or 0
     check(took > 60 and took < 600, what .. " takes " .. took .. " ms")
@@ -71,9 +73,9 @@ local Button, VerticalGroup, Scroll = require("ui/widget/button"), require("ui/w
 local list, holder, button
 local function listWindow()
     local rows = VerticalGroup:new{}
-    for i = 1, 60 do rows[i] = Button:new{ text = "Line " .. i, width = math.floor(W * 0.7), callback = function() end } end
+    for i = 1, 60 do rows[i] = Button:new{ text = "Line " .. i, width = W, bordersize = 0, align = "left", callback = function() end } end
     holder = require("ui/widget/container/inputcontainer"):new{ dimen = Geom:new{ x = 0, y = 0, w = W, h = H }, covers_fullscreen = true, name = "motion test" }
-    list = Scroll:new{ dimen = Geom:new{ x = 0, y = 0, w = math.floor(W * 0.8), h = math.floor(H / 2) }, show_parent = holder, rows }
+    list = Scroll:new{ dimen = Geom:new{ x = 0, y = 0, w = W, h = math.floor(H * 0.8) }, show_parent = holder, rows }
     button = Button:new{ icon = "kos.win.maximize", callback = function() end, show_parent = holder, width = 90 }
     local frame_ = require("ui/widget/container/framecontainer"):new{ background = require("ffi/blitbuffer").COLOR_WHITE, bordersize = 0, width = W, height = H,
         VerticalGroup:new{ align = "left", list, button } }
@@ -94,11 +96,17 @@ steps{
     { "it stands", function()
         moved("a question")
         shot("question")
-        local a, b = before:getPixel(3, math.floor(H / 3)):getColor8().a, Screen.bb:getPixel(3, math.floor(H / 3)):getColor8().a
-        check(b < a, "the rest is darker: " .. a .. " to " .. b)
+        local function light(page) -- what the eye sees there, over a patch, because the gradient has a little noise
+            local seen, sum = Sky.present(page), 0
+            for i = 0, 31 do for j = 0, 31 do sum = sum + seen:getPixel(3 + i, math.floor(H / 3) + j):getColorRGB32().b end end
+            seen:free()
+            return math.floor(sum / 1024 + 0.5)
+        end
+        local a, b = light(before), light(Screen.bb)
+        check(b < a * 0.75, "the rest is darker: " .. a .. " to " .. b)
         UIManager:setDirty("all", "ui")
         UIManager:forceRePaint()
-        check(Screen.bb:getPixel(3, math.floor(H / 3)):getColor8().a == b, "and does not get darker with every repaint")
+        check(light(Screen.bb) == b, "and does not get darker with every repaint")
         dialog.second = ConfirmBox:new{ text = "Really?" }
         UIManager:show(dialog.second)
     end },

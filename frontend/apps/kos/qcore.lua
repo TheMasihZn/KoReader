@@ -29,6 +29,8 @@ void qcore_sky(uint8_t *out, size_t w, size_t h, uint32_t top, uint32_t bottom);
 void qcore_present(uint8_t *out, size_t out_stride, const uint8_t *page, size_t page_stride,
                    const uint8_t *sky, size_t sky_stride, size_t w, size_t h, int32_t mode);
 void qcore_shade(uint8_t *page, size_t stride, size_t w, size_t h, uint8_t light);
+void qcore_grow(uint8_t *out, size_t out_stride, const uint8_t *picture, size_t picture_stride, int32_t w, int32_t h,
+                const int32_t *from, const int32_t *to, int32_t radius, uint32_t seen);
 ]]
 
 local ffi, lib
@@ -65,6 +67,20 @@ function QCore.screen()
         end,
         shade = function(bb, x, y, w, h, light) shade(at(bb, x, y), bb.stride, w, h, light) end,
     }
+end
+
+--- grow(out, picture, from, to, radius, seen) for two Blitbuffers of the same size, four bytes a pixel; or nil.
+function QCore.grow()
+    if not QCore.load(os.getenv("QCORE_LIB")) then return end
+    local ok, grow = pcall(function() return lib.qcore_grow end)
+    if not ok then return end
+    local a, b = ffi.new("int32_t[4]"), ffi.new("int32_t[4]")
+    return function(out, picture, from, to, radius, seen)
+        a[0], a[1], a[2], a[3] = from.x, from.y, from.w, from.h
+        b[0], b[1], b[2], b[3] = to.x, to.y, to.w, to.h
+        grow(ffi.cast("uint8_t *", out.data), out.stride, ffi.cast("uint8_t *", picture.data), picture.stride, out.w, out.h,
+            a, b, radius, math.floor(seen * 256 + 0.5))
+    end
 end
 
 --- A new, empty state. Call free() when done.

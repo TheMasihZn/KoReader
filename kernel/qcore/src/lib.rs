@@ -3,6 +3,7 @@
 //! own: the caller reads and appends files, the kernel says what they mean and what to write.
 //! Interface: qcore.h.
 
+pub mod grow;
 pub mod json;
 pub mod sky;
 pub mod state;
@@ -167,4 +168,18 @@ pub unsafe extern "C" fn qcore_shade(page: *mut u8, stride: usize, w: usize, h: 
     for y in 0..h {
         for p in std::slice::from_raw_parts_mut(page.add(y * stride), 4 * w).chunks_exact_mut(4) { p[3] = light }
     }
+}
+
+/// Draws the part `from` of the w x h picture into the place `to` of `out`, which is as big. Rectangles: x, y, w, h.
+/// # Safety
+/// Both have h rows of their stride (in bytes), at least 4 * w, and do not overlap; from and to are four numbers.
+#[no_mangle]
+pub unsafe extern "C" fn qcore_grow(out: *mut u8, out_stride: usize, picture: *const u8, picture_stride: usize, w: i32, h: i32,
+                                    from: *const i32, to: *const i32, radius: i32, seen: u32) {
+    if out.is_null() || picture.is_null() || from.is_null() || to.is_null() || w <= 0 || h <= 0 { return }
+    let rect = |p: *const i32| -> grow::Rect { [*p, *p.add(1), *p.add(2), *p.add(3)] };
+    let size = |stride: usize| stride * (h as usize - 1) + 4 * w as usize;
+    let picture = grow::Pixels { data: std::slice::from_raw_parts(picture, size(picture_stride)), stride: picture_stride };
+    grow::grow(std::slice::from_raw_parts_mut(out, size(out_stride)), out_stride, w, h, &picture, rect(from), rect(to), radius,
+               seen.min(256));
 }
