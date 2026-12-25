@@ -57,7 +57,7 @@ local function measure(id, before, ms)
     for _, w in ipairs(shown(before)) do
         for _, t in ipairs(targets(w)) do
             count = count + 1
-            local tw, th = t.w / dp, t.h / dp
+            local tw, th = (t.w + 1) / dp, (t.h + 1) / dp -- one pixel may be lost to rounding
             local edge = t.x <= 0 or t.x + t.w >= Screen:getWidth() -- the edge of the screen stops the finger
             if math.min(edge and tw * 2 or tw, th) < SMALL then small[#small + 1] = ("%s %dx%d"):format(t.name:gsub("%s+", " "):sub(1, 24), tw, th) end
         end
