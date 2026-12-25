@@ -104,9 +104,11 @@ part("keyboard", function()
 end)
 for _, a in ipairs(AppRegistry:getApps()) do part(a.id, function() AppRegistry:launch(a, { force = true, check = true }) end) end
 
-local at = 0
+-- AUDIT_PART=2/3: only the second third of the parts, so that several can run at the same time
+local mine, of = (os.getenv("AUDIT_PART") or "1/1"):match("(%d+)/(%d+)")
+local at = mine - of
 local function step()
-    at = at + 1
+    at = at + of
     local job = jobs[at]
     if not job or os.getenv("AUDIT_MOST") and at > tonumber(os.getenv("AUDIT_MOST")) then
         out:close()

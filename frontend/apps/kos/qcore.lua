@@ -25,6 +25,10 @@ QBuf qcore_undo(const QState *s, const uint8_t *by, size_t by_len, const uint8_t
                 const uint8_t *labels, size_t labels_len, int64_t t);
 QBuf qcore_restore(const QState *s, const uint8_t *by, size_t by_len, const uint8_t *name, size_t name_len,
                    const uint8_t *labels, size_t labels_len, int64_t t);
+void qcore_sky(uint8_t *out, size_t w, size_t h, uint32_t top, uint32_t bottom);
+void qcore_present(uint8_t *out, size_t out_stride, const uint8_t *page, size_t page_stride,
+                   const uint8_t *sky, size_t sky_stride, size_t w, size_t h, int32_t mode);
+void qcore_shade(uint8_t *page, size_t stride, size_t w, size_t h, uint8_t light);
 ]]
 
 local ffi, lib
@@ -41,6 +45,26 @@ function QCore.load(path)
     if not ok then return nil, tostring(res) end
     lib = res
     return true
+end
+
+--- The part that puts the gradient under what is painted (ui/sky.lua): functions for Blitbuffers of four bytes a pixel.
+-- nil and why when this APK's kernel is older than they are.
+function QCore.screen()
+    local ok, why = QCore.load(os.getenv("QCORE_LIB"))
+    if not ok then return nil, why end
+    local sky, present, shade
+    ok, why = pcall(function() sky, present, shade = lib.qcore_sky, lib.qcore_present, lib.qcore_shade end)
+    if not ok then return nil, tostring(why) end
+    local function at(bb, x, y) return ffi.cast("uint8_t *", bb.data) + tonumber(bb.stride) * y + 4 * x end
+    return {
+        sky = function(bb, top, bottom) sky(at(bb, 0, 0), bb.w, bb.h, top, bottom) end,
+        present = function(out, page, under, x, y, w, h, mode)
+            if w > 0 and h > 0 then
+                present(at(out, x, y), out.stride, at(page, x, y), page.stride, at(under, x, y), under.stride, w, h, mode)
+            end
+        end,
+        shade = function(bb, x, y, w, h, light) shade(at(bb, x, y), bb.stride, w, h, light) end,
+    }
 end
 
 --- A new, empty state. Call free() when done.

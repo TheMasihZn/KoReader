@@ -4,6 +4,7 @@
 //! Interface: qcore.h.
 
 pub mod json;
+pub mod sky;
 pub mod state;
 
 use json::{Map, Val};
@@ -129,4 +130,41 @@ pub unsafe extern "C" fn qcore_restore(s: *const State, by: *const u8, by_len: u
     label: *const u8, label_len: usize, t: i64) -> QBuf {
     let (s, by, name, label) = (&*s, bytes(by, by_len), bytes(name, name_len), bytes(label, label_len));
     guarded(|| s.restore(by, name, &labels(label)?, u64::try_from(t).ok()))
+}
+
+/// The gradient that stands for paper: w x h pixels of 4 bytes, without gaps, into `out`. Colours are 0xRRGGBB.
+/// # Safety
+/// `out` has room for 4 * w * h bytes.
+#[no_mangle]
+pub unsafe extern "C" fn qcore_sky(out: *mut u8, w: usize, h: usize, top: u32, bottom: u32) {
+    if out.is_null() || w == 0 || h == 0 { return }
+    let c = |v: u32| [(v >> 16 & 255) as f32, (v >> 8 & 255) as f32, (v & 255) as f32];
+    sky::sky(std::slice::from_raw_parts_mut(out, 4 * w * h), w, h, c(top), c(bottom));
+}
+
+/// Copies a page of w x h pixels to the screen, with the gradient where it is white.
+/// mode: 0 day, 1 night, 2 night with a page whose colours are turned round already.
+/// # Safety
+/// Each buffer has h rows of its stride (in bytes), and every stride is at least 4 * w.
+#[no_mangle]
+pub unsafe extern "C" fn qcore_present(out: *mut u8, out_stride: usize, page: *const u8, page_stride: usize,
+                                       sky_px: *const u8, sky_stride: usize, w: usize, h: usize, mode: i32) {
+    if out.is_null() || page.is_null() || sky_px.is_null() { return }
+    let mode = match mode { 0 => sky::Mode::Day, 1 => sky::Mode::Night, _ => sky::Mode::Turned };
+    for y in 0..h {
+        sky::row(std::slice::from_raw_parts_mut(out.add(y * out_stride), 4 * w),
+                 std::slice::from_raw_parts(page.add(y * page_stride), 4 * w),
+                 std::slice::from_raw_parts(sky_px.add(y * sky_stride), 4 * w), mode);
+    }
+}
+
+/// Puts w x h pixels into the shade behind a question: light = 144 … 255 of 255.
+/// # Safety
+/// `page` has h rows of `stride` bytes, at least 4 * w each.
+#[no_mangle]
+pub unsafe extern "C" fn qcore_shade(page: *mut u8, stride: usize, w: usize, h: usize, light: u8) {
+    if page.is_null() { return }
+    for y in 0..h {
+        for p in std::slice::from_raw_parts_mut(page.add(y * stride), 4 * w).chunks_exact_mut(4) { p[3] = light }
+    }
 }

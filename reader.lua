@@ -162,6 +162,8 @@ end
 
 -- Setup device
 local Device = require("device")
+-- The look of UniOS, before anything is painted: a gradient under everything, never white (apps/kos/ui/sky.lua)
+pcall(function() require("apps/kos/ui/sky").install() end)
 
 -- Document renderers canvas
 local CanvasContext = require("document/canvascontext")

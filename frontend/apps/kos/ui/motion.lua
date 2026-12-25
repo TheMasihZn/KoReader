@@ -331,7 +331,7 @@ local function reveal(o)
         if dims then
             blit(bb, o.ground, full)
             around(d, w, h, function(r2) blit(bb, o.picture, r2, p) end)
-            bb:darkenRect(d.x, d.y, d.w, d.h, Motion.DIM * p)
+            require("apps/kos/ui/sky").shade(bb, d.x, d.y, d.w, d.h, Motion.DIM * p)
         elseif before then
             blit(bb, o.ground, before)
         end
@@ -571,7 +571,7 @@ local function prepareStage(um)
             if bb == screen().bb and stage() == self and (below or clean ~= self) then
                 copyScreen("clean", bb)
                 clean = self
-                bb:darkenRect(0, 0, bb:getWidth(), bb:getHeight(), Motion.DIM)
+                require("apps/kos/ui/sky").shade(bb, 0, 0, bb:getWidth(), bb:getHeight(), Motion.DIM)
                 um:setDirty(nil, "ui")
             end
             return paint(self, bb, x, y, dirty, below)

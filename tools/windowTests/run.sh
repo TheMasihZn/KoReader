@@ -16,6 +16,7 @@ if [ -z "${DISPLAY:-}" ]; then
     export DISPLAY=":$n"
     sleep 2
 fi
+export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
 for test in ${1:-bookAndEditor windows bar lists chooser controls keyboardLens drag thumb telegram point completeness motion audit}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
