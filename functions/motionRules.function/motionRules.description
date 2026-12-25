@@ -6,6 +6,6 @@ against all of these". And 2026-12-23: every movement comes from a written, diff
 
 - Kind: code
 - Code: frontend/apps/kos/ui/motion.lua (wraps UIManager), frontend/ui/widget/buttondialog.lua (few choices first), frontend/apps/kos/winstyle.lua (hitAt)
-- Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js (U.pulse, U.swap, U.open, U.rubber)
+- Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js (U.pulse, U.swap, U.open, U.rubber); Kotlin for every Android screen, there too: motion/ (Formulas.kt, Motion.kt, switched on in MainApp)
 - Used by: everything UIManager shows; apps/kos/workspace.lua, apps/kos/ui/controls.lua, quicktoggles, lists and scrolled windows
 - Check: luajit tools/corridor/functioncases_test.lua, luajit tests/kos/motiontest.lua, tools/windowTests/run.sh "motion audit"
