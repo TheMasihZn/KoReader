@@ -60,7 +60,9 @@ function WindowContent.build(win, full_width, full_height)
         }
         scroller:initState()
         if before then -- built again: stay where the user was
-            local y = math.min(before:getScrolledOffset().y, scroller._max_scroll_offset_y)
+            local y = before:getScrolledOffset().y
+            -- the last page may begin lower than the lowest offset, with room below it: only another length moves it
+            if before._max_scroll_offset_y ~= scroller._max_scroll_offset_y then y = math.min(y, scroller._max_scroll_offset_y) end
             scroller:setScrolledOffset(Geom:new{ x = 0, y = y })
             scroller:_hideTruncatedGridItemsIfRequested()
         end

@@ -684,7 +684,7 @@ function Plugin:launchApp()
             if col_date_w > 0 then
                 header_row[#header_row + 1] = TapBox:new{
                     box_w = col_date_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
-                    child = TextWidget:new{
+                    child = require("apps/kos/winstyle").fit{
                         text = _("Date modified") .. (State.sort_by == "mtime" and arrow or ""),
                         face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_date_w - 8,
                     },
@@ -797,8 +797,8 @@ function Plugin:launchApp()
                     if col_date_w > 0 then
                         item_row[#item_row + 1] = TapBox:new{
                             box_w = col_date_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
-                            child = TextWidget:new{
-                                text = GDriveUI.formatDate(entry.mtime, entry.owner),
+                            child = require("apps/kos/winstyle").fit{
+                                text = GDriveUI.formatDate(entry.mtime, ""), -- who: its own column
                                 face = face_sm, fgcolor = fg_muted, max_width = col_date_w - 8,
                             },
                             on_tap = function() self:openEntry(entry) end,
@@ -806,7 +806,7 @@ function Plugin:launchApp()
                     end
                     item_row[#item_row + 1] = TapBox:new{
                         box_w = col_size_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
-                        child = TextWidget:new{
+                        child = require("apps/kos/winstyle").fit{
                             text = GDriveUI.formatSize(entry.size, entry.is_dir),
                             face = face_sm, fgcolor = fg_muted, max_width = col_size_w - 8,
                         },

@@ -297,13 +297,42 @@ function Painter:app(app, x, y, size)
     Style.paintIcon(self.bb, file, self.x + x, self.y + y, size, colour)
 end
 
+--- A TextWidget that is not cut: what is longer than max_width gets smaller letters, down to 0.8 of their size.
+function Style.fit(args)
+    local TextWidget, Font = require("ui/widget/textwidget"), require("ui/font")
+    local face = args.face
+    local t = TextWidget:new(args)
+    for step = 9, 8, -1 do
+        if not args.max_width or not t:isTruncated() then break end
+        t:free()
+        local again = {}
+        for k, v in pairs(args) do again[k] = v end
+        again.face = Font:getFace(face.orig_font, face.orig_size * step / 10)
+        t = TextWidget:new(again)
+    end
+    return t
+end
+
+--- The name below an icon: on two lines when one is too short for it.
+function Painter:name(str, x, y, w, rgb, opts)
+    local best, first, second = self:measure(str, opts), str, nil
+    if best > w then
+        for i in str:gmatch("() ") do
+            local a, b = str:sub(1, i - 1), str:sub(i + 1)
+            local longest = math.max(self:measure(a, opts), self:measure(b, opts))
+            if longest < best then best, first, second = longest, a, b end
+        end
+    end
+    local h = self:text(first, x, y, w, rgb, opts)
+    return second and h + self:text(second, x, y + h, w, rgb, opts) or h
+end
+
 --- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
     if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
-    local TextWidget = require("ui/widget/textwidget")
     local face = require("ui/font"):getFace("cfont", opts.size or 14)
-    local t = TextWidget:new{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
+    local t = Style.fit{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
     local s = t:getSize()
     local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
     if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end

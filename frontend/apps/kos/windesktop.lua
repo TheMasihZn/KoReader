@@ -104,7 +104,7 @@ local function windowClass()
                 x, y = x + left, y + area.y + m
             end
             p:app(app, x + math.floor((cw - ic) / 2), y + dp(8), ic)
-            p:text(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
+            p:name(app.title, x + dp(2), y + dp(56), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
             p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
             -- hold the picture itself: change it; hold the name: the app's menu
             p:hit(x + math.floor((cw - ic) / 2), y + dp(8), ic, ic, function() Style.open(app) end, function()

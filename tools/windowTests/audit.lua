@@ -105,7 +105,7 @@ local function looks(id, before)
     local function look(wi, depth)
         if type(wi) ~= "table" or done[wi] or depth > 40 then return end
         done[wi] = true
-        if rawget(wi, "_is_truncated") and wi.text and wi.dimen then cut[#cut + 1] = tostring(wi.text):sub(1, 40) end
+        if rawget(wi, "_is_truncated") and wi.text then cut[#cut + 1] = tostring(wi.text):sub(1, 40) end
         local d = wi.dimen
         if (wi.callback or wi.tap_input) and d and d.x and d.w and d.w > 0 and (d.x < -1 or d.x + d.w > w + 1) then
             out_of[#out_of + 1] = tostring(wi.text or wi.icon)
@@ -115,6 +115,7 @@ local function looks(id, before)
     for _, wi in ipairs(shown(before)) do look(wi, 0) end
     check(#out_of == 0, id .. ": beyond the screen: " .. table.concat(out_of, "; "))
     if #cut > 0 then log("CUT", id, #cut, table.concat(cut, "; "):sub(1, 300)) end
+    check(#cut <= 1, id .. ": " .. #cut .. " texts are cut") -- one: a path or a sentence below the title
 end
 
 local function set()

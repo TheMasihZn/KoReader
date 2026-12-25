@@ -1,0 +1,28 @@
+# Function: seekBar.function
+
+## Input Contract
+
+How many pages there are and which one is seen, or which part of a long text; a function that goes to a page or a place.
+
+## Output Contract
+
+A line below the content. The examples: `pageAt` (place of the finger along the line 0 … 1, pages) = page;
+`mark` (length of the line, start of the seen part 0 … 1, seen part 0 … 1, least length) = start and length of the mark.
+
+## Execution Behavior
+
+1. One page, or none: nothing is drawn, and its height is given back to the content where that is possible.
+2. More: a thin faint line, 2 units thick, with a stronger mark on it: length = max(least, long · part), start = (long - length) · at / (1 - part).
+3. A finger may be 40 units high and still hit it. A tap or a drag goes to that place; pages change while the finger moves.
+4. Only while a finger is on it the line gets thicker and says "3 / 12".
+5. A swipe to the left shows the next page, to the right the one before; in a right to left interface the other way round.
+6. No page ends in the middle of a row: a row that does not fit whole begins the next page.
+
+## Rules
+
+- No buttons for first, back, next and last. A long press on the line may offer to type a page.
+- Nothing stands at the right edge: the content has the full width.
+
+## Translate
+
+Translate `pageAt` and `mark` first and run the examples. Then give every list of the system the same line, in one place.

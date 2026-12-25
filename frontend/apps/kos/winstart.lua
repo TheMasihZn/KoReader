@@ -155,7 +155,7 @@ local function menuClass()
             else
                 local ic = dp(36)
                 ix, iy, is = cx + math.floor((cell_w - ic) / 2), cy + dp(8), ic
-                p:text(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
+                p:name(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
             end
             p:hit(cx, cy, cell_w, cell_h, function() self:open(app) end, function() self:hold(app) end)
             p:app(app, ix, iy, is)

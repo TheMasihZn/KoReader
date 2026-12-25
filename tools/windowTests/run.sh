@@ -7,14 +7,19 @@ ROOT=$(cd "$DIR/../.." && pwd)
 RUN=${KO_RUN:?the folder of an unpacked koreader-linux release, with luajit in it}
 OUT=${OUT:-/tmp/windowTests}
 mkdir -p "$OUT/empty"
-cp -a "$ROOT"/{frontend,plugins,reader.lua,defaults.lua,setupkoenv.lua,datastorage.lua} "$RUN/"
-cp -a "$ROOT/resources/icons" "$RUN/resources/"
+# Several runs at once share $RUN: only what changed is copied, each file whole at once.
+(
+    flock 9
+    cd "$ROOT" && find frontend plugins reader.lua defaults.lua setupkoenv.lua datastorage.lua resources/icons -type f | while IFS= read -r f; do
+        cmp -s "$f" "$RUN/$f" || { mkdir -p "$RUN/$(dirname "$f")" && cp -a "$f" "$RUN/$f.new" && mv "$RUN/$f.new" "$RUN/$f"; }
+    done
+) 9>"$RUN/.copying"
 if [ -z "${DISPLAY:-}" ]; then
-    n=50; while [ -e "/tmp/.X$n-lock" ]; do n=$((n + 1)); done
-    Xvfb ":$n" -screen 0 2000x2100x24 >"$OUT/xvfb.log" 2>&1 &
+    Xvfb -displayfd 3 -screen 0 2000x2100x24 3>"$OUT/display" >"$OUT/xvfb.log" 2>&1 & # it looks for a free number itself
     trap "kill $!" EXIT
-    export DISPLAY=":$n"
-    sleep 2
+    for _ in $(seq 50); do [ -s "$OUT/display" ] && break; sleep 0.2; done
+    DISPLAY=":$(cat "$OUT/display")"
+    export DISPLAY
 fi
 export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0

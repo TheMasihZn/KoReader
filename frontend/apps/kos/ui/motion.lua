@@ -82,11 +82,14 @@ function Motion.between(a, b, p)
     return r
 end
 
+--- The first size of what opens, as a part of its real one; a and b: how wide and how high the touched thing is beside it.
+function Motion.size(a, b) return max(Motion.SMALLEST, min(1, max(a, b))) end
+
 --- Where something of the size of `to` begins when it comes out of `from`: in the same shape, so that nothing in it is cut
 -- or stretched, and not smaller than 0.6 of itself, so that it can be read from the first picture on. Its middle is the
 -- middle of `from`, as far as it then fits into w × h.
 function Motion.start(from, to, w, h)
-    local s = max(Motion.SMALLEST, min(1, max(from.w / to.w, from.h / to.h)))
+    local s = Motion.size(from.w / to.w, from.h / to.h)
     local r = { w = to.w * s, h = to.h * s }
     r.x = max(0, min(w - r.w, from.x + from.w / 2 - r.w / 2))
     r.y = max(0, min(h - r.h, from.y + from.h / 2 - r.h / 2))

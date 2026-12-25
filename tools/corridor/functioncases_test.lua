@@ -75,10 +75,30 @@ function STEPS.uiControls() return require("apps/kos/ui/values") end
 
 function STEPS.motionRules()
     local Motion, steps = require("apps/kos/ui/motion"), {}
-    for _, name in ipairs{ "ease", "push", "bump", "cross", "rubber" } do
+    for _, name in ipairs{ "ease", "push", "bump", "cross", "rubber", "size" } do
         steps[name] = function(...) return math.floor(Motion[name](...) * 1e6 + 0.5) / 1e6 end
     end
     return steps
+end
+
+function STEPS.uniosTheme()
+    return { at = function(...)
+        local c = require("apps/kos/ui/sky").at(...)
+        for i = 1, 3 do c[i] = math.floor(c[i] + 0.5) end
+        return c
+    end }
+end
+
+function STEPS.seekBar()
+    -- only its pure half is asked, so KOReader's parts are stand-ins while it loads
+    local stub, was = setmetatable({}, { __index = function() return function() return {} end end }), {}
+    local parts = { device = { screen = stub }, ["ui/widget/container/inputcontainer"] = { extend = function(_, o) return o end } }
+    for _, name in ipairs{ "ffi/blitbuffer", "ui/font", "ui/geometry", "ui/gesturerange", "ui/widget/textwidget", "ui/uimanager" } do parts[name] = stub end
+    for name, part in pairs(parts) do was[name], package.loaded[name] = package.loaded[name] or false, part end
+    local SeekBar = require("apps/kos/ui/seekbar")
+    package.loaded["apps/kos/ui/seekbar"] = nil
+    for name in pairs(parts) do package.loaded[name] = was[name] or nil end
+    return { pageAt = SeekBar.pageAt, mark = function(...) return { SeekBar.mark(...) } end }
 end
 
 function STEPS.loadingPlaceholder()

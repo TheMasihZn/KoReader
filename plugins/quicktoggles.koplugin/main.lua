@@ -117,7 +117,7 @@ function Tile:init()
     end
     icon = Inked:new{ icon = icon, color = fg, size = icon_size }
 
-    local label = TextWidget:new{
+    local label = require("apps/kos/winstyle").fit{
         text = _(self.tile.title),
         face = face("cfont", 14, self.ppd),
         bold = true,
@@ -127,7 +127,7 @@ function Tile:init()
     }
     local value_text = _(self.state.value or "")
     if self.selected then value_text = _("Selected") end
-    local value = TextWidget:new{
+    local value = require("apps/kos/winstyle").fit{
         text = value_text,
         face = face("cfont", 12, self.ppd),
         fgcolor = sub_fg,

@@ -7,20 +7,23 @@ What opens, closes or changes on the screen, the thing that was touched last (a 
 ## Output Contract
 
 The pictures in between. The examples are the formulas, each with its arguments: `ease` (time, speed), `push` (time,
-speed), `bump` (time, length), `cross` (time, length), `rubber` (distance past the end, most).
+speed), `bump` (time, length), `cross` (time, length), `size` (how wide and how high the touched thing
+is beside what opens), `rubber` (distance past the end, most).
 
 ## Execution Behavior
 
 1. **Pulse to confirm.** What was set glows once in the accent colour: `bump(t, 0.36) = sin²(πt / 0.36)`, at most 43 %.
-2. **Expand the same element.** A window, menu or dialog grows out of the thing that was touched and goes back into it. The
-   rectangle is `from + (to − from) · ease(t)`, with `ease(t) = 1 − (1 + wt)·e^(−wt)`, w = 34 per second: a critically damped
+2. **Expand the same element.** A window, menu or dialog grows out of the thing that was touched and goes back into it. It
+   keeps its own shape and is whole from the first picture on: it begins at `size(a, b) = max(0.6, min(1, max(a, b)))` of itself,
+   over the middle of what was touched, as far as it stays on the screen. Its rectangle is `from + (to − from) · ease(t)`, with `ease(t) = 1 − (1 + wt)·e^(−wt)`, w = 34 per second: a critically damped
    spring. A window that changes its size grows from its old place; one dialog after another grows out of the first.
 3. **Crossfade icons with blur.** When only a button's own face changed after a tap, old and new cross over in 0.18 s,
    `cross(t) = (1 − cos(πt / 0.18)) / 2`, softened by a box blur that reaches a tenth of the icon times `bump`.
 4. **Rubber band.** Past an end a list follows the finger by `rubber(x, d) = d · (1 − 1 / (0.55·x / d + 1))` and comes back
    along `1 − ease`. A swipe or key at the end: `push(t) = wt · e^(1 − wt)`, w = 24. Lists that go round give way at the
    first swipe and go on at a second one within 1.5 s.
-5. **Reveal with masks.** What grows is a mask with round corners over the finished picture; nothing is stretched.
+5. **Reveal with masks.** A thing that was there already and only gets longer (a menu that unfolds, a window with more in it) is
+   uncovered from its upper left corner by a mask with round corners. Nothing is ever stretched, and what is new is never cut.
 6. **Stage the focus.** Behind what asks for an answer the rest gets 32 % darker, once, however many dialogs there are.
    Not behind messages that go by themselves, a book's selection menu, or while a split or floating keyboard is open.
 7. **Fitts.** Nothing to touch is smaller than 36 units (40 is the aim), a touch up to 10 units beside a thing means it,
