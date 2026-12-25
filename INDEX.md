@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (70)
+## Plugins and apps (71)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -55,6 +55,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Light lab** (app): [plugins/lightlab.koplugin](plugins/lightlab.koplugin) — Young's experiment: photons arrive one frame at a time through one slit or two, and the pattern builds up on the screen. Each frame shows its own formulas. Change wavelength, slit…
 - **Live state** (app): [plugins/livestate.koplugin](plugins/livestate.koplugin) — Watch what you say become one state. Every sentence is added to an append-only stream; "go back three words and replace it with…" changes the state without changing the stream. Se…
 - **Logcat** (app): [plugins/logcat.koplugin](plugins/logcat.koplugin) — A colour-coded log viewer like Android Studio's Logcat: errors red, warnings orange, debug grey. Reads the Android log, forkPreview.log and crash.log, filters by level and text, a…
+- **Music** (app): [plugins/music.koplugin](plugins/music.koplugin) — Reads music written in the system's language, shows it, plays it, and translates MIDI files into it.
 - **Overview**: [plugins/overview.koplugin](plugins/overview.koplugin) — Home screen: one search field over a wallpaper. Search a name to see the contact and every message with them, from every app, in time order.
 - **Pendulums** (app): [plugins/pendulums.koplugin](plugins/pendulums.koplugin) — Double, triple and N pendulums swinging together, drawn as LaTeX art with the equations of each frame below. Change the number, lengths, masses, gravity and start angles under Par…
 - **Phase** (app): [plugins/phase.koplugin](plugins/phase.koplugin) — Where the records of KOReader OS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in…
@@ -90,7 +91,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (169)
+## kos modules (171)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -177,6 +178,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **material**: [frontend/apps/kos/material.lua](frontend/apps/kos/material.lua) — Material + Institutional Gray + Background-Invariant Dynamic Contrast engine for KOReader OS.
 - **mathc**: [frontend/apps/kos/mathc.lua](frontend/apps/kos/mathc.lua) — Math compiler for KOReader OS (.formulas files).
 - **mesh**: [frontend/apps/kos/mesh.lua](frontend/apps/kos/mesh.lua) — Triangle meshes for 3D printing: read and write STL, measure, check, and build simple shapes from a script. No screen code, so it is tested on its own.
+- **music**: [frontend/apps/kos/music.lua](frontend/apps/kos/music.lua) — Music in the system's language: a text that people write and read, and what sounds when. Pure Lua, no screen, no files. Behaviour and cases: functions/music.function.
 - **navbar**: [frontend/apps/kos/navbar.lua](frontend/apps/kos/navbar.lua) — Navigation bar, old Android style (4.x): a black bar along the bottom with two buttons only, Back and Home. There is no Recents / Overview button: open windows are reached from Ho…
 - **oledwear**: [frontend/apps/kos/oledwear.lua](frontend/apps/kos/oledwear.lua) — OledWear: non-black Ambient Home vs Lock Screen & Equal Pixel-Wear Law ("all pixels dying at the same time") for KOReader OS.
 - **onlineupdate**: [frontend/apps/kos/onlineupdate.lua](frontend/apps/kos/onlineupdate.lua) — Online updates and "one file" packages.
@@ -225,6 +227,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **shortcuts**: [frontend/apps/kos/shortcuts.lua](frontend/apps/kos/shortcuts.lua) — Shortcuts: everything we built, in one list, so nothing stays invisible.
 - **simwindow**: [frontend/apps/kos/simwindow.lua](frontend/apps/kos/simwindow.lua) — Simulation window: a picture drawn from a LaTeX-art scene, the formulas of the current frame underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
 - **snapshot**: [frontend/apps/kos/snapshot.lua](frontend/apps/kos/snapshot.lua) — Snapshot file: where an unfinished discussion stands, as one plain Markdown file. Plain KOReader can open it, nothing else is needed; hand it to an agent and it continues from the…
+- **sound**: [frontend/apps/kos/sound.lua](frontend/apps/kos/sound.lua) — Plays a sound file inside UniOS (no other program opens).
 - **speech**: [frontend/apps/kos/speech.lua](frontend/apps/kos/speech.lua) — Spoken replies for every app (`apps/kos/speech.lua`), at one speed that is always in force.
 - **startpage**: [frontend/apps/kos/startpage.lua](frontend/apps/kos/startpage.lua) — StartPage: one unmistakable Home-return arrow that always brings you back to the start page (Overview when overview_as_home is on, otherwise AppLauncher) from anywhere in KOReader…
 - **subscreen**: [frontend/apps/kos/subscreen.lua](frontend/apps/kos/subscreen.lua) — A part of the screen that a widget takes for the whole screen.
@@ -321,7 +324,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (140)
+## Tools and tests (141)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -454,6 +457,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
+- [tools/windowTests/music.lua](tools/windowTests/music.lua)
 - [tools/windowTests/point.lua](tools/windowTests/point.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)

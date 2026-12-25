@@ -1,0 +1,87 @@
+# Function: musicLanguage.function
+
+## Input Contract
+
+A text, UTF-8. A header like every record of UniOS, then one line for each voice:
+
+```
+---record
+type: music
+title: …            free
+tempo: 100          beats per minute, 5 to 1000; a beat is a quarter note
+meter: 4/4          6/8 is 3 beats
+tonic: G4           only needed for ratios
+A4: 440             Hz, 200 to 900
+koron: 50           cents that a koron lowers and a sori raises, 0 to 100
+---
+# a remark
+setar (string, 80%): G4 Ak4:1/2 Bb4:1/2 C5 Bb4 | [ Ak4 G4 ]x2
+```
+
+The values above are the defaults (without title and tonic). `other` can give another tempo, A4 or koron.
+
+| Written | Means |
+|---|---|
+| `C4 F#4 Bb3` | English names, octave 4 when none is written; A4 is the header's A4 |
+| `do re mi fa sol la si`, `دو ر می فا سل لا سی` | the same notes; capitals, half spaces and Persian digits make no difference |
+| `#` `b` `k` `s`, دیز بمل کرن سری, koron, sori | up and down 100 cents, down and up by the koron |
+| `C4^-14` | 14 cents lower |
+| `3/2` | a ratio to the tonic |
+| `440hz` | a frequency |
+| `:3/2` or `:1.5` after a note | its length in beats; 1 when not written |
+| `C4+E4+G4:2` | sound together |
+| `-:1` | silence |
+| `\|` | a bar line: checks that the bar is full. The first one of a voice may come early |
+| `[ … ]x3` | three times |
+| `@72` | from here on another tempo, for all voices |
+
+Sounds: string, flute, organ, bell, drum, or an instrument's name in the table KNOWN. The percentage is the loudness.
+A second line with the same name goes on where the first one ended. The German names H and B are not used: B is si.
+
+## Output Contract
+
+The notes, sorted by beginning, voice, pitch, length. Each: beginning and length in beats as exact fractions, cents above
+A4, voice, beginning and end in seconds, Hz. Or the first mistake with the number of its line, never a part of a piece.
+
+## Execution Behavior
+
+1. **Read** each line from left to right. Every voice has its own place in time. Beats are fractions, never rounded.
+2. **Seconds**: the tempo changes of all voices together, in the order of their beats; between two of them time is
+   beats × 60 / tempo. With another first tempo the later ones keep their proportion.
+3. **Pitch**: Hz = A4 · 2^(cents/1200). A ratio r is the tonic + 1200·log2(r) cents.
+4. **State**: a note is a change (+1) at its beginning and the inverse change (−1) at its end. What sounds at a moment is
+   the sum of the changes until then; at equal times ends come first. The sum of all changes is silence.
+5. **Write** a piece as text: reading that text gives the same notes. Notes of a voice that overlap get lines of their
+   own. A pitch is written as a name, with koron or sori, or with ^cents.
+6. **MIDI, writing**: 5040 ticks for a beat. The key is the nearest half tone, the rest goes to the pitch wheel (±200
+   cents). A wheel belongs to a channel, so notes with different tunings that sound together get different channels,
+   never the drum channel. More than 15 tunings at once do not fit: count them and say so.
+7. **MIDI, reading**: kinds 0 and 1, in beats. A channel (instrument, wheel, its range) belongs to all tracks, so play
+   all tracks together in the order of time. One voice for each track and instrument. A loudness 0 is an end; a note
+   without an end stops with the file. A damaged file is an answer, not an error.
+8. **Sound**: each note is a sum of sine waves at multiples of its frequency (or the ratios of a bell or drum), which get
+   weaker with height and, for strings, bells and drums, with time. 16 bits, one channel, at most 0.9 of full strength.
+
+## Rules
+
+- At most 20000 notes and 10 minutes.
+- A mistake names its line. Nothing is guessed.
+- Loudness is kept for a voice, not for each note, also when a MIDI file says more. The text does not hold dynamics
+  inside a voice, slurs, lyrics, ornaments, or a pitch that slides.
+
+## Translate
+
+Keep the fractions; seconds are only made at the end. In languages where `position + read()` takes the old position first,
+read before you add: this mistake moved every note behind a system message, and only a foreign MIDI library showed it.
+The koron's 50 cents are Vaziri's rule for writing. Measured singers and players differ by more than 10 cents, so it is a
+value of the piece. shur.music is a short phrase written by Claude, not a piece of the radif.
+
+Checked on 2026-12-25 on a PC: 3 pieces as text and as MIDI and back (at most 0.0125 cents off, the step of the wheel);
+their MIDI files and one of 150 random notes with 7 tempos read the same with mido 1.3.3; the strongest frequency of a made sound within 5
+cents of the written one. No phone.
+
+## Cases
+
+Each line of musicLanguage.input is {"text": …, "other": …, "at": seconds}, the same line of musicLanguage.output the
+answer: {"seconds", "notes", "text" (written again), "sounding" (names at that moment)} or {"error"}. Numbers have 6
+decimals.

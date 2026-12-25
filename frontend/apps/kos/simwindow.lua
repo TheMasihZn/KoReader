@@ -13,6 +13,9 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         fps = 4,                                       -- e-ink friendly
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
         zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
+        step = function(sim) end,                      -- optional: what "Step" does, when it is not one frame
+        played = function(sim, on) end,                -- optional: Play or Pause was pressed, or the window closed (on = false)
+        actions = { { text =, callback = function(sim, set, stop) end } }, -- optional: more buttons; set(new_sim) shows another one
     }
 
 "Parameters" shows the controls in place of the formulas; the picture goes on and follows every change.
@@ -72,9 +75,10 @@ function SimWindow.open(o)
     end
 
     local function setPlaying(on)
+        if o.played and on ~= state.playing then pcall(o.played, state.sim, on) end
         state.playing = on
         if on then UIManager:scheduleIn(0.05, tick) end
-        window:refresh()
+        if not window.closed then window:refresh() end
     end
 
     --- The controls, one panel for the whole life of the window: a finger can be on it while the picture is redrawn.
@@ -102,8 +106,12 @@ function SimWindow.open(o)
     local function build(win, width, height)
         local rows = {{
             { text = state.playing and _("Pause") or _("Play"), callback = function() setPlaying(not state.playing) end },
-            { text = _("Step"), callback = function() pcall(o.advance, state.sim) win:refresh() end },
-            { text = _("Reset"), callback = function() state.sim = o.make() win:refresh() end },
+            { text = _("Step"), callback = function() pcall(o.step or o.advance, state.sim) win:refresh() end },
+            { text = _("Reset"), callback = function()
+                if o.played then setPlaying(false) end
+                state.sim = o.make()
+                win:refresh()
+            end },
         }, {
             { text = state.params and _("Formulas") or _("Parameters"), enabled = o.params ~= nil,
                 callback = function() showParams(not state.params) end },
@@ -121,6 +129,15 @@ function SimWindow.open(o)
         }}
         if width >= Screen:scaleBySize(560) then -- one row is enough
             for _i, b in ipairs(table.remove(rows)) do table.insert(rows[1], b) end
+        end
+        if o.actions then
+            local more = {}
+            for i, a in ipairs(o.actions) do
+                more[i] = { text = a.text, callback = function()
+                    a.callback(state.sim, function(sim) state.sim = sim window:refresh() end, function() setPlaying(false) end)
+                end }
+            end
+            table.insert(rows, more)
         end
         local buttons = ButtonTable:new{ buttons = rows, width = width, show_parent = win }
         local scene_h, panel = math.floor(height * 0.5), nil
@@ -163,7 +180,7 @@ function SimWindow.open(o)
     window = AppWindow:open{
         title = o.title,
         build = build,
-        on_close = function() state.playing = false end,
+        on_close = function() if state.playing then setPlaying(false) end end,
     }
     return window
 end
