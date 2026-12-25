@@ -205,10 +205,13 @@ function Motion.changed(a, b)
     local w, h = a:getWidth(), a:getHeight()
     local bytes = ({ [require("ffi/blitbuffer").TYPE_BBRGB32] = 4 })[a:getType()]
     if not bytes or a.stride ~= b.stride then return { x = 0, y = 0, w = w, h = h } end
-    pcall(ffi.cdef, "int memcmp(const void *, const void *, size_t);")
     local pa, pb = ffi.cast("const uint8_t *", a.data), ffi.cast("const uint8_t *", b.data)
-    local stride, row = tonumber(a.stride), w * 4
-    local function same(y) return ffi.C.memcmp(pa + y * stride, pb + y * stride, row) == 0 end
+    local stride = tonumber(a.stride)
+    local function same(y)
+        local qa, qb = ffi.cast("const uint32_t *", pa + y * stride), ffi.cast("const uint32_t *", pb + y * stride)
+        for x = 0, w - 1 do if qa[x] ~= qb[x] then return false end end
+        return true
+    end
     local top, bottom = 0, h - 1
     while top < h and same(top) do top = top + 1 end
     if top == h then return nil end
