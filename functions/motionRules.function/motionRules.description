@@ -1,0 +1,11 @@
+The nine rules of how UniOS moves and answers, for every window, menu, dialog, button and list, and the machine that measures every part against them.
+
+Why: masih, 2026-12-25: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge,
+reveal with masks, stage the focus, Fitts's law, Hick's law, Doherty threshold; "all parts of my os has to be checked
+against all of these". And 2026-12-23: every movement comes from a written, differentiable formula.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/motion.lua (wraps UIManager), frontend/ui/widget/buttondialog.lua (few choices first), frontend/apps/kos/winstyle.lua (hitAt)
+- Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js (U.pulse, U.swap, U.open, U.rubber)
+- Used by: everything UIManager shows; apps/kos/workspace.lua, apps/kos/ui/controls.lua, quicktoggles, lists and scrolled windows
+- Check: luajit tools/corridor/functioncases_test.lua, luajit tests/kos/motiontest.lua, tools/windowTests/run.sh "motion audit"
