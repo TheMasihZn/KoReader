@@ -238,7 +238,7 @@ function TouchMenuItem:onTapSelect(arg, ges)
         --
         self.menu:onMenuSelect(self.item, tap_on_checkmark)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -300,7 +300,7 @@ function TouchMenuItem:onHoldSelect(arg, ges)
         --
         self.menu:onMenuHold(self.item, self.text_truncated)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -875,6 +875,8 @@ function TouchMenu:onLastPage()
 end
 
 function TouchMenu:onGotoPage(nb)
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion and (nb > self.page_num or nb < 1) and Motion.atEnd(self, self.item_group.dimen or self.dimen, nb < 1 and 1 or -1) then return true end
     if nb > self.page_num then -- cycle by swipes only
         nb = 1
     elseif nb < 1 then
@@ -961,6 +963,12 @@ function TouchMenu:onMenuSelect(item, tap_on_checkmark)
         if item.checked or item.checked_func then -- refresh
             if not (item.check_callback_updates_menu or item.check_callback_closes_menu) then
                 self:updateItems()
+                local Motion = package.loaded["apps/kos/ui/motion"]
+                if Motion then -- UniOS: the line that was set glows once
+                    Motion.pulse(function()
+                        for _, row in ipairs(self.item_group) do if row.item == item then return row.dimen end end
+                    end)
+                end
             end
         elseif not item.keep_menu_open then
             self:closeMenu()

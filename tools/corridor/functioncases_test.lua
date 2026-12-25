@@ -73,6 +73,14 @@ end
 
 function STEPS.uiControls() return require("apps/kos/ui/values") end
 
+function STEPS.motionRules()
+    local Motion, steps = require("apps/kos/ui/motion"), {}
+    for _, name in ipairs{ "ease", "push", "bump", "cross", "rubber" } do
+        steps[name] = function(...) return math.floor(Motion[name](...) * 1e6 + 0.5) / 1e6 end
+    end
+    return steps
+end
+
 function STEPS.loadingPlaceholder()
     return {
         bubble = function(...)

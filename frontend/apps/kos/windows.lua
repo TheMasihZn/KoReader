@@ -685,6 +685,7 @@ local function windowMenu(win, after)
         title = Windows.displayTitle(win),
         buttons = {
             {{ text = _("Bring to front"), callback = act(function() Windows.raise(win) end) }},
+            {{ text = _("Close"), callback = act(function() win:close() end) }},
             { { text = _("Dock left"), callback = act(function() Windows.place(win, "left") end) },
               { text = _("Dock bottom"), callback = act(function() Windows.place(win, "bottom") end) },
               { text = _("Dock right"), callback = act(function() Windows.place(win, "right") end) } },
@@ -695,7 +696,6 @@ local function windowMenu(win, after)
                callback = act(function() require("apps/kos/assistslot").openApp(win.kos_app) end) }},
             {{ text = _("New window of this app"), enabled = win.kos_app ~= nil, callback = act(function() Windows.newInstance(win) end) }},
             {{ text = _("Window shape…"), callback = act(function() Windows.shapeMenu(win.kos_app and win.kos_app.id, win) end) }},
-            {{ text = _("Close"), callback = act(function() win:close() end) }},
         },
     }
     UIManager:show(dialog)

@@ -244,7 +244,7 @@ function KeyValueItem:onTap()
             --
             self.callback(self.kv_page, self)
 
-            UIManager:forceRePaint()
+            UIManager:forceRePaint("after")
         end
     else
         -- If no tap callback, allow for displaying the non-truncated

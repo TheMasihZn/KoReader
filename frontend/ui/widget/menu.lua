@@ -553,7 +553,7 @@ function MenuItem:onTapSelect(arg, ges)
         --
         self.menu:onMenuSelect(self.entry, pos)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -586,7 +586,7 @@ function MenuItem:onHoldSelect(arg, ges)
         --
         self.menu:onMenuHold(self.entry, pos)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -1455,12 +1455,20 @@ function Menu:onMenuHold(item)
     return true
 end
 
+-- UniOS: at the end the list gives way like rubber; a second swipe goes on at the other end (apps/kos/ui/motion.lua)
+function Menu:_atEnd(way)
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    return Motion and Motion.atEnd(self, self.item_group and self.item_group.dimen or self.dimen, way)
+end
+
 function Menu:onNextPage()
+    if self.page >= self.page_num and self:_atEnd(-1) then return true end
     local page = self.page < self.page_num and self.page + 1 or 1 -- cycle for swipes only
     return self:onGotoPage(page)
 end
 
 function Menu:onPrevPage()
+    if self.page <= 1 and self:_atEnd(1) then return true end
     local page = self.page > 1 and self.page - 1 or self.page_num -- cycle for swipes only
     return self:onGotoPage(page)
 end

@@ -214,6 +214,8 @@ function Notification:onCloseWidget()
 end
 
 function Notification:onShow()
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion then Motion.pulse(function() return self.frame.dimen end) end -- UniOS: "done" glows once
     UIManager:setDirty(self, function()
         return "ui", self.frame.dimen
     end)

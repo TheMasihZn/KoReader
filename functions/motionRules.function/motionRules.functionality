@@ -1,0 +1,43 @@
+# Function: motionRules.function
+
+## Input Contract
+
+What opens, closes or changes on the screen, the thing that was touched last (a rectangle), and the time since then.
+
+## Output Contract
+
+The pictures in between. The examples are the formulas, each with its arguments: `ease` (time, speed), `push` (time,
+speed), `bump` (time, length), `cross` (time, length), `rubber` (distance past the end, most).
+
+## Execution Behavior
+
+1. **Pulse to confirm.** What was set glows once in the accent colour: `bump(t, 0.36) = sin²(πt / 0.36)`, at most 43 %.
+2. **Expand the same element.** A window, menu or dialog grows out of the thing that was touched and goes back into it. The
+   rectangle is `from + (to − from) · ease(t)`, with `ease(t) = 1 − (1 + wt)·e^(−wt)`, w = 34 per second: a critically damped
+   spring. A window that changes its size grows from its old place; one dialog after another grows out of the first.
+3. **Crossfade icons with blur.** When only a button's own face changed after a tap, old and new cross over in 0.18 s,
+   `cross(t) = (1 − cos(πt / 0.18)) / 2`, softened by a box blur that reaches a tenth of the icon times `bump`.
+4. **Rubber band.** Past an end a list follows the finger by `rubber(x, d) = d · (1 − 1 / (0.55·x / d + 1))` and comes back
+   along `1 − ease`. A swipe or key at the end: `push(t) = wt · e^(1 − wt)`, w = 24. Lists that go round give way at the
+   first swipe and go on at a second one within 1.5 s.
+5. **Reveal with masks.** What grows is a mask with round corners over the finished picture; nothing is stretched.
+6. **Stage the focus.** Behind what asks for an answer the rest gets 32 % darker, once, however many dialogs there are.
+   Not behind messages that go by themselves, a book's selection menu, or while a split or floating keyboard is open.
+7. **Fitts.** Nothing to touch is smaller than 36 units (40 is the aim), a touch up to 10 units beside a thing means it,
+   things at the edge of the screen reach to the edge, and a menu opens beside the finger.
+8. **Hick.** A menu with more than 7 lines shows the first 5, the chosen one, and "More". The order never changes.
+9. **Doherty.** Something new is seen within 0.4 s. Nothing moves longer than 0.36 s. A touch ends every movement at once. Slow
+   work never starts behind a half-open window: it waits for the end, or the window is there at once. A message that
+   ends in "…" shows the bubbles of loadingPlaceholder.
+
+## Rules
+
+- Windows are painted once, before the first picture; moving is copying pixels. The last picture is the painted one, bit for bit.
+- Late pictures are left out, never made up for. One that takes longer than 90 ms ends the movement.
+- E-ink: no movement and no darkness, only rules 7 to 9.
+- Off with the setting kos_motion (Quick settings, Motion); web programs follow the system's wish for less movement.
+
+## Translate
+
+Translate the formulas first and run every example. Then find the one place through which everything is shown and closed, and
+hold the picture back there until the first step is drawn.

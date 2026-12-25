@@ -122,6 +122,13 @@ local util = require("util")
 local _ = require("gettext")
 
 local InputDialog = FocusManager:extend{
+    -- UniOS (apps/kos/ui/motion.lua): the rest of the screen darkens behind a question, not around a whole window. A
+    -- split or floating keyboard is there to read what lies behind it while typing: then nothing darkens.
+    stage_focus = function(self)
+        if self.fullscreen or self.in_window or self.covers_fullscreen then return false end
+        local ok, mode = pcall(function() return require("apps/kos/kbdplace").mode() end)
+        return not ok or mode == "docked"
+    end,
     kos_toolbar_builtin = true, -- the KOReader OS row on the keyboard is built in (see kos_toolbar below)
     is_always_active = true,
     title = "",

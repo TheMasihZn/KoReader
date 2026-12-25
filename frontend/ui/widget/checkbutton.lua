@@ -193,7 +193,7 @@ function CheckButton:onTapCheckButton()
                 self.callback()
             end
 
-            UIManager:forceRePaint()
+            UIManager:forceRePaint("after")
         end
     end
     return true
@@ -228,6 +228,12 @@ function CheckButton:onHoldReleaseCheckButton()
 end
 
 function CheckButton:toggleCheck()
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion and self.dimen then -- UniOS: the box turns into the other one, then the line glows once
+        local d = self.dimen
+        Motion.swap(d.x and { x = d.x, y = d.y, w = math.min(d.w, d.h), h = d.h })
+        Motion.pulse(function() return self.dimen end)
+    end
     self:initCheckButton(not self.checked)
     UIManager:setDirty(self.parent, function()
         return "ui", self.dimen

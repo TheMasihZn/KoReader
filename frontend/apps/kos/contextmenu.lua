@@ -1,5 +1,5 @@
 --[[--
-The right-click of a touch screen: hold something and a small menu opens right there, with buttons big enough for a finger.
+The right-click of a touch screen: hold something and a small menu opens right there (ButtonDialog:_besideFinger), with buttons big enough for a finger.
 
     ContextMenu.show{ title = "Light", items = { { text = "Change", callback = fn }, { text = "Reset", callback = fn } } }
     ContextMenu.size()          -> button height in pixels, from the setting kos_context_size (small, medium, large)

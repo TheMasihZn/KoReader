@@ -207,6 +207,8 @@ end)
 pcall(function() require("apps/kos/thumbinput").install() end)
 -- One shape for everything that is dragged, and the pen's trail (apps/kos/dragshape.lua)
 pcall(function() require("apps/kos/dragshape").install() end)
+-- How windows, menus, buttons and lists move, the same everywhere (apps/kos/ui/motion.lua). Last: it shows what all others painted.
+pcall(function() require("apps/kos/ui/motion").install() end)
 
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)
