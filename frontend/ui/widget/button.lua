@@ -335,6 +335,7 @@ end
 
 function Button:setText(text, width)
     if text ~= self.text then
+        self:_crossfade()
         -- Don't trash the frame if we're already a text button, and we're keeping the geometry intact
         if self.text and width and width == self.width and not self.did_truncation_tweaks then
             self.text = text
@@ -348,8 +349,15 @@ function Button:setText(text, width)
     end
 end
 
+-- UniOS: a small button's old and new face cross over in a blur (apps/kos/ui/motion.lua)
+function Button:_crossfade()
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion then Motion.swap(self[1] and self[1].dimen) end
+end
+
 function Button:setIcon(icon, width)
     if icon ~= self.icon then
+        self:_crossfade()
         self.icon = icon
         self.width = width
         self.label_widget:free()
@@ -567,7 +575,7 @@ function Button:onTapSelectButton()
                 -- Check if the callback reset transparency...
                 is_translucent = is_translucent and self.show_parent.movable.alpha
 
-                UIManager:forceRePaint() -- Ensures whatever the callback wanted to paint will be shown *now*...
+                UIManager:forceRePaint("after") -- Ensures whatever the callback wanted to paint will be shown *now*...
                 if self.vsync then
                     -- NOTE: This is mainly useful when the callback caused a REAGL update that we do not explicitly fence via MXCFB_WAIT_FOR_UPDATE_COMPLETE already, (i.e., Kobo Mk. 7).
                     UIManager:waitForVSync() -- ...and that the EPDC will not wait to coalesce it with the *next* update,

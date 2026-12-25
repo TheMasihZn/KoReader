@@ -46,6 +46,8 @@ local Screen = Device.screen
 
 local InfoMessage = InputContainer:extend{
     modal = true,
+    -- UniOS (apps/kos/ui/motion.lua): the rest of the screen darkens behind what waits to be read, not behind what goes by itself
+    stage_focus = function(self) return self.dismissable and not self.timeout and not self.invisible and not self:isWork() end,
     honor_silent_mode = true,
     face = nil,
     monospace_font = false,
@@ -229,7 +231,13 @@ function InfoMessage:init()
     end
 end
 
+--- "Loading…": a message about work that is going on. It gets the bubbles of the one placeholder (apps/kos/ui/loading.lua).
+function InfoMessage:isWork()
+    return type(self.text) == "string" and (self.text:match("…%s*$") or self.text:match("%.%.%.%s*$")) ~= nil
+end
+
 function InfoMessage:onCloseWidget()
+    if self._work_done then self._work_done() self._work_done = nil end
     -- If we were closed early, drop the scheduled timeout
     if self._timeout_func then
         UIManager:unschedule(self._timeout_func)
@@ -301,6 +309,10 @@ end
 function InfoMessage:paintTo(bb, x, y)
     if self.invisible then
         return
+    end
+    if self._work_done == nil and not self.alpha and self:isWork() then
+        local ok, done = pcall(function() return require("apps/kos/ui/loading").start(self.movable, { parent = self, old = 0.8 }) end)
+        self._work_done = ok and done or false
     end
     InputContainer.paintTo(self, bb, x, y)
 end

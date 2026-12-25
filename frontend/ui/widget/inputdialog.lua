@@ -122,6 +122,8 @@ local util = require("util")
 local _ = require("gettext")
 
 local InputDialog = FocusManager:extend{
+    -- UniOS (apps/kos/ui/motion.lua): the rest of the screen darkens behind a question, not around a whole window
+    stage_focus = function(self) return not (self.fullscreen or self.in_window or self.covers_fullscreen) end,
     kos_toolbar_builtin = true, -- the KOReader OS row on the keyboard is built in (see kos_toolbar below)
     is_always_active = true,
     title = "",

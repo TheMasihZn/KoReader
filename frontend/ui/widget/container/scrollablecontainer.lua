@@ -508,6 +508,8 @@ function ScrollableContainer:onScrollableSwipe(_, ges)
         return false
     end
     self._scrolling = false -- could have been set by "pan" event received before "swipe"
+    self:_endLive(true)
+    local was_x, was_y = self._scroll_offset_x, self._scroll_offset_y
     local direction = ges.direction
     if self.swipe_full_view then
         -- Swipe by a full visible area, no matter the swipe distance
@@ -532,6 +534,11 @@ function ScrollableContainer:onScrollableSwipe(_, ges)
         elseif direction == "southeast" then self:_scrollBy(-sq_distance, -sq_distance, true)
         elseif direction == "southwest" then self:_scrollBy(sq_distance, -sq_distance, true)
         end
+    end
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion and was_x == self._scroll_offset_x and was_y == self._scroll_offset_y then -- UniOS: past the end it gives way
+        local way = ({ north = { 0, -1 }, south = { 0, 1 }, west = { -1, 0 }, east = { 1, 0 } })[direction]
+        if way then Motion.nudge(self:getCropRegion(), way[1] * Motion.give(), way[2] * Motion.give()) end
     end
     return true
 end
@@ -602,6 +609,35 @@ function ScrollableContainer:onScrollableHoldRelease(_, ges)
     return false
 end
 
+-- UniOS: the content follows the finger, and past an end on a rubber band (apps/kos/ui/motion.lua). Not on e-ink, where
+-- it moves once, when the finger leaves.
+function ScrollableContainer:_followFinger(dx, dy)
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if not (Motion and Motion.enabled()) or BD.mirroredUILayout() then return end
+    self._live = self._live or { x = self._scroll_offset_x, y = self._scroll_offset_y }
+    local function along(from, by, most, room)
+        if most <= 0 then return from end
+        return Math.round(Motion.stretch(from - by, 0, most, room / 3))
+    end
+    self._scroll_offset_x = along(self._live.x, dx, self._max_scroll_offset_x, self._crop_w)
+    self._scroll_offset_y = along(self._live.y, dy, self._max_scroll_offset_y, self._crop_h)
+    self:_updateScrollBars()
+    UIManager:setDirty(self.show_parent, function() return "fast", self.dimen end)
+end
+
+-- Back to where the drag began, for the code that scrolls once. Returns how far past an end the content was drawn.
+function ScrollableContainer:_endLive(flick)
+    local live = self._live
+    if not live then return end
+    self._live = nil
+    local x, y = self._scroll_offset_x, self._scroll_offset_y
+    self._scroll_offset_x, self._scroll_offset_y = live.x, live.y
+    if flick then return end
+    local past_x = x - math.max(0, math.min(self._max_scroll_offset_x, x))
+    local past_y = y - math.max(0, math.min(self._max_scroll_offset_y, y))
+    if past_x ~= 0 or past_y ~= 0 then return -past_x, -past_y end
+end
+
 function ScrollableContainer:onScrollablePan(_, ges)
     if not self._is_scrollable then
         return false
@@ -612,6 +648,7 @@ function ScrollableContainer:onScrollablePan(_, ges)
         self._scrolling = true
         self._scroll_relative_x = ges.relative.x
         self._scroll_relative_y = ges.relative.y
+        self:_followFinger(ges.relative.x, ges.relative.y)
         return true
     end
     return false
@@ -631,7 +668,9 @@ function ScrollableContainer:onScrollablePanRelease(_, ges)
     end
     logger.dbg("ScrollableContainer:onScrollablePanRelease", ges)
     if self._scrolling then
+        local past_x, past_y = self:_endLive()
         self:_scrollBy(-self._scroll_relative_x, -self._scroll_relative_y)
+        if past_x then package.loaded["apps/kos/ui/motion"].settle(self:getCropRegion(), past_x, past_y) end
         self._scrolling = false
         self._scroll_relative_x = nil
         self._scroll_relative_y = nil

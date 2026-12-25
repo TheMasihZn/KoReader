@@ -108,11 +108,20 @@ function Style.unique(apps)
 end
 
 --- The last area in `hits` that contains the point (areas drawn later lie on top).
-function Style.hitAt(hits, x, y)
+function Style.hitAt(hits, x, y, slop)
     for i = #hits, 1, -1 do
         local h = hits[i]
         if x >= h.x and x < h.x + h.w and y >= h.y and y < h.y + h.h then return h end
     end
+    -- beside everything, but only just: the nearest one is meant (`slop` pixels at most)
+    local best, least = nil, (slop or 0) ^ 2
+    for i = #hits, 1, -1 do
+        local h = hits[i]
+        local dx, dy = math.max(h.x - x, 0, x - h.x - h.w + 1), math.max(h.y - y, 0, y - h.y - h.h + 1)
+        local far = dx * dx + dy * dy
+        if far < least then best, least = h, far end
+    end
+    return best
 end
 
 --- Colour of the wallpaper at (u, v) in 0..1: light blue sky with folded ribbons rising from below.
@@ -435,7 +444,9 @@ function Style.panel()
     end
     -- `takes_all` = a touch on no area is swallowed too. (Not called `modal`: UIManager keeps modal widgets on top.)
     function Panel:_touch(ges, kind)
-        local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y)
+        local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y, Style.dp(10))
+        local Motion = package.loaded["apps/kos/ui/motion"]
+        if h and Motion then Motion.from(h) end -- what opens now grows out of it
         if h and h[kind] then h[kind]() end
         return h ~= nil or self.takes_all == true
     end

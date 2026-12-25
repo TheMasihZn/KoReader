@@ -15,6 +15,7 @@ A number is ordinary text, only bold: a tap edits it in place, with a small numb
 keyboard covers anything. Dragging and then holding still makes the steps ten times finer, up to three times.
 ]]
 
+local Motion = require("apps/kos/ui/motion")
 local Style = require("apps/kos/winstyle")
 local Values = require("apps/kos/ui/values")
 local Device = require("device")
@@ -114,6 +115,7 @@ KIND.ruler = {
     draw = function(panel, p, c, x, y, w)
         local s, v, col = c.spec, panel:value(c), p.c
         local q, gap, mid = (s.step or 1) / 10 ^ c.zoom, dp(8), w / 2
+        v = v + (c.past or 0) / gap * q -- past its end the line gives way
         local n = math.ceil(mid / gap)
         for i = math.ceil(v / q - n), math.floor(v / q + n) do
             local at = i * q
@@ -137,12 +139,20 @@ KIND.ruler = {
         triangle(p, { x + mid - dp(6), y + dp(2) }, { x + mid + dp(6), y + dp(2) }, { x + mid, y + dp(11) }, col.accent)
         p:rect(math.floor(x + mid - dp(1)), y + dp(9), dp(2), dp(18), col.accent)
     end,
-    down = function(panel, c) c.raw = panel:value(c) end,
+    down = function(panel, c) c.raw, c.past = panel:value(c), 0 end,
     move = function(panel, c, _x, _y, dx)
-        local s = c.spec
-        c.raw = Values.inside(s, c.raw - dx / dp(8) * (s.step or 1) / 10 ^ c.zoom)
+        local s, one = c.spec, (c.spec.step or 1) / 10 ^ c.zoom / dp(8) -- the value of one pixel
+        local free = c.raw - dx * one
+        c.raw = Values.inside(s, free)
+        if not s.loop and Motion.enabled() then -- `raw` stays where the finger is, the line follows on a rubber band
+            c.past = Motion.rubber((free - c.raw) / one, c.w / 3)
+            panel:set(c, Values.snap(s, c.raw, c.zoom))
+            c.raw = free
+            return
+        end
         panel:set(c, Values.snap(s, c.raw, c.zoom))
     end,
+    up = function(panel, c) panel:comeBack(c) end,
 }
 
 KIND.arrow = {
@@ -424,8 +434,35 @@ local function class()
         UIManager:setDirty(self.show_parent, "ui", self.dimen)
     end
 
+    --- What was pulled past its end goes back, as a spring does.
+    function Panel:comeBack(c)
+        local time = require("ui/time")
+        local far, began = c.past or 0, time.now()
+        if far == 0 then return end
+        local function step()
+            if self.active == c or not self.items then return end
+            c.past = far * (1 - Motion.ease(time.to_s(time.now() - began), Motion.NUDGE_SPEED))
+            if math.abs(c.past) < 0.5 then c.past = 0 end
+            self:repaint()
+            if c.past ~= 0 then UIManager:scheduleIn(0.012, step) end
+        end
+        step()
+    end
+
+    --- The value of control c was set for good: it glows once.
+    function Panel:confirm(c)
+        Motion.pulse(function()
+            local d = self.dimen
+            local x, y, w, h = c.left + c.x, c.top - self.offset + c.y, c.w, c.h
+            if c.value_x then x, y, w, h = c.value_x - dp(6), c.value_y + dp(4), c.value_w + c.unit_w + dp(12), c.line - dp(8) end
+            if y < 0 or y + h > self.height then return end
+            return { x = d.x + x, y = d.y + y, w = w, h = h }
+        end)
+    end
+
     function Panel:set(c, v)
         if v == self:value(c) then return end
+        c.was_set = true
         self.state[c.spec.key] = v
         if self.changed then self.changed(c.spec.key, v) end
         self:repaint()
@@ -493,7 +530,11 @@ local function class()
         if not c then return end
         local v = Values.read(c.spec, c.edit)
         self.editing, c.edit = nil, nil
-        if v and Values.fmt(v) ~= Values.fmt(self:value(c)) then self:set(c, v) end
+        if v and Values.fmt(v) ~= Values.fmt(self:value(c)) then
+            self:set(c, v)
+            c.was_set = nil
+            self:confirm(c)
+        end
         self:repaint()
     end
 
@@ -527,6 +568,14 @@ local function class()
             if c.value_x and x >= c.value_x - dp(4) and x < c.value_x + c.value_w + c.unit_w + dp(6)
                 and y >= c.value_y and y < c.value_y + c.line then return c, "value" end
         end
+        -- just beside everything: the nearest control is meant
+        local best, least = nil, dp(12) ^ 2
+        for _i, c in ipairs(self.items) do
+            local cx, cy = x - c.left - c.x, y - (c.top - self.offset) - c.y
+            local far = math.max(-cx, 0, cx - c.w) ^ 2 + math.max(-cy, 0, cy - c.h) ^ 2
+            if far < least then best, least = c, far end
+        end
+        if best then return best, "control" end
     end
 
     local function inner(self, c, pos)
@@ -562,7 +611,9 @@ local function class()
         local c = self.active
         if not c then
             if self.scroll_from and self.full > self.height and ges.start_pos and self.dimen:contains(ges.start_pos) then
-                self.offset = math.max(0, math.min(self.full - self.height, self.scroll_from + ges.start_pos.y - ges.pos.y))
+                local want, most = self.scroll_from + ges.start_pos.y - ges.pos.y, self.full - self.height
+                self.offset = Motion.enabled() and math.floor(Motion.stretch(want, 0, most, self.height / 3) + 0.5)
+                    or math.max(0, math.min(most, want))
                 self:repaint()
                 return true
             end
@@ -585,11 +636,20 @@ local function class()
     --- The finger is gone. Returns true when it was on a control.
     function Panel:release()
         local c = self.active
-        if not c then return false end
+        if not c then
+            local inside = math.max(0, math.min(self.full - self.height, self.offset))
+            if inside ~= self.offset then -- scrolled past an end
+                Motion.settle(self.dimen, 0, inside - self.offset)
+                self.offset = inside
+                self:repaint()
+            end
+            return false
+        end
         self.active = nil
         self:rest()
         c.zoom = 0
         if KIND[c.kind].up then KIND[c.kind].up(self, c) end
+        if c.was_set then c.was_set = nil self:confirm(c) end
         self:repaint()
         return true
     end
@@ -610,10 +670,13 @@ local function class()
             if c ~= self.editing then self:edit(c) end
         elseif part then
             local kind, x, y = KIND[c.kind], inner(self, c, ges.pos)
-            if kind.tap then kind.tap(self, c, x, y)
+            if kind.tap then
+                kind.tap(self, c, x, y)
+                if c.was_set then c.was_set = nil self:confirm(c) end
             elseif c.kind ~= "ruler" then -- the arrow and the hand jump to the finger
                 kind.down(self, c, x, y)
                 if kind.up then kind.up(self, c) end
+                if c.was_set then c.was_set = nil self:confirm(c) end
                 self:repaint()
             end
         end

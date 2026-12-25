@@ -28,6 +28,7 @@ local HorizontalSpan = require("ui/widget/horizontalspan")
 local IconWidget = require("ui/widget/iconwidget")
 local InfoMessage = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
+local Motion = require("apps/kos/ui/motion")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local QuickTiles = require("apps/kos/quicktiles")
 local TextBoxWidget = require("ui/widget/textboxwidget")
@@ -401,8 +402,15 @@ function QuickToggles:launchApp()
     local function save()
         G_reader_settings:saveSetting(QuickTiles.SETTINGS_KEY, QuickTiles.serialize(lay, self:savedLayout()))
     end
+    local shown = {} -- the tiles on the screen, by id
     local function refresh()
         if win then win:refresh() end
+    end
+    -- A tile was switched: its old and new face cross over, then it glows once (apps/kos/ui/motion.lua).
+    local function refreshTile(tile)
+        Motion.swap(shown[tile.id] and shown[tile.id].dimen)
+        refresh()
+        Motion.pulse(function() return shown[tile.id] and shown[tile.id].dimen end)
     end
     local function indexIn(list, id)
         for i, t in ipairs(list) do if t.id == id then return i end end
@@ -414,7 +422,7 @@ function QuickToggles:launchApp()
             if effect == "restart" then state.restart = true end
             if effect ~= "opened" then
                 -- night mode, scaling and Wi-Fi finish on the next tick: redraw after them
-                UIManager:nextTick(refresh)
+                UIManager:nextTick(refreshTile, tile)
             end
             return
         end
@@ -476,7 +484,8 @@ function QuickToggles:launchApp()
         state.page = math.max(1, math.min(state.page, pages))
         local function go(delta)
             local p = state.page + delta
-            if p >= 1 and p <= pages then state.page = p refresh() end
+            if p >= 1 and p <= pages then state.page = p refresh()
+            else Motion.nudge(w.dimen, delta > 0 and -Motion.give() or Motion.give(), 0) end
         end
         local row = {}
         local function btn(b) row[#row + 1] = b end
@@ -546,7 +555,7 @@ function QuickToggles:launchApp()
                 local t = on_page[(r - 1) * g.cols + c]
                 if t then
                     if c > 1 then hg[#hg + 1] = HorizontalSpan:new{ width = g.gap } end
-                    hg[#hg + 1] = Tile:new{
+                    shown[t.id] = Tile:new{
                         tile = t,
                         state = QuickTiles.state(t, ctx),
                         width = g.tile_w,
@@ -556,10 +565,11 @@ function QuickToggles:launchApp()
                         on_tap = onTap,
                         on_slide = not state.edit and function(tile, frac)
                             QuickTiles.slide(tile, ctx, frac)
-                            UIManager:nextTick(refresh)
+                            UIManager:nextTick(refreshTile, tile)
                         end or nil,
                         on_hold = onHold,
                     }
+                    hg[#hg + 1] = shown[t.id]
                 end
             end
             grid[#grid + 1] = hg

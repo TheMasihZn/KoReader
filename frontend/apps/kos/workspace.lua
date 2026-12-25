@@ -46,9 +46,11 @@ local Event = require("ui/event")
 local DragShape = require("apps/kos/dragshape")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
+local Motion = require("apps/kos/ui/motion")
 local Resources = require("apps/kos/resources")
 local SubScreen = require("apps/kos/subscreen")
 local InputContainer = require("ui/widget/container/inputcontainer")
+local Style = require("apps/kos/winstyle")
 local Size = require("ui/size")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -427,6 +429,7 @@ function Workspace:addPane(params, opts)
     self.maximized = opts.max and pane or nil
     self:_attach(pane, place, opts)
     self.focused = pane
+    self:_moving(pane)
     self:show()
     -- "Dock left" on Home is a choice for next time as well.
     if opts.place and opts.place ~= "tile" and not opts.auto and not opts.window then self:_remember(pane) end
@@ -639,6 +642,11 @@ end
 --- Takes a window off the screen; it stays open, in the window list and on its stripe.
 function Workspace:hidePane(pane)
     require("apps/kos/windows").closeKeyboardOf(pane)
+    if self.shown and pane.rect then -- it goes down, to where its button on the taskbar is
+        local Screen = Device.screen
+        local w = Style.dp(48)
+        Motion.shut(pane.rect, { x = math.floor((Screen:getWidth() - w) / 2), y = Screen:getHeight() - 1, w = w, h = 1 })
+    end
     if self.maximized == pane then self.maximized = nil end
     if pane.place == "tile" then
         if not self:_detach(pane) then return end
@@ -655,6 +663,7 @@ end
 
 --- Brings a window back (or to the front) and focuses it.
 function Workspace:showPane(pane)
+    local was = self.shown and self:isVisible(pane)
     if self.maximized and self.maximized ~= pane then self.maximized = nil end
     if pane.place == "tile" then
         if removeFrom(self.hidden, pane) then self:_attachTile(pane, {}) end
@@ -664,6 +673,7 @@ function Workspace:showPane(pane)
     else
         self:_openDock(pane.place, pane)
     end
+    if not was then self:_moving(pane) end
     self.focused = pane
     self:show()
 end
@@ -675,6 +685,7 @@ function Workspace:toggleMaximize(pane)
     end
     if self.maximized == pane then self.maximized = nil else self.maximized = pane end
     self.focused = pane
+    self:_moving(pane, pane.rect)
     require("apps/kos/windows").rememberMax(pane, self.maximized == pane)
     self:relayout()
 end
@@ -713,6 +724,7 @@ function Workspace:hideWorkspace()
 end
 
 function Workspace:closePane(pane)
+    if self.shown and pane.rect and self:isVisible(pane) then Motion.shut(pane.rect) end
     if self.maximized == pane then self.maximized = nil end
     if not self:_release(pane) then return end
     require("apps/kos/windows").closeKeyboardOf(pane)
@@ -1112,6 +1124,11 @@ end
 
 function Workspace:_markHidden()
     for _, p in ipairs(self:allPanes()) do p._minimized = not self:isVisible(p) or nil end
+end
+
+--- The next picture shows this window in a new place: it grows out of `from`, or of what was touched.
+function Workspace:_moving(pane, from)
+    Motion.open(function() return self.shown and self:isVisible(pane) and pane.rect or nil end, from)
 end
 
 function Workspace:show()

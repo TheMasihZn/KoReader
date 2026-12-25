@@ -47,11 +47,14 @@ local function sprite(r)
 end
 
 --- Covers `widget` until the function it returns is called.
-function Loading.start(widget)
+-- o.parent: the window to paint again, when the widget has no show_parent. o.old: how much of the old content is seen.
+function Loading.start(widget, o)
+    o = o or {}
     local Blitbuffer = require("ffi/blitbuffer")
     local Device = require("device")
     local UIManager = require("ui/uimanager")
-    local d = widget.dimen
+    local d = widget.dimen and widget.dimen.w > 0 and widget.dimen or widget:getSize()
+    local window, seen = o.parent or widget.show_parent or widget, o.old or OLD
     if not (d and d.w > 0 and d.h > 0) or widget._loading then return widget._loading or function() end end
     local paint, old, still, frame = widget.paintTo, nil, Device:hasEinkScreen(), Blitbuffer.new(d.w, d.h, Blitbuffer.TYPE_BBRGB32)
     local over = false
@@ -63,23 +66,23 @@ function Loading.start(widget)
             old = Blitbuffer.new(w, h, Blitbuffer.TYPE_BBRGB32)
             old:blitFrom(bb, 0, 0, x, y, w, h)
         end
-        self.dimen.x, self.dimen.y = x, y
+        if self.dimen then self.dimen.x, self.dimen.y = x, y end
         frame:paintRectRGB32(0, 0, w, h, Style.color(Style.palette(Style.dark()).card))
         for i = 1, COUNT do
             local cx, cy, r = Loading.bubble(i, t, w, h)
             local spot, size = sprite(r)
             frame:alphablitFrom(spot, math.floor(cx - size), math.floor(cy - size), 0, 0, 2 * size, 2 * size)
         end
-        frame:addblitFrom(old, 0, 0, 0, 0, w, h, OLD)
+        frame:addblitFrom(old, 0, 0, 0, 0, w, h, seen)
         bb:blitFrom(frame, x, y, 0, 0, w, h)
     end
     local function tick()
         if over then return end
         t = t + 0.1
-        UIManager:setDirty(widget.show_parent or widget, "ui", widget.dimen)
+        UIManager:setDirty(window, "ui", widget.dimen)
         UIManager:scheduleIn(0.1, tick)
     end
-    UIManager:setDirty(widget.show_parent or widget, "ui", d)
+    UIManager:setDirty(window, "ui", d)
     if not still then UIManager:scheduleIn(0.1, tick) end
     widget._loading = function()
         if over then return end
@@ -88,7 +91,7 @@ function Loading.start(widget)
         widget.paintTo, widget._loading = paint, nil
         if old then old:free() end
         frame:free()
-        UIManager:setDirty(widget.show_parent or widget, "ui", widget.dimen)
+        UIManager:setDirty(window, "ui", widget.dimen)
     end
     return widget._loading
 end

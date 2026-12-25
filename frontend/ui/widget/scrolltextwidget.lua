@@ -273,10 +273,15 @@ end
 
 function ScrollTextWidget:scrollText(direction)
     if direction == 0 then return end
+    local before = self.text_widget.virtual_line_num
     if direction > 0 then
         self.text_widget:scrollDown()
     else
         self.text_widget:scrollUp()
+    end
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion and before == self.text_widget.virtual_line_num then -- UniOS: past the end it gives way
+        Motion.nudge(self.dimen, 0, direction > 0 and -Motion.give() or Motion.give())
     end
     self:updateScrollBar(true)
 end

@@ -82,7 +82,17 @@ local ButtonDialog = FocusManager:extend{
     info_padding = Size.padding.default,
     info_margin = Size.margin.default,
     dismissable = true, -- set to false if any button callback is required
+    -- UniOS (apps/kos/ui/motion.lua): the rest of the screen darkens, except behind the menu of a selection in a book
+    stage_focus = function(self) return not self.anchor end,
 }
+
+--- UniOS: a menu (one choice in each row) opens beside the thing it belongs to: the finger is there already.
+function ButtonDialog:_besideFinger()
+    if self.anchor or #(self.buttons or {}) < 2 then return end
+    for _, row in ipairs(self.buttons) do if #row ~= 1 then return end end
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    return Motion and Motion.touched()
+end
 
 function ButtonDialog:init()
     -- If the device doesn't support Kaleido wfm, or color is disabled, don't bother tweaking the wfm
@@ -245,7 +255,7 @@ function ButtonDialog:init()
     end
     self.movable = MovableContainer:new{
         alpha = self.alpha,
-        anchor = self.anchor,
+        anchor = self.anchor or self:_besideFinger(),
         FrameContainer:new{
             background = Blitbuffer.COLOR_WHITE,
             bordersize = Size.border.window,
