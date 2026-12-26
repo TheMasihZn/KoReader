@@ -96,7 +96,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (175)
+## kos modules (176)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -156,8 +156,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 - **httpadapter**: [frontend/apps/kos/httpadapter.lua](frontend/apps/kos/httpadapter.lua) — Plain HTTP in and out for the REST router: turns the text of one request into a router request, and the router's answer into the text of a response. The socket loop lives in the p…
 - **iconeditor**: [frontend/apps/kos/iconeditor.lua](frontend/apps/kos/iconeditor.lua) — The icon window: hold any icon of UniOS and it opens for that icon.
-- **iconfont**: [frontend/apps/kos/iconfont.lua](frontend/apps/kos/iconfont.lua) — Every icon as a character of one font, new ones by themselves (functions/iconFont.function).
-- **iconmeanings**: [frontend/apps/kos/iconmeanings.lua](frontend/apps/kos/iconmeanings.lua) — What every icon is called in each language, and which icon a word stands for: one table, apps/kos/icons.data.csv (functions/iconMeanings.function).
+- **iconfont**: [frontend/apps/kos/iconfont.lua](frontend/apps/kos/iconfont.lua) — All icons as one font: every icon is a character with an address that never changes (functions/iconFont.function).
+- **iconmeanings**: [frontend/apps/kos/iconmeanings.lua](frontend/apps/kos/iconmeanings.lua) — Every icon, what it is called in each language, what that means, and its character: apps/kos/icons.data.csv (functions/iconMeanings.function).
 - **idehandoff**: [frontend/apps/kos/idehandoff.lua](frontend/apps/kos/idehandoff.lua) — Open a file in an IDE (IntelliJ, Android Studio, or any app the user names) with an Android intent.
 - **infiniframe**: [frontend/apps/kos/infiniframe.lua](frontend/apps/kos/infiniframe.lua) — InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for KOReader OS.
 - **infocore**: [frontend/apps/kos/infocore.lua](frontend/apps/kos/infocore.lua) — InfoCore: Biological Core Information Factorizer for D:\Q & KOReader OS.
@@ -334,7 +334,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (147)
+## Tools and tests (150)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -367,6 +367,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/gemmavectors_test.lua](tools/corridor/gemmavectors_test.lua)
 - [tools/corridor/gestures_alm_test.lua](tools/corridor/gestures_alm_test.lua)
 - [tools/corridor/gestureset_test.lua](tools/corridor/gestureset_test.lua)
+- [tools/corridor/iconfont_test.lua](tools/corridor/iconfont_test.lua)
 - [tools/corridor/iconmeanings_test.lua](tools/corridor/iconmeanings_test.lua)
 - [tools/corridor/ipastream_test.lua](tools/corridor/ipastream_test.lua)
 - [tools/corridor/kbdplace_test.lua](tools/corridor/kbdplace_test.lua)
@@ -469,6 +470,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
+- [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
