@@ -26,7 +26,7 @@ M.PROGRAMS = {
     { "alphabet" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" }, { "dice" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gdrive" },
     { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "latexsymbols" }, { "latexview" },
-    { "lightlab" }, { "livestate" }, { "logcat" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
+    { "lightlab" }, { "livestate" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
     { "quicktoggles" }, { "readingcomfort" }, { "reminders" }, { "restbot" }, { "servicecenter" }, { "share" },
     { "sheets" }, { "snapshot" }, { "studio" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "updates" }, { "versions" },
     { "viewer3d" }, { "voicewave", SWITCH }, { "voxelroom" }, { "whatsbuilt" }, { "zorinremote" },
