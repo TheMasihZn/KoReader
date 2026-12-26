@@ -1,0 +1,59 @@
+# Function: keyboardApart.function
+
+apartRects(sw, sh, lsize, rsize, saved, rest) -> [left, right]
+
+## Input Contract
+
+**sw, sh**: the screen in px. **lsize, rsize**: `{w, h}` of the left and right half. **saved**: `keyboard_apart` =
+`{left: [fx, fy], right: [fx, fy]}` (top-left corners as fractions of the screen) or null. **rest**: the y a half rests
+on by default (the screen's height less the window bar and taskbar it must not cover).
+
+Gestures (not in the example lines): a pan that starts in the top strip of a half (0.6 key tall, at least 24 px) drags
+that half; a pan or hold-pan that starts on the stick pushes it (dx, dy from where the finger came down); a tap on the
+stick clicks. Settings: keyboard_stick (default on), keyboard_stick_side ("right" default, or "left").
+
+The example lines are [sw, sh, lsize, rsize, saved, rest]; the output lines are [left, right] as {x, y, w, h}.
+
+## Output Contract
+
+The two rectangles in screen px. The keyboard then reports KbdPlace.get() = {mode: "apart", visible, rect: the box round
+both, gap: the free rectangle between them (their shared height) or null, halves: {left, right}} and broadcasts
+KeyboardPlacementChanged. While the stick is pushed the pointer (apps/kos/pointer.lua) moves; a tap clicks.
+
+## Execution Behavior
+
+1. Without a saved place: left half at x = 0, right half at x = sw - its width, both resting with their bottom on `rest`.
+2. With a saved place: x = round(fx * sw), y = round(fy * sh), then kept on screen: 0 <= x <= sw - w, 0 <= y <= sh - h.
+   A saved half may go down to the screen's very edge (sh), below `rest`.
+3. Keep apart (APART_MIN_PX = 24): two rectangles are too close when, grown by 24 px, they overlap. Then the right half
+   (or the half being dragged) moves to the nearest of four spots that fit on screen: just left of the other, just right
+   of it, just above it, just below it (24 px away), nearest by |dx| + |dy|. If none fits, both go back to step 1.
+4. gap: when one half is left of the other, x from the left one's right edge to the right one's left edge, y and h the
+   height both share; nil when they don't stand side by side or share no height.
+5. Mode "split" is the same with no saved place; dragging a half of a split keyboard saves both places and switches to
+   "apart". The mode key goes from "apart" to "floating", as from "split".
+
+## Key sizes
+Each key is (sw - sw * 0.30 - stick width - (keys in the first row + 1) * key padding - 2 * padding) / keys in the first row
+wide. The space bar is at most 1.5 keys. Rows are split where the summed widths come closest to half.
+
+## The stick
+- Width 7 mm (round(7 / 25.4 * dpi)). It takes a strip at the outer side of its half (left edge of the left half, right
+  edge of the right half), inside the half's frame, as tall as two keys (never taller than the half), centred.
+  Drawn as a red disc (radius 0.32 of the smaller side, at least 4 px; black on screens without colour).
+- Push d mm (distance of the finger from where it came down): e = d - 0.8 (dead zone); no move when e <= 0.
+  Speed = min(250, 12 * e^1.6) mm/s, in the push's direction, converted to px with the dpi.
+- While pushed, every 16 ms the pointer moves speed * dt (dt at most 0.1 s), whole pixels, carrying the remainder.
+  If no pointer is shown it appears where it last was, or in the screen's middle.
+- Release (pan_release, hold_release, swipe) stops at once. A tap clicks at the pointer.
+
+## Rules
+- A dragged half is never left off screen or closer than 24 px to the other.
+- Opening on another screen (fold, rotation) keeps the fractions; halves that would touch go back to the corners.
+- Pure parts (apartRects, keepApart, apartGap, speed, rect) touch no screen and no files.
+
+## Translate
+
+Only arithmetic. Keep the order of the four spots (left, right, above, below of the other half), the strict < in the
+nearest-spot choice, and round(f * size) with + 0.5 then floor, or the cases will differ. The stick needs a timer of
+about 16 ms and the pan gestures of the platform.

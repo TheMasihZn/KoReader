@@ -1,0 +1,11 @@
+Lets the two halves of the split keyboard be moved separately, and adds one red pointing stick beside a half.
+
+Why: masih, 2026-12-26: "the two parts can be moved separately", keys may go down to the edge instead of leaving an
+empty strip, and a red stick ("nipple", like ThinkPad's) at the right or left side where the index finger rests easily.
+The halves must stay apart, so the content between them can be bent (keyboardLens).
+
+- Kind: code
+- Code: frontend/apps/kos/kbdplace.lua, frontend/apps/kos/kbdstick.lua, frontend/ui/widget/virtualkeyboard.lua
+- Translations: none yet
+- Used by: UniOS keyboard modes "split" and "apart"; apps/kos/lens.lua reads KbdPlace.get().halves
+- Check: luajit tools/corridor/kbdplace_test.lua; luajit tools/corridor/kbdstick_test.lua

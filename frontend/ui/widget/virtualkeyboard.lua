@@ -1156,6 +1156,7 @@ function VirtualKeyboard:addKeys()
     self:free() -- free previous keys' TextWidgets
     self.layout = {}
     self.gap_rect = nil -- set again by a split layout
+    self.halves_rect = nil
     local thumb_plan
     if self.thumb_arc then
         local ok_tk, ThumbKbd = pcall(require, "apps/kos/thumbkbd")
@@ -1175,9 +1176,17 @@ function VirtualKeyboard:addKeys()
         return self:_addReachKeys(KbdPlace)
     end
     local split_gap = 0
-    if KbdPlace and not thumb_plan and not KbdPlace.slot and KbdPlace.mode() == "split" then
+    local mode = KbdPlace and not thumb_plan and not KbdPlace.slot and KbdPlace.mode()
+    -- the red pointing stick at the outer side of one half (apps/kos/kbdstick)
+    local ok_st, KbdStick = pcall(require, "apps/kos/kbdstick")
+    self.stick_side, self.stick_w = nil, 0
+    if mode == "split" or mode == "apart" then
         split_gap = math.floor(self.width * KbdPlace.SPLIT_GAP)
-        base_key_width = math.floor((self.width - split_gap - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
+        if ok_st and KbdStick.enabled() then
+            self.stick_side, self.stick_w = KbdStick.side(), KbdStick.width(Screen:getDPI())
+        end
+        base_key_width = math.floor((self.width - split_gap - self.stick_w
+            - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
     end
     -- split (apps/kos/kbdplace): two halves at the bottom corners, nothing drawn between them
     local halves = split_gap > 0
@@ -1186,6 +1195,7 @@ function VirtualKeyboard:addKeys()
     local strip_h = strip and (strip:getSize().h + self.key_padding) or 0
     local base_key_height = thumb_plan and thumb_plan.key_h
         or math.floor((self.height - strip_h - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
+    self.key_h = base_key_height
     local h_key_padding = HorizontalSpan:new{width = self.key_padding}
     local v_key_padding = VerticalSpan:new{width = self.key_padding}
     local vertical_group = VerticalGroup:new{ allow_mirroring = false, align = thumb_plan and "left" or "center" }
@@ -1194,8 +1204,14 @@ function VirtualKeyboard:addKeys()
     if strip then
         table.insert(vertical_group, strip)
         table.insert(vertical_group, v_key_padding)
-        -- the right half's rows start as low as the left half's, under the strip
-        if right_vgroup then table.insert(right_vgroup, VerticalSpan:new{ width = strip_h }) end
+        -- the right half's rows start as low as the left half's, under the strip; that strip is its grip ⠿
+        if right_vgroup then
+            table.insert(right_vgroup, CenterContainer:new{
+                dimen = Geom:new{ w = Screen:scaleBySize(40), h = math.max(1, strip_h - self.key_padding) },
+                TextWidget:new{ text = "⠿", face = Font:getFace("cfont", 16), fgcolor = Blitbuffer.COLOR_DARK_GRAY },
+            })
+            table.insert(right_vgroup, VerticalSpan:new{ width = self.key_padding })
+        end
     end
     for i = 1, #self.KEYS do
         local horizontal_group = HorizontalGroup:new{ allow_mirroring = false }
@@ -1276,6 +1292,11 @@ function VirtualKeyboard:addKeys()
         end
         if rplan and rplan.right_pad > 0 then
             table.insert(horizontal_group, HorizontalSpan:new{ width = rplan.right_pad })
+        end
+        if halves and self.stick_w > 0 then -- the stick's strip at the outer side of its half
+            local stick_span = HorizontalSpan:new{ width = self.stick_w }
+            if self.stick_side == "left" then table.insert(left_group, 1, stick_span)
+            else table.insert(right_group, stick_span) end
         end
         table.insert(vertical_group, left_group)
         if right_vgroup then table.insert(right_vgroup, right_group) end
@@ -1435,18 +1456,30 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     end
     local left, right = frame(left_vgroup), frame(right_vgroup)
     local ls, rs = left:getSize(), right:getSize()
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local sw, full_h = Screen:getWidth(), Screen:getHeight()
     local kh = math.max(ls.h, rs.h)
-    sh = sh - (KbdPlace and KbdPlace.lift() or 0)
-    self.dimen = Geom:new{ x = 0, y = sh - kh, w = sw, h = kh }
+    local sh = full_h - (KbdPlace and KbdPlace.lift() or 0)
+    local lr, rr
+    if KbdPlace and KbdPlace.mode() == "apart" then -- each half where the person put it
+        lr, rr = KbdPlace.apartRects(sw, full_h, { w = ls.w, h = ls.h }, { w = rs.w, h = rs.h },
+            KbdPlace.apartFracSaved(), sh)
+    else
+        lr = { x = 0, y = sh - ls.h, w = ls.w, h = ls.h }
+        rr = { x = sw - rs.w, y = sh - rs.h, w = rs.w, h = rs.h }
+    end
     self.halves = { left = left, right = right }
+    self.halves_rect = { left = lr, right = rr }
     self[1] = WidgetContainer:new{ dimen = Screen:getSize(), left, right }
     self[1].paintTo = function(_, bb, x, y)
-        left:paintTo(bb, x, y + sh - ls.h)
-        right:paintTo(bb, x + sw - rs.w, y + sh - rs.h)
+        local hr = self.halves_rect
+        left:paintTo(bb, x + hr.left.x, y + hr.left.y)
+        right:paintTo(bb, x + hr.right.x, y + hr.right.y)
+        local st = self:_stickRect()
+        if st then require("apps/kos/kbdstick").paintTo(bb, { x = x + st.x, y = y + st.y, w = st.w, h = st.h }) end
     end
-    self.placement_rect = { x = 0, y = sh - kh, w = sw, h = kh }
-    self.gap_rect = KbdPlace and KbdPlace.gapRect(sw, sh, ls.w, rs.w, kh) or nil
+    self:_halvesChanged(KbdPlace)
+    local pr = self.placement_rect -- a copy: painting moves dimen
+    self.dimen = Geom:new{ x = pr.x, y = pr.y, w = pr.w, h = pr.h }
     -- the touchpad with the person's own keys, unless something else took the middle
     local ok_pad, GapPad = pcall(require, "apps/kos/gappad")
     if ok_pad then GapPad.attach(self) end
@@ -1458,8 +1491,97 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
         if g and w then w:paintTo(bb, x + g.x, y + g.y) end
     end
     if KbdPlace then
-        KbdPlace.announce(self, self.placement_rect, self.gap_rect)
+        KbdPlace.announce(self, self.placement_rect, self.gap_rect, self.halves_rect)
     end
+end
+
+--- After the halves were placed or moved: the box round both, and the free rectangle between them.
+function VirtualKeyboard:_halvesChanged(KbdPlace)
+    local l, r = self.halves_rect.left, self.halves_rect.right
+    local x, y = math.min(l.x, r.x), math.min(l.y, r.y)
+    self.placement_rect = { x = x, y = y, w = math.max(l.x + l.w, r.x + r.w) - x, h = math.max(l.y + l.h, r.y + r.h) - y }
+    if KbdPlace and KbdPlace.mode() == "apart" then
+        self.gap_rect = KbdPlace.apartGap(l, r)
+    else
+        local kh = math.max(l.h, r.h)
+        self.gap_rect = KbdPlace and KbdPlace.gapRect(Screen:getWidth(), math.max(l.y + l.h, r.y + r.h), l.w, r.w, kh) or nil
+    end
+end
+
+--- Where the red stick is now (screen px), or nil.
+function VirtualKeyboard:_stickRect()
+    if not (self.halves_rect and self.stick_side and self.stick_w > 0) then return nil end
+    local half = self.halves_rect[self.stick_side]
+    local w = self.stick_w
+    local inner = Size.border.default + self.padding -- inside the half's frame
+    return require("apps/kos/kbdstick").rect({ x = half.x + inner, y = half.y + inner,
+        w = half.w - 2 * inner, h = half.h - 2 * inner }, self.stick_side, self.key_h or w, w)
+end
+
+--- Touches on the split or apart keyboard that are not typing: the red stick, and a half dragged by its top strip.
+-- True when used.
+function VirtualKeyboard:_halfGesture(ges)
+    if not (ges and self.halves_rect) then return false end
+    local KbdPlace = require("apps/kos/kbdplace")
+    local kind, pos = ges.ges, ges.start_pos or ges.pos -- a pan's pos is where the finger is now
+    local function inside(r) return r and pos and pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h end
+    -- the stick
+    local st = self:_stickRect()
+    if self.stick_live or inside(st) then
+        if not self.stick then
+            self.stick = require("apps/kos/kbdstick"):new{ dpi = Screen:getDPI(),
+                dirty = function() UIManager:setDirty("all", "fast") end }
+        end
+        if (kind == "pan" or kind == "hold_pan") and ges.relative then
+            self.stick_live = true
+            self.stick:push(ges.relative.x, ges.relative.y)
+        elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
+            self.stick_live = nil
+            self.stick:release()
+        elseif kind == "tap" then
+            self.stick:tap()
+        end
+        return true
+    end
+    -- a half's top strip: drag the half
+    if self.half_drag or kind == "pan" then
+        local side
+        if self.half_drag then side = self.half_drag.side
+        else
+            for _, s in ipairs({ "left", "right" }) do
+                local r = self.halves_rect[s]
+                local top = { x = r.x, y = r.y, w = r.w, h = math.max(Screen:scaleBySize(24), (self.key_h or 0) * 0.6) }
+                if inside(top) then side = s end
+            end
+        end
+        if not side then return false end
+        if kind == "pan" and ges.relative then
+            if not self.half_drag then
+                local o = self.halves_rect[side]
+                self.half_drag = { side = side, origin = { x = o.x, y = o.y, w = o.w, h = o.h } }
+            end
+            local o = self.half_drag.origin
+            local other = self.halves_rect[side == "left" and "right" or "left"]
+            self.halves_rect[side] = KbdPlace.keepApart({ x = o.x + ges.relative.x, y = o.y + ges.relative.y, w = o.w, h = o.h },
+                other, Screen:getWidth(), Screen:getHeight())
+            self:_halvesChanged(KbdPlace)
+            UIManager:setDirty("all", "fast")
+            return true
+        elseif kind == "pan_release" or (kind == "swipe" and self.half_drag) then
+            self.half_drag = nil
+            local hr = self.halves_rect
+            KbdPlace.saveApart(hr.left, hr.right, Screen:getWidth(), Screen:getHeight())
+            if KbdPlace.mode() ~= "apart" then
+                KbdPlace.setMode("apart")
+            else
+                self:initLayer(self.keyboard_layer) -- rebuild once, at the saved place
+                UIManager:setDirty("all", "ui")
+            end
+            return true
+        end
+        return true
+    end
+    return false
 end
 
 --- A widget for the split keyboard's free middle (the touchpad and custom keys, apps/kos/gappad):
@@ -1534,7 +1656,7 @@ function VirtualKeyboard:_headerRow(inner_w)
     end)
     -- one key for the mode, a toggle that steps docked -> split -> floating (masih 2026-12-23:
     -- no three buttons for states; the room goes to the word suggestions). It shows the mode in force.
-    local glyph = { docked = "▁", split = "⫼", floating = "⧉", reach = "◔", slot = "▣" }
+    local glyph = { docked = "▁", split = "⫼", apart = "⫴", floating = "⧉", reach = "◔", slot = "▣" }
     local mode_key = small(glyph[current] or "▁", function()
         if current ~= "slot" then KbdPlace.setMode(KbdPlace.nextMode(current)) end
     end, nil, current ~= "slot" and current or nil)
@@ -1914,6 +2036,7 @@ function VirtualKeyboard:_swipeGesture(ges)
 end
 
 function VirtualKeyboard:handleEvent(event)
+    if event.handler == "onGesture" and self.halves_rect and self:_halfGesture(event.args and event.args[1]) then return true end
     -- touches that begin in the split keyboard's free middle go to the widget there first
     if event.handler == "onGesture" and self.gap_widget and self.gap_rect then
         local ges = event.args and event.args[1]
