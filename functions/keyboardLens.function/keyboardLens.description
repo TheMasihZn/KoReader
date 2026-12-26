@@ -5,9 +5,11 @@ part is stretched and wrapped into the unused space, of any shape; around a floa
 a black hole; the program below must not notice; pointer and touch go through the same bending; fast enough for a film.
 masih, 2026-12-23 later: a pointer that crosses from the upper screen into the gap must keep its motion, as in an Einstein-Rosen
 bridge; everything differentiable and written as formulas; smooth edges, exactness given up where that needs it.
+masih, 2026-12-26: behind the split keyboard compress as the floating one does, but bring everything into the middle, or let the two halves
+move separately; the pointer gets slower in proportion to the density, as if crossing into a black hole, and stays continuous.
 
 - Kind: code
 - Code: frontend/apps/kos/lens.lua, frontend/apps/kos/lenswarp.lua, frontend/apps/kos/lensview.lua, frontend/apps/kos/kbdplace.lua, doc/keyboardLens.md, doc/keyboardLens/lens.js, doc/keyboardLens/KeyboardLens.kt
-- Translations: JavaScript (doc/keyboardLens/lens.js), Kotlin with an AGSL shader (doc/keyboardLens/KeyboardLens.kt); both without `keep` and `scale`
+- Translations: JavaScript (doc/keyboardLens/lens.js), Kotlin with an AGSL shader (doc/keyboardLens/KeyboardLens.kt); both without `keep` and `scale`; pair in JavaScript only (Android: two holes)
 - Used by: UniOS keyboard modes split, floating and reach; setting keyboard_lens (default on)
 - Check: luajit tools/corridor/lens_test.lua; luajit tools/corridor/functioncases_test.lua; tools/keyboardLens/check.sh; tools/windowTests/run.sh keyboardLens

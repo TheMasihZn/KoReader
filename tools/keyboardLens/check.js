@@ -17,7 +17,7 @@ const freeRows = (band, covered) => Array.from({ length: band.h }, (_, i) => cov
 
 const cases = read('input'), answers = read('output'), text = [], wants = [];
 cases.forEach((steps, c) => {
-  let map;
+  let map, alone = false;
   steps.forEach((step, s) => {
     const [name, a, b, reach, keep] = step, want = answers[c][s];
     if (name === 'gap' || name === 'hole' || name === 'bridge') {
@@ -25,8 +25,16 @@ cases.forEach((steps, c) => {
       if (!keep) check(!map === !want, `js case ${c + 1} step ${s + 1}`);
       // the Kotlin side gets the outer rectangle, because it has no `keep`
       text.push(name === 'bridge' ? ['bridge', ...a, ...b, reach] : name === 'gap' ? ['gap', ...a, ...b.flat()] : ['hole', ...a, ...(want ? want.slice(1) : b)]); wants.push([want, c, s, name]);
+    } else if (name === 'pair') { // JavaScript only: on Android use two holes
+      map = Lens.pair(box(a), box(b), box(reach), keep); alone = true;
+      check(!map === !want, `js case ${c + 1} step ${s + 1}`);
+    } else if (name === 'pace' && map) {
+      check(Math.abs(Lens.pace(map, ...step.slice(1)) * 1000 - want) <= 1.01, `js case ${c + 1} step ${s + 1}: pace`);
+    } else if (name === 'glide') {
+      check(same(Lens.glide(...step.slice(1)), want, 1.01), `js case ${c + 1} step ${s + 1}: glide`);
     } else if (name === 'toScreen' || name === 'toSource') {
       if (map) check(same(map[name](a, b), want, 1.01), `js case ${c + 1} step ${s + 1}: ${map[name](a, b)} not ${want}`);
+      if (alone) return;
       text.push([name, a, b]); wants.push([want, c, s, name]);
     }
   });

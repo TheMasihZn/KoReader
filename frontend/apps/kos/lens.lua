@@ -6,7 +6,7 @@ the space the keyboard wastes; a floating keyboard bends what is behind it aroun
 gravitational lens in front of a black hole. The program under it knows nothing of this: it goes on
 drawing its full, unbent picture, and touches are mapped back into it.
 
-Three mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
+Four mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
 place; "screen" is where it is seen. Coordinates are continuous: pixel i covers [i, i+1).
 
 1. Lens.gap: the covered band C (a rectangle, W x H) goes into a free space G of ANY shape inside it,
@@ -28,13 +28,20 @@ place; "screen" is where it is seen. Coordinates are continuous: pixel i covers 
 
        t  = sy, or y0 + s / (1 + q s) with s = sy - y0 when something fills the end of the gap
        xi = c((t - y1) / (y2 - y1))                        0 above, 1 in the gap
-       x  = left(xi) + u (right(xi) - left(xi))            u = share of the width; both sides move from the
-                                                           edge of the screen to the edge of the gap with xi
+       the free width: both sides move from the edge of the screen to the edge of the gap with xi; W / z wide
+       v  = p / z + (1 - 1 / z) p (K - 1) / (K - p^2)      across: p, v = -1..1, share of the way from the
+                                                           middle to the side, on the screen and in the source
        y  = t + e(x) c((t - y0) / (y1 - y0))               fills what the narrowing left free above the keys
 
    e(x) >= B - (the t where the side passes x), so nothing stays empty; equal to it but for its two ends,
    where it is rounded to stay differentiable. What that costs is a sliver behind the keyboard's corners.
-   Back: t + e(x) c(...) = y is solved like Kepler's equation (Newton, always rising), the rest directly.
+   masih 2026-12-26: the halves shall compress what is behind them as a floating keyboard does, but all of it
+   into the middle. v(p) is the lens equation of two equal masses, one behind each half, at sqrt(K) of the
+   way: s = d + E^2 (1 / (b - d) - 1 / (b + d)), with E^2 such that the edge of the screen is seen at the edge
+   of the keys. Space is open in the middle and dense beside the keys (K = 1.8: with a gap of 0.3 of the
+   screen 0.5 and 0.1 of the size). A pointer slows down by the same share, because it keeps its speed in the source.
+   Back: v(p) = v by Newton, t + e(x) c(...) = y is solved like Kepler's equation; both always rise.
+   On the way in, the picture has to go sideways faster than down: Lens.pace holds the pointer back there.
    At y0 and everywhere inside, place and slope are continuous: a moving pointer never jumps or breaks its line.
 
 3. Lens.hole: a rectangle K lies inside a wider rectangle O. What is behind K goes around it; at the rim
@@ -56,6 +63,8 @@ place; "screen" is where it is seen. Coordinates are continuous: pixel i covers 
    The pole itself is seen all around K (the Einstein ring). A pointer that crosses it changes sides:
    Lens.glide carries it over there with its speed kept.
 
+4. Lens.pair: two halves that were moved apart, each with a lens as in 3 on its own side of the line half way.
+
 Everything in this file is pure (tools/corridor/lens_test.lua); apps/kos/lensview.lua puts it on the
 screen. Saved as functions/keyboardLens.function: change both together.
 ]]
@@ -64,6 +73,7 @@ local floor, max, min, abs, sqrt = math.floor, math.max, math.min, math.abs, mat
 
 local Lens = {
     FULL = 0.995, -- a shape that fills this share of an axis leaves no room beside it
+    DENSITY = 1.8, -- K: how far behind the edge of the keys the two masses of a split keyboard stand
     NORM = 12,    -- how square the ring around a floating shape is
 }
 
@@ -202,6 +212,7 @@ function Lens.bridge(band, mouth, room, shape)
     local all, seen = band.y + band.h - y0, mouth.y + mouth.h - y0
     return setmetatable({
         kind = "bridge", band = band, mouth = mouth, shape = shape, l = l, r = r,
+        m = l / (l + r), -- where the middle of the lens is, as a share of the width: nothing is squeezed more on one side
         B = B, y0 = y0, y1 = y1, y2 = B + round, hinge = round / 2,
         q = 1 / seen - 1 / all, -- 0 when the gap is as deep as the band
         bounds = { x = band.x, y = y0, w = band.w, h = seen },
@@ -216,6 +227,30 @@ function Bridge:_sides(t)
     if self.shape and t > self.B then l, r = self.shape(t) end
     local xi = ramp((t - self.y1) / (self.y2 - self.y1))
     return b.x + (l - b.x) * xi, b.x + b.w + (r - b.x - b.w) * xi
+end
+
+-- The lens across the free width l..r. p = -1..1 on the screen, v = -1..1 in the source, both from the middle.
+local function across(p, z)
+    local K = Lens.DENSITY
+    local q = abs(p)
+    local v
+    if q <= 1 then v = q / z + (1 - 1 / z) * q * (K - 1) / (K - q * q)
+    else v = 1 + (q - 1) * (1 / z + (1 - 1 / z) * (K + 1) / (K - 1)) end -- outside: straight on
+    return p < 0 and -v or v
+end
+
+local function acrossBack(v, z)
+    local K, want = Lens.DENSITY, min(1, abs(v))
+    local lo, hi, p = 0, 1, want
+    for _ = 1, 40 do
+        local d = K - p * p
+        local miss = p / z + (1 - 1 / z) * p * (K - 1) / d - want
+        if miss > 0 then hi = p else lo = p end
+        if abs(miss) < 1e-13 then break end
+        p = p - miss / (1 / z + (1 - 1 / z) * (K - 1) * (K + p * p) / (d * d))
+        if p <= lo or p >= hi then p = (lo + hi) / 2 end
+    end
+    return v < 0 and -p or p
 end
 
 --- e(x): how far column x is stretched down to the keyboard.
@@ -270,8 +305,11 @@ function Bridge:_back(x, y)
         end
     end
     local l, r = self:_sides(t)
-    local s = t - y0
-    return self.band.x + self.band.w * (x - l) / (r - l), y0 + (s > 0 and s / (1 - self.q * s) or s)
+    local s, W, m = t - y0, self.band.w, self.m
+    local d = (x - l) / (r - l) - m
+    local side = d < 0 and m or 1 - m
+    return self.band.x + W * (m + side * across(side > 0 and d / side or 0, W / (r - l))),
+        y0 + (s > 0 and s / (1 - self.q * s) or s)
 end
 
 -- The free pieces of pixel row y, for lenswarp.lua.
@@ -294,7 +332,9 @@ function Bridge:toScreen(sx, sy)
     local s = sy - self.y0
     local t = self.y0 + s / (1 + self.q * s)
     local l, r = self:_sides(t)
-    local x = l + (r - l) * (sx - b.x) / b.w
+    local d = (sx - b.x) / b.w - self.m
+    local side = d < 0 and self.m or 1 - self.m
+    local x = l + (r - l) * (self.m + side * acrossBack(side > 0 and d / side or 0, b.w / (r - l)))
     return x, t + self:_stretch(x) * ramp((t - self.y0) / (self.y1 - self.y0))
 end
 
@@ -453,7 +493,83 @@ local function measured(self, sx, sy)
 end
 Hole.scaleAt, Bridge.scaleAt = measured, measured
 
----------------------------------------------------------------- a pointer that changes sides
+---------------------------------------------------------------- 4. around two halves that stand apart
+
+local Pair = {}
+Pair.__index = Pair
+
+--- Two shapes, each with a lens of its own. A line half way between them parts the screen, so the two never
+-- mix and each keeps its exact inverse. nil when they lie on each other.
+function Lens.pair(a, b, screen, reach)
+    local gx = max(b.x - a.x - a.w, a.x - b.x - b.w)
+    local gy = max(b.y - a.y - a.h, a.y - b.y - b.h)
+    if gx < 1 and gy < 1 then return nil end
+    local function part(k, other)
+        local s = { x = screen.x, y = screen.y, w = screen.w, h = screen.h }
+        if gx >= gy then
+            local line = k.x < other.x and k.x + k.w + gx / 2 or k.x - gx / 2
+            if k.x < other.x then s.w = line - s.x else s.w, s.x = s.x + s.w - line, line end
+        else
+            local line = k.y < other.y and k.y + k.h + gy / 2 or k.y - gy / 2
+            if k.y < other.y then s.h = line - s.y else s.h, s.y = s.y + s.h - line, line end
+        end
+        return Lens.hole(k, Lens.reachRect(k, s, reach))
+    end
+    local one, two = part(a, b), part(b, a)
+    if not (one and two) then return nil end
+    local o, u = one.bounds, two.bounds
+    local x, y = floor(min(o.x, u.x)), floor(min(o.y, u.y))
+    local bounds = { x = x, y = y, w = math.ceil(max(o.x + o.w, u.x + u.w)) - x, h = math.ceil(max(o.y + o.h, u.y + u.h)) - y }
+    return setmetatable({ kind = "pair", one = one, two = two, bounds = bounds, source = bounds }, Pair)
+end
+
+local function within(r, x, y) return x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
+
+function Pair:contains(x, y)
+    return within(self.bounds, x, y) and not within(self.one.shape, x, y) and not within(self.two.shape, x, y)
+end
+
+function Pair:_back(x, y)
+    if within(self.one.bounds, x, y) then return self.one:_back(x, y) end
+    if within(self.two.bounds, x, y) then return self.two:_back(x, y) end
+    return x, y
+end
+
+function Pair:_free(y)
+    local b = self.bounds
+    return Lens.freeRows({ x = b.x, y = y, w = b.w, h = 1 }, { self.one.shape, self.two.shape })[1]
+end
+
+function Pair:toSource(x, y)
+    if not self:contains(x, y) then return nil end
+    if within(self.one.bounds, x, y) then return self.one:toSource(x, y) end
+    if within(self.two.bounds, x, y) then return self.two:toSource(x, y) end
+    return x, y
+end
+
+function Pair:toScreen(x, y)
+    if not within(self.bounds, x, y) then return nil end
+    if within(self.one.bounds, x, y) then return self.one:toScreen(x, y) end
+    if within(self.two.bounds, x, y) then return self.two:toScreen(x, y) end
+    return x, y
+end
+Pair.scaleAt = measured
+
+---------------------------------------------------------------- the pointer's speed and its change of sides
+
+--- The share of its speed that a pointer at source place (x, y), moving by (dx, dy), keeps. It is seen slower where
+-- the picture is squeezed; where a place would be seen faster than normal, this holds it back. 1 when nothing is bent.
+function Lens.pace(map, x, y, dx, dy)
+    local way = sqrt(dx * dx + dy * dy)
+    if way == 0 then return 1 end
+    dx, dy = dx / way / 2, dy / way / 2
+    local ax, ay = map:toScreen(x - dx, y - dy)
+    local bx, by = map:toScreen(x + dx, y + dy)
+    if not (ax and bx) then return 1 end
+    local t = sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) - 1 -- how much faster than normal
+    if t <= 0 then return 1 elseif t >= 1 then return 1 / (1 + t) end
+    return 1 - 1.25 * t * t + 0.75 * t * t * t -- joins both without a crease
+end
 
 --- One step of a critically damped spring, exact for any dt: the place p with speed v goes to `to`
 -- without a jump in place or speed and without swinging past. 1 / w seconds is its time. One axis;
@@ -468,10 +584,14 @@ end
 ---------------------------------------------------------------- for a keyboard
 
 --- The mapping for a keyboard as apps/kos/kbdplace.lua describes it: { mode, rect, gap, visible }.
+-- mode "apart" with halves = { left, right }: the two halves were moved, each on its own.
 -- screen: {x, y, w, h}. covered: rectangles inside the gap that hold something else (a touchpad, keys).
 -- keep: rectangles that stay as they are around a floating keyboard.
 -- nil when nothing is to be bent: closed, docked with its own room, or no room left in the gap.
 function Lens.forKeyboard(place, screen, covered, keep, reach)
+    if place and place.visible and place.mode == "apart" and place.halves then
+        return Lens.pair(place.halves[1], place.halves[2], screen, reach)
+    end
     if not (place and place.visible and place.rect) then return nil end
     local r = place.rect
     r = { x = r.x, y = r.y, w = r.w, h = r.h }

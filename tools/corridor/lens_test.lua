@@ -118,6 +118,8 @@ local function change(map, d, ways)
             local x, y = ax + math.cos(t) * i * d, ay + math.sin(t) * i * d
             -- not over the edge of the screen, nor through the pole, which is seen on all sides of the shape
             if x > s.x and x < s.x + s.w and y < s.y + s.h - 1
+                and (map.kind ~= "pair" or math.min(math.abs(x - map.one.cx) + math.abs(y - map.one.cy),
+                    math.abs(x - map.two.cx) + math.abs(y - map.two.cy)) > 150)
                 and (map.kind ~= "hole" or math.abs(x - map.cx) + math.abs(y - map.cy) > 150) then
                 local a, b = map:toScreen(x, y)
                 a, b = a or x, b or y
@@ -153,7 +155,12 @@ local smooth = {
     floating = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 700, y = 1300, w = 900, h = 500 } }, screen),
     ["floating at the edge"] = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 612, y = 1476, w = 1200, h = 700 } }, screen),
 }
+local lh, rh = { x = 0, y = 1100, w = 634, h = 600 }, { x = 1178, y = 1476, w = 634, h = 700 }
+smooth["halves apart"] = Lens.forKeyboard({ mode = "apart", visible = true, halves = { lh, rh } }, screen)
+smooth["halves above each other"] = Lens.pair({ x = 500, y = 400, w = 634, h = 500 }, { x = 700, y = 1200, w = 634, h = 500 }, screen)
+ok(Lens.pair(lh, { x = 600, y = 1300, w = 300, h = 300 }, screen) == nil, "halves on each other: nothing bent")
 for name, map in pairs(smooth) do
+    if map.kind == "pair" then roundTrips(name, map, 20000) end
     if map.kind == "bridge" then
         roundTrips("bridge " .. name, map, 20000)
         local o, s, empty = map.bounds, map.source, 0
@@ -176,6 +183,36 @@ local p2 = change(Lens.gap(band, shapes.rectangle), 0.05, 150)
 ok(p2 > p1 * 0.5, "this test sees the jump of the plain gap")
 ok(split(band, whole, { { x = 634, y = 1400, w = 544, h = 100 } }).kind == "gap", "a gap closed at the top: no bridge")
 ok(smooth["split, a dialog above"].bounds.y >= 1320, "a dialog above the split keyboard stays straight")
+
+-- the lens across the gap: open in the middle, dense beside the keys, the same way on both sides
+do
+    local map = smooth["split, off centre"]
+    local m = map.mouth
+    local middle = map.source.x + map.source.w * map.m
+    local seen = map:toScreen(middle, 1900)
+    ok(math.abs((seen - m.x) / m.w - map.m) < 1e-9, "the middle of the lens is seen in the middle of the gap")
+    local open = map:scaleAt(middle, 1900)
+    local dense = map:scaleAt(map.source.x + 5, 1900)
+    ok(open > 1.5 * m.w / 1812 and dense < 0.5 * m.w / 1812, ("open %.3f, dense %.3f"):format(open, dense))
+    local last = 0
+    for d = 0, 800, 20 do
+        local a = map:scaleAt(middle + d, 1900)
+        ok(d == 0 or a < last + 1e-9, "denser and denser towards the keys") last = a
+    end
+    -- the pointer: in the gap it keeps its speed in the source, so it is seen slower; never much faster than normal
+    ok(Lens.pace(map, middle, 1900, 1, 0) == 1 and Lens.pace(map, 300, map.y0 - 100, 0, 1) == 1, "pace: nothing to hold back")
+    local fastest, before, jump = 0, nil, 0
+    for y = map.y0 + 1, 1990, 0.25 do
+        local f = Lens.pace(map, 60, y, 0, 1)
+        local ax, ay = map:toScreen(60, y - 0.5)
+        local bx, by = map:toScreen(60, y + 0.5)
+        fastest = math.max(fastest, f * math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2))
+        if before then jump = math.max(jump, math.abs(f - before)) end
+        before = f
+    end
+    ok(fastest < 1.2, "a pointer on its way in is never faster than 1.2 times its speed: " .. fastest)
+    ok(jump < 0.02, "pace changes smoothly: " .. jump)
+end
 
 -- the pointer that changes sides
 local p, v, fastest, past = 0, 300, 0, 0

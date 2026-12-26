@@ -8,6 +8,7 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | docked | nothing; the program has its own room |
 | split | the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
 | split, with something at the top of the gap or a dialog close above | the covered band alone goes into what is free, of any shape (mapping 2); a pointer jumps at its edge |
+| two halves moved apart (`mode = "apart"`, `halves`) | each half bends what is around it, on its own side of the line half way (mapping 4); UniOS's keyboard does not offer this mode yet, the demo page does |
 | floating, reach | the content bends around the keyboard, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
@@ -22,11 +23,21 @@ B is the top of the keyboard, y0 < y1 < B < y2. c(p) = (1 - cos pi p) / 2 is a s
 
     source -> screen   t  = sy  (or y0 + s / (1 + q s), s = sy - y0, when keys fill the end of the gap)
                        xi = c((t - y1) / (y2 - y1))
-                       x  = left(xi) + u (right(xi) - left(xi))      the sides move from the screen's edge to the gap's
+                       x  = left(xi) + v (right(xi) - left(xi))      v: the lens of two masses, below; the sides move from the screen's edge to the gap's
                        y  = t + e(x) c((t - y0) / (y1 - y0))         fills what the narrowing left free above the keys
     screen -> source   p + g c(p) = w, solved like Kepler's equation M = E - e sin E; the rest directly
 
-*One-to-one.* Two steps, each in one direction only: x rises with u at fixed t; y rises with t at fixed x, because e(x) >= 0 and c rises.
+*Two masses (masih, 2026-12-26: compress it like the floating keyboard does, but all into the middle).* One mass stands behind each half, at the
+same distance b on both sides of the middle. Einstein's lens for them is s = d + E^2 (1 / (b - d) - 1 / (b + d)), d the
+distance from the middle as seen, s the same in the program. With p = d / half the free width, z = the band's width / the free width, K = b^2 = 1.8 and the
+strength chosen so that edge meets edge:
+
+    s = p / z + (1 - 1 / z) p (K - 1) / (K - p^2)          p, s = -1..1
+
+So the middle of the gap is open and the picture is dense beside the keys. It rises everywhere, and for z = 1 (above the keyboard) nothing is bent.
+Halves of unequal width: the middle m = l / (l + r) of the width, each side with its own half.
+
+*One-to-one.* Two steps, each in one direction only: x rises with s at fixed t; y rises with t at fixed x, because e(x) >= 0 and c rises.
 *Differentiable.* c has slope 0 at both ends, so nothing breaks at y0, y1, B or y2. e(x) is rounded at its two ends.
 *Nothing empty.* The side passes column x at t = b(x). e(x) >= B - b(x), so its picture reaches the keyboard.
 *What it costs.* About 1 place in 1,000 lies behind the keyboard's corners, and a strip above the keyboard
@@ -76,6 +87,21 @@ side. `Lens.glide` (a critically damped spring, exact for any frame time) carrie
 *The pole* keeps its place when K is scaled up to O, so a keyboard at the edge of the screen has its pole on that edge.
 A keyboard as wide as O is bent around on the other axis only.
 
+## Mapping 4: halves that stand apart
+
+`Lens.pair`: the line half way between the two halves parts the screen; each half is mapping 3 with its reach cut at that line. The two never
+mix, so the inverse stays exact, and at the line nothing has moved. Halves that lie on each other give no map.
+
+## The pointer's speed
+
+The pointer keeps its speed in the program's place, so where space is denser it is seen slower by itself, and it needs the
+time the real distance takes. Where the picture is stretched it would be seen faster; `Lens.pace` gives the share of its speed it keeps there.
+t = stretch - 1 in the direction it moves:
+
+    t <= 0: 1        0 < t < 1: 1 - 1.25 t^2 + 0.75 t^3        t >= 1: 1 / (1 + t)
+
+Differentiable, and it is never seen faster than about 1.2 times its normal speed. Multiply each small step by it.
+
 ## The code
 
 | File | What |
@@ -94,6 +120,7 @@ For other parts of UniOS, `require("apps/kos/lensview")`:
 - A pointer keeps its unbent x, y and is drawn at `toScreen(x, y)`. It slows down in the bent part by itself.
 - A widget put into the gap of the split keyboard gives `widget:covers()`, the rectangles it really fills. The content is
   bent into the rest. Without it the widget counts as filling the gap, and nothing is bent.
+- A stick or mouse multiplies its step by `Lens.pace(map, x, y, dx, dy)`.
 - `KbdPlace.keyRects(place)`: the parts of the screen that keys fill.
 
 ## Measured (computer without a graphics chip, 2026-12-23)
@@ -120,7 +147,7 @@ unbent content, and touches there reach the app.
 
 ## Checks
 
-    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,239 checks)
+    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,298 checks)
     luajit tools/corridor/flowaround_test.lua          1,802 checks
     luajit tools/corridor/overlap_test.lua             1,503 checks
     luajit tools/corridor/functioncases_test.lua       the examples of the saved functions

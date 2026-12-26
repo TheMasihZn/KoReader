@@ -41,11 +41,28 @@ Lens.gap = (band, rows) => {
   };
 };
 const ramp = p => p <= 0 ? 0 : p >= 1 ? 1 : (1 - Math.cos(Math.PI * p)) / 2;
+// The lens across the free width, W / z wide: two equal masses at sqrt(K) of the way. p, v = -1..1 from its middle.
+Lens.DENSITY = 1.8;
+const across = (p, z) => {
+  const K = Lens.DENSITY, q = Math.abs(p), v = q <= 1 ? q / z + (1 - 1 / z) * q * (K - 1) / (K - q * q) : 1 + (q - 1) * (1 / z + (1 - 1 / z) * (K + 1) / (K - 1));
+  return p < 0 ? -v : v;
+};
+const acrossBack = (v, z) => {
+  const K = Lens.DENSITY, want = Math.min(1, Math.abs(v)); let lo = 0, hi = 1, p = want;
+  for (let i = 0; i < 40; i++) {
+    const d = K - p * p, miss = p / z + (1 - 1 / z) * p * (K - 1) / d - want;
+    if (miss > 0) hi = p; else lo = p;
+    if (Math.abs(miss) < 1e-13) break;
+    p -= miss / (1 / z + (1 - 1 / z) * (K - 1) * (K + p * p) / (d * d));
+    if (p <= lo || p >= hi) p = (lo + hi) / 2;
+  }
+  return v < 0 ? -p : p;
+};
 Lens.bridge = (band, mouth, room, shape) => {
   const sideL = mouth.x - band.x, sideR = band.x + band.w - mouth.x - mouth.w;
   room = Math.min(room, Math.floor(.7 * Math.max(sideL, sideR)));
   if (room < 24 || mouth.w < 1 || mouth.h < 1 || Math.max(sideL, sideR) < 1) return null;
-  const B = band.y, y0 = B - room, y1 = B - room / 2, round = Math.min(.06 * room, mouth.h / 4), y2 = B + round, hinge = round / 2;
+  const B = band.y, y0 = B - room, y1 = B - room / 2, round = Math.min(.06 * room, mouth.h / 4), y2 = B + round, hinge = round / 2, m = sideL / (sideL + sideR);
   const all = band.y + band.h - y0, seen = mouth.y + mouth.h - y0, q = 1 / seen - 1 / all, E = B - y1, D = y2 - y1, H = y1 - y0;
   // e(x) at the edge of the screen: value, slope, curvature / 2 at NEAR, and the cube that ends at E
   const NEAR = .15, w = NEAR * (1 - NEAR), d0 = E - D * Math.acos(1 - 2 * NEAR) / Math.PI, d1 = -D / (Math.PI * Math.sqrt(w)), d2 = D * (1 - 2 * NEAR) / (4 * Math.PI * w * Math.sqrt(w));
@@ -62,7 +79,7 @@ Lens.bridge = (band, mouth, room, shape) => {
   };
   const bounds = { x: band.x, y: y0, w: band.w, h: seen }, source = { x: band.x, y: y0, w: band.w, h: all };
   return {
-    kind: 'bridge', band, mouth, bounds, source, y0, y1, y2, hinge, q, sideL, sideR, near, edges,
+    kind: 'bridge', band, mouth, bounds, source, m, y0, y1, y2, hinge, q, sideL, sideR, near, edges,
     toSource(x, y) {
       if (x < band.x || x >= band.x + band.w || y < y0 || y >= y0 + seen) return null;
       if (y >= B) { const [l, r] = edges(y); if (x < l || x >= r) return null; }
@@ -80,15 +97,24 @@ Lens.bridge = (band, mouth, room, shape) => {
           t = y0 + p * H;
         }
       }
-      const [l, r] = sides(t), s = t - y0;
-      return [band.x + band.w * (x - l) / (r - l), y0 + s / (1 - q * s)];
+      const [l, r] = sides(t), s = t - y0, d = (x - l) / (r - l) - m, side = d < 0 ? m : 1 - m;
+      return [band.x + band.w * (m + side * across(side > 0 ? d / side : 0, band.w / (r - l))), y0 + s / (1 - q * s)];
     },
     toScreen(sx, sy) {
       if (sx < band.x || sx >= band.x + band.w || sy < y0 || sy >= y0 + all) return null;
-      const s = sy - y0, t = y0 + s / (1 + q * s), [l, r] = sides(t), x = l + (r - l) * (sx - band.x) / band.w;
+      const s = sy - y0, t = y0 + s / (1 + q * s), [l, r] = sides(t), d = (sx - band.x) / band.w - m, side = d < 0 ? m : 1 - m;
+      const x = l + (r - l) * (m + side * acrossBack(side > 0 ? d / side : 0, band.w / (r - l)));
       return [x, t + stretch(x) * ramp((t - y0) / H)];
     },
   };
+};
+// The share of its speed that a pointer at a source place keeps: never seen much faster than normal.
+Lens.pace = (map, x, y, dx, dy) => {
+  const way = Math.hypot(dx, dy); if (!way) return 1;
+  dx /= 2 * way; dy /= 2 * way;
+  const a = map.toScreen(x - dx, y - dy), b = map.toScreen(x + dx, y + dy); if (!a || !b) return 1;
+  const t = Math.hypot(b[0] - a[0], b[1] - a[1]) - 1;
+  return t <= 0 ? 1 : t >= 1 ? 1 / (1 + t) : 1 - 1.25 * t * t + .75 * t ** 3;
 };
 // One step of a critically damped spring: place and speed, there without a jump and without swinging past.
 Lens.glide = (p, v, to, dt, w = 18) => { const d = p - to, b = v + w * d, fade = Math.exp(-w * dt); return [to + (d + b * dt) * fade, (v - w * b * dt) * fade]; };
@@ -135,6 +161,26 @@ Lens.hole = (k, o) => {
       return at(2 * r.k / (2 * r.k - s + Math.sqrt(s * s + 4 * r.k * (1 - s))) / s, r.dx, r.dy);
     },
   };
+};
+// Two halves that stand apart: each has its own lens on its side of the line half way.
+Lens.pair = (a, b, screen, reach) => {
+  const gx = Math.max(b.x - a.x - a.w, a.x - b.x - b.w), gy = Math.max(b.y - a.y - a.h, a.y - b.y - b.h);
+  if (gx < 1 && gy < 1) return null;
+  const part = (k, o) => {
+    const s = { ...screen }, [x, w, g] = gx >= gy ? ['x', 'w', gx] : ['y', 'h', gy];
+    if (k[x] < o[x]) s[w] = k[x] + k[w] + g / 2 - s[x]; else { const line = k[x] - g / 2; s[w] += s[x] - line; s[x] = line; }
+    return Lens.hole(k, Lens.reachRect(k, s, reach));
+  };
+  const parts = [part(a, b), part(b, a)]; if (!parts[0] || !parts[1]) return null;
+  const has = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  const [o, u] = parts.map(p => p.bounds), x = Math.floor(Math.min(o.x, u.x)), y = Math.floor(Math.min(o.y, u.y));
+  const bounds = { x, y, w: Math.ceil(Math.max(o.x + o.w, u.x + u.w)) - x, h: Math.ceil(Math.max(o.y + o.h, u.y + u.h)) - y };
+  const pick = name => (x, y) => {
+    if (!has(bounds, x, y)) return null;
+    const p = parts.find(p => has(p.bounds, x, y));
+    return p ? p[name](x, y) : [x, y];
+  };
+  return { kind: 'pair', parts, bounds, source: bounds, toSource: pick('toSource'), toScreen: pick('toScreen') };
 };
 const FlowAround = {
   pieces(x0, x1, y0, y1, shapes, min = 1) {
