@@ -131,5 +131,26 @@ check(#K.keyRects({ mode = "floating", visible = true, rect = { x = 5, y = 5, w 
 check(#K.keyRects({ mode = "docked", visible = true, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 0, "docked: its own strip")
 check(#K.keyRects({ mode = "floating", visible = false, rect = { x = 5, y = 5, w = 9, h = 9 } }) == 0, "closed: none")
 
+-- apart: each half where it was put, never closer than APART_MIN_PX
+check(K.nextMode("apart") == "floating" and K.MODES.apart, "apart is a mode; its key goes on to floating")
+local L, R = K.apartRects(1000, 2000, { w = 300, h = 400 }, { w = 300, h = 400 }, nil, 1900)
+check(L.x == 0 and L.y == 1500 and R.x == 700 and R.y == 1500, "apart, nothing saved: bottom corners above the lift")
+L, R = K.apartRects(1000, 2000, { w = 300, h = 400 }, { w = 300, h = 400 }, { left = { 0.1, 0.8 }, right = { 0.3, 0.8 } }, 1900)
+check(L.x == 100 and L.y == 1600 and L.y + L.h == 2000, "a saved half may go down to the screen's edge")
+check(not K.tooClose(L, R, K.APART_MIN_PX), "overlapping saved halves are pushed apart")
+check(R.x == 100 + 300 + K.APART_MIN_PX, "the right half gives way sideways, the shortest way")
+local mv = K.keepApart({ x = 310, y = 10, w = 300, h = 400 }, { x = 0, y = 0, w = 300, h = 400 }, 1000, 2000)
+check(mv.x == 324 and mv.y == 10, "dragged half stops 24 px from the other")
+mv = K.keepApart({ x = 900, y = 1900, w = 300, h = 400 }, nil, 1000, 2000)
+check(mv.x == 700 and mv.y == 1600, "dragged half stays on screen")
+local g = K.apartGap({ x = 0, y = 1500, w = 300, h = 400 }, { x = 700, y = 1600, w = 300, h = 400 })
+check(g and g.x == 300 and g.w == 400 and g.y == 1600 and g.h == 300, "gap between apart halves: their shared height")
+check(K.apartGap({ x = 0, y = 0, w = 300, h = 400 }, { x = 0, y = 500, w = 300, h = 400 }) == nil, "one above the other: no gap")
+local fr = K.apartFrac({ x = 100, y = 1000 }, { x = 500, y = 1500 }, 1000, 2000)
+check(fr.left[1] == 0.1 and fr.left[2] == 0.5 and fr.right[1] == 0.5 and fr.right[2] == 0.75, "apart fractions")
+local kr = K.keyRects({ mode = "apart", visible = true, rect = { x = 0, y = 0, w = 1000, h = 900 },
+    halves = { left = { x = 0, y = 0, w = 300, h = 400 }, right = { x = 600, y = 500, w = 300, h = 400 } } })
+check(#kr == 2 and kr[2].x == 600 and kr[2].y == 500, "keyRects: the two halves as they are")
+
 print(string.format("kbdplace: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)
