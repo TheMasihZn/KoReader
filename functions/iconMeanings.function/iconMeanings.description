@@ -1,7 +1,8 @@
-Gives a button its icon by what its words mean, in any language: one CSV file with icon, text and embedding.
+Gives a button its icon by what its words mean, in any language: one CSV file with a row for each icon.
 
 Why: masih, 2026-12-26: Play, Step, Reset, Parameters, LaTeX source need icons beside them, from one CSV file: the icon, the text it stands for, and
 the embedding of that text, because the system must not depend on a language.
+Later that day: the second column holds the word in every language in one cell, "FA:پخش,EN:play,IT:suonare".
 
 - Kind: code
 - Code: frontend/apps/kos/iconmeanings.lua, frontend/apps/kos/icons.data.csv, tools/iconMeanings.lua, frontend/apps/kos/appicons.lua, tools/corridor/iconmeanings_test.lua

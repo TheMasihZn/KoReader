@@ -156,7 +156,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 - **httpadapter**: [frontend/apps/kos/httpadapter.lua](frontend/apps/kos/httpadapter.lua) — Plain HTTP in and out for the REST router: turns the text of one request into a router request, and the router's answer into the text of a response. The socket loop lives in the p…
 - **iconeditor**: [frontend/apps/kos/iconeditor.lua](frontend/apps/kos/iconeditor.lua) — The icon window: hold any icon of UniOS and it opens for that icon.
-- **iconmeanings**: [frontend/apps/kos/iconmeanings.lua](frontend/apps/kos/iconmeanings.lua) — Which icon a word stands for: one table, apps/kos/icons.data.csv (functions/iconMeanings.function).
+- **iconfont**: [frontend/apps/kos/iconfont.lua](frontend/apps/kos/iconfont.lua) — Every icon as a character of one font, new ones by themselves (functions/iconFont.function).
+- **iconmeanings**: [frontend/apps/kos/iconmeanings.lua](frontend/apps/kos/iconmeanings.lua) — What every icon is called in each language, and which icon a word stands for: one table, apps/kos/icons.data.csv (functions/iconMeanings.function).
 - **idehandoff**: [frontend/apps/kos/idehandoff.lua](frontend/apps/kos/idehandoff.lua) — Open a file in an IDE (IntelliJ, Android Studio, or any app the user names) with an Android intent.
 - **infiniframe**: [frontend/apps/kos/infiniframe.lua](frontend/apps/kos/infiniframe.lua) — InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for KOReader OS.
 - **infocore**: [frontend/apps/kos/infocore.lua](frontend/apps/kos/infocore.lua) — InfoCore: Biological Core Information Factorizer for D:\Q & KOReader OS.
@@ -423,6 +424,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/gemmaBridge/mcp_capabilities.py](tools/gemmaBridge/mcp_capabilities.py)
 - [tools/gemmaBridge/registry.py](tools/gemmaBridge/registry.py)
 - [tools/graph_memory.sh](tools/graph_memory.sh)
+- [tools/iconFont.lua](tools/iconFont.lua)
 - [tools/iconMeanings.lua](tools/iconMeanings.lua)
 - [tools/ja_keyboard_generate.py](tools/ja_keyboard_generate.py)
 - [tools/keyboardLens/check.sh](tools/keyboardLens/check.sh)

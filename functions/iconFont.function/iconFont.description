@@ -1,0 +1,10 @@
+Turns every icon of the system into a character of one font, and does it by itself for each icon that is added.
+
+Why: masih, 2026-12-26: all icons should be a font pack in the end, like the old Windows fonts with arrows; an automatic pipeline finds whatever is
+added to the system as an icon, adds it to the font and gives it its font address. The addresses stand in icons.data.csv.
+
+- Kind: code
+- Code: frontend/apps/kos/iconfont.lua, tools/iconFont.lua, resources/icons/uniosIcons.ttf, frontend/apps/kos/icons.data.csv, tools/corridor/iconfont_test.lua, tools/windowTests/iconFont.lua
+- Used by: every text of UniOS (Font.fallbacks), the icon window (frontend/apps/kos/iconeditor.lua)
+- Uses: iconMeanings.function (the table), uniIcon.function (which icon a program has)
+- Check: luajit tools/corridor/iconfont_test.lua

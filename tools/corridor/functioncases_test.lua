@@ -125,7 +125,7 @@ end
 function STEPS.iconMeanings()
     local M = require("apps/kos/iconmeanings")
     return {
-        fields = M.fields,
+        fields = M.fields, values = M.values, word = M.word,
         code = function(from, step)
             local v = {}
             for i = 1, 51 do v[i] = from + (i - 1) * step end
@@ -137,6 +137,20 @@ function STEPS.iconMeanings()
             local list = {}
             for i, r in ipairs(rows) do list[i] = { icon = r[1], vector = r[2] } end
             return M.nearest(list, vector).icon
+        end,
+    }
+end
+
+function STEPS.iconFont()
+    local F = require("apps/kos/iconfont")
+    return {
+        name = F.nameOf,
+        bytes = function(code) return { F.utf8(code):byte(1, -1) } end,
+        assign = function(csv, names) local text, new = F.assign(csv, names, F.FIRST) return { text, new } end,
+        rings = function(rows) -- one character for a pixel, # is ink
+            local ink, w = {}, #rows[1]
+            for y, row in ipairs(rows) do for x = 1, w do ink[(y - 1) * w + x - 1] = row:sub(x, x) == "#" and 1 or 0 end end
+            return #F.glyph(ink, w, #rows)
         end,
     }
 end

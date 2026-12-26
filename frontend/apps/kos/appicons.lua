@@ -263,6 +263,7 @@ local function changed()
     seen, coloured = {}, {}
     require("apps/kos/winstyle").forgetIcons()
     require("ui/uimanager"):setDirty("all", "ui")
+    require("apps/kos/iconfont").later() -- it becomes a character too
 end
 
 function AppIcons.save(name, svg)

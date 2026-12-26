@@ -1,3 +1,5 @@
 [["fields","play,play,abc"],["fields","a,\"x, \"\"y\"\"\",z"],["fields","a,,"]]
 [["code",-1,0.04]]
 [["nearest",[["play",[1,0]],["pause",[0,1]]],[0.9,0.1]],["nearest",[["play",[1,0]],["pause",[0,1]]],[-0.2,0.98]]]
+[["values","FA:پخش|اجرا,EN:play"],["values","abspielen"],["values",""]]
+[["word","FA:پخش,EN:play,IT:suonare","it_IT"],["word","FA:پخش,EN:play","de"],["word","FA:پخش","en"]]
