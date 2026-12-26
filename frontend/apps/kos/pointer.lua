@@ -112,8 +112,28 @@ function Pointer.moveTo(x, y, source)
     end
 end
 
+-- Where a push of (dx, dy) ends: in steps of at most 3 px, each as long as the bent picture allows there (Lens.pace),
+-- so the pointer is seen slower where the picture is dense and hardly faster where it is stretched.
+local function pushed(dx, dy)
+    local x, y = at.x, at.y
+    local ok, map = pcall(Lens and Lens.active or error)
+    local way = math.sqrt(dx * dx + dy * dy)
+    if not (ok and map and Bend and Bend.pace) or way == 0 then return x + dx, y + dy end
+    local n = math.ceil(way / 3)
+    dx, dy = dx / n, dy / n
+    for _ = 1, n do
+        local fine, pace = pcall(Bend.pace, map, x, y, dx, dy)
+        -- nearly none left: the middle of a floating keyboard, where the place leaps and the picture glides over
+        if not fine or pace < 0.05 then pace = 1 end
+        x, y = x + dx * pace, y + dy * pace
+    end
+    return x, y
+end
+
 function Pointer.nudge(dx, dy, source)
-    if at then Pointer.moveTo(at.x + dx, at.y + dy, source or at.source) end
+    if not at then return end
+    local x, y = pushed(dx, dy)
+    Pointer.moveTo(x, y, source or at.source)
 end
 
 local function act(name, count)
