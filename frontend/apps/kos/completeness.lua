@@ -24,7 +24,7 @@ M.PROGRAMS = {
     { "httpinspector", SWITCH }, -- KOReader's SSH server is not in its Android version, so it is not on this list
     -- made for UniOS
     { "alphabet" }, { "appinstaller" }, { "canvas" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" },
-    { "dioderectifier" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gdrive" },
+    { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gdrive" },
     { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "latexsymbols" }, { "latexview" },
     { "lightlab" }, { "livestate" }, { "logcat" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
     { "quicktoggles" }, { "readingcomfort" }, { "reminders" }, { "restbot" }, { "servicecenter" }, { "share" },

@@ -36,7 +36,7 @@ APPS = {
     "frames": "slide_multiple", "voicewave": "mic", "experiments": "beaker", "ideoutputs": "branch_fork",
     "studio": "code_block", "latexsymbols": "math_symbols", "sheets": "table_simple", "latexview": "eye",
     "jsonview": "braces", "keyboardlayout": "keyboard", "readingcomfort": "lightbulb", "appinstaller": "apps_add_in",
-    "pendulums": "pulse", "music": "music_note_2", "updates": "arrow_sync", "lightlab": "flash", "icons": "image_edit", "viewer3d": "cube",
+    "pendulums": "pulse", "music": "music_note_2", "djai": "guitar", "updates": "arrow_sync", "lightlab": "flash", "icons": "image_edit", "viewer3d": "cube",
     "snapshot": "camera", "versions": "document_multiple", "texteditor": "note_edit", "httpinspector": "plug_connected",
     "SSH": "lock_closed", "qrclipboard": "qr_code", "whatsbuilt": "text_bullet_list_square", "completeness": "checkmark", "gdrive": "cloud",
     "assistant": "person_voice", "zorinremote": "desktop", "voxelroom": "cube_multiple", "privbridge": "shield",
@@ -118,7 +118,7 @@ MENUS = {
 }
 
 # what the Android start screen shows
-LAUNCHER_APPS = """allapps devices traffic latex q keyboard qtodo screencam recordplayer visualizer controlpanel koreader intellij
+LAUNCHER_APPS = """allapps djai devices traffic latex q keyboard qtodo screencam recordplayer visualizer controlpanel koreader intellij
  reader claude gemini send drive linux java python shell app""".split()
 LAUNCHER_MENUS = """default edit send reload android pulldown sidebyside fullscreenapp about pin unpin icon reset open""".split()
 
