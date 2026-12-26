@@ -333,7 +333,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (145)
+## Tools and tests (147)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -358,6 +358,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/errorinbox_test.lua](tools/corridor/errorinbox_test.lua)
 - [tools/corridor/export_ime_layouts.lua](tools/corridor/export_ime_layouts.lua)
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
+- [tools/corridor/fit_test.lua](tools/corridor/fit_test.lua)
 - [tools/corridor/flowaround_test.lua](tools/corridor/flowaround_test.lua)
 - [tools/corridor/framelog_test.lua](tools/corridor/framelog_test.lua)
 - [tools/corridor/functioncases_test.lua](tools/corridor/functioncases_test.lua)
@@ -465,6 +466,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/completeness.lua](tools/windowTests/completeness.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
+- [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
