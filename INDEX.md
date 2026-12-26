@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (74)
+## Plugins and apps (75)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -58,6 +58,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Light lab** (app): [plugins/lightlab.koplugin](plugins/lightlab.koplugin) — Young's experiment: photons arrive one frame at a time through one slit or two, and the pattern builds up on the screen. Each frame shows its own formulas. Change wavelength, slit…
 - **Live state** (app): [plugins/livestate.koplugin](plugins/livestate.koplugin) — Watch what you say become one state. Every sentence is added to an append-only stream; "go back three words and replace it with…" changes the state without changing the stream. Se…
 - **Logcat** (app): [plugins/logcat.koplugin](plugins/logcat.koplugin) — A colour-coded log viewer like Android Studio's Logcat: errors red, warnings orange, debug grey. Reads the Android log, forkPreview.log and crash.log, filters by level and text, a…
+- **Modules** (app): [plugins/modules.koplugin](plugins/modules.koplugin) — UniOS is made of the files in the phone's folder UniOS. Shows every module and its version, which one is used, which was left out and why, and which file is still missing.
 - **Music** (app): [plugins/music.koplugin](plugins/music.koplugin) — Reads music written in the system's language, shows it, plays it, and translates MIDI files into it.
 - **Overview**: [plugins/overview.koplugin](plugins/overview.koplugin) — Home screen: one search field over a wallpaper. Search a name to see the contact and every message with them, from every app, in time order.
 - **Pendulums** (app): [plugins/pendulums.koplugin](plugins/pendulums.koplugin) — Double, triple and N pendulums swinging together, drawn as LaTeX art with the equations of each frame below. Change the number, lengths, masses, gravity and start angles under Par…
@@ -94,7 +95,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (174)
+## kos modules (175)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -183,6 +184,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **material**: [frontend/apps/kos/material.lua](frontend/apps/kos/material.lua) — Material + Institutional Gray + Background-Invariant Dynamic Contrast engine for KOReader OS.
 - **mathc**: [frontend/apps/kos/mathc.lua](frontend/apps/kos/mathc.lua) — Math compiler for KOReader OS (.formulas files).
 - **mesh**: [frontend/apps/kos/mesh.lua](frontend/apps/kos/mesh.lua) — Triangle meshes for 3D printing: read and write STL, measure, check, and build simple shapes from a script. No screen code, so it is tested on its own.
+- **modules**: [frontend/apps/kos/modules.lua](frontend/apps/kos/modules.lua) — UniOS from modules: every file that was ever downloaded lies in one folder of the phone, UniOS, and the newest version of each module that works is used (functions/moduleFolder.fu…
 - **music**: [frontend/apps/kos/music.lua](frontend/apps/kos/music.lua) — Music in the system's language: a text that people write and read, and what sounds when. Pure Lua, no screen, no files. Behaviour and cases: functions/music.function.
 - **navbar**: [frontend/apps/kos/navbar.lua](frontend/apps/kos/navbar.lua) — Navigation bar, old Android style (4.x): a black bar along the bottom with two buttons only, Back and Home. There is no Recents / Overview button: open windows are reached from Ho…
 - **nbody**: [frontend/apps/kos/nbody.lua](frontend/apps/kos/nbody.lua) — N bodies that pull each other (functions/nBody.function): two, three or more masses in a plane, without any formula for the path, because there is none for three. Pure: no screen,…

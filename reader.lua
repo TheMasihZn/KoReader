@@ -264,6 +264,9 @@ if not Device:isStartupScriptUpToDate() then
     UIManager:runOnce()
 end
 
+-- UniOS from modules: after some seconds this start counts as good (see apps/kos/modules.lua)
+pcall(function() require("apps/kos/modules").watch() end)
+
 -- Start app
 if exit_code then -- luacheck: ignore
     -- We're quitting to finalize an update.
