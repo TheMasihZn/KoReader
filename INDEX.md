@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (75)
+## Plugins and apps (76)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -58,6 +58,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Light lab** (app): [plugins/lightlab.koplugin](plugins/lightlab.koplugin) — Young's experiment: photons arrive one frame at a time through one slit or two, and the pattern builds up on the screen. Each frame shows its own formulas. Change wavelength, slit…
 - **Live state** (app): [plugins/livestate.koplugin](plugins/livestate.koplugin) — Watch what you say become one state. Every sentence is added to an append-only stream; "go back three words and replace it with…" changes the state without changing the stream. Se…
 - **Logcat** (app): [plugins/logcat.koplugin](plugins/logcat.koplugin) — A colour-coded log viewer like Android Studio's Logcat: errors red, warnings orange, debug grey. Reads the Android log, forkPreview.log and crash.log, filters by level and text, a…
+- **Models** (app): [plugins/models.koplugin](plugins/models.koplugin) — Finds models on Hugging Face, brings them to the phone, and makes each one an ability of the whole system: on selected text in every app, and as a microphone without noise.
 - **Modules** (app): [plugins/modules.koplugin](plugins/modules.koplugin) — UniOS is made of the files in the phone's folder UniOS. Shows every module and its version, which one is used, which was left out and why, and which file is still missing.
 - **Music** (app): [plugins/music.koplugin](plugins/music.koplugin) — Reads music written in the system's language, shows it, plays it, and translates MIDI files into it.
 - **Overview**: [plugins/overview.koplugin](plugins/overview.koplugin) — Home screen: one search field over a wallpaper. Search a name to see the contact and every message with them, from every app, in time order.
@@ -332,7 +333,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (144)
+## Tools and tests (145)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -466,6 +467,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
+- [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
 - [tools/windowTests/music.lua](tools/windowTests/music.lua)
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
