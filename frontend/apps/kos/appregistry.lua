@@ -163,6 +163,7 @@ function AppRegistry:getApps()
         if a.order ~= b.order then return a.order < b.order end
         return tostring(a.title) < tostring(b.title)
     end)
+    require("apps/kos/iconfont").seen(apps)
     return AppRegistry.arrange(apps, AppRegistry.userOrder(), AppRegistry.sortMode())
 end
 

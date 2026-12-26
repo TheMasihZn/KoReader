@@ -1,18 +1,23 @@
 --[[--
-Which icon a word stands for: one table, apps/kos/icons.data.csv (functions/iconMeanings.function).
+Every icon, what it is called in each language, what that means, and its character: apps/kos/icons.data.csv (functions/iconMeanings.function).
 
-    icon,text,embedding        play,play,"base64"       play,پخش,"base64"
+    icon,text,embedding,font        play,"FA:پخش|اجرا,EN:play,IT:riproduci|suonare","FA:base64|base64,EN:base64,IT:base64|base64",U+10023F
 
-1. icon: resources/icons/mdlight/kos.menu.<icon>.svg   2. what it says, in any language   3. what it means: the 51 numbers of
-UniOS's word vectors (apps/kos/gemmavectors.lua), times 127, as int8 in base64. tools/iconMeanings.lua writes column 3.
+1. icon: one row for each. "play" is resources/icons/mdlight/kos.menu.play.svg, other names see apps/kos/iconfont.lua.
+2. text: <language>:<word>, one for each language, with commas between. Several words of one language: | between them. A new language
+   is one more entry, nothing else changes. 3. embedding: the same places, each word as the 51 numbers of UniOS's word vectors
+   (apps/kos/gemmavectors.lua), times 127, as int8 in base64; only for the icons of lines and buttons (names without a dot), the only
+   ones that are looked for by their meaning. tools/iconMeanings.lua writes it.
+4. font: the icon's character in the font of all icons. tools/iconFont.lua writes it, and a row for every new icon. An address never changes.
 
 A button that is written in a language the table does not know gets the icon with the nearest meaning, when Gemma's file is on
-the device. Below NEAR the answer is no icon rather than a wrong one. masih's own rows: <data folder>/icons/icons.csv, they come first.
+the device. Below NEAR the answer is no icon rather than a wrong one. masih's own rows: <data folder>/icons/icons.csv, they come first;
+a word without a language there counts for all of them.
 ]]
 
 local Meanings = {}
 
-Meanings.NEAR = 0.5 -- the cosine. Of 40 translated words outside the table 24 are right then, 14 get no answer, 2 a wrong one (tools/corridor/iconmeanings_test.lua)
+Meanings.NEAR = 0.5 -- the cosine. Of 70 French, German and Spanish words, which are not in the table, 43 are right then, 23 get no answer, 4 a wrong one (tools/corridor/iconmeanings_test.lua)
 Meanings.FILE = "frontend/apps/kos/icons.data.csv"
 
 ---------------------------------------------------------------- pure
@@ -72,12 +77,52 @@ function Meanings.unpack(text)
     return out
 end
 
+--- "FA:پخش|اجرا,EN:play" as { { "FA", { "پخش", "اجرا" } }, { "EN", { "play" } } }. Without a language in front: one word, language "".
+function Meanings.values(cell)
+    local out = {}
+    if not (cell or ""):match("^%u%u:") then return (cell or "") ~= "" and { { "", { cell } } } or out end
+    for part in cell:gmatch("[^,]+") do
+        local language, words = part:match("^%s*(%u%u):(.*)$")
+        if language then
+            local list = {}
+            for word in words:gmatch("[^|]+") do list[#list + 1] = word end
+            out[#out + 1] = { language, list }
+        elseif #out > 0 then -- a comma inside a word
+            local list = out[#out][2]
+            list[#list] = (list[#list] or "") .. "," .. part
+        end
+    end
+    return out
+end
+
+--- And back to the text of a cell.
+function Meanings.cell(values)
+    local out = {}
+    for i, v in ipairs(values) do out[i] = v[1] == "" and v[2][1] or v[1] .. ":" .. table.concat(v[2], "|") end
+    return table.concat(out, ",")
+end
+
+--- What an icon is called in a language ("fa", "it_IT"), else in English, else in the first one there is.
+function Meanings.word(cell, language)
+    local values, want = Meanings.values(cell), (language or "en"):sub(1, 2):upper()
+    for _, l in ipairs{ want, "EN" } do
+        for _, v in ipairs(values) do if v[1] == l then return v[2][1] end end
+    end
+    return values[1] and values[1][2][1]
+end
+
+--- One entry for each word of the icons of lines and buttons: { icon, text, language, packed }.
 function Meanings.parse(text)
     local rows = {}
     for line in text:gmatch("[^\r\n]+") do
         local f = Meanings.fields(line)
-        if f[1] ~= "" and (f[2] or "") ~= "" and not (f[1] == "icon" and f[2] == "text") then
-            rows[#rows + 1] = { icon = f[1], text = f[2]:lower(), packed = f[3] }
+        if f[1] ~= "" and not f[1]:find(".", 1, true) and not (f[1] == "icon" and f[2] == "text") then
+            local packed = Meanings.values(f[3])
+            for i, v in ipairs(Meanings.values(f[2])) do
+                for k, word in ipairs(v[2]) do
+                    rows[#rows + 1] = { icon = f[1], text = word:lower(), language = v[1], packed = packed[i] and packed[i][2][k] }
+                end
+            end
         end
     end
     return rows
@@ -100,11 +145,11 @@ function Meanings.vector(text, word)
     return sum
 end
 
---- The row with the nearest meaning, and how near (1 = the same).
+--- The row with the nearest meaning, and how near (1 = the same). Single words only: the sum of a phrase is near to too much.
 function Meanings.nearest(rows, vector)
     local best, most = nil, -2
     for _, r in ipairs(rows) do
-        if r.vector == nil then r.vector = Meanings.unpack(r.packed) or false end
+        if r.vector == nil then r.vector = not (r.text or ""):find(" ", 1, true) and Meanings.unpack(r.packed) or false end
         if r.vector then
             local d = 0
             for i, x in ipairs(r.vector) do d = d + x * vector[i] end
@@ -129,14 +174,23 @@ function Meanings.rows()
     if rows then return rows end
     local ok, storage = pcall(require, "datastorage")
     rows = ok and type(storage) == "table" and storage.getDataDir and Meanings.parse(read(storage:getDataDir() .. "/icons/icons.csv")) or {}
+    for _, r in ipairs(rows) do r.own = true end
     for _, r in ipairs(Meanings.parse(read(Meanings.FILE))) do rows[#rows + 1] = r end
     return rows
 end
 
---- { { text, icon }, … } in the order of the table.
+--- The table is read again: a row or an address was added.
+function Meanings.forget() rows = nil end
+
+--- { { text, icon }, … }: the user's own rows, then English, in which most lines are written, then the other languages. So a word
+-- that begins the same in two languages ("nota", "note") does not take the icon of an English line. Else in the order of the table.
 function Meanings.words()
     local out = {}
-    for i, r in ipairs(Meanings.rows()) do out[i] = { r.text, r.icon } end
+    for round = 1, 3 do
+        for _, r in ipairs(Meanings.rows()) do
+            if round == (r.own and 1 or r.language == "EN" and 2 or 3) then out[#out + 1] = { r.text, r.icon } end
+        end
+    end
     return out
 end
 

@@ -264,6 +264,8 @@ if not Device:isStartupScriptUpToDate() then
     UIManager:runOnce()
 end
 
+-- Every icon is a character of any text, new ones by themselves (apps/kos/iconfont.lua)
+pcall(function() require("apps/kos/iconfont").start() end)
 -- UniOS from modules: after some seconds this start counts as good (see apps/kos/modules.lua)
 pcall(function() require("apps/kos/modules").watch() end)
 

@@ -2,24 +2,27 @@
 
 ## Input Contract
 
-`icons.data.csv` with the columns icon, text, embedding. icon: the file kos.menu.<icon>.svg. text: a word or a few, in any language; several rows may share an icon.
-embedding: the 51 numbers of functions/wordVectors.function (the sum of the words, of length 1) times 127, rounded, as int8 in base64, 68 characters.
+`icons.data.csv` with the columns icon, text, embedding, font; one row for each icon. icon: `play` is the file kos.menu.play.svg, other names have dots.
+text: `<language>:<word>` for each language, commas between, `|` between several words of one language: `FA:پخش|اجرا,EN:play,IT:riproduci|suonare`.
+embedding: the same places, only for icons without a dot in the name: the 51 numbers of functions/wordVectors.function (the sum of the words, of length 1)
+times 127, rounded, as int8 in base64, 68 characters; `-` for a word without a vector. font: the character, see functions/iconFont.function.
 
 ## Output Contract
 
-The icon for a text, or none. The examples: `fields` (one CSV line) = its fields; `code` (51 numbers, made from a start and a step) = what comes back after
+The icon for a text, or none. The examples: `fields` (one CSV line) = its fields; `values` (a text cell) = [[language, [words]], …], language "" for a cell without one; `word` (a text cell, language) = what the icon is called; `code` (51 numbers, made from a start and a step) = what comes back after
 packing and unpacking, times 127; `nearest` (rows as [icon, vector], vector) = the icon.
 
 ## Execution Behavior
 
 1. A button says what it means (`means = "play"`): the row with exactly this text. This works in every language, because the word shown does not matter.
-2. Else its text is looked for: words that are in the table, in the order of the table.
-3. Else, for at most three words, and when Gemma's file is on the device: the row with the largest cosine to the vector of the text.
+2. Else its text is looked for: words that are in the table, English first, because most lines are written in English, then the other languages, each in the order of the table.
+3. Else, for at most three words, and when Gemma's file is on the device: the single word (no phrase) with the largest cosine to the vector of the text.
 4. Below 0.5 there is no answer. A Holy Cart symbol (uniIcon) is taken then, not a wrong icon.
 
 ## Rules
 
-- The limit was measured on 40 Italian, German and French words that are not in the table: 24 right, 14 without an answer, 2 wrong. So step 1 is the normal way, and the common Persian words are rows of their own.
+- The limit was measured on 70 French, German and Spanish words that are not in the table: 43 right, 23 without an answer, 4 wrong. So step 1 is the normal way.
+- A new language is one more entry in each cell. Nothing else changes.
 - The user's own rows in <data folder>/icons/icons.csv come first.
 - After a change of the table: luajit tools/iconMeanings.lua <gemma file> writes column 3 again.
 

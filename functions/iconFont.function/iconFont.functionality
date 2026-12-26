@@ -1,0 +1,32 @@
+# Function: iconFont.function
+
+## Input Contract
+
+Pictures (SVG, or a sheet of outlines) with a name, and `icons.data.csv` with the columns icon, text, embedding, font. Names: kos.menu.play.svg is `play`;
+kos.app.<id>, kos.win.<part>, kos.key.*, kos.qs.* keep their file name; other icons are `koreader.<name>`, Holy Cart symbols `symbol.<id>`.
+
+## Output Contract
+
+A TrueType font with one glyph for each icon, and the column `font` filled with `U+10023F`. The examples: `name` (file) = the icon's name; `bytes` (address)
+= the character as UTF-8; `assign` (table, names) = [the table with addresses, how many are new]; `rings` (a picture, # is ink) = how many outlines.
+
+## Execution Behavior
+
+1. Find every icon without an address. It gets the next free one: U+100000 and up for what UniOS brings, U+10F000 and up for what is added on the device.
+2. Draw it large, 512 pixels for UniOS's own, 256 on the device. Ink: opaque and dark. One colour only: all of it. A white sign on a black tile is a hole.
+3. Follow the line where the ink is one half, between the pixels. Drop slivers. Leave out points that change the line by less than an eighth of a pixel (at 512).
+4. Write the outlines as TrueType: filled outlines one way round, holes the other. 1000 units, the icon a little larger than a capital letter.
+5. Make the font a fallback of every text. The device's own font comes first, so an icon the user replaced is replaced in each text, at the same address.
+6. On the device: 12 seconds after the start, when a program is added and when an icon is drawn or changed. One icon in each step, so nothing stops.
+   A new file name for each new font, because glyphs are kept in memory by font name; the font before is deleted.
+
+## Rules
+
+- An address is never changed and never given again, also when its icon is gone: texts that contain it must stay right.
+- A new icon needs only its file and one run of tools/iconFont.lua. `--check` fails when that was forgotten; run it before each build.
+- A new icon is called after its file until someone writes its words (functions/iconMeanings.function).
+- Shades are lost: a font has one colour, the colour of the text.
+
+## Translate
+
+Translate `assign` first; it holds the promise that addresses stay. Any program that can write a font may replace steps 2 to 4.

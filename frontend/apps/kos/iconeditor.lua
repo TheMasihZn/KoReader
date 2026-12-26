@@ -119,7 +119,18 @@ local function drawPanel(state, window, w, h)
         p:text(state.title, tx, pad, tw, c.text, { size = 18, bold = true })
         p:text(state.about, tx, pad + dp(26), tw, c.text2, { size = 13 })
         p:text(picked and T(_("%1 · %2"), picked.name, picked.formula) or _("Tap a symbol below to use it as the icon."),
-            tx, pad + dp(45), tw, c.text2, { size = 13 })
+            tx, pad + dp(43), tw, c.text2, { size = 13 })
+        -- its place in the font of all icons (apps/kos/iconfont.lua): a tap copies the character
+        local IconFont = require("apps/kos/iconfont")
+        local letter = picked and "symbol." .. picked.id or IconFont.nameOf(state.name)
+        if not IconFont.find(letter) and state.now then letter = IconFont.nameOf(state.now) end
+        if IconFont.find(letter) then
+            p:text(T(_("Character %1, tap to copy"), IconFont.address(letter)), tx, pad + dp(60), tw, c.accent, { size = 13 })
+            p:hit(tx, pad + dp(56), tw, dp(28), function()
+                require("device").input.setClipboardText(IconFont.char(letter))
+                UIManager:show(require("ui/widget/notification"):new{ text = T(_("Copied: %1"), IconFont.char(letter)) })
+            end)
+        end
 
         local function button(text, x, y, bw, fn, on, enabled)
             local bh = dp(36)
@@ -131,7 +142,7 @@ local function drawPanel(state, window, w, h)
 
         -- tile and colour
         local gap = dp(6)
-        local y = pad + big + dp(12)
+        local y = pad + dp(88)
         local names = { black = _("Dark tile"), white = _("White tile"), none = _("No tile") }
         local bw = math.floor((inner - 2 * gap) / 3)
         for i, tile in ipairs(TILES) do
