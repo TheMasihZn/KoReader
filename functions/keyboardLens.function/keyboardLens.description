@@ -7,6 +7,8 @@ masih, 2026-12-23 later: a pointer that crosses from the upper screen into the g
 bridge; everything differentiable and written as formulas; smooth edges, exactness given up where that needs it.
 masih, 2026-12-26: behind the split keyboard compress as the floating one does, but bring everything into the middle, or let the two halves
 move separately; the pointer gets slower in proportion to the density, as if crossing into a black hole, and stays continuous.
+masih, 2026-12-26 later: nothing but the covered part may change, no slanted text above the keyboard: it is only squeezed into the free space, like the
+small picture of the code in Visual Studio Code. Transparency is the alternative: when the keyboard is transparent nothing is bent or squeezed.
 
 - Kind: code
 - Code: frontend/apps/kos/lens.lua, frontend/apps/kos/lenswarp.lua, frontend/apps/kos/lensview.lua, frontend/apps/kos/kbdplace.lua, doc/keyboardLens.md, doc/keyboardLens/lens.js, doc/keyboardLens/KeyboardLens.kt

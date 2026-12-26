@@ -587,8 +587,10 @@ end
 -- mode "apart" with halves = { left, right }: the two halves were moved, each on its own.
 -- screen: {x, y, w, h}. covered: rectangles inside the gap that hold something else (a touchpad, keys).
 -- keep: rectangles that stay as they are around a floating keyboard.
--- nil when nothing is to be bent: closed, docked with its own room, or no room left in the gap.
+-- nil when nothing is to be bent: a transparent keyboard (place.see_through), closed, docked with its own room, or no room left in the gap.
 function Lens.forKeyboard(place, screen, covered, keep, reach)
+    -- masih, 2026-12-26: either the keyboard is transparent or what it covers is shown elsewhere, never both.
+    if place and place.see_through then return nil end
     if place and place.visible and place.mode == "apart" and place.halves then
         return Lens.pair(place.halves[1], place.halves[2], screen, reach)
     end
@@ -599,7 +601,8 @@ function Lens.forKeyboard(place, screen, covered, keep, reach)
         local g = place.gap
         local taken = { { x = r.x, y = r.y, w = g.x - r.x, h = r.h }, { x = g.x + g.w, y = r.y, w = r.x + r.w - g.x - g.w, h = r.h },
             { x = g.x, y = r.y, w = g.w, h = g.y - r.y }, { x = g.x, y = g.y + g.h, w = g.w, h = r.y + r.h - g.y - g.h } }
-        -- Open at the top and free down to one line: the picture runs into it without a break.
+        -- masih, 2026-12-26: only what is covered gets small, straight, and nothing else on the screen changes.
+        -- place.smooth: the bridge instead; the picture runs into the gap without a break and what is above it bends too.
         local bottom, open = g.y + g.h, g.y <= r.y
         for _, c in ipairs(covered or {}) do
             taken[#taken + 1] = c
@@ -608,7 +611,7 @@ function Lens.forKeyboard(place, screen, covered, keep, reach)
                 bottom = min(bottom, c.y)
             end
         end
-        if open and bottom > r.y then
+        if place.smooth and open and bottom > r.y then
             local top = screen.y
             for _, k in ipairs(keep or {}) do if k.y < r.y then top = max(top, min(r.y, k.y + k.h)) end end
             local map = Lens.bridge(r, { x = g.x, y = r.y, w = g.w, h = bottom - r.y }, r.y - top)

@@ -47,7 +47,7 @@ local steps = {
     function()
         keyboard = KbdPlace.keyboard
         local map = LensView.active()
-        check(map and map.kind == "bridge", "split: bent into the gap without a break")
+        check(map and map.kind == "gap", "split: straight and small in the gap")
         if not map then
             local bb = Screen.bb
             log("DBG", tostring(LensView.installed), tostring(LensView.key), tostring(LensView.full_key), bb:getRotation(), bb:getInverse(), tostring(bb:getType()), tostring(keyboard and keyboard.visible), KbdPlace.mode(), tostring(keyboard and keyboard.placement_rect and keyboard.placement_rect.y))
@@ -72,7 +72,8 @@ local steps = {
             if event.handler == "onGesture" then got = event.args[1] return true end
             return handle(self, event)
         end
-        local b, m = map.bounds, map.mouth
+        local b = map.bounds
+        local m = b
         local x, y = m.x + 3, m.y + math.floor(m.h / 2)
         gesture("tap", { x, y })
         local sx, sy = map:toSource(x, y)
@@ -84,13 +85,15 @@ local steps = {
         dialog.handleEvent = nil
         -- a pointer that goes straight down from the page into the gap
         local px, py, longest
-        for at = s.y - 40, s.y + s.h - 1 do
+        local ox, oy = LensView.toScreen(s.x + 30, s.y - 1)
+        check(ox == s.x + 30 and oy == s.y - 1, "above the keyboard nothing has moved")
+        for at = s.y, s.y + s.h - 1 do
             local ax, ay = LensView.toScreen(s.x + math.floor(s.w / 9), at)
             if px then longest = math.max(longest or 0, math.sqrt((ax - px) ^ 2 + (ay - py) ^ 2)) end
             px, py = ax, ay
         end
         check(px > m.x and py < m.y + m.h, "the pointer ends in the gap")
-        check(longest < 12, "it gets there without a jump: " .. longest)
+        check(longest < 12, "it moves on there evenly: " .. longest)
         -- only the keyboard is painted again: the bent picture stays as it is
         local held = grab(b)
         UIManager:setDirty(keyboard, "ui")

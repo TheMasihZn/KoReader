@@ -78,6 +78,13 @@ from the bent one, so that a repaint never bends twice. Touches, mouse and stick
 toSource; a drag is mapped point by point. The pointer lives in source places and is drawn at toScreen, so it slows
 down by itself where the picture is squeezed.
 
+## Which map for which keyboard
+
+- Split: the gap (rectangle: evenly small, lines stay straight). Nothing outside the keyboard's band changes. The bridge only when a smooth way in matters
+  more than straight lines (`smooth`). Where the pointer's place leaps, only the pointer glides (glide); it is drawn over everything.
+- Transparent keyboard: no map at all; everything is seen through it.
+- Floating, reach: hole. Halves apart: pair.
+
 ## Rules
 
 - One-to-one: toScreen(toSource(p)) = p. No two places share a picture. bridge and hole hide up to 1 in 100 places behind the

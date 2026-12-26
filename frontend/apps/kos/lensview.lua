@@ -114,7 +114,7 @@ local function placeKey(keyboard)
     if keyboard.gap_widget and place.gap then
         covered = keyboard.gap_widget.covers and keyboard.gap_widget:covers() or { place.gap }
     end
-    local parts = { place.mode, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
+    local parts = { place.mode, tostring(place.see_through), r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
     local keep = dialogRect(keyboard)
     for _, list in ipairs{ covered, { keep } } do
         for _, c in ipairs(list) do
@@ -136,7 +136,7 @@ local function prepare(keyboard, bb)
     -- the rows under a split or reach keyboard hold the window's bar: they stay straight
     local low = h
     if place.mode == "split" or place.mode == "reach" then low = math.min(h, r.y + r.h) end
-    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap },
+    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap, see_through = place.see_through, halves = place.halves },
         { x = 0, y = 0, w = w, h = low }, covered, keep)
     if not map then return false end
     local s = map.source

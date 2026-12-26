@@ -95,11 +95,12 @@ ok(Lens.hole(screen, screen) == nil, "a shape as big as the screen: no mapping")
 
 ok(Lens.forKeyboard({ mode = "docked", visible = true, rect = band }, screen) == nil, "docked: nothing bent")
 ok(Lens.forKeyboard({ mode = "split", visible = false, rect = band, gap = band }, screen) == nil, "closed: nothing bent")
-ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen).kind == "bridge", "split: bridge")
+ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen).kind == "gap", "split: straight into the gap")
+ok(Lens.forKeyboard({ mode = "split", visible = true, see_through = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen) == nil, "transparent: nothing bent")
 ok(Lens.forKeyboard({ mode = "floating", visible = true, rect = places.middle }, screen).kind == "hole", "floating: hole")
 local pad = Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen, { { x = 634, y = 1700, w = 544, h = 300 } })
 roundTrips("half of the gap holds a touchpad", pad, 5000)
-ok(pad.kind == "bridge" and pad.bounds.y + pad.bounds.h == 1700 and not pad:contains(900, 1750), "the touchpad's place is left alone")
+ok(pad.kind == "gap" and pad.bounds.y + pad.bounds.h == 1700 and not pad:contains(900, 1750), "the touchpad's place is left alone")
 ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen, { { x = 634, y = 1400, w = 544, h = 600 } }) == nil, "a full gap: nothing bent")
 local kept = Lens.reachRect(places.middle, screen, 0.6, { { x = 400, y = 500, w = 800, h = 380 } })
 ok(kept.y == 880 and kept.x == 0 and kept.h > 580, "a dialog above the keyboard stays straight")
@@ -139,14 +140,14 @@ local function change(map, d, ways)
 end
 local whole = { x = 634, y = 1400, w = 544, h = 600 }
 local function split(rect, gap, covered, keep)
-    return Lens.forKeyboard({ mode = "split", visible = true, rect = rect, gap = gap }, screen, covered, keep)
+    return Lens.forKeyboard({ mode = "split", visible = true, rect = rect, gap = gap, smooth = true }, screen, covered, keep)
 end
 local smooth = {
     split = split(band, whole),
     ["split, off centre"] = split({ x = 0, y = 1280, w = 1812, h = 720 }, { x = 634, y = 1280, w = 482, h = 720 }),
     ["split, keys at the end of the gap"] = split(band, whole, { { x = 634, y = 1800, w = 544, h = 200 } }),
     ["split, a dialog above"] = split(band, whole, nil, { { x = 400, y = 900, w = 900, h = 420 } }),
-    ["split, narrow phone"] = Lens.forKeyboard({ mode = "split", visible = true, rect = { x = 0, y = 1150, w = 720, h = 550 },
+    ["split, narrow phone"] = Lens.forKeyboard({ mode = "split", smooth = true, visible = true, rect = { x = 0, y = 1150, w = 720, h = 550 },
         gap = { x = 250, y = 1150, w = 220, h = 550 } }, { x = 0, y = 0, w = 720, h = 1700 }),
     hourglass = Lens.bridge(band, whole, 400, function(y)
         local r = 272 * (0.675 + 0.325 * math.cos(2 * math.pi * (y - 1400) / 600))
@@ -183,6 +184,18 @@ local p2 = change(Lens.gap(band, shapes.rectangle), 0.05, 150)
 ok(p2 > p1 * 0.5, "this test sees the jump of the plain gap")
 ok(split(band, whole, { { x = 634, y = 1400, w = 544, h = 100 } }).kind == "gap", "a gap closed at the top: no bridge")
 ok(smooth["split, a dialog above"].bounds.y >= 1320, "a dialog above the split keyboard stays straight")
+
+-- without `smooth` nothing above the keyboard changes, and lines in the gap stay straight, evenly small
+do
+    local map = Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = whole }, screen)
+    ok(map.bounds.y >= band.y and map.source.y == band.y, "nothing above the keyboard is touched")
+    local off = 0
+    for y = band.y + 3, band.y + band.h - 3, 37 do for x = 5, 1805, 50 do
+        local sx, sy = map:toScreen(x + 0.5, y + 0.5)
+        off = math.max(off, math.abs(sx - whole.x - (x + 0.5) * whole.w / band.w), math.abs(sy - y - 0.5))
+    end end
+    ok(off < 0.01, "straight and even: " .. off)
+end
 
 -- the lens across the gap: open in the middle, dense beside the keys, the same way on both sides
 do

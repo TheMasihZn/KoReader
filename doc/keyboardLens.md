@@ -6,15 +6,18 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | Keyboard | What happens |
 |---|---|
 | docked | nothing; the program has its own room |
-| split | the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
-| split, with something at the top of the gap or a dialog close above | the covered band alone goes into what is free, of any shape (mapping 2); a pointer jumps at its edge |
+| split | the covered band alone goes into the gap, straight and small (mapping 2). Nothing above the keyboard changes; the pointer glides over |
+| split, `place.smooth` | not used by UniOS since 2026-12-26: the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
+| transparent (`place.see_through`) | nothing is bent or squeezed; what is under the keyboard is seen through it |
 | two halves moved apart (`mode = "apart"`, `halves`) | each half bends what is around it, on its own side of the line half way (mapping 4); UniOS's keyboard does not offer this mode yet, the demo page does |
 | floating, reach | the content bends around the keyboard, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
 The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, on by default).
 
-## Mapping 1: a bridge into the gap
+## Mapping 1: a bridge into the gap (option `smooth`)
+
+masih, 2026-12-26, after trying it: text above the keyboard must not slant, and nothing else on the screen may change. So mapping 2 is the default again.
 
 masih, 2026-12-23: the pointer's motion must not break off when it passes from the upper screen into the gap, like an object in an
 Einstein-Rosen bridge; everything differentiable, written as formulas, with smooth edges, giving up exactness where needed.
@@ -147,7 +150,7 @@ unbent content, and touches there reach the app.
 
 ## Checks
 
-    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,298 checks)
+    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,301 checks)
     luajit tools/corridor/flowaround_test.lua          1,802 checks
     luajit tools/corridor/overlap_test.lua             1,503 checks
     luajit tools/corridor/functioncases_test.lua       the examples of the saved functions
