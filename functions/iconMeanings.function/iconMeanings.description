@@ -1,0 +1,10 @@
+Gives a button its icon by what its words mean, in any language: one CSV file with icon, text and embedding.
+
+Why: masih, 2026-12-26: Play, Step, Reset, Parameters, LaTeX source need icons beside them, from one CSV file: the icon, the text it stands for, and
+the embedding of that text, because the system must not depend on a language.
+
+- Kind: code
+- Code: frontend/apps/kos/iconmeanings.lua, frontend/apps/kos/icons.data.csv, tools/iconMeanings.lua, frontend/apps/kos/appicons.lua, tools/corridor/iconmeanings_test.lua
+- Used by: uniIcon.function, every button with `means`
+- Uses: wordVectors.function (the embedding, 51 numbers, read from Gemma's file)
+- Check: luajit tools/corridor/iconmeanings_test.lua [gemma-3-1b-it-Q4_K_M.gguf]

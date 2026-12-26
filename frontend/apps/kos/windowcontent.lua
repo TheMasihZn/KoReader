@@ -4,6 +4,7 @@ Builds what an app shows in a window of a given size, for full-screen windows an
 * The app's `build(window, width, height)` runs with the window as its screen (apps/kos/subscreen.lua), and finds
   what suits this size in `window.config` (apps/kos/resources.lua).
 * `max_content_dp` keeps content at a readable width, centred (Android's "expanded" layouts).
+* `build` may return where things go instead of a widget: { y = { [1] = …, [-1] = … } } (apps/kos/ui/place.lua).
 * Content that is taller than the window gets pages instead of being cut off.
 * Nothing starts at the very edge: the content has a margin, except where a program says `edge = true` because it
   brings lines or a picture that go from side to side.
@@ -25,7 +26,18 @@ local function run(win, width, height)
     ButtonTable.natural = true
     local ok, result = pcall(SubScreen.run, width, height, win.build, win, width, height)
     ButtonTable.natural = natural
-    if ok then return result end
+    if ok then
+        local Place = require("apps/kos/ui/place")
+        if not Place.is(result) then return result end
+        win.place_state = win.place_state or {}
+        local placed, widget = pcall(SubScreen.run, width, height, Place.new, {
+            x = result.x, y = result.y, gap = result.gap, width = width, height = height, state = win.place_state, show_parent = win })
+        if placed then
+            win.placed = widget
+            return widget
+        end
+        result = widget
+    end
     logger.err("Window: build failed for", win.title, result)
 end
 

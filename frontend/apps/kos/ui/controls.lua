@@ -343,7 +343,7 @@ local function class()
         base(self)
         local Screen = Device.screen
         local range = function()
-            return self.active and Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } or self.dimen
+            return (self.active or self.scroll_from) and Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } or self.dimen
         end
         for name, ges in pairs{ Down = "touch", Move = "pan", HoldMove = "hold_pan", Up = "pan_release", HoldUp = "hold_release",
             Flick = "swipe", Still = "hold" } do
@@ -418,10 +418,31 @@ local function class()
         for i, c in ipairs(self.items) do
             c.left, c.top = side + places[i].x, dp(6) + places[i].y + math.floor((places[i].h - c.box.h) / 2)
         end
+        -- Too high for its place, and wide enough for two: the second half goes beside the first.
+        local half, widest = math.floor((room - dp(28)) / 2), 0
+        for _i, c in ipairs(self.items) do widest = math.max(widest, c.box.w) end
+        if h + dp(12) > (self.max_height or math.huge) and widest <= half then
+            local total = 0
+            for _i, c in ipairs(self.items) do total = total + c.box.h end
+            local x, y, highest = 0, 0, 0
+            for _i, c in ipairs(self.items) do
+                if x == 0 and y > 0 and y + c.box.h / 2 > total / 2 then x, y = half + dp(28), 0 end
+                c.left, c.top = side + x, dp(6) + y
+                y = y + c.box.h
+                highest = math.max(highest, y)
+            end
+            h = highest
+        end
         self.full = h + dp(12)
         self.height = math.min(self.full, self.max_height or self.full)
         self.offset = math.max(0, math.min(self.offset or 0, self.full - self.height))
         self.dimen.w, self.dimen.h = width, self.height
+    end
+
+    --- Shown whole or not at all: no line is cut in half at the edge.
+    function Panel:seen(c)
+        local y = c.top - self.offset
+        return self.full <= self.height or y >= -dp(6) and y + c.box.h <= self.height - dp(8) + dp(6)
     end
 
     function Panel:repaint()
@@ -473,7 +494,7 @@ local function class()
         p:rect(0, 0, self.width, self.height, col.card)
         for _i, c in ipairs(self.items) do
             local y = c.top - self.offset
-            if y + c.box.h > 0 and y < self.height then
+            if self:seen(c) then
                 local s = c.spec
                 if c.kind ~= "switch" then
                     p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = SIZE, middle = c.line })
@@ -491,8 +512,8 @@ local function class()
             end
         end
         if self.full > self.height then -- more to see: where this part lies in the whole
-            local h = self.height * self.height / self.full
-            p:rect(self.width - dp(4), math.floor(self.offset / self.full * self.height), dp(2), math.floor(h), col.pill)
+            local w = math.min(self.width / 3, dp(160))
+            p:rect(math.floor((self.width - w) / 2 + self.offset / self.full * w), self.height - dp(4), math.floor(w * self.height / self.full), dp(2), col.pill)
         end
         if self.editing then self:drawPad(p) end
     end
@@ -564,16 +585,18 @@ local function class()
         end
         for _i, c in ipairs(self.items) do
             local cx, cy = x - c.left - c.x, y - (c.top - self.offset) - c.y
-            if cx >= -dp(4) and cx < c.w + dp(4) and cy >= 0 and cy < c.h then return c, "control" end
-            if c.value_x and x >= c.value_x - dp(4) and x < c.value_x + c.value_w + c.unit_w + dp(6)
-                and y >= c.value_y and y < c.value_y + c.line then return c, "value" end
+            if self:seen(c) then
+                if cx >= -dp(4) and cx < c.w + dp(4) and cy >= 0 and cy < c.h then return c, "control" end
+                if c.value_x and x >= c.value_x - dp(4) and x < c.value_x + c.value_w + c.unit_w + dp(6)
+                    and y >= c.value_y and y < c.value_y + c.line then return c, "value" end
+            end
         end
         -- just beside everything: the nearest control is meant
         local best, least = nil, dp(12) ^ 2
         for _i, c in ipairs(self.items) do
             local cx, cy = x - c.left - c.x, y - (c.top - self.offset) - c.y
             local far = math.max(-cx, 0, cx - c.w) ^ 2 + math.max(-cy, 0, cy - c.h) ^ 2
-            if far < least then best, least = c, far end
+            if self:seen(c) and far < least then best, least = c, far end
         end
         if best then return best, "control" end
     end
@@ -636,6 +659,7 @@ local function class()
     --- The finger is gone. Returns true when it was on a control.
     function Panel:release()
         local c = self.active
+        self.scroll_from = nil
         if not c then
             local inside = math.max(0, math.min(self.full - self.height, self.offset))
             if inside ~= self.offset then -- scrolled past an end

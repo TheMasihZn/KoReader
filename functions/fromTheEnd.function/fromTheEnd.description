@@ -1,0 +1,10 @@
+Places the parts of a screen by counting rows from both ends, like list[-1] in Python: row -1 is the last one that still fits.
+
+Why: masih, 2026-12-26: the buttons Play, Step, Reset, Parameters, LaTeX source belong into the last part of the screen that can be
+painted, on every screen; and an LLM needs one standard for it, so that the programs it writes are laid out right.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/place.lua, frontend/apps/kos/windowcontent.lua, tools/windowTests/place.lua
+- Used by: Pendulums, N bodies, Dice, Light lab, Diode rectifier, Music (apps/kos/simwindow.lua); any program whose build returns { y = … }
+- Translations: U.place and U.at in uniosUi.js for web programs (JavaScript; repository IntellijCommunityAndroid, apps/web-runtime)
+- Check: luajit tools/corridor/functioncases_test.lua; tools/windowTests/run.sh place

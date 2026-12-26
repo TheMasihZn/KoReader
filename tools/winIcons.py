@@ -34,7 +34,7 @@ APPS = {
     "voicewave": ("mic", PURPLE), "experiments": ("beaker", GREEN), "ideoutputs": ("branch_fork", RED),
     "studio": ("code_block", PURPLE), "latexsymbols": ("text_t", TEAL), "sheets": ("table_simple", GREEN),
     "latexview": ("eye", BLUE), "jsonview": ("braces", ORANGE), "keyboardlayout": ("keyboard", SLATE),
-    "readingcomfort": ("lightbulb", ORANGE), "appinstaller": ("apps_add_in", BLUE), "pendulums": ("pulse", RED), "music": ("music_note_2", PINK),
+    "readingcomfort": ("lightbulb", ORANGE), "appinstaller": ("apps_add_in", BLUE), "pendulums": ("pulse", RED), "bodies": ("planet", PURPLE), "dice": ("DICE", GREEN), "music": ("music_note_2", PINK),
     "updates": ("arrow_sync", BLUE), "lightlab": ("flash", ORANGE), "icons": ("image_edit", PINK),
     "viewer3d": ("cube", TEAL), "snapshot": ("camera", SLATE), "versions": ("document_multiple", PURPLE),
     "texteditor": ("note", BLUE), "httpinspector": ("plug_connected", TEAL), "SSH": ("lock_closed", SLATE),
@@ -89,6 +89,9 @@ NOTICES = {"notice-info": ("info_24_filled", "#005FB8"), "notice-question": ("qu
 
 
 def paths(src, name):
+    if name.startswith("DICE_"):  # Fluent has none
+        from bwIcons import OWN
+        return [OWN["DICE"]]
     with open(os.path.join(src, name + ".svg"), encoding="utf-8") as f:
         found = re.findall(r'<path[^>]*\sd="([^"]+)"', f.read())
     if not found:

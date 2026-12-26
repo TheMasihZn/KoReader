@@ -1,0 +1,8 @@
+Moves two to twelve bodies that pull each other by gravity, step by step, because no formula knows the path of three.
+
+Why: masih, 2026-12-26: the three body problem, or the n body problem, is to be simulated in UniOS too.
+
+- Kind: code
+- Code: frontend/apps/kos/nbody.lua, plugins/bodies.koplugin/main.lua, tests/kos/nbodytest.lua
+- Uses: fromTheEnd.function (the screen)
+- Check: luajit tests/kos/nbodytest.lua

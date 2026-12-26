@@ -74,36 +74,8 @@ function AppIcons.stem(text)
     return (text:gsub("%d+", ""):gsub("[%s%.…]+$", ""):gsub("%s+", " "):lower())
 end
 
--- A word in a line and the icon it stands for (kos.menu.<icon>). The first that fits is taken, so order matters.
-AppIcons.WORDS = {
-    { "side by side", "sidebyside" }, { "beside", "sidebyside" }, { "unpin", "unpin" }, { "remove from desktop", "delete" },
-    { "add to desktop", "adddesktop" }, { "taskbar", "pin" }, { "wallpaper", "wallpaper" }, { "change icon", "icon" }, { "icon", "icon" },
-    { "about", "about" }, { "help", "help" }, { "home", "main" }, { "open windows", "windows" }, { "window", "windows" }, { "turn off", "off" }, { "disable", "off" },
-    { "turn on", "on" }, { "enable", "on" }, { "sleep", "autosuspend" }, { "restart", "restart_koreader" }, { "power", "poweroff" },
-    { "delete", "delete" }, { "remove", "delete" }, { "clear", "delete" }, { "rename", "rename" }, { "copy", "copy" }, { "cut", "cut" },
-    { "paste", "paste" }, { "download", "download" }, { "upload", "upload" }, { "export", "exporter" }, { "import", "download" },
-    { "update", "ota_update" }, { "sync", "progress_sync" }, { "reload", "reload" }, { "refresh", "reload" }, { "undo", "reset" },
-    { "reset", "reset" }, { "default", "reset" }, { "send", "send" }, { "share", "share" }, { "search", "search" }, { "find", "search" },
-    { "dictionar", "dictionary_lookup" }, { "wikipedia", "wikipedia_lookup" }, { "translat", "language_support" }, { "language", "language" },
-    { "keyboard", "keyboard_layout" }, { "gesture", "taps_and_gestures" }, { "tap", "gesture_overview" }, { "hold", "long_press" },
-    { "wi-fi", "network_wifi" }, { "wifi", "network_wifi" }, { "network", "network" }, { "battery", "battery" }, { "brightness", "light" },
-    { "light", "light" }, { "warmth", "autowarmth" }, { "night", "night_mode" }, { "dark", "night_mode" }, { "color", "color" }, { "colour", "color" },
-    { "font", "font" }, { "text size", "size" }, { "size", "size" }, { "margin", "margin" }, { "width", "autoturn" }, { "height", "scrolling" },
-    { "rotat", "screen_rotation" }, { "full screen", "fullscreen" }, { "fullscreen", "fullscreen" }, { "screenshot", "screenshot" },
-    { "sound", "sound" }, { "read aloud", "sound" }, { "audio", "sound" }, { "volume", "sound" }, { "voice", "voice" }, { "micro", "voice" },
-    { "timer", "read_timer" }, { "alarm", "screen_timeout" }, { "remind", "screen_notification" }, { "notif", "screen_notification" },
-    { "clock", "history" }, { "time", "time" }, { "date", "time" }, { "history", "dictionary_lookup_history" }, { "recent", "dictionary_lookup_history" },
-    { "statistic", "statistics" }, { "bookmark", "bookmarks" }, { "highlight", "highlight_options" }, { "favorite", "favorites" },
-    { "collection", "collections" }, { "cover", "coverimage" }, { "image", "coverimage" }, { "picture", "coverimage" }, { "calibre", "calibre" },
-    { "folder", "folder" }, { "file", "file" }, { "document", "document" }, { "book", "book" }, { "page", "page" }, { "status bar", "status_bar" },
-    { "filter", "show_filter" }, { "sort", "sort_by" }, { "order", "sort_by" }, { "list", "list" }, { "grid", "filemanager_display_mode" },
-    { "move", "move" }, { "account", "account" }, { "user", "account" }, { "password", "lock" }, { "lock", "lock" }, { "key", "lock" },
-    { "bug", "debug" }, { "debug", "debug" }, { "log", "list" }, { "plugin", "plugin_management" }, { "app", "app" }, { "ai", "ai" }, { "alm", "alm" },
-    { "math", "math" }, { "latex", "math" }, { "formula", "math" }, { "zoom", "panel_zoom_options" }, { "link", "follow_links" },
-    { "new", "new" }, { "add", "new" }, { "create", "new" }, { "edit", "edit" }, { "change", "edit" }, { "save", "document_auto_save" },
-    { "minimize", "minimize" }, { "maximize", "fullscreenapp" }, { "close", "close" }, { "cancel", "close" }, { "exit", "exit" }, { "quit", "exit" },
-    { "open", "open" }, { "show", "view" }, { "view", "view" }, { "hide", "handmade_hidden_flows" }, { "settings", "setting" }, { "option", "quick_toggles" },
-}
+-- A word in a line and the icon it stands for (kos.menu.<icon>), from apps/kos/icons.data.csv. The first that fits is taken, so order matters.
+AppIcons.WORDS = require("apps/kos/iconmeanings").words()
 
 --- The icons a line's words stand for, best first. A word counts only from its beginning ("tap" is not in "metaphor").
 function AppIcons.words(text)
@@ -226,8 +198,19 @@ function AppIcons.standard(name, text, used)
         local f = builtIn("kos.menu." .. word)
         if f and not (used and used[f]) then file = f; break end
     end
+    if not file and text then -- no known word: the icon with the nearest meaning, in any language
+        local near = require("apps/kos/iconmeanings").near(AppIcons.stem(text))
+        local f = near and builtIn("kos.menu." .. near)
+        if f and not (used and used[f]) then file = f end
+    end
     if file and used then used[file] = true end
     return file or AppIcons.suitFile(AppIcons.hash(name) % AppIcons.SUITS + 1) or builtIn("kos.menu.app")
+end
+
+--- The icon of a meaning ("play", "latex source"), whatever language the button is written in; nil when it is not in the list.
+function AppIcons.meaning(means)
+    local icon = require("apps/kos/iconmeanings").exact(means)
+    return icon and (AppIcons.userFile("kos.line." .. icon) or builtIn("kos.menu." .. icon))
 end
 
 function AppIcons.file(name, text, used) return AppIcons.userFile(name) or AppIcons.standard(name, text, used) end

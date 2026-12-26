@@ -1,0 +1,29 @@
+# Function: nBody.function
+
+## Input Contract
+
+A beginning: `eight` (figure of eight), `triangle` (Lagrange), `burrau` (masses 3, 4, 5 at rest), `planets` (sun and four planets; AU, years, masses of the sun),
+`cloud` (n equal masses from a seed). Optional: the first mass times a number, all speeds times a number. Then lengths of time to go on by.
+
+## Output Contract
+
+Places, speeds, time, energy, turning (angular momentum), the nearest pair. The examples: `run` (beginning, time) = [x1, y1, x2, y2] after it, in thousandths, rounded.
+
+## Execution Behavior
+
+1. Acceleration of i: G * sum over j of m_j (r_j - r_i) / |r_j - r_i|^3.
+2. A small step is Yoshida's of fourth order: drift and kick three times with the weights w1, w0, w1; w1 = 1 / (2 - 2^(1/3)), w0 = 1 - 2 w1.
+3. Its length is 0.003 * min over pairs of sqrt(r^3 / (G (m_i + m_j))): short when two are close.
+4. At most 20,000 small steps for one picture. If that is not enough the clock says how far it really got.
+5. The centre of all mass rests at 0, 0.
+
+## Rules
+
+- The error of the energy is always shown. It is the honest measure of the result.
+- Checked against known results: Kepler's third law; the figure of eight comes back; Burrau's problem has (0.7785, 0.1414) for the mass 3 at t = 10 and
+  throws it out near t = 60, the masses 4 and 5 stay a pair.
+- Where two bodies pass almost through each other the 16 digits of a number are the limit: a full cloud of twelve is a picture, not a forecast.
+
+## Translate
+
+Translate `pull`, `step`, `advance` and the beginnings, then run the examples and the known results above.
