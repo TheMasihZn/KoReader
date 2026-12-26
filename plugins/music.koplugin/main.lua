@@ -238,7 +238,7 @@ local function window()
         played = function(sim, on) if on then start(sim) else silence(sim) end end,
         export = function(sim) return LatexArt.tikz(scene(sim)) end,
         actions = {
-            { text = _("Open…"), callback = function(_sim, set, stop)
+            { text = _("Open…"), means = "open", callback = function(_sim, set, stop)
                 require("apps/kos/choosefile").choose({ mode = "open", title = _("Open music"), extensions = { "music", "mid", "midi" } },
                     function(paths)
                         if not paths[1] then return end
@@ -249,8 +249,8 @@ local function window()
                         end
                     end)
             end },
-            { text = _("Save as text"), callback = function(sim) save(sim, "music", Music.write(sim.piece)) end },
-            { text = _("Save as MIDI"), callback = function(sim)
+            { text = _("Save as text"), means = "text", callback = function(sim) save(sim, "music", Music.write(sim.piece)) end },
+            { text = _("Save as MIDI"), means = "music", callback = function(sim)
                 local data, wrong = Music.midi(sim.piece)
                 if wrong > 0 then say(("%d notes are out of tune in MIDI: it knows only 15 tunings at once."):format(wrong)) end
                 save(sim, "mid", data)

@@ -51,8 +51,9 @@ function ButtonTable:_naturalWidth()
             for _, b in ipairs(row) do
                 local text = b.text or b.text_func and b.text_func()
                 if text and not b.width then
+                    local icon = b.means and Button.iconRoom() or 0
                     local t = TextWidget:new{ text = text, face = Font:getFace(b.font_face or "cfont", b.font_size or 17), bold = b.font_bold }
-                    most = math.max(most, t:getSize().w)
+                    most = math.max(most, t:getSize().w + icon)
                     t:free()
                 end
             end
@@ -123,7 +124,10 @@ function ButtonTable:init()
                 icon_width = btn_entry.icon_width,
                 icon_height = btn_entry.icon_height,
                 align = align,
-                line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons or nil,
+                line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons
+                    or btn_entry.means and btn_entry.text ~= nil and used_icons or nil,
+                -- what the button does, in the words of icons.data.csv: its icon in every language (true: go by the text)
+                icon_file = type(btn_entry.means) == "string" and require("apps/kos/appicons").meaning(btn_entry.means) or nil,
                 enabled = btn_entry.enabled,
                 enabled_func = btn_entry.enabled_func,
                 callback = function()

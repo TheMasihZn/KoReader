@@ -82,6 +82,9 @@ local Button = InputContainer:extend{
     vsync = nil, -- when "flash_ui" is enabled, allow bundling the highlight with the callback, and fence that batch away from the unhighlight. Avoid delays when callback requires a "partial" on Kobo Mk. 7, c.f., ffi/framebuffer_mxcfb for more details.
 }
 
+--- What the icon before the text of a button takes, with the space after it.
+function Button.iconRoom() return Screen:scaleBySize(18) + Size.padding.large end
+
 function Button:init()
     if self.menu_style then
         self.align = "left"
@@ -110,7 +113,7 @@ function Button:init()
 
     local outer_pad_width = 2*self.padding_h + 2*self.margin + 2*self.bordersize -- unscaled_size_check: ignore
     local icon_size = self.line_icon and self.text and Screen:scaleBySize(18) or nil
-    local icon_gap = Size.padding.large
+    local icon_gap = icon_size and Button.iconRoom() - icon_size
     if icon_size then outer_pad_width = outer_pad_width + icon_size + icon_gap end
 
     -- If this button could be made smaller while still not needing truncation
@@ -241,7 +244,7 @@ function Button:init()
                 w = inner_width,
                 h = label_container_height,
             },
-            self.label_widget,
+            content,
         }
     end
     local background_color, border_color, radius

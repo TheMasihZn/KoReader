@@ -101,6 +101,61 @@ function STEPS.seekBar()
     return { pageAt = SeekBar.pageAt, mark = function(...) return { SeekBar.mark(...) } end }
 end
 
+function STEPS.fromTheEnd()
+    local Place = require("apps/kos/ui/place")
+    return { at = Place.at, solve = function(height, rows, gap, bar)
+        local list = {}
+        for i, r in ipairs(rows) do list[i] = { r[1], tonumber(r[2]), rest = r[3] } end
+        local pages, at = Place.solve(height, list, gap, bar)
+        return { pages, at or false }
+    end }
+end
+
+function STEPS.iconMeanings()
+    local M = require("apps/kos/iconmeanings")
+    return {
+        fields = M.fields,
+        code = function(from, step)
+            local v = {}
+            for i = 1, 51 do v[i] = from + (i - 1) * step end
+            v = M.unpack(M.pack(v))
+            for i = 1, 51 do v[i] = math.floor(v[i] * 127 + 0.5) end
+            return v
+        end,
+        nearest = function(rows, vector)
+            local list = {}
+            for i, r in ipairs(rows) do list[i] = { icon = r[1], vector = r[2] } end
+            return M.nearest(list, vector).icon
+        end,
+    }
+end
+
+function STEPS.nBody()
+    return { run = function(name, till)
+        local s = require("apps/kos/nbody").start(name)
+        while s.t < till - 1e-12 do s:advance(math.min(0.05, till - s.t)) end
+        local out = { s.x[1], s.y[1], s.x[2], s.y[2] }
+        for i = 1, 4 do out[i] = math.floor(out[i] * 1000 + 0.5) end
+        return out
+    end }
+end
+
+function STEPS.diceForecast()
+    local Dice = require("apps/kos/dice")
+    local function round(x) return math.floor(x * 10 + 0.5) end
+    return {
+        window = function(rolls, N)
+            local w = Dice.new{ die = "own", rolls = rolls }:window(N)
+            return { w.count, round(w.chi2), math.floor(w.p * 1000 + 0.5) }
+        end,
+        forecast = function(rolls)
+            local p, best, odd = Dice.new{ die = "own", rolls = rolls }:forecast()
+            for i = 1, 6 do p[i] = round(100 * p[i]) end
+            return { p, best, round(100 * odd) }
+        end,
+    }
+end
+
 function STEPS.loadingPlaceholder()
     return {
         bubble = function(...)

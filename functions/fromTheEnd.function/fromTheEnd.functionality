@@ -1,0 +1,31 @@
+# Function: fromTheEnd.function
+
+## Input Contract
+
+A description of a screen, not coordinates. x counts displays (pages) from 1 to the right without an end; y counts the rows of one display from its
+top edge down without an end. Negative numbers count from the end. A program returns `{ y = { [1] = a, [2] = b, [-1] = c } }`. A part is a
+widget with a height of its own, or the rest: `{ rest = 0.4, function(width, height) … end }` takes what the others leave, at least that part of the height.
+Several displays by hand: `{ x = { [1] = { y = … }, [-1] = { y = … } } }`.
+
+## Output Contract
+
+Every part with its display, y and height. The examples: `at` (list, index) = the element as in Python, but counted from 1;
+`solve` (height, rows as [index, height] or [index, 0, rest], gap, height of the seek bar) = [displays, y of the seek bar or false]; a display is a list of [index, y, height].
+
+## Execution Behavior
+
+1. Order the numbers: 1, 2, 3 … -3, -2, -1. Gaps do not matter.
+2. Place the negative ones first, from -1 upwards, against the bottom edge. They are seen on every display. One that has no room any more joins the others.
+3. Place the positive ones from the top in the space that is left. The rest gets that space minus all others, at least its own part.
+4. What does not fit begins the next display. Then the seek bar (functions/seekBar.function) gets its place right above the negative rows and the space is divided again.
+5. Turning the page, resizing and new content leave the last row where it is.
+
+## Rules
+
+- What is always needed, the buttons that act, is y[-1], near the thumb. What is read is y[1], y[2] … Exactly one part is the rest: the picture.
+- No program calculates a y itself, and none puts its buttons right below its content.
+- A row is never cut in half.
+
+## Translate
+
+Translate `order`, `at` and `solve` first and run the examples. Then let the one place that builds every window accept the description.
