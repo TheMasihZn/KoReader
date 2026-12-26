@@ -106,7 +106,23 @@ function AppWindow:_open(params)
         local Workspace = require("apps/kos/workspace")
         return Workspace:getInstance():addPane(params, target)
     end
+    local Fit = require("apps/kos/ui/fit")
+    local launching = require("apps/kos/windows").launching_app
+    if params.in_switcher ~= false and not params.ratio and Fit.enabled() and not AppWindow.ratioFor(launching and launching.id) then
+        params.fit = true
+    end
     local window = self:new(params)
+    if window.fit then
+        window.fit = nil
+        local natural = require("apps/kos/windowcontent").natural(window, window.content, window.content_room)
+        if natural and Fit.fits(Fit.area(), natural + window.title_bar:getHeight()) then
+            -- it would be mostly empty: a window of its own size instead
+            local pane = require("apps/kos/workspace"):getInstance():addPane(window, { place = "float", auto = true, fit = true, like = window })
+            window:free()
+            return pane
+        end
+        if window.natural_width then window:_layout() end
+    end
     require("apps/kos/windows").add(window)
     local saved = window.kos_app and AppWindow.ratioFor(window.kos_app.id)
     if saved and not window.ratio then window.ratio = saved window:_layout() end
@@ -214,6 +230,7 @@ function AppWindow:_layout()
         w = width, h = bar_h }
     local WindowContent = require("apps/kos/windowcontent")
     local content = WindowContent.build(self, width, content_height)
+    self.content, self.content_room = content, content_height
     local frame = FrameContainer:new{
         width = width,
         height = height,

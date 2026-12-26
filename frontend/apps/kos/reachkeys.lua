@@ -6,13 +6,16 @@ of them, the least important go first (arrows first), and the rest wait behind a
 Spare room is not wasted: the space bar grows into it, and the caller may offer extra keys
 (symbols) that fill it.
 
-    ReachKeys.plan(area, keys, opts) -> { size, keys = { {id, x, y, w, h} }, dropped = {id...} }
+    ReachKeys.plan(area, keys, opts) -> { size, box = {x, y, w, h} of all squares, keys = { {id, x, y, w, h} }, dropped = {id...} }
 
 area   { kind = "rect", x, y, w, h } | { kind = "circle", cx, cy, r }
        | { kind = "polygon", points = { {x, y}, ... } }   (screen pixels)
+       from_right, from_bottom = true: the squares are counted from that side
 keys   in the layout's own (optimised) order: { id, group = "essential"|"letter"|"other", rank }
        rank: lower is more important (essential and other keys); letters keep their order.
 opts   min_px (smallest key side, default 7 mm at 160 dpi), max_px (largest), gap (px between keys),
+       count (room for this many keys although fewer are asked for: all pages of a keyboard then have the
+       same squares, and a key that is on several pages stays where it is),
        anchor {x, y} (where the thumb rests: the most comfortable spot; default the area's centre)
 
 Placement: the space bar first takes up to 3 cells in a row if there is spare room; then the
@@ -81,7 +84,10 @@ function ReachKeys.cells(area, s, gap)
         while y + s <= b.y + b.h + 0.001 do
             local x = b.x + ((row % 2 == 1) and stagger * pitch or 0)
             while x + s <= b.x + b.w + 0.001 do
-                if squareInside(area, x, y, s) then out[#out + 1] = { x = math.floor(x + 0.5), y = math.floor(y + 0.5), row = row } end
+                -- counted from the corner where the hand is, so that the keys keep `gap` from it and never move
+                local cx = area.from_right and 2 * b.x + b.w - x - s or x
+                local cy = area.from_bottom and 2 * b.y + b.h - y - s or y
+                if squareInside(area, cx - (area.from_right and 0.01 or 0), cy - (area.from_bottom and 0.01 or 0), s) then out[#out + 1] = { x = math.floor(cx + 0.5), y = math.floor(cy + 0.5), row = row } end
                 x = x + pitch
             end
             y = y + pitch
@@ -121,9 +127,15 @@ function ReachKeys.plan(area, keys, opts)
     local s = max_px
     while s >= min_px do
         local c = ReachKeys.cells(area, s, gap)
-        if #c >= #keys then size, cells = s, c break end
+        if #c >= math.max(#keys, opts.count or 0) then size, cells = s, c break end
         s = s - math.max(1, math.floor(s * 0.04))
     end
+    size = math.floor(size)
+    local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+    for _, c in ipairs(cells) do
+        x0, y0, x1, y1 = math.min(x0, c.x), math.min(y0, c.y), math.max(x1, c.x + size), math.max(y1, c.y + size)
+    end
+    local box = #cells > 0 and { x = x0, y = y0, w = x1 - x0, h = y1 - y0 } or nil
     local function comfort(c) return (c.x + size / 2 - anchor.x) ^ 2 + (c.y + size / 2 - anchor.y) ^ 2 end
     table.sort(cells, function(a, b2) local ca, cb = comfort(a), comfort(b2); if ca ~= cb then return ca < cb end; return a.x < b2.x end)
 
@@ -206,7 +218,7 @@ function ReachKeys.plan(area, keys, opts)
         local c = take(1)[1]
         if c then out[#out + 1] = { id = k.id, x = c.x, y = c.y, w = size, h = size } end
     end
-    return { size = size, keys = out, dropped = dropped, spare = #free - next_cell + 1 }
+    return { size = size, box = box, keys = out, dropped = dropped, spare = #free - next_cell + 1 }
 end
 
 return ReachKeys

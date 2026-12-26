@@ -140,7 +140,18 @@ end
 -- { kind = "rect", x, y, w, h }, in fractions of the screen's width (x) and height (y; r of the
 -- width), so a fold or rotation keeps it. Default: a quarter disc at the bottom right corner with
 -- the radius a thumb reaches (65 mm, at most 95% of the width and 45% of the height).
-function KbdPlace.reachArea(sw, sh, dpi, saved)
+-- `gap` = the space kept to the edge of the screen, the same as between two keys.
+-- `lift` = the rows at the bottom it keeps free; the thumb reaches as far as before.
+function KbdPlace.reachArea(sw, sh, dpi, saved, gap, lift)
+    gap = gap or 0
+    local area = KbdPlace._reachArea(sw - gap, sh - gap - (lift or 0), dpi, saved, sh)
+    area.from_bottom = true
+    local b = require("apps/kos/reachkeys").bounds(area)
+    area.from_right = b.x + b.w / 2 > sw / 2
+    return area
+end
+
+function KbdPlace._reachArea(sw, sh, dpi, saved, screen_h)
     if type(saved) == "table" and saved.kind == "polygon" and type(saved.points) == "table" and #saved.points >= 3 then
         local pts = {}
         for i, p in ipairs(saved.points) do pts[i] = { (p[1] or p.x) * sw, (p[2] or p.y) * sh } end
@@ -150,7 +161,7 @@ function KbdPlace.reachArea(sw, sh, dpi, saved)
     elseif type(saved) == "table" and saved.kind == "rect" and saved.w then
         return { kind = "rect", x = saved.x * sw, y = saved.y * sh, w = saved.w * sw, h = saved.h * sh }
     end
-    local r = math.min(65 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, sh * 0.45)
+    local r = math.min(65 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, (screen_h or sh) * 0.45)
     local pts = { { sw, sh } }
     for i = 0, 12 do
         local a = math.pi + i / 12 * (math.pi / 2) -- from the left (180°) up to straight up (270°)
@@ -171,6 +182,25 @@ function KbdPlace.mode()
         dpi = (sc.getDPI and sc:getDPI()) or 160
     end
     return KbdPlace.effectiveMode(setting("keyboard_mode", nil), w, dpi)
+end
+
+--- How many pixels at the bottom a keyboard over the windows leaves free, so that it doesn't cover the bar of the
+-- window under it (masih, 2026-12-26). Always the same, so the keyboard has one place for good. (reach and split mode)
+function KbdPlace.lift()
+    local ok, WinTitleBar = pcall(require, "apps/kos/wintitlebar")
+    if not ok or not WinTitleBar.atBottom() or not require("apps/kos/winstyle").enabled() then return 0 end
+    local ok_nav, NavBar = pcall(require, "apps/kos/navbar")
+    local taskbar = ok_nav and NavBar.enabled() and NavBar.height() or 0
+    return WinTitleBar.heightFor() + taskbar
+end
+
+--- The space a dialog leaves for the keyboard, measured from the lower edge of the screen, with some distance above it.
+function KbdPlace.room(keyboard)
+    local r, mode = keyboard.placement_rect, KbdPlace.slot and "slot" or KbdPlace.mode()
+    if not r or mode == "floating" or mode == "slot" then return keyboard.dimen end
+    local h = keyboard.dimen.h
+    if mode ~= "docked" then h = math.max(0, require("device").screen:getHeight() - r.y) end
+    return require("ui/geometry"):new{ w = keyboard.dimen.w, h = h + require("ui/size").padding.default }
 end
 
 --- Is the keyboard drawn over the windows (so ui/dock.lua must not give it a strip)?

@@ -242,7 +242,8 @@ function Style.wallpaper(w, h)
         end)
     end
     if not done and require("apps/kos/ui/sky").active() then
-        bb:fill(Blitbuffer.COLOR_WHITE) -- the gradient lies under it already
+        bb:setInverse(require("device").screen.bb:getInverse()) -- of the same kind as the screen: copying is much faster
+        bb:paintRect(0, 0, w, h, Blitbuffer.COLOR_WHITE) -- the gradient lies under it already
     elseif not done then
         local sw, sh = math.max(2, math.ceil(w / 4)), math.max(2, math.ceil(h / 4))
         local small = Blitbuffer.new(sw, sh, Blitbuffer.TYPE_BBRGB32)

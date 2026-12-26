@@ -720,7 +720,7 @@ function VirtualKeyPopup:init()
     local keyboard_frame = FrameContainer:new{
         margin = 0,
         bordersize = Size.border.default,
-        background = G_reader_settings:nilOrTrue("keyboard_key_border") and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_WHITE,
+        background = self:_paper(),
         radius = 0,
         padding = parent_key.keyboard.padding,
         allow_mirroring = false,
@@ -1145,6 +1145,13 @@ function VirtualKeyboard:initLayer(layer)
     self:addKeys()
 end
 
+--- What lies between the keys. With the Windows look the page itself, so no strip shows behind the keyboard
+-- (masih, 2026-12-26); otherwise grey, which draws the borders of the keys.
+function VirtualKeyboard:_paper()
+    if G_reader_settings:nilOrTrue("kos_win_look") then return Blitbuffer.COLOR_WHITE end
+    return G_reader_settings:nilOrTrue("keyboard_key_border") and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_WHITE
+end
+
 function VirtualKeyboard:addKeys()
     self:free() -- free previous keys' TextWidgets
     self.layout = {}
@@ -1283,7 +1290,9 @@ function VirtualKeyboard:addKeys()
     local keyboard_frame = FrameContainer:new{
         margin = 0,
         bordersize = Size.border.default,
-        background = G_reader_settings:nilOrTrue("keyboard_key_border") and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_WHITE,
+        -- no line round the keyboard either, except when it floats
+        color = self:_paper() == Blitbuffer.COLOR_WHITE and not (KbdPlace and KbdPlace.mode() == "floating") and Blitbuffer.COLOR_WHITE or nil,
+        background = self:_paper(),
         radius = 0,
         padding = self.padding,
         allow_mirroring = false,
@@ -1339,8 +1348,9 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
     local ReachKeys = require("apps/kos/reachkeys")
     local ok_sw, SwipeType = pcall(require, "apps/kos/swipetype")
     local sw, sh = Screen:getWidth(), Screen:getHeight()
-    local area = KbdPlace.reachArea(sw, sh, Screen:getDPI(), G_reader_settings:readSetting("keyboard_reach_area"))
-    local specs, list = {}, {}
+    local area = KbdPlace.reachArea(sw, sh, Screen:getDPI(),
+        G_reader_settings:readSetting("keyboard_reach_area"), self.key_padding, KbdPlace.lift())
+    local specs, list, count = {}, {}, 1
     for i = 1, #self.KEYS do
         for j = 1, #self.KEYS[i] do
             local key_chars = self.KEYS[i][j][self.keyboard_layer]
@@ -1352,6 +1362,7 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
             end
             label = label or self.KEYS[i][j].label or key
             local id = i .. ":" .. j
+            count = count + 1
             local essential = REACH_RANK[key] or REACH_RANK[label]
             local group = (essential and essential <= 5) and "essential"
                 or ((ok_sw and type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key)) and "letter")
@@ -1362,7 +1373,8 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
         end
     end
     list[#list + 1] = { id = "mode", group = "essential", rank = 6 } -- the mode key: out of reach mode again
-    local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding })
+    local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding,
+        count = count }) -- every page has room for all keys, so the squares are the same on each
     self.reach_dropped = plan.dropped
     self.layout = { {} }
     local keys = {}
@@ -1394,6 +1406,8 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
         x1, y1 = math.max(x1, k.x + k.w), math.max(y1, k.y + k.h)
     end
     if #keys == 0 then x0, y0, x1, y1 = 0, sh, 0, sh end
+    local box = plan.box -- all squares, also those that are empty on this page: the keyboard is always as big
+    if box then x0, y0, x1, y1 = box.x, box.y, box.x + box.w, box.y + box.h end
     self.dimen = Geom:new{ x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
     self[1] = WidgetContainer:new{ dimen = Screen:getSize() }
     self[1].paintTo = function(_, bb, x, y)
@@ -1409,12 +1423,12 @@ end
 -- not drawn at all, so what is under it stays visible (masih 2026-12-23); KbdPlace.get().gap is
 -- that rectangle, for the touchpad and custom keys.
 function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
-    local bg = G_reader_settings:nilOrTrue("keyboard_key_border") and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_WHITE
+    local bg = self:_paper()
     local inner_h = self.height - 2*Size.border.default - 2*self.padding
     local function frame(group)
         local gs = group:getSize()
         return FrameContainer:new{
-            margin = 0, bordersize = Size.border.default, background = bg, radius = 0,
+            margin = 0, bordersize = Size.border.default, background = bg, color = bg, radius = 0,
             padding = self.padding, allow_mirroring = false,
             CenterContainer:new{ dimen = Geom:new{ w = gs.w, h = inner_h }, group },
         }
@@ -1423,6 +1437,7 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     local ls, rs = left:getSize(), right:getSize()
     local sw, sh = Screen:getWidth(), Screen:getHeight()
     local kh = math.max(ls.h, rs.h)
+    sh = sh - (KbdPlace and KbdPlace.lift() or 0)
     self.dimen = Geom:new{ x = 0, y = sh - kh, w = sw, h = kh }
     self.halves = { left = left, right = right }
     self[1] = WidgetContainer:new{ dimen = Screen:getSize(), left, right }

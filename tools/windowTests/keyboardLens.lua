@@ -14,6 +14,7 @@ local function gesture(kind, pos, more)
 end
 local function grab(r)
     local bb = require("ffi/blitbuffer").new(r.w, r.h, Screen.bb:getType())
+    bb:setInverse(Screen.bb:getInverse())
     bb:blitFrom(Screen.bb, 0, 0, r.x, r.y, r.w, r.h)
     return bb
 end

@@ -21,6 +21,17 @@ end
 --- Each function gives a table of steps; it is made anew for every line, so a line starts from nothing.
 local STEPS = {}
 
+function STEPS.fitWindows()
+    local Fit = require("apps/kos/ui/fit")
+    local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+    local function list(r) return r and { r.x, r.y, r.w, r.h } or false end
+    return {
+        place = function(area, w, h, opts) return list(Fit.place(rect(area), { w = w > 0 and w or nil, h = h }, opts)) end,
+        again = function(area, was, h) return list(Fit.again(rect(area), rect(was), { h = h })) end,
+        widths = function(area, gap, max_w) return Fit.widths(rect(area), gap, max_w) end,
+    }
+end
+
 function STEPS.windowsLook()
     local Style, Taskbar = require("apps/kos/winstyle"), require("apps/kos/wintaskbar")
     return {

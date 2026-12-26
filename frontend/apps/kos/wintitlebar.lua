@@ -147,6 +147,16 @@ function WinTitleBar:_build()
     local title_w = math.max(0, self.width - left_w - right_w)
     local text_w = math.max(1, title_w - 2 * pad - app_w)
 
+    -- how much wider the bar would have to be to show its text as it is (a window that has no size yet asks for it)
+    self.missing = 0
+    local function need(text, face)
+        local t = TextWidget:new{ text = text, face = face, padding = 0 }
+        self.missing = math.max(self.missing, t:getSize().w - text_w)
+        t:free()
+    end
+    need(self.title or "", Font:getFace("cfont", self.subtitle and self.subtitle ~= "" and 14 or 16))
+    if self.subtitle and self.subtitle ~= "" then need(self.subtitle, Font:getFace("cfont", 11)) end
+
     local lines = VerticalGroup:new{ align = "left" }
     table.insert(lines, Style.fit{
         text = self.title or "",
@@ -195,6 +205,7 @@ function WinTitleBar:_build()
     local free = self.width - right_w - used
     local grip = Screen:scaleBySize(36)
     self.grip = self.bottom and not self.fixed and free >= grip + 2 * pad and { x = used + math.floor((free - grip) / 2), w = grip } or nil
+    if self.grip and require("ui/bidi").mirroredUILayout() then self.grip.x = self.width - self.grip.x - grip end
     self.dimen = Geom:new{ w = self.width, h = self.bar_h + Size.line.medium }
 end
 

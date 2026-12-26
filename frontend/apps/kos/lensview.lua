@@ -43,17 +43,18 @@ local function flowsBelow(keyboard)
     local stack = uiManager()._window_stack
     for i = (indexOf(keyboard) or 1) - 1, 1, -1 do
         local w = stack[i].widget
-        if w.flows_around then return true end
+        if w.flows_around or w.focused and w.focused.flows_around then return true end -- (focused: in the workspace)
         if w.covers_fullscreen then return false end
     end
     return false
 end
 
--- Pixels can be reached directly: 32 bit colour or 8 bit grey, not turned, not inverted.
+-- Pixels can be reached directly: 32 bit colour or 8 bit grey, not turned. An inverted page (the dark look)
+-- is fine too, as long as the copy is inverted as well: pixels are moved as they are.
 local function usable(bb)
     local Blitbuffer = require("ffi/blitbuffer")
     local t = bb:getType()
-    if bb:getRotation() ~= 0 or bb:getInverse() ~= 0 then return nil end
+    if bb:getRotation() ~= 0 then return nil end
     if t == Blitbuffer.TYPE_BBRGB32 then return "uint32_t*", 4 end
     if t == Blitbuffer.TYPE_BB8 then return "uint8_t*", 1 end
 end
@@ -128,18 +129,22 @@ local function prepare(keyboard, bb)
     local key, place, r, covered, keep = placeKey(keyboard)
     if not (key and LensView.enabled() and usable(bb)) or flowsBelow(keyboard) then free() return false end
     local w, h = bb:getWidth(), bb:getHeight()
-    local full_key = table.concat({ key, w, h, bb:getType() }, ",")
+    local full_key = table.concat({ key, w, h, bb:getType(), bb:getInverse() }, ",")
     if full_key == LensView.full_key then return LensView.map ~= nil end
     free()
     LensView.key, LensView.full_key = key, full_key
+    -- the rows under a split or reach keyboard hold the window's bar: they stay straight
+    local low = h
+    if place.mode == "split" or place.mode == "reach" then low = math.min(h, r.y + r.h) end
     local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap },
-        { x = 0, y = 0, w = w, h = h }, covered, keep)
+        { x = 0, y = 0, w = w, h = low }, covered, keep)
     if not map then return false end
     local s = map.source
     if s.x < 0 or s.y < 0 or s.x + s.w > w or s.y + s.h > h then return false end
     LensView.map = map
     LensView.plan = LensWarp.new(map, w, h, keyboard.float_live ~= nil) -- quicker while it is dragged
     LensView.clean = require("ffi/blitbuffer").new(s.w, s.h, bb:getType())
+    LensView.clean:setInverse(bb:getInverse())
     return true
 end
 

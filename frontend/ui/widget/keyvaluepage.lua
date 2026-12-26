@@ -24,6 +24,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local BottomContainer = require("ui/widget/container/bottomcontainer")
 local Button = require("ui/widget/button")
 local Device = require("device")
+local Fit = require("apps/kos/ui/fit")
 local Font = require("ui/font")
 local FocusManager = require("ui/widget/focusmanager")
 local FrameContainer = require("ui/widget/container/framecontainer")
@@ -301,7 +302,33 @@ local KeyValuePage = FocusManager:extend{
     title_bar_left_icon_hold_callback = nil,
 }
 
+--- UniOS: few rows get a window of their own height at the bottom of the screen (apps/kos/ui/fit.lua).
 function KeyValuePage:init()
+    local wants_return = self.return_button
+    self:_build()
+    local n = #(self.kv_pairs or {})
+    if self.fit_content == false or not self.covers_fullscreen or self.show_parent ~= self or n == 0
+        or n > self.items_per_page or not Fit.enabled() then return end
+    local gap, border = Size.padding.default, 2 * Size.border.window
+    local lines = 0
+    for _, kv in ipairs(self.kv_pairs) do if type(kv) == "table" and kv.separator then lines = lines + Size.line.thick end end
+    local back = (self.callback_return or wants_return) and self.page_return_arrow:getSize().h or 0
+    local h = self.title_bar:getHeight() + n * self.item_height + lines + 2 * Size.line.thick + Size.span.vertical_large + back + border
+    local area = Fit.area()
+    local place = Fit.place(area, { h = h }, { gap = gap, max_w = math.max(Screen:scaleBySize(560), math.floor(area.w / 2)) })
+    if not place then return end
+    place.item_height, place.n = self.item_height, n
+    self.fit, self.return_button = place, wants_return
+    self:_build()
+    self.dimen.x, self.dimen.y, self.dimen.w, self.dimen.h = place.x, place.y, place.w, place.h
+end
+
+function KeyValuePage:paintTo(bb, x, y)
+    if self.fit then x, y = x + self.fit.x, y + self.fit.y end
+    FocusManager.paintTo(self, bb, x, y)
+end
+
+function KeyValuePage:_build()
     local screen_w = Screen:getWidth()
     local screen_h = Screen:getHeight()
     self.show_parent = self.show_parent or self
@@ -309,9 +336,10 @@ function KeyValuePage:init()
     self.dimen = Geom:new{
         x = 0,
         y = 0,
-        w = self.width or screen_w,
-        h = self.height or screen_h,
+        w = self.fit and self.fit.w - 2 * Size.border.window or self.width or screen_w,
+        h = self.fit and self.fit.h - 2 * Size.border.window or self.height or screen_h,
     }
+    self.covers_fullscreen = nil
     if self.dimen.w == screen_w and self.dimen.h == screen_h then
         self.covers_fullscreen = true -- hint for UIManager:_repaint()
     end
@@ -408,7 +436,7 @@ function KeyValuePage:init()
         dimen = self.dimen:copy(),
         self.page_info,
     }
-    if self.single_page then
+    if self.single_page or self.fit then
         footer = nil
     end
 
@@ -420,7 +448,7 @@ function KeyValuePage:init()
     self.title_bar = TitleBar:new{
         title = self.title,
         fullscreen = self.covers_fullscreen,
-        width = self.width,
+        width = self.fit and self.dimen.w or self.width,
         align = self.title_bar_align,
         with_bottom_line = true,
         bottom_line_color = Blitbuffer.COLOR_DARK_GRAY,
@@ -446,6 +474,10 @@ function KeyValuePage:init()
         self.items_per_page = #self.kv_pairs
     end
     self.item_height = math.floor(available_height / self.items_per_page)
+    if self.fit then
+        self.items_per_page, self.item_height = self.fit.n, self.fit.item_height
+        available_height = self.items_per_page * self.item_height
+    end
     -- Put half of the pixels lost by floor'ing between title and content
     local content_height = self.items_per_page * self.item_height
     local span_height = math.floor((available_height - content_height) / 2)
@@ -461,7 +493,7 @@ function KeyValuePage:init()
 
     -- set textviewer height to let our title fully visible (but hide the bottom line)
     self.textviewer_width = self.item_width
-    self.textviewer_height = self.dimen.h - 2 * (self.title_bar:getHeight() - Size.padding.default - Size.line.thick)
+    self.textviewer_height = (self.fit and screen_h or self.dimen.h) - 2 * (self.title_bar:getHeight() - Size.padding.default - Size.line.thick)
 
     self:_populateItems()
 
@@ -482,11 +514,12 @@ function KeyValuePage:init()
     }
     -- assemble page
     self[1] = FrameContainer:new{
-        width = self.dimen.w,
-        height = self.dimen.h,
+        width = self.fit and self.fit.w or self.dimen.w,
+        height = self.fit and self.fit.h or self.dimen.h,
         padding = 0,
         margin = 0,
-        bordersize = 0,
+        bordersize = self.fit and Size.border.window or 0,
+        radius = self.fit and Size.radius.window or nil,
         background = Blitbuffer.COLOR_WHITE,
         content,
     }

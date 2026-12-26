@@ -53,7 +53,7 @@ function ListWindow.list(o)
             local page = last_menu and last_menu.page or 1
             local menu = Menu:new{
                 width = width, height = height,
-                no_title = true, is_borderless = true, is_popout = false,
+                no_title = true, is_borderless = true, is_popout = false, fit_content = win.fit,
                 item_table = o.items(),
                 show_parent = win,
                 onMenuSelect = function(_self, item)
@@ -71,6 +71,7 @@ function ListWindow.list(o)
             -- Stay on the same page when the list is built again.
             if page > 1 and page <= (menu.page_num or 1) then menu:onGotoPage(page) end
             last_menu = menu
+            win.natural_width = menu.fit_rows and menu:naturalWidth() or nil
             return menu
         end,
     }
@@ -107,15 +108,23 @@ function ListWindow.text(o)
             end
             local pad = Size.padding.default
             local text = type(o.text) == "function" and o.text() or o.text
+            text = text ~= "" and text or " "
+            local face = Font:getFace(o.monospace and "smallinfont" or "x_smallinfofont")
+            local room = math.max(1, height - 2 * pad - (buttons and buttons:getSize().h or 0))
+            if win.fit then -- no higher than the text
+                local measure = require("ui/widget/textboxwidget"):new{ text = text, face = face, width = width - 2 * pad }
+                room = math.min(room, measure:getSize().h)
+                measure:free()
+            end
             return VerticalGroup:new{
                 align = "left",
                 FrameContainer:new{
                     bordersize = 0, margin = 0, padding = pad,
                     ScrollTextWidget:new{
-                        text = text ~= "" and text or " ",
-                        face = Font:getFace(o.monospace and "smallinfont" or "x_smallinfofont"),
+                        text = text,
+                        face = face,
                         width = width - 2 * pad,
-                        height = math.max(1, height - 2 * pad - (buttons and buttons:getSize().h or 0)),
+                        height = room,
                         dialog = win,
                     },
                 },

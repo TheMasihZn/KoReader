@@ -46,6 +46,15 @@ local function heightOf(content)
     return ok and size and size.h or 0
 end
 
+--- How high a window's content is by itself, or nil when it fills what it was given (apps/kos/ui/fit.lua).
+function WindowContent.natural(win, content, height)
+    if not content or win._scroller then return nil end
+    local h = heightOf(content)
+    if h <= 0 or h >= height - Screen:scaleBySize(2) then return nil end
+    local _, above = WindowContent.margin(win, win.content_width or 0)
+    return h + above -- below it as much as above
+end
+
 --- The empty strip beside and above the content.
 function WindowContent.margin(win, width)
     if win.edge then return 0, 0 end
@@ -84,7 +93,8 @@ function WindowContent.build(win, full_width, full_height)
     if side == 0 and content_w >= width then return content end
     return require("ui/widget/container/framecontainer"):new{
         bordersize = 0, margin = 0, padding = 0,
-        padding_left = side + math.floor((width - content_w) / 2), padding_top = above,
+        padding_left = side + math.floor((width - content_w) / 2), padding_right = side + math.floor((width - content_w) / 2), -- both: right to left
+        padding_top = above,
         width = full_width,
         content,
     }

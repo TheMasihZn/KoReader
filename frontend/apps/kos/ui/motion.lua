@@ -599,7 +599,14 @@ local function prepareStage(um)
             if bb == screen().bb and stage() == self and (below or clean ~= self) then
                 copyScreen("clean", bb)
                 clean = self
-                require("apps/kos/ui/sky").shade(bb, 0, 0, bb:getWidth(), bb:getHeight(), Motion.DIM)
+                local Sky = require("apps/kos/ui/sky")
+                Sky.shade(bb, 0, 0, bb:getWidth(), bb:getHeight(), Motion.DIM)
+                -- the rows of the voice and back marks belong to the page too, unless they are a taskbar
+                local Taskbar, full = package.loaded["apps/kos/wintaskbar"], screen().full_bb
+                local marks = full and require("ui/dock").reserveRect()
+                if marks and marks.h > 0 and not (Taskbar and Taskbar.hosted) then
+                    Sky.shade(full, marks.x, marks.y, marks.w, marks.h, Motion.DIM)
+                end
                 um:setDirty(nil, "ui")
             end
             return paint(self, bb, x, y, dirty, below)

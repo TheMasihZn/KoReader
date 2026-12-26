@@ -365,7 +365,8 @@ function Windows.rememberPlace(win, place, shares)
     if not (app and app.id and G_reader_settings) then return end
     local key = "kos_place_" .. app.id
     if place == "tile" then G_reader_settings:delSetting(key)
-    else G_reader_settings:saveSetting(key, { place = place, shares = shares, opacity = opacity }) end
+    else G_reader_settings:saveSetting(key, { place = place, shares = shares, opacity = opacity,
+        fit = place == "float" and win.fit or nil }) end
 end
 
 --- Maximized is remembered too, for apps that have a place to come back to.
@@ -374,7 +375,10 @@ function Windows.rememberMax(win, max)
     if not (app and app.id and G_reader_settings) then return end
     local key = "kos_place_" .. app.id
     local saved = G_reader_settings:readSetting(key)
-    if type(saved) ~= "table" then return end
+    if type(saved) ~= "table" then
+        if not win.fit then return end
+        saved = { place = "float", fit = true }
+    end
     saved.max = max or nil
     G_reader_settings:saveSetting(key, saved)
 end
@@ -386,7 +390,7 @@ function Windows.targetFor(app)
     if not G_reader_settings then return nil end
     local saved = app and app.id and G_reader_settings:readSetting("kos_place_" .. app.id)
     if type(saved) == "table" and saved.place then return { place = saved.place, shares = saved.shares, max = saved.max,
-        opacity = saved.opacity, auto = true } end
+        opacity = saved.opacity, fit = saved.fit, auto = true } end
     if app and G_reader_settings:readSetting("kos_open_as") == "window" then return { place = "float", auto = true } end
     if not G_reader_settings:nilOrTrue("kos_open_in_layout") then return nil end
     local Workspace = package.loaded["apps/kos/workspace"]

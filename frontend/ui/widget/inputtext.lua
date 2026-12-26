@@ -1057,7 +1057,10 @@ function InputText:getLineHeight()
 end
 
 function InputText:getKeyboardDimen()
-    return self.readonly and Geom:new{w = 0, h = 0} or self.keyboard.dimen
+    if self.readonly then return Geom:new{w = 0, h = 0} end
+    -- a keyboard that lies over the windows needs more than its own height: it doesn't stand on the edge of the screen
+    local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    return ok and KbdPlace.room(self.keyboard) or self.keyboard.dimen
 end
 
 -- calculate current and last (original) line numbers
