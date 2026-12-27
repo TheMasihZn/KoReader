@@ -1,0 +1,54 @@
+# Function: wordForms.function
+
+type(text_before_cursor, word, ender, lists) -> {text, bar}
+
+## Input Contract
+
+**text**: the text before the cursor, ending with the word just typed. **word**: that word. **ender**: the key that ends it
+(" ", "\n", ",", "!", "?", "،", "؟" may replace; anything else may not). **lists**: maps word -> {forms: [form], sure:
+form or null}, masih's own first (Q/keyboard/forms.tsv: word<TAB>form[<TAB>kind], "\n" for a new line; one own form is
+sure), then the emoji list of the keyboard's language (en, fa, it, de).
+
+The example lines are [text, word, ender, own forms tsv]; the emoji lists are the shipped ones.
+
+## Output Contract
+
+{text, bar}: the text after the ender is typed, and the suggestion row: "words" (the word to bring back, when replaced)
+and "forms" (other forms, at most 3; then 👁 when the field holds a replaced word).
+
+## Execution Behavior
+
+Look the word up lower-cased (Persian: Arabic ي ك ى become ی ک ی). A sure form replaces the word when: replacing is on,
+the ender may replace, the character before the word is none of / @ # _ . : \ - $ % & = < ` ~ (paths, mails, tags, code),
+the word is not in Q/keyboard/forms-keep.txt, and the field is no password, number, no-suggestion, private
+(NO_PERSONALIZED_LEARNING), terminal or monospace (code) field. After a replacement ended by a space, the bar's first word
+is the word: a tap brings it back and adds it to forms-keep.txt. Without a sure form, a space shows the forms; a tap puts
+the form in the word's place. While a word is typed, its forms (exact word only) stand beside its completions.
+
+Emoji lists (tools/emojiIndex.py from CLDR annotations): for each single word, emojis whose name (tts) is the word score
+100, whose keyword is the word 10, whose longer name or keyword holds it 3 or 2; parts of longer names only when nothing
+scores 9 or more. Ties: Unicode's emoji order (faces and hearts first). At most 4, written fully qualified. Flags,
+keycaps and joined (ZWJ) sequences are left out. Sure = the one emoji whose whole name is the word, word of 3 or more
+letters, not in the list of everyday words kept as words (numbers, colours, body parts, places, tools, directions ...);
+a few everyday words have hand-set first emojis (love -> ❤️ 😍 🥰) and then no sure one unless it is that first one.
+
+Backspace: deletes the last character, or the whole emoji before the cursor: a base pictograph with its joining parts
+(U+FE0F, U+FE0E, U+20E3, skin tones U+1F3FB..1F3FF, tags U+E0020..E007F), earlier pictographs joined by U+200D, and flags
+as pairs of regional indicators.
+
+The eye: the field remembers each swap {word, form} in order. Pressing it rewrites the whole text: each swap's form is
+looked for after the previous one and replaced by its word (or back); the cursor moves by the length difference; swaps
+no longer found are forgotten. While the words are shown, a new sure word stays a word but is remembered, so the next
+press shows its form too. What is sent is what is shown.
+
+## Rules
+
+- Never learns or replaces in passwords, numbers, no-suggestion, private, terminal or code fields.
+- A replacement is one tap from being undone, and that word is then never replaced again.
+- Forms are never drawn into another company's text field: the eye lives in the keyboard's own row.
+
+## Translate
+
+Pure parts: norm, parse lists, find, mayReplace, lastCluster, swap. The keyboard parts need: text before the cursor,
+delete n before it, commit text, the whole text and cursor, replace the whole text (Android: getExtractedText,
+setComposingRegion + commitText).
