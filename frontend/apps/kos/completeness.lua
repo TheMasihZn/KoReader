@@ -28,7 +28,7 @@ M.PROGRAMS = {
     { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "latexsymbols" }, { "latexview" },
     { "lightlab" }, { "livestate" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
     { "quicktoggles" }, { "readingcomfort" }, { "reminders" }, { "restbot" }, { "servicecenter" }, { "share" },
-    { "sheets" }, { "snapshot" }, { "studio" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "updates" }, { "versions" },
+    { "sheets" }, { "snapshot" }, { "studio" }, { "tasks" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "updates" }, { "versions" },
     { "viewer3d" }, { "voicenotes" }, { "voicewave", SWITCH }, { "voxelroom" }, { "whatsbuilt" }, { "zorinremote" },
 }
 -- Parts without a window of their own: their plugin must be loaded.

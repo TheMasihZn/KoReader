@@ -1,0 +1,45 @@
+# Function: taskLimits.function
+
+## Input Contract
+
+- The processes that the system shows to UniOS (Android: only UniOS's own), each with its number, parent, state, command line, memory
+  and used time.
+- The model files on the device, so that a model can get its limit before it runs.
+- For a task the wish of the user in percent. 100 % is all cores of the device together; it means no limit.
+- The cases: `<kind> <percent>% of <cores> cores, looks for <text>`. The cores are ordered from slow to fast.
+
+## Output Contract
+
+- A list of tasks: models, Linux programs, parts of UniOS, others. Each with the share it uses now, its memory and its limit.
+- The rules for the process that keeps the limits: `how | thousandths of a core | mask of cores (hex) | text in the command line`.
+
+## Execution Behavior
+
+1. Name every process. An engine with a model file is that model. A Linux program is proot and everything below it. A process of
+   UniOS's own screens is a part. What else was started is named after its topmost process.
+2. The share in use is the time used between two looks, divided by the time that went by and the number of cores.
+3. A limit is saved under the name of the task, so it also holds after a restart and for a model that starts later.
+4. One small process of its own keeps the limits. It exists only while there is a limit.
+   - `slice` (models): every 50 ms add share x time to an account and take off what the process used. Below zero: stop the process.
+     Back at zero: let it go on. The account is never above 0.2 s nor below 1 s of its share, so no stop is longer than a second.
+   - `tree` (Linux programs with all they started, others) and `own` (one Android process): only the cores of the mask, on all threads.
+     Set again when the system has changed it.
+   - While nothing with a limit works, it looks twice a second at the list of process numbers and at nothing else.
+5. Look every 30 seconds whether that process still lives, and start it again. It begins by letting everything go on.
+
+## Rules
+
+- Never hold an engine of a model by fewer cores: its threads wait for each other by spinning and become many times slower.
+- Never stop proot (it traces its programs and swallows the signal) nor an Android process (it would look hung).
+- Never wake what someone else put to sleep: hibernated Linux programs are stopped too. Only models are ever woken.
+- What a limited part starts begins with that part's cores; give it all cores back unless it has a limit itself.
+- The smallest limit: 5 % for a model, one core for the others, two cores for the parts that draw UniOS's screen; those get
+  the fast cores, everything else the slow ones.
+- Ending a task needs a confirmation. The parts that draw the screen cannot be ended here.
+- Models that run inside a part (the recogniser of sounds, DJAI's, the noise filter) are limited only together with that part.
+
+## Translate
+
+Needs three things of the system: used time by process, stop and continue, and binding to cores. Windows: job objects do all
+of it (CPU rate control). Linux with root: cgroup cpu.max. Prove it with a program that spins on three threads: over ten
+seconds it must use what the rule says, give or take 5 %.
