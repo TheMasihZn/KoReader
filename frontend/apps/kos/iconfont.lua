@@ -529,7 +529,9 @@ function IconFont.install()
     if ownFile then list[#list + 1] = ownFile end
     list[#list + 1] = IconFont.FILE
     list[#list + 1] = require("apps/kos/characters").FONT
-    for _, face in pairs(Font.faces) do face.fallbacks = nil end -- they look again
+    -- Texts made from now on look again. A text that is on the screen knows its characters by "font number 6": with another
+    -- list behind the same face it would ask the wrong font, and "freetype error" ends UniOS. So it keeps its face.
+    Font.faces = {}
 end
 
 -- What was traced is kept, so a new icon costs only its own time: a line per icon: name, file's time and size, rings.

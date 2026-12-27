@@ -36,6 +36,8 @@ is(say("copy"), "<point.copy>")
 is(say("copy the file"), "copy the file")
 -- done for its sound already: the written words are not done again, and what follows is a comment
 is(say("from here up to here nice", 0, { { id = "point.from", from = 0, to = 700 }, { id = "point.to", from = 800, to = 1900 } }), "<point.from!> <point.to!> nice")
+-- the written words came a little late: the sound ends before the last one, which still is no comment
+is(say("up to here nice", 0, { { id = "point.to", from = -600, to = 300 } }), "<point.to!> nice")
 -- a sentence of one's own, in words nobody listed
 is(say("banana split", 0, { { id = "app.formulas", from = 0, to = 700 } }), "<app.formulas!>")
 assert(P.time("1970-01-02T00:00:01.250Z") == 86401250 and P.time("2026-12-23T04:05:06Z") == 1797998706000, P.time("2026-12-23T04:05:06Z"))

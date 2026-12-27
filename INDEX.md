@@ -101,7 +101,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (183)
+## kos modules (185)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -109,7 +109,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **adb**: [frontend/apps/kos/adb.lua](frontend/apps/kos/adb.lua) — ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"), or runs on the laptop. This module builds the commands, runs them, a…
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (KOReader OS).
 - **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
-- **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always asks ALM, whatever screen is open and whatever the gesture settings say.
+- **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
+- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM on a small card that comes and goes by itself: what a long press on a corner shows.
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the KOReader OS home screen.
@@ -154,6 +155,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **fourierseed**: [frontend/apps/kos/fourierseed.lua](frontend/apps/kos/fourierseed.lua) — FourierSeed: Fourier-domain signal processing used strictly as a generative seed for low-pixel-budget artistic motion in KOReader OS [KNOWN SIGNAL PROCESSING].
 - **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — [==[--
 - **gappad**: [frontend/apps/kos/gappad.lua](frontend/apps/kos/gappad.lua) — The touchpad with the person's own keys in the free middle of the split keyboard (masih 2026-12-23: the custom keys of IntelliJ's touchpad belong there, so that the keyboards and…
+- **gaze**: [frontend/apps/kos/gaze.lua](frontend/apps/kos/gaze.lua) — What the eyes ask of UniOS. The eyes themselves, the ring and the person's rules (Q/gaze/gaze.txt) are Android's part (IntellijCommunityAndroid, module gaze: GazeDo.kt); a step th…
 - **gdriveui**: [frontend/apps/kos/gdriveui.lua](frontend/apps/kos/gdriveui.lua) — GDriveUI: Pure-Lua core for the sidebar-free Google Drive workspace inside KOReader OS.
 - **gemmabasis**: [frontend/apps/kos/gemmabasis.lua](frontend/apps/kos/gemmabasis.lua) — How the 1152 numbers of a word in Gemma 3 1B become the 51 of the live state (used by apps/kos/gemmavectors.lua).
 - **gemmavectors**: [frontend/apps/kos/gemmavectors.lua](frontend/apps/kos/gemmavectors.lua) — Word vectors by meaning, read straight from the Gemma model file that is already on the phone.
@@ -346,7 +348,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (160)
+## Tools and tests (162)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -379,6 +381,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/framelog_test.lua](tools/corridor/framelog_test.lua)
 - [tools/corridor/functioncases_test.lua](tools/corridor/functioncases_test.lua)
 - [tools/corridor/gappad_test.lua](tools/corridor/gappad_test.lua)
+- [tools/corridor/gaze_test.lua](tools/corridor/gaze_test.lua)
 - [tools/corridor/gemmavectors_test.lua](tools/corridor/gemmavectors_test.lua)
 - [tools/corridor/gestures_alm_test.lua](tools/corridor/gestures_alm_test.lua)
 - [tools/corridor/gestureset_test.lua](tools/corridor/gestureset_test.lua)
@@ -481,6 +484,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/uiTokens.lua](tools/uiTokens.lua)
 - [tools/update-metadata.lua](tools/update-metadata.lua)
 - [tools/wbuilder.lua](tools/wbuilder.lua)
+- [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)

@@ -1,7 +1,8 @@
-Decides whether a long press on the screen is on a corner, and then always opens Ask ALM, before any window gets the touch.
+Decides whether a long press on the screen is on a corner, and then always shows one answer of ALM, before any window gets the touch.
 
 Why: Masih, 2026-12-22: a long press on a corner must always open ALM and ask. Before, a file row, the taskbar or a window
-in that corner took the touch first.
+in that corner took the touch first. 2026-12-23: also in search windows and dialogs, and no dialog opens: only an answer
+that comes and goes.
 
 - Kind: code
 - Code: frontend/apps/kos/almcorner.lua, frontend/ui/uimanager.lua, plugins/gestures.koplugin/main.lua, tests/kos/onekoreaderfunctiontest.lua

@@ -511,6 +511,9 @@ local function read(points, sure)
     return false
 end
 
+--- A character drawn elsewhere, as with the eyes: does what it stands for. false: there is none like it.
+function ThumbInput.drawn(points) return #points > 1 and read(points) end
+
 ---------------------------------------------------------------- touches
 
 local function where(x, y)

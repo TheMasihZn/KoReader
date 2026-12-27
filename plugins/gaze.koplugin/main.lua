@@ -9,7 +9,7 @@ local _ = require("gettext")
 
 local App = WidgetContainer:extend{ name = "gaze", is_doc_only = false }
 
-function App:init() end
+function App:init() require("apps/kos/gaze").register() end
 
 function App:launchApp()
     if not require("apps/kos/claudeprograms").screen("zn.masih.gaze.GazeActivity", {}) then
