@@ -27,7 +27,8 @@
    after the one before. A small label shows what was understood.
 5. **Never mind**, within 30 s, takes the last comment and its highlight back. The line in the file stays, and a new line says it was taken back.
 6. **The written sentence** gives the comments, and serves whoever has taught no sentence yet: a few phrases in Persian,
-   English, German and Italian. What a sound did already (within 700 ms) is not done again. "From here" counts only among the
+   English, German and Italian. What a sound did already (within 700 ms) is not done again.
+   Sound and writing give slightly different times: a phrase one of whose words lies in its sound belongs to that sound whole. "From here" counts only among the
    first three words, "up to here" only after "from here": "it is far from here" stays ordinary text.
 7. **Every action of the system** can be given a sentence of one's own by saying it three times, chosen from a list in which
    each action has a line about what it is good for; the model on the phone can explain it further.

@@ -3,6 +3,7 @@ pointer 0 100 100; pointer 1000 104 98; pointer 5000 400 700; say 900 از ای�
 pointer 0 100 100; pointer 900 400 700; say 0 از اینجا تا اینجا غلطه
 pointer 0 100 100; say 0 it is far from here
 pointer 0 100 100; pointer 900 400 700; sound point.from 0 700; sound point.to 800 1900; say 0 from here up to here nice
+pointer 0 100 100; pointer 900 400 700; sound point.from 0 700; sound point.to 800 1200; say 0 from here up to here nice
 say 0 never mind
 say 0 I never mind the noise
 pointer 0 5 5; sound app.formulas 0 700; say 0 banana split
