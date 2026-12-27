@@ -41,8 +41,12 @@ end
 function AlmCorner.isTaken(widget, pos)
     if not widget then return true end
     if (widget.name or ""):match("^ScreenSaver") then return true end
-    local d = widget.is_keyboard and widget.dimen
-    return d and pos.x >= d.x and pos.x < d.x + d.w and pos.y >= d.y and pos.y < d.y + d.h or false
+    if not widget.is_keyboard then return false end
+    local halves = widget.halves_rect -- a split keyboard; its dimen is the whole screen once it was painted
+    for _, d in pairs(halves or { widget.placement_rect or widget.dimen }) do
+        if pos.x >= d.x and pos.x < d.x + d.w and pos.y >= d.y and pos.y < d.y + d.h then return true end
+    end
+    return false
 end
 
 local function currentUI()

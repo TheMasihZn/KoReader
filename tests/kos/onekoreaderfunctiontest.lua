@@ -98,7 +98,10 @@ function RUN.cornerAsksAlm(case)
     local top = case.top == "layer" and layer
         or { covers_fullscreen = case.top.full, modal = case.top.modal, name = case.top.name }
     local k = case.top.keyboard
-    if k then top.is_keyboard, top.dimen = true, { x = k[1], y = k[2], w = k[3], h = k[4] } end
+    local function box(b) return { x = b[1], y = b[2], w = b[3], h = b[4] } end
+    if k then top.is_keyboard, top.dimen = true, box(k) end
+    local two = case.top.halves
+    if two then top.halves_rect = { left = box(two[1]), right = box(two[2]) } end
     local taken = dofile("frontend/apps/kos/almcorner.lua").handle(
         { ges = case.gesture or "hold", pos = { x = case.pos[1], y = case.pos[2] } }, top)
     assert(taken == (result ~= "pass"), "taken and result disagree")

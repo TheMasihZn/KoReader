@@ -71,8 +71,10 @@ local steps = {
         everyCorner("dialog", { CORNERS[1], CORNERS[2] })
         check(keyboard() == k and dialog:getInputText() == "abc", "the keyboard and the text stay")
         UIManager:close(card())
-        touch("hold", k.dimen.x + 30, k.dimen.y + k.dimen.h - 30)
-        check(not card(), "a key keeps its long press")
+        for i = 3, 4 do -- the lower corners lie on keys, also on those of a split keyboard
+            touch("hold", CORNERS[i][1], CORNERS[i][2]) touch("hold_release", CORNERS[i][1], CORNERS[i][2])
+            check(not card(), "a key keeps its long press " .. i)
+        end
     end,
     function()
         pcall(dofile, DIR .. "/pre.lua")
@@ -89,7 +91,8 @@ local steps = {
         top().buttons[1][1].callback()
     end,
     function() check((top().title or ""):find("^ALM #"), "the same answer stays open") shot("open") UIManager:close(top())
-        local all = require("apps/kos/appregistry").app("alm") check(all, "ALM is an app") require("apps/kos/appregistry"):launch(all)
+        local all
+        for _, a in ipairs(require("apps/kos/appregistry"):getApps()) do if a.id == "alm" then all = a end end check(all, "ALM is an app") require("apps/kos/appregistry"):launch(all)
         check(top().buttons and #top().buttons == 4, "the app is the list") UIManager:close(top()) end,
     function() pcall(dofile, DIR .. "/pre.lua") require("apps/filemanager/filemanager").instance.alm:showChronicle()
         check(select(2, top().text:gsub("#", "")) >= 14, "every answer is in the chronicle") end,

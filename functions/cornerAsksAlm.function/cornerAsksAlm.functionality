@@ -23,7 +23,8 @@ Runs where gestures are handed out, before the first window gets one. The answer
 2. Touch input is switched off.
 3. The name of the window on top starts with `ScreenSaver`.
 4. The window on top is a keyboard and the position is on it, its left and upper edges included, the others not:
-   holding a key has a meaning of its own. Beside the keyboard a corner is ALM's.
+   holding a key has a meaning of its own. Beside the keyboard a corner is ALM's. A keyboard in two halves counts
+   as its two halves, not as the box around them.
 5. The position is in none of the four corners. A corner is 1/8 of the width by 1/8 of the height, edges included
    (KOReader's defaults DTAP_ZONE_TOP_LEFT, _TOP_RIGHT, _BOTTOM_LEFT and _BOTTOM_RIGHT).
 
@@ -44,5 +45,5 @@ Write it from this text, run every line of `.input` and compare with the same li
 ## Cases
 
 Input, one JSON object per line: `screen` [width, height], `pos` [x, y], `gesture` (left out: `hold`), `top` the window on
-top (`full` covers the screen, `modal`, `name`, `keyboard` [x, y, width, height]; the text `layer` is the layer of floating windows), `setting`, `touchOff`,
+top (`full` covers the screen, `modal`, `name`, `keyboard` [x, y, width, height], `halves` a list of two such boxes; the text `layer` is the layer of floating windows), `setting`, `touchOff`,
 `almOff`. Output: the answer as JSON text.
