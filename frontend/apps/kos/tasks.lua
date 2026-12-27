@@ -234,10 +234,20 @@ end
 
 function Tasks.limits() return G_reader_settings:readSetting(SETTING) or {} end
 
+local page
+--- Bytes of a page of memory: 4096, or 16384 on newer phones. From the system's own files, as C is only for the kernel.
 local function pageSize()
-    local ffi = require("ffi")
-    pcall(ffi.cdef, "int getpagesize(void);")
-    return ffi.C.getpagesize()
+    if page then return page end
+    local f = io.open("/proc/self/smaps", "rb")
+    if f then
+        for line in f:lines() do
+            local kb = line:match("^KernelPageSize:%s*(%d+) kB")
+            if kb then page = tonumber(kb) * 1024 break end
+        end
+        f:close()
+    end
+    page = page or 4096
+    return page
 end
 
 local before, before_at
@@ -282,9 +292,8 @@ function Tasks.setLimit(task, percent)
 end
 
 local function signal(pid, number)
-    local ffi = require("ffi")
-    pcall(ffi.cdef, "int kill(int, int);")
-    return ffi.C.kill(pid, number) == 0
+    local r = os.execute(("kill -%d %d 2>/dev/null"):format(number, pid))
+    return r == 0 or r == true
 end
 
 --- Ends a task. One that sleeps or is held must be woken, or it would not notice.
