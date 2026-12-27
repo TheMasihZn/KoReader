@@ -60,7 +60,7 @@ local steps = {
     function() end, function() end, function() end,
     function()
         address = IconFont.address("kos.line.madeUp")
-        check(address == "U+10F000", "found by itself, with an address: " .. tostring(address))
+        check(address == IconFont.text(require("apps/kos/iconshare").claim("kos.line.madeUp", {})), "found by itself, with an address: " .. tostring(address))
         local _, ink = drawn(IconFont.char("kos.line.madeUp") or "")
         check(ink > 0.3, "and drawn: " .. ink)
         AppIcons.save("kos.menu.play", RING) -- instead of a built-in one
@@ -81,7 +81,7 @@ local steps = {
     end,
     function() end, function() end, function() end,
     function()
-        check(IconFont.address("kos.line.another") == "U+10F001", "the next one gets the next address: " .. tostring(IconFont.address("kos.line.another")))
+        check(IconFont.address("kos.line.another") == IconFont.text(require("apps/kos/iconshare").claim("kos.line.another", {})), "the next one gets its own address: " .. tostring(IconFont.address("kos.line.another")))
         local fonts = 0
         for f in lfs.dir(AppIcons.userDir()) do if f:match("%.ttf$") then fonts = fonts + 1 end end
         check(fonts == 1, "only one font is kept: " .. fonts)

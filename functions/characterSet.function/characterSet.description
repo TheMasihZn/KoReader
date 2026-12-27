@@ -1,0 +1,10 @@
+All characters of Unicode that are pictures or signs, found by a word in several languages, as symbols to use for an icon or to copy.
+
+Why: masih, 2026-12-26: the Holy Cart program is to be extended by the characters of the Linux program Characters, and a wheel that is built well is not
+to be invented again. The words are Unicode's (CLDR), the drawings are Google's Noto fonts, the groups are those of GNOME Characters.
+
+- Kind: code
+- Code: frontend/apps/kos/characters.lua, tools/characters.py, resources/icons/characters.csv, frontend/apps/kos/iconeditor.lua, plugins/characters.koplugin/main.lua, tools/corridor/characters_test.lua, tools/windowTests/characters.lua
+- Used by: uniIcon.function (the icon window), the program Characters
+- Uses: iconMeanings.function (how words of several languages stand in one cell), iconFont.function
+- Check: luajit tools/corridor/characters_test.lua

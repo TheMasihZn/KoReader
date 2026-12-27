@@ -155,6 +155,39 @@ function STEPS.iconFont()
     }
 end
 
+function STEPS.characterSet()
+    local C = require("apps/kos/characters")
+    return {
+        plain = C.plain,
+        find = function(csv, query, group) local out, list = {}, C.parse(csv, "en") for i, k in ipairs(C.search(list, query, group)) do out[i] = list[k].char end return out end,
+        rings = function(contours) return C.rings(contours) end,
+    }
+end
+
+function STEPS.sharedIcons()
+    local S = require("apps/kos/iconshare")
+    return {
+        claim = function(name, taken) local set = {} for _, c in ipairs(taken) do set[c] = true end return S.claim(name, set) end,
+        merge = function(journals)
+            local out = {}
+            for name, o in pairs(S.merge(journals)) do out[#out + 1] = { name, o.svg, o.code } end
+            table.sort(out, function(a, b) return a[1] < b[1] end)
+            return out
+        end,
+    }
+end
+
+function STEPS.infoSpace()
+    local I = require("apps/kos/infospace")
+    local function round(x) return math.floor(x * 1000 + 0.5) end
+    return {
+        told = function(d, i) return round(I.told(d, i, 1.5)) end,
+        compare = function(icon, word, i, ki, kw) local r = I.compare(icon, word, i, ki, kw, 1.5) return { round(r.icon), round(r.word), round(r.both) } end,
+        guessed = function(start, text, list) return round(I.guessed(start, text, list)) end,
+        best = function(ways) return (I.best(ways)) end,
+    }
+end
+
 function STEPS.nBody()
     return { run = function(name, till)
         local s = require("apps/kos/nbody").start(name)

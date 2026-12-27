@@ -12,7 +12,7 @@ A TrueType font with one glyph for each icon, and the column `font` filled with 
 
 ## Execution Behavior
 
-1. Find every icon without an address. It gets the next free one: U+100000 and up for what UniOS brings, U+10F000 and up for what is added on the device.
+1. Find every icon without an address. It gets the next free one: U+100000 and up for what UniOS brings, U+102000 to U+10EFFF for what is added on a device, made from the name (sharedIcons.function), so all devices agree.
 2. Draw it large, 512 pixels for UniOS's own, 256 on the device. Ink: opaque and dark. One colour only: all of it. A white sign on a black tile is a hole.
 3. Follow the line where the ink is one half, between the pixels. Drop slivers. Leave out points that change the line by less than an eighth of a pixel (at 512).
 4. Write the outlines as TrueType: filled outlines one way round, holes the other. 1000 units, the icon a little larger than a capital letter.
