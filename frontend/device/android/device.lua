@@ -388,6 +388,9 @@ function Device:init()
                         UIManager:scheduleIn(0.1, function()
                             UIManager:broadcastEvent(Event:new("ShowQuickToggles"))
                         end)
+                    elseif new_file ~= nil and new_file:match("^kos:gaze\n") then
+                        -- what the eyes ask for
+                        UIManager:scheduleIn(0.1, function() require("apps/kos/gaze").order(new_file) end)
                     elseif new_file ~= nil and new_file:match("^kos:%l+/") then
                         -- another program asks for a file, or shows one in Files
                         UIManager:scheduleIn(0.1, function() require("apps/kos/choosefile").intent(new_file) end)
