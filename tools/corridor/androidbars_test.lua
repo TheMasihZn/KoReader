@@ -28,6 +28,8 @@ package.loaded["logger"] = { warn = print, info = function() end }
 local did = {}
 local Windows = { list = {} }
 function Windows.minimize() did[#did + 1] = "min" end
+function Windows.putAway() did[#did + 1] = "close" end
+function Windows.place(_, place) did[#did + 1] = place end
 function Windows.showSwitcher()
     did[#did + 1] = "switcher"
     UIManager:show({ covers_fullscreen = true })
@@ -41,8 +43,8 @@ local B = require("apps/kos/androidbars")
 
 -- the launcher's report
 check(B.parseState("") == nil and B.parseState(nil) == nil and B.parseState("junk") == nil, "no report")
-local st = B.parseState("0,90,0,126;90;0;1180:home,1380:min,1500:restore,1620:close;120;1812,1960")
-check(st.top == 90 and st.bottom == 126 and st.strip == 90 and #st.buttons == 4 and st.size == 120, "report")
+local st = B.parseState("0,90,0,126;90;0;1180:home,1500:restore,1620:close;120;1812,1960")
+check(st.top == 90 and st.bottom == 126 and st.strip == 90 and #st.buttons == 3 and st.size == 120, "report")
 check(B.parseState("0,0,0,0;0;0;;0;0,0") ~= nil, "report before the first layout")
 check(B.buttonAt(st, 1200, -40) == "home" and B.buttonAt(st, 1700, -1) == "close", "buttons in the strip")
 check(B.buttonAt(st, 1340, -40) == nil, "the camera is not a button")
@@ -90,11 +92,11 @@ local win = { covers_fullscreen = true, title_bar = {}, kos_app = { id = "x" }, 
 Windows.list[1] = win
 UIManager:show(win)
 flush()
-check(wish:find("buttons=home,min,restore,close", 1, true) and wish:find("recents=1", 1, true), "window in front: " .. wish)
+check(wish:find("buttons=home,restore,close", 1, true) and wish:find("recents=1", 1, true), "window in front: " .. wish)
 check(not WinTitleBar.caption_elsewhere(win), "with the status bar the title bar keeps its buttons")
 
 -- the status bar goes away: strip beside the camera
-report = "0,90,0,126;90;0;1180:home,1380:min,1500:restore,1620:close;120;1812,1960"
+report = "0,90,0,126;90;0;1180:home,1500:restore,1620:close;120;1812,1960"
 local sized = 0
 B.wake(function() sized = sized + 1 end, function(v) return v end)
 flush()
@@ -110,7 +112,7 @@ check(ges.ges == "camera_strip" and did[#did] == "close", "tap on close")
 ges = { ges = "tap", pos = { x = 1520, y = -30 } }
 ges_hook(nil, ges)
 flush()
-check(did[#did] == "restore", "tap on restore")
+check(did[#did] == "float", "tap on float")
 ges = { ges = "tap", pos = { x = 1700, y = 30 } }
 ges_hook(nil, ges)
 flush()

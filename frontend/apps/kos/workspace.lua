@@ -868,6 +868,7 @@ end
 
 --- Closes a window. `keep`: only takes it out of here, its program goes on (apps/kos/closedwindows.lua).
 function Workspace:closePane(pane, keep)
+    if self.shown and pane.rect and self:isVisible(pane) then require("apps/kos/lastframe").leaving(pane) end
     if pane.was_full then require("apps/kos/windows").rememberPlace(pane, "full")
     elseif self.maximized ~= pane then self:_remember(pane) end -- it opens again as it is now
     if self.shown and pane.rect and self:isVisible(pane) then Motion.shut(pane.rect) end

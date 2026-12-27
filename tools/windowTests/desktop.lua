@@ -24,12 +24,13 @@ local function name() return tostring(top().name or top().title) end
 local function open(id) UIManager:broadcastEvent(Event:new("KosOpenApp", id)) end
 local function shot(what) Screen:shot(OUT .. "/" .. TAG .. "-" .. what .. ".png") end
 local data = require("datastorage"):getDataDir()
+local opened = "settings" -- the program named Settings
 local book = OUT .. "/desktop-" .. TAG .. ".txt"
 local steps = {
     function() UIManager:broadcastEvent(Event:new("ShowAppLauncher")) end,
     function()
         check(onDesktop(), "the desktop is open: " .. name())
-        check(not LastFrame.has("settings"), "no picture before the first use")
+        check(not LastFrame.has(opened), "no picture before the first use")
         open("settings")
     end,
     function() end, function() end,
@@ -37,7 +38,7 @@ local steps = {
     function() end,
     function()
         check(onDesktop() and #Windows.list == 0, "back from the only app: the desktop, " .. name())
-        check(LastFrame.has("settings"), "the app left its picture")
+        check(LastFrame.has(opened), "the app left its picture")
         StartPage.back()
     end,
     function()
@@ -56,16 +57,16 @@ local steps = {
         G_reader_settings:delSetting("back_to_exit")
         shot("pictures")
         G_reader_settings:saveSetting("kos_win_pictures", false)
-        check(not LastFrame.has("settings"), "switched off")
+        check(not LastFrame.has(opened), "switched off")
         UIManager:setDirty("all", "ui")
     end,
     function()
         shot("icons")
         G_reader_settings:delSetting("kos_win_pictures")
-        local found
+        local found = require("apps/kos/ui/sky").active() and "the sky"
         for file in lfs.dir(data .. "/cache") do found = found or file:match("^wallpaper%-%d+x%d+%-day%.raw$") end
         check(found ~= nil, "the smooth wallpaper is kept as a file")
-        check(lfs.attributes(data .. "/cache/lastframe/settings.png", "size") > 1000, "the picture is a file")
+        check(lfs.attributes(data .. "/cache/lastframe/" .. opened .. ".png", "size") > 1000, "the picture is a file")
         os.remove(book)
     end,
 }

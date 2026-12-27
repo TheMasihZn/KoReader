@@ -296,6 +296,11 @@ function AppRegistry:launch(app, opts)
     Debugger.launching(app.id)
     -- Event-driven reminders (and anything else) can react to an app opening.
     if not check then UIManager:broadcastEvent(Event:new("KosAppOpened", app.id)) end
+    -- A menu or a command goes to Explorer or the book, which the desktop would cover (and keep it from arriving).
+    if app.action or app.event then
+        local top = UIManager:getTopmostVisibleWidget()
+        if top and top.name == "kos_desktop" then UIManager:close(top) end
+    end
     AppWindow.pending_target = split
     if app.id == "texteditor" then app.plugin.next_window = split end -- its window opens once a file is chosen
     local Windows = require("apps/kos/windows")

@@ -11,6 +11,7 @@ The newer of the two is shown. Setting kos_win_pictures (default on).
     LastFrame.inset(r, i) -> pixels, share                  pure
     LastFrame.install()               watch windows close; called when the desktop is first opened
     LastFrame.keepTop()               the program in front now, before something covers it
+    LastFrame.leaving(pane)           a window of the workspace, before it closes
     LastFrame.paint(p, app, x, y, w, h, r) -> true if there was a picture
 
 A window with `private = true` is never photographed.
@@ -165,6 +166,18 @@ function LastFrame.keepTop()
             covered = true
         end
     end
+end
+
+--- A window of the workspace is about to close (Workspace:closePane): its picture, if nothing lies over it.
+function LastFrame.leaving(pane)
+    if not LastFrame.enabled() then return end
+    local ok, err = pcall(function()
+        local id = appOf(pane)
+        if not (id and pane.rect and require("apps/kos/windows").isActive(pane)) then return end
+        if require("ui/uimanager"):getTopmostVisibleWidget() ~= pane.workspace then return end -- under a dialog
+        LastFrame.keep(id, pane.rect.x, pane.rect.y, pane.rect.w, pane.rect.h)
+    end)
+    if not ok then require("logger").warn("LastFrame:", err) end
 end
 
 local installed
