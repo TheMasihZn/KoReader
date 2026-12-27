@@ -975,3 +975,5 @@ kos.app.tasks,"FA:مدیر برنامه‌ها,EN:task manager,IT:gestione attiv
 kos.win.app.tasks,"FA:مدیر برنامه‌ها,EN:task manager,IT:gestione attività",,U+1003CD
 kos.app.laptop,"FA:لپ‌تاپ,EN:laptop,IT:portatile",,U+1003CE
 kos.win.app.laptop,"FA:لپ‌تاپ,EN:laptop,IT:portatile",,U+1003CF
+kos.app.gaze,"FA:نگاه|ردیابی چشم,EN:gaze|eye tracking,IT:sguardo",,U+1003D0
+kos.win.app.gaze,"FA:نگاه|ردیابی چشم,EN:gaze|eye tracking,IT:sguardo",,U+1003D1
