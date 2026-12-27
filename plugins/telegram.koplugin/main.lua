@@ -21,6 +21,7 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local VoiceFile = require("apps/kos/voicefile")
 local logger = require("logger")
 local util = require("util")
 local _ = require("gettext")
@@ -81,6 +82,33 @@ local function qui() return shared.plugin.ui and shared.plugin.ui.qui end
 
 local function inboxFolder() return require("apps/kos/home").get() .. "/telegram" end
 
+-- The dot keeps it out of Files and of Android's music players.
+local function voicesFolder() return inboxFolder() .. "/.voices" end
+
+--- Fetches a voice message once and writes it down: <chat>-<message>.ogg, .ogg.json beside it. Nothing here is ever deleted.
+local function voice(bot, job, done)
+    if (tonumber(job.size) or 0) > Net.MAX_FILE then return done(nil, bot:w("voice_size")) end
+    local again = math.min(3600, 10 * 3 ^ (tonumber(job.tries) or 0)) -- 10 s, 30 s … an hour; together about two and a half hours
+    local dir = voicesFolder() .. "/" .. os.date("%Y-%m-%d", tonumber(job.at) or os.time())
+    util.makePath(dir)
+    local mark = io.open(voicesFolder() .. "/.nomedia", "ab")
+    if mark then mark:close() end
+    local path = ("%s/%s-%s.ogg"):format(dir, tostring(job.chat):gsub("[^%w%-]", ""), ("%.0f"):format(tonumber(job.message) or 0))
+    local function write()
+        VoiceFile.write(path, function(got, why)
+            if not got then return done(nil, why, again) end
+            done({ text = got.text, small = got.lang == "fa" and got.model == "bundled", path = path })
+        end)
+    end
+    if require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then return write() end
+    local token = bot.record.token
+    Net.job(function() return Net.fetch(token, job.file, path) end, function(ok, why)
+        if ok then return write() end
+        if why == "network" then return done(nil, why, 60, true) end
+        done(nil, why, again)
+    end)
+end
+
 --- A free name for a file from outside: no folders, nothing hidden, never over another file.
 local function freeName(dir, name)
     name = tostring(name):gsub("[%c/\\:*?\"<>|]", "_"):gsub("^[%.%s]+", ""):gsub("%s+$", "")
@@ -136,6 +164,9 @@ local function device(bot)
             local path, token = freeName(inboxFolder(), file.name), bot.record.token
             Net.job(function() return Net.fetch(token, file.id, path) end, function(ok, why) bot:result(path, ok, why) end)
         end,
+        voice = VoiceFile.can() and function(job, done) return voice(bot, job, done) end or nil,
+        voices_folder = voicesFolder(),
+        later = function(seconds, f) UIManager:scheduleIn(seconds, f) end,
         off = function()
             bot.record.off = true
             save()
@@ -242,7 +273,7 @@ function Telegram:listen(bot)
     local token, offset = bot.record.token, bot.record.offset or 0
     bot.asking = Net.job(function()
         return Net.calls(token, { { method = "getUpdates", params = {
-            offset = offset, timeout = POLL_SECONDS, allowed_updates = { "message", "callback_query" } } } })[1]
+            offset = offset, timeout = POLL_SECONDS, allowed_updates = { "message", "callback_query", "channel_post", "my_chat_member" } } } })[1]
     end, function(r, why)
         bot.asking = nil
         if not self:wanted(bot) then return end
@@ -271,7 +302,6 @@ function Telegram:send(bot)
         for _i, c in ipairs(bot.out) do list[#list + 1] = c end
         bot.out = {}
         Net.job(function() return Net.calls(token, list) end, function(done, why)
-            bot.sending = nil
             done = done or {}
             local last, left = done[#done], {}
             local broke = not last or not last.ok and (last.error ~= nil and last.error ~= "file" or last.code == 429 or last.code == 401 or (last.code or 0) >= 500)
@@ -280,11 +310,16 @@ function Telegram:send(bot)
                     left[#left + 1] = c
                 else
                     if c.file and c.file.drop then os.remove(c.file.path) end
+                    if c.answered then -- what it sends is added to bot.out; bot.sending holds it back until the order is clear
+                        local fine, err = pcall(c.answered, done[i].ok, done[i].code or done[i].error)
+                        if not fine then logger.warn("Telegram: after", c.method, err) end
+                    end
                     if not done[i].ok then logger.warn("Telegram:", c.method, "answered", done[i].code or done[i].error) end
                 end
             end
             for _i, c in ipairs(bot.out) do left[#left + 1] = c end
             bot.out = left
+            bot.sending = nil
             if broke then
                 local bad = self:trouble(bot, last, why)
                 if bot.dead then return self:state(bot, bad) end
@@ -302,7 +337,8 @@ end
 
 function Telegram:follow()
     for _i, bot in ipairs(shared.bots) do
-        if self:wanted(bot) then self:listen(bot) self:send(bot) else self:stop(bot) end
+        bot.paused = not self:wanted(bot)
+        if bot.paused then self:stop(bot) else self:listen(bot) self:send(bot) bot:work() end
     end
     self:show()
 end
@@ -424,10 +460,10 @@ end
 
 --- The list that Telegram shows beside the text box.
 function Telegram:commands(bot)
-    local list = bot.record.role == "clipboard" and { { "clip", "The phone's clipboard" }, { "off", "Switch this bot off" }, { "help", "Help" } }
+    local list = bot.record.role == "clipboard" and { { "clip", "The phone's clipboard" }, { "voices", "Voice messages that become text" }, { "off", "Switch this bot off" }, { "help", "Help" } }
         or { { "apps", "What can be opened" }, { "open", "Open an app" }, { "do", "An action" }, { "copy", "To the phone's clipboard" },
             { "clip", "The phone's clipboard" }, { "type", "Type where the cursor is" }, { "screen", "A picture of the screen" },
-            { "undo", "Take the last step back" }, { "off", "Switch this bot off" }, { "help", "Help" } }
+            { "undo", "Take the last step back" }, { "voices", "Voice messages that become text" }, { "off", "Switch this bot off" }, { "help", "Help" } }
     local out = {}
     for i, c in ipairs(list) do out[i] = { command = c[1], description = c[2] } end
     bot:call("setMyCommands", { commands = out, scope = { type = "chat", chat_id = bot.record.owner } })
