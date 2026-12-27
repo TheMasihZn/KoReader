@@ -23,7 +23,7 @@ if [ -z "${DISPLAY:-}" ]; then
 fi
 export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
-for test in ${1:-bookAndEditor windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit iconFont characters tasks lock voice alm audit}; do
+for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit iconFont characters tasks lock voice alm audit}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
         case "${SIZE:-$size}" in "$size") ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
