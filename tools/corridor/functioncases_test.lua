@@ -32,6 +32,34 @@ function STEPS.fitWindows()
     }
 end
 
+function STEPS.phoneKeyboard()
+    G_reader_settings = G_reader_settings or { isTrue = function() return false end, nilOrTrue = function() return true end }
+    package.loaded["ui/uimanager"] = package.loaded["ui/uimanager"] or { scheduleIn = function() end, unschedule = function() end }
+    package.loaded["apps/kos/systeminput"] = nil
+    local SI = require("apps/kos/systeminput")
+    package.loaded["apps/kos/systeminput"] = nil
+    SI.bridge = { available = function() return true end, open = function() return false end,
+        state = function() return "" end, close = function() end }
+    local now, field = 0, { text = "ab" }
+    SI.now = function() return now end
+    SI.open(field)
+    return {
+        edit = function(...) return { SI.plan(...) } end,
+        word = function(text, cursor) return SI.wordBefore(SI.utf8chars(text), cursor) end,
+        resize = function(seconds)
+            SI.whileResizing(function() now = now + seconds; SI.leave(field) end)
+            return SI.isOpen()
+        end,
+        leave = function(seconds) now = now + seconds; SI.leave(field); return SI.isOpen() end,
+        field = function(text)
+            local new = { text = text }
+            local taken = SI.adopt(new)
+            if taken then field = new end
+            return taken
+        end,
+    }
+end
+
 function STEPS.windowsLook()
     local Style, Taskbar = require("apps/kos/winstyle"), require("apps/kos/wintaskbar")
     return {

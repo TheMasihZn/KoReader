@@ -226,12 +226,27 @@ function SystemInput.now() return os.time() end
 --- The screen is about to get another size: windows may build their text fields anew.
 function SystemInput.resized() SystemInput.resized_at = SystemInput.now() end
 
+--- Runs `fn`, which gives the screen another size. However long that takes, a field that closes
+-- meanwhile may come back: a slow device needs more than RESIZE_S to build everything anew, and
+-- the phone's keyboard closed by itself then.
+function SystemInput.whileResizing(fn)
+    local before = SystemInput.resizing
+    SystemInput.resizing = true
+    local ok, res = pcall(fn)
+    SystemInput.resizing = before
+    SystemInput.resized()
+    if not ok then error(res, 0) end
+    return res
+end
+
 --- The InputText of the session is gone. Right after a resize the same field soon comes back.
 function SystemInput.leave(input)
     local session = SystemInput.session
     if not session or session.input ~= input then return end
     local at = SystemInput.resized_at
-    if not at or SystemInput.now() - at > SystemInput.RESIZE_S then return SystemInput.finish(true) end
+    if not SystemInput.resizing and (not at or SystemInput.now() - at > SystemInput.RESIZE_S) then
+        return SystemInput.finish(true)
+    end
     session.input = nil
     session.waiting = { text = input.text, hint = input.hint }
     require("ui/uimanager"):scheduleIn(SystemInput.RESIZE_S, function()
@@ -285,9 +300,11 @@ function SystemInput.open(input, opts)
     if kb and kb.isVisible and kb:isVisible() and kb.hideKeyboard then
         if SystemInput.makesRoom() then
             session.own_keyboard = true
-            SystemInput.resized()
+            SystemInput.session = session -- the field may be built anew while the keyboard closes
+            SystemInput.whileResizing(function() kb:hideKeyboard() end)
+        else
+            kb:hideKeyboard()
         end
-        kb:hideKeyboard()
     end
     session.skip_seq = first and first.seq
     SystemInput.session = session
@@ -351,8 +368,7 @@ function SystemInput.finish(field_gone)
     pcall(bridge().close)
     local input = session.input
     if session.own_keyboard and input and not field_gone then
-        SystemInput.resized()
-        input.keyboard:showKeyboard()
+        SystemInput.whileResizing(function() input.keyboard:showKeyboard() end)
         if input.parent and input.parent.keyboard_visible == false then input.parent.keyboard_visible = true end
     end
 end

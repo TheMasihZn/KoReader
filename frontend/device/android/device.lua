@@ -260,14 +260,17 @@ function Device:_checkWindowSize()
     if not size_changed and not dpi_changed then
         return false
     end
-    if size_changed then
-        local SystemInput = package.loaded["apps/kos/systeminput"]
-        if SystemInput then SystemInput.resized() end
-        self.screen:resize()
-    end
+    local function resize() self:_resizeWindow(size_changed, dpi_changed, ok_s and Scaling, ok and DisplayProfiles) end
+    local SystemInput = package.loaded["apps/kos/systeminput"]
+    if SystemInput then SystemInput.whileResizing(resize) else resize() end
+    return true
+end
+
+function Device:_resizeWindow(size_changed, dpi_changed, Scaling, DisplayProfiles)
+    if size_changed then self.screen:resize() end
     -- Pop-up / freeform window resize: check if proportional window-fit scaling changed,
     -- so ui/size paddings, borders and fonts adapt live like a desktop app.
-    if size_changed and ok_s and Scaling.installed and Scaling.windowFitScale then
+    if size_changed and Scaling and Scaling.installed and Scaling.windowFitScale then
         local fb = self.screen
         local win_w = (fb.full_bb and fb.full_bb:getWidth()) or fb:getWidth()
         local win_h = (fb.full_bb and fb.full_bb:getHeight()) or fb:getHeight()
@@ -277,7 +280,7 @@ function Device:_checkWindowSize()
         local fit = Scaling.windowFitScale(win_w, win_h, fb:getDPI(), Scaling.popupAutoscaleEnabled(), dw, dh)
         if self._popup_fit_scale ~= fit then
             self._popup_fit_scale = fit
-            if ok and DisplayProfiles.refreshSizes then
+            if DisplayProfiles and DisplayProfiles.refreshSizes then
                 DisplayProfiles.refreshSizes()
             end
         end
@@ -288,7 +291,7 @@ function Device:_checkWindowSize()
         -- Recompute shared sizes, rebuild the UI, resize book text (it's in pixels).
         DisplayProfiles.refreshSizes()
         DisplayProfiles.relayout(self)
-        return true
+        return
     end
     local FileManager = require("apps/filemanager/filemanager")
     UIManager:broadcastEvent(Event:new("SetDimensions", new_size))
@@ -298,7 +301,6 @@ function Device:_checkWindowSize()
         FileManager.instance:reinit(FileManager.instance.path,
             FileManager.instance.focused_file)
     end
-    return true
 end
 
 function Device:init()
@@ -309,7 +311,13 @@ function Device:init()
     if AndroidBars.available() then -- set before the hooks, from the whole display
         android.screen.width, android.screen.height = android.getScreenWidth(), android.getScreenHeight()
     end
-    self.screen = require("ffi/framebuffer_android"):new{device = self, debug = logger.dbg}
+    -- It shows a white picture as soon as it exists. The launcher's start picture stays instead, until the
+    -- first window is drawn.
+    local Framebuffer = require("ffi/framebuffer_android")
+    local updateWindow = Framebuffer._updateWindow
+    Framebuffer._updateWindow = function() end
+    self.screen = Framebuffer:new{device = self, debug = logger.dbg}
+    Framebuffer._updateWindow = updateWindow
     -- the window outside the viewport keeps the theme background, never flashes white
     pcall(function() require("apps/kos/screenfill").install(self.screen) end)
     -- shell-bridge calls from outside core KOReader OS ask first (apps/kos/privgate.lua)

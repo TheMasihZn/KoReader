@@ -31,6 +31,9 @@ function ScreenFill.color(night_mode)
     local ok_t, Theme = pcall(require, "apps/kos/theme")
     local theme = ok_t and G_reader_settings and Theme.default() or {}
     if theme.style == "classic" then return white end
+    -- the gradient of ui/sky.lua goes under the finished page, wherever that is white, by day and by night
+    local ok_s, Sky = pcall(require, "apps/kos/ui/sky")
+    if ok_s and Sky.active() then return white end
     local ok_m, Material = pcall(require, "apps/kos/material")
     if not ok_m then return white end
     local ok_k, kit = pcall(Material.surfaceKit, {
@@ -106,6 +109,33 @@ function ScreenFill.dropViewport(fb)
     fb.viewport = nil
 end
 
+--- KOReader's fb:resize without its white picture. It fills the new buffer with white and shows it
+-- at once, so UniOS was white until every window was laid out anew (the phone's keyboard opening or
+-- closing, rotating). Here the last picture stays, on the theme background, until the new one is drawn.
+local function quietResize(orig, self, ...)
+    ScreenFill.dropViewport(self)
+    local show, old = self._updateWindow, nil
+    local own = rawget(self, "_updateWindow")
+    if type(show) == "function" then
+        self._updateWindow = function() end
+        if self.bb and self.bb.copy and self.bb:getRotation() == 0 then old = self.bb:copy() end
+    end
+    local ok, r1, r2 = pcall(orig, self, ...)
+    self._updateWindow = own
+    if not ok then error(r1, 0) end
+    if self.screen_size and self.getRawSize then self.screen_size = self:getRawSize() end
+    pcall(ScreenFill.paint, self)
+    if old then
+        -- another width is another layout: the old picture would only be a cut-off piece
+        if old:getWidth() == self.bb:getWidth() then
+            pcall(self.bb.blitFrom, self.bb, old, 0, 0, 0, 0, old:getWidth(), math.min(old:getHeight(), self.bb:getHeight()))
+        end
+        old:free()
+    end
+    if type(show) == "function" then show(self) end
+    return r1, r2
+end
+
 function ScreenFill.install(fb)
     if not fb or fb._screenfill then return end
     fb._screenfill = true
@@ -123,17 +153,9 @@ function ScreenFill.install(fb)
             return quietSetViewport(self, viewport)
         end
     end
-    for _, name in ipairs({ "resize" }) do
-        local orig = fb[name]
-        if type(orig) == "function" then
-            fb[name] = function(self, ...)
-                ScreenFill.dropViewport(self)
-                local r1, r2 = orig(self, ...)
-                if self.screen_size and self.getRawSize then self.screen_size = self:getRawSize() end
-                pcall(ScreenFill.paint, self)
-                return r1, r2
-            end
-        end
+    local orig_resize = fb.resize
+    if type(orig_resize) == "function" then
+        fb.resize = function(self, ...) return quietResize(orig_resize, self, ...) end
     end
 end
 
