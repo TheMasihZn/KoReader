@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (76)
+## Plugins and apps (77)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -91,12 +91,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Updates** (app): [plugins/updates.koplugin](plugins/updates.koplugin) — Install updates for KOReader's own apps from a .zip, and keep your own edited copies of built-in app files. Each replacement can be switched on and off. If KOReader stops starting…
 - **File versions** (app): [plugins/versions.koplugin](plugins/versions.koplugin) — Keep every change of a file: a folder named after the file holds the file, a change log (who changed it, when, why, and only the part that changed) and a script that rebuilds any…
 - **3D viewer** (app): [plugins/viewer3d.koplugin](plugins/viewer3d.koplugin) — Open a 3D model (STL) or a design script (Lua), turn it, and read what a print needs to know: size, volume, surface, weight in PLA, PETG, ABS or resin, whether the shape is closed…
+- **Voice notes** (app): [plugins/voicenotes.koplugin](plugins/voicenotes.koplugin) — Voice messages like Telegram's: hold the microphone and speak, let go to keep it. Slide left to throw it away, slide up to keep recording without holding. Each note shows its wave…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 - **Minecraft Voxel Room** (app): [plugins/voxelroom.koplugin](plugins/voxelroom.koplugin) — Scan a 3D room at 1:1 physical voxel resolution with live textures, move & build inside the isometric voxel preview, and export runnable Minecraft .mcfunction & JSON schematics to…
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside KOReader OS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (177)
+## kos modules (179)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -116,6 +117,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **azarnava**: [frontend/apps/kos/azarnava.lua](frontend/apps/kos/azarnava.lua) — Azar-Nava (`apps/kos/azarnava.lua`): the assistant's face. A fuse winds from the edges of its window in to a core dot; a spark burns along it toward the core, and when it gets the…
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
+- **captions**: [frontend/apps/kos/captions.lua](frontend/apps/kos/captions.lua) — What masih says, written on every page (masih 2026-12-26: "every page I go into must have the text of what I say").
 - **chattoapp**: [frontend/apps/kos/chattoapp.lua](frontend/apps/kos/chattoapp.lua) — Chat to app: paste any chat (ChatGPT, Gemini, Claude, …) that led to a program, say what you want from it, and the OS's own LLM rebuilds that program to UniOS's standards. The res…
 - **choosefile**: [frontend/apps/kos/choosefile.lua](frontend/apps/kos/choosefile.lua) — Choosing a file, several files, a folder or a name to save under: one more instance of Files with everything it can do, plus a strip at the bottom with the name, the file types an…
 - **chronicle**: [frontend/apps/kos/chronicle.lua](frontend/apps/kos/chronicle.lua) — Chronicle: what ALM was asked, what was being said at that moment, and which way it fell.
@@ -263,6 +265,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **voicecommands**: [frontend/apps/kos/voicecommands.lua](frontend/apps/kos/voicecommands.lua) — VoiceCommands: your own voice buttons.
 - **voicecompose**: [frontend/apps/kos/voicecompose.lua](frontend/apps/kos/voicecompose.lua) — VoiceCompose: the layer after the IPA stream. Masih says what he means; this writes it tidily into the focused input ("Azar-Nava write"):
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for KOReader OS.
+- **voicenotes**: [frontend/apps/kos/voicenotes.lua](frontend/apps/kos/voicenotes.lua) — Voice messages like Telegram's (masih 2026-12-26: "we need to take voice, record it like Telegram and show it"). Hold the microphone, speak, let go: the note is kept with its wave…
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (KOReader OS).
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — The desktop of the Windows look, which is Home while that look is on: wallpaper, app icons in columns from the top left, and the taskbar. The launcher plugin opens it (event ShowA…
 - **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
@@ -335,7 +338,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (151)
+## Tools and tests (153)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -352,6 +355,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/arabicroot_test.lua](tools/corridor/arabicroot_test.lua)
 - [tools/corridor/assistslot_test.lua](tools/corridor/assistslot_test.lua)
 - [tools/corridor/azarnava_test.lua](tools/corridor/azarnava_test.lua)
+- [tools/corridor/captions_test.lua](tools/corridor/captions_test.lua)
 - [tools/corridor/chattoapp_test.lua](tools/corridor/chattoapp_test.lua)
 - [tools/corridor/choosefile_test.lua](tools/corridor/choosefile_test.lua)
 - [tools/corridor/cursorframe_test.lua](tools/corridor/cursorframe_test.lua)
@@ -415,6 +419,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/vocalize_test.lua](tools/corridor/vocalize_test.lua)
 - [tools/corridor/voicecommands_test.lua](tools/corridor/voicecommands_test.lua)
 - [tools/corridor/voicecompose_test.lua](tools/corridor/voicecompose_test.lua)
+- [tools/corridor/voicenotes_test.lua](tools/corridor/voicenotes_test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/corridor/winexplorer_test.lua](tools/corridor/winexplorer_test.lua)
 - [tools/corridor/winlook_test.lua](tools/corridor/winlook_test.lua)

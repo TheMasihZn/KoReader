@@ -76,7 +76,7 @@ function Bubble:paintTo(bb, x, y)
     -- ▶ / ■
     local bx, by, r = x + pad, y + pad, math.floor(self.btn / 2)
     bb:paintCircle(bx + r, by + r, r, DARK)
-    local playing = self.app.playing == self.note
+    local playing = self.app:isPlaying(self.note)
     if playing then
         local s = math.floor(r * 0.7)
         bb:paintRect(bx + r - math.floor(s / 2), by + r - math.floor(s / 2), s, s, Blitbuffer.COLOR_WHITE)
@@ -263,16 +263,21 @@ function App:poll()
     UIManager:scheduleIn(0.1, self._poll)
 end
 
--- Whisper writes the text a few seconds after a note is kept: look again until every note has its words.
+-- Whisper writes the text a few seconds after a note is kept: look again until every note has its words, at most a
+-- minute after the last note: when UniOS was closed meanwhile, the words never come.
 function App:watchText()
     self._watch = self._watch or function()
         self.watching = nil
         if self.win and self.state == "idle" then self.win:refresh() end
     end
     if self.watching then return end
+    local newest = self.notes and self.notes[#self.notes]
+    if newest and newest.path ~= self.watch_for then self.watch_for, self.looks = newest.path, 0 end
+    if (self.looks or 0) >= 30 then return end
     for _, n in ipairs(self.notes or {}) do
         if n.text == nil then
             self.watching = true
+            self.looks = (self.looks or 0) + 1
             UIManager:scheduleIn(2, self._watch)
             return
         end
@@ -288,10 +293,13 @@ function App:playedShare()
     return math.min(1, s)
 end
 
+-- by file: the list is read again while a note plays, so the same note can be another table
+function App:isPlaying(note) return self.playing ~= nil and self.playing.path == note.path end
+
 function App:togglePlay(note)
     local Sound = require("apps/kos/sound")
     UIManager:unschedule(self._tick or function() end)
-    if self.playing == note then
+    if self:isPlaying(note) then
         Sound.stop()
         self.playing, self.play_started = nil, nil
         return self:redraw()
@@ -315,6 +323,7 @@ function App:closed()
     if self.state ~= "idle" then VoiceNotes.cancel() end
     if self.playing then require("apps/kos/sound").stop() end
     self.state, self.playing, self.win = "idle", nil, nil
+    self.watching, self.watch_for = nil, nil
 end
 
 return App
