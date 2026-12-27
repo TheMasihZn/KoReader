@@ -40,7 +40,7 @@ APPS = {
     "texteditor": ("note", BLUE), "httpinspector": ("plug_connected", TEAL), "SSH": ("lock_closed", SLATE),
     "qrclipboard": ("qr_code", SLATE), "whatsbuilt": ("text_bullet_list_square", GREEN), "completeness": ("checkmark", GREEN), "gdrive": ("cloud", BLUE),
     "assistant": ("mic_sparkle", BLUE), "zorinremote": ("desktop", TEAL), "voxelroom": ("cube", PURPLE),
-    "privbridge": ("shield", RED),
+    "privbridge": ("shield", RED), "laptop": ("laptop", TEAL),
 }
 
 # plain glyphs: our name: (Fluent file, colour)
