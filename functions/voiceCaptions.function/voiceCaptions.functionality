@@ -1,0 +1,35 @@
+# Function: voiceCaptions.function
+
+text(state, max_chars) -> string or null
+
+## Input Contract
+
+**state**: {lines: [{text}], interim: string or null} — the sentences written so far (newest last) and the words being
+said right now. **max_chars**: the most characters shown (UniOS: 180).
+
+The example lines are [state, max_chars]; the output lines are the card's text (null: no card).
+
+## Output Contract
+
+The card's text: the newest sentence, and on a second line the words being said, or null when there is nothing. The card
+is then drawn centred at the bottom, its lower edge one large padding above the lowest free y (screen height less the
+window bar and taskbar, and above an open keyboard: for split or apart above the higher half), at most 86% of the screen
+wide, as wide as its longest line.
+
+## Execution Behavior
+
+1. interim that is empty or only "…", ".", " " and "✎" counts as none (they only mean "listening").
+2. No sentence and no interim: null.
+3. Both: tail(sentence, floor(max/2)) + "\n" + tail(interim, floor(max/2)). One of them: tail(it, max).
+4. tail(s, m): s when it has at most m characters (UTF-8 characters, not bytes); otherwise start at character
+   len - m + 1, move on to just after the first space within the next 24 characters if there is one, and put "…" in front.
+5. The card is shown again only when the text changed; it is hidden 8 s after the last change, or when there is nothing.
+
+## Rules
+
+- It never takes a touch: touches go to what is under it.
+- Pure: text, tail and place touch no screen and no files.
+
+## Translate
+
+Count characters, not bytes. Keep the 24-character search for a space.

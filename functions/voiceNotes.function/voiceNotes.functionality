@@ -1,0 +1,41 @@
+# Function: voiceNotes.function
+
+gesture(kind, dx, dy, state, px_per_mm) -> [action, state]
+
+## Input Contract
+
+**kind**: the touch gesture on the microphone button: "touch" (finger down), "pan" or "hold_pan" (moving while down),
+"tap" (short press), "pan_release", "hold_release" or "swipe" (finger up). **dx, dy**: px the finger moved from where it
+came down (up and left are negative). **state**: "idle", "holding" or "locked". **px_per_mm**: dpi / 25.4.
+
+The example lines are [kind, dx, dy, state, px_per_mm]; the output lines are [action, state], action null when nothing happens.
+
+## Output Contract
+
+action: "start" (begin recording), "cancel" (throw it away), "keep" (end and keep), "lock" (keep recording without
+holding), or null. The new state.
+
+## Execution Behavior
+
+1. idle: "touch" -> start, holding. Anything else -> nothing.
+2. locked: "tap" or "touch" (the ■ button) -> keep, idle. Anything else -> nothing (letting go does not stop it).
+3. holding:
+   - "pan"/"hold_pan": dx <= -18 mm -> cancel, idle; else dy <= -14 mm -> lock, locked; else nothing.
+   - "tap" (released at once) -> lock, locked (it records until ■).
+   - "pan_release"/"hold_release"/"swipe": dx <= -18 mm -> cancel, idle; else keep, idle.
+
+The recorder (Android): while recording, every 32 ms microphone frame (16 kHz mono, the one shared microphone) is kept,
+with its level in dBFS x10. keep writes Q/voice/notes/YYYY-MM-DD/HHMMSS.wav and .json {"ms", "wave": 64 bars,
+"at", "text": null, "lang": null}; under 500 ms nothing is kept. A bar = floor((clamp(level, -600, 0) + 600) * 31 / 600),
+the loudest frame of each of 64 equal slices. Whisper then writes "text" and "lang" into the .json (tidied, as the
+always-on stream). At most 10 minutes. The window lists notes oldest first, newest at the bottom, and looks again every
+2 s while a note has no text yet. Tapping a bubble plays its .wav (again: stops); the played part of the bars turns dark.
+
+## Rules
+
+- Only what is said while recording is kept: nothing before or after.
+- Pure: gesture, parse and duration touch no screen and no files.
+
+## Translate
+
+Only comparisons. Keep the order of the checks (cancel before lock) and the strict/non-strict <=, or the cases differ.

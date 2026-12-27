@@ -45,6 +45,8 @@ local KbdPlace = {
     WIDE_DP = 600,       -- this wide (dp) or more: an unset mode means split
     last_gap = nil,      -- the free middle of a split keyboard (screen pixels), or nil
     last_halves = nil,   -- { left = rect, right = rect } of a split or apart keyboard, or nil
+    last_seam = nil,     -- px at the top of rect where nothing is painted (the lens joins page and gap there)
+    SEAM = 0.04,         -- share of a half's height left empty above the halves (34 of 906 px in the lens demo)
     slot = nil,          -- rect from the layout manager, or nil
     keyboard = nil,      -- the VirtualKeyboard on screen, or nil
     last_rect = nil,
@@ -312,6 +314,7 @@ function KbdPlace.get()
         rect = KbdPlace.last_rect,
         gap = KbdPlace.last_gap,
         halves = h and { left = h.left, right = h.right } or nil,
+        seam = KbdPlace.last_seam,
         visible = kb ~= nil and kb.visible == true,
     }
 end
@@ -369,11 +372,17 @@ function KbdPlace.dockInto(rect)
 end
 
 --- Called by the keyboard after it laid itself out.
-function KbdPlace.announce(keyboard, rect, gap, halves)
+--- pure: the empty strip above split or apart halves of height kh (at least 8 px)
+function KbdPlace.seamFor(kh)
+    return math.max(8, math.floor(kh * KbdPlace.SEAM + 0.5))
+end
+
+function KbdPlace.announce(keyboard, rect, gap, halves, seam)
     KbdPlace.keyboard = keyboard
     KbdPlace.last_rect = rect
     KbdPlace.last_gap = gap
     KbdPlace.last_halves = halves
+    KbdPlace.last_seam = seam
     local ok, UIManager = pcall(require, "ui/uimanager")
     local ok_e, Event = pcall(require, "ui/event")
     if ok and ok_e and UIManager.broadcastEvent then
@@ -383,12 +392,12 @@ end
 
 --- Called when the keyboard opens or closes: the layout manager reserves its space only while it is up.
 function KbdPlace.visibilityChanged(keyboard)
-    KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves)
+    KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves, KbdPlace.last_seam)
 end
 
 function KbdPlace.forget(keyboard)
     if KbdPlace.keyboard == keyboard then
-        KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves) -- visible = false now
+        KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves, KbdPlace.last_seam) -- visible = false now
         KbdPlace.keyboard = nil
     end
 end
