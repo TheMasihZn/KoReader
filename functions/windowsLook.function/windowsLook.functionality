@@ -54,7 +54,7 @@ What is drawn, and which touch area does what. Nothing else on the screen change
 3. **Pins** (step `toggle`): an id that is in the list is taken out; one that is not is added at the end.
    Ids of apps that no longer exist are skipped when drawing, and stay in the list.
 4. **Desktop**: each program is a tile 100 x 100 with round corners (8) that shows its last picture, and its icon, 36,
-   stands in the middle on a rim 2 wide in the colour of an empty tile (never white on the night look); the title is below. Cell 112 x 136, higher when a title needs two lines. A program without a picture has a plain
+   stands in the middle on a rim 2 wide in the colour of an empty tile (never white on the night look); the title is below. Cell 112 x 136, higher when a title needs two lines. When not every icon fits, all of it is drawn smaller, in steps of 5 %, down to 60 %. A program without a picture has a plain
    tile in the card colour. With pictures switched off: the icon alone, 44, in a cell of 88 x 92.
    - **Last picture**: taken when a program leaves the screen (its window closes or is put away, or the desktop comes over
      it), not while a menu or dialog covers it, unless there is no picture yet; without the keyboard. Kept as a file, at

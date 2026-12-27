@@ -79,6 +79,19 @@ local steps = {
             for _, h in ipairs(top().hits) do if h.hold and h.w == Style.dp(112) then cells[#cells + 1] = h end end
             check(#cells > 1 and cells[2].y - cells[1].y > Style.dp(136), "a name on two lines gets a higher cell")
             shot("twolines")
+            -- as many icons as pinned, also with names on two lines
+            local pins, some = Style.pins("kos_win_desktop"), {}
+            for i, app in ipairs(Style.unique(real())) do if i <= 9 then some[i] = app.id end end
+            G_reader_settings:saveSetting("kos_win_desktop", some)
+            UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+            local names = {}
+            local bar = top()[1]
+            for _, h in ipairs(top().hits) do if h.hold and h.h > Style.dp(60) and h.y + h.h <= Screen:getHeight() - (bar and bar.height or 0) then names[h.x .. "," .. h.y] = true end end
+            local count = 0
+            for _ in pairs(names) do count = count + 1 end
+            check(count >= #some + 1, "every pinned icon is on the desktop: " .. count - 1 .. " of " .. #some)
+            shot("nine")
+            G_reader_settings:saveSetting("kos_win_desktop", pins)
         end)
     end,
     function() end,
