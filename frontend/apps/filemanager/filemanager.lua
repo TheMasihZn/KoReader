@@ -923,6 +923,7 @@ function FileManager:reinit(path, focused_file)
     -- reinit filemanager
     self.focused_file = focused_file
     self:setupLayout()
+    self.times_built = (self.times_built or 0) + 1
     self:handleEvent(Event:new("SetDimensions", self.dimen))
     self.file_chooser.path_items = path_items_backup
     -- self:init() has already done file_chooser:refreshPath()
@@ -938,9 +939,11 @@ FileManager.rotate = FileManager.reinit
 -- the screen changes (a foldable opens) and when the look is switched on or off, which sends the same event.
 function FileManager:onScreenResize()
     if self.windows_look or require("apps/kos/winexplorer").enabled() then
+        local built = self.times_built
         UIManager:nextTick(function()
             if FileManager.instance ~= self then return end
-            self:reinit()
+            -- whoever changed the screen's size mostly builds it anew right after this event: once is enough
+            if self.times_built == built then self:reinit() end
             UIManager:setDirty(self, "ui")
         end)
     end

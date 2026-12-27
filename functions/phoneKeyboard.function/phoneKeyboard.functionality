@@ -1,0 +1,46 @@
+# Function: phoneKeyboard.function
+
+## Input Contract
+
+Each example line is a list of steps `[name, arguments …]`; a line starts from nothing. Text is counted in characters
+(code points), not bytes.
+
+- `["edit", before, dels before, text, dels]`: a small field of the system has the phone's keyboard. `before` is its
+  text as applied last, `text` its text now. `dels` counts backspaces that were pressed while it was empty; it only grows.
+- `["word", text, cursor]`: the drawn field's text, and the place where its next character goes, from 1.
+- `["resize", seconds]`: the screen gets another size; building all windows takes that long. The open field closes in it.
+- `["leave", seconds]`: the open field closes, that long after the last change of size.
+- `["field", text]`: a new field with this text appears.
+
+## Output Contract
+
+- `edit`: `[n, add]`: delete n characters before the cursor, then type `add`.
+- `word`: the word right before the cursor, "" when there is none. The system's field starts with it, so that the
+  phone's keyboard can suggest and translate; a change of it there replaces it in the drawn field.
+- `resize`, `leave`: is the phone's keyboard still open?
+- `field`: does the keyboard go on with this field?
+
+## Execution Behavior
+
+1. `edit`: skip the characters that both texts begin with. n = what is left of `before`, plus the new backspaces
+   (never less than 0). `add` = what is left of `text`.
+2. `word`: go back from the cursor to the first white space.
+3. A field that closes while the size is changing, however long that takes, or at most 1 second after it, may come back:
+   the keyboard stays open and waits. Otherwise the user closed the field, and the keyboard closes.
+4. A waiting keyboard goes on with the next field that has the same text (and the same hint). What was typed
+   meanwhile is applied to it then. If none comes within 1 second after the change, the keyboard closes.
+5. The screen ends above the keyboard and the system's small field. During the change the last picture stays, cut to
+   the new height; it is never filled with white and shown before the windows are drawn. The windows are built once.
+6. When the keyboard closes by itself or by Back, the program's own keyboard comes back if it was open before.
+
+## Rules
+
+- Never two keyboards at once.
+- Time is no sign of what happened: a slow device needs longer for the same change. Mark the beginning and the end.
+- An error while the size changes still ends the change.
+
+## Translate
+
+Write `edit` and `word` as pure functions, and one object for the open keyboard with a replaceable clock. Prove it with
+the example lines. The connection to the system's field (Android: a native text field, asked for its state when it
+reports a change) is new in each system.

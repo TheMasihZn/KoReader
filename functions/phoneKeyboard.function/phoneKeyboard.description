@@ -1,0 +1,10 @@
+Lets the phone's own keyboard write into a text field that the program draws itself, and keeps it open while the screen changes size.
+
+Why: masih, 2026-12-22: UniOS shrinks above the phone's own keyboard while it is open. The phone's keyboard cannot see
+fields that UniOS draws. UniOS becoming smaller builds its fields anew; on a slow device that took longer than one
+second and the keyboard closed by itself (found 2026-12-27 on an Android 14 emulator).
+
+- Kind: code
+- Code: frontend/apps/kos/systeminput.lua, frontend/device/android/device.lua, frontend/apps/kos/screenfill.lua, frontend/ui/widget/inputtext.lua
+- Translations: none yet
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/systeminput_test.lua; luajit tools/corridor/screenfill_test.lua
