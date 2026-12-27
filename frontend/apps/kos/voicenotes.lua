@@ -150,6 +150,32 @@ end
 VoiceNotes._device = nil
 
 --- 2 recording, 1 asking for the microphone, -1 refused, 0 busy, nil: this launcher can't (older APK or desktop)
+--- pure: which notes fit on the screen. heights[i] = height of note i (oldest first), room = free height,
+-- skip = how many of the newest notes are scrolled away below. Returns first, last (last - first + 1 notes,
+-- newest at the bottom; none: first > last) and the skip actually used (never past the oldest page).
+-- n = number of notes (default #heights; give it when heights is filled lazily, LuaJIT has no __len on tables).
+function VoiceNotes.page(heights, room, skip, n)
+    n = n or #heights
+    skip = math.max(0, math.min(skip or 0, n - 1))
+    local last, used, first = n - skip, 0, n - skip + 1
+    for i = last, 1, -1 do
+        if used + heights[i] > room and i < last then break end
+        used = used + heights[i]
+        first = i
+    end
+    if first == 1 and skip > 0 then -- at the oldest end: fill the screen rather than leave it half empty
+        while last < n and used + heights[last + 1] <= room do last = last + 1 used = used + heights[last] end
+        skip = n - last
+    end
+    return first, last, skip
+end
+
+--- pure: the skip after a swipe. older = true shows the notes above the first one shown.
+function VoiceNotes.scroll(n, first, last, skip, older)
+    if older then return math.min(n - 1, skip + math.max(1, last - first)) end
+    return math.max(0, skip - math.max(1, last - first))
+end
+
 function VoiceNotes.start()
     if VoiceNotes._device then return VoiceNotes._device.start() end
     return call("voiceNoteStart", "()I", function(env, me, id) return tonumber(env[0].CallIntMethod(env, me, id)) end)

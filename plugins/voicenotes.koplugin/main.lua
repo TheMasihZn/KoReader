@@ -166,11 +166,30 @@ function Mic:paintTo(bb, x, y)
     end
 end
 
+-- the list: a swipe down shows older notes, a swipe up newer ones (as when scrolling a chat)
+local ListArea = InputContainer:extend{ app = nil }
+
+function ListArea:init()
+    self.ges_events = { Swipe = { GestureRange:new{ ges = "swipe", range = function() return self.dimen end } } }
+end
+
+function ListArea:onSwipe(_, ges)
+    local dir = ges and ges.direction
+    if dir ~= "south" and dir ~= "north" then return false end
+    local app = self.app
+    local skip = VoiceNotes.scroll(#(app.notes or {}), app.first or 1, app.last or 0, app.skip or 0, dir == "south")
+    if skip == (app.skip or 0) then return true end
+    app.skip = skip
+    if app.win then app.win:refresh() end
+    return true
+end
+
 ---------------------------------------------------------------- the program
 
 function App:launchApp()
     local AppWindow = require("apps/kos/appwindow")
     self.state = "idle"
+    self.skip = 0
     self.win = AppWindow:open{
         title = _("Voice notes"),
         build = function(win, width, height) return self:build(width, height) end,
@@ -184,16 +203,27 @@ function App:build(width, height)
     local notes = VoiceNotes.list()
     self.notes = notes
     local group = VerticalGroup:new{ align = "right" }
-    local room = height - self.mic.h - Size.padding.large
+    local hint_h = dp(24)
+    local room = height - self.mic.h - Size.padding.large - hint_h
     local bw = math.min(width - 2 * Size.padding.large, math.max(dp(260), math.floor(width * 0.8)))
+    -- bubbles are made only when the page asks for their height (a long list costs nothing)
+    local made = {}
+    local heights = setmetatable({}, {
+        __index = function(_, i)
+            if not notes[i] then return nil end
+            made[i] = made[i] or Bubble:new{ note = notes[i], width = bw, app = self }
+            return made[i].h + Size.padding.default
+        end })
+    local first, last, skip = VoiceNotes.page(heights, room, self.skip or 0, #notes)
+    self.skip, self.first, self.last = skip, first, last
     local shown, used = {}, 0
-    for i = #notes, 1, -1 do -- newest at the bottom, as in a chat; older ones as far as they fit
-        local b = Bubble:new{ note = notes[i], width = bw, app = self }
-        local h = b.h + Size.padding.default
-        if used + h > room then b:free() break end
-        table.insert(shown, 1, b)
-        used = used + h
-    end
+    for i = first, last do shown[#shown + 1] = made[i] used = used + heights[i] end
+    for i, b in pairs(made) do if i < first or i > last then b:free() end end
+    local older = first > 1 and string.format(_("⌄ swipe down: %d older"), first - 1) or ""
+    local newer = skip > 0 and string.format(_("⌃ swipe up: %d newer"), skip) or ""
+    table.insert(group, TextBoxWidget:new{ text = older .. ((older ~= "" and newer ~= "") and "   ·   " or "") .. newer,
+        face = Font:getFace("cfont", 14), width = width - 2 * Size.padding.large, alignment = "center",
+        fgcolor = GREY, height = hint_h })
     if #notes == 0 then
         table.insert(group, VerticalSpan:new{ width = math.max(0, room - dp(60)) })
         table.insert(group, TextBoxWidget:new{ text = _("No voice notes yet. Hold the microphone below and speak."),
@@ -206,7 +236,8 @@ function App:build(width, height)
         end
     end
     table.insert(group, VerticalSpan:new{ width = Size.padding.large })
-    local wrap = VerticalGroup:new{ align = "center", group, self.mic }
+    local list = ListArea:new{ app = self, group }
+    local wrap = VerticalGroup:new{ align = "center", list, self.mic }
     self:watchText()
     return wrap
 end
@@ -238,6 +269,7 @@ function App:micGesture(kind, ges)
         notice(_("Voice note thrown away"))
     elseif action == "keep" then
         local path = VoiceNotes.stop()
+        self.skip = 0 -- a new note: back to the newest
         if not path then notice(_("Too short: hold the microphone while you speak.")) end
     end
     if self.state ~= state then

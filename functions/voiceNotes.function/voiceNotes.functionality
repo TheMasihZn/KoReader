@@ -30,6 +30,12 @@ with its level in dBFS x10. keep writes Q/voice/notes/YYYY-MM-DD/HHMMSS.wav and 
 the loudest frame of each of 64 equal slices. Whisper then writes "text" and "lang" into the .json (tidied, as the
 always-on stream). At most 10 minutes. The window lists notes oldest first, newest at the bottom, and looks again every
 2 s while a note has no text yet. Tapping a bubble plays its .wav (again: stops); the played part of the bars turns dark.
+Scrolling (page): with heights h[1..n] (oldest first), free room R and skip k (newest notes hidden below,
+0 <= k <= n-1), show notes first..last where last = n-k and first is the smallest index whose notes up to last fit in R
+(at least one note, even a tall one). At the oldest end (first = 1) the page fills downwards with newer notes while they
+fit, and k becomes n-last. A swipe down (scroll, older) sets k = min(n-1, k + max(1, last-first)); a swipe up sets
+k = max(0, k - max(1, last-first)), so one note of the last page stays in view. A hint above the list says how many are
+older and newer. After a new note is kept, k = 0.
 
 ## Rules
 

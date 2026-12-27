@@ -54,5 +54,19 @@ check(V.stop() == nil, "too short: nil")
 V.cancel()
 check(calls[2] == "cancel", "cancel")
 
+-- which notes fit, and scrolling to older ones
+local hs = { 10, 10, 10, 10, 10 }
+local f, l, k = V.page(hs, 25, 0)
+check(f == 4 and l == 5 and k == 0, "newest two fit")
+f, l, k = V.page(hs, 25, V.scroll(5, f, l, k, true))
+check(f == 3 and l == 4 and k == 1, "one swipe: one note older (the last one stays as a link)")
+f, l, k = V.page(hs, 25, 99)
+check(f == 1 and l == 2 and k == 3, "never past the oldest page")
+check(V.scroll(5, 4, 5, 0, false) == 0, "newest cannot go further")
+f, l = V.page({ 50 }, 25, 0)
+check(f == 1 and l == 1, "a note taller than the room still shows")
+f, l = V.page({}, 25, 0)
+check(f > l, "no notes: none")
+
 print(string.format("voicenotes: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)
