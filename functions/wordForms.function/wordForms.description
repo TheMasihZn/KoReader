@@ -1,0 +1,18 @@
+One meaning, many forms, on the keyboard: after each word its emojis (and masih's own forms) stand next to the word
+suggestions; a word with exactly one sure form is replaced by it; one Backspace deletes a whole emoji; an eye in the
+suggestion row switches the whole text between the forms and the words they stand for.
+
+Why: masih, 2026-12-27: "our keyboard must suggest the emojis itself after each word we type"; "from now on whenever a
+word has one 100% emoji, that emoji is sent instead of the word"; "Backspace deletes the whole emoji at once"; "like the
+eye beside a password, so we can see the word or the emoji"; and: the form may be an emoji, code, a code block, anything,
+because this is our mathematical framework (data interchangeable in any form and position of the coding space).
+
+- Kind: code
+- Code: frontend/apps/kos/wordforms.lua, frontend/ui/widget/virtualkeyboard.lua, tools/emojiIndex.py
+- Translations: Kotlin, the phone keyboard (IntellijCommunityAndroid app/src/main/java/zn/masih/intellijcommunityandroid/
+  keyboard/ime/WordForms.kt, WordComposer.kt, RowKeyboardView.kt, FingerTravelImeService.kt; lists in assets
+  keyboard/emoji/<lang>.tsv, copies of KoReader's frontend/apps/kos/emoji/<lang>.tsv)
+- Data: Unicode CLDR emoji annotations and emoji-test.txt order (Unicode License v3)
+- Used by: both keyboards; settings keyboard_word_forms / keyboard_word_replace (Lua), Q/keyboard/settings.json
+  word_forms / word_replace (phone); Q/keyboard/forms.tsv (own forms), Q/keyboard/forms-keep.txt (words never replaced)
+- Check: luajit tools/corridor/wordforms_test.lua; WordFormsTest and WordComposerFormsTest (JVM)
