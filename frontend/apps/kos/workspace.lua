@@ -1069,13 +1069,29 @@ function Workspace:area()
     return Geom:new{ x = 0, y = 0, w = w, h = math.min(h - bar_h, self:_keyboardTop() or h) }
 end
 
+--- Does the free room of a split keyboard show what the keyboard covers (apps/kos/lensview.lua)? Then no
+-- window has to move for it. Only while one types into a dialog of its own over the windows: the window one
+-- types into, and one that makes room by itself, still end above the keyboard.
+function Workspace:_seenInGap(info)
+    if info.mode ~= "split" and info.mode ~= "apart" or info.see_through then return false end
+    if not require("apps/kos/lensview").enabled() then return false end
+    if self.focused and self.focused.flows_around then return false end
+    local keyboard = require("apps/kos/kbdplace").keyboard
+    local dialog = keyboard and keyboard.inputbox and keyboard.inputbox.parent
+    if not dialog or dialog.moved_to then return false end
+    for _, p in ipairs(self:allPanes()) do if p == dialog then return false end end
+    for _, w in ipairs(UIManager._window_stack) do if w.widget == dialog then return true end end
+    return false
+end
+
 --- The top of a keyboard that lies over the bottom of the screen, so windows can end above it. nil when
--- there is none, when it floats or has a slot, or when ui/dock.lua already made the screen smaller for it.
+-- there is none, when it floats or has a slot, when its gap shows what it covers, or when ui/dock.lua
+-- already made the screen smaller for it.
 function Workspace:_keyboardTop()
     local KbdPlace = package.loaded["apps/kos/kbdplace"]
     local info = KbdPlace and KbdPlace.get()
     if not (info and info.visible and info.rect) or info.mode == "floating" or info.mode == "slot" then return nil end
-    if self.keyboardSlot() then return nil end
+    if self.keyboardSlot() or self:_seenInGap(info) then return nil end
     local ok, Dock = pcall(require, "ui/dock")
     if ok and Dock.isDocked(KbdPlace.keyboard) then return nil end
     local top = info.rect.y

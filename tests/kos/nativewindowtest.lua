@@ -32,4 +32,19 @@ end
 local e = N.parseEvents("a.1\tfocus\t\nb.2\tfailed\tno such screen\nrubbish\n")
 eq(#e, 2, "events") eq(e[1].id .. e[1].name .. e[1].text, "a.1focus", "event") eq(e[2].text, "no such screen", "text")
 eq(#N.parseEvents(nil), 0, "nothing")
+-- What the keyboard covers, seen in its gap: here 0,100,100,50 appears at 40,100,20,50.
+local cells = { { d = R(40, 100, 20, 50), s = R(0, 100, 100, 50) } }
+local m = N.moved(R(0, 0, 100, 150), cells, {}, {})
+eq(#m, 1, "one piece")
+eq(N.plan{ { id = "a", rect = R(0, 0, 100, 150), covers = { R(0, 100, 100, 50) }, touch = true, moved = m } },
+    "a;0,0,100,150;t;100;0,0,100,100;40.0,100.0,20.0,50.0,0.0,100.0,100.0,50.0", "goes at the end of the line")
+eq(N.plan{ { id = "a", rect = R(0, 100, 100, 50), covers = { R(0, 100, 100, 50) }, moved = m } },
+    "a;0,100,100,50;;100;;40.0,100.0,20.0,50.0,0.0,100.0,100.0,50.0", "a window that is wholly under the keyboard")
+m = N.moved(R(0, 0, 50, 120), cells, {}, {})
+eq(#m == 1 and m[1].d.x + m[1].d.w, 50, "half as wide: the left half of the gap") eq(m[1].d.h, 20, "as low as the window")
+m = N.moved(R(0, 0, 100, 150), cells, { R(0, 0, 50, 150) }, {})
+eq(#m == 1 and m[1].d.x, 50, "a window over it hides its part of the picture") eq(m[1].s.x, 50, "and of the source")
+m = N.moved(R(0, 0, 100, 150), cells, {}, { R(40, 100, 10, 50) })
+eq(#m == 1 and m[1].d.x, 50, "a dialog over the keyboard hides its place") eq(m[1].s.x, 50, "what is seen beside it stays where it was")
+eq(#N.moved(R(0, 0, 100, 90), cells, {}, {}), 0, "nothing of it is covered")
 print("nativewindowtest: " .. n .. " checks ok")

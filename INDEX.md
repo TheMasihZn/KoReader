@@ -355,7 +355,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (169)
+## Tools and tests (170)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -456,6 +456,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/gemmaBridge/mcp_capabilities.py](tools/gemmaBridge/mcp_capabilities.py)
 - [tools/gemmaBridge/registry.py](tools/gemmaBridge/registry.py)
 - [tools/graph_memory.sh](tools/graph_memory.sh)
+- [tools/handFont.py](tools/handFont.py)
 - [tools/iconFont.lua](tools/iconFont.lua)
 - [tools/iconMeanings.lua](tools/iconMeanings.lua)
 - [tools/ja_keyboard_generate.py](tools/ja_keyboard_generate.py)

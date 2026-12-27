@@ -379,6 +379,13 @@ function STEPS.keyboardLens()
         toScreen = function(x, y) return spot(map:toScreen(x, y)) end,
         toSource = function(x, y) return spot(map:toSource(x, y)) end,
         scale = function(x, y) return thousandths({ map:scaleAt(x, y) }) end,
+        cells = function(fine)
+            local out = {}
+            for i, c in ipairs(Lens.cells(map, fine) or {}) do
+                out[i] = thousandths({ c.d.x, c.d.y, c.d.w, c.d.h, c.s.x, c.s.y, c.s.w, c.s.h })
+            end
+            return #out > 0 and out
+        end,
     }
 end
 

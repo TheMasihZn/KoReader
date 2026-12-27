@@ -29,7 +29,37 @@ local NativeWindow = {}
 
 local function box(r) return string.format("%d,%d,%d,%d", r.x, r.y, r.w, r.h) end
 
---- Text for the launcher. `items`, the lowest first: { id, rect, covers = {rect…}, touch, focus, opacity }.
+local function meet(a, b)
+    local x, y = math.max(a.x, b.x), math.max(a.y, b.y)
+    local w, h = math.min(a.x + a.w, b.x + b.w) - x, math.min(a.y + a.h, b.y + b.h) - y
+    if w > 0 and h > 0 then return { x = x, y = y, w = w, h = h } end
+end
+
+--- What a keyboard covers of a window, seen in the free room of the keyboard: { {d = place on the screen, s = where that is
+-- in the window's own picture}, … }. cells: Lens.cells. below: what lies over the window but under the keyboard; it hides
+-- parts of the picture. above: what lies over the keyboard; it hides places of the screen.
+function NativeWindow.moved(rect, cells, below, above)
+    local DockLayout = require("apps/kos/docklayout")
+    local out = {}
+    for _, part in ipairs(DockLayout.visible(rect, below)) do
+        for _, c in ipairs(cells) do
+            local s = meet(part, c.s)
+            if s then
+                local fx, fy = c.d.w / c.s.w, c.d.h / c.s.h
+                local d = { x = c.d.x + (s.x - c.s.x) * fx, y = c.d.y + (s.y - c.s.y) * fy, w = s.w * fx, h = s.h * fy }
+                local hidden = false
+                for _, a in ipairs(above) do hidden = hidden or meet(a, d) ~= nil end
+                for _, q in ipairs(hidden and DockLayout.visible(d, above) or { d }) do
+                    out[#out + 1] = { d = q, s = { x = s.x + (q.x - d.x) / fx, y = s.y + (q.y - d.y) / fy, w = q.w / fx, h = q.h / fy } }
+                end
+            end
+        end
+    end
+    return out
+end
+
+--- Text for the launcher. `items`, the lowest first: { id, rect, covers = {rect…}, touch, focus, opacity, moved }.
+-- moved (NativeWindow.moved) goes at the end, only where there is something: "place on the screen,place in the picture|…".
 -- A window with nothing visible is left out: the launcher hides what isn't named.
 function NativeWindow.plan(items)
     local DockLayout = require("apps/kos/docklayout")
@@ -37,9 +67,14 @@ function NativeWindow.plan(items)
     for _, it in ipairs(items) do
         local parts = {}
         for i, p in ipairs(DockLayout.visible(it.rect, it.covers or {})) do parts[i] = box(p) end
-        if #parts > 0 then
+        local moved = {}
+        for i, m in ipairs(it.moved or {}) do
+            moved[i] = string.format("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f", m.d.x, m.d.y, m.d.w, m.d.h, m.s.x, m.s.y, m.s.w, m.s.h)
+        end
+        if #parts + #moved > 0 then
             lines[#lines + 1] = table.concat({ it.id, box(it.rect), (it.touch and "t" or "") .. (it.focus and "f" or ""),
-                string.format("%d", math.floor((it.opacity or 1) * 100 + 0.5)), table.concat(parts, "|") }, ";")
+                string.format("%d", math.floor((it.opacity or 1) * 100 + 0.5)), table.concat(parts, "|"),
+                #moved > 0 and table.concat(moved, "|") or nil }, ";")
         end
     end
     return table.concat(lines, "\n")
@@ -63,9 +98,12 @@ local started = 0
 local sent = ""     -- the last plan
 local over_all      -- something drawn over everything without a repaint
 local hooked
+local draws_moved   -- the launcher can show a part of a screen in another place ("1 moved", bases after 86)
 
 function NativeWindow.attach(caller)
-    call = caller("nativeState") == "1" and caller or nil
+    local state = caller("nativeState")
+    call = type(state) == "string" and state:match("^1") and caller or nil
+    draws_moved = call and state:match("moved") ~= nil
     return call ~= nil
 end
 
@@ -102,9 +140,9 @@ local function coverOf(widget)
     return { x = 0, y = 0, w = sw, h = sh }
 end
 
-local function covers(list, from)
+local function covers(list, from, to)
     local out = {}
-    for i = from, #list do
+    for i = from, to or #list do
         for _, r in ipairs(list[i].boxes) do out[#out + 1] = r end
     end
     return out
@@ -162,7 +200,7 @@ function NativeWindow._layers()
             layers[#layers + 1] = { boxes = dragBoxes(w), dragging = w:_dragging() }
         elseif not w._hosted then
             local n = by_win[w]
-            layers[#layers + 1] = { boxes = { coverOf(w) }, native = n, focus = true,
+            layers[#layers + 1] = { boxes = { coverOf(w) }, native = n, focus = true, keyboard = w.name == "VirtualKeyboard" or nil,
                 -- a menu or a question takes all touches, as over every other window
                 dialog = not n and i > first and not w.toast and w.name ~= "VirtualKeyboard" and not w.is_always_active }
         end
@@ -173,17 +211,33 @@ end
 --- Tells the launcher where the native windows are, if that changed.
 function NativeWindow.sync()
     if not call or next(open) == nil and sent == "" then return end
+    local LensView = require("apps/kos/lensview")
     local layers = NativeWindow._layers()
     local items, dialog_at = {}, 0
-    for i, l in ipairs(layers) do if l.dialog then dialog_at = i end end
+    -- The keyboard shows what it covers in its free room (apps/kos/lensview.lua): the same places for Android's screens.
+    local cells, keyboard_at
+    if draws_moved then
+        cells = LensView.bent and require("apps/kos/lens").cells(LensView.active())
+    end
+    for i, l in ipairs(layers) do
+        if l.dialog then dialog_at = i end
+        if l.keyboard and cells then keyboard_at = i end
+    end
     for i, l in ipairs(layers) do
         local d = l.native and l.native.view and l.native.view.dimen
         if d then
             local over = covers(layers, i + 1)
             if over_all then over[#over + 1] = over_all end
             if l.grip then over[#over + 1] = l.grip end
+            local moved
+            if keyboard_at and i < keyboard_at then
+                local above = covers(layers, keyboard_at + 1)
+                if over_all then above[#above + 1] = over_all end
+                moved = NativeWindow.moved(d, cells, covers(layers, i + 1, keyboard_at - 1), above)
+                over[#over + 1] = LensView.active().bounds -- there the picture has moved
+            end
             local top = i > dialog_at
-            items[#items + 1] = { id = l.native.id, rect = d, covers = over, touch = top, focus = top and l.focus, opacity = l.opacity }
+            items[#items + 1] = { id = l.native.id, rect = d, covers = over, touch = top, focus = top and l.focus, opacity = l.opacity, moved = moved }
         end
     end
     local text = NativeWindow.plan(items)
