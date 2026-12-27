@@ -67,5 +67,51 @@ f, sure = W.find(maps, "it", "amore", 3)
 check(sure == nil and #f == 3, "it: love only suggested")
 check(W.maps("ru") == nil, "a language without a list")
 
+-- the shipped lists: a sure form is always a real emoji (a pictograph), never a sign such as ∵ ≬ § % , .
+-- and no frequent word (function words above all) is ever replaced
+local signs = 0
+for _, lang in ipairs({ "en", "fa", "it", "de" }) do
+    local f = io.open("frontend/apps/kos/emoji/" .. lang .. ".tsv")
+    local map = W.parseEmoji(f:read("*a")) f:close()
+    for word, e in pairs(map) do
+        if e.sure then
+            local n = W.codepoint(W.chars(e.sure)[1])
+            if not (n >= 0x1F000 or (n >= 0x2300 and n <= 0x2BFF)) then signs = signs + 1 print("sign as sure", lang, word, e.sure) end
+        end
+        for _, fm in ipairs(e.forms) do
+            local n = W.codepoint(W.chars(fm.form)[1])
+            if n < 0x2000 and n ~= 0xA9 and n ~= 0xAE then signs = signs + 1 print("not an emoji", lang, word, fm.form) end
+        end
+    end
+    local hits = {}
+    for line in io.lines("tools/corridor/frequent_words.tsv") do
+        local l, words = line:match("^(%a%a)\t(.*)$")
+        if l == lang then
+            for w in words:gmatch("%S+") do
+                local _, sure = W.find({ map }, lang, w, 3)
+                if sure then hits[#hits + 1] = w .. " " .. sure end
+            end
+        end
+    end
+    check(#hits == 0, lang .. ": frequent words never replaced (" .. table.concat(hits, ", ") .. ")")
+end
+check(signs == 0, "only real emojis")
+for _, w in ipairs({ "در", "کره", "زبان", "تاس", "باشه", "اطلاعات" }) do
+    local _, sure = W.find(W.maps("fa"), "fa", w, 3)
+    check(sure == nil, "fa: " .. w .. " stays a word")
+end
+for _, w in ipairs({ "squadra", "batteria", "ancora", "perché", "case", "tra", "quindi" }) do
+    local _, sure = W.find(W.maps("it"), "it", w, 3)
+    check(sure == nil, "it: " .. w .. " stays a word")
+end
+for _, w in ipairs({ "because", "between", "cancer", "period", "original" }) do
+    local _, sure = W.find(W.maps("en"), "en", w, 3)
+    check(sure == nil, "en: " .. w .. " stays a word")
+end
+for _, w in ipairs({ "element", "komma", "kreuz" }) do
+    local _, sure = W.find(W.maps("de"), "de", w, 3)
+    check(sure == nil, "de: " .. w .. " stays a word")
+end
+
 print(string.format("wordforms: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)

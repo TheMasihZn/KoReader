@@ -2,6 +2,8 @@
 """Builds the word -> emoji lists of the keyboards (function emojiSuggest) from Unicode CLDR annotations.
 
     tools/emojiIndex.py <folder with annotations-<lang>.json and emoji-test.txt> <out folder> [langs]
+    WORDS=<folder with <lang>.tsv word lists> (IntellijCommunityAndroid app/src/main/assets/keyboard/words): the TOP most
+    frequent words of each language are never replaced.
 
 annotations-<lang>.json = cldr-json/cldr-annotations-full/annotations/<lang>/annotations.json
 (https://github.com/unicode-org/cldr-json, Unicode License v3); emoji-test.txt = Unicode's emoji order (unicode-org/cldr
@@ -40,7 +42,7 @@ KEEP_WORDS = {
            "loop", "keycap", "ab", "abc", "abcd", "cl", "ng", "squared", "circle", "square", "triangle", "diamond",
            "flag", "flags", "chequered", "pirate", "transgender", "rainbow", "white", "black", "red", "blue", "green",
            "yellow", "orange", "purple", "brown", "grey", "gray", "pink", "light", "high", "low", "left", "right", "down",
-           "game", "video", "joystick", "slot", "puzzle", "teddy", "pinata", "nesting", "spade", "heart", "club"},
+           "game", "video", "joystick", "cancer", "crab", "bow", "bat", "date", "jam", "pound", "match", "trunk", "fan", "bank", "palm", "seal", "file", "mate", "ram", "bug", "scroll", "turkey", "cricket", "locked", "unlocked", "construction", "eraser", "dove", "sparkles", "slot", "puzzle", "teddy", "pinata", "nesting", "spade", "heart", "club"},
     "it": {"uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "su", "giù", "fine",
            "presto", "nuovo", "gratis", "ok", "uomo", "donna", "persona", "persone", "famiglia", "bacio", "coppia",
            "bambino", "bambina", "mano", "occhio", "occhi", "orecchio", "naso", "bocca", "lingua", "piede", "gamba",
@@ -53,7 +55,7 @@ KEEP_WORDS = {
            "grafico", "sedia", "divano", "finestra", "specchio", "cestino", "sapone", "spugna", "scopa", "bandiera",
            "bianco", "nero", "rosso", "blu", "verde", "giallo", "arancione", "viola", "marrone", "grigio", "rosa",
            "sinistra", "destra", "alto", "basso", "più", "meno", "cerchio", "quadrato", "triangolo", "rombo", "cuore",
-           "gioco", "videogioco", "joystick", "puzzle", "picche", "fiori", "quadri", "cuori", "ciao"},
+           "gioco", "videogioco", "case", "batteria", "squadra", "ancora", "pianta", "pesca", "tavola", "carta", "rete", "pila", "lima", "riso", "tasso", "ballerina", "america", "cilindro", "bara", "joystick", "puzzle", "picche", "fiori", "quadri", "cuori", "ciao"},
     "de": {"eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "oben", "unten", "ende",
            "neu", "gratis", "ok", "mann", "frau", "person", "leute", "familie", "kuss", "paar", "baby", "kind", "junge",
            "mädchen", "hand", "auge", "augen", "ohr", "nase", "mund", "zunge", "fuß", "bein", "schlüssel", "schloss",
@@ -64,7 +66,7 @@ KEEP_WORDS = {
            "mantel", "socken", "kleid", "lippenstift", "batterie", "kerze", "zeitung", "münze", "dollar", "euro", "pfund",
            "yen", "stuhl", "sofa", "fenster", "spiegel", "korb", "seife", "schwamm", "besen", "flagge", "weiß", "schwarz",
            "rot", "blau", "grün", "gelb", "orange", "lila", "braun", "grau", "rosa", "links", "rechts", "hoch", "tief",
-           "plus", "minus", "kreis", "quadrat", "dreieck", "raute", "herz", "spiel", "puzzle", "hallo"},
+           "plus", "minus", "kreis", "quadrat", "dreieck", "raute", "herz", "spiel", "puzzle", "hallo", "kreuz", "karo", "pik", "krebs", "leiter", "fliege", "pickel", "hahn", "creme", "kapsel", "masken", "kuchen"},
     "fa": {"یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه", "ده", "بالا", "پایین", "پایان", "جدید", "رایگان",
            "مرد", "زن", "آدم", "شخص", "مردم", "خانواده", "بوسه", "زوج", "بچه", "کودک", "پسر", "دختر", "دست", "چشم", "گوش",
            "بینی", "دهان", "زبان", "پا", "قلم", "کلید", "قفل", "زنگ", "حلقه", "ساعت", "آتش", "در", "تخت", "تلفن",
@@ -74,7 +76,7 @@ KEEP_WORDS = {
            "لباس", "رژلب", "باتری", "شمع", "چراغ", "روزنامه", "سکه", "دلار", "یورو", "پوند", "ین", "نمودار", "صندلی",
            "مبل", "پنجره", "آینه", "سبد", "صابون", "اسفنج", "جارو", "پرچم", "سفید", "سیاه", "قرمز", "آبی", "سبز", "زرد",
            "نارنجی", "بنفش", "قهوه‌ای", "خاکستری", "صورتی", "چپ", "راست", "بلند", "کوتاه", "به‌علاوه", "منها", "دایره",
-           "مربع", "مثلث", "لوزی", "قلب", "بازی", "پازل", "سلام"},
+           "مربع", "مثلث", "لوزی", "قلب", "بازی", "پازل", "سلام", "کره", "تاس", "شیر", "سیر", "تار", "باد", "گل", "مهر", "نان", "توپ", "کارت", "جایگاه", "کرم", "دروازه", "کشتی", "پای", "تنبل", "رسید", "دوش", "پرس", "خودکار"},
 }
 
 
@@ -107,32 +109,58 @@ def is_plain(e):
     return True
 
 
+# groups whose emoji may replace a word: things one can point at. Faces, people and gestures (ok -> 🙆, bald -> 🦲),
+# signs (zodiac, ℹ️, ➗) and flags only ever stand as suggestions.
+SURE_GROUPS = {"Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects"}
+TOP = 1000  # the most frequent words of a language (function words above all) are never replaced
+
+
 def load_order(path):
-    """emoji without FE0F -> (position, fully qualified form)"""
+    """emoji without FE0F -> (position, fully qualified form, group). Only what is in it counts as an emoji."""
     order = {}
     if not os.path.exists(path):
         return order
+    group = ""
     for line in open(path, encoding="utf-8"):
+        if line.startswith("# group:"):
+            group = line.split(":", 1)[1].strip()
+            continue
         if "; fully-qualified" not in line:
             continue
         hexes = line.split(";")[0].split()
         e = "".join(chr(int(h, 16)) for h in hexes)
         key = e.replace("\ufe0f", "")
         if key not in order:
-            order[key] = (len(order), e)
+            order[key] = (len(order), e, group)
     return order
 
 
-def build(ann, lang, order):
+def load_top(path, n=TOP):
+    """The n most frequent words of a word list (word<TAB>count, most frequent first)."""
+    top = set()
+    if not path or not os.path.exists(path):
+        return top
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("#") or "\t" not in line:
+            continue
+        top.add(line.split("\t")[0].strip().lower())
+        if len(top) >= n:
+            break
+    return top
+
+
+def build(ann, lang, order, top=frozenset()):
     score = {}  # word -> emoji -> score
     tts_of = {}  # word -> emojis whose whole name is that word
     for rank, (e, a) in enumerate(ann.items()):
         if not is_plain(e):
             continue
+        if order and e.replace("\ufe0f", "") not in order:  # signs CLDR also names (∵ ≬ § % , .): not emojis
+            continue
         names = [norm(lang, t) for t in a.get("tts", [])]
         keys = [norm(lang, k) for k in a.get("default", [])]
         # ties: a plainer emoji first (fewer words in its name: car -> automobile before railway car), then CLDR's order
-        pos = order.get(e.replace("\ufe0f", ""), (5000 + rank, e))[0]
+        pos = order.get(e.replace("\ufe0f", ""), (5000 + rank, e, ""))[0]
         bonus = -0.5 * (max([len(n.split()) for n in names] or [1]) - 1) - pos / 10000.0
         def give(w, s):
             if not w or " " in w and lang != "fa" and len(w.split()) > 1:
@@ -161,7 +189,8 @@ def build(ann, lang, order):
         ems = sorted(pool, key=lambda e: -score[w][e])[:MAX]
         sure = ""
         names = tts_of.get(w, [])
-        if len(names) == 1 and len(w) >= 3 and w not in keep:
+        if len(names) == 1 and len(w) >= 3 and w not in keep and w not in top \
+                and order.get(names[0].replace("\ufe0f", ""), (0, "", ""))[2] in SURE_GROUPS:
             sure = names[0]
             if ems[0] != sure:
                 ems = [sure] + [e for e in ems if e != sure][:MAX - 1]
@@ -171,7 +200,7 @@ def build(ann, lang, order):
             ems = (first + [e for e in ems if e.replace("\ufe0f", "") not in first])[:MAX]
             if sure and sure.replace("\ufe0f", "") != first[0]:
                 sure = ""
-        full = lambda e: order.get(e.replace("\ufe0f", ""), (0, e))[1]
+        full = lambda e: order.get(e.replace("\ufe0f", ""), (0, e, ""))[1]
         out.append(f"{w}\t{' '.join(full(e) for e in ems)}\t{full(sure) if sure else ''}")
     return out
 
@@ -183,7 +212,11 @@ def main():
     order = load_order(os.path.join(src, "emoji-test.txt"))
     for lang in langs:
         ann = json.load(open(os.path.join(src, f"annotations-{lang}.json"), encoding="utf-8"))["annotations"]["annotations"]
-        lines = build(ann, lang, order)
+        words = os.environ.get("WORDS")
+        top = load_top(os.path.join(words, f"{lang}.tsv")) if words else set()
+        if words and not top:
+            sys.exit(f"no word list for {lang} in {words}")
+        lines = build(ann, lang, order, top)
         with open(os.path.join(dst, f"{lang}.tsv"), "w", encoding="utf-8") as f:
             f.write("# word<TAB>emojis, best first<TAB>sure: replaces the word. From Unicode CLDR annotations (Unicode License v3).\n")
             f.write("\n".join(lines) + "\n")
