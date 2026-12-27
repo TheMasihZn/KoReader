@@ -101,6 +101,21 @@ function Pointing.split(words, known)
         for _j, k in ipairs(known or {}) do if mid >= k.from - 200 and mid <= k.to + 200 then by = k end end
         for t in normalize(w[1]):gmatch("%S+") do tokens[#tokens + 1] = { t, word = i, by = by } end
     end
+    -- sound and writing never agree on the time exactly: a phrase one of whose words lies in its sound is that sound, whole
+    for i = 1, #tokens do
+        for _j, p in ipairs(phrases()) do
+            local by, fits = nil, i + #p.words - 1 <= #tokens
+            for k = 1, fits and #p.words or 0 do
+                local u = tokens[i + k - 1]
+                if u[1] ~= p.words[k] or u.by and u.by.id ~= p.id then fits = false break end
+                by = by or u.by
+            end
+            if fits and by then
+                for k = i, i + #p.words - 1 do tokens[k].by = tokens[k].by or by end
+                break
+            end
+        end
+    end
     local out, open = {}, nil
     local after_order = false
     local function text(i)
