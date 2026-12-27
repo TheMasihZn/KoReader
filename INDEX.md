@@ -102,7 +102,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (195)
+## kos modules (196)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -282,6 +282,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **vocalize**: [frontend/apps/kos/vocalize.lua](frontend/apps/kos/vocalize.lua) — Vocalize: one record per Persian word, holding the consonants and the vowels together. Written Persian drops the short vowels (سلام could be salam, selam, solam...). Every Persian…
 - **voicecommands**: [frontend/apps/kos/voicecommands.lua](frontend/apps/kos/voicecommands.lua) — VoiceCommands: your own voice buttons.
 - **voicecompose**: [frontend/apps/kos/voicecompose.lua](frontend/apps/kos/voicecompose.lua) — VoiceCompose: the layer after the IPA stream. Masih says what he means; this writes it tidily into the focused input ("Azar-Nava write"):
+- **voicefile**: [frontend/apps/kos/voicefile.lua](frontend/apps/kos/voicefile.lua) — What is said in a sound file (Ogg Opus as Telegram has it, MP3, M4A, WAV …). The work is the launcher's: voice/FileText.kt.
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for UniOS.
 - **voicenotes**: [frontend/apps/kos/voicenotes.lua](frontend/apps/kos/voicenotes.lua) — Voice messages like Telegram's (masih 2026-12-26: "we need to take voice, record it like Telegram and show it"). Hold the microphone, speak, let go: the note is kept with its wave…
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (UniOS).
