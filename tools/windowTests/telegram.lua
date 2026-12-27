@@ -34,8 +34,8 @@ end
 local plugin = require("ui/uimanager") and require("apps/filemanager/filemanager").instance.telegram
 local shared = plugin._shared
 local steps, seen = {}, 0
---- do(), then until ready() is true (at most 12 s), then the next step.
-local function step(what, act, ready) steps[#steps + 1] = { what, act, ready } end
+--- do(), then until ready() is true (at most 12 s, or `tries` looks), then the next step.
+local function step(what, act, ready, tries) steps[#steps + 1] = { what, act, ready, tries } end
 --- The texts sent since the last step.
 local function fresh()
     local all, out = calls(), {}
@@ -119,6 +119,60 @@ step("too many calls: it waits and sends again", function()
     test("fail", "429")
     say(ME, "/copy after trouble")
 end, has("Copied"))
+-- voice messages: the phone's speech engine is pretended, everything else is real
+local VoiceFile = require("apps/kos/voicefile")
+local heard = {}
+VoiceFile._device = {
+    can = function() return true end,
+    start = function(path)
+        local f = io.open(path, "rb")
+        heard[#heard + 1] = { path = path, sound = f and f:read("*a") }
+        if f then f:close() end
+        local out = io.open(path .. ".json", "wb")
+        out:write(JSON.encode{ text = "سلام، این وایس من است.", raw = "سلام این وایس من است", lang = "fa", ms = 1200, model = "bundled" })
+        out:close()
+        return 1
+    end,
+}
+local CHANNEL = -1001234567890
+local function member(status, from)
+    test("update", JSON.encode({ my_chat_member = { from = { id = from }, chat = { id = CHANNEL, type = "channel", title = "My channel" },
+        new_chat_member = { status = status, can_post_messages = true, can_delete_messages = true } } }))
+end
+local function voicePost(id)
+    test("update", JSON.encode({ channel_post = { message_id = id, date = "$now", chat = { id = CHANNEL, type = "channel" },
+        voice = { file_id = "v1", file_size = 26, duration = 1 } } }))
+end
+local function sent(method, id)
+    for _, c in ipairs(fresh()) do
+        if c.method == method and ("%.0f"):format(tonumber(c.params.chat_id) or 0) == ("%.0f"):format(CHANNEL)
+            and (not id or c.params.message_id == id) then return c end
+    end
+end
+step("the owner puts the bot into a channel", function() seen = #calls() member("administrator", ME) end, has("My channel"))
+step("a voice becomes text in the channel, and stays", function() seen = #calls() voicePost(41) end, function()
+    local c = sent("sendMessage")
+    return c and c.params.text == "سلام، این وایس من است." and c.params.reply_parameters.message_id == 41 and #shared.bots[1].record.voices == 0
+end)
+step("its state", function()
+    check(not sent("deleteMessage"), "nothing is deleted before the owner wants it")
+    check(#heard == 1 and heard[1].sound == "OggS a voice from Telegram", "the voice was fetched")
+    check(heard[1].path:find("/telegram/.voices/", 1, true) and lfs.attributes(home .. "/telegram/.voices/.nomedia") ~= nil, "it is kept out of sight")
+    seen = #calls()
+    say(ME, "/voices")
+end, function() return has("My channel")() and has("UniOS-persianSpeech")() end)
+step("deleting is asked", function() seen = #calls() press("$b1") end, has("for everyone"))
+step("deleting is on", function() seen = #calls() press("$b1") end, has("leaves the chat once"))
+step("now the voice leaves the channel after its text", function() seen = #calls() voicePost(42) end, function() return sent("deleteMessage", 42) end)
+step("trouble in between: text and deletion still both arrive", function()
+    local order = {}
+    for i, c in ipairs(fresh()) do order[c.method] = i end
+    check(order.sendMessage and order.sendMessage < order.deleteMessage, "text first, then the deletion")
+    check(lfs.attributes(heard[2].path, "size") == 26, "the copy stays on the phone")
+    seen = #calls()
+    test("fail", "429")
+    voicePost(43)
+end, function() return sent("deleteMessage", 43) and sent("sendMessage") end, 100)
 step("an old command asks", function()
     seen = #calls()
     say(ME, "panel close shopping", { date = 1000 })
@@ -176,7 +230,7 @@ local function go()
         tries = tries + 1
         local ok, ready = pcall(s[3])
         if ok and ready then check(true, s[1]) return go() end
-        if tries > 60 then check(false, s[1] .. ": " .. tostring(ok and texts() or ready)) return go() end
+        if tries > (s[4] or 60) then check(false, s[1] .. ": " .. tostring(ok and texts() or ready)) return go() end
         UIManager:scheduleIn(0.2, look)
     end
     UIManager:scheduleIn(0.2, look)

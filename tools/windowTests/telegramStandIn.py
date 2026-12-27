@@ -44,6 +44,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/file/bot" + TOKEN + "/documents/note.txt":
             return self.reply(200, b"a file from Telegram", "text/plain")
+        if self.path == "/file/bot" + TOKEN + "/voice/file_1.oga":
+            return self.reply(200, b"OggS a voice from Telegram", "audio/ogg")
         if self.path.startswith("/test/"):  # the test itself: a new update, a code, trouble
             _, _, what, value = self.path.split("/", 3)
             from urllib.parse import unquote
@@ -87,7 +89,7 @@ class H(BaseHTTPRequestHandler):
             if isinstance(p.get("reply_markup"), dict):
                 state["buttons"] = p["reply_markup"]["inline_keyboard"]
         result = {"getMe": {"id": 123456789, "is_bot": True, "username": "unios_test_bot"},
-                  "getFile": {"file_id": "f1", "file_path": "documents/note.txt"}}.get(method, {"message_id": len(calls)})
+                  "getFile": {"file_id": "f1", "file_path": "voice/file_1.oga" if p.get("file_id") == "v1" else "documents/note.txt"}}.get(method, {"message_id": len(calls)})
         self.reply(200, json.dumps({"ok": True, "result": result}).encode())
 
 
