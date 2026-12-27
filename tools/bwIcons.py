@@ -33,7 +33,7 @@ APPS = {
     "phase": "data_trending", "restbot": "bot", "entropy": "scales", "alphabet": "text_font", "livestate": "globe_arrow_forward",
     "formulas": "math_formula", "themes": "paint_brush", "quicktoggles": "options", "reminders": "alert",
     "servicecenter": "server", "terminal": ">_", "colabai": "rocket", "errorinbox": "error_circle",
-    "frames": "slide_multiple", "voicewave": "mic", "experiments": "beaker", "ideoutputs": "branch_fork",
+    "frames": "slide_multiple", "voicewave": "mic", "voicenotes": "mic_record", "experiments": "beaker", "ideoutputs": "branch_fork",
     "studio": "code_block", "latexsymbols": "math_symbols", "sheets": "table_simple", "latexview": "eye",
     "jsonview": "braces", "keyboardlayout": "keyboard", "readingcomfort": "lightbulb", "appinstaller": "apps_add_in",
     "pendulums": "pulse", "bodies": "planet", "dice": "DICE", "music": "music_note_2", "djai": "guitar", "models": "brain", "modules": "layer_diagonal", "updates": "arrow_sync", "lightlab": "flash", "icons": "image_edit", "viewer3d": "cube",

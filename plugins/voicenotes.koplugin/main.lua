@@ -60,6 +60,7 @@ function Bubble:init()
     local words = self.note.text
     if words == nil then words = _("writing what was said…") elseif words == "" then words = _("(no words heard)") end
     self.words = TextBoxWidget:new{ text = words, face = Font:getFace("cfont", 17), width = self.inner_w,
+        auto_para_direction = true, -- Persian starts at the right
         fgcolor = self.note.text and DARK or GREY, bgcolor = BUBBLE }
     self.h = pad + self.btn + Size.padding.default + self.words:getSize().h + pad
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.h }

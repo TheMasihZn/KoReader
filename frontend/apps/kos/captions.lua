@@ -89,10 +89,12 @@ local function UI() return require("ui/uimanager") end
 -- The lowest y the card may reach: above the window bar and taskbar, and above a keyboard that is open.
 local function bottomLimit(sh)
     local bottom = sh
+    local oka, area = pcall(function() return require("apps/kos/windows").workArea() end)
+    if oka and area then bottom = math.min(bottom, area.y + area.h) end -- above the taskbar, wherever the title bars are
     local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
     if ok then
         local okl, lift = pcall(KbdPlace.lift)
-        if okl and lift then bottom = sh - lift end
+        if okl and lift then bottom = math.min(bottom, sh - lift) end
         local place = KbdPlace.get()
         if place.visible and place.rect and place.rect.y < bottom then
             local top = place.rect.y
@@ -123,6 +125,7 @@ local function build(text)
         need_w = math.max(need_w, RenderText:sizeUtf8Text(0, sw, face, line, true, false).x + 4)
     end
     local box = TextBoxWidget:new{ text = text, face = face, width = math.min(max_w - 2 * pad, need_w), alignment = "center",
+        auto_para_direction = true, -- a Persian sentence keeps its full stop at its left end
         fgcolor = Blitbuffer.COLOR_BLACK, bgcolor = Blitbuffer.COLOR_WHITE }
     local frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE, color = Blitbuffer.COLOR_LIGHT_GRAY, bordersize = Size.border.thin,

@@ -92,7 +92,9 @@ add(0.5, function()
     for i, w in ipairs(UIManager._window_stack) do if w.widget.name == "voice_captions" then card, at = w.widget, i end end
     check(card and at == #UIManager._window_stack, "the words lie over every window")
     if card then
-        check(card.dimen.x >= 0 and card.dimen.x + card.dimen.w <= Screen:getWidth() and card.dimen.y + card.dimen.h <= Screen:getHeight(), "on the screen")
+        check(card.dimen.x >= 0 and card.dimen.x + card.dimen.w <= Screen:getWidth() and card.dimen.y >= 0, "on the screen")
+        local area = W.workArea()
+        check(card.dimen.y + card.dimen.h <= area.y + area.h, "above the taskbar")
         check(card.dimen.h < Screen:getHeight() / 4, "only as large as its words")
     end
     shot("captions")
