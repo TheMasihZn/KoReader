@@ -1,0 +1,26 @@
+text	2026-12-27T07:05:09	battery=81	{time}
+text	2026-12-27T07:05:09	battery=81	{date} · {battery} %
+text	2026-12-27T19:05:09	-	{time:h:mm a} {time:ss}
+text	2026-12-27T00:05:00	-	{time:hh:mm} {date:EEE d.M.yy}
+text	2026-12-27T07:05:09	-	{weather} stays, {TIME} too
+text	2026-12-27T07:05:09	-	{date:dd MMM yyyy 'at' HH}
+place	0.1 0.25 0.8 0.5	1000 2000
+place	0 0 0.333 1	100 10
+place	0.333 0 0.333 1	100 10
+place	0.5 0.5 0.0001 0.0001	720 1600
+place	-0.1 0 1.2 1	100 10
+size	500 120	1	400
+size	500 120	1	1000
+size	500 600	5	1000
+rows	{notifications:4}	one
+rows	{notifications}	one
+rows	{time}	07:05
+shift	0	3
+shift	15	3
+shift	45	3
+watch	always 15	on off:80 off:80 on off:80
+watch	always 15	on opened off:14 on
+watch	always 15	off:80 covered free covered opened
+watch	always 15	off:80 charge:14 off:14
+watch	always 15	off:5+ charge:5+ charge:5
+watch	plain 15	off:80 on off:80 covered free

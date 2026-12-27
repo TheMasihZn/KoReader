@@ -118,6 +118,8 @@ QuickTiles.TILES = {
       help = "On a hardware keyboard, a letter presses the matching visible button." },
     { id = "motion", title = "Motion", icon = "kos.qs.motion", kind = "bool", key = "kos_motion", default = true,
       help = "Windows grow out of what you touched, lists give way at their end, and what you set glows once. Off: everything changes at once. E-ink never moves." },
+    { id = "hand_font", title = "Handwriting", icon = "kos.qs.latex", kind = "bool", key = "kos_hand_font", default = true,
+      help = "All of UniOS in its own handwriting. Off: the plain letters from before (after a restart)." },
     { id = "spen_mode", title = "S Pen mode", icon = "kos.qs.pen", kind = "bool", key = "kos_spen_mode",
       help = "While it is on, the pen leaves a trail on the screen until you lift it. On Android a finger leaves none." },
     { id = "latex_all", title = "LaTeX text", icon = "kos.qs.latex", kind = "bool", key = "latex_everywhere",

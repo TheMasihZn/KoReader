@@ -382,6 +382,15 @@ function Painter:measure(str, opts)
     return w
 end
 
+--- How high one line of such text is.
+function Painter:lineHeight(opts)
+    local face = require("ui/font"):getFace("cfont", opts and opts.size or 14)
+    local t = require("ui/widget/textwidget"):new{ text = "Ag", face = face, bold = opts and opts.bold, padding = 0 }
+    local h = t:getSize().h
+    t:free()
+    return h
+end
+
 function Painter:hit(x, y, w, h, tap, hold)
     local hits = self.panel.hits
     hits[#hits + 1] = { x = self.x + x, y = self.y + y, w = w, h = h, tap = tap, hold = hold }

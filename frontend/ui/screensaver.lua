@@ -439,6 +439,10 @@ function Screensaver:setup(event, event_message)
             self.screensaver_type = "random_image"
         end
     end
+    -- UniOS's lock screen stays on the paper; its own background fills the screen.
+    if self.screensaver_type == "lockface" then
+        self.show_message = false
+    end
     if self.screensaver_type == "random_image" then
         local screensaver_dir = G_reader_settings:readSetting(self.prefix .. "screensaver_dir")
                              or G_reader_settings:readSetting("screensaver_dir")
@@ -553,6 +557,8 @@ function Screensaver:show()
         }
     elseif self.screensaver_type == "readingprogress" then
         widget = self.ui.statistics:onShowReaderProgress(true) -- get widget
+    elseif self.screensaver_type == "lockface" then
+        widget = require("apps/kos/lockface").asleep(screen_w, screen_h)
     end
 
     -- Assume that we'll be covering the full-screen by default (either because of a widget, or a background fill).
@@ -754,6 +760,9 @@ function Screensaver:close()
 end
 
 function Screensaver:cleanup()
+    if self.screensaver_type == "lockface" then
+        require("apps/kos/lockface").awake()
+    end
     -- Cancel any pending anti-ghosting redraws.
     UIManager:unschedule(Screensaver.flashBlack)
     UIManager:unschedule(Screensaver.restoreCover)

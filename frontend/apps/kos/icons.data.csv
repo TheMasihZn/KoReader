@@ -980,3 +980,5 @@ kos.win.app.gaze,"FA:نگاه|ردیابی چشم,EN:gaze|eye tracking,IT:sguard
 kos.app.idetouchpad,"FA:تاچ‌پد|تاچ‌پد اینتلیجی,EN:touchpad|touchpad for IntelliJ,IT:touchpad",,U+1003D2
 kos.win.back.day,"FA:بازگشت|عقب,EN:back|day,IT:indietro",,U+1003D3
 kos.win.back.night,"FA:بازگشت|عقب,EN:back|night,IT:indietro",,U+1003D4
+kos.app.lockscreen,"FA:صفحهٔ قفل|قفل,EN:lock screen|sleep picture,IT:schermata di blocco",,U+1003D5
+kos.win.app.lockscreen,"FA:صفحهٔ قفل|قفل,EN:lock screen|sleep picture,IT:schermata di blocco",,U+1003D6

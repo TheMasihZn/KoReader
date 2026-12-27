@@ -116,7 +116,8 @@ local steps = {
             t:free()
         end
         check(ways[480] == "fits fits fits fits", "enough room: nothing is decided")
-        check(ways[200]:find("word") and ways[110] == "icon icon icon icon", "too narrow: the one that tells more")
+        -- at which width it changes depends on the letters, so only the order is certain
+        check((ways[300] .. ways[260] .. ways[200]):find("word") and ways[110] == "icon icon icon icon", "too narrow: the one that tells more")
         local group = require("ui/widget/verticalgroup"):new{ align = "left" }
         for _, dp in ipairs{ 480, 400, 340, 300, 260, 200, 150, 110 } do group[#group + 1] = make(Screen:scaleBySize(dp), names) end
         window = Frame:new{ background = require("ffi/blitbuffer").COLOR_WHITE, group }
