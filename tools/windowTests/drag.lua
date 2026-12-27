@@ -67,7 +67,7 @@ add(function(k) clean=copy() G_reader_settings:makeTrue("kos_spen_mode") local r
 add(function(k) x,y=bar(B) drag(x,y,x-60,y-70,40,function() shot("windowTrail") check(D.rect() and #D.trail()>=35,"window and trail "..#D.trail()) end,function() check(not D.active() and not ws():_dragging(),"over") G_reader_settings:delSetting("kos_spen_mode") k() end) end)
 -- e-ink
 add(function(k) Dev.hasEinkScreen=function() return true end ws():relayout() local px=0 local imp=Screen.refreshFastImp Screen.refreshFastImp=function(s,a,b,w,h,...) px=px+w*h return imp(s,a,b,w,h,...) end
-  x,y=bar(B) local area=B.rect.w*B.rect.h drag(x,y,x+60,y+40,100,function() shot("eink") local s=D.stats L(string.format("e-ink: %d touches, %d frames, %.1f%% of the window's pixels refreshed a frame",s.touches,s.frames,100*px/s.frames/area)) check(s.frames<=9,"paced "..s.frames) check(not ws().move.lifted,"window stays") check(px/s.frames<area*0.25,"edges only") end,function() Screen.refreshFastImp=imp Dev.hasEinkScreen=function() return false end k() end) end)
+  x,y=bar(B) local area=B.rect.w*B.rect.h drag(x,y,x+60,y+40,100,function() shot("eink") local s=D.stats L(string.format("e-ink: %d touches, %d frames, %.1f%% of the window's pixels refreshed a frame",s.touches,s.frames,100*px/s.frames/area)) check(s.frames<=9,"paced "..s.frames) check(not ws().move.lifted,"window stays") check(px/s.frames<area*0.25,"edges only") end,function() Screen.refreshFastImp=imp Dev.hasEinkScreen=function() return false end ws():relayout() U:setDirty("all","ui") U:scheduleIn(0.5,k) end) end)
 -- with the split and the floating keyboard open: what they cover is bent beside them (apps/kos/lensview.lua)
 for _,mode in ipairs{"split","floating"} do
 local I
