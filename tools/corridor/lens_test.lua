@@ -187,6 +187,42 @@ ok(p2 > p1 * 0.5, "this test sees the jump of the plain gap")
 ok(split(band, whole, { { x = 634, y = 1400, w = 544, h = 100 } }).kind == "gap", "a gap closed at the top: no bridge")
 ok(smooth["split, a dialog above"].bounds.y >= 1320, "a dialog above the split keyboard stays straight")
 
+for name, map in pairs{
+    fill = Lens.forKeyboard({ mode = "split", visible = true, seam = 40, rect = band, gap = whole }, screen),
+    ["fill above keys"] = Lens.forKeyboard({ mode = "split", visible = true, seam = 40, rect = band, gap = whole }, screen, { { x = 634, y = 1700, w = 544, h = 300 } }),
+    same = Lens.strip(band, whole, 40, "same"), next = Lens.strip(band, whole, 40, "next"),
+} do
+    roundTrips("strip " .. name, map, 20000)
+    ok(map.kind == "strip" and map.source.y == band.y, "strip " .. name .. ": nothing above the keyboard is touched")
+    -- the page's last row and the projection's first row are the same row
+    local worst = 0
+    for x = 1, 1811, 30 do
+        local sx, sy = map:toScreen(x, band.y + 1e-6)
+        worst = math.max(worst, math.abs(sx - x), math.abs(sy - band.y))
+    end
+    ok(worst < 0.01, "strip " .. name .. ": joined to the page: " .. worst)
+    -- a way straight down: the largest step shrinks with the step
+    local function step(d)
+        local most, px, py = 0, nil, nil
+        for s = 0, 200, d do
+            local x, y = map:toScreen(3, band.y + s)
+            if px then most = math.max(most, math.sqrt((x - px) ^ 2 + (y - py) ^ 2)) end
+            px, py = x, y
+        end
+        return most
+    end
+    ok(step(0.1) < step(1) * 0.15, "strip " .. name .. ": no jump")
+end
+do -- "same" and "next" keep the proportions everywhere, also inside the strip (in its middle column)
+    local map = Lens.strip(band, whole, 40, "next")
+    for s = 5, map.source.h - 5, 61 do
+        local x0, y0 = map:toScreen(905, band.y + s)
+        local x1 = map:toScreen(907, band.y + s)
+        local _, y1 = map:toScreen(905, band.y + s + 0.01)
+        ok(math.abs((x1 - x0) / 2 - (y1 - y0) / 0.01) < 1e-3, "in proportion at " .. s)
+    end
+    ok(map.source.h > band.h * 3, "next: shows " .. map.source.h .. " rows")
+end
 do
     local map = Lens.forKeyboard({ mode = "apart", visible = true, halves = { lh, rh } }, screen)
     roundTrips("halves apart, straight", map, 20000)

@@ -6,7 +6,7 @@ the space the keyboard wastes; a floating keyboard bends what is behind it aroun
 gravitational lens in front of a black hole. The program under it knows nothing of this: it goes on
 drawing its full, unbent picture, and touches are mapped back into it.
 
-Five mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
+Six mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
 place; "screen" is where it is seen. Coordinates are continuous: pixel i covers [i, i+1).
 
 1. Lens.gap: the covered band C (a rectangle, W x H) goes into a free space G of ANY shape inside it,
@@ -64,6 +64,7 @@ place; "screen" is where it is seen. Coordinates are continuous: pixel i covers 
    Lens.glide carries it over there with its speed kept.
 
 4. Lens.rows: two halves that were moved apart; what they cover stands beside them, each row in its own row.
+6. Lens.strip: 1 to 1 as Lens.gap, joined to the page by a strip of n pixels (place.seam), and with what comes next.
 5. Lens.pair: the same, bent as in 3 (place.smooth). Two halves that were moved apart, each with a lens as in 3 on its own side of the line half way.
 
 Everything in this file is pure (tools/corridor/lens_test.lua); apps/kos/lensview.lua puts it on the
@@ -514,6 +515,85 @@ local function measured(self, sx, sy)
 end
 Hole.scaleAt, Bridge.scaleAt = measured, measured
 
+---------------------------------------------------------------- 6. straight into the gap, joined by a strip of n pixels
+
+-- masih, 2026-12-26: only the band is projected, nothing else bends; but the last row of the page and the first row of
+-- the projection must connect. The keyboard gives up its uppermost n rows. In them, and only in them, the picture
+-- narrows from the whole width to the gap's.
+local Strip = {}
+Strip.__index = Strip
+local atan, tan, sqrt_ = math.atan, math.tan, math.sqrt
+
+--- band: what the keyboard and the strip cover. mouth: the free room between the halves, with the band's top.
+-- n: height of the strip. mode: "fill" (the default: the band fills the mouth), "same" (the band with its own
+-- proportions, there may be room left), "next" (as "same", and what comes below the band follows until the mouth is full;
+-- the program has to draw that much more: source.h).
+function Lens.strip(band, mouth, n, mode)
+    local a = mouth.w / band.w
+    if n < 1 or n >= mouth.h or a <= 0 or a >= 1 then return nil end
+    local self = setmetatable({ kind = "strip", band = band, mouth = mouth, n = n, a = a, mode = mode or "fill" }, Strip)
+    self.q = 1 / mouth.h - 1 / band.h
+    local all = band.h
+    if self.mode == "next" then all = self:_down(mouth.h) end
+    self.all = all
+    self.bounds = { x = band.x, y = band.y, w = band.w, h = self.mode == "same" and min(mouth.h, math.ceil(self:_up(all))) or mouth.h }
+    self.source = { x = band.x, y = band.y, w = band.w, h = all }
+    return self
+end
+
+-- Rows below the band's top: how far down in the program is what is seen y rows down, and back. For "same" and "next"
+-- every place keeps its proportions: s' = 1 / width, the integral of 1 / (A + B cos pi p).
+function Strip:_down(y)
+    if self.mode == "fill" then return y / (1 - self.q * y) end
+    local r, n = sqrt_(self.a), self.n
+    if y >= n then return n / r + (y - n) / self.a end
+    return n * 2 / (pi * r) * atan(r * tan(pi * y / n / 2))
+end
+
+function Strip:_up(s)
+    if self.mode == "fill" then return s / (1 + self.q * s) end
+    local r, n = sqrt_(self.a), self.n
+    if s >= n / r then return n + (s - n / r) * self.a end
+    return n * 2 / pi * atan(tan(pi * r * s / n / 2) / r)
+end
+
+function Strip:_sides(y) -- y rows below the top
+    local c, b, m = ramp(y / self.n), self.band, self.mouth
+    return b.x + c * (m.x - b.x), b.x + b.w + c * (m.x + m.w - b.x - b.w)
+end
+
+function Strip:_free(y)
+    local l, r = self:_sides(y - self.band.y)
+    return { { l, r } }
+end
+
+function Strip:contains(x, y)
+    local b = self.bounds
+    if y < b.y or y >= b.y + b.h then return false end
+    local l, r = self:_sides(y - b.y)
+    return x >= l and x < r and self:_down(y - b.y) < self.all
+end
+
+function Strip:_back(x, y)
+    local b = self.band
+    local l, r = self:_sides(y - b.y)
+    return b.x + b.w * (x - l) / (r - l), b.y + self:_down(y - b.y)
+end
+
+function Strip:toSource(x, y)
+    if not self:contains(x, y) then return nil end
+    return self:_back(x, y)
+end
+
+function Strip:toScreen(sx, sy)
+    local s = self.source
+    if sx < s.x or sx >= s.x + s.w or sy < s.y or sy >= s.y + s.h then return nil end
+    local y = self:_up(sy - s.y)
+    local l, r = self:_sides(y)
+    return l + (r - l) * (sx - s.x) / s.w, s.y + y
+end
+Strip.scaleAt = measured
+
 ---------------------------------------------------------------- 4. around two halves that stand apart
 
 local Pair = {}
@@ -638,6 +718,10 @@ function Lens.forKeyboard(place, screen, covered, keep, reach)
                 if c.x > g.x or c.x + c.w < g.x + g.w or c.y + c.h < g.y + g.h then open = false end
                 bottom = min(bottom, c.y)
             end
+        end
+        if place.seam and place.seam > 0 and open and bottom > r.y then -- the keyboard's uppermost rows hold no keys
+            local map = Lens.strip(r, { x = g.x, y = r.y, w = g.w, h = bottom - r.y }, place.seam)
+            if map then return map end
         end
         if place.smooth and open and bottom > r.y then
             local top = screen.y

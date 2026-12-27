@@ -4,6 +4,7 @@ Why: masih, 2026-12-26: while watching a film it must be possible to take hold o
 the keyboard; the line being spoken and the word being spoken are followed and marked; it is not a window with a frame, everything around the words is transparent.
 
 - Kind: code
-- Code: doc/subtitleLayer/subtitles.js (JavaScript, no other files needed; the spring is Lens.glide from keyboardLens.function)
+- Code: doc/subtitleLayer/subtitles.js
+- Needs: a spring step, such as Lens.glide of keyboardLens.function
 - Used by: the demo page of keyboardLens. Not in UniOS's film player yet
 - Check: node tools/subtitleLayer/check.js

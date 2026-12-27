@@ -114,7 +114,7 @@ local function placeKey(keyboard)
     if keyboard.gap_widget and place.gap then
         covered = keyboard.gap_widget.covers and keyboard.gap_widget:covers() or { place.gap }
     end
-    local parts = { place.mode, tostring(place.see_through), r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
+    local parts = { place.mode, tostring(place.see_through), place.seam or 0, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
     local halves = place.halves and { place.halves.left, place.halves.right }
     for _, k in ipairs(halves or {}) do for _, v in ipairs{ k.x, k.y, k.w, k.h } do parts[#parts + 1] = v end end
     local keep = dialogRect(keyboard)
@@ -139,7 +139,7 @@ local function prepare(keyboard, bb)
     local low = h
     if place.mode == "split" or place.mode == "reach" then low = math.min(h, r.y + r.h)
     elseif place.mode == "apart" then low = h - require("apps/kos/kbdplace").lift() end
-    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap, see_through = place.see_through, halves = place.halves and { place.halves.left, place.halves.right } },
+    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap, see_through = place.see_through, seam = place.seam, halves = place.halves and { place.halves.left, place.halves.right } },
         { x = 0, y = 0, w = w, h = low }, covered, keep)
     if not map then return false end
     local s = map.source

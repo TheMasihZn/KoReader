@@ -104,6 +104,19 @@ local steps = {
         UIManager:forceRePaint()
         check(different(held, b) == 0, "painting everything gives the same bent picture")
         held:free()
+        -- a keyboard that gives up its uppermost rows: the page and the small picture are joined there
+        local get = KbdPlace.get
+        KbdPlace.get = function() local p = get() p.seam = 40 return p end
+        UIManager:setDirty("all", "ui")
+        UIManager:forceRePaint()
+        local joined = LensView.active()
+        check(joined and joined.kind == "strip", "seam: joined by a strip")
+        if joined then
+            local a, c = LensView.toScreen(s.x + 30, s.y - 1), LensView.toScreen(s.x + 30, s.y + 1)
+            check(math.abs(a - c) < 4, "the page's last row meets the picture's first: " .. math.abs(a - c))
+        end
+        shot("seam")
+        KbdPlace.get = get
         KbdPlace.setMode("apart")
     end,
     function() end,

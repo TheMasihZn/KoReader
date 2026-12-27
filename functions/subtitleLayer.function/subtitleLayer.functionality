@@ -22,3 +22,13 @@ An example line is `[text of a subtitle file, [times in seconds]]`. The file is 
 6. Moving: drag the handle or the text itself; arrow keys on the handle. The place is kept as a share of the screen, never outside it.
    Less than 6 pixels of movement is a tap: on a word it goes to the time of that word.
 7. Only the words and the handle take touches; between them the film below gets them.
+
+## Rules
+
+- No background and no frame: what is not a letter or the handle is the film.
+- Never lost: the layer cannot leave the screen, and it stands over the keyboard.
+- Times of words that are estimated must not be presented as measured.
+
+## Translate
+
+Everything but the showing is text and arithmetic. Compare with the examples; one thousandth of a second of difference is rounding.
