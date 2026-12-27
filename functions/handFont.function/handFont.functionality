@@ -1,0 +1,32 @@
+# Function: handFont.function
+
+## Input Contract
+
+For each letter the way of the pen: moves (M) and curves (C) of its middle line, with its width. The line is at y = 0, y grows
+downwards, small letters are 50 high, capitals and figures 76. Persian letters: the body in its forms (isol, fina, init, medi)
+and the places for dots; a letter is a body with dots or a sign.
+
+## Output Contract
+
+Two TrueType files, Regular and Bold, from the same strokes. The examples: a text, and the glyphs it is written with, from left
+to right as they stand on the screen.
+
+## Execution Behavior
+
+1. Lean Latin letters to the right by 0.07 of their height. Persian letters and signs stand upright.
+2. Follow each stroke with a round pen, 8.2 wide (Regular) or 12.4 (Bold), and join the strokes of a letter to one outline.
+3. 10.2 font units are one unit of the drawing, 1000 to the em. 9 units are free at each side of a letter, none where Persian
+   letters join: there a stroke ends exactly on the edge, 4 above the line, so that the round ends lie over each other.
+4. Rules in the font: init, medi and fina choose the form; lam and alef become one letter.
+5. UniOS takes the font for everything that was Noto Sans. A letter that is missing comes from Noto Sans.
+
+## Rules
+
+- Only strokes are drawn, never outlines: so weights come by themselves, and an animation can write every letter.
+- Figures are all equally wide. A dot is a little wider than the pen, so that it is seen in small text.
+- The height of a line is that of Noto Sans (1.37 of the size), so that no page moves.
+- A new letter is a new line in LATIN, SIGNS, BODY or LETTERS; then run the tool and the check.
+
+## Translate
+
+Any drawing library that can widen a line and unite shapes will do. Check with a real shaping engine (HarfBuzz).
