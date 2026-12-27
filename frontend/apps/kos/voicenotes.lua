@@ -149,7 +149,6 @@ end
 --- Replaceable for tests and the desktop: { start = fn() -> int, progress = fn() -> string, stop = fn() -> path, cancel = fn() }
 VoiceNotes._device = nil
 
---- 2 recording, 1 asking for the microphone, -1 refused, 0 busy, nil: this launcher can't (older APK or desktop)
 --- pure: which notes fit on the screen. heights[i] = height of note i (oldest first), room = free height,
 -- skip = how many of the newest notes are scrolled away below. Returns first, last (last - first + 1 notes,
 -- newest at the bottom; none: first > last) and the skip actually used (never past the oldest page).
@@ -176,6 +175,7 @@ function VoiceNotes.scroll(n, first, last, skip, older)
     return math.max(0, skip - math.max(1, last - first))
 end
 
+--- 2 recording, 1 asking for the microphone, -1 refused, 0 busy, nil: this launcher can't (older APK or desktop)
 function VoiceNotes.start()
     if VoiceNotes._device then return VoiceNotes._device.start() end
     return call("voiceNoteStart", "()I", function(env, me, id) return tonumber(env[0].CallIntMethod(env, me, id)) end)

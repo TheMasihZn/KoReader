@@ -101,6 +101,31 @@ add(0.5, function()
     Captions.hide()
     check(not card or not UIManager:isWidgetShown(card), "and go away")
 end)
+-- more notes than fit: a swipe through UniOS's own way for touches shows the older ones
+local function swipe(direction)
+    local d = window().dimen
+    UIManager:sendEvent(require("ui/event"):new("Gesture", { ges = "swipe", direction = direction, distance = 300,
+        pos = Geom:new{ x = d.x + math.floor(d.w / 2), y = d.y + math.floor(d.h / 2), w = 0, h = 0 }, time = require("ui/time").now() }))
+end
+local function shown(name) return find(window(), function(w) return w.note and w.words and w.note.path:find(name, 1, true) end) end
+add(0.5, function()
+    for i = 1, 40 do note(("04%02d00"):format(i), 3000, '"Note number ' .. i .. '."') end
+    window():refresh()
+end)
+add(0.5, function()
+    check(shown("044000") and not shown("030000"), "the newest are shown first")
+    swipe("south")
+end)
+add(0.5, function()
+    check(not shown("044000"), "a swipe down goes to older ones")
+    shot("older")
+    for _ = 1, 40 do swipe("south") UIManager:forceRePaint() end
+end)
+add(0.5, function()
+    check(shown("030000"), "down to the oldest")
+    for _ = 1, 40 do swipe("north") UIManager:forceRePaint() end
+end)
+add(0.5, function() check(shown("044000"), "and back") end)
 add(0.5, function()
     log(n .. " checks, " .. failed .. " failed")
     UIManager:quit(failed == 0 and 0 or 1)
