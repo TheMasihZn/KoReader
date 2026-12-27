@@ -163,6 +163,15 @@ SI.resized()
 SI.leave(after)
 for _, fn in ipairs(later) do fn() end
 check(not SI.isOpen(), "room: no field came back, the session ends")
+-- a slow device: building the windows anew takes longer than RESIZE_S, the keyboard must stay
+local slow = newField("ab")
+SI.open(slow, {})
+now = now + 60
+SI.whileResizing(function() now = now + 30; SI.leave(slow) end)
+check(SI.isOpen(), "slow resize: the session waits for the field")
+check(SI.adopt(newField("ab")), "slow resize: the field comes back")
+check(not pcall(SI.whileResizing, function() error("x") end) and not SI.resizing, "an error does not leave it resizing")
+SI.finish(true)
 SI.makesRoom = function() return false end
 
 -- a launcher that wakes KOReader for each change is asked at once, and seldom otherwise

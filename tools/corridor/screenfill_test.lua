@@ -57,6 +57,11 @@ G_reader_settings = { readSetting = function(_, k) if k == "kos_themes" then ret
 package.loaded["apps/kos/theme"] = nil
 check("classic style -> white", SF.color(false).white == true)
 
+-- with the gradient of ui/sky.lua the page is white paper, also at night: any other colour is ink there
+package.loaded["apps/kos/ui/sky"] = { active = function() return true end }
+check("gradient: white at night too", SF.color(true).white == true)
+package.loaded["apps/kos/ui/sky"] = nil
+
 -- quiet setViewport: a buffer that can make viewports gets no white fill and no refresh
 G_reader_settings = { readSetting = function() return nil end, saveSetting = function() end, isTrue = function() return false end }
 package.loaded["apps/kos/theme"] = nil
@@ -89,6 +94,28 @@ check("folded: no old buffer or viewport left", fb3.full_bb == nil and fb3.viewp
 check("folded: new screen size", fb3.screen_size.w == 904 and fb3.screen_size.h == 2316)
 check("folded: a taller viewport fits", pcall(fb3.setViewport, fb3, { x = 0, y = 0, w = 904, h = 2146 })
     and fb3.full_bb:getHeight() == 2316)
+-- resize shows no white picture: KOReader's own update waits, then the old picture on the background
+do
+    local shown, copied = 0, nil
+    local fb4 = { bb = fakeBB(720, 1504), screen_size = { w = 720, h = 1504 } }
+    local copy = { getWidth = function() return 720 end, getHeight = function() return 1504 end, free = function(self) self.freed = true end }
+    fb4.bb.getRotation = function() return 0 end
+    fb4.bb.copy = function() return copy end
+    local mt = { __index = { _updateWindow = function(self) shown = shown + 1; copied = self.bb.from end } }
+    setmetatable(fb4, mt)
+    local white
+    local function resizeTo(w, h) return function(self)
+        self.bb = fakeBB(w, h)
+        self.bb.blitFrom = function(bb, src, _, _, _, _, bw, bh) bb.from = { src, bw, bh } end
+        self:_updateWindow(); white = shown
+    end end
+    fb4.resize = resizeTo(720, 850)
+    SF.install(fb4)
+    fb4:resize()
+    check("resize: KOReader's white picture not shown", white == 0 and shown == 1)
+    check("resize: the old picture stays, cut to the new height", copied and copied[1] == copy and copied[3] == 850 and copy.freed)
+    check("resize: updating works again", rawget(fb4, "_updateWindow") == nil)
+end
 check("quiet: viewport set", fb2.viewport.h == 1400 and fb2.bb.vp[4] == 1400 and fb2.full_bb.w == 1000)
 local only = fb2.full_bb.painted
 check("quiet: only the strip below painted", #only == 1 and only[1][2] == 1400 and only[1][4] == 600)
