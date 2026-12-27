@@ -23,7 +23,7 @@ M.PROGRAMS = {
     { "terminal", "opening it would start a shell" },
     { "httpinspector", SWITCH }, -- KOReader's SSH server is not in its Android version, so it is not on this list
     -- made for UniOS
-    { "alphabet" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" }, { "dice" },
+    { "alphabet" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" }, { "dice" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gdrive" },
     { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "latexsymbols" }, { "latexview" },
     { "lightlab" }, { "livestate" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },

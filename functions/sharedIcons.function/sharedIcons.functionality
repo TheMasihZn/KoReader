@@ -1,0 +1,31 @@
+# Function: sharedIcons.function
+
+## Input Contract
+
+`Q/.q/icons/<instance>.icons`: the journal of one device, only added to, only by that device: `time<tab>name<tab>drawing or -<tab>U+address<tab>own|program`.
+`Q/.q/icons/svg/<md5>.svg`: the drawings, never changed. The icons on this device, and what it took over or told before.
+
+## Output Contract
+
+For each name one drawing and one address, the same on every device that has read the same journals. The examples: `claim` (name, taken addresses) = the
+address for a new name; `merge` ({ device: journal }) = [[name, drawing, address], …] by name.
+
+## Execution Behavior
+
+1. Sort all lines by time, then device, then place in the journal.
+2. Drawing: the last line of a name wins; `-` is the standard icon.
+3. Address: the first line of a name gives it. If another name had it before, the next free one, in the same order everywhere.
+4. A new address: h = 5381, for each byte h = (h * 33 + byte) mod 2^32; 0x102000 + h mod 53248; the next one while it is taken.
+5. This device: an icon that differs from what was taken over is told, if it is newer than the shared one; else the shared one is taken.
+6. The icon of a program is told with `program`: other devices put it into their font, but not in the place of an icon.
+
+## Rules
+
+- What is replaced stays in Q as a drawing. Nothing is deleted there.
+- A drawing can arrive later than its line; then it is taken the next time.
+- Two names get the same address on two devices only before they first meet, and rarely; then the newer icon moves to another address.
+- Without a folder Q the icons stay on the device.
+
+## Translate
+
+`merge` and `claim` must give the same answers in every language, or devices disagree. Run the examples first.

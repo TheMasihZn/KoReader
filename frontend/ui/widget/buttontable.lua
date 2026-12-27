@@ -79,6 +79,12 @@ function ButtonTable:init()
         self:addVerticalSeparator()
     end
     local row_cnt = #self.buttons
+    local signs = {} -- what the buttons say, by word and by icon
+    for _, row in ipairs(self.buttons) do
+        for _, b in ipairs(row) do
+            if type(b.means) == "string" and b.text then signs[#signs + 1] = { b.text, require("apps/kos/appicons").meaning(b.means) } end
+        end
+    end
     local table_min_needed_width = -1
     for i = 1, row_cnt do
         self:addVerticalSpan()
@@ -127,6 +133,7 @@ function ButtonTable:init()
                 line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons
                     or btn_entry.means and btn_entry.text ~= nil and used_icons or nil,
                 -- what the button does, in the words of icons.data.csv: its icon in every language (true: go by the text)
+                signs = signs,
                 icon_file = type(btn_entry.means) == "string" and require("apps/kos/appicons").meaning(btn_entry.means) or nil,
                 enabled = btn_entry.enabled,
                 enabled_func = btn_entry.enabled_func,

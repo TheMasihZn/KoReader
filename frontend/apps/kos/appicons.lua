@@ -172,6 +172,16 @@ function AppIcons.suits()
 end
 function AppIcons.freeSuits() suits = nil end
 
+--- File of any symbol with rings in a look: a suit, or a character (apps/kos/characters.lua). Written on first use.
+function AppIcons.pictureOf(symbol, look)
+    local file = ("%s/%s-%s-%s.svg"):format(cacheDir(), symbol.id, look.tile or "none", (look.color or "#000000"):sub(2))
+    if exists(file) then return file end
+    makeDir(cacheDir())
+    if not write(file, AppIcons.suitSVG(symbol, look)) then return nil end
+    seen[file] = true
+    return file
+end
+
 --- File of suit number n in a look. Written on first use.
 function AppIcons.suitFile(n, look)
     look = look or {}
@@ -264,6 +274,12 @@ local function changed()
     require("apps/kos/winstyle").forgetIcons()
     require("ui/uimanager"):setDirty("all", "ui")
     require("apps/kos/iconfont").later() -- it becomes a character too
+end
+
+--- Icon files changed without this module: they are looked for again.
+function AppIcons.seenAgain()
+    seen, coloured = {}, {}
+    require("apps/kos/winstyle").forgetIcons()
 end
 
 function AppIcons.save(name, svg)

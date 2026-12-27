@@ -17,8 +17,10 @@ Two fonts, one table of addresses each:
     resources/icons/uniosIcons.ttf        everything UniOS brings. Addresses U+100000 … in apps/kos/icons.data.csv, column 4.
                                           Made by tools/iconFont.lua, which also gives new icons their address.
     <data folder>/icons/uniosIcons-N.ttf  made on the device: icons drawn by the user, brought by programs or modules.
-                                          Addresses U+10F000 … in <data folder>/icons/icons.csv. An icon that replaces a
-                                          built-in one keeps the built-in address, and is seen everywhere instead of it.
+                                          Addresses U+102000 … in <data folder>/icons/icons.csv, the same on all devices of
+                                          a person (apps/kos/iconshare.lua). An icon that replaces a built-in one keeps the
+                                          built-in address, and is seen everywhere instead of it.
+A third one, resources/icons/uniosCharacters.ttf, has the characters of Unicode at their own addresses (apps/kos/characters.lua).
 Private Use Plane 16 is used, so no address is one of a letter, nor of the symbol fonts KOReader has.
 
 An icon is drawn large in black, its outline is followed, and the outline becomes the glyph; so every picture works, also
@@ -27,8 +29,8 @@ one with strokes, tiles or colours (what is dark is ink).
 
 local IconFont = {}
 
-IconFont.FIRST, IconFont.LAST = 0x100000, 0x10EFFF -- built in
-IconFont.OWN, IconFont.OWN_LAST = 0x10F000, 0x10FFFD -- made on this device
+IconFont.FIRST, IconFont.LAST = 0x100000, 0x101FFF -- built in; the user's own: apps/kos/iconshare.lua
+IconFont.OWN, IconFont.OWN_LAST = 0x10F000, 0x10FFFD -- the user's own until UniOS 83.3; they keep their address
 IconFont.EM = 2048
 IconFont.FILE = "./resources/icons/uniosIcons.ttf"
 IconFont.BUILT_IN = "resources/icons/mdlight"
@@ -66,19 +68,31 @@ end
 
 local function quoted(s) return s:find('[",]') and '"' .. s:gsub('"', '""') .. '"' or s end
 
+--- What a new icon is called until someone writes better words: kos.app.newOne is "new one".
+function IconFont.wordOf(name)
+    return (name:gsub("^kos%.%a+%.", ""):gsub("^%a+%.", ""):gsub("(%l)(%u)", "%1 %2"):gsub("[%._,|\"]+", " "):lower())
+end
+
 --- The table with an address for every name of `names`. Given ones stay as they are and are never given again, also when
 -- the icon is gone. A new icon gets a row at the end, with its own name as the English word until someone writes better ones.
--- Returns the table and how many are new.
+-- Returns the table and how many are new. first: the first address, or a function(name, set of taken ones) that gives one.
 function IconFont.assign(csv, names, first)
     local Meanings = require("apps/kos/iconmeanings")
     local given = IconFont.addresses(csv)
-    local nextone, new = first, 0
-    for _, code in pairs(given) do if code >= first then nextone = max(nextone, code + 1) end end
+    local nextone, new, taken = first, 0, {}
+    for _, code in pairs(given) do
+        taken[code] = true
+        if type(first) == "number" and code >= first then nextone = max(nextone, code + 1) end
+    end
     local sorted = {}
     for _, name in ipairs(names) do sorted[#sorted + 1] = name end
     table.sort(sorted)
     for _, name in ipairs(sorted) do
-        if not given[name] then given[name], nextone, new = nextone, nextone + 1, new + 1 end
+        if not given[name] then
+            new = new + 1
+            if type(first) == "function" then given[name] = first(name, taken) taken[given[name]] = true
+            else given[name], nextone = nextone, nextone + 1 end
+        end
     end
     local out, seen = { "icon,text,embedding,font" }, {}
     for line in csv:gmatch("[^\r\n]+") do
@@ -90,12 +104,27 @@ function IconFont.assign(csv, names, first)
     end
     for _, name in ipairs(sorted) do
         if not seen[name] then
-            local word = name:gsub("^kos%.%a+%.", ""):gsub("^%a+%.", ""):gsub("(%l)(%u)", "%1 %2"):gsub("[%._,|\"]+", " "):lower()
-            out[#out + 1] = table.concat({ quoted(name), "EN:" .. word, "", IconFont.text(given[name]) }, ",")
+            out[#out + 1] = table.concat({ quoted(name), "EN:" .. IconFont.wordOf(name), "", IconFont.text(given[name]) }, ",")
             seen[name] = true
         end
     end
     return table.concat(out, "\n") .. "\n", new
+end
+
+--- The table with this address for an icon that is in it already; a new one gets its row from assign, which asks first here.
+function IconFont.place(csv, name, code)
+    local Meanings = require("apps/kos/iconmeanings")
+    local out, found = {}, false
+    for line in csv:gmatch("[^\r\n]+") do
+        local f = Meanings.fields(line)
+        if f[1] == name then
+            found = true
+            line = table.concat({ quoted(f[1]), quoted(f[2] or ""), quoted(f[3] or ""), IconFont.text(code) }, ",")
+        end
+        out[#out + 1] = line
+    end
+    if not found then out[#out + 1] = quoted(name) .. ",EN:" .. IconFont.wordOf(name) .. ",," .. IconFont.text(code) end
+    return table.concat(out, "\n") .. "\n"
 end
 
 ---------------------------------------------------------------- pure: from a picture to an outline
@@ -448,8 +477,9 @@ function IconFont.address(name) local code = IconFont.find(name) return code and
 function IconFont.char(name) local code = IconFont.find(name) return code and IconFont.utf8(code) end
 
 --- Every icon that the built-in font does not have: { { name, file }, … }.
-function IconFont.newIcons()
-    local lfs = require("libs/libkoreader-lfs")
+-- shared: { icons = , dir = } of apps/kos/iconshare.lua, optional.
+function IconFont.newIcons(shared)
+    local lfs, Share = require("libs/libkoreader-lfs"), require("apps/kos/iconshare")
     local s = tables()
     local out, seen = {}, {}
     local function add(name, file)
@@ -470,6 +500,11 @@ function IconFont.newIcons()
         local name = IconFont.nameOf(f)
         if not s[name] then add(name, path) end
     end)
+    if shared then -- programs that only another device of the user has
+        for name, o in pairs(shared.icons) do
+            if o.kind == "program" and o.svg ~= "-" and not s[name] and lfs.attributes(Share.file(o, shared.dir)) then add(name, Share.file(o, shared.dir)) end
+        end
+    end
     table.sort(out, function(a, b) return a[1] < b[1] end)
     return out
 end
@@ -489,10 +524,11 @@ end
 function IconFont.install()
     local Font = require("ui/font")
     local list = Font.fallbacks
-    for i = #list, 1, -1 do if list[i]:find("uniosIcons", 1, true) then table.remove(list, i) end end
+    for i = #list, 1, -1 do if list[i]:find("uniosIcons", 1, true) or list[i]:find("uniosCharacters", 1, true) then table.remove(list, i) end end
     ownFile = ownFont()
     if ownFile then list[#list + 1] = ownFile end
     list[#list + 1] = IconFont.FILE
+    list[#list + 1] = require("apps/kos/characters").FONT
     for _, face in pairs(Font.faces) do face.fallbacks = nil end -- they look again
 end
 
@@ -520,8 +556,21 @@ function IconFont.sync(now, done)
     if IconFont.running then IconFont.again = true return end
     IconFont.running = true
     local lfs = require("libs/libkoreader-lfs")
-    local icons, had = IconFont.newIcons(), loadTraced()
+    -- first with the other devices: what they drew, and which address it has
+    local Share = require("apps/kos/iconshare")
+    local shared = { icons = {} }
+    local good, err = pcall(function()
+        local programs = {}
+        for _, icon in ipairs(IconFont.newIcons()) do if icon[1]:find("^kos%.app%.") and not icon[2]:find(dataDir(), 1, true) then programs[#programs + 1] = icon end end
+        if Share.sync(dataDir(), programs, IconFont.find) then require("apps/kos/appicons").seenAgain() end
+        shared.icons, shared.dir = Share.read()
+    end)
+    if not good then require("logger").warn("icons are not shared:", err) end
+    if not shared.dir then shared = { icons = {} } end
+    local icons, had = IconFont.newIcons(shared.dir and shared), loadTraced()
     local traced, changed, i = {}, false, 0
+    local s, o = tables()
+    for name, e in pairs(shared.icons) do if not s[name] and o[name] and o[name] ~= e.code then changed = true end end
     local function finish()
         IconFont.running = false
         for name in pairs(had) do if not traced[name] then changed = true end end
@@ -530,8 +579,11 @@ function IconFont.sync(now, done)
             local s = tables()
             for name, t in pairs(traced) do if #t.rings > 0 and not s[name] then names[#names + 1] = name end end
             local csv = dataDir() .. "/icons.csv"
-            local text, new = IconFont.assign(read(csv) or "", names, IconFont.OWN)
-            if new > 0 then write(csv, text) end
+            local before = read(csv) or ""
+            local text = before
+            for name, e in pairs(shared.icons) do if not s[name] then text = IconFont.place(text, name, e.code) end end
+            text = IconFont.assign(text, names, Share.claim)
+            if text ~= before then write(csv, text) end
             system = nil
             require("apps/kos/iconmeanings").forget()
             local lines = {}
@@ -597,6 +649,10 @@ end
 function IconFont.start()
     IconFont.install()
     IconFont.later(12)
+    -- another device may have sent something: a look every ten minutes, which reads only the few journals
+    local UIManager = require("ui/uimanager")
+    local function again() IconFont.later(1) UIManager:scheduleIn(600, again) end
+    UIManager:scheduleIn(600, again)
 end
 
 return IconFont

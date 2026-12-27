@@ -1,0 +1,28 @@
+# Function: infoSpace.function
+
+## Input Contract
+
+N signs of one screen, each a word and an icon, and the room in dp. Icon and word are both pictures: the ink of each square dp, 0 to 1.
+
+## Output Contract
+
+Bits, and `icon`, `word` or `both`. The examples, bits times 1000: `told` (distances to all signs, number) ; `compare` (distances of the icons, of the words,
+number, how well icon and word are known) = [icon, word, both]; `guessed` (beginning, word, vocabulary) = the chance times 1000; `best` ([[way, bits, width], …]).
+
+## Execution Behavior
+
+1. Before one looks, H(meaning) = log2 N.
+2. Distance of two pictures: the squared differences of their ink, added up. What picture i may be taken for: p(j|i) = exp(-distance / (2 * 1.5^2)), divided by the sum.
+3. told = known * (log2 N - entropy of p).
+4. known, icon: (seen + 1) / (seen + 2). known, word: 1; of a cut word: 1 / the number of words on buttons that begin so.
+5. Both beside each other: both known, the distances add up; one known, that one tells alone; none, nothing.
+6. The way with the most bits; within 0.05 bits the narrower one. When icon and whole word fit in letters of size 12 nothing is decided, both are shown.
+
+## Rules
+
+- 1.5 (how unsure the eye is of one dp of ink at a glance) is assumed, not measured with people. So is what is left out: colour, place, habit.
+- It compares signs of one screen. It does not say whether a picture fits its meaning.
+
+## Translate
+
+`told`, `compare` and `guessed` first. Drawing the signs is the system's own.

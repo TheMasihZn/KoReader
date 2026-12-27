@@ -1,0 +1,9 @@
+Keeps one set of own icons, with the same font address, on all UniOS devices of a person, without a server and without conflicts.
+
+Why: masih, 2026-12-26: the icons we need as one package, one font, centralized, a literature shared by all nodes of a person's Unified Operating System.
+
+- Kind: code
+- Code: frontend/apps/kos/iconshare.lua, frontend/apps/kos/iconfont.lua, tools/corridor/iconshare_test.lua
+- Used by: iconFont.function (the font made on the device)
+- Uses: the folder Q, which reaches every device; the same way as the settings (frontend/apps/kos/qsettings.lua)
+- Check: luajit tools/corridor/iconshare_test.lua
