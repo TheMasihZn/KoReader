@@ -268,6 +268,13 @@ end
 
 -- Every icon is a character of any text, new ones by themselves (apps/kos/iconfont.lua)
 pcall(function() require("apps/kos/iconfont").start() end)
+-- The motto over the screen goes as soon as the first screen of UniOS is painted (function motto in IntellijCommunityAndroid)
+if Device:isAndroid() then
+    UIManager:tickAfterNext(function()
+        local android = require("android")
+        if android.uniosShown then pcall(android.uniosShown) end
+    end)
+end
 -- UniOS from modules: after some seconds this start counts as good (see apps/kos/modules.lua)
 pcall(function() require("apps/kos/modules").watch() end)
 
