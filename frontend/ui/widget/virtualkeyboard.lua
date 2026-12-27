@@ -811,6 +811,7 @@ end
 
 local VirtualKeyboard = FocusManager:extend{
     name = "VirtualKeyboard",
+    is_keyboard = true, -- keeps a long press on its keys (apps/kos/almcorner.lua)
     visible = false,
     lock_visibility = false,
     covers_footer = true,
