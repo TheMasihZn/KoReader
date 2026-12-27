@@ -31,6 +31,8 @@ local ok_if, InfiniFrame = pcall(require, "apps/kos/infiniframe")
 if not ok_if then InfiniFrame = nil end
 local ok_vl, VoiceLyrics = pcall(require, "apps/kos/voicelyrics")
 if not ok_vl then VoiceLyrics = nil end
+local ok_cap, Captions = pcall(require, "apps/kos/captions")
+if not ok_cap then Captions = nil end
 local ok_fs, FourierSeed = pcall(require, "apps/kos/fourierseed")
 if not ok_fs then FourierSeed = nil end
 
@@ -496,15 +498,35 @@ function Runtime.start()
         return
     end
     Runtime.on = true
-    -- speech to text rides on the open microphone unless switched off ("Write everything I say")
-    if state == 2 and G_reader_settings:nilOrTrue("voice_stt_stream") then callInt("speechStreamStart") end
-    -- keeping the sound around speech is off unless switched on ("Keep the sound around speech")
-    if state == 2 and G_reader_settings:isTrue("voice_record") then callInt("recordingStart") end
+    if state == 2 then Runtime.listen() else Runtime.waitForMicrophone(60) end
     Runtime.wave = Wave.new()
     Runtime.showStrip()
     logger.info("VoiceWave: on (start state", state, ")")
     UIManager:unschedule(tick)
     UIManager:scheduleIn(0.2, tick)
+end
+
+--- The microphone is open: speech to text, and the sound around speech when it is on.
+function Runtime.listen()
+    -- speech to text rides on the open microphone unless switched off ("Write everything I say")
+    if G_reader_settings:nilOrTrue("voice_stt_stream") then
+        local r = callInt("speechStreamStart")
+        if r == 0 then logger.warn("VoiceWave: this APK has no speech model (Whisper); nothing is written down") end
+    end
+    -- keeping the sound around speech is off unless switched on ("Keep the sound around speech")
+    if G_reader_settings:isTrue("voice_record") then callInt("recordingStart") end
+end
+
+--- The first start asks for the microphone (state 1). Speech to text used to start only when it was already allowed,
+-- so after "Allow" nothing was written until UniOS started again (found 2026-12-27). Ask once a second until it is on.
+function Runtime.waitForMicrophone(tries)
+    if not Runtime.on or tries <= 0 then return end
+    UIManager:scheduleIn(1, function()
+        if not Runtime.on then return end
+        local state = callInt("voiceStart")
+        if state == 2 then Runtime.listen()
+        elseif state == 1 then Runtime.waitForMicrophone(tries - 1) end
+    end)
 end
 
 function Runtime.stop()
@@ -610,6 +632,8 @@ tick = function()
             local ok_vc, VoiceCompose = pcall(require, "apps/kos/voicecompose")
             if ok_vc then pcall(VoiceCompose.tick, q_root) end
         end
+        -- what was said, on every page (apps/kos/captions.lua); it only works when something changed
+        if Captions then pcall(Captions.update, VoiceLyrics.state) end
     end
     UIManager:scheduleIn(next_dt, tick)
 end
