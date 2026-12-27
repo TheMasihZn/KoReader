@@ -53,6 +53,7 @@ local sub_item_table = {
             genMenuItem(_("Show random image from folder on sleep screen"), "screensaver_type", "random_image"),
             genMenuItem(_("Show reading progress on sleep screen"), "screensaver_type", "readingprogress", isReaderProgressEnabled),
             genMenuItem(_("Show book status on sleep screen"), "screensaver_type", "bookstatus", hasLastFile),
+            genMenuItem(_("Show UniOS's lock screen on sleep screen"), "screensaver_type", "lockface"),
             genMenuItem(_("Leave screen as-is"), "screensaver_type", "disable", nil, true),
             -- separator
             {
