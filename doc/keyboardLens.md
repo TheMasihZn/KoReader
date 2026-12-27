@@ -6,15 +6,18 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | Keyboard | What happens |
 |---|---|
 | docked | nothing; the program has its own room |
-| split | the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
-| split, with something at the top of the gap or a dialog close above | the covered band alone goes into what is free, of any shape (mapping 2); a pointer jumps at its edge |
-| two halves moved apart (`mode = "apart"`, `halves`) | each half bends what is around it, on its own side of the line half way (mapping 4); UniOS's keyboard does not offer this mode yet, the demo page does |
+| split | the covered band alone goes into the gap, straight and small (mapping 2). Nothing above the keyboard changes; the pointer glides over |
+| split, `place.smooth` | not used by UniOS since 2026-12-26: the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
+| transparent (`place.see_through`) | nothing is bent or squeezed; what is under the keyboard is seen through it |
+| two halves moved apart (`mode = "apart"`, `halves`) | each row they cover stands beside them, straight and narrower, in the same row (`Lens.rows`); every other row stays as it is. In their first places: as in split. With `place.smooth`: mapping 4 |
 | floating, reach | the content bends around the keyboard, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
 The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, on by default).
 
-## Mapping 1: a bridge into the gap
+## Mapping 1: a bridge into the gap (option `smooth`)
+
+masih, 2026-12-26, after trying it: text above the keyboard must not slant, and nothing else on the screen may change. So mapping 2 is the default again.
 
 masih, 2026-12-23: the pointer's motion must not break off when it passes from the upper screen into the gap, like an object in an
 Einstein-Rosen bridge; everything differentiable, written as formulas, with smooth edges, giving up exactness where needed.
@@ -92,6 +95,38 @@ A keyboard as wide as O is bent around on the other axis only.
 `Lens.pair`: the line half way between the two halves parts the screen; each half is mapping 3 with its reach cut at that line. The two never
 mix, so the inverse stays exact, and at the line nothing has moved. Halves that lie on each other give no map.
 
+## Mapping 5: joined to the page by a strip of n pixels
+
+masih, 2026-12-26: "there is one pixel, the border between the projection and the picture that is not projected, and those pixels don't connect. I want
+to project only that band of n pixel rows, not bend everything."
+
+`Lens.strip(band, mouth, n, mode)`. The keyboard gives up its uppermost n rows (`place.seam`). In them, and nowhere else, the picture narrows from the page's width W to
+the gap's width w; below them it is straight. y counts from the top of the band, a = w / W:
+
+    width(y) = W - (W - w) c(y / n)                  c(p) = (1 - cos pi p) / 2, 1 from p = 1 on
+    fill     s(y) = y / (1 - q y),  q = 1 / mouth.h - 1 / band.h     (= y when nothing else stands in the gap)
+    same     s(y) = integral of W / width = 2 n / (pi sqrt a) atan(sqrt a tan(pi y / 2n))   for y < n,   n / sqrt a + (y - n) / a from there on
+    next     as same, and the program's picture goes on below the band until the gap is full
+
+width(0) = W and s(0) = 0: the page's last row and the projection's first row are the same row, so nothing jumps, neither the picture nor the pointer.
+width and s rise or fall all the way and are differentiable, so the inverse is exact: y = 2n / pi atan(tan(pi sqrt(a) s / 2n) / sqrt a).
+In same and next each place keeps its proportions, also inside the strip.
+
+*Endless text (next).* As in Visual Studio Code: what will scroll up stands small in the gap, comes up through the strip and gets its real size on the page. A gap
+0.3 of the width shows 3.3 times its own height. The program must draw that far down (`map.source.h`). In UniOS no program does yet, only the demo page.
+
+## The standard: filling wasted space
+
+masih, 2026-12-26: a standard for every wasted piece of screen, used at the right time, not thrown away. For any free shape on any screen, in this order:
+
+1. Real controls: more keys (copy, paste, Ctrl+C, Ctrl+V), the touchpad. They say what they cover (`covers()`).
+2. What the thing beside the space hides: `Lens.gap` for any shape, `Lens.strip` when the space is open towards the page, `Lens.rows` for things that stand anywhere.
+3. What comes next in endless content: `Lens.strip` with "next".
+4. Nothing: leave it empty and transparent.
+
+Text stays straight (gap, strip, rows). The bending lenses (hole, bridge, pair) are kept for pictures and for a floating keyboard; they are chosen with `smooth`.
+A transparent keyboard needs none of this.
+
 ## The pointer's speed
 
 The pointer keeps its speed in the program's place, so where space is denser it is seen slower by itself, and it needs the
@@ -147,7 +182,7 @@ unbent content, and touches there reach the app.
 
 ## Checks
 
-    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,298 checks)
+    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,370 checks)
     luajit tools/corridor/flowaround_test.lua          1,802 checks
     luajit tools/corridor/overlap_test.lua             1,503 checks
     luajit tools/corridor/functioncases_test.lua       the examples of the saved functions

@@ -162,6 +162,51 @@ Lens.hole = (k, o) => {
     },
   };
 };
+// Straight into the gap, joined to the page by a strip of n rows: only there the picture narrows. mode: 'fill' (the band fills
+// the mouth), 'same' (its own proportions, there may be room left), 'next' (as 'same', and what comes below follows until the mouth is full).
+Lens.strip = (band, mouth, n, mode = 'fill') => {
+  const a = mouth.w / band.w, r = Math.sqrt(a), fill = mode === 'fill', q = 1 / mouth.h - 1 / band.h;
+  if (n < 1 || n >= mouth.h || a <= 0 || a >= 1) return null;
+  const down = y => fill ? y / (1 - q * y) : y >= n ? n / r + (y - n) / a : n * 2 / (Math.PI * r) * Math.atan(r * Math.tan(Math.PI * y / n / 2));
+  const up = s => fill ? s / (1 + q * s) : s >= n / r ? n + (s - n / r) * a : n * 2 / Math.PI * Math.atan(Math.tan(Math.PI * r * s / n / 2) / r);
+  const sides = y => { const c = ramp(y / n); return [band.x + c * (mouth.x - band.x), band.x + band.w + c * (mouth.x + mouth.w - band.x - band.w)]; };
+  const all = mode === 'next' ? down(mouth.h) : band.h;
+  const bounds = { ...band, h: mode === 'same' ? Math.min(mouth.h, Math.ceil(up(all))) : mouth.h }, source = { ...band, h: all };
+  return {
+    kind: 'strip', band, mouth, n, a, q, mode, all, bounds, source,
+    toSource(x, y) {
+      const t = y - band.y; if (t < 0 || t >= bounds.h) return null;
+      const [l, r] = sides(t), s = down(t);
+      return x < l || x >= r || s >= all ? null : [band.x + band.w * (x - l) / (r - l), band.y + s];
+    },
+    toScreen(sx, sy) {
+      const s = sy - band.y; if (s < 0 || s >= all || sx < band.x || sx >= band.x + band.w) return null;
+      const t = up(s), [l, r] = sides(t);
+      return [l + (r - l) * (sx - band.x) / band.w, band.y + t];
+    },
+  };
+};
+// Shapes anywhere on the screen: each row they cover is made narrower and stands beside them, in the same row; all else stays.
+Lens.rows = (shapes, screen) => {
+  const y0 = Math.min(...shapes.map(k => k.y)), y1 = Math.max(...shapes.map(k => k.y + k.h)), W = screen.w;
+  const row = y => shapes.filter(k => y >= k.y && y < k.y + k.h).sort((a, b) => a.x - b.x);
+  const room = y => W - row(y).reduce((a, k) => a + k.w, 0);
+  if (shapes.some(k => room(k.y) < W / 10)) return null;
+  const inside = (x, y) => x >= screen.x && x < screen.x + W && y >= y0 && y < y1;
+  return {
+    kind: 'rows', shapes, bounds: { x: screen.x, y: y0, w: W, h: y1 - y0 }, source: { x: screen.x, y: y0, w: W, h: y1 - y0 },
+    toSource(x, y) {
+      const r = row(y); if (!inside(x, y) || r.some(k => x >= k.x && x < k.x + k.w)) return null;
+      return [screen.x + W * (x - screen.x - r.reduce((a, k) => a + (k.x < x ? k.w : 0), 0)) / room(y), y];
+    },
+    toScreen(sx, sy) {
+      if (!inside(sx, sy)) return null;
+      let x = screen.x + (sx - screen.x) * room(sy) / W;
+      for (const k of row(sy)) if (x >= k.x) x += k.w;
+      return [x, sy];
+    },
+  };
+};
 // Two halves that stand apart: each has its own lens on its side of the line half way.
 Lens.pair = (a, b, screen, reach) => {
   const gx = Math.max(b.x - a.x - a.w, a.x - b.x - b.w), gy = Math.max(b.y - a.y - a.h, a.y - b.y - b.h);

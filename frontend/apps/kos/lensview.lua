@@ -114,7 +114,9 @@ local function placeKey(keyboard)
     if keyboard.gap_widget and place.gap then
         covered = keyboard.gap_widget.covers and keyboard.gap_widget:covers() or { place.gap }
     end
-    local parts = { place.mode, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
+    local parts = { place.mode, tostring(place.see_through), place.seam or 0, r.x, r.y, r.w, r.h, g.x or 0, g.y or 0, g.w or 0, g.h or 0, tostring(keyboard.float_live ~= nil) }
+    local halves = place.halves and { place.halves.left, place.halves.right }
+    for _, k in ipairs(halves or {}) do for _, v in ipairs{ k.x, k.y, k.w, k.h } do parts[#parts + 1] = v end end
     local keep = dialogRect(keyboard)
     for _, list in ipairs{ covered, { keep } } do
         for _, c in ipairs(list) do
@@ -135,8 +137,9 @@ local function prepare(keyboard, bb)
     LensView.key, LensView.full_key = key, full_key
     -- the rows under a split or reach keyboard hold the window's bar: they stay straight
     local low = h
-    if place.mode == "split" or place.mode == "reach" then low = math.min(h, r.y + r.h) end
-    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap },
+    if place.mode == "split" or place.mode == "reach" then low = math.min(h, r.y + r.h)
+    elseif place.mode == "apart" then low = h - require("apps/kos/kbdplace").lift() end
+    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap, see_through = place.see_through, seam = place.seam, halves = place.halves and { place.halves.left, place.halves.right } },
         { x = 0, y = 0, w = w, h = low }, covered, keep)
     if not map then return false end
     local s = map.source
@@ -184,6 +187,11 @@ function LensView.beforeKeyboard(keyboard, bb)
     if LensView.map.kind == "hole" then -- what was here is beside the keyboard now, not behind its keys too
         local k = LensView.map.shape
         bb:paintRect(k.x, k.y, k.w, k.h, require("ffi/blitbuffer").COLOR_WHITE)
+    elseif LensView.map.kind == "pair" then
+        for _, half in ipairs{ LensView.map.one, LensView.map.two } do
+            local k = half.shape
+            bb:paintRect(k.x, k.y, k.w, k.h, require("ffi/blitbuffer").COLOR_WHITE)
+        end
     end
     LensView.bent = true
     uiManager():setDirty(nil, "ui", require("ui/geometry"):new{ x = s.x, y = s.y, w = s.w, h = s.h })

@@ -1,6 +1,6 @@
 # Function: keyboardLens.function
 
-Four mappings between "source" (the program's own, unbent place) and "screen" (where it is seen). Coordinates are
+Six mappings between "source" (the program's own, unbent place) and "screen" (where it is seen). Coordinates are
 continuous: pixel i covers [i, i + 1). Rectangles are [x, y, w, h].
 
 ## Input Contract
@@ -11,6 +11,8 @@ An example line is a list of steps; the first makes a map, the others ask it som
   something (key blocks, a touchpad). What is left of the band, of any shape, is the free space.
 - `["bridge", band, mouth, room]`: the same band, when the free space is the rectangle `mouth` that is open at the top (its top
   is the band's top). room: how many pixels above the band may take part.
+- `["strip", band, mouth, n, mode]`: as bridge, but nothing above the band changes; n rows at its top hold no keys. mode: fill, same or next.
+- `["rows", shapes, screen]`: shapes anywhere; what they cover stands beside them in the same rows.
 - `["pair", left, right, screen, reach]`: two halves of a keyboard that stand apart.
 - `["pace", x, y, dx, dy]`: the share of its speed, in thousandths, that a pointer at a source place keeps when it moves by (dx, dy).
 - `["glide", place, speed, to, dt]`: no map; one step of a pointer whose place changes sides (seconds, pixels).
@@ -21,6 +23,8 @@ An example line is a list of steps; the first makes a map, the others ask it som
 ## Output Contract
 
 - gap: `["gap", bounds of the free space]`; hole: `["hole", the rectangle O that takes part]`; false when nothing can be bent.
+- strip: `["strip", the rectangle on the screen]`.
+- rows: `["gap", the rectangle of the rows]`; false when a row has less than a tenth of its width left.
 - pair: `["pair", the rectangle that holds both]`; false when the halves lie on each other.
 - bridge: `["bridge", the rectangle that takes part]`; false when room is under 24 pixels: use gap then. glide: `[place, speed]`.
 - toScreen: `[x, y]` in thousandths of a pixel, false outside the bent part. toSource: the same, false on the keyboard and
@@ -52,6 +56,14 @@ c(p) = (1 - cos pi p) / 2 for p in 0..1, 0 before, 1 after. Sides l, r: from the
    on), then the steps of 2 backwards.
 5. An outline narrower than the mouth further down takes the mouth's place in 2. A gap closed at the top has no bridge: gap.
 
+Strip. y counts from the band's top, a = mouth.w / band.w, c as in bridge (1 from 1 on). Left and right side move from the band's edges to the mouth's by c(y / n); a place keeps
+its share of the width. Row s of the program is seen at y:
+fill: s = y / (1 - q y), q = 1 / mouth.h - 1 / band.h.   same, next: s = 2n / (pi sqrt a) atan(sqrt a tan(pi y / 2n)) for y < n, else n / sqrt a + (y - n) / a.
+same ends with the band; next goes on to the mouth's end, and the program draws that much more. The inverses follow by solving for y.
+
+Rows. A row y that shapes cover has the free length L. toSource: x -> screen.x + W (free length left of x) / L, y stays. Rows without a
+shape stay as they are. toScreen: the place with (sx - screen.x) L / W free length to its left.
+
 Pair: cut the screen half way between the two halves, on the axis with the larger distance; each half is a hole in its part, reach cut
 at the line. A place belongs to the hole whose rectangle O holds it; elsewhere nothing moves.
 
@@ -77,6 +89,14 @@ pixel (squeezed text stays readable), one while something is being dragged. Keep
 from the bent one, so that a repaint never bends twice. Touches, mouse and stick: a finger on the bent part acts at
 toSource; a drag is mapped point by point. The pointer lives in source places and is drawn at toScreen, so it slows
 down by itself where the picture is squeezed.
+
+## Which map for which keyboard
+
+- Any wasted space on any screen: first real controls, then what is hidden, then what comes next in endless content, else nothing.
+- Split: strip when the keyboard gives up n rows at its top; else the gap (rectangle: evenly small, lines stay straight). Nothing outside the keyboard's band changes. The bridge only when a smooth way in matters
+  more than straight lines (`smooth`). Where the pointer's place leaps, only the pointer glides (glide); it is drawn over everything.
+- Transparent keyboard: no map at all; everything is seen through it.
+- Floating, reach: hole. Halves apart: rows; pair only with `smooth`.
 
 ## Rules
 

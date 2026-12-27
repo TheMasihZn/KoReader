@@ -47,7 +47,7 @@ local steps = {
     function()
         keyboard = KbdPlace.keyboard
         local map = LensView.active()
-        check(map and map.kind == "bridge", "split: bent into the gap without a break")
+        check(map and map.kind == "gap", "split: straight and small in the gap")
         if not map then
             local bb = Screen.bb
             log("DBG", tostring(LensView.installed), tostring(LensView.key), tostring(LensView.full_key), bb:getRotation(), bb:getInverse(), tostring(bb:getType()), tostring(keyboard and keyboard.visible), KbdPlace.mode(), tostring(keyboard and keyboard.placement_rect and keyboard.placement_rect.y))
@@ -72,7 +72,8 @@ local steps = {
             if event.handler == "onGesture" then got = event.args[1] return true end
             return handle(self, event)
         end
-        local b, m = map.bounds, map.mouth
+        local b = map.bounds
+        local m = b
         local x, y = m.x + 3, m.y + math.floor(m.h / 2)
         gesture("tap", { x, y })
         local sx, sy = map:toSource(x, y)
@@ -84,13 +85,15 @@ local steps = {
         dialog.handleEvent = nil
         -- a pointer that goes straight down from the page into the gap
         local px, py, longest
-        for at = s.y - 40, s.y + s.h - 1 do
+        local ox, oy = LensView.toScreen(s.x + 30, s.y - 1)
+        check(ox == s.x + 30 and oy == s.y - 1, "above the keyboard nothing has moved")
+        for at = s.y, s.y + s.h - 1 do
             local ax, ay = LensView.toScreen(s.x + math.floor(s.w / 9), at)
             if px then longest = math.max(longest or 0, math.sqrt((ax - px) ^ 2 + (ay - py) ^ 2)) end
             px, py = ax, ay
         end
         check(px > m.x and py < m.y + m.h, "the pointer ends in the gap")
-        check(longest < 12, "it gets there without a jump: " .. longest)
+        check(longest < 12, "it moves on there evenly: " .. longest)
         -- only the keyboard is painted again: the bent picture stays as it is
         local held = grab(b)
         UIManager:setDirty(keyboard, "ui")
@@ -101,6 +104,44 @@ local steps = {
         UIManager:forceRePaint()
         check(different(held, b) == 0, "painting everything gives the same bent picture")
         held:free()
+        -- a keyboard that gives up its uppermost rows: the page and the small picture are joined there
+        local get = KbdPlace.get
+        KbdPlace.get = function() local p = get() p.seam = 40 return p end
+        UIManager:setDirty("all", "ui")
+        UIManager:forceRePaint()
+        local joined = LensView.active()
+        check(joined and joined.kind == "strip", "seam: joined by a strip")
+        if joined then
+            local a, c = LensView.toScreen(s.x + 30, s.y - 1), LensView.toScreen(s.x + 30, s.y + 1)
+            check(math.abs(a - c) < 4, "the page's last row meets the picture's first: " .. math.abs(a - c))
+        end
+        shot("seam")
+        KbdPlace.get = get
+        KbdPlace.setMode("apart")
+    end,
+    function() end,
+    function()
+        local map, h = LensView.active(), KbdPlace.get().halves
+        check(map and map.kind == "gap", "apart, not moved yet: straight and small between them")
+        local L, R = Geom:new(h.left), Geom:new(h.right) -- the right half goes up, as if dragged
+        R.y = math.max(0, R.y - math.floor(R.h * 0.8))
+        KbdPlace.saveApart(L, R, Screen:getWidth(), Screen:getHeight())
+        KbdPlace.setMode("split")
+        KbdPlace.setMode("apart")
+    end,
+    function() end,
+    function()
+        local place, map = KbdPlace.get(), LensView.active()
+        check(place.mode == "apart" and place.halves ~= nil, "the halves stand apart")
+        check(map and map.kind == "gap", "apart: straight beside both halves")
+        if map then
+            for i, k in ipairs{ place.halves.left, place.halves.right } do
+                local x, y = LensView.toScreen(k.x + math.floor(k.w / 3), k.y + math.floor(k.h / 3))
+                check(x < k.x or y < k.y or x >= k.x + k.w or y >= k.y + k.h, "what half " .. i .. " covers is seen beside it")
+                check(math.abs(y - k.y - math.floor(k.h / 3)) < 1.01, "in the same row")
+            end
+        end
+        shot("apart")
         KbdPlace.setMode("floating")
     end,
     function() end,

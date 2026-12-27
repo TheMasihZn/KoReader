@@ -298,6 +298,12 @@ function STEPS.keyboardLens()
     return {
         gap = function(band, covered) return about(Lens.gap(rect(band), Lens.freeRows(rect(band), rects(covered)))) end,
         bridge = function(band, mouth, room) return about(Lens.bridge(rect(band), rect(mouth), room)) end,
+        strip = function(band, mouth, n, mode) return about(Lens.strip(rect(band), rect(mouth), n, mode)) end,
+        rows = function(shapes, screen)
+            local list = {}
+            for i, k in ipairs(shapes) do list[i] = rect(k) end
+            return about(Lens.rows(list, rect(screen)))
+        end,
         pair = function(a, b, screen, reach) return about(Lens.pair(rect(a), rect(b), rect(screen), reach)) end,
         pace = function(x, y, dx, dy) return thousandths({ Lens.pace(map, x, y, dx, dy) })[1] end,
         glide = function(p, v, to, dt) return thousandths({ Lens.glide(p, v, to, dt) }) end,

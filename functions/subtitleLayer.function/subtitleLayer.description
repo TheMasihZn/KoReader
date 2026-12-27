@@ -1,0 +1,10 @@
+Subtitles as a layer of their own over a film: no window and no background, the line and the word being spoken marked as in Spotify's lyrics.
+
+Why: masih, 2026-12-26: while watching a film it must be possible to take hold of the subtitles and move them to a corner, with a key like the one that moves
+the keyboard; the line being spoken and the word being spoken are followed and marked; it is not a window with a frame, everything around the words is transparent.
+
+- Kind: code
+- Code: doc/subtitleLayer/subtitles.js
+- Needs: a spring step, such as Lens.glide of keyboardLens.function
+- Used by: the demo page of keyboardLens. Not in UniOS's film player yet
+- Check: node tools/subtitleLayer/check.js
