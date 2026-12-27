@@ -4,5 +4,5 @@ Why: masih, 2026-12-26: a task manager in which one chooses how much processing 
 operating system may use.
 
 - Kind: code
-- Code: frontend/apps/kos/tasks.lua, frontend/apps/kos/tasklimit.sh, plugins/tasks.koplugin
+- Code: frontend/apps/kos/tasks.lua, frontend/apps/kos/tasklimit.sh, plugins/tasks.koplugin/main.lua, plugins/tasks.koplugin/_meta.lua
 - Check: luajit tests/kos/taskstest.lua, bash tests/kos/tasklimittest.sh, tools/windowTests/run.sh tasks
