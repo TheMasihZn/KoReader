@@ -2,22 +2,27 @@
 
 ## Input Contract
 
-An example line is `[text of a subtitle file, [times in seconds]]`. The file is .srt, .vtt or .lrc, with or without a time for each word
-(`<00:01.200>word`). It is told apart by its content: `-->` means .srt or .vtt, else .lrc.
+An example line is `[text of a subtitle file, [times in seconds]]`. The file is .srt, .vtt, .ass, .ssa or .lrc, with or without a time for each word
+(`<00:01.200>word`). It is told apart by its content: a line that begins with
+`Dialogue:` means .ass or .ssa, else `-->` means .srt or .vtt, else .lrc.
 
 ## Output Contract
 
 `[lines, places]`. A line is `[begin, end, [[begin, word], ...]]`, times in thousandths of a second, in order of begin. A place, one for each time asked:
-`[line, word, over]`: the last line and the last word in it that have begun, counted from 0, -1 before the first; over = the line has ended.
+`[line, word, over, shown]`: the last line and the last word in it that have begun, counted from 0, -1 before the first; over = the line has ended;
+shown = how visible the layer is, in thousandths.
 
 ## Execution Behavior
 
 1. Take out a byte order mark, tags (`<i>`, `{\an8}`) and double spaces. Skip lines without words.
 2. .lrc: a line may have several times; it ends where the next one begins, after at most 10 seconds (5 when it is the last).
+   .ass and .ssa: fields 2 and 3 of a Dialogue are its times, what follows the ninth comma is its text; `{...}` is taken out, `\N`, `\n` and `\h` are
+   spaces, drawings (`\p1`) are skipped.
 3. Times of words: from the file when it has them. Else the line's time is shared out by letters: word i gets (letters + 1) / sum of (letters + 1).
    That is an estimate; the real rhythm of the voice is known only from word times.
 4. Showing: the line being spoken is in the middle, two before and two after it. Opacity = 1 - 0.4 d, d = distance from the middle in lines. Words that were said
    are full, the word being said has the marking colour, the others are paler. When the line changes, the picture moves on with a critically damped spring.
+   In silence the layer goes: from 2 seconds after a line it fades out in half a second, and it is back 2 seconds before the next line.
 5. The layer stands over everything, the keyboard too, has no background, and a soft shadow around the letters keeps them readable.
 6. Moving: drag the handle or the text itself; arrow keys on the handle. The place is kept as a share of the screen, never outside it.
    Less than 6 pixels of movement is a tap: on a word it goes to the time of that word.
