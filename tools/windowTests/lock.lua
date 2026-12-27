@@ -13,6 +13,9 @@ os.execute("rm -rf '" .. q .. "'; mkdir -p '" .. q .. "/lockScreen'")
 G_reader_settings:saveSetting("q_root", q)
 -- a grey paper screen that can wake by itself
 Device.hasEinkScreen = function() return true end
+-- a paper screen never gets the night sky and its night mode; here they are on before this line, when the kernel is built
+G_reader_settings:saveSetting("kos_sky", "off")
+if Screen.night_mode then Screen:toggleNightMode() end
 Screen.isColorEnabled = function() return false end
 local tasks = {}
 Device.wakeup_mgr = {
