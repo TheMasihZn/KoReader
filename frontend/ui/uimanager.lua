@@ -37,6 +37,7 @@ local UIManager = {
     _window_stack = {},
     _task_queue = {},
     _task_queue_dirty = false,
+    LOOP_LIMIT = time.ms(100), -- the longest that due tasks may keep input waiting (handleInput)
     _dirty = {},
     _zeromqs = {},
     _refresh_stack = {},
@@ -1546,6 +1547,10 @@ end
 
 function UIManager:handleInput()
     local wait_until, now
+    -- UniOS: a timer that comes back sooner than one painting takes is always due again, and this loop would never read
+    -- the input: no touch, and Android's main thread waits for us in onPause and onResume. So input is read after LOOP_LIMIT.
+    local started = time.now()
+    local late = false
     -- run this in a loop, so that paints can trigger events
     -- that will be honored when calculating the time to wait
     -- for input events:
@@ -1571,7 +1576,8 @@ function UIManager:handleInput()
         end
 
         self:_repaint()
-    until not self._task_queue_dirty
+        late = self._task_queue_dirty and time.now() - started > self.LOOP_LIMIT
+    until not self._task_queue_dirty or late
 
     -- NOTE: Compute deadline *before* processing ZMQs, in order to be able to catch tasks scheduled *during*
     --       the final ZMQ callback.
@@ -1607,6 +1613,7 @@ function UIManager:handleInput()
     -- this function emits (plugin), or within waitEvent() right after (hardware).
     -- Anywhere else breaks preventStandby/allowStandby invariants used by background jobs while UI is left running.
     self:_standbyTransition()
+    if late then deadline = now end -- only look, don't wait: more tasks are due
     if self._pm_consume_input_early then
         -- If the PM state transition requires an early return from input polling, honor that.
         -- c.f., UIManager:setPMInputTimeout (and AutoSuspend:AllowStandbyHandler).
