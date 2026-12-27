@@ -187,6 +187,14 @@ function LensView.beforeKeyboard(keyboard, bb)
     if LensView.map.kind == "hole" then -- what was here is beside the keyboard now, not behind its keys too
         local k = LensView.map.shape
         bb:paintRect(k.x, k.y, k.w, k.h, require("ffi/blitbuffer").COLOR_WHITE)
+    elseif LensView.map.kind == "strip" then -- beside the narrowing picture: the keyboard's ground, not the page once more
+        local m, white = LensView.map, require("ffi/blitbuffer").COLOR_WHITE
+        for i = 0, math.ceil(m.n) - 1 do
+            local free = m:_free(m.band.y + i + 0.5)[1]
+            local l, r = math.floor(free[1]), math.ceil(free[2])
+            if l > m.band.x then bb:paintRect(m.band.x, m.band.y + i, l - m.band.x, 1, white) end
+            if r < m.band.x + m.band.w then bb:paintRect(r, m.band.y + i, m.band.x + m.band.w - r, 1, white) end
+        end
     elseif LensView.map.kind == "pair" then
         for _, half in ipairs{ LensView.map.one, LensView.map.two } do
             local k = half.shape

@@ -47,7 +47,7 @@ local steps = {
     function()
         keyboard = KbdPlace.keyboard
         local map = LensView.active()
-        check(map and map.kind == "gap", "split: straight and small in the gap")
+        check(map and map.kind == "strip", "split: straight and small in the gap, joined to the page")
         if not map then
             local bb = Screen.bb
             log("DBG", tostring(LensView.installed), tostring(LensView.key), tostring(LensView.full_key), bb:getRotation(), bb:getInverse(), tostring(bb:getType()), tostring(keyboard and keyboard.visible), KbdPlace.mode(), tostring(keyboard and keyboard.placement_rect and keyboard.placement_rect.y))
@@ -73,7 +73,7 @@ local steps = {
             return handle(self, event)
         end
         local b = map.bounds
-        local m = b
+        local m = KbdPlace.get().gap
         local x, y = m.x + 3, m.y + math.floor(m.h / 2)
         gesture("tap", { x, y })
         local sx, sy = map:toSource(x, y)
@@ -87,13 +87,13 @@ local steps = {
         local px, py, longest
         local ox, oy = LensView.toScreen(s.x + 30, s.y - 1)
         check(ox == s.x + 30 and oy == s.y - 1, "above the keyboard nothing has moved")
-        for at = s.y, s.y + s.h - 1 do
+        for at = s.y, s.y + s.h - 1, 0.1 do
             local ax, ay = LensView.toScreen(s.x + math.floor(s.w / 9), at)
             if px then longest = math.max(longest or 0, math.sqrt((ax - px) ^ 2 + (ay - py) ^ 2)) end
             px, py = ax, ay
         end
         check(px > m.x and py < m.y + m.h, "the pointer ends in the gap")
-        check(longest < 12, "it moves on there evenly: " .. longest)
+        check(longest < 6, "it moves on there evenly: " .. longest)
         -- only the keyboard is painted again: the bent picture stays as it is
         local held = grab(b)
         UIManager:setDirty(keyboard, "ui")
@@ -104,25 +104,17 @@ local steps = {
         UIManager:forceRePaint()
         check(different(held, b) == 0, "painting everything gives the same bent picture")
         held:free()
-        -- a keyboard that gives up its uppermost rows: the page and the small picture are joined there
-        local get = KbdPlace.get
-        KbdPlace.get = function() local p = get() p.seam = 40 return p end
-        UIManager:setDirty("all", "ui")
-        UIManager:forceRePaint()
-        local joined = LensView.active()
-        check(joined and joined.kind == "strip", "seam: joined by a strip")
-        if joined then
-            local a, c = LensView.toScreen(s.x + 30, s.y - 1), LensView.toScreen(s.x + 30, s.y + 1)
-            check(math.abs(a - c) < 4, "the page's last row meets the picture's first: " .. math.abs(a - c))
-        end
-        shot("seam")
-        KbdPlace.get = get
+        -- the keyboard gives up its uppermost rows: the page and the small picture are joined there
+        local a = LensView.toScreen(s.x + 30, s.y)
+        check(math.abs(a - s.x - 30) < 4, "the page's last row meets the picture's first: " .. a)
+        local low = s.y + math.floor(map.n) - 2
+        check(Screen.bb:getPixel(s.x + 3, low):getR() == Screen.bb:getPixel(s.x + 40, low):getR(), "beside the narrowing picture: the keyboard's ground")
         KbdPlace.setMode("apart")
     end,
     function() end,
     function()
         local map, h = LensView.active(), KbdPlace.get().halves
-        check(map and map.kind == "gap", "apart, not moved yet: straight and small between them")
+        check(map and map.kind == "strip", "apart, not moved yet: straight and small between them")
         local L, R = Geom:new(h.left), Geom:new(h.right) -- the right half goes up, as if dragged
         R.y = math.max(0, R.y - math.floor(R.h * 0.8))
         KbdPlace.saveApart(L, R, Screen:getWidth(), Screen:getHeight())
