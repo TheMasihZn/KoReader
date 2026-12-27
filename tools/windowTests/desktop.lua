@@ -68,7 +68,20 @@ local steps = {
         check(found ~= nil, "the smooth wallpaper is kept as a file")
         check(lfs.attributes(data .. "/cache/lastframe/" .. opened .. ".png", "size") > 1000, "the picture is a file")
         os.remove(book)
+        -- a name on two lines: the row below starts under it
+        local Style = require("apps/kos/winstyle")
+        local real = Style.apps
+        Style.apps = function() local a = real() for _, app in ipairs(a) do if app.id == "files" then app.title = "Terminal emulator window" end end return a end
+        UIManager:setDirty("all", "ui")
+        UIManager:scheduleIn(0.3, function()
+            Style.apps = real
+            local cells = {}
+            for _, h in ipairs(top().hits) do if h.hold and h.w == Style.dp(112) then cells[#cells + 1] = h end end
+            check(#cells > 1 and cells[2].y - cells[1].y > Style.dp(136), "a name on two lines gets a higher cell")
+            shot("twolines")
+        end)
     end,
+    function() end,
 }
 local function run(i)
     if not steps[i] then

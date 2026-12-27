@@ -103,6 +103,10 @@ local function windowClass()
         local apps = Style.apps()
         require("apps/kos/claudeprograms").toDesktop(apps)
         local shown = Style.pick(apps, Style.pins("kos_win_desktop"))
+        local name_w, look = cw - dp(4), { size = 14, align = "center", shadow = true }
+        local line, lines = p:lineHeight(look), 1
+        for _, app in ipairs(shown) do if p:measure(app.title, look) > name_w and app.title:find(" ") then lines = 2 end end
+        ch = math.max(ch, th + dp(12) + lines * line + dp(4)) -- a name on two lines stays above the row below it
         local KbdPlace = require("apps/kos/kbdplace")
         local keys = KbdPlace.keyRects(KbdPlace.get())
         local free = #keys > 0 and require("apps/kos/flowaround").grid({ x = left, y = area.y + m,
@@ -121,12 +125,12 @@ local function windowClass()
             if pictures then
                 local tx, ty, r = x + math.floor((cw - tw) / 2), y + dp(8), dp(8)
                 if not LastFrame.paint(p, app, tx, ty, tw, th, r) then p:round(tx, ty, tw, th, r, p.c.card) end
-                -- a light rim keeps a black icon apart from a dark picture
+                -- a rim in the colour of an empty tile keeps the icon apart from the picture
                 local rim = dp(2)
-                p:round(ix - rim, iy - rim, ic + 2 * rim, ic + 2 * rim, dp(9), { 255, 255, 255 })
+                p:round(ix - rim, iy - rim, ic + 2 * rim, ic + 2 * rim, dp(9), p.c.card)
             end
             p:app(app, ix, iy, ic)
-            p:name(app.title, x + dp(2), y + th + dp(12), cw - dp(4), { 255, 255, 255 }, { size = 14, align = "center", shadow = true })
+            p:name(app.title, x + dp(2), y + th + dp(12), name_w, { 255, 255, 255 }, look)
             p:hit(x, y, cw, ch, function() Style.open(app) end, function() Style.appMenu(app) end)
             -- hold the picture itself: change it; hold the name: the app's menu
             p:hit(ix, iy, ic, ic, function() Style.open(app) end, function()
