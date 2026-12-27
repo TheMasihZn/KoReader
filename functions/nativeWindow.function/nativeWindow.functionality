@@ -47,6 +47,9 @@ three-move, three-end.
 
 ## Rules
 
+- What the keyboard covers is its place on the screen, not its own coordinates: its keys and what stands between its halves, or its whole
+  place when its free room shows what is covered. No visible part and no touch area of a host window may lie on the keys.
+- On the desktop the icons make room for the keyboard themselves; a window over it that the keyboard covers is still shown in the gap.
 - A window with nothing visible is not in the plan, and the host hides it.
 - The new screen must not inherit the look of UniOS's Activity.
 - Screens that run inside UniOS run in its process: whatever they do wrong while starting is caught and shown as a message.

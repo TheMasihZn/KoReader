@@ -1,0 +1,3 @@
+{"limit":100,"every":16,"paint":30,"rounds":60}
+{"limit":100,"every":200,"paint":30,"rounds":10}
+{"limit":100,"every":16,"paint":20000,"rounds":3}

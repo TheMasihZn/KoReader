@@ -1,0 +1,9 @@
+Keeps a program's main loop answering: input is read at least every 100 ms, even while timers are always due again.
+
+Why: on 27 December 2026 UniOS on a slow machine read no touch for nine minutes. The voice strip's timer came back sooner than one
+painting took, and the loop ran all due timers before it looked at the input. Android's main thread waited as long in onPause and onResume.
+
+- Kind: code
+- Code: frontend/ui/uimanager.lua (handleInput, LOOP_LIMIT)
+- Used by: everything in UniOS
+- Check: tools/windowTests/run.sh input
