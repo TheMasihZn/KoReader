@@ -9,7 +9,7 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | split | the covered band alone goes into the gap, straight and small (mapping 2). Nothing above the keyboard changes; the pointer glides over |
 | split, `place.smooth` | not used by UniOS since 2026-12-26: the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
 | transparent (`place.see_through`) | nothing is bent or squeezed; what is under the keyboard is seen through it |
-| two halves moved apart (`mode = "apart"`, `halves`) | each half bends what is around it, on its own side of the line half way (mapping 4); UniOS's keyboard does not offer this mode yet, the demo page does |
+| two halves moved apart (`mode = "apart"`, `halves`) | each row they cover stands beside them, straight and narrower, in the same row (`Lens.rows`); every other row stays as it is. In their first places: as in split. With `place.smooth`: mapping 4 |
 | floating, reach | the content bends around the keyboard, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
@@ -150,7 +150,7 @@ unbent content, and touches there reach the app.
 
 ## Checks
 
-    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,301 checks)
+    luajit tools/corridor/lens_test.lua                there and back again, area, no jump, no crease (1,309 checks)
     luajit tools/corridor/flowaround_test.lua          1,802 checks
     luajit tools/corridor/overlap_test.lua             1,503 checks
     luajit tools/corridor/functioncases_test.lua       the examples of the saved functions

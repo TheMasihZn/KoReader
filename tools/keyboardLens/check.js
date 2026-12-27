@@ -25,6 +25,9 @@ cases.forEach((steps, c) => {
       if (!keep) check(!map === !want, `js case ${c + 1} step ${s + 1}`);
       // the Kotlin side gets the outer rectangle, because it has no `keep`
       text.push(name === 'bridge' ? ['bridge', ...a, ...b, reach] : name === 'gap' ? ['gap', ...a, ...b.flat()] : ['hole', ...a, ...(want ? want.slice(1) : b)]); wants.push([want, c, s, name]);
+    } else if (name === 'rows') { // JavaScript only
+      map = Lens.rows(a.map(box), box(b)); alone = true;
+      check(!map === !want, `js case ${c + 1} step ${s + 1}`);
     } else if (name === 'pair') { // JavaScript only: on Android use two holes
       map = Lens.pair(box(a), box(b), box(reach), keep); alone = true;
       check(!map === !want, `js case ${c + 1} step ${s + 1}`);

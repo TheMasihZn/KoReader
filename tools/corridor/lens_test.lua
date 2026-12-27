@@ -157,8 +157,10 @@ local smooth = {
     ["floating at the edge"] = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 612, y = 1476, w = 1200, h = 700 } }, screen),
 }
 local lh, rh = { x = 0, y = 1100, w = 634, h = 600 }, { x = 1178, y = 1476, w = 634, h = 700 }
-smooth["halves apart"] = Lens.forKeyboard({ mode = "apart", visible = true, halves = { lh, rh } }, screen)
+smooth["halves apart"] = Lens.forKeyboard({ mode = "apart", smooth = true, visible = true, halves = { lh, rh } }, screen)
 smooth["halves above each other"] = Lens.pair({ x = 500, y = 400, w = 634, h = 500 }, { x = 700, y = 1200, w = 634, h = 500 }, screen)
+ok(Lens.forKeyboard({ mode = "apart", visible = true, rect = band, gap = whole, halves = { { x = 0, y = 1400, w = 634, h = 600 },
+    { x = 1178, y = 1400, w = 634, h = 600 } } }, screen).kind == "gap", "halves still in their places: straight into the gap")
 ok(Lens.pair(lh, { x = 600, y = 1300, w = 300, h = 300 }, screen) == nil, "halves on each other: nothing bent")
 for name, map in pairs(smooth) do
     if map.kind == "pair" then roundTrips(name, map, 20000) end
@@ -184,6 +186,15 @@ local p2 = change(Lens.gap(band, shapes.rectangle), 0.05, 150)
 ok(p2 > p1 * 0.5, "this test sees the jump of the plain gap")
 ok(split(band, whole, { { x = 634, y = 1400, w = 544, h = 100 } }).kind == "gap", "a gap closed at the top: no bridge")
 ok(smooth["split, a dialog above"].bounds.y >= 1320, "a dialog above the split keyboard stays straight")
+
+do
+    local map = Lens.forKeyboard({ mode = "apart", visible = true, halves = { lh, rh } }, screen)
+    roundTrips("halves apart, straight", map, 20000)
+    ok(map.bounds.y == 1100 and map.source.y == 1100, "halves apart: nothing above them is touched")
+    local x, y = map:toScreen(906.5, 1200.5) -- only the left half is in this row
+    ok(math.abs(y - 1200.5) < 1e-6 and math.abs(x - (634 + 906.5 * (1812 - 634) / 1812)) < 1e-6, "each row stays in its row")
+    ok(Lens.rows({ { x = 0, y = 100, w = 1700, h = 300 } }, screen) == nil, "too little room beside it: nothing moved")
+end
 
 -- without `smooth` nothing above the keyboard changes, and lines in the gap stay straight, evenly small
 do

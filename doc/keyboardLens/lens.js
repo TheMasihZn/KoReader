@@ -162,6 +162,27 @@ Lens.hole = (k, o) => {
     },
   };
 };
+// Shapes anywhere on the screen: each row they cover is made narrower and stands beside them, in the same row; all else stays.
+Lens.rows = (shapes, screen) => {
+  const y0 = Math.min(...shapes.map(k => k.y)), y1 = Math.max(...shapes.map(k => k.y + k.h)), W = screen.w;
+  const row = y => shapes.filter(k => y >= k.y && y < k.y + k.h).sort((a, b) => a.x - b.x);
+  const room = y => W - row(y).reduce((a, k) => a + k.w, 0);
+  if (shapes.some(k => room(k.y) < W / 10)) return null;
+  const inside = (x, y) => x >= screen.x && x < screen.x + W && y >= y0 && y < y1;
+  return {
+    kind: 'rows', shapes, bounds: { x: screen.x, y: y0, w: W, h: y1 - y0 }, source: { x: screen.x, y: y0, w: W, h: y1 - y0 },
+    toSource(x, y) {
+      const r = row(y); if (!inside(x, y) || r.some(k => x >= k.x && x < k.x + k.w)) return null;
+      return [screen.x + W * (x - screen.x - r.reduce((a, k) => a + (k.x < x ? k.w : 0), 0)) / room(y), y];
+    },
+    toScreen(sx, sy) {
+      if (!inside(sx, sy)) return null;
+      let x = screen.x + (sx - screen.x) * room(sy) / W;
+      for (const k of row(sy)) if (x >= k.x) x += k.w;
+      return [x, sy];
+    },
+  };
+};
 // Two halves that stand apart: each has its own lens on its side of the line half way.
 Lens.pair = (a, b, screen, reach) => {
   const gx = Math.max(b.x - a.x - a.w, a.x - b.x - b.w), gy = Math.max(b.y - a.y - a.h, a.y - b.y - b.h);

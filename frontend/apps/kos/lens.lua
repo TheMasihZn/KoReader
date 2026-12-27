@@ -6,7 +6,7 @@ the space the keyboard wastes; a floating keyboard bends what is behind it aroun
 gravitational lens in front of a black hole. The program under it knows nothing of this: it goes on
 drawing its full, unbent picture, and touches are mapped back into it.
 
-Four mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
+Five mappings. All are one-to-one and have an exact inverse. "Source" is the program's own, unbent
 place; "screen" is where it is seen. Coordinates are continuous: pixel i covers [i, i+1).
 
 1. Lens.gap: the covered band C (a rectangle, W x H) goes into a free space G of ANY shape inside it,
@@ -63,7 +63,8 @@ place; "screen" is where it is seen. Coordinates are continuous: pixel i covers 
    The pole itself is seen all around K (the Einstein ring). A pointer that crosses it changes sides:
    Lens.glide carries it over there with its speed kept.
 
-4. Lens.pair: two halves that were moved apart, each with a lens as in 3 on its own side of the line half way.
+4. Lens.rows: two halves that were moved apart; what they cover stands beside them, each row in its own row.
+5. Lens.pair: the same, bent as in 3 (place.smooth). Two halves that were moved apart, each with a lens as in 3 on its own side of the line half way.
 
 Everything in this file is pure (tools/corridor/lens_test.lua); apps/kos/lensview.lua puts it on the
 screen. Saved as functions/keyboardLens.function: change both together.
@@ -105,9 +106,9 @@ function Lens.freeRows(band, covered)
 end
 
 --- band {x, y, w, h}: what is covered, whole pixels. rows: band.h lists of {x0, x1}.
--- nil when there is no free space at all.
-function Lens.gap(band, rows)
-    local length, above, total = {}, { 0 }, 0
+-- nil when there is no free space at all. even: every row stays in its row (Lens.rows).
+function Lens.gap(band, rows, even)
+    local length, weight, above, total = {}, {}, { 0 }, 0
     local x0, x1, y0, y1
     for i = 1, band.h do
         local l = 0
@@ -117,12 +118,13 @@ function Lens.gap(band, rows)
         end
         if l > 0 then y0, y1 = y0 or i - 1, i end
         length[i] = l
-        total = total + l
+        weight[i] = even and 1 or l
+        total = total + weight[i]
         above[i + 1] = total
     end
     if total <= 0 then return nil end
     return setmetatable({
-        kind = "gap", band = band, rows = rows, length = length, above = above, total = total,
+        kind = "gap", band = band, rows = rows, length = length, weight = weight, above = above, total = total,
         -- where something is drawn, and where that comes from
         bounds = { x = x0, y = band.y + y0, w = x1 - x0, h = y1 - y0 },
         source = band,
@@ -152,7 +154,7 @@ function Gap:toSource(x, y)
     if not before then return nil end
     local t = y - b.y - (i - 1)
     return b.x + b.w * before / self.length[i],
-           b.y + b.h * (self.above[i] + t * self.length[i]) / self.total
+           b.y + b.h * (self.above[i] + t * self.weight[i]) / self.total
 end
 
 --- Source to screen; nil outside the covered band.
@@ -168,7 +170,7 @@ function Gap:toScreen(sx, sy)
     end
     while self.length[lo] == 0 do lo = lo - 1 end -- only when rounding ran past the last row
     local len = self.length[lo]
-    local t = min((want - self.above[lo]) / len, 1 - 1e-9)
+    local t = min((want - self.above[lo]) / self.weight[lo], 1 - 1e-9)
     local left = (sx - b.x) / b.w * len
     local pieces = self.rows[lo]
     for i, p in ipairs(pieces) do
@@ -184,8 +186,27 @@ end
 function Gap:scaleAt(sx, sy)
     local x, y = self:toScreen(sx, sy)
     if not x then return 1, 1 end
-    local len = self.length[floor(y - self.band.y) + 1]
-    return len / self.band.w, self.total / (self.band.h * len)
+    local i = floor(y - self.band.y) + 1
+    return self.length[i] / self.band.w, self.total / (self.band.h * self.weight[i])
+end
+
+--- Shapes anywhere on the screen, such as the halves of a keyboard that were moved apart: each row they cover is made
+-- narrower and stands beside them, in the same row. Lines stay straight and every other row stays as it is.
+-- nil when a row has less than a tenth of its width left.
+function Lens.rows(shapes, screen)
+    local x0, x1 = screen.x, screen.x + screen.w
+    local top, bottom = math.huge, -math.huge
+    for _, k in ipairs(shapes) do top, bottom = min(top, k.y), max(bottom, k.y + k.h) end
+    top, bottom = max(screen.y, floor(top)), min(screen.y + screen.h, math.ceil(bottom))
+    if bottom <= top then return nil end
+    local band = { x = x0, y = top, w = x1 - x0, h = bottom - top }
+    local rows = Lens.freeRows(band, shapes)
+    for i = 1, band.h do
+        local l = 0
+        for _, p in ipairs(rows[i]) do l = l + p[2] - p[1] end
+        if l < band.w / 10 then return nil end
+    end
+    return Lens.gap(band, rows, true)
 end
 
 ---------------------------------------------------------------- 2. into a gap that is open at the top
@@ -591,13 +612,20 @@ end
 function Lens.forKeyboard(place, screen, covered, keep, reach)
     -- masih, 2026-12-26: either the keyboard is transparent or what it covers is shown elsewhere, never both.
     if place and place.see_through then return nil end
-    if place and place.visible and place.mode == "apart" and place.halves then
-        return Lens.pair(place.halves[1], place.halves[2], screen, reach)
+    local mode = place and place.mode
+    if place and place.visible and mode == "apart" and place.halves then
+        local a, b = place.halves[1], place.halves[2]
+        -- still beside each other at both edges, as in split: the room between them is free
+        if place.gap and place.rect and math.abs(a.y - b.y) < 1 and a.x <= screen.x + 1 and b.x + b.w >= screen.x + screen.w - 1 then mode = "split" end
+    end
+    if place and place.visible and mode == "apart" and place.halves then
+        if place.smooth then return Lens.pair(place.halves[1], place.halves[2], screen, reach) end
+        return Lens.rows(place.halves, screen)
     end
     if not (place and place.visible and place.rect) then return nil end
     local r = place.rect
     r = { x = r.x, y = r.y, w = r.w, h = r.h }
-    if place.mode == "split" and place.gap then
+    if mode == "split" and place.gap then
         local g = place.gap
         local taken = { { x = r.x, y = r.y, w = g.x - r.x, h = r.h }, { x = g.x + g.w, y = r.y, w = r.x + r.w - g.x - g.w, h = r.h },
             { x = g.x, y = r.y, w = g.w, h = g.y - r.y }, { x = g.x, y = g.y + g.h, w = g.w, h = r.y + r.h - g.y - g.h } }

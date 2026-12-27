@@ -104,6 +104,31 @@ local steps = {
         UIManager:forceRePaint()
         check(different(held, b) == 0, "painting everything gives the same bent picture")
         held:free()
+        KbdPlace.setMode("apart")
+    end,
+    function() end,
+    function()
+        local map, h = LensView.active(), KbdPlace.get().halves
+        check(map and map.kind == "gap", "apart, not moved yet: straight and small between them")
+        local L, R = Geom:new(h.left), Geom:new(h.right) -- the right half goes up, as if dragged
+        R.y = math.max(0, R.y - math.floor(R.h * 0.8))
+        KbdPlace.saveApart(L, R, Screen:getWidth(), Screen:getHeight())
+        KbdPlace.setMode("split")
+        KbdPlace.setMode("apart")
+    end,
+    function() end,
+    function()
+        local place, map = KbdPlace.get(), LensView.active()
+        check(place.mode == "apart" and place.halves ~= nil, "the halves stand apart")
+        check(map and map.kind == "gap", "apart: straight beside both halves")
+        if map then
+            for i, k in ipairs{ place.halves.left, place.halves.right } do
+                local x, y = LensView.toScreen(k.x + math.floor(k.w / 3), k.y + math.floor(k.h / 3))
+                check(x < k.x or y < k.y or x >= k.x + k.w or y >= k.y + k.h, "what half " .. i .. " covers is seen beside it")
+                check(math.abs(y - k.y - math.floor(k.h / 3)) < 1.01, "in the same row")
+            end
+        end
+        shot("apart")
         KbdPlace.setMode("floating")
     end,
     function() end,

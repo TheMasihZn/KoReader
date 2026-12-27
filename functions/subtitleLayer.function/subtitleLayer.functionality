@@ -1,0 +1,24 @@
+# Function: subtitleLayer.function
+
+## Input Contract
+
+An example line is `[text of a subtitle file, [times in seconds]]`. The file is .srt, .vtt or .lrc, with or without a time for each word
+(`<00:01.200>word`). It is told apart by its content: `-->` means .srt or .vtt, else .lrc.
+
+## Output Contract
+
+`[lines, places]`. A line is `[begin, end, [[begin, word], ...]]`, times in thousandths of a second, in order of begin. A place, one for each time asked:
+`[line, word, over]`: the last line and the last word in it that have begun, counted from 0, -1 before the first; over = the line has ended.
+
+## Execution Behavior
+
+1. Take out a byte order mark, tags (`<i>`, `{\an8}`) and double spaces. Skip lines without words.
+2. .lrc: a line may have several times; it ends where the next one begins, after at most 10 seconds (5 when it is the last).
+3. Times of words: from the file when it has them. Else the line's time is shared out by letters: word i gets (letters + 1) / sum of (letters + 1).
+   That is an estimate; the real rhythm of the voice is known only from word times.
+4. Showing: the line being spoken is in the middle, two before and two after it. Opacity = 1 - 0.4 d, d = distance from the middle in lines. Words that were said
+   are full, the word being said has the marking colour, the others are paler. When the line changes, the picture moves on with a critically damped spring.
+5. The layer stands over everything, the keyboard too, has no background, and a soft shadow around the letters keeps them readable.
+6. Moving: drag the handle or the text itself; arrow keys on the handle. The place is kept as a share of the screen, never outside it.
+   Less than 6 pixels of movement is a tap: on a word it goes to the time of that word.
+7. Only the words and the handle take touches; between them the film below gets them.
