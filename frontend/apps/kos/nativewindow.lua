@@ -140,6 +140,21 @@ local function coverOf(widget)
     return { x = 0, y = 0, w = sw, h = sh }
 end
 
+-- What UniOS's keyboard covers: its keys and what lies between its halves, or all of its place when its free room shows
+-- what is under it. (Its own dimen counts from its corner, not from the screen's.)
+local function keyboardBoxes(widget)
+    local KbdPlace = require("apps/kos/kbdplace")
+    local place = KbdPlace.get()
+    if KbdPlace.keyboard ~= widget or not (place.visible and place.rect) then return { coverOf(widget) } end
+    local out = require("apps/kos/lensview").bent and {} or KbdPlace.keyRects(place)
+    if #out == 0 then return { place.rect } end
+    local pad = widget.gap_widget
+    if pad and place.gap then
+        for _, r in ipairs(pad.covers and pad:covers() or { place.gap }) do out[#out + 1] = r end
+    end
+    return out
+end
+
 local function covers(list, from, to)
     local out = {}
     for i = from, to or #list do
@@ -200,9 +215,10 @@ function NativeWindow._layers()
             layers[#layers + 1] = { boxes = dragBoxes(w), dragging = w:_dragging() }
         elseif not w._hosted then
             local n = by_win[w]
-            layers[#layers + 1] = { boxes = { coverOf(w) }, native = n, focus = true, keyboard = w.name == "VirtualKeyboard" or nil,
+            local keyboard = w.name == "VirtualKeyboard" or nil
+            layers[#layers + 1] = { boxes = keyboard and keyboardBoxes(w) or { coverOf(w) }, native = n, focus = true, keyboard = keyboard,
                 -- a menu or a question takes all touches, as over every other window
-                dialog = not n and i > first and not w.toast and w.name ~= "VirtualKeyboard" and not w.is_always_active }
+                dialog = not n and i > first and not w.toast and not keyboard and not w.is_always_active }
         end
     end
     return layers

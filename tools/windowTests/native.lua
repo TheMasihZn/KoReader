@@ -122,6 +122,16 @@ add(function() local d = dialog.movable.dimen check(math.abs(d.x - add_x[1]) < 2
 
 -- a split keyboard over an Android screen: what it covers is seen in its gap
 local note
+local function offKeys(where) -- nothing of the Android screen lies on the keys
+    local K = require("apps/kos/kbdplace")
+    local parts, bad = (plan:match("^[^\n;]*;[^;]*;[^;]*;[^;]*;([^;\n]*)") or ""), nil
+    for x, y, w, h in parts:gmatch("(%-?%d+),(%-?%d+),(%d+),(%d+)") do
+        for _, k in ipairs(K.keyRects(K.get())) do
+            if require("apps/kos/overlap").touch({ x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) }, k) then bad = x .. "," .. y .. "," .. w .. "," .. h end
+        end
+    end
+    check(not bad, "off the keys, " .. where .. ": " .. tostring(bad))
+end
 add(function() G_reader_settings:saveSetting("keyboard_mode", "split") G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
     Reg:launch(app("intellij"), { force = true, split = { place = "tile", max = true } }) end)
 add(function() end)
@@ -141,11 +151,31 @@ add(function()
         check(tonumber(x) >= map.bounds.x - 1 and tonumber(x) + tonumber(w) <= map.bounds.x + map.bounds.w + 1, "a piece lies in the free room")
     end
     check(count > 1 and low > map.band.y + map.mouth.h / 2, "pieces for the gap: " .. count .. " " .. plan:sub(1, 200))
-    shot("keyboard")
+    offKeys("over a window") shot("keyboard")
     note:onCloseKeyboard() U:close(note)
 end)
 add(function() end)
 add(function() check(not plan:match(";%d+%.%d,"), "no pieces without a keyboard " .. plan:sub(1, 200)) N.find("intellij"):close(true) end)
+
+-- the same on the desktop, whose icons make room for the keyboard by themselves
+add(function() U:broadcastEvent(require("ui/event"):new("ShowAppLauncher")) end)
+add(function() end)
+add(function() Reg:launch(app("intellij"), { force = true, split = { place = "bottom" } }) end)
+add(function() end)
+add(function()
+    note = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+    U:show(note) note:onShowKeyboard()
+end)
+for _ = 1, 3 do add(function() end) end
+add(function()
+    offKeys("on the desktop") shot("desktopKeyboard")
+    if require("apps/kos/kbdplace").mode() == "split" and N.find("intellij") then
+        check(require("apps/kos/lensview").active(), "on the desktop: a window under the keyboard is seen in the gap")
+        check(plan:match(";%d+%.%d,"), "on the desktop: pieces " .. plan:sub(1, 200))
+    end
+    note:onCloseKeyboard() U:close(note)
+end)
+add(function() N.find("intellij"):close(true) end)
 
 local i = 0
 local function step()
