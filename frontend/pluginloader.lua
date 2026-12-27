@@ -167,6 +167,7 @@ local PluginLoader = {
     show_info = true,
     enabled_plugins = nil,
     disabled_plugins = nil,
+    failed = {}, -- main.lua -> error
     loaded_plugins = nil,
     all_plugins = nil,
 }
@@ -254,6 +255,7 @@ function PluginLoader:_load(t)
         local ok, plugin_module = pcall(dofile, mainfile)
         if not ok or not plugin_module then
             logger.warn("Error when loading", mainfile, plugin_module)
+            self.failed[mainfile] = tostring(plugin_module) -- apps/kos/modules.lua: a module that brought it is left out
         elseif type(plugin_module.disabled) ~= "boolean" or not plugin_module.disabled then
             plugin_module.path = plugin_root
             plugin_module.name = v.name
@@ -498,6 +500,7 @@ function PluginLoader:createPluginInstance(plugin, attr)
         return ok, re
     else  -- re is the error message
         logger.err("Failed to initialize", plugin.name, "plugin:", re)
+        self.failed[tostring(plugin.path) .. "/main.lua"] = tostring(re)
         return nil, re
     end
 end

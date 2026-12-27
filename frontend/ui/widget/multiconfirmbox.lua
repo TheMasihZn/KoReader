@@ -39,6 +39,7 @@ local Screen = require("device").screen
 
 local MultiConfirmBox = InputContainer:extend{
     modal = true,
+    stage_focus = true, -- UniOS: the rest of the screen darkens (apps/kos/ui/motion.lua)
     text = _("no text"),
     face = Font:getFace("infofont"),
     icon = "notice-question",

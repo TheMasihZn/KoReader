@@ -48,7 +48,7 @@ windows: those open in Android's small movable window where the phone has one, o
 ## While you drag
 
 The window's picture follows the finger; the windows below are not painted again until you let go. Over an edge or another
-window the shape becomes the place where the window would land. Frames that come too late are skipped. On e-ink the shape
+window the shape glides to the place where the window would land. Frames that come too late are skipped. On e-ink the shape
 is an outline. A drag starts after 8 dp, also when the finger rested on the bar first.
 S Pen mode (Quick settings, off at first): the pen leaves a trail until you lift it. On Android a finger leaves none.
 Code: `apps/kos/dragshape.lua`, how it works: `functions/dragShape.function`, test: `tools/windowTests/run.sh drag`.

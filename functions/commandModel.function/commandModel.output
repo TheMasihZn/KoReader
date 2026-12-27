@@ -1,0 +1,4 @@
+"apps: SSH=SSH server, settings, terminal\nlists: notes=Notes (3)\nsnapshots: 0000\nsay: open the terminal on the right"
+"apps: files, plan, texteditor\nlists: notes=یادداشت‌ها (1), shopping=خرید (2)\nsnapshots: \nsay: یک خط به خرید اضافه کن: نان"
+"apps: budget=Monthly budget, jsonview=JSON viewer\nlists: \nsnapshots: 0000, 0012\nsay: zurück zu 0012"
+"apps: \nlists: todo=To do (0)\nsnapshots: \nsay: cosa c'è nella lista?"

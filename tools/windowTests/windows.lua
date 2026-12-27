@@ -71,9 +71,14 @@ add(function() R=rd() A=open("studio",{place="left"}) D=open("formulas",{place="
 add(function() local ow,oh=SW,SH OW,OH=ow,oh resize(math.floor(ow*0.6),math.floor(oh*0.7)) check(SW<ow,"screen resized "..SW.."x"..SH) end) add(function() end)
 add(function() local r=SS.rectOf(R) shot("folded") check(math.abs(D.rect.w-F0.w*0.6)<4 or D.rect.w==ws().min_size,"float follows w "..F0.w.."->"..D.rect.w) check(math.abs(D.rect.h-F0.h*0.7)<4,"float follows h") check(r and r.x+r.w<=SW and not overlap(r,A.rect) and R.dimen.w==r.w,"book follows "..sz(r)) resize(OW,OH) end) add(function() end)
 add(function() shot("unfolded") check(math.abs(D.rect.w-F0.w)<4 or F0.w*0.6<ws().min_size,"back "..D.rect.w) check(not overlap(SS.rectOf(R),A.rect),"book") for _,p in ipairs(ws():allPanes()) do p:close(true) end end)
-add(function() dofile(DIR .. "/pre.lua") D=open("pendulums",{place="float"}) D=W.place(D,"float",{want={x=10,y=60,w=SW-20,h=math.max(ws().min_size,math.floor(SH*0.2))}}) end) add(function() end)
+add(function() dofile(DIR .. "/pre.lua") D=open("themes",{place="float"}) D=W.place(D,"float",{want={x=10,y=60,w=SW-20,h=math.max(ws().min_size,math.floor(SH*0.2))}})
+ D.build=function(_,w) return require("ui/widget/textboxwidget"):new{text=("tall "):rep(3000),face=require("ui/font"):getFace("infofont",18),width=w} end D:refresh() end) add(function() end)
 add(function() local sc=D._scroller check(sc,"tall content scrolls") if not sc then return end shot("scroll0") local d=D.dimen local x,y=d.x+d.w/2,d.y+d.h*0.8 g("swipe",{x,y},nil,{x,y-120}) local e=Event:new("Gesture",{ges="swipe",pos=P{x,y},end_pos=P{x,y-120},distance=120,direction="north",time=time.now()}) U:sendEvent(e) check(sc:getScrolledOffset().y>50,"swipe scrolls "..sc:getScrolledOffset().y) end) add(function() end)
 add(function() shot("scroll1") local o=D._scroller:getScrolledOffset().y D:refresh() check(D._scroller and D._scroller:getScrolledOffset().y==o,"stays after refresh") D:close(true) end)
+-- a program that says where its rows go (apps/kos/ui/place.lua): pages to the right, the buttons stay
+add(function() D=open("pendulums",{place="float"}) D=W.place(D,"float",{want={x=10,y=60,w=SW-20,h=math.max(ws().min_size,math.floor(SH*0.3))}}) end) add(function() end)
+add(function() local p=D.placed check(p and p.displays>1,"low window: more than one page") if not p then return end shot("page1") local bar=p[1].bar or p.bar check(not bar or bar.overlap_offset[2]+bar.height<=p.places()[-1].y,"the line is above the buttons") local low=p.places()[-1].y local d=D.dimen local x,y=d.x+d.w/2,d.y+d.h*0.3
+ U:sendEvent(Event:new("Gesture",{ges="swipe",pos=P{x,y},end_pos=P{x-200,y},distance=200,direction="west",time=time.now()})) check(D.place_state.page==2,"swipe turns the page "..D.place_state.page) D:refresh() check(D.place_state.page==2 and D.placed.places()[-1].y==low,"stays after refresh") end) add(function() shot("page2") D:close(true) end)
 local i=0
 local function nxt() i=i+1 local s=steps[i] if not s then L(n.." checks, "..f.." failed") U:quit(0) return end
  local ok,e=xpcall(s,debug.traceback) if not ok then f=f+1 L("ERROR step "..i,e) end U:scheduleIn(0.35,nxt) end

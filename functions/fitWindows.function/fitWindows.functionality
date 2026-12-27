@@ -1,0 +1,39 @@
+# Function: fitWindows.function
+
+## Input Contract
+
+The space there is (the screen without the taskbar), and the size of the content with everything around it: rows or lines,
+title or window bar, borders. All rectangles are [x, y, w, h] in pixels.
+
+- `["place", area, w, h, opts]`: w may be 0 = as wide as useful. opts: gap (to every edge), min_w, max_w, n (small windows
+  that are open already), step (how much higher each of them starts), any (also when the content nearly fills the space).
+- `["again", area, was, h]`: the same window after its content changed.
+- `["widths", area, gap, max_w]`: the widths to try, the first that is good enough is taken.
+
+## Output Contract
+
+place: the window, or false: the content fills the space, so the window gets all of it. again: the window. widths: a list.
+
+## Execution Behavior
+
+1. Build the content once in the whole space and measure it. Does it scroll, or need several pages, or say that it takes all
+   the height it is given (a picture, a page of a book)? Then the window is full screen, as ever.
+2. place: h over 0.8 of the space's height: false. Width = the content's, not under min_w, not over max_w or the space
+   less a gap on both sides. The window stands in the middle, a gap above the lower edge, where the thumb is.
+3. n windows float already: it stands n * step higher, so that no bar is hidden; if that is higher than there is room, it
+   starts from the bottom again.
+4. Build the content again in that width; the height may change, so measure again. Make the window wider when its title or
+   a row would be cut.
+5. again: the lower edge and the middle stay where they are, the window grows and shrinks upwards.
+
+## Rules
+
+- A size, a place or full screen that the user chose is kept, and comes back the next time.
+- A small window is not a layout: the next program opens in front of it, not inside it.
+- Nothing in it may be cut that was not cut before. A tap beside a small list closes it.
+- Programs do nothing for this; it belongs to the window.
+
+## Translate
+
+Translate `place`, `again` and `widths` (arithmetic only) and run the examples. Then measure in your window system what the
+content needs before the window is shown.

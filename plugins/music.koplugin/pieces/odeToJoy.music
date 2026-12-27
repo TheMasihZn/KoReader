@@ -1,0 +1,12 @@
+---record
+type: music
+title: Ode to Joy
+by: Ludwig van Beethoven, 1824
+tempo: 112
+meter: 4/4
+A4: 440
+---
+# the theme of the Ninth Symphony, moved to C
+melody (string): E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:3/2 D4:1/2 D4:2
+melody: | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4:3/2 C4:1/2 C4:2
+bass (organ, 40%): [ C3+G3:4 | G2+D3:4 | C3+G3:4 | G2+D3:4 | ]x1 C3+G3:4 | G2+D3:4 | C3+G3:4 | G2+D3:2 C3+G3:2

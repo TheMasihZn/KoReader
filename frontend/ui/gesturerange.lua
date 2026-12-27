@@ -61,6 +61,8 @@ function GestureRange:match(gs)
             return false
         end
     end
+    local Motion = package.loaded["apps/kos/ui/motion"] -- UniOS: what opens now grows out of what was touched
+    if Motion and self.range then Motion.hit(type(self.range) == "function" and self.range() or self.range, gs) end
     return true
 end
 

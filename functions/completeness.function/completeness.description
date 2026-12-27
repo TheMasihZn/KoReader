@@ -1,0 +1,8 @@
+Opens every program made so far, one after the other, and says which are missing or do not work.
+
+Why: masih, 2026-12-23: "all previously built artifacts must be included outOfTheBox as a sanity check for working and
+completeness".
+
+- Kind: function
+- Code: frontend/apps/kos/completeness.lua, plugins/completeness.koplugin/main.lua, plugins/completeness.koplugin/_meta.lua, tests/kos/completenesstest.lua, tools/windowTests/completeness.lua
+- Check: luajit tests/kos/completenesstest.lua

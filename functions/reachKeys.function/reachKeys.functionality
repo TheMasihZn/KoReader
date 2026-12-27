@@ -13,13 +13,16 @@ symbols, the mode key), `letter`, or `other` (digits, punctuation, globe, arrows
 
 **opts**: min_px (smallest key side; UniOS uses 7 mm at the screen's dpi), max_px (largest; default the smaller side
 of the area's box), gap (px between keys, default 0), anchor {x, y} (where the thumb rests; default the area's centre:
-the circle's centre, the mean of the polygon's points, the box's centre).
+the circle's centre, the mean of the polygon's points, the box's centre), count (room for at least this many keys:
+all pages of a keyboard then have the same squares, and a key that is on several pages stays where it is).
+
+The area may say `from_right` and `from_bottom`: true when the hand is there; the squares are then counted from that corner.
 
 The example lines are [area, keys, opts]; the output lines list each placed key as [id, x, y, w, h].
 
 ## Output Contract
 
-size: the key side chosen. keys: every placed key with its square (the space bar may be wider). dropped: the ids that
+size: the key side chosen. box: the rectangle round all squares, used or not (the keyboard's place, the same on every page). keys: every placed key with its square (the space bar may be wider). dropped: the ids that
 did not fit, least important first out; when any are dropped one cell holds a key with id "more" (the caller pages
 the dropped keys in behind it). No two keys overlap; every key lies inside the area.
 
@@ -27,10 +30,10 @@ the dropped keys in behind it). No two keys overlap; every key lies inside the a
 
 1. A square of side s at (x, y) fits when its 4 corners, 4 edge middles and centre are inside the area
    (rect: inclusive edges; circle: distance <= r; polygon: even-odd ray test).
-2. Cells for side s: walk the area's bounding box in rows of pitch s + gap from its top-left, once with rows
+2. Cells for side s: walk the area's bounding box in rows of pitch s + gap from its top-left (from_right, from_bottom: mirrored, so the squares end at that corner), once with rows
    aligned and once with every second row shifted by half a pitch; keep the walk with more fitting squares.
    Positions rounded to whole pixels.
-3. Size: from max_px down, step max(1, floor(s * 0.04)), the first s whose cells hold every key; if none down to
+3. Size: from max_px down, step max(1, floor(s * 0.04)), the first s whose cells hold max(number of keys, count); if none down to
    min_px, s = min_px.
 4. Sort cells by squared distance of their centre from the anchor (ties: smaller x first).
 5. Sort keys: essential, then letter, then other; inside a group by rank, then by their given order. If there are
@@ -45,6 +48,8 @@ the dropped keys in behind it). No two keys overlap; every key lies inside the a
 
 - No key smaller than min_px, ever: keys are dropped behind "more" instead.
 - Pure: no screen, no files.
+- The caller (masih, 2026-12-26): the area ends one key gap before the screen's edges and above the bar of the window below,
+  always the same height, so the keyboard has one place for good; nothing is painted between the keys but the page's own colour.
 
 ## Translate
 

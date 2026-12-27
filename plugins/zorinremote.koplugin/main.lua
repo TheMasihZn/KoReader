@@ -202,7 +202,6 @@ function RemoteViewport:init()
         height = self.vp_h,
         bordersize = 1,
         color = Blitbuffer.COLOR_GRAY_9,
-        background = Blitbuffer.gray(0.10),
         padding = 2,
         CenterContainer:new{
             dimen = Geom:new{ w = self.vp_w - 4, h = self.vp_h - 4 },

@@ -464,7 +464,8 @@ local function hiddenByKeyboard(window)
     local r = window.rect
     local bar = window.workspace and 0 or window.nav_bar and window.nav_bar:getSize().h or 0
     local bottom = r and r.y + r.h or Device.screen:getHeight()
-    return math.max(0, bottom - bar - info.rect.y)
+    local hidden = bottom - bar - info.rect.y
+    return hidden > 0 and hidden + Size.padding.default or 0
 end
 
 --- A narrow window gets more rows, so every button stays wide enough to tap.
@@ -488,6 +489,7 @@ end
 function Terminal:build(window, width, height)
     self.input_dialog = window
     self.covered = hiddenByKeyboard(window)
+    window.flows_around = true -- it ends above the keyboard, so nothing of it is bent (apps/kos/lensview.lua)
     local room = math.max(1, height - self.covered)
     local buttons = ButtonTable:new{ width = width, buttons = splitRows(self:buttonRows(), width), zero_sep = true, show_parent = window }
     local chrome = 2 * (Size.border.inputtext + Size.padding.default + Size.margin.default)

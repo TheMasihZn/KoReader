@@ -16,6 +16,7 @@ local CenterContainer = require("ui/widget/container/centercontainer")
 local CheckButton = require("ui/widget/checkbutton")
 local Device = require("device")
 local Geom = require("ui/geometry")
+local Fit = require("apps/kos/ui/fit")
 local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local GestureRange = require("ui/gesturerange")
@@ -27,6 +28,7 @@ local ScrollHtmlWidget = require("ui/widget/scrollhtmlwidget")
 local ScrollTextWidget = require("ui/widget/scrolltextwidget")
 local Size = require("ui/size")
 local TextBoxWidget = require("ui/widget/textboxwidget")
+local TextWidget = require("ui/widget/textwidget")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -95,14 +97,59 @@ local TextViewer = InputContainer:extend{
     },
 }
 
+--- UniOS: a short text gets a window of its own size at the bottom of the screen (apps/kos/ui/fit.lua); a long one all of it.
 function TextViewer:init(reinit)
+    local own = self._own
+    if not own then
+        own = { width = self.width, height = self.height }
+        self._own = own
+    end
+    self.width, self.height, self.fit = own.width, own.height, nil
+    self:_build(reinit)
+    if self.fit_content == false or not Fit.enabled() then return end
+    local text_h, text_w = self:_naturalSize()
+    if not text_h then return end
+    local around = self.height - self.scroll_widget.height
+    local gap = Size.padding.default
+    local area = Fit.area()
+    local h = text_h + around
+    if h >= self.height then return end
+    local place = Fit.place(area, { w = text_w + 2 * (self.text_padding + self.text_margin), h = h },
+        { gap = gap, min_w = math.min(self.width, Screen:scaleBySize(400)), max_w = self.width })
+    if not place then return end
+    self.fit = place
+    self.width, self.height = place.w, place.h
+    if self.scroll_widget.free then self.scroll_widget:free() end
+    self:_build(true)
+end
+
+--- What the text takes when nothing cuts it: height and width, or nil when that is not known.
+function TextViewer:_naturalSize()
+    local box = self.box_widget
+    if not self.is_txt then
+        local h = box.getSinglePageHeight and box:getSinglePageHeight()
+        return h, self.width
+    end
+    local lines = box.vertical_string_list
+    if not lines or not box.line_height_px then return end
+    if #lines * box.line_height_px > Screen:getHeight() then return end -- long: not worth measuring
+    local widest = 0
+    for paragraph in (type(self.text) == "string" and self.text or ""):gmatch("[^\n]+") do
+        local t = TextWidget:new{ text = paragraph, face = box.face }
+        widest = math.max(widest, t:getSize().w)
+        t:free()
+    end
+    return #lines * box.line_height_px, widest + Size.padding.default
+end
+
+function TextViewer:_build(reinit)
     local screen_w = Screen:getWidth()
     local screen_h = Screen:getHeight()
 
-    self.align = "center"
+    self.align = self.fit and "bottom" or "center"
     self.region = Geom:new{
         w = screen_w,
-        h = screen_h,
+        h = self.fit and self.fit.y + self.fit.h or screen_h,
     }
     self.width = self.width or screen_w - Screen:scaleBySize(30)
     self.height = self.height or screen_h - Screen:scaleBySize(30)

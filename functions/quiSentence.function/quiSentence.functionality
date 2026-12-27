@@ -22,7 +22,8 @@ At most 4 commands: `panel open <id> [left|right|bottom|float|tile]`, `panel clo
 
 ## Execution Behavior
 
-The surest way first; stop at the first that answers.
+The surest way first; stop at the first that answers. With our own small model (function commandModel) step 3 comes
+before step 2: it is asked with its short prompt, and the known words only say whether it is sure, or stand in for it.
 
 1. **Learned.** The log holds a command with the same sentence (small letters, no accents or punctuation), and it was
    not taken back: its commands, if they pass the check of step 4.

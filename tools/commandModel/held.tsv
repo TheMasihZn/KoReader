@@ -1,0 +1,48 @@
+hey can you pull up the terminal real quick	panel open terminal
+I'd like history on the left half please	panel open history left
+we don't need the dictionary anymore, shut it	panel close dictionary
+milk is finished, put it on the shopping list	delta shopping + milk
+jot down that the plumber comes on Tuesday in my notes	delta notes + the plumber comes on Tuesday OR delta notes + that the plumber comes on Tuesday
+scrap number two on the shopping list	delta shopping - 2
+oops, that was wrong, revert it	back
+bookmark the current state so I can return to it	snapshot
+restore 0000	back 0000
+push everything to my other devices	sync
+continue here with what I had on the tablet	resume
+terminal at the bottom and settings on the right	panel open terminal bottom|panel open settings right
+swap: close files, open reminders	panel close files|panel open reminders
+what did I put on my notes?	show notes
+how many legs does a spider have	none
+I'm bored	none
+set an alarm for seven	none
+play some jazz	none
+یه لحظه ترمینالو بیار بالا	panel open terminal
+دیکشنری رو بچسبون سمت چپ	panel open dictionary left
+دیگه به تنظیمات کاری ندارم، ببندش	panel close settings
+ماست تموم شده، بزنش تو لیست خرید	delta shopping + ماست
+تو یادداشت‌ها بنویس فردا زنگ بزنم به بابا	delta notes + فردا زنگ بزنم به بابا
+مورد دوم خرید رو خط بزن	delta shopping - 2
+نه نه، برگردونش به قبل	back
+همین الان رو نگه دار که بعداً برگردم بهش	snapshot
+برو به ۰۰۰۰	back 0000
+همه چی رو بفرست رو بقیه دستگاه‌ها	sync
+کارایی که رو تبلت باز بود رو همینجا ادامه بده	resume
+تاریخچه پایین باشه، فایل‌ها هم راست	panel open history bottom|panel open files right
+فایل‌ها رو ببند جاش یادآورها رو بیار	panel close files|panel open reminders
+تو لیست خریدم چی هست الان؟	show shopping
+امروز حالم خوب نیست	none
+قدبلندترین کوه ایران چیه	none
+یه آهنگ شاد بذار	none
+ساعت هفت بیدارم کن	none
+mi serve il terminale, a destra	panel open terminal right
+via il dizionario	panel close dictionary
+segna caffè nella spesa	delta shopping + caffè
+leva il terzo appunto	delta notes - 3
+ho sbagliato, torna indietro	back
+quanto dista la luna	none
+ich brauche das Terminal links	panel open terminal left
+Wörterbuch kann weg	panel close dictionary
+pack noch Butter auf die Einkaufsliste	delta shopping + Butter
+streich den zweiten Punkt von der Einkaufsliste	delta shopping - 2
+gleich alles mit dem Laptop ab	sync
+wie spät ist es in Tokio	none

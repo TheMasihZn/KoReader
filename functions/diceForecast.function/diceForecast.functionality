@@ -1,0 +1,27 @@
+# Function: diceForecast.function
+
+## Input Contract
+
+The rolls, oldest first, each 1 to 6. They may be thrown here (fair, loaded, sticky) or written down by hand.
+
+## Output Contract
+
+The examples: `window` (rolls, N) = [counts of the six faces, chi² in tenths, p in thousandths]; `forecast` (rolls) = [chance of each face, likeliest face, chance that the die is not fair]; chances in thousandths, rounded.
+
+## Execution Behavior
+
+1. Window of N: each face is expected N/6 times, with a spread of sqrt(5N/36). z = (count - N/6) / spread. chi² = sum of (count - N/6)² / (N/6), five free faces; p is its tail.
+2. Three explanations, with 0.98, 0.01, 0.01 before the first roll: fair (1/6 always), loaded ((count + 1) / (n + 6)), sticky (the same, counted only after the face that came last).
+3. After each roll the weight of each is multiplied by the chance it had given to that roll, and the three are divided by their sum.
+4. The forecast is their mixture. It is made and scored before the roll is known.
+5. Score: right answers, bits won against always saying 1/6, and coins: one on the likeliest face each time, five for one.
+
+## Rules
+
+- A distance from pure chance is not a forecast. A fair die has one in every window and no memory: the next roll stays 1/6. The program must say so.
+  300 fair dice, 1000 rolls each: nothing won, none called unfair. A die that shows one face 30 % more: 1.5 coins for each roll.
+- The rolls written down by hand are only ever added to; "-" takes the one before it back.
+
+## Translate
+
+Translate `tail`, `window`, `add` and `forecast` first and run the examples, then the 300 fair dice.

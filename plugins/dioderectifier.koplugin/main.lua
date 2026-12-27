@@ -5,9 +5,7 @@ translations/diodeRectifier/diodeRectifier.m. The fields come from DiodeRectifie
 local DiodeRectifier = require("apps/kos/dioderectifier")
 local LatexArt = require("apps/kos/latexart")
 local Mat = require("apps/kos/mat")
-local MultiInputDialog = require("ui/widget/multiinputdialog")
 local SimWindow = require("apps/kos/simwindow")
-local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 
@@ -64,40 +62,22 @@ local function formulas(sim)
     }
 end
 
-local function params(_sim, apply)
-    local d
-    local fields = {}
-    for i, def in ipairs(DiodeRectifier.PARAMS) do
-        fields[i] = {
-            description = _(def.title) .. (def.unit ~= "" and " (" .. def.unit .. ")" or ""),
-            text = ("%.10g"):format(values[def.id]),
-        }
+-- the shared controls take every value of the MATLAB file: whole numbers on a ruler, the others on a line without an end
+local params = {}
+for i, def in ipairs(DiodeRectifier.PARAMS) do
+    local start = values[def.id]
+    params[i] = { key = def.id, name = _(def.title), unit = def.unit ~= "" and def.unit or nil, min = def.min, max = def.max }
+    if def.whole then
+        params[i].step = 1
+    else
+        params[i].open, params[i].from, params[i].to = true, math.max(def.min, start / 30), math.min(def.max, start * 30)
     end
-    d = MultiInputDialog:new{
-        title = _("Rectifier parameters"),
-        fields = fields,
-        buttons = {{
-            { text = _("Cancel"), id = "close", callback = function() UIManager:close(d) end },
-            { text = _("Apply"), is_enter_default = true, callback = function()
-                local typed = d:getFields()
-                UIManager:close(d)
-                for i, def in ipairs(DiodeRectifier.PARAMS) do
-                    local v = tonumber(typed[i]) or values[def.id]
-                    v = math.max(def.min, math.min(def.max, v))
-                    values[def.id] = def.whole and Mat.round(v) or v
-                end
-                apply(make())
-            end },
-        }},
-    }
-    UIManager:show(d)
-    d:onShowKeyboard()
 end
 
 function App:launchApp()
     SimWindow.open{
         title = _("Diode rectifier"), make = make, advance = advance, scene = scene, formulas = formulas,
-        params = params, export = function(sim) return LatexArt.tikz(scene(sim)) end, fps = 8,
+        params = params, values = values, changed = function() return make() end, export = function(sim) return LatexArt.tikz(scene(sim)) end, fps = 8,
     }
 end
 

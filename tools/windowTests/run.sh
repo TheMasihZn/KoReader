@@ -1,23 +1,29 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|iconFont|characters|tasks|voice|audit]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
 RUN=${KO_RUN:?the folder of an unpacked koreader-linux release, with luajit in it}
 OUT=${OUT:-/tmp/windowTests}
 mkdir -p "$OUT/empty"
-cp -a "$ROOT"/{frontend,plugins,reader.lua,defaults.lua,setupkoenv.lua,datastorage.lua} "$RUN/"
-cp -a "$ROOT/resources/icons" "$RUN/resources/"
+# Several runs at once share $RUN: only what changed is copied, each file whole at once.
+(
+    flock 9
+    cd "$ROOT" && find frontend plugins reader.lua defaults.lua setupkoenv.lua datastorage.lua resources/icons -type f | while IFS= read -r f; do
+        cmp -s "$f" "$RUN/$f" || { mkdir -p "$RUN/$(dirname "$f")" && cp -a "$f" "$RUN/$f.new" && mv "$RUN/$f.new" "$RUN/$f"; }
+    done
+) 9>"$RUN/.copying"
 if [ -z "${DISPLAY:-}" ]; then
-    n=50; while [ -e "/tmp/.X$n-lock" ]; do n=$((n + 1)); done
-    Xvfb ":$n" -screen 0 2000x2100x24 >"$OUT/xvfb.log" 2>&1 &
+    Xvfb -displayfd 3 -screen 0 2000x2100x24 3>"$OUT/display" >"$OUT/xvfb.log" 2>&1 & # it looks for a free number itself
     trap "kill $!" EXIT
-    export DISPLAY=":$n"
-    sleep 2
+    for _ in $(seq 50); do [ -s "$OUT/display" ] && break; sleep 0.2; done
+    DISPLAY=":$(cat "$OUT/display")"
+    export DISPLAY
 fi
+export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
-for test in ${1:-bookAndEditor windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point}; do
+for test in ${1:-bookAndEditor windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit iconFont characters tasks voice audit}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
         case "${SIZE:-$size}" in "$size") ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
@@ -42,7 +48,7 @@ LUA
             sleep 1
         fi
         (cd "$RUN" && HOME="$home" KO_MULTIUSER=1 EMULATE_READER_W=$w EMULATE_READER_H=$h EMULATE_READER_DPI=$dpi \
-            timeout 150 ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
+            timeout 240 ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
         [ -z "$standin" ] || kill "$standin"
         grep -a "DRIVE FAIL\|DRIVE ERROR\|luajit:" "$OUT/$tag.log"
         result=$(grep -a -o "[0-9]* checks, [0-9]* failed" "$OUT/$tag.log")

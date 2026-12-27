@@ -108,11 +108,20 @@ function Style.unique(apps)
 end
 
 --- The last area in `hits` that contains the point (areas drawn later lie on top).
-function Style.hitAt(hits, x, y)
+function Style.hitAt(hits, x, y, slop)
     for i = #hits, 1, -1 do
         local h = hits[i]
         if x >= h.x and x < h.x + h.w and y >= h.y and y < h.y + h.h then return h end
     end
+    -- beside everything, but only just: the nearest one is meant (`slop` pixels at most)
+    local best, least = nil, (slop or 0) ^ 2
+    for i = #hits, 1, -1 do
+        local h = hits[i]
+        local dx, dy = math.max(h.x - x, 0, x - h.x - h.w + 1), math.max(h.y - y, 0, y - h.y - h.h + 1)
+        local far = dx * dx + dy * dy
+        if far < least then best, least = h, far end
+    end
+    return best
 end
 
 --- Heights where the five folds of the wallpaper begin at u (0..1, left to right).
@@ -144,10 +153,10 @@ function Style.wallpaperColour(v, dark, e1, e2, e3, e4, e5)
     return r, g, b
 end
 
---- The same at a point, rounded.
-function Style.wallpaperAt(u, v, dark)
-    local r, g, b = Style.wallpaperColour(v, dark, unpack(Style.wallpaperFolds(u)))
-    return math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5)
+--- Colour of the wallpaper at (u, v) in 0..1: the gradient that lies under everything.
+function Style.wallpaperAt(u, v, dark, aspect)
+    local c = require("apps/kos/ui/sky").at(u, v, dark, aspect)
+    return math.floor(c[1] + 0.5), math.floor(c[2] + 0.5), math.floor(c[3] + 0.5)
 end
 
 ---------------------------------------------------------------- on the device
@@ -229,6 +238,8 @@ local function loadIcon(file, size, keep_colour)
 end
 
 function Style.paintIcon(bb, file, x, y, size, keep_colour)
+    local night = not keep_colour and Style.dark() and require("apps/kos/appicons").nightTile(file)
+    if night then file, keep_colour = night, true end
     local ok, icon = pcall(loadIcon, file, size, keep_colour)
     if not ok or not icon then return end
     local w, h = icon.bb:getWidth(), icon.bb:getHeight()
@@ -265,7 +276,12 @@ function Style.wallpaper(w, h)
             if dark then bb:invertRect(0, 0, w, h) end
         end)
     end
-    if not done then require("apps/kos/winwall").draw(bb, w, h, dark) end
+    if not done and require("apps/kos/ui/sky").active() then
+        bb:setInverse(require("device").screen.bb:getInverse()) -- of the same kind as the screen: copying is much faster
+        bb:paintRect(0, 0, w, h, Blitbuffer.COLOR_WHITE) -- the gradient lies under it already
+    elseif not done then
+        require("apps/kos/winwall").draw(bb, w, h, dark)
+    end
     wall = { key = key, bb = bb }
     return bb
 end
@@ -306,13 +322,42 @@ function Painter:app(app, x, y, size)
     Style.paintIcon(self.bb, file, self.x + x, self.y + y, size, colour)
 end
 
+--- A TextWidget that is not cut: what is longer than max_width gets smaller letters, down to 0.8 of their size.
+function Style.fit(args)
+    local TextWidget, Font = require("ui/widget/textwidget"), require("ui/font")
+    local face = args.face
+    local t = TextWidget:new(args)
+    for step = 9, 8, -1 do
+        if not args.max_width or not t:isTruncated() then break end
+        t:free()
+        local again = {}
+        for k, v in pairs(args) do again[k] = v end
+        again.face = Font:getFace(face.orig_font, face.orig_size * step / 10)
+        t = TextWidget:new(again)
+    end
+    return t
+end
+
+--- The name below an icon: on two lines when one is too short for it.
+function Painter:name(str, x, y, w, rgb, opts)
+    local best, first, second = self:measure(str, opts), str, nil
+    if best > w then
+        for i in str:gmatch("() ") do
+            local a, b = str:sub(1, i - 1), str:sub(i + 1)
+            local longest = math.max(self:measure(a, opts), self:measure(b, opts))
+            if longest < best then best, first, second = longest, a, b end
+        end
+    end
+    local h = self:text(first, x, y, w, rgb, opts)
+    return second and h + self:text(second, x, y + h, w, rgb, opts) or h
+end
+
 --- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
     if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
-    local TextWidget = require("ui/widget/textwidget")
     local face = require("ui/font"):getFace("cfont", opts.size or 14)
-    local t = TextWidget:new{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
+    local t = Style.fit{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
     local s = t:getSize()
     local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
     if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end
@@ -441,7 +486,9 @@ function Style.panel()
     end
     -- `takes_all` = a touch on no area is swallowed too. (Not called `modal`: UIManager keeps modal widgets on top.)
     function Panel:_touch(ges, kind)
-        local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y)
+        local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y, Style.dp(10))
+        local Motion = package.loaded["apps/kos/ui/motion"]
+        if h and Motion then Motion.hit(h, ges) end -- what opens now grows out of it
         if h and h[kind] then h[kind]() end
         return h ~= nil or self.takes_all == true
     end

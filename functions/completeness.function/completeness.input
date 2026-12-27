@@ -1,0 +1,8 @@
+a window, b window|q|q
+a missing, b window||
+a error, b nothing, c screen||
+a bad paint, b window||
+a bad close, b window||
+onlyWifi window, onlyGone missing||
+a window, b dies, c window||
+|q, alm|q

@@ -386,7 +386,8 @@ end
 function Windows.rememberPlace(win, place, shares)
     local app = win.kos_app
     if not (app and app.id and G_reader_settings) then return end
-    require("apps/kos/windowstate").set(app.id, { place = place, shares = shares, opacity = place == "float" and win.opacity or nil })
+    require("apps/kos/windowstate").set(app.id, { place = place, shares = shares, opacity = place == "float" and win.opacity or nil,
+        fit = place == "float" and win.fit and true or nil })
 end
 
 --- Maximized is remembered too, for apps that have a place to come back to.
@@ -395,8 +396,11 @@ function Windows.rememberMax(win, max)
     if not (app and app.id and G_reader_settings) then return end
     local WindowState = require("apps/kos/windowstate")
     local saved = WindowState.get(app.id)
-    if not saved then return end
-    WindowState.set(app.id, { place = saved.place, shares = saved.shares, opacity = saved.opacity, max = max or nil })
+    if not saved then
+        if not win.fit then return end
+        saved = { place = "float", fit = true }
+    end
+    WindowState.set(app.id, { place = saved.place, shares = saved.shares, opacity = saved.opacity, fit = saved.fit, max = max or nil })
 end
 
 --- Programs open in small windows that make room for each other (setting kos_make_room, default on).
@@ -420,7 +424,7 @@ function Windows.targetFor(app)
     local saved = app and app.id and require("apps/kos/windowstate").get(app.id)
     local room = Windows.makesRoom() and app ~= nil
     if saved and saved.place and saved.place ~= "full" then
-        return { place = saved.place, shares = saved.shares, max = saved.max, opacity = saved.opacity, auto = true, room = room }
+        return { place = saved.place, shares = saved.shares, max = saved.max, opacity = saved.opacity, fit = saved.fit, auto = true, room = room }
     end
     if saved and saved.place == "full" and room then
         return Windows.othersVisible() and { place = "tile", auto = true, room = true } or nil
@@ -759,6 +763,7 @@ local function windowMenu(win, after)
         title = Windows.displayTitle(win),
         buttons = {
             {{ text = _("Bring to front"), callback = act(function() Windows.raise(win) end) }},
+            {{ text = _("Close"), callback = act(function() win:close() end) }},
             { { text = _("Dock left"), callback = act(function() Windows.place(win, "left") end) },
               { text = _("Dock bottom"), callback = act(function() Windows.place(win, "bottom") end) },
               { text = _("Dock right"), callback = act(function() Windows.place(win, "right") end) } },
@@ -769,7 +774,6 @@ local function windowMenu(win, after)
                callback = act(function() require("apps/kos/assistslot").openApp(win.kos_app) end) }},
             {{ text = _("New window of this app"), enabled = win.kos_app ~= nil, callback = act(function() Windows.newInstance(win) end) }},
             {{ text = _("Window shape…"), callback = act(function() Windows.shapeMenu(win.kos_app and win.kos_app.id, win) end) }},
-            {{ text = _("Close"), callback = act(function() win:close() end) }},
         },
     }
     UIManager:show(dialog)

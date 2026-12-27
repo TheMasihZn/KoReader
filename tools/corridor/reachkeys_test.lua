@@ -67,5 +67,31 @@ p = R.plan({ kind = "rect", x = 0, y = 0, w = 1400, h = 400 }, keyset(), { min_p
 t = byId(p)
 check(p.size == 100 and t[" "].w > 100, "space bar grows into spare cells")
 
+-- counted from the hand's corner: the same squares on every page, all with the same distance, none touching the edge
+for _, size in ipairs{ { 904, 2197 }, { 1812, 2000 }, { 1400, 900 } } do
+    local w, h, gap = size[1] - 6, size[2] - 6, 6
+    local r = math.min(w * 0.95, h * 0.45)
+    local area = { kind = "polygon", points = { { w, h } }, from_right = true, from_bottom = true }
+    for i = 0, 12 do
+        local a = math.pi + i / 12 * (math.pi / 2)
+        area.points[#area.points + 1] = { w + r * math.cos(a), h + r * math.sin(a) }
+    end
+    local all = keyset()
+    local few = {}
+    for i = 1, 12 do few[i] = all[i] end
+    local a = R.plan(area, all, { min_px = 30, gap = gap, count = #all })
+    local b = R.plan(area, few, { min_px = 30, gap = gap, count = #all })
+    check(a.size == b.size and a.box.x == b.box.x and a.box.y == b.box.y and a.box.w == b.box.w and a.box.h == b.box.h, "the same squares on both pages")
+    check(a.box.y + a.box.h == h and a.box.x + a.box.w <= w, "they end at the hand's corner")
+    local apart = true
+    for _, k in ipairs(a.keys) do
+        for _, m in ipairs(a.keys) do
+            if k ~= m and k.y == m.y and m.x > k.x and m.x - k.x - k.w < gap then apart = false end
+            if (h - k.y - k.h) % (a.size + gap) ~= 0 then apart = false end
+        end
+    end
+    check(apart and #a.dropped == 0, "equal rows, no distance under the gap, no key left out")
+end
+
 print(string.format("reachkeys: %d checks, %d failures", checks, fails))
 os.exit(fails == 0 and 0 or 1)

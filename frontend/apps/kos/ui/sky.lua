@@ -1,0 +1,153 @@
+--[[--
+The look of UniOS: a gradient lies under everything, night blue or pale blue, and nothing on the screen is white
+(functions/uniosTheme.function). It is the look of the program Simulations.
+
+Programs know nothing about it. They paint black on white as KOReader always did; on the way to the screen the
+kernel (kernel/qcore/src/sky.rs) puts the gradient where the page is white and keeps contrast for all other colours.
+So also a program that is written later cannot have a white background.
+
+    Sky.install()        once, right after the device is known
+    Sky.active()         is the look on? Not on e-ink, where paper is the best background there is
+    Sky.shade(bb, x, y, w, h, dim)   darkens a part, 0 … 0.43, in the light and in the dark look alike
+    Sky.present(page)    a new buffer with what the screen shows of `page`
+]]
+
+local Sky = {}
+
+--- The two ends of the gradient, 0xRRGGBB, the same as in tokens.json.
+Sky.COLORS = { light = { 0xD6E6F7, 0x96BEE8 }, dark = { 0x0A1020, 0x0E1E42 } }
+
+--- Pure: the gradient at u, v (0 … 1), for a picture that is `aspect` times as wide as high. {r, g, b}
+function Sky.at(u, v, dark, aspect)
+    local c = Sky.COLORS[dark and "dark" or "light"]
+    local g = (u - 0.72) * (aspect or 0.9)
+    local t = math.max(0, math.min(1, v * 0.82 + 0.18 * math.min(1, math.sqrt(g * g + (v - 0.1) ^ 2) * 1.3)))
+    local k, out = t * t * (3 - 2 * t), {}
+    for i, unit in ipairs{ 65536, 256, 1 } do
+        local a, b = math.floor(c[1] / unit) % 256, math.floor(c[2] / unit) % 256
+        out[i] = a + (b - a) * k
+    end
+    return out
+end
+
+local kernel, installed
+local sky, shown = {}, nil -- the gradient, and the buffer that goes to the screen
+
+local function setting() return G_reader_settings and G_reader_settings:readSetting("kos_sky") end
+
+-- kos_sky: "on" or "off"; nothing is stored before the first start
+function Sky.active() return installed == true and setting() ~= "off" end
+
+local function screen() return require("device").screen end
+
+local function rgb32(bb) return bb:getType() == require("ffi/blitbuffer").TYPE_BBRGB32 end
+
+local function gradient(w, h, dark)
+    if sky.w ~= w or sky.h ~= h or sky.dark ~= dark then
+        if sky.bb then sky.bb:free() end
+        local BB = require("ffi/blitbuffer")
+        local c = Sky.COLORS[dark and "dark" or "light"]
+        sky = { w = w, h = h, dark = dark, bb = BB.new(w, h, BB.TYPE_BBRGB32) }
+        kernel.sky(sky.bb, c[1], c[2])
+    end
+    return sky.bb
+end
+
+-- 0 day, 1 night, 2 night with a buffer that KOReader has turned round while painting (everywhere but on Android)
+local function mode(page)
+    if not screen().night_mode then return 0 end
+    if os.getenv("IS_ANDROID") then return 1 end
+    return page:getInverse() == 1 and 2 or 1
+end
+
+-- x, y, w, h as they lie in memory
+local function put(out, page, x, y, w, h)
+    kernel.present(out, page, gradient(page.w, page.h, screen().night_mode == true), x, y, w, h, mode(page))
+end
+
+local function buffer(old, page)
+    if old and (old.w ~= page.w or old.h ~= page.h) then old:free() old = nil end
+    local BB = require("ffi/blitbuffer")
+    local out = old or BB.new(page.w, page.h, BB.TYPE_BBRGB32)
+    out:setRotation(page:getRotation())
+    out:setInverse(0)
+    return out
+end
+
+function Sky.present(page)
+    local out = buffer(nil, page)
+    put(out, page, 0, 0, page.w, page.h)
+    return out
+end
+
+function Sky.shade(bb, x, y, w, h, dim)
+    x, y, w, h = bb:getBoundedRect(math.floor(x), math.floor(y), math.ceil(w), math.ceil(h))
+    if w <= 0 or h <= 0 then return end
+    if not Sky.active() or not rgb32(bb) then return bb:darkenRect(x, y, w, h, dim) end
+    x, y, w, h = bb:getPhysicalRect(x, y, w, h)
+    kernel.shade(bb, x, y, w, h, math.max(144, math.min(255, math.floor(255 * (1 - dim) + 0.5))))
+end
+
+local function wrap(fb)
+    -- a laptop: the part that changed
+    if fb._render then
+        local render = fb._render
+        function fb:_render(page, x, y, w, h)
+            if not Sky.active() or not rgb32(page) then return render(self, page, x, y, w, h) end
+            local fresh = not shown or shown.w ~= page.w or shown.h ~= page.h
+            shown = buffer(shown, page)
+            if fresh then put(shown, page, 0, 0, page.w, page.h)
+            else put(shown, page, page:getPhysicalRect(x, y, w, h)) end
+            return render(self, shown, x, y, w, h)
+        end
+    end
+    -- Android: always the whole window
+    if fb._updateWindow then
+        local update = fb._updateWindow
+        function fb:_updateWindow()
+            local page = self.full_bb or self.bb
+            if not Sky.active() or not rgb32(page) then return update(self) end
+            shown = buffer(shown, page)
+            put(shown, page, 0, 0, page.w, page.h)
+            local own = self.full_bb
+            self.full_bb = shown
+            local ok, err = pcall(update, self)
+            self.full_bb = own
+            if not ok then error(err, 0) end
+        end
+    end
+    local shot = fb.shot
+    function fb:shot(filename)
+        if not Sky.active() or not rgb32(self.bb) then return shot(self, filename) end
+        local page = self.full_bb or self.bb
+        local out = Sky.present(page)
+        out:writePNG(filename, self.device:hasBGRFrameBuffer())
+        out:free()
+    end
+end
+
+function Sky.install()
+    if installed ~= nil then return installed end
+    installed = false
+    local Device = require("device")
+    if Device:hasEinkScreen() then return false end
+    local why
+    kernel, why = require("apps/kos/qcore").screen()
+    if not kernel then
+        require("logger").warn("Sky: no gradient, the kernel does not have it:", why)
+        return false
+    end
+    installed = true
+    wrap(Device.screen)
+    if not setting() then -- masih, 2026-12-25: not white. The night look first; the tile "Dark mode" changes it
+        G_reader_settings:saveSetting("kos_sky", "on")
+        if not Device.screen.night_mode then
+            Device.screen:toggleNightMode()
+            G_reader_settings:saveSetting("night_mode", true)
+        end
+    end
+    require("apps/kos/material").paper = true
+    return true
+end
+
+return Sky

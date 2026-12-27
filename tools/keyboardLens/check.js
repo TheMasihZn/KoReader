@@ -17,16 +17,30 @@ const freeRows = (band, covered) => Array.from({ length: band.h }, (_, i) => cov
 
 const cases = read('input'), answers = read('output'), text = [], wants = [];
 cases.forEach((steps, c) => {
-  let map;
+  let map, alone = false;
   steps.forEach((step, s) => {
     const [name, a, b, reach, keep] = step, want = answers[c][s];
-    if (name === 'gap' || name === 'hole') {
-      map = name === 'gap' ? Lens.gap(box(a), freeRows(box(a), b.map(box))) : keep ? null : Lens.hole(box(a), Lens.reachRect(box(a), box(b), reach));
+    if (name === 'gap' || name === 'hole' || name === 'bridge') {
+      map = name === 'bridge' ? Lens.bridge(box(a), box(b), reach) : name === 'gap' ? Lens.gap(box(a), freeRows(box(a), b.map(box))) : keep ? null : Lens.hole(box(a), Lens.reachRect(box(a), box(b), reach));
       if (!keep) check(!map === !want, `js case ${c + 1} step ${s + 1}`);
       // the Kotlin side gets the outer rectangle, because it has no `keep`
-      text.push(name === 'gap' ? ['gap', ...a, ...b.flat()] : ['hole', ...a, ...(want ? want.slice(1) : b)]); wants.push([want, c, s, name]);
+      text.push(name === 'bridge' ? ['bridge', ...a, ...b, reach] : name === 'gap' ? ['gap', ...a, ...b.flat()] : ['hole', ...a, ...(want ? want.slice(1) : b)]); wants.push([want, c, s, name]);
+    } else if (name === 'strip') { // JavaScript only
+      map = Lens.strip(box(a), box(b), step[3], step[4]); alone = true;
+      check(!map === !want, `js case ${c + 1} step ${s + 1}`);
+    } else if (name === 'rows') { // JavaScript only
+      map = Lens.rows(a.map(box), box(b)); alone = true;
+      check(!map === !want, `js case ${c + 1} step ${s + 1}`);
+    } else if (name === 'pair') { // JavaScript only: on Android use two holes
+      map = Lens.pair(box(a), box(b), box(reach), keep); alone = true;
+      check(!map === !want, `js case ${c + 1} step ${s + 1}`);
+    } else if (name === 'pace' && map) {
+      check(Math.abs(Lens.pace(map, ...step.slice(1)) * 1000 - want) <= 1.01, `js case ${c + 1} step ${s + 1}: pace`);
+    } else if (name === 'glide') {
+      check(same(Lens.glide(...step.slice(1)), want, 1.01), `js case ${c + 1} step ${s + 1}: glide`);
     } else if (name === 'toScreen' || name === 'toSource') {
       if (map) check(same(map[name](a, b), want, 1.01), `js case ${c + 1} step ${s + 1}: ${map[name](a, b)} not ${want}`);
+      if (alone) return;
       text.push([name, a, b]); wants.push([want, c, s, name]);
     }
   });
@@ -39,7 +53,7 @@ console.log(`lens.js: ${n} checks, ${bad} failed`);
   const shaderText = out.slice(0, out.indexOf('=====')), lines = out.slice(out.indexOf('=====') + 6).trim().split('\n').map(JSON.parse);
   n = bad = 0;
   lines.forEach((got, i) => { const [want, c, s, name] = wants[i];
-    check(name === 'gap' || name === 'hole' ? !got === !want : same(got, want, 1.01), `kotlin case ${c + 1} step ${s + 1}: ${JSON.stringify(got)} not ${want}`); });
+    check(name === 'gap' || name === 'hole' || name === 'bridge' ? !got === !want : same(got, want, 1.01), `kotlin case ${c + 1} step ${s + 1}: ${JSON.stringify(got)} not ${want}`); });
   check(lines.length === wants.length, 'kotlin answers every line');
   console.log(`KeyboardLens.kt: ${n} checks, ${bad} failed`);
   if (!kit) return;
@@ -63,7 +77,7 @@ console.log(`lens.js: ${n} checks, ${bad} failed`);
     return r === 255 && g === 255 ? null : (r * 65536 + g * 256 + b) / 16;
   };
   lines.forEach((got, i) => { const [want, c, s, name] = wants[i];
-    if (name === 'gap' || name === 'hole') { u = got; return; }
+    if (name === 'gap' || name === 'hole' || name === 'bridge') { u = got; return; }
     if (name !== 'toSource' || !u) return;
     const [, x, y] = text[i], q = [at(x, y, 0), at(x, y, 1)];
     // the shader leaves what lies outside the bent part where it is; the functions say "nothing" there

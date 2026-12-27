@@ -95,15 +95,21 @@ function HttpInspector:start()
     -- seems to solve strange issues with Chrome.
     -- local ServerClass = require("ui/message/streammessagequeueserver")
     local ServerClass = require("ui/message/simpletcpserver")
-    self.http_socket = ServerClass:new{
-        host = "*",
-        port = settings.port,
-        receiveCallback = function(data, id) return self:onRequest(data, id) end,
-    }
-    local ok, err = self.http_socket:start()
+    -- Something else may listen there already (UniOS's language model uses 8080 too): then the next free port.
+    -- Not on a Kindle, whose firewall was opened for one port only.
+    local ok, err
+    for port = settings.port, math.min(65535, settings.port + (Device:isKindle() and 0 or 9)) do
+        self.http_socket = ServerClass:new{
+            host = "*",
+            port = port,
+            receiveCallback = function(data, id) return self:onRequest(data, id) end,
+        }
+        ok, err = self.http_socket:start()
+        if ok then self.running_port = port break end
+    end
     if ok then
         self.http_messagequeue = UIManager:insertZMQ(self.http_socket)
-        logger.dbg("HttpInspector: Server listening on port " .. settings.port)
+        logger.info("HttpInspector: Server listening on port", self.running_port)
     else
         logger.err("HttpInspector: Failed to start server:", err)
         self.http_socket = nil
@@ -167,7 +173,7 @@ function HttpInspector:addToMainMenu(menu_items)
             {
                 text_func = function()
                     if self:isRunning() then
-                        return T(_("Listening on port %1"), settings.port)
+                        return T(_("Listening on port %1"), self.running_port or settings.port)
                     else
                         return _("Not running")
                     end

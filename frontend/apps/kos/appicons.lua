@@ -74,36 +74,8 @@ function AppIcons.stem(text)
     return (text:gsub("%d+", ""):gsub("[%s%.…]+$", ""):gsub("%s+", " "):lower())
 end
 
--- A word in a line and the icon it stands for (kos.menu.<icon>). The first that fits is taken, so order matters.
-AppIcons.WORDS = {
-    { "side by side", "sidebyside" }, { "beside", "sidebyside" }, { "unpin", "unpin" }, { "remove from desktop", "delete" },
-    { "add to desktop", "adddesktop" }, { "taskbar", "pin" }, { "wallpaper", "wallpaper" }, { "change icon", "icon" }, { "icon", "icon" },
-    { "about", "about" }, { "help", "help" }, { "home", "main" }, { "open windows", "windows" }, { "window", "windows" }, { "turn off", "off" }, { "disable", "off" },
-    { "turn on", "on" }, { "enable", "on" }, { "sleep", "autosuspend" }, { "restart", "restart_koreader" }, { "power", "poweroff" },
-    { "delete", "delete" }, { "remove", "delete" }, { "clear", "delete" }, { "rename", "rename" }, { "copy", "copy" }, { "cut", "cut" },
-    { "paste", "paste" }, { "download", "download" }, { "upload", "upload" }, { "export", "exporter" }, { "import", "download" },
-    { "update", "ota_update" }, { "sync", "progress_sync" }, { "reload", "reload" }, { "refresh", "reload" }, { "undo", "reset" },
-    { "reset", "reset" }, { "default", "reset" }, { "send", "send" }, { "share", "share" }, { "search", "search" }, { "find", "search" },
-    { "dictionar", "dictionary_lookup" }, { "wikipedia", "wikipedia_lookup" }, { "translat", "language_support" }, { "language", "language" },
-    { "keyboard", "keyboard_layout" }, { "gesture", "taps_and_gestures" }, { "tap", "gesture_overview" }, { "hold", "long_press" },
-    { "wi-fi", "network_wifi" }, { "wifi", "network_wifi" }, { "network", "network" }, { "battery", "battery" }, { "brightness", "light" },
-    { "light", "light" }, { "warmth", "autowarmth" }, { "night", "night_mode" }, { "dark", "night_mode" }, { "color", "color" }, { "colour", "color" },
-    { "font", "font" }, { "text size", "size" }, { "size", "size" }, { "margin", "margin" }, { "width", "autoturn" }, { "height", "scrolling" },
-    { "rotat", "screen_rotation" }, { "full screen", "fullscreen" }, { "fullscreen", "fullscreen" }, { "screenshot", "screenshot" },
-    { "sound", "sound" }, { "read aloud", "sound" }, { "audio", "sound" }, { "volume", "sound" }, { "voice", "voice" }, { "micro", "voice" },
-    { "timer", "read_timer" }, { "alarm", "screen_timeout" }, { "remind", "screen_notification" }, { "notif", "screen_notification" },
-    { "clock", "history" }, { "time", "time" }, { "date", "time" }, { "history", "dictionary_lookup_history" }, { "recent", "dictionary_lookup_history" },
-    { "statistic", "statistics" }, { "bookmark", "bookmarks" }, { "highlight", "highlight_options" }, { "favorite", "favorites" },
-    { "collection", "collections" }, { "cover", "coverimage" }, { "image", "coverimage" }, { "picture", "coverimage" }, { "calibre", "calibre" },
-    { "folder", "folder" }, { "file", "file" }, { "document", "document" }, { "book", "book" }, { "page", "page" }, { "status bar", "status_bar" },
-    { "filter", "show_filter" }, { "sort", "sort_by" }, { "order", "sort_by" }, { "list", "list" }, { "grid", "filemanager_display_mode" },
-    { "move", "move" }, { "account", "account" }, { "user", "account" }, { "password", "lock" }, { "lock", "lock" }, { "key", "lock" },
-    { "bug", "debug" }, { "debug", "debug" }, { "log", "list" }, { "plugin", "plugin_management" }, { "app", "app" }, { "ai", "ai" }, { "alm", "alm" },
-    { "math", "math" }, { "latex", "math" }, { "formula", "math" }, { "zoom", "panel_zoom_options" }, { "link", "follow_links" },
-    { "new", "new" }, { "add", "new" }, { "create", "new" }, { "edit", "edit" }, { "change", "edit" }, { "save", "document_auto_save" },
-    { "minimize", "minimize" }, { "maximize", "fullscreenapp" }, { "close", "close" }, { "cancel", "close" }, { "exit", "exit" }, { "quit", "exit" },
-    { "open", "open" }, { "show", "view" }, { "view", "view" }, { "hide", "handmade_hidden_flows" }, { "settings", "setting" }, { "option", "quick_toggles" },
-}
+-- A word in a line and the icon it stands for (kos.menu.<icon>), from apps/kos/icons.data.csv. The first that fits is taken, so order matters.
+AppIcons.WORDS = require("apps/kos/iconmeanings").words()
 
 --- The icons a line's words stand for, best first. A word counts only from its beginning ("tap" is not in "metaphor").
 function AppIcons.words(text)
@@ -200,6 +172,16 @@ function AppIcons.suits()
 end
 function AppIcons.freeSuits() suits = nil end
 
+--- File of any symbol with rings in a look: a suit, or a character (apps/kos/characters.lua). Written on first use.
+function AppIcons.pictureOf(symbol, look)
+    local file = ("%s/%s-%s-%s.svg"):format(cacheDir(), symbol.id, look.tile or "none", (look.color or "#000000"):sub(2))
+    if exists(file) then return file end
+    makeDir(cacheDir())
+    if not write(file, AppIcons.suitSVG(symbol, look)) then return nil end
+    seen[file] = true
+    return file
+end
+
 --- File of suit number n in a look. Written on first use.
 function AppIcons.suitFile(n, look)
     look = look or {}
@@ -226,8 +208,19 @@ function AppIcons.standard(name, text, used)
         local f = builtIn("kos.menu." .. word)
         if f and not (used and used[f]) then file = f; break end
     end
+    if not file and text then -- no known word: the icon with the nearest meaning, in any language
+        local near = require("apps/kos/iconmeanings").near(AppIcons.stem(text))
+        local f = near and builtIn("kos.menu." .. near)
+        if f and not (used and used[f]) then file = f end
+    end
     if file and used then used[file] = true end
     return file or AppIcons.suitFile(AppIcons.hash(name) % AppIcons.SUITS + 1) or builtIn("kos.menu.app")
+end
+
+--- The icon of a meaning ("play", "latex source"), whatever language the button is written in; nil when it is not in the list.
+function AppIcons.meaning(means)
+    local icon = require("apps/kos/iconmeanings").exact(means)
+    return icon and (AppIcons.userFile("kos.line." .. icon) or builtIn("kos.menu." .. icon))
 end
 
 function AppIcons.file(name, text, used) return AppIcons.userFile(name) or AppIcons.standard(name, text, used) end
@@ -240,6 +233,25 @@ function AppIcons.line(id, text, used)
     local name = AppIcons.lineName(id, text)
     return AppIcons.file(name, text, used), name
 end
+
+--- A black tile with a white sign would be turned into a white tile in the night look. There it is a blue one instead.
+-- The file of the blue one, or nil for any other icon.
+function AppIcons.nightTile(file)
+    local name = file:match("(kos%.app%.[%w_%-]+)%.svg$") or file:match("(%d+%-black%-%w+)%.svg$")
+    if not name then return nil end
+    local night = ("%s/night-%s.svg"):format(cacheDir(), name)
+    if file:sub(1, #BUILT_IN) == BUILT_IN and exists(night) then return night end
+    local f = io.open(file, "rb")
+    local svg = f and f:read("*a")
+    if f then f:close() end
+    if not svg or AppIcons.hasColour(svg) or not svg:find('fill="#f', 1, true) then return nil end
+    svg = svg:gsub('"#000"', '"' .. AppIcons.NIGHT .. '"'):gsub('"#000000"', '"' .. AppIcons.NIGHT .. '"')
+    makeDir(cacheDir())
+    if not write(night, svg) then return nil end
+    seen[night] = true
+    return night
+end
+AppIcons.NIGHT = "#34507f"
 
 local coloured = {}
 --- Does this icon file have a colour of its own? (Then night mode leaves it alone.)
@@ -261,6 +273,13 @@ local function changed()
     seen, coloured = {}, {}
     require("apps/kos/winstyle").forgetIcons()
     require("ui/uimanager"):setDirty("all", "ui")
+    require("apps/kos/iconfont").later() -- it becomes a character too
+end
+
+--- Icon files changed without this module: they are looked for again.
+function AppIcons.seenAgain()
+    seen, coloured = {}, {}
+    require("apps/kos/winstyle").forgetIcons()
 end
 
 function AppIcons.save(name, svg)

@@ -188,6 +188,7 @@ function AppRegistry:getApps()
         if a.order ~= b.order then return a.order < b.order end
         return tostring(a.title) < tostring(b.title)
     end)
+    require("apps/kos/iconfont").seen(apps)
     return AppRegistry.arrange(apps, AppRegistry.userOrder(), AppRegistry.sortMode())
 end
 
@@ -255,7 +256,9 @@ function AppRegistry:canSplit(app)
 end
 
 --- Starts an app. Never lets an app's error take the whole UI down.
--- @param opts optional { split = { next_to = Pane|nil, dir = "row"|"column"|nil } } to open it in the Workspace
+-- Returns true when the app started, or nil and the reason.
+-- @param opts optional { force = true: no questions first, check = true: only looked at (apps/kos/completeness.lua),
+--   so no reminder fires and no message is shown } or { split = { next_to = Pane|nil, dir = "row"|"column"|nil } } to open it in the Workspace
 function AppRegistry:launch(app, opts)
     local AppWindow = require("apps/kos/appwindow")
     local split = opts and opts.split
@@ -278,14 +281,16 @@ function AppRegistry:launch(app, opts)
     if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end
     local Debugger = require("apps/kos/debugger")
     if Debugger.isDisabled(app.id) then
+        if opts and opts.check then return nil, "it is switched off, because UniOS closed while it was starting" end
         UIManager:show(InfoMessage:new{
             text = T(_("%1 is switched off because KOReader closed while it was starting.\n\nSwitch it on again in Home screen menu > Debug."), app.title),
         })
         return
     end
+    local check = opts and opts.check
     Debugger.launching(app.id)
     -- Event-driven reminders (and anything else) can react to an app opening.
-    UIManager:broadcastEvent(Event:new("KosAppOpened", app.id))
+    if not check then UIManager:broadcastEvent(Event:new("KosAppOpened", app.id)) end
     AppWindow.pending_target = split
     if app.id == "texteditor" then app.plugin.next_window = split end -- its window opens once a file is chosen
     local Windows = require("apps/kos/windows")
@@ -312,11 +317,14 @@ function AppRegistry:launch(app, opts)
     if ok then Debugger.started(app.id) else Debugger.failed(app.id, err) end
     if not ok then
         logger.err("AppRegistry: failed to launch", app.id, err)
+        if check then return nil, tostring(err) end
         UIManager:show(InfoMessage:new{
             text = T(_("Could not open %1:\n%2"), app.title, tostring(err)),
             icon = "notice-warning",
         })
+        return nil, tostring(err)
     end
+    return true
 end
 
 return AppRegistry

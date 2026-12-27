@@ -33,15 +33,15 @@ APPS = {
     "phase": "data_trending", "restbot": "bot", "idetouchpad": "cursor_click", "entropy": "scales", "alphabet": "text_font", "livestate": "globe_arrow_forward",
     "formulas": "math_formula", "themes": "paint_brush", "quicktoggles": "options", "reminders": "alert",
     "servicecenter": "server", "terminal": ">_", "colabai": "rocket", "errorinbox": "error_circle",
-    "frames": "slide_multiple", "voicewave": "mic", "experiments": "beaker", "ideoutputs": "branch_fork",
+    "frames": "slide_multiple", "voicewave": "mic", "voicenotes": "mic_record", "experiments": "beaker", "ideoutputs": "branch_fork",
     "studio": "code_block", "latexsymbols": "math_symbols", "sheets": "table_simple", "latexview": "eye",
     "jsonview": "braces", "keyboardlayout": "keyboard", "readingcomfort": "lightbulb", "appinstaller": "apps_add_in",
-    "pendulums": "pulse", "updates": "arrow_sync", "lightlab": "flash", "icons": "image_edit", "viewer3d": "cube",
-    "snapshot": "camera", "versions": "document_multiple", "texteditor": "note_edit", "httpinspector": "plug_connected",
-    "SSH": "lock_closed", "qrclipboard": "qr_code", "whatsbuilt": "text_bullet_list_square", "gdrive": "cloud",
+    "pendulums": "pulse", "bodies": "planet", "dice": "DICE", "music": "music_note_2", "djai": "guitar", "models": "brain", "gaze": "eye_tracking", "modules": "layer_diagonal", "tasks": "gauge", "updates": "arrow_sync", "lightlab": "flash", "icons": "image_edit", "viewer3d": "cube",
+    "characters": "emoji", "snapshot": "camera", "versions": "document_multiple", "texteditor": "note_edit", "httpinspector": "plug_connected",
+    "SSH": "lock_closed", "qrclipboard": "qr_code", "whatsbuilt": "text_bullet_list_square", "completeness": "checkmark", "gdrive": "cloud",
     "assistant": "person_voice", "zorinremote": "desktop", "voxelroom": "cube_multiple", "privbridge": "shield",
     # apps that only the Android start screen has
-    "allapps": "grid", "devices": "phone_laptop", "traffic": "arrow_bidirectional_up_down", "latex": "math_format_professional",
+    "allapps": "grid", "devices": "phone_laptop", "traffic": "arrow_bidirectional_up_down", "laptop": "laptop", "latex": "math_format_professional",
     "q": "brain_circuit", "keyboard": "keyboard_layout_float", "qtodo": "task_list_square_ltr", "screencam": "video",
     "recordplayer": "play_circle", "visualizer": "device_eq", "controlpanel": "table_settings", "koreader": "book_open_globe",
     "intellij": "code", "reader": "book", "claude": "sparkle", "gemini": "star_emphasis", "send": "send",
@@ -114,16 +114,18 @@ MENUS = {
     "sound": "speaker_2", "voice": "mic", "ai": "sparkle", "app": "apps", "move": "arrow_move", "minimize": "subtract", "reset": "arrow_undo",
     "folder": "folder", "file": "document", "list": "list", "view": "eye", "lock": "lock_closed", "account": "person_circle",
     "book": "book_open", "page": "document_one_page", "battery": "battery_5", "light": "weather_sunny", "margin": "padding_left",
-    "math": "math_formula", "debug": "bug", "share": "share", "mail": "mail", "pulldown": "panel_top_gallery",
+    "math": "math_formula", "play": "play", "pause": "pause", "step": "next_frame", "parameters": "slide_settings",
+    "latexsource": "document_code", "music": "music_note_2", "bodies": "planet", "debug": "bug", "share": "share", "mail": "mail", "pulldown": "panel_top_gallery",
 }
 
 # what the Android start screen shows
-LAUNCHER_APPS = """allapps devices traffic latex q keyboard qtodo screencam recordplayer visualizer controlpanel koreader intellij
+LAUNCHER_APPS = """allapps djai models gaze privbridge devices traffic laptop latex q keyboard qtodo screencam recordplayer visualizer controlpanel koreader intellij
  reader claude gemini send drive linux java python shell app""".split()
 LAUNCHER_MENUS = """default edit send reload android pulldown sidebyside fullscreenapp about pin unpin icon reset open""".split()
 
 # drawn here, because Fluent has no such glyph (24 x 24 sheet)
-OWN = {">_": "M5.2 6.6L6.8 5L13.4 11.6L6.8 18.2L5.2 16.6L10.2 11.6Z M12.5 16.4L20 16.4L20 18.6L12.5 18.6Z"}
+OWN = {">_": "M5.2 6.6L6.8 5L13.4 11.6L6.8 18.2L5.2 16.6L10.2 11.6Z M12.5 16.4L20 16.4L20 18.6L12.5 18.6Z",
+       "DICE": "M6.5 3L17.5 3C19.43 3 21 4.57 21 6.5L21 17.5C21 19.43 19.43 21 17.5 21L6.5 21C4.57 21 3 19.43 3 17.5L3 6.5C3 4.57 4.57 3 6.5 3ZM9.35 7.80C9.35 6.94 8.66 6.25 7.80 6.25C6.94 6.25 6.25 6.94 6.25 7.80C6.25 8.66 6.94 9.35 7.80 9.35C8.66 9.35 9.35 8.66 9.35 7.80Z M17.75 7.80C17.75 6.94 17.06 6.25 16.20 6.25C15.34 6.25 14.65 6.94 14.65 7.80C14.65 8.66 15.34 9.35 16.20 9.35C17.06 9.35 17.75 8.66 17.75 7.80Z M13.55 12.00C13.55 11.14 12.86 10.45 12.00 10.45C11.14 10.45 10.45 11.14 10.45 12.00C10.45 12.86 11.14 13.55 12.00 13.55C12.86 13.55 13.55 12.86 13.55 12.00Z M9.35 16.20C9.35 15.34 8.66 14.65 7.80 14.65C6.94 14.65 6.25 15.34 6.25 16.20C6.25 17.06 6.94 17.75 7.80 17.75C8.66 17.75 9.35 17.06 9.35 16.20Z M17.75 16.20C17.75 15.34 17.06 14.65 16.20 14.65C15.34 14.65 14.65 15.34 14.65 16.20C14.65 17.06 15.34 17.75 16.20 17.75C17.06 17.75 17.75 17.06 17.75 16.20Z"}
 
 TILE = "M12 3L36 3C40.97 3 45 7.03 45 12L45 36C45 40.97 40.97 45 36 45L12 45C7.03 45 3 40.97 3 36L3 12C3 7.03 7.03 3 12 3Z"
 

@@ -80,12 +80,11 @@ function LatexPreview.createStrip(width, initial_text, dialog)
     local Size = require("ui/size")
     local TextWidget = require("ui/widget/textwidget")
     local UIManager = require("ui/uimanager")
-    local _ = require("gettext")
 
     local pad = Size.padding.small
     local bw = Size.border.thin
     local face = Font:getFace("infont", 16)
-    local placeholder = _("LaTeX preview (live as you type)")
+    local placeholder = "" -- a name for a folder needs no formula: nothing is said until there is one
 
     local function formatLine(src)
         local rendered = LatexPreview.render(src)
@@ -112,9 +111,8 @@ function LatexPreview.createStrip(width, initial_text, dialog)
         height = total_h,
         padding = pad,
         margin = 0,
-        bordersize = bw,
-        color = Blitbuffer.COLOR_LIGHT_GRAY,
-        background = Blitbuffer.Color8(0xF2),
+        bordersize = 0,
+        background = Blitbuffer.COLOR_WHITE,
         LeftContainer:new{
             dimen = Geom:new{ w = inner_w, h = line_h },
             tw,

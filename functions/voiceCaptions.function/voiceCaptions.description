@@ -1,0 +1,12 @@
+Writes what masih says on every page, like subtitles: the last sentence and the words being said now, in a card only as
+large as its text, above the window bar, taskbar and keyboard; gone 8 s after the last word; never takes a touch.
+
+Why: masih, 2026-12-26: "every page I go into must have the text of what I say"; the blank surface stayed empty
+because spoken text was shown only on the old Overview start page. Also found: after the first "Allow microphone",
+speech to text never started until UniOS was opened again.
+
+- Kind: code
+- Code: frontend/apps/kos/captions.lua, plugins/voicewave.koplugin/main.lua
+- Translations: none yet
+- Used by: the voice wave (after each poll of Q/voice/transcript.jsonl and Q/voice/partial.txt); setting kos_voice_captions
+- Check: luajit tools/corridor/captions_test.lua

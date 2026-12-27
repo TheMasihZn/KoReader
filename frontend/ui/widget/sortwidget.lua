@@ -18,6 +18,7 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local MultiConfirmBox = require("ui/widget/multiconfirmbox")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextWidget = require("ui/widget/textwidget")
 local TitleBar = require("ui/widget/titlebar")
@@ -170,58 +171,21 @@ function SortWidget:init()
     local padding = Size.padding.large
     self.width_widget = self.dimen.w - 2 * padding
     self.item_width = self.dimen.w - 2 * padding
-    self.footer_center_width = math.floor(self.width_widget * (22/100))
     self.footer_button_width = math.floor(self.width_widget * (12/100))
     self.item_height = Size.item.height_big
     -- group for footer
-    local chevron_left = "chevron.left"
-    local chevron_right = "chevron.right"
-    local chevron_first = "chevron.first"
-    local chevron_last = "chevron.last"
-    if BD.mirroredUILayout() then
-        chevron_left, chevron_right = chevron_right, chevron_left
-        chevron_first, chevron_last = chevron_last, chevron_first
-    end
-    self.footer_left = Button:new{
-        icon = chevron_left,
-        width = self.footer_button_width,
-        callback = function() self:prevPage() end,
-        bordersize = 0,
-        radius = 0,
-        show_parent = self,
-    }
-    self.footer_right = Button:new{
-        icon = chevron_right,
-        width = self.footer_button_width,
-        callback = function() self:nextPage() end,
-        bordersize = 0,
-        radius = 0,
-        show_parent = self,
-    }
     self.footer_first_up = Button:new{
-        icon = chevron_first,
+        icon = "move.up", -- only while an item is held for moving
         width = self.footer_button_width,
-        callback = function()
-            if self.marked > 0 then
-                self:moveItem(-1)
-            else
-                self:onGoToPage(1)
-            end
-        end,
+        callback = function() if self.marked > 0 then self:moveItem(-1) end end,
         bordersize = 0,
         radius = 0,
         show_parent = self,
     }
     self.footer_last_down = Button:new{
-        icon = chevron_last,
+        icon = "move.down",
         width = self.footer_button_width,
-        callback = function()
-            if self.marked > 0 then
-                self:moveItem(1)
-            else
-                self:onGoToPage(self.pages)
-            end
-        end,
+        callback = function() if self.marked > 0 then self:moveItem(1) end end,
         bordersize = 0,
         radius = 0,
         show_parent = self,
@@ -242,45 +206,42 @@ function SortWidget:init()
         radius = 0,
         show_parent = self,
     }
-    self.footer_page = Button:new{
-        text = "",
-        hold_input = {
-            title = _("Enter page number"),
-            input_type = "number",
-            hint_func = function()
-                return string.format("(1 - %s)", self.pages)
-            end,
-            callback = function(input)
-                local page = tonumber(input)
-                if page and page >= 1 and page <= self.pages then
-                    self:onGoToPage(page)
-                end
-            end,
-            ok_text = _("Go to page"),
-        },
-        call_hold_input_on_tap = true,
-        bordersize = 0,
-        margin = 0,
-        text_font_face = "pgfont",
-        text_font_bold = false,
-        width = self.footer_center_width,
+    self.footer_page = SeekBar:new{
+        width = self.width_widget - 4 * self.footer_button_width,
+        height = self.footer_ok:getSize().h,
         show_parent = self,
+        get = function() return self.show_page, self.pages end,
+        go = function(page) self:onGoToPage(page) end,
+        hold = function()
+            local dialog
+            local InputDialog = require("ui/widget/inputdialog")
+            dialog = InputDialog:new{
+                title = _("Enter page number"), input_type = "number", input_hint = ("(1 - %d)"):format(self.pages),
+                buttons = {{
+                    { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+                    { text = _("Go to page"), is_enter_default = true, callback = function()
+                        local page = tonumber(dialog:getInputText())
+                        if page and page >= 1 and page <= self.pages then
+                            UIManager:close(dialog)
+                            self:onGoToPage(page)
+                        end
+                    end },
+                }},
+            }
+            UIManager:show(dialog)
+            dialog:onShowKeyboard()
+        end,
     }
     self.page_info = HorizontalGroup:new{
         self.footer_cancel,
         self.footer_first_up,
-        self.footer_left,
         self.footer_page,
-        self.footer_right,
         self.footer_last_down,
         self.footer_ok,
     }
     table.insert(self.layout, {
         self.footer_cancel,
         self.footer_first_up,
-        self.footer_left,
-        self.footer_page,
-        self.footer_right,
         self.footer_last_down,
         self.footer_ok,
     })
@@ -450,36 +411,20 @@ function SortWidget:_populateItems()
         self:moveFocusTo(1, self.marked - idx_offset)
     end
 
-    -- NOTE: We forgo our usual "Page x of y" wording because of space constraints given the way the widget is currently built
-    self.footer_page:setText(T(C_("Pagination", "%1 / %2"), self.show_page, self.pages), self.footer_center_width)
-    if self.pages > 1 then
-        self.footer_page:enable()
-    else
-        self.footer_page:disableWithoutDimming()
-    end
-    local chevron_first = "chevron.first"
-    local chevron_last = "chevron.last"
-    if BD.mirroredUILayout() then
-        chevron_first, chevron_last = chevron_last, chevron_first
-    end
     if self.marked > 0 then
         -- setIcon will recreate the frame, but we want to preserve the focus inversion
         self.footer_cancel.preselect = self.footer_cancel.frame.invert
         self.footer_cancel:setIcon("cancel", self.footer_button_width)
         self.footer_cancel.callback = function() self:onCancel() end
-        self.footer_first_up:setIcon("move.up", self.footer_button_width)
-        self.footer_last_down:setIcon("move.down", self.footer_button_width)
     else
         self.footer_cancel.preselect = self.footer_cancel.frame.invert
         self.footer_cancel:setIcon("exit", self.footer_button_width)
         self.footer_cancel.callback = function() self:onClose() end
-        self.footer_first_up:setIcon(chevron_first, self.footer_button_width)
-        self.footer_last_down:setIcon(chevron_last, self.footer_button_width)
     end
-    self.footer_left:enableDisable(self.show_page > 1)
-    self.footer_right:enableDisable(self.show_page < self.pages)
-    self.footer_first_up:enableDisable(self.show_page > 1 or (self.marked > 0 and self.marked > 1))
-    self.footer_last_down:enableDisable(self.show_page < self.pages or (self.marked > 0 and self.marked < #self.item_table))
+    self.footer_first_up:showHide(self.marked > 0)
+    self.footer_last_down:showHide(self.marked > 0)
+    self.footer_first_up:enableDisable(self.marked > 1)
+    self.footer_last_down:enableDisable(self.marked > 0 and self.marked < #self.item_table)
     UIManager:setDirty(self, function()
         return "ui", self.dimen
     end)

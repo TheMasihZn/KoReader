@@ -9,6 +9,9 @@ The language model inside this APK (`apps/kos/localmodel.lua`).
 The Android side (org/koreader/launcher/ai/LocalModel.kt) runs llama.cpp's server at LocalModel.ENDPOINT.
 Another model is used when a .gguf file lies in Q/.q/models/llm/ (the newest one wins). On the desktop, or in
 an APK without the model, the state is "none" and every call does nothing.
+
+LocalModel.commands is the same for UniOS's own small model, which only turns sentences into commands of the screen
+(apps/kos/quisentence.lua). Its file lies in Q/.q/models/commands/; without one its state is "none".
 ]]
 
 local _ = require("gettext")
@@ -19,6 +22,7 @@ local LocalModel = {
     -- an answer blocks the screen while it is written, so the small local model keeps it short
     MAX_TOKENS = 512,
 }
+LocalModel.commands = { ENDPOINT = "http://127.0.0.1:8081/v1/chat/completions" }
 
 --- Replaceable for tests: { status = fn() -> string|nil, start = fn(), stop = fn() }
 LocalModel._device = nil
@@ -47,38 +51,44 @@ local function jniCall(method, sig, returns_string)
     end)
 end
 
-local function device()
-    return LocalModel._device or {
-        status = function() return jniCall("localModelStatus", "()Ljava/lang/String;", true) end,
-        start = function() return jniCall("localModelStart", "()V") end,
-        stop = function() return jniCall("localModelStop", "()V") end,
-    }
-end
-
---- "none", "off", "unpacking" (percent), "nospace" (MB missing), "starting", "ready" or "failed" (reason).
-function LocalModel.state()
-    local status = device().status()
-    if type(status) ~= "string" or status == "" then return "none" end
-    local state, detail = status:match("^(%S+)%s*(.*)$")
-    return state or "none", detail ~= "" and detail or nil
-end
-
-function LocalModel.start() device().start() end
-function LocalModel.stop() device().stop() end
-
---- What to tell the user when the model can't answer yet; nil when it can (or when there is none to wait for).
-function LocalModel.waitText()
-    local state, detail = LocalModel.state()
-    if state == "unpacking" then
-        return T(_("The model on this phone is being unpacked (%1%). This happens once."), detail or "0")
-    elseif state == "starting" or state == "off" then
-        return _("The model on this phone is starting. Ask again in a few seconds.")
-    elseif state == "nospace" then
-        return T(_("The model on this phone needs %1 MB more free storage."), detail or "?")
-    elseif state == "failed" then
-        return T(_("The model on this phone did not start: %1"), detail or "?")
+-- name: how the Android side calls this model
+local function addCalls(model, name)
+    local function device()
+        return model._device or {
+            status = function() return jniCall(name .. "Status", "()Ljava/lang/String;", true) end,
+            start = function() return jniCall(name .. "Start", "()V") end,
+            stop = function() return jniCall(name .. "Stop", "()V") end,
+        }
     end
-    return nil
+
+    --- "none", "off", "unpacking" (percent), "nospace" (MB missing), "starting", "ready" or "failed" (reason).
+    function model.state()
+        local status = device().status()
+        if type(status) ~= "string" or status == "" then return "none" end
+        local state, detail = status:match("^(%S+)%s*(.*)$")
+        return state or "none", detail ~= "" and detail or nil
+    end
+
+    function model.start() device().start() end
+    function model.stop() device().stop() end
+
+    --- What to tell the user when the model can't answer yet; nil when it can (or when there is none to wait for).
+    function model.waitText()
+        local state, detail = model.state()
+        if state == "unpacking" then
+            return T(_("The model on this phone is being unpacked (%1%). This happens once."), detail or "0")
+        elseif state == "starting" or state == "off" then
+            return _("The model on this phone is starting. Ask again in a few seconds.")
+        elseif state == "nospace" then
+            return T(_("The model on this phone needs %1 MB more free storage."), detail or "?")
+        elseif state == "failed" then
+            return T(_("The model on this phone did not start: %1"), detail or "?")
+        end
+        return nil
+    end
 end
+
+addCalls(LocalModel, "localModel")
+addCalls(LocalModel.commands, "commandModel")
 
 return LocalModel

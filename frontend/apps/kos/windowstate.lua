@@ -4,7 +4,8 @@ Where each program's window was when it was last moved, sized or closed.
 It is kept twice. The settings (kos_place_<app id>) answer at once. The state log Q/.q/state/windows/<device>.jsonl
 (apps/kos/qstate.lua) holds every change, append-only, as `window.<app id>.activeFrame`:
 
-    { place = "float", x =, y =, width =, height = (shares of the free area, so it fits any screen), max =, opacity = }
+    { place = "float", x =, y =, width =, height = (shares of the free area, so it fits any screen), max =, opacity =,
+      fit = (as high as its content) }
 
 A device whose settings know nothing of a program asks the log, so the window comes back as it was on the other one.
 ]]
@@ -16,12 +17,12 @@ local store -- the open log, false when Q or its instance is not known
 --- Pure: settings record ↔ log record.
 function WindowState.toFrame(p)
     local s = p.shares or {}
-    return { place = p.place, x = s.x, y = s.y, width = s.w, height = s.h, max = p.max, opacity = p.opacity }
+    return { place = p.place, x = s.x, y = s.y, width = s.w, height = s.h, max = p.max, opacity = p.opacity, fit = p.fit }
 end
 function WindowState.fromFrame(f)
     if type(f) ~= "table" or type(f.place) ~= "string" then return nil end
     local shares = f.x and f.y and f.width and f.height and { x = f.x, y = f.y, w = f.width, h = f.height } or nil
-    return { place = f.place, shares = shares, max = f.max, opacity = f.opacity }
+    return { place = f.place, shares = shares, max = f.max, opacity = f.opacity, fit = f.fit }
 end
 
 local function log()

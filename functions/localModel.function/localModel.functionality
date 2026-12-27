@@ -27,6 +27,9 @@ host, or an older app) is null.
 | ready | | the server answers |
 | failed | reason | it ended by itself; the last line of its log |
 
+**A second model** may run beside it, only for sentences to commands (function commandModel): its own file in
+`Q/.q/models/commands/` or the line `commands=` in `bundle.txt`, port 8081, 2048 tokens of context, the same states.
+
 ## Output Contract
 
 1. **The server:** `http://127.0.0.1:8080`, reachable only from the phone itself. It speaks the OpenAI chat format at

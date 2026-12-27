@@ -165,12 +165,15 @@ local steps = {
         for _ = 1, 5 do button("Step") end
         G_reader_settings:saveSetting("night_mode", false)
         shot("slits")
-        if panel.full > panel.height then
+        local high = panel.max_height
+        panel:setWidth(panel.width, math.floor(panel.full * 0.6)) -- too low for all of them
+        do
             local px, py = panel.dimen.x + 3, panel.dimen.y + panel.dimen.h * 0.8
-            send("touch", px, py) send("pan", px, py - 2000, { px, py }) send("pan_release", px, py - 2000)
-            check(panel.offset == panel.full - panel.height, "the controls scroll")
+            send("touch", px, py) send("pan", px, 8, { px, py }) send("pan_release", px, 8)
+            check(panel.offset == panel.full - panel.height, "the controls scroll: " .. panel.offset .. " of " .. panel.full - panel.height)
             shot("scrolled")
             panel.offset = 0
+            panel:setWidth(panel.width, high)
         end
         local before = cfg.wavelength_nm
         drag("wavelength_nm", 0.5, 0.3, -10 * Style.dp(8), 0)

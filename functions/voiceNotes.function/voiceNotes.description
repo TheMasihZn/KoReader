@@ -1,0 +1,11 @@
+Voice messages like Telegram's: hold the microphone to record, let go to keep, slide left to throw away, slide up to lock;
+each note is a bubble with ▶, its waveform, length, time and what was said in it.
+
+Why: masih, 2026-12-26: "we need to take voice, record it like Telegram and show it. Why isn't this done yet?"
+
+- Kind: code
+- Code: frontend/apps/kos/voicenotes.lua, plugins/voicenotes.koplugin/main.lua
+- Android side (other repository, IntellijCommunityAndroid): koreaderapp voice/VoiceNote.kt, MainActivity.voiceNoteStart, voiceNoteProgress, voiceNoteStop, voiceNoteCancel
+- Translations: none yet
+- Used by: UniOS program "Voice notes"
+- Check: luajit tools/corridor/voicenotes_test.lua

@@ -49,6 +49,7 @@ local Button = InputContainer:extend{
     icon_height = Screen:scaleBySize(DGENERIC_ICON_SIZE),
     icon_rotation_angle = 0,
     align = "center", -- or "left"
+    signs = nil, -- { { text, icon file }, … } of all buttons beside this one: when the text does not fit, what tells more, icon or word (apps/kos/infospace.lua)
     line_icon = nil, -- a line of a menu, with its icon on the left (apps/kos/appicons.lua): the set of icons already in that menu
     preselect = false,
     callback = nil,
@@ -82,6 +83,9 @@ local Button = InputContainer:extend{
     vsync = nil, -- when "flash_ui" is enabled, allow bundling the highlight with the callback, and fence that batch away from the unhighlight. Avoid delays when callback requires a "partial" on Kobo Mk. 7, c.f., ffi/framebuffer_mxcfb for more details.
 }
 
+--- What the icon before the text of a button takes, with the space after it.
+function Button.iconRoom() return Screen:scaleBySize(18) + Size.padding.large end
+
 function Button:init()
     if self.menu_style then
         self.align = "left"
@@ -110,7 +114,7 @@ function Button:init()
 
     local outer_pad_width = 2*self.padding_h + 2*self.margin + 2*self.bordersize -- unscaled_size_check: ignore
     local icon_size = self.line_icon and self.text and Screen:scaleBySize(18) or nil
-    local icon_gap = Size.padding.large
+    local icon_gap = icon_size and Button.iconRoom() - icon_size
     if icon_size then outer_pad_width = outer_pad_width + icon_size + icon_gap end
 
     -- If this button could be made smaller while still not needing truncation
@@ -130,7 +134,7 @@ function Button:init()
         local face = Font:getFace(self.text_font_face, self.text_font_size)
         local max_width = self.max_width or self.width
         if max_width then
-            max_width = max_width - outer_pad_width
+            max_width = math.max(1, max_width - outer_pad_width) -- a very narrow button: no room beside its icon
         end
         self.label_widget = TextWidget:new{
             text = text,
@@ -154,7 +158,23 @@ function Button:init()
             self._min_needed_width = self.label_widget:getSize().w + checkmark_width + outer_pad_width
         end
         self.did_truncation_tweaks = false
-        if self.avoid_text_truncation and self.label_widget:isTruncated() then
+        if icon_size and self.icon_file and self.signs and #self.signs > 1 and self.label_widget:isTruncated() then
+            -- not enough room for icon and word in letters one can read: the one that tells more (apps/kos/infospace.lua)
+            local me
+            for i, s in ipairs(self.signs) do if s[1] == self.text then me = i end end
+            self.told_by = me and require("apps/kos/infospace").choose(self.signs, me, {
+                room = (self.max_width or self.width) - outer_pad_width + icon_size + icon_gap, icon = icon_size, gap = icon_gap }) or nil
+            if self.told_by == "word" then
+                self.label_widget:free(true)
+                self.line_icon = nil
+                return self:init()
+            elseif self.told_by then -- the beginning of the word says enough, or is not shown at all
+                self.label_widget:free(true)
+                self.label_widget = TextWidget:new{ text = text, lang = self.lang, max_width = max_width, fgcolor = fgcolor, bold = self.text_font_bold,
+                    face = Font:getFace(self.text_font_face, require("apps/kos/infospace").READABLE) }
+            end
+        end
+        if self.avoid_text_truncation and self.told_by ~= "icon" and self.told_by ~= "both" and self.label_widget:isTruncated() then
             self.did_truncation_tweaks = true
             local font_size_2_lines = TextBoxWidget:getFontSizeToFitHeight(reference_height, 2, 0)
             while self.label_widget:isTruncated() do
@@ -217,6 +237,7 @@ function Button:init()
             HorizontalSpan:new{ width = icon_gap },
             self.label_widget,
         }
+        if self.told_by == "icon" then content = AppIcons.widget(self.icon_file, icon_size, not self.enabled) end
     end
     local widget_size = self.label_widget:getSize()
     local label_container_height = reference_height or widget_size.h
@@ -241,7 +262,7 @@ function Button:init()
                 w = inner_width,
                 h = label_container_height,
             },
-            self.label_widget,
+            content,
         }
     end
     local background_color, border_color, radius
@@ -335,6 +356,7 @@ end
 
 function Button:setText(text, width)
     if text ~= self.text then
+        self:_crossfade()
         -- Don't trash the frame if we're already a text button, and we're keeping the geometry intact
         if self.text and width and width == self.width and not self.did_truncation_tweaks then
             self.text = text
@@ -348,8 +370,15 @@ function Button:setText(text, width)
     end
 end
 
+-- UniOS: a small button's old and new face cross over in a blur (apps/kos/ui/motion.lua)
+function Button:_crossfade()
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion then Motion.swap(self[1] and self[1].dimen) end
+end
+
 function Button:setIcon(icon, width)
     if icon ~= self.icon then
+        self:_crossfade()
         self.icon = icon
         self.width = width
         self.label_widget:free()
@@ -521,6 +550,7 @@ end
 
 function Button:onTapSelectButton()
     if self.enabled or self.allow_tap_when_disabled then
+        if self.icon_file and self.line_icon then require("apps/kos/infospace").saw(self.icon_file) end
         if self.callback then
             if G_reader_settings:isFalse("flash_ui") then
                 self.callback()
@@ -567,7 +597,7 @@ function Button:onTapSelectButton()
                 -- Check if the callback reset transparency...
                 is_translucent = is_translucent and self.show_parent.movable.alpha
 
-                UIManager:forceRePaint() -- Ensures whatever the callback wanted to paint will be shown *now*...
+                UIManager:forceRePaint("after") -- Ensures whatever the callback wanted to paint will be shown *now*...
                 if self.vsync then
                     -- NOTE: This is mainly useful when the callback caused a REAGL update that we do not explicitly fence via MXCFB_WAIT_FOR_UPDATE_COMPLETE already, (i.e., Kobo Mk. 7).
                     UIManager:waitForVSync() -- ...and that the EPDC will not wait to coalesce it with the *next* update,

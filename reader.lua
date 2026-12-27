@@ -162,6 +162,8 @@ end
 
 -- Setup device
 local Device = require("device")
+-- The look of UniOS, before anything is painted: a gradient under everything, never white (apps/kos/ui/sky.lua)
+pcall(function() require("apps/kos/ui/sky").install() end)
 
 -- Document renderers canvas
 local CanvasContext = require("document/canvascontext")
@@ -209,6 +211,8 @@ pcall(function() require("apps/kos/thumbinput").install() end)
 pcall(function() require("apps/kos/dragshape").install() end)
 -- Dialogs open where the last one was closed (apps/kos/dialogplace.lua)
 pcall(function() require("apps/kos/dialogplace").install() end)
+-- How windows, menus, buttons and lists move, the same everywhere (apps/kos/ui/motion.lua). Last: it shows what all others painted.
+pcall(function() require("apps/kos/ui/motion").install() end)
 
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)
@@ -261,6 +265,11 @@ if not Device:isStartupScriptUpToDate() then
     -- This will only return once the user has made a choice.
     UIManager:runOnce()
 end
+
+-- Every icon is a character of any text, new ones by themselves (apps/kos/iconfont.lua)
+pcall(function() require("apps/kos/iconfont").start() end)
+-- UniOS from modules: after some seconds this start counts as good (see apps/kos/modules.lua)
+pcall(function() require("apps/kos/modules").watch() end)
 
 -- Start app
 if exit_code then -- luacheck: ignore

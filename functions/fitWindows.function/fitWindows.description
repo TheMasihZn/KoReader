@@ -1,0 +1,9 @@
+Opens every window only as large as its content needs, at the bottom of the screen, instead of filling the screen with nothing.
+
+Why: masih, 2026-12-26: measure the space around a dialog and open its window so that it uses only the space it needs; an
+empty window is not full screen, it has just the room its text takes when it is drawn naturally.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/fit.lua, frontend/apps/kos/appwindow.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/windowcontent.lua, frontend/apps/kos/listwindow.lua, frontend/ui/widget/menu.lua, frontend/ui/widget/textviewer.lua, frontend/ui/widget/keyvaluepage.lua
+- Used by: every program window, list, text and table of UniOS; setting kos_fit_windows = false switches it off
+- Check: luajit tools/corridor/fit_test.lua; luajit tools/corridor/functioncases_test.lua; tools/windowTests/run.sh fit

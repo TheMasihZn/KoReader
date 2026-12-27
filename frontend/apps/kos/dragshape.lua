@@ -6,7 +6,8 @@ the touched card's picture and place, the real card disappears under it, and fro
 
 Here the shape becomes a window, the place where a window would land, a resize outline or a divider. While it moves, no
 window is painted. It only knows the newest place: whatever arrived while a frame was being drawn is skipped, so the
-shape jumps straight to the finger and never plays a queue of old places.
+shape jumps straight to the finger and never plays a queue of old places. Only between the finger and a landing place it
+glides, by a formula of the time that has passed, so late frames don't slow it down (not on e-ink).
 
     DragShape.grab(rect)          a drag starts; `rect` (or nil) is on the screen now and becomes the shape's picture
     DragShape.to(rect, style)     where the shape belongs; styles: "window", "place", "outline", "bar"
@@ -31,6 +32,8 @@ local DragShape = {
     EINK_FRAME_MS = 100, -- an e-ink panel needs about this long for its fastest update
     EINK_GRID = 8,
     SLOW_MS = 33,      -- slower than this three times in a row: go on with an outline
+    GLIDE = 30,        -- how quickly the shape glides to a landing place: 1/30 s is the spring's time (Lens.glide)
+    GLIDE_FRAME_MS = 8, -- no display shows more than 120 pictures a second
     MAX_POINTS = 4000,
 }
 
@@ -143,6 +146,59 @@ local function overNative(r)
     if N and N.over then N.over(r and require("ui/geometry"):new{ x = r.x, y = r.y, w = r.w, h = r.h } or nil) end
 end
 
+---- gliding
+
+-- Under the finger the shape is exactly where the finger is. When it leaves it for a landing place, comes back, or goes
+-- from one landing place to another, it keeps the place and the speed it has: what is drawn is the wanted place plus
+-- `s.off`, a distance that a critically damped spring brings to nothing (Lens.glide).
+local SIDES = { "x", "y", "w", "h" }
+
+local finger -- { x, y, at, vx, vy }: the finger's speed in pixels a second, from the touches
+
+local function follow(x, y)
+    local t = now()
+    if not finger or t - finger.at > 60 then finger = { x = x, y = y, at = t, vx = 0, vy = 0 } return end
+    local dt = t - finger.at
+    if dt < 8 then return end -- touches that waited come in one go
+    finger = { x = x, y = y, at = t, vx = (x - finger.x) * 1000 / dt, vy = (y - finger.y) * 1000 / dt }
+end
+
+local function speedOf(style)
+    if style == "place" or not finger or now() - finger.at > 60 then return { x = 0, y = 0, w = 0, h = 0 } end
+    return { x = finger.vx, y = finger.vy, w = 0, h = 0 }
+end
+
+-- The wanted place changes from one to another at once: the difference goes into `s.off`.
+local function leap(old, old_style, new, new_style)
+    local a, b = speedOf(old_style), speedOf(new_style)
+    local off = s.off or { at = now() }
+    for _, k in ipairs(SIDES) do
+        local o = off[k] or { 0, 0 }
+        off[k] = { o[1] + old[k] - new[k], o[2] + a[k] - b[k] }
+    end
+    s.off = off
+end
+
+-- Where the shape is drawn now, and as what.
+local function placeNow()
+    local want, off = s.want, s.off
+    if not (want and off) then s.off = nil return want, s.style end
+    local t = now()
+    local dt = (t - off.at) / 1000
+    off.at = t
+    local glide, still, r = require("apps/kos/lens").glide, true, {}
+    for _, k in ipairs(SIDES) do
+        local o = off[k]
+        o[1], o[2] = glide(o[1], o[2], 0, dt, DragShape.GLIDE)
+        if math.abs(o[1]) >= 0.5 or math.abs(o[2]) >= 20 then still = false end
+        r[k] = floor(want[k] + o[1] + 0.5)
+    end
+    if still then s.off = nil return want, s.style end
+    r.w, r.h = max(1, r.w), max(1, r.h)
+    -- the picture has one size only
+    return r, s.style == "window" and (r.w ~= want.w or r.h ~= want.h) and "place" or s.style
+end
+
 ---- drawing on the screen buffer
 
 -- The stand-in in UIManager's stack: whenever something below is painted, the shape is painted again on top of it.
@@ -204,7 +260,7 @@ end
 
 local function drawOnScreen()
     local bb = Dev().screen.bb
-    local old, new, style = s.shown, s.want, s.style
+    local old, new, style = s.shown, placeNow()
     local trail = paintTrail()
     if trail then copyBack(bb, trail) end
     if s.eink and style ~= "bar" and s.shown_style ~= "bar" and new then
@@ -229,6 +285,8 @@ end
 
 ---- frames
 
+local plan
+
 local function frame()
     if not s then return end
     s.planned = false
@@ -239,9 +297,10 @@ local function frame()
     end
     local started = now()
     if s.view then
-        launcher("dragShape", DragShape.message(s.style, s.want, s.points, s.drawn + 1))
+        local place, style = placeNow()
+        launcher("dragShape", DragShape.message(style, place, s.points, s.drawn + 1))
         s.drawn = #s.points
-        s.shown, s.shown_style = s.want, s.style
+        s.shown, s.shown_style = place, style
     else
         drawOnScreen()
     end
@@ -250,14 +309,18 @@ local function frame()
     s.started, s.ended = started, ended
     DragShape.stats.frames = DragShape.stats.frames + 1
     DragShape.stats.ms = DragShape.stats.ms + ended - started
-    s.slow = ended - started > DragShape.SLOW_MS and s.slow + 1 or 0
+    if s.shown_style == "window" then -- only the picture can be replaced by something quicker
+        s.slow = ended - started > DragShape.SLOW_MS and s.slow + 1 or 0
+    end
     if s.slow >= 3 and not s.view then s.simple = true end
+    if s.off then plan() end
 end
 
-local function plan()
+function plan()
     if s.planned then return end
     s.planned = true
-    local wait = DragShape.wait(now(), s.started, s.ended or 0, s.eink and DragShape.EINK_FRAME_MS or 0, DragShape.GAP_MS)
+    local every = s.eink and DragShape.EINK_FRAME_MS or s.off and DragShape.GLIDE_FRAME_MS or 0
+    local wait = DragShape.wait(now(), s.started, s.ended or 0, every, DragShape.GAP_MS)
     if wait <= 0 then UI():nextTick(frame) else UI():scheduleIn(wait / 1000, frame) end
 end
 
@@ -337,6 +400,8 @@ function DragShape.to(rect, style)
     local w = s.want
     if r and w and w.x == r.x and w.y == r.y and w.w == r.w and w.h == r.h and s.style == style
         and s.drawn == #s.points then return end
+    if r and w and not s.eink and s.style ~= "bar" and style ~= "bar"
+        and (style == "place" or s.style == "place") then leap(w, s.style, r, style) end
     s.want, s.style = r, style
     plan()
 end
@@ -457,6 +522,7 @@ function DragShape.install()
             -- A finger on something that can be dragged needs no more than Android's own 8 dp to start; elsewhere a
             -- short slip must stay a tap.
             local t = tevs[1]
+            if s and t and t.id ~= -1 and t.x and t.y and Dev().screen:getTouchRotation() == 0 then follow(t.x, t.y) end
             if t and t.id ~= -1 and t.x and t.y and #tevs == 1 and not self:getContact(t.slot) then
                 local grip = Dev().screen:getTouchRotation() == 0
                     and require("apps/kos/windows").isGrip(t.x, t.y)

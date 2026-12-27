@@ -273,6 +273,35 @@ function QuiSentence.request(sentence, qui)
     return { messages = messages, grammar = QuiSentence.grammar(names, snapshots), temperature = 0, max_tokens = 120, stream = false }
 end
 
+-- A name the small model can guess from the id needs no title.
+local function compactName(n)
+    local function key(s) return (tostring(s):lower():gsub("[%s%p]+", "")) end
+    return key(n.id) == key(n.title) and n.id or n.id .. "=" .. n.title
+end
+
+--- The short request for our own small model, which was taught exactly this form (tools/commandModel/generate.py: prompt).
+-- It needs no explanation of the commands and no examples; read() checks its answer like any other.
+function QuiSentence.compact(sentence, qui)
+    sentence = sentence:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    if sentence == "" then return nil, "no sentence" end
+    if #sentence > QuiSentence.MAX_SENTENCE then return nil, "the sentence is too long" end
+    local names, snapshots = QuiSentence.names(qui)
+    local grammar = QuiSentence.grammar(names, snapshots)
+    table.sort(names, function(a, b) return a.id < b.id end)
+    local apps, lists = {}, {}
+    for _, n in ipairs(names) do
+        if n.list then
+            lists[#lists + 1] = ("%s=%s (%d)"):format(n.id, n.title, #qui:lines(n.id))
+        else
+            apps[#apps + 1] = compactName(n)
+        end
+    end
+    local prompt = ("apps: %s\nlists: %s\nsnapshots: %s\nsay: %s"):format(table.concat(apps, ", "),
+        table.concat(lists, ", "), table.concat(snapshots, ", "), sentence)
+    return { messages = { { role = "user", content = prompt } }, grammar = grammar,
+        temperature = 0, max_tokens = 120, stream = false }
+end
+
 --- The commands as shown to the person: a line that goes out of a list is shown with its text.
 function QuiSentence.explain(lines, qui)
     local out = {}

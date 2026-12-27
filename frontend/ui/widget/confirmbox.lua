@@ -41,6 +41,7 @@ local Screen = Device.screen
 
 local ConfirmBox = InputContainer:extend{
     modal = true,
+    stage_focus = true, -- UniOS: the rest of the screen darkens (apps/kos/ui/motion.lua)
     keep_dialog_open = false,
     text = _("no text"),
     face = Font:getFace("infofont"),

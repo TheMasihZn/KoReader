@@ -39,7 +39,8 @@ Nothing is painted between the keys: what is under the keyboard stays visible. A
 
 Letters typed on the keyboard itself do not replace the selection; they end it. Tried in the emulator at 1812 by 2176, not on a phone.
 - Where the keyboard's covered content is bent (keyboardLens.function), the pad names the strip of its key rows as covered and
-  fills it with one colour. The bent content fills the rest; touches there reach it. A drag that starts on the strip moves the cursor.
+  fills it with one colour. The strip lies at the lower edge of the gap, so that the bent
+  content runs into the gap from above without a break and fills the rest; touches there reach it. A drag that starts on the strip moves the cursor.
 
 ## Translate
 

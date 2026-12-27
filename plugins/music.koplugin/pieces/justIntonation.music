@@ -1,0 +1,11 @@
+---record
+type: music
+title: Ratios
+by: Claude, 2026
+tempo: 60
+meter: 4/4
+tonic: C4
+---
+# the same chord twice: first as ratios of whole numbers, which does not beat, then in twelve equal steps
+pure (organ): 1/1:1 5/4:1 3/2:1 2/1:1 | 1/1+5/4+3/2:4
+equal (organ): -:4 | -:4 | C4+E4+G4:4

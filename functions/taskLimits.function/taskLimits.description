@@ -1,0 +1,8 @@
+Shows every model and program that runs in UniOS and holds each under the share of the phone's processing that the user chose.
+
+Why: masih, 2026-12-26: a task manager in which one chooses how much processing each model and each process of the
+operating system may use.
+
+- Kind: code
+- Code: frontend/apps/kos/tasks.lua, frontend/apps/kos/tasklimit.sh, plugins/tasks.koplugin/main.lua, plugins/tasks.koplugin/_meta.lua
+- Check: luajit tests/kos/taskstest.lua, bash tests/kos/tasklimittest.sh, tools/windowTests/run.sh tasks

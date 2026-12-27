@@ -1,0 +1,6 @@
+model 10% of 8 cores, looks for /gemma-3-1b-it-Q4_K_M.gguf 
+model 1% of 8 cores, looks for /gemma-3-1b-it-Q4_K_M.gguf 
+program 30% of 8 cores, looks for /Paint:/unios/app 
+screen 10% of 8 cores, looks for  zn.masih.app:reader 
+part 50% of 4 cores, looks for  zn.masih.app:djai 
+model 100% of 8 cores, looks for /gemma-3-1b-it-Q4_K_M.gguf 

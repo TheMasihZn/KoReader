@@ -160,7 +160,7 @@ local function stripClass()
         p:rect(0, 0, w, self.height, c.card)
         p:rect(0, 0, w, math.max(1, dp(1)), c.stroke)
         local narrow = w < dp(520)
-        local pad, h = dp(8), dp(34)
+        local pad, h = dp(8), dp(40)
         local bw = narrow and math.floor((w - 3 * pad) / 2) or dp(118)
         local right = w - pad
         local by = narrow and self.height - pad - h or math.floor((self.height - h) / 2)
@@ -353,7 +353,7 @@ function ChooseFile.window(request, callback)
     local AppWindow = require("apps/kos/appwindow")
     job.window = require("apps/kos/subscreen").outside(AppWindow.new, AppWindow, {
         title = r.title or defaultTitle(r),
-        in_switcher = false, home_button = false, choosing = job,
+        in_switcher = false, home_button = false, choosing = job, edge = true,
         kos_app = Style.pick(Style.apps(), { "files" })[1],
         build = function(win, width, height)
             local class = stripClass()

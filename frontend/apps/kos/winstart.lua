@@ -67,6 +67,9 @@ local function menuClass()
         if page ~= self.page then
             self.page = page
             UIManager:setDirty(self, "ui")
+        else -- no more pages there: the menu gives way
+            local Motion = require("apps/kos/ui/motion")
+            Motion.nudge(self.card, by > 0 and -Motion.give() or Motion.give(), 0)
         end
     end
 
@@ -125,7 +128,7 @@ local function menuClass()
 
         -- apps
         local top = hy + hh + dp(12)
-        local nav_h = dp(26)
+        local nav_h = dp(34)
         local room = y + h - foot - nav_h - top
         local apps, cell_w, cell_h = self.apps, dp(84), dp(82)
         if self.all then
@@ -152,7 +155,7 @@ local function menuClass()
             else
                 local ic = dp(36)
                 ix, iy, is = cx + math.floor((cell_w - ic) / 2), cy + dp(8), ic
-                p:text(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
+                p:name(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
             end
             p:hit(cx, cy, cell_w, cell_h, function() self:open(app) end, function() self:hold(app) end)
             p:app(app, ix, iy, is)

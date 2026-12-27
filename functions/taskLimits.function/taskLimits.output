@@ -1,0 +1,6 @@
+slice | 800 | 1 | /gemma-3-1b-it-Q4_K_M.gguf 
+slice | 400 | 1 | /gemma-3-1b-it-Q4_K_M.gguf 
+tree | 2000 | 3 | /Paint:/unios/app 
+own | 2000 | c0 |  zn.masih.app:reader 
+own | 2000 | 3 |  zn.masih.app:djai 
+no rule

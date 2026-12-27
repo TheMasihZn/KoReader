@@ -22,6 +22,7 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local RadioMark = require("ui/widget/radiomark")
 local RightContainer = require("ui/widget/container/rightcontainer")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
@@ -238,7 +239,7 @@ function TouchMenuItem:onTapSelect(arg, ges)
         --
         self.menu:onMenuSelect(self.item, tap_on_checkmark)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -300,7 +301,7 @@ function TouchMenuItem:onHoldSelect(arg, ges)
         --
         self.menu:onMenuHold(self.item, self.text_truncated)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -584,37 +585,6 @@ function TouchMenu:init()
     self.item_group = VerticalGroup:new{
         align = "center",
     }
-    -- group for page info
-    local chevron_left = "chevron.left"
-    local chevron_right = "chevron.right"
-    if BD.mirroredUILayout() then
-        chevron_left, chevron_right = chevron_right, chevron_left
-    end
-    self.page_info_left_chev = Button:new{
-        icon = chevron_left,
-        callback = function() self:onPrevPage() end,
-        hold_callback = function() self:onFirstPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_right_chev = Button:new{
-        icon = chevron_right,
-        callback = function() self:onNextPage() end,
-        hold_callback = function() self:onLastPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_left_chev:hide()
-    self.page_info_right_chev:hide()
-    self.page_info_text = TextWidget:new{
-        text = "",
-        face = self.fface,
-    }
-    self.page_info = HorizontalGroup:new{
-        self.page_info_left_chev,
-        self.page_info_text,
-        self.page_info_right_chev
-    }
     -- group for device info
     self.time_info = Button:new{
         text = "",
@@ -647,6 +617,13 @@ function TouchMenu:init()
         end,
     }
     local footer_height = up_button:getSize().h + Size.line.thick
+    self.page_info = SeekBar:new{
+        width = math.floor(footer_width * 0.33),
+        height = footer_height,
+        show_parent = self.show_parent,
+        get = function() return self.page, self.page_num end,
+        go = function(page) self:onGotoPage(page) end,
+    }
     self.footer = HorizontalGroup:new{
         LeftContainer:new{
             dimen = Geom:new{ w = math.floor(footer_width*0.33), h = footer_height},
@@ -763,16 +740,6 @@ function TouchMenu:updateItems(target_page, target_item_id)
 
     table.insert(self.item_group, self.footer_top_margin)
     table.insert(self.item_group, self.footer)
-    if self.page_num > 1 then
-        -- @translators %1 is the current page. %2 is the total number of pages. In some languages a good translation might need to reverse this order, for instance: "Total %2, page %1".
-        self.page_info_text:setText(T(_("Page %1 of %2"), self.page, self.page_num))
-    else
-        self.page_info_text:setText("")
-    end
-    self.page_info_left_chev:showHide(self.page_num > 1)
-    self.page_info_right_chev:showHide(self.page_num > 1)
-    self.page_info_left_chev:enableDisable(self.page > 1)
-    self.page_info_right_chev:enableDisable(self.page < self.page_num)
 
     local time_info_txt = datetime.secondsToHour(os.time(), G_reader_settings:isTrue("twelve_hour_clock"))
     local powerd = Device:getPowerDevice()
@@ -875,6 +842,8 @@ function TouchMenu:onLastPage()
 end
 
 function TouchMenu:onGotoPage(nb)
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    if Motion and (nb > self.page_num or nb < 1) and Motion.atEnd(self, self.item_group.dimen or self.dimen, nb < 1 and 1 or -1) then return true end
     if nb > self.page_num then -- cycle by swipes only
         nb = 1
     elseif nb < 1 then
@@ -961,6 +930,12 @@ function TouchMenu:onMenuSelect(item, tap_on_checkmark)
         if item.checked or item.checked_func then -- refresh
             if not (item.check_callback_updates_menu or item.check_callback_closes_menu) then
                 self:updateItems()
+                local Motion = package.loaded["apps/kos/ui/motion"]
+                if Motion then -- UniOS: the line that was set glows once
+                    Motion.pulse(function()
+                        for _, row in ipairs(self.item_group) do if row.item == item then return row.dimen end end
+                    end)
+                end
             end
         elseif not item.keep_menu_open then
             self:closeMenu()
@@ -1182,9 +1157,9 @@ function TouchMenu:openMenu(path, with_animation)
                 -- No need to highlight chevrons if no animation
                 if with_animation then
                     if pages_diff > 0 then
-                        highlightWidget(self.page_info_right_chev)
+                        highlightWidget(self.page_info)
                     else
-                        highlightWidget(self.page_info_left_chev)
+                        highlightWidget(self.page_info)
                     end
                     if pages_diff > 1 or pages_diff < -1 then
                         -- Change pages quicker if more than one needed, but slow on the last one

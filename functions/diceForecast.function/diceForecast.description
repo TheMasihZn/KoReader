@@ -1,0 +1,9 @@
+Measures how far the last N rolls of a die are from pure chance, foretells the next roll, and scores that forecast against 1/6.
+
+Why: masih, 2026-12-26: a list of all rolls without an end; every window of it (2, 6, 10, 20 … 30,000) against the normal distribution; the distance from pure
+randomness as the chance of the next roll, to bet on it.
+
+- Kind: code
+- Code: frontend/apps/kos/dice.lua, plugins/dice.koplugin/main.lua, tests/kos/dicetest.lua
+- Uses: fromTheEnd.function (the screen)
+- Check: luajit tests/kos/dicetest.lua

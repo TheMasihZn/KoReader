@@ -1,0 +1,9 @@
+Makes UniOS's own small language model, which turns a sentence in Persian, English, Italian or German into QUI commands.
+
+Why: masih wants the system's processor to be a language model of our own; a model that only knows this one language of commands can be small, quick and right more often than a general one.
+
+- Kind: procedure
+- Code: tools/commandModel/phrases.py, tools/commandModel/generate.py, tools/commandModel/train.py, tools/commandModel/test.py, tools/commandModel/measure.lua, tools/commandModel/apps.tsv, tools/commandModel/held.tsv, tools/commandModel/heldEarlier.tsv, tools/commandModel/heldLast.tsv, frontend/apps/kos/quisentence.lua, frontend/apps/kos/localmodel.lua, tests/kos/commandmodeltest.lua
+- Translations: none
+- Used by: plugins/qui.koplugin/main.lua (understand); on Android org/koreader/launcher/ai/LocalModel.kt (CommandModel, port 8081)
+- Check: luajit tests/kos/commandmodeltest.lua && python3 tools/commandModel/test.py

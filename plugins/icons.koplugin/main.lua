@@ -652,6 +652,13 @@ function Icons:save(window)
     dialog:onShowKeyboard()
 end
 
+--- Called by the program Characters: a sheet with this symbol, or an empty one.
+function Icons:drawFrom(symbol)
+    local s = newSession()
+    if symbol then s.name, s.model, s.dirty = symbol.id, Model.fromSuit(symbol), true end
+    self:launchApp(s)
+end
+
 --- Called by the icon window (apps/kos/iconeditor.lua): the drawing sheet for one icon of UniOS. Starts from the
 -- user's earlier drawing, from a Holy Cart suit, or with the icon as it is now as a faint guide.
 function Icons:editIcon(name, suit)

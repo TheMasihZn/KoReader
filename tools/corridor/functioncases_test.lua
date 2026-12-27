@@ -21,6 +21,17 @@ end
 --- Each function gives a table of steps; it is made anew for every line, so a line starts from nothing.
 local STEPS = {}
 
+function STEPS.fitWindows()
+    local Fit = require("apps/kos/ui/fit")
+    local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+    local function list(r) return r and { r.x, r.y, r.w, r.h } or false end
+    return {
+        place = function(area, w, h, opts) return list(Fit.place(rect(area), { w = w > 0 and w or nil, h = h }, opts)) end,
+        again = function(area, was, h) return list(Fit.again(rect(area), rect(was), { h = h })) end,
+        widths = function(area, gap, max_w) return Fit.widths(rect(area), gap, max_w) end,
+    }
+end
+
 function STEPS.windowsLook()
     local Style, Taskbar = require("apps/kos/winstyle"), require("apps/kos/wintaskbar")
     return {
@@ -77,6 +88,136 @@ function STEPS.windowsLook()
 end
 
 function STEPS.uiControls() return require("apps/kos/ui/values") end
+
+function STEPS.motionRules()
+    local Motion, steps = require("apps/kos/ui/motion"), {}
+    for _, name in ipairs{ "ease", "push", "bump", "cross", "rubber", "size" } do
+        steps[name] = function(...) return math.floor(Motion[name](...) * 1e6 + 0.5) / 1e6 end
+    end
+    return steps
+end
+
+function STEPS.uniosTheme()
+    return { at = function(...)
+        local c = require("apps/kos/ui/sky").at(...)
+        for i = 1, 3 do c[i] = math.floor(c[i] + 0.5) end
+        return c
+    end }
+end
+
+function STEPS.seekBar()
+    -- only its pure half is asked, so KOReader's parts are stand-ins while it loads
+    local stub, was = setmetatable({}, { __index = function() return function() return {} end end }), {}
+    local parts = { device = { screen = stub }, ["ui/widget/container/inputcontainer"] = { extend = function(_, o) return o end } }
+    for _, name in ipairs{ "ffi/blitbuffer", "ui/font", "ui/geometry", "ui/gesturerange", "ui/widget/textwidget", "ui/uimanager" } do parts[name] = stub end
+    for name, part in pairs(parts) do was[name], package.loaded[name] = package.loaded[name] or false, part end
+    local SeekBar = require("apps/kos/ui/seekbar")
+    package.loaded["apps/kos/ui/seekbar"] = nil
+    for name in pairs(parts) do package.loaded[name] = was[name] or nil end
+    return { pageAt = SeekBar.pageAt, mark = function(...) return { SeekBar.mark(...) } end }
+end
+
+function STEPS.fromTheEnd()
+    local Place = require("apps/kos/ui/place")
+    return { at = Place.at, solve = function(height, rows, gap, bar)
+        local list = {}
+        for i, r in ipairs(rows) do list[i] = { r[1], tonumber(r[2]), rest = r[3] } end
+        local pages, at = Place.solve(height, list, gap, bar)
+        return { pages, at or false }
+    end }
+end
+
+function STEPS.iconMeanings()
+    local M = require("apps/kos/iconmeanings")
+    return {
+        fields = M.fields, values = M.values, word = M.word,
+        code = function(from, step)
+            local v = {}
+            for i = 1, 51 do v[i] = from + (i - 1) * step end
+            v = M.unpack(M.pack(v))
+            for i = 1, 51 do v[i] = math.floor(v[i] * 127 + 0.5) end
+            return v
+        end,
+        nearest = function(rows, vector)
+            local list = {}
+            for i, r in ipairs(rows) do list[i] = { icon = r[1], vector = r[2] } end
+            return M.nearest(list, vector).icon
+        end,
+    }
+end
+
+function STEPS.iconFont()
+    local F = require("apps/kos/iconfont")
+    return {
+        name = F.nameOf,
+        bytes = function(code) return { F.utf8(code):byte(1, -1) } end,
+        assign = function(csv, names) local text, new = F.assign(csv, names, F.FIRST) return { text, new } end,
+        rings = function(rows) -- one character for a pixel, # is ink
+            local ink, w = {}, #rows[1]
+            for y, row in ipairs(rows) do for x = 1, w do ink[(y - 1) * w + x - 1] = row:sub(x, x) == "#" and 1 or 0 end end
+            return #F.glyph(ink, w, #rows)
+        end,
+    }
+end
+
+function STEPS.characterSet()
+    local C = require("apps/kos/characters")
+    return {
+        plain = C.plain,
+        find = function(csv, query, group) local out, list = {}, C.parse(csv, "en") for i, k in ipairs(C.search(list, query, group)) do out[i] = list[k].char end return out end,
+        rings = function(contours) return C.rings(contours) end,
+    }
+end
+
+function STEPS.sharedIcons()
+    local S = require("apps/kos/iconshare")
+    return {
+        claim = function(name, taken) local set = {} for _, c in ipairs(taken) do set[c] = true end return S.claim(name, set) end,
+        merge = function(journals)
+            local out = {}
+            for name, o in pairs(S.merge(journals)) do out[#out + 1] = { name, o.svg, o.code } end
+            table.sort(out, function(a, b) return a[1] < b[1] end)
+            return out
+        end,
+    }
+end
+
+function STEPS.infoSpace()
+    local I = require("apps/kos/infospace")
+    local function round(x) return math.floor(x * 1000 + 0.5) end
+    return {
+        told = function(d, i) return round(I.told(d, i, 1.5)) end,
+        compare = function(icon, word, i, ki, kw) local r = I.compare(icon, word, i, ki, kw, 1.5) return { round(r.icon), round(r.word), round(r.both) } end,
+        guessed = function(start, text, list) return round(I.guessed(start, text, list)) end,
+        best = function(ways) return (I.best(ways)) end,
+    }
+end
+
+function STEPS.nBody()
+    return { run = function(name, till)
+        local s = require("apps/kos/nbody").start(name)
+        while s.t < till - 1e-12 do s:advance(math.min(0.05, till - s.t)) end
+        local out = { s.x[1], s.y[1], s.x[2], s.y[2] }
+        for i = 1, 4 do out[i] = math.floor(out[i] * 1000 + 0.5) end
+        return out
+    end }
+end
+
+function STEPS.diceForecast()
+    local Dice = require("apps/kos/dice")
+    local function round(x) return math.floor(x * 10 + 0.5) end
+    return {
+        window = function(rolls, N)
+            local w = Dice.new{ die = "own", rolls = rolls }:window(N)
+            return { w.count, round(w.chi2), math.floor(w.p * 1000 + 0.5) }
+        end,
+        forecast = function(rolls)
+            local p, best, odd = Dice.new{ die = "own", rolls = rolls }:forecast()
+            for i = 1, 6 do p[i] = round(100 * p[i]) end
+            return { p, best, round(100 * odd) }
+        end,
+    }
+end
 
 function STEPS.loadingPlaceholder()
     return {
@@ -194,6 +335,16 @@ function STEPS.keyboardLens()
     local function spot(x, y) return x and thousandths({ x, y }) or false end
     return {
         gap = function(band, covered) return about(Lens.gap(rect(band), Lens.freeRows(rect(band), rects(covered)))) end,
+        bridge = function(band, mouth, room) return about(Lens.bridge(rect(band), rect(mouth), room)) end,
+        strip = function(band, mouth, n, mode) return about(Lens.strip(rect(band), rect(mouth), n, mode)) end,
+        rows = function(shapes, screen)
+            local list = {}
+            for i, k in ipairs(shapes) do list[i] = rect(k) end
+            return about(Lens.rows(list, rect(screen)))
+        end,
+        pair = function(a, b, screen, reach) return about(Lens.pair(rect(a), rect(b), rect(screen), reach)) end,
+        pace = function(x, y, dx, dy) return thousandths({ Lens.pace(map, x, y, dx, dy) })[1] end,
+        glide = function(p, v, to, dt) return thousandths({ Lens.glide(p, v, to, dt) }) end,
         hole = function(shape, screen, reach, keep)
             return about(Lens.hole(rect(shape), Lens.reachRect(rect(shape), rect(screen), reach, rects(keep))))
         end,

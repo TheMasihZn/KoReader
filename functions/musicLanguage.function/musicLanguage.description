@@ -1,0 +1,9 @@
+Writes music as text in the system's language, says what sounds at every moment, makes the sound, and translates MIDI files into the text and back.
+
+Why: masih, 2026-12-25: the language we offer as one for all sciences must include music as well.
+
+- Kind: code
+- Code: frontend/apps/kos/music.lua, frontend/apps/kos/sound.lua, frontend/apps/kos/simwindow.lua, plugins/music.koplugin/main.lua, plugins/music.koplugin/_meta.lua, plugins/music.koplugin/pieces/odeToJoy.music, plugins/music.koplugin/pieces/shur.music, plugins/music.koplugin/pieces/justIntonation.music, tests/kos/musictest.lua, tools/windowTests/music.lua
+- Used by: the program Music (files .music, .mid, .midi)
+- Check: luajit tests/kos/musictest.lua; tools/windowTests/run.sh music
+- See also: qState.function (the same rule: a state is the sum of its changes), translateProgram.function (programs instead of music)

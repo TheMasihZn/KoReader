@@ -17,6 +17,8 @@ local Math = require("optmath")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local PerceptualLayout = require("ui/perceptualLayout")
 local RightContainer = require("ui/widget/container/rightcontainer")
+local Fit = require("apps/kos/ui/fit")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
@@ -34,6 +36,7 @@ local _ = require("gettext")
 local Input = Device.input
 local Screen = Device.screen
 local T = ffiUtil.template
+local WinStyle = require("apps/kos/winstyle")
 
 --[[--
 Widget that displays a shortcut icon for menu item.
@@ -553,7 +556,7 @@ function MenuItem:onTapSelect(arg, ges)
         --
         self.menu:onMenuSelect(self.entry, pos)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -586,7 +589,7 @@ function MenuItem:onHoldSelect(arg, ges)
         --
         self.menu:onMenuHold(self.entry, pos)
 
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -663,11 +666,12 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
         top_height = self.title_bar:getHeight()
     end
     local bottom_height = 0
-    if self.page_return_arrow and self.page_info_text then
+    if self.page_return_arrow and self.page_info then
         -- The extra padding is for UX reasons only, to leave a bit of space above the footer.
-        bottom_height = math.max(self.page_return_arrow:getSize().h, self.page_info_text:getSize().h)
+        bottom_height = math.max(self.page_return_arrow:getSize().h, self.page_info:getSize().h)
                       + Size.padding.button
     end
+    if self.fit_rows then bottom_height = Size.padding.default end -- one page: there is nothing to say below it
     local available_height = self.inner_dimen.h - top_height - bottom_height
 
     -- Perceptual layout (default): item size comes from the text and the viewing distance,
@@ -682,6 +686,7 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
         perpage = self.items_per_page or G_reader_settings:readSetting("items_per_page") or self.items_per_page_default
         font_size = self.items_font_size or G_reader_settings:readSetting("items_font_size") or Menu.getItemFontSize(perpage)
     end
+    if self.fit_rows then perpage, font_size = self.fit_rows, self.fit_font end
     if self.perpage ~= perpage or self.font_size ~= font_size then
         self.perpage = perpage
         self.font_size = font_size
@@ -709,7 +714,79 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
     end
 end
 
+--- UniOS: a list that does not fill the screen gets a window of its own size (apps/kos/ui/fit.lua).
+-- By itself for lists over the whole screen that are shown directly; with fit_content = true also for a list that is a
+-- part of a window: then it is only as high as its rows, and naturalWidth() says how wide it has to be.
 function Menu:init()
+    local own = self._own -- what the program asked for
+    if not own then
+        own = { width = self.width, height = self.height, covers = self.covers_fullscreen, borderless = self.is_borderless,
+            popout = self.is_popout }
+        self._own = own
+    end
+    self.fit_rows, self.fit_at = nil, nil
+    self.width, self.height, self.is_borderless, self.is_popout = own.width, own.height, own.borderless, own.popout
+    self.covers_fullscreen = own.covers
+    self.perpage, self.font_size = nil, nil
+    self:_build()
+    local alone = self.show_parent == self -- otherwise it is a part of something that decides about its place
+        and (not own.width or own.width >= self.screen_w) and (not own.height or own.height >= self.screen_h)
+    if self.fit_content == false or not (alone or self.fit_content) or self.path_items or self.items_max_lines
+        or self._recalculateDimen ~= Menu._recalculateDimen or not Fit.enabled() then return end
+    local n = #self.item_table
+    if n == 0 or n > self.perpage then return end
+    local row_h, bar_h = self.item_dimen.h, self.title_bar and not self.no_title and self.title_bar:getHeight() or 0
+    local h = n * row_h + bar_h + Size.padding.default
+    local rows, font = n, self.font_size
+    if alone then
+        local gap = Size.padding.default
+        local border = 2 * Size.border.window
+        local place = Fit.place(Fit.area(), { w = self:naturalWidth() + border, h = h + border },
+            { gap = gap, min_w = Screen:scaleBySize(360) })
+        if not place then return end
+        self.fit_list = self.win_list
+        self.fit_at = place
+        self.width, self.height = place.w, place.h
+        self.is_borderless, self.is_popout, self.covers_fullscreen = false, true, false
+    else
+        self.height = h
+    end
+    self.fit_rows, self.fit_font = rows, font
+    self:_build()
+    self.fit_list = nil
+    if self.fit_at then self.dimen.x, self.dimen.y = self.fit_at.x, self.fit_at.y end
+end
+
+--- How wide the rows are when nothing in them is shortened.
+function Menu:naturalWidth()
+    local widest = 0
+    for _, item in ipairs(self.item_table) do
+        local text = Menu.getMenuText(item)
+        local right = item.mandatory_func and item.mandatory_func() or item.mandatory
+        local w = (item.indent or 0) + (self.state_w or 0)
+        for _, part in ipairs{ { text, self.font_size, MenuItem.font }, { right, self.items_mandatory_font_size or self.font_size - 4, MenuItem.infont } } do
+            if part[1] and part[1] ~= "" then
+                local t = TextWidget:new{ text = tostring(part[1]):gsub("\n", " "), face = Font:getFace(part[3], part[2]), bold = item.bold }
+                w = w + t:getSize().w
+                t:free()
+            end
+        end
+        widest = math.max(widest, w)
+    end
+    if self.title and self.title_bar and not self.no_title then -- and the title with a button on both sides
+        local t = TextWidget:new{ text = self.title, face = self.title_face or Font:getFace("smalltfont"), bold = true }
+        widest = math.max(widest, t:getSize().w + 2 * Screen:scaleBySize(48))
+        t:free()
+    end
+    return widest + 2 * Size.padding.fullscreen + 2 * Size.span.horizontal_default
+end
+
+function Menu:paintTo(bb, x, y)
+    if self.fit_at and self.show_parent == self then x, y = x + self.fit_at.x, y + self.fit_at.y end
+    FocusManager.paintTo(self, bb, x, y)
+end
+
+function Menu:_build()
     self.show_parent = self.show_parent or self
     self.item_table = self.item_table or {}
     self.item_table_stack = {}
@@ -737,7 +814,7 @@ function Menu:init()
         if self.subtitle == nil and (self.show_path or self.title_bar_fm_style) then
             self.subtitle = ""
         end
-        self.win_list = WinList.wants(self)
+        self.win_list = self.fit_list == nil and WinList.wants(self) or self.fit_list or false
         self.title_bar = self.custom_title_bar or self.win_list and WinList.bar(self) or TitleBar:new{
             width = self.dimen.w,
             fullscreen = "true",
@@ -766,47 +843,6 @@ function Menu:init()
 
     -- group for items
     self.item_group = VerticalGroup:new{}
-    -- group for page info
-    local chevron_left = "chevron.left"
-    local chevron_right = "chevron.right"
-    local chevron_first = "chevron.first"
-    local chevron_last = "chevron.last"
-    if BD.mirroredUILayout() then
-        chevron_left, chevron_right = chevron_right, chevron_left
-        chevron_first, chevron_last = chevron_last, chevron_first
-    end
-    self.page_info_left_chev = self.page_info_left_chev or Button:new{
-        icon = chevron_left,
-        callback = function() self:onPrevPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_right_chev = self.page_info_right_chev or Button:new{
-        icon = chevron_right,
-        callback = function() self:onNextPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_first_chev = self.page_info_first_chev or Button:new{
-        icon = chevron_first,
-        callback = function() self:onFirstPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_last_chev = self.page_info_last_chev or Button:new{
-        icon = chevron_last,
-        callback = function() self:onLastPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_spacer = HorizontalSpan:new{
-        width = Screen:scaleBySize(32),
-    }
-    self.page_info_left_chev:hide()
-    self.page_info_right_chev:hide()
-    self.page_info_first_chev:hide()
-    self.page_info_last_chev:hide()
-
     local buttons = {
         {
             {
@@ -875,16 +911,14 @@ function Menu:init()
             buttons = buttons,
         },
     }
-    self.page_info = HorizontalGroup:new{
-        self.page_info_first_chev,
-        self.page_info_spacer,
-        self.page_info_left_chev,
-        self.page_info_spacer,
-        self.page_info_text,
-        self.page_info_spacer,
-        self.page_info_right_chev,
-        self.page_info_spacer,
-        self.page_info_last_chev,
+    -- where we are in the list, in place of "Page 1 of 1" and four arrows (apps/kos/ui/seekbar.lua)
+    self.page_info = SeekBar:new{
+        width = self.inner_dimen.w,
+        show_parent = self.show_parent or self,
+        empty = _("No items"),
+        get = function() return self.page, self.page_num end,
+        go = function(page) self:onGotoPage(page) end,
+        hold = function() self:onShowGotoDialog() end,
     }
 
     -- return button
@@ -1074,32 +1108,9 @@ function Menu:updatePageInfo(select_number)
             --       we use FOCUS_ONLY_ON_NT as we don't want to see the initial underline on Touch devices.
             self:moveFocusTo(x, y, is_focused and FocusManager.FORCED_FOCUS or FocusManager.FOCUS_ONLY_ON_NT)
         end
-        -- update page information
-        self.page_info_text:setText(T(_("Page %1 of %2"), self.page, self.page_num))
-        if self.page_num > 1 then
-            self.page_info_text:enable()
-        else
-            self.page_info_text:disableWithoutDimming()
-        end
-        self.page_info_left_chev:show()
-        self.page_info_right_chev:show()
-        self.page_info_first_chev:show()
-        self.page_info_last_chev:show()
         self.page_return_arrow:showHide(self.onReturn ~= nil)
-
-        self.page_info_left_chev:enableDisable(self.page > 1)
-        self.page_info_right_chev:enableDisable(self.page < self.page_num)
-        self.page_info_first_chev:enableDisable(self.page > 1)
-        self.page_info_last_chev:enableDisable(self.page < self.page_num)
         self.page_return_arrow:enableDisable(#self.paths > 0)
     else
-        self.page_info_text:setText(_("No items"))
-        self.page_info_text:disableWithoutDimming()
-
-        self.page_info_left_chev:hide()
-        self.page_info_right_chev:hide()
-        self.page_info_first_chev:hide()
-        self.page_info_last_chev:hide()
         self.page_return_arrow:showHide(self.onReturn ~= nil)
     end
 end
@@ -1162,7 +1173,7 @@ function Menu:updateItems(select_number, no_recalculate_dimen)
             font_size = self.font_size,
             infont_size = self.items_mandatory_font_size or (self.font_size - 4),
             dimen = self.item_dimen:copy(),
-            shortcut = item_shortcut,
+            shortcut = not WinStyle.enabled() and item_shortcut or nil, -- the key works all the same, a box with a letter before every line says nothing
             shortcut_style = shortcut_style,
             entry = item,
             menu = self,
@@ -1233,6 +1244,17 @@ end
 function Menu:switchItemTable(new_title, new_item_table, itemnumber, itemmatch, new_subtitle)
     local no_recalculate_dimen = true
 
+    if new_item_table and self._own and not self.path_items and self.show_parent == self and Fit.enabled()
+        and (self.fit_rows or #new_item_table > 0 and #new_item_table <= (self.perpage or 0)) then
+        -- another number of rows: another size of the window
+        local stack, paths = self.item_table_stack, self.paths
+        self.item_table, self.title = new_item_table, new_title or self.title
+        if new_subtitle then self.subtitle = new_subtitle end
+        self.ges_events.TapCloseAllMenus = nil
+        self:init()
+        self.item_table_stack, self.paths = stack, paths
+        UIManager:setDirty("all", "ui")
+    end
     if new_item_table then
         self.search_index = nil
         self.item_table = new_item_table
@@ -1455,12 +1477,20 @@ function Menu:onMenuHold(item)
     return true
 end
 
+-- UniOS: at the end the list gives way like rubber; a second swipe goes on at the other end (apps/kos/ui/motion.lua)
+function Menu:_atEnd(way)
+    local Motion = package.loaded["apps/kos/ui/motion"]
+    return Motion and Motion.atEnd(self, self.item_group and self.item_group.dimen or self.dimen, way)
+end
+
 function Menu:onNextPage()
+    if self.page >= self.page_num and self:_atEnd(-1) then return true end
     local page = self.page < self.page_num and self.page + 1 or 1 -- cycle for swipes only
     return self:onGotoPage(page)
 end
 
 function Menu:onPrevPage()
+    if self.page <= 1 and self:_atEnd(1) then return true end
     local page = self.page > 1 and self.page - 1 or self.page_num -- cycle for swipes only
     return self:onGotoPage(page)
 end

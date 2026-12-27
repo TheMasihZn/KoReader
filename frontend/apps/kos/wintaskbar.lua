@@ -245,7 +245,8 @@ local function barClass()
             closeStart()
             for _, a in ipairs(Style.apps()) do if a.id == "quicktoggles" then return Style.open(a) end end
         end)
-        p:hit(w - ends, 0, ends, h, function() closeStart(); Windows.minimizeAll() end)
+        local corner = math.max(ends, dp(24)) -- easy to hit: the finger is stopped by the corner of the screen
+        p:hit(w - corner, 0, corner, h, function() closeStart(); Windows.minimizeAll() end)
 
         -- left end: back to the start page, the voice
         if l.arrow > 0 then

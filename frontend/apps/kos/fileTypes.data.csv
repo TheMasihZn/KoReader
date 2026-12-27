@@ -10,6 +10,8 @@ chat,chat,Chat,inside ide,,One conversation: header.yaml and its records
 book,book,UniOS book,inside ide,,book.content.md and book.manifest.json
 memory,memory,Memory,inside ide,,A set of records
 formulas,formulas,Formulas,app:formulas text ide,,Formulas that can be computed: Name = expression
+music,music,Music,app:music text ide,,"Music as text: notes, times, voices; microtones too"
+mid midi,midi,MIDI music,app:music android,,Notes for instruments; the Music program translates it into text
 action,action,Action,text ide,yaml,A command as a file
 snapshot,snapshot,Snapshot,text ide,md,What changed since the last snapshot
 prompt,prompt,Prompt,text ide,md,A text for an assistant

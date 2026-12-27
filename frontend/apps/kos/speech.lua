@@ -64,7 +64,7 @@ local function jniCall(method, sig, kind, arg)
             env[0].DeleteLocalRef(env, s)
             return tonumber(r)
         elseif kind == "int_int" then
-            return tonumber(env[0].CallIntMethod(env, android.app.activity.clazz, mid, arg))
+            return tonumber(env[0].CallIntMethod(env, android.app.activity.clazz, mid, require("ffi").new("int32_t", arg))) -- a bare number would go as a double
         elseif kind == "int" then
             return tonumber(env[0].CallIntMethod(env, android.app.activity.clazz, mid))
         else

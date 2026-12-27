@@ -43,6 +43,7 @@ RecordHeader.TYPES = {
     ndjson   = "json",
     geojson  = "json",
     q        = "qnote",
+    music    = "music",
 }
 
 local function trim(s)

@@ -28,6 +28,7 @@ local ButtonTable = FocusManager:extend{
     },
     sep_width = Size.line.medium,
     zero_sep = false,
+    natural = nil, -- rows of several buttons: only as wide as what they say (what programs show in their windows)
     windows_look = nil, -- set to false to keep the plain table while the Windows look is on
 }
 
@@ -39,13 +40,38 @@ function ButtonTable:_rowStyle(row, row_cnt)
     return "buttons"
 end
 
+-- How wide the buttons of a natural table are: as the longest text in it, all the same, so that they stand below each other.
+function ButtonTable:_naturalWidth()
+    local TextWidget = require("ui/widget/textwidget")
+    local Font = require("ui/font")
+    local most, columns = Screen:scaleBySize(72), 1
+    for _, row in ipairs(self.buttons) do
+        if self:_rowStyle(row, #self.buttons) == "buttons" then
+            columns = math.max(columns, #row)
+            for _, b in ipairs(row) do
+                local text = b.text or b.text_func and b.text_func()
+                if text and not b.width then
+                    local icon = b.means and Button.iconRoom() or 0
+                    local t = TextWidget:new{ text = text, face = Font:getFace(b.font_face or "cfont", b.font_size or 17), bold = b.font_bold }
+                    most = math.max(most, t:getSize().w + icon)
+                    t:free()
+                end
+            end
+        end
+    end
+    most = most + 2 * (Size.padding.button + Size.margin.fine_tune + Size.border.default) + Screen:scaleBySize(16)
+    -- they do not fit beside each other at that width: then they share the row, as in a dialog
+    return most * columns + self.sep_width * (columns - 1) <= self.width and most or nil
+end
+
 function ButtonTable:init()
     self.width = self.width or math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * 0.9)
     if self.windows_look == nil then self.windows_look = require("apps/kos/winstyle").enabled() end
     self.buttons_layout = {}
     self.button_by_id = {}
     local used_icons = {}
-    self.container = VerticalGroup:new{ width = self.width }
+    local natural = self.natural and self.windows_look and self:_naturalWidth()
+    self.container = VerticalGroup:new{ width = self.width, align = natural and "left" or "center" }
     self[1] = self.container
     if self.zero_sep then
         -- If we're asked to add a first line, don't add a vspan before: caller
@@ -53,6 +79,12 @@ function ButtonTable:init()
         self:addVerticalSeparator()
     end
     local row_cnt = #self.buttons
+    local signs = {} -- what the buttons say, by word and by icon
+    for _, row in ipairs(self.buttons) do
+        for _, b in ipairs(row) do
+            if type(b.means) == "string" and b.text then signs[#signs + 1] = { b.text, require("apps/kos/appicons").meaning(b.means) } end
+        end
+    end
     local table_min_needed_width = -1
     for i = 1, row_cnt do
         self:addVerticalSpan()
@@ -72,6 +104,7 @@ function ButtonTable:init()
             end
         end
         local default_button_width = math.floor(available_width / unspecified_width_buttons)
+        if natural and style == "buttons" then default_button_width = math.min(default_button_width, natural) end
         local min_needed_button_width = -1
         for j = 1, column_cnt do
             local btn_entry = row[j]
@@ -97,7 +130,11 @@ function ButtonTable:init()
                 icon_width = btn_entry.icon_width,
                 icon_height = btn_entry.icon_height,
                 align = align,
-                line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons or nil,
+                line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons
+                    or btn_entry.means and btn_entry.text ~= nil and used_icons or nil,
+                -- what the button does, in the words of icons.data.csv: its icon in every language (true: go by the text)
+                signs = signs,
+                icon_file = type(btn_entry.means) == "string" and require("apps/kos/appicons").meaning(btn_entry.means) or nil,
                 enabled = btn_entry.enabled,
                 enabled_func = btn_entry.enabled_func,
                 callback = function()
@@ -230,24 +267,6 @@ function ButtonTable:setupGridScrollBehaviour()
 
     -- Generate self.step_scroll_grid (so that what we add next is not part of it)
     self:getStepScrollGrid()
-
-    -- Insert 2 lines off-dimensions in VerticalGroup (that will show only when overflowing)
-    table.insert(self.container, 1, LineWidget:new{
-        background = Blitbuffer.COLOR_BLACK,
-        dimen = Geom:new{
-            w = self.width,
-            h = self.sep_width,
-        },
-    })
-    table.insert(self.container._offsets, 1, { x=self.width, y=-self.sep_width })
-    table.insert(self.container, LineWidget:new{
-        background = Blitbuffer.COLOR_BLACK,
-        dimen = Geom:new{
-            w = self.width,
-            h = self.sep_width,
-        },
-    })
-    table.insert(self.container._offsets, { x=self.width, y=self.container._size.h + self.sep_width })
 end
 
 

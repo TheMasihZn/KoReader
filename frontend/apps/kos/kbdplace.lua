@@ -9,6 +9,11 @@ slot that the window layout manager gives it (like an IntelliJ tool window).
               visible, and KbdPlace.get().gap is that free rectangle, for the touchpad and
               custom keys. On a wide screen (unfolded Fold, >= WIDE_DP) a keyboard that was
               never set to a mode opens split by itself.
+    apart     split, but each half where the person put it (masih 2026-12-26: the two halves move
+              separately). Drag a half by its top strip (the grip ⠿); dragging a half of a split
+              keyboard makes it apart. Setting keyboard_apart = { left = {fx, fy}, right = {fx, fy} },
+              top-left corners as fractions of the screen. The halves never come closer than
+              APART_MIN_PX (the lens needs a gap between them). get().halves = { left, right }.
     floating  a smaller keyboard over the windows. Drag its handle to move it; drop it near
               the bottom edge and it docks again.
     reach     the keys laid out inside the area the thumb reaches, any shape (apps/kos/reachkeys):
@@ -24,20 +29,24 @@ The window layout manager can place it too:
 After every change, and when it opens or closes, the keyboard broadcasts
 "KeyboardPlacementChanged" with KbdPlace.get(). dockInto with the same rect again is a no-op.
 
-Settings: keyboard_mode ("docked"/"split"/"floating", unset = docked, or split when wide), keyboard_float = {x, y, w} as
+Settings: keyboard_mode ("docked"/"split"/"apart"/"floating"/"reach", unset = docked, or split when wide), keyboard_float = {x, y, w} as
 fractions of the screen, so a fold or rotation keeps the place.
 
 The functions marked pure carry no device code (tools/corridor/kbdplace_test.lua).
 ]]
 
 local KbdPlace = {
-    MODES = { docked = true, split = true, floating = true, reach = true },
+    MODES = { docked = true, split = true, apart = true, floating = true, reach = true },
+    APART_MIN_PX = 24,   -- the closest two apart halves come (apps/kos/lens.lua bends nothing when they touch)
     SNAP_PX = 48,        -- drop a floating keyboard this close to the bottom: it docks
     FLOAT_W = 0.72,      -- default floating width, share of the screen width
     FLOAT_MIN_W = 0.40,
     SPLIT_GAP = 0.30,    -- share of the width left empty between the two halves
     WIDE_DP = 600,       -- this wide (dp) or more: an unset mode means split
     last_gap = nil,      -- the free middle of a split keyboard (screen pixels), or nil
+    last_halves = nil,   -- { left = rect, right = rect } of a split or apart keyboard, or nil
+    last_seam = nil,     -- px at the top of rect where nothing is painted (the lens joins page and gap there)
+    SEAM = 0.04,         -- share of a half's height left empty above the halves (34 of 906 px in the lens demo)
     slot = nil,          -- rect from the layout manager, or nil
     keyboard = nil,      -- the VirtualKeyboard on screen, or nil
     last_rect = nil,
@@ -127,10 +136,11 @@ function KbdPlace.gapRect(sw, sh, left_w, right_w, kh)
     return { x = left_w, y = sh - kh, w = w, h = kh }
 end
 
---- pure: the next mode for the handle's mode button: docked -> split -> floating -> docked
+--- pure: the next mode for the handle's mode button: docked -> split -> floating -> reach -> docked.
+-- apart is reached by dragging a half; its mode key goes on to floating.
 function KbdPlace.nextMode(mode)
     if mode == "docked" then return "split" end
-    if mode == "split" then return "floating" end
+    if mode == "split" or mode == "apart" then return "floating" end
     if mode == "floating" then return "reach" end
     return "docked"
 end
@@ -140,7 +150,18 @@ end
 -- { kind = "rect", x, y, w, h }, in fractions of the screen's width (x) and height (y; r of the
 -- width), so a fold or rotation keeps it. Default: a quarter disc at the bottom right corner with
 -- the radius a thumb reaches (65 mm, at most 95% of the width and 45% of the height).
-function KbdPlace.reachArea(sw, sh, dpi, saved)
+-- `gap` = the space kept to the edge of the screen, the same as between two keys.
+-- `lift` = the rows at the bottom it keeps free; the thumb reaches as far as before.
+function KbdPlace.reachArea(sw, sh, dpi, saved, gap, lift)
+    gap = gap or 0
+    local area = KbdPlace._reachArea(sw - gap, sh - gap - (lift or 0), dpi, saved, sh)
+    area.from_bottom = true
+    local b = require("apps/kos/reachkeys").bounds(area)
+    area.from_right = b.x + b.w / 2 > sw / 2
+    return area
+end
+
+function KbdPlace._reachArea(sw, sh, dpi, saved, screen_h)
     if type(saved) == "table" and saved.kind == "polygon" and type(saved.points) == "table" and #saved.points >= 3 then
         local pts = {}
         for i, p in ipairs(saved.points) do pts[i] = { (p[1] or p.x) * sw, (p[2] or p.y) * sh } end
@@ -150,13 +171,83 @@ function KbdPlace.reachArea(sw, sh, dpi, saved)
     elseif type(saved) == "table" and saved.kind == "rect" and saved.w then
         return { kind = "rect", x = saved.x * sw, y = saved.y * sh, w = saved.w * sw, h = saved.h * sh }
     end
-    local r = math.min(65 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, sh * 0.45)
+    local r = math.min(65 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, (screen_h or sh) * 0.45)
     local pts = { { sw, sh } }
     for i = 0, 12 do
         local a = math.pi + i / 12 * (math.pi / 2) -- from the left (180°) up to straight up (270°)
         pts[#pts + 1] = { sw + r * math.cos(a), sh + r * math.sin(a) }
     end
     return { kind = "polygon", points = pts }
+end
+
+--- pure: do two rectangles come closer than `min` px to each other (or overlap)?
+function KbdPlace.tooClose(a, b, min)
+    min = min or 0
+    return a.x < b.x + b.w + min and b.x < a.x + a.w + min and a.y < b.y + b.h + min and b.y < a.y + a.h + min
+end
+
+--- pure: `moving` (a half being dragged) kept on screen and at least `min` px away from `other`: pushed out
+-- sideways on the side its centre is on, or up/down when that's shorter and fits.
+function KbdPlace.keepApart(moving, other, sw, sh, min)
+    min = min or KbdPlace.APART_MIN_PX
+    local m = { x = KbdPlace.clamp(moving.x, 0, sw - moving.w), y = KbdPlace.clamp(moving.y, 0, sh - moving.h),
+        w = moving.w, h = moving.h }
+    if not other or not KbdPlace.tooClose(m, other, min) then return m end
+    local options = {
+        { x = other.x - min - m.w, y = m.y }, { x = other.x + other.w + min, y = m.y },
+        { x = m.x, y = other.y - min - m.h }, { x = m.x, y = other.y + other.h + min },
+    }
+    local best, best_d
+    for _, o in ipairs(options) do
+        if o.x >= 0 and o.y >= 0 and o.x + m.w <= sw and o.y + m.h <= sh then
+            local d = math.abs(o.x - m.x) + math.abs(o.y - m.y)
+            if not best_d or d < best_d then best, best_d = o, d end
+        end
+    end
+    if best then m.x, m.y = best.x, best.y end
+    return m
+end
+
+--- pure: where the two halves go. lsize/rsize = { w, h } of the halves; saved = keyboard_apart or nil;
+-- rest = the y where a half rests by default (the screen's height less KbdPlace.lift()). A dragged half may go down
+-- to the screen's edge (masih 2026-12-26: keys down to the edge, no empty strip under them).
+-- No saved place: the bottom corners, as in split. The right half gives way when they come too close.
+function KbdPlace.apartRects(sw, sh, lsize, rsize, saved, rest)
+    rest = rest or sh
+    local function place(size, frac, default_x)
+        local x, y = default_x, rest - size.h
+        if type(frac) == "table" and frac[1] and frac[2] then
+            x, y = math.floor(frac[1] * sw + 0.5), math.floor(frac[2] * sh + 0.5)
+        end
+        return { x = KbdPlace.clamp(x, 0, sw - size.w), y = KbdPlace.clamp(y, 0, sh - size.h), w = size.w, h = size.h }
+    end
+    saved = type(saved) == "table" and saved or {}
+    local left = place(lsize, saved.left, 0)
+    local right = place(rsize, saved.right, sw - rsize.w)
+    right = KbdPlace.keepApart(right, left, sw, sh)
+    if KbdPlace.tooClose(left, right, KbdPlace.APART_MIN_PX) then -- no room at all: back to the corners
+        left = place(lsize, nil, 0)
+        right = place(rsize, nil, sw - rsize.w)
+    end
+    return left, right
+end
+
+--- pure: the free rectangle between two halves side by side (for the touchpad), or nil when one is not
+-- beside the other.
+function KbdPlace.apartGap(left, right)
+    local a, b = left, right
+    if b.x < a.x then a, b = b, a end
+    local x, w = a.x + a.w, b.x - (a.x + a.w)
+    if w <= 0 then return nil end
+    local y = math.max(a.y, b.y)
+    local h = math.min(a.y + a.h, b.y + b.h) - y
+    if h <= 0 then return nil end
+    return { x = x, y = y, w = w, h = h }
+end
+
+--- pure: the fractions to save for the halves
+function KbdPlace.apartFrac(left, right, sw, sh)
+    return { left = { left.x / sw, left.y / sh }, right = { right.x / sw, right.y / sh } }
 end
 
 ---------------------------------------------------------------- runtime
@@ -173,11 +264,30 @@ function KbdPlace.mode()
     return KbdPlace.effectiveMode(setting("keyboard_mode", nil), w, dpi)
 end
 
+--- How many pixels at the bottom a keyboard over the windows leaves free, so that it doesn't cover the bar of the
+-- window under it (masih, 2026-12-26). Always the same, so the keyboard has one place for good. (reach and split mode)
+function KbdPlace.lift()
+    local ok, WinTitleBar = pcall(require, "apps/kos/wintitlebar")
+    if not ok or not WinTitleBar.atBottom() or not require("apps/kos/winstyle").enabled() then return 0 end
+    local ok_nav, NavBar = pcall(require, "apps/kos/navbar")
+    local taskbar = ok_nav and NavBar.enabled() and NavBar.height() or 0
+    return WinTitleBar.heightFor() + taskbar
+end
+
+--- The space a dialog leaves for the keyboard, measured from the lower edge of the screen, with some distance above it.
+function KbdPlace.room(keyboard)
+    local r, mode = keyboard.placement_rect, KbdPlace.slot and "slot" or KbdPlace.mode()
+    if not r or mode == "floating" or mode == "slot" then return keyboard.dimen end
+    local h = keyboard.dimen.h
+    if mode ~= "docked" then h = math.max(0, require("device").screen:getHeight() - r.y) end
+    return require("ui/geometry"):new{ w = keyboard.dimen.w, h = h + require("ui/size").padding.default }
+end
+
 --- Is the keyboard drawn over the windows (so ui/dock.lua must not give it a strip)?
 function KbdPlace.overlays()
     if KbdPlace.slot ~= nil then return true end
     local m = KbdPlace.mode()
-    return m == "floating" or m == "split" or m == "reach"
+    return m == "floating" or m == "split" or m == "apart" or m == "reach"
 end
 
 function KbdPlace.floatFrac()
@@ -188,12 +298,23 @@ function KbdPlace.saveFloat(rect, sw, sh)
     save("keyboard_float", KbdPlace.toFrac(rect, sw, sh))
 end
 
+function KbdPlace.saveApart(left, right, sw, sh)
+    save("keyboard_apart", KbdPlace.apartFrac(left, right, sw, sh))
+end
+
+function KbdPlace.apartFracSaved()
+    return setting("keyboard_apart", nil)
+end
+
 function KbdPlace.get()
     local kb = KbdPlace.keyboard
+    local h = KbdPlace.last_halves
     return {
         mode = KbdPlace.slot and "slot" or KbdPlace.mode(),
         rect = KbdPlace.last_rect,
         gap = KbdPlace.last_gap,
+        halves = h and { left = h.left, right = h.right } or nil,
+        seam = KbdPlace.last_seam,
         visible = kb ~= nil and kb.visible == true,
     }
 end
@@ -203,6 +324,10 @@ end
 function KbdPlace.keyRects(place)
     local r, g = place.rect, place.gap
     if not (place.visible and r) or place.mode == "docked" then return {} end
+    if place.halves and place.halves.left and place.halves.right then
+        local l, rr = place.halves.left, place.halves.right
+        return { { x = l.x, y = l.y, w = l.w, h = l.h }, { x = rr.x, y = rr.y, w = rr.w, h = rr.h } }
+    end
     if place.mode ~= "split" or not g then return { { x = r.x, y = r.y, w = r.w, h = r.h } } end
     return { { x = r.x, y = r.y, w = g.x - r.x, h = r.h }, { x = g.x + g.w, y = r.y, w = r.x + r.w - g.x - g.w, h = r.h } }
 end
@@ -247,10 +372,17 @@ function KbdPlace.dockInto(rect)
 end
 
 --- Called by the keyboard after it laid itself out.
-function KbdPlace.announce(keyboard, rect, gap)
+--- pure: the empty strip above split or apart halves of height kh (at least 8 px)
+function KbdPlace.seamFor(kh)
+    return math.max(8, math.floor(kh * KbdPlace.SEAM + 0.5))
+end
+
+function KbdPlace.announce(keyboard, rect, gap, halves, seam)
     KbdPlace.keyboard = keyboard
     KbdPlace.last_rect = rect
     KbdPlace.last_gap = gap
+    KbdPlace.last_halves = halves
+    KbdPlace.last_seam = seam
     local ok, UIManager = pcall(require, "ui/uimanager")
     local ok_e, Event = pcall(require, "ui/event")
     if ok and ok_e and UIManager.broadcastEvent then
@@ -260,12 +392,12 @@ end
 
 --- Called when the keyboard opens or closes: the layout manager reserves its space only while it is up.
 function KbdPlace.visibilityChanged(keyboard)
-    KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap)
+    KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves, KbdPlace.last_seam)
 end
 
 function KbdPlace.forget(keyboard)
     if KbdPlace.keyboard == keyboard then
-        KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap) -- visible = false now
+        KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves, KbdPlace.last_seam) -- visible = false now
         KbdPlace.keyboard = nil
     end
 end

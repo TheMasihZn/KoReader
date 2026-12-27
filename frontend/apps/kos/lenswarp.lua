@@ -20,7 +20,7 @@ local floor, max, min = math.floor, math.max, math.min
 local LensWarp = {}
 LensWarp.__index = LensWarp
 
-LensWarp.STEP = 8 -- the ring is computed at every 8th pixel and interpolated between (the loops rely on 8)
+LensWarp.STEP = 8 -- the mapping is computed at every 8th pixel and interpolated between (the loops rely on 8)
 
 function LensWarp.new(map, w, h, quick)
     local self = setmetatable({ map = map, w = w, h = h }, LensWarp)
@@ -96,38 +96,35 @@ function LensWarp:_gap(dst, src, bw)
     end
 end
 
----------------------------------------------------------------- the ring around a floating shape
+---------------------------------------------------------------- around a floating shape, and into a gap that is open at the top
 
-local TAPS = { { 0.25, 0.25 }, { 0.75, 0.75 }, { 0.75, 0.25 }, { 0.25, 0.75 } }
+-- four different columns and rows of the pixel: squeezed letters need every column
+local TAPS = { { 0.125, 0.625 }, { 0.375, 0.125 }, { 0.625, 0.875 }, { 0.875, 0.375 } }
 
 function LensWarp:_prepareHole(quick)
     local map, S = self.map, LensWarp.STEP
-    local o, k = map.bounds, map.shape
+    local o, d = map.bounds, map.source
     local gw, gh = math.ceil(o.w / S) + 1, math.ceil(o.h / S) + 1
     local gx, gy = ffi.new("double[?]", gw * gh), ffi.new("double[?]", gw * gh)
     for j = 0, gh - 1 do
         for i = 0, gw - 1 do
-            local f, dx, dy = map:_factor(o.x + i * S, o.y + j * S)
-            gx[j * gw + i] = map.cx - o.x + (map.bend_x and dx * f or dx)
-            gy[j * gw + i] = map.cy - o.y + (map.bend_y and dy * f or dy)
+            local x, y = map:_back(o.x + i * S, o.y + j * S)
+            gx[j * gw + i], gy[j * gw + i] = x - o.x, y - o.y
         end
     end
     self.taps = {}
     self.runs = {}
     for y = 0, o.h - 1 do
-        local sy = o.y + y
-        if sy >= k.y and sy < k.y + k.h then
-            if k.x > o.x then self.runs[#self.runs + 1] = { y, 0, k.x - o.x } end
-            if k.x + k.w < o.x + o.w then self.runs[#self.runs + 1] = { y, k.x + k.w - o.x, o.w } end
-        else
-            self.runs[#self.runs + 1] = { y, 0, o.w }
+        for _, p in ipairs(map:_free(o.y + y)) do
+            local a, b = max(0, floor(p[1] - o.x + 0.5)), min(o.w, floor(p[2] - o.x + 0.5))
+            if b > a then self.runs[#self.runs + 1] = { y, a, b } end
         end
     end
     -- Fixed point (1/4096 pixel). The nodes are kept inside the picture, so all between them are too.
     local w, h, F = o.w, o.h, 4096
     for i = 0, gw * gh - 1 do
         gx[i] = max(0, min(w - 1, gx[i])) * F
-        gy[i] = max(0, min(h - 1, gy[i])) * F
+        gy[i] = max(0, min(d.h - 1, gy[i])) * F
     end
     local x0, xd, y0, yd = ffi.new("int32_t[?]", gw), ffi.new("int32_t[?]", gw), ffi.new("int32_t[?]", gw), ffi.new("int32_t[?]", gw)
     for t = 1, quick and 1 or #TAPS do
@@ -155,7 +152,7 @@ function LensWarp:_prepareHole(quick)
     end
 end
 
--- src must be packed: stride == width of the ring's rectangle
+-- src must be packed: stride == width of map.source
 function LensWarp:_hole(dst, src, bw)
     local o, mix = self.map.bounds, bw and mixGrey or mixColor
     local s, a, b, c, d = src.p, self.taps[1], self.taps[2], self.taps[3], self.taps[4]

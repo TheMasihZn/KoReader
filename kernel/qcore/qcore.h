@@ -34,6 +34,14 @@ QBuf qcore_undo(const QState *s, const uint8_t *by, size_t by_len, const uint8_t
 /* name: a snapshot. */
 QBuf qcore_restore(const QState *s, const uint8_t *by, size_t by_len, const uint8_t *name, size_t name_len,
                    const uint8_t *labels, size_t labels_len, int64_t t);
+/* The look on the way to the screen (src/sky.rs): paper is a gradient, not white. Pixels: 4 bytes, RGB and light. */
+void qcore_sky(uint8_t *out, size_t w, size_t h, uint32_t top, uint32_t bottom);
+void qcore_present(uint8_t *out, size_t out_stride, const uint8_t *page, size_t page_stride,
+                   const uint8_t *sky, size_t sky_stride, size_t w, size_t h, int32_t mode);
+void qcore_shade(uint8_t *page, size_t stride, size_t w, size_t h, uint8_t light);
+/* What opens, on its way: the part `from` (x, y, w, h) of a w x h picture, whole, in the place `to`; seen: 0 ... 256. */
+void qcore_grow(uint8_t *out, size_t out_stride, const uint8_t *picture, size_t picture_stride, int32_t w, int32_t h,
+                const int32_t *from, const int32_t *to, int32_t radius, uint32_t seen);
 
 #ifdef __cplusplus
 }

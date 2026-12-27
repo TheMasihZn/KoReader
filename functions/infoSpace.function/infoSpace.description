@@ -1,0 +1,10 @@
+Measures in bits how much an icon or a word tells in the room there is, and chooses the one that tells more.
+
+Why: masih, 2026-12-26: the only thing icon space and text space have in common is entropy; it shows how much information is revealed, so it can say
+which way to carry the information is better at every moment, in the conditions of that moment.
+
+- Kind: code
+- Code: frontend/apps/kos/infospace.lua, frontend/ui/widget/button.lua, frontend/ui/widget/buttontable.lua, tools/corridor/infospace_test.lua, tools/windowTests/characters.lua
+- Used by: buttons with `means` that are too narrow for icon and word; the icon window ("Tells 5.4 of 6.1 bits, nearest: …")
+- Uses: iconMeanings.function (the words that stand on buttons)
+- Check: luajit tools/corridor/infospace_test.lua

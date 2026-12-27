@@ -138,7 +138,7 @@ function IconButton:onTapIconButton()
 
         -- Enqueue the actual refresh request for the unhighlight post-callback, otherwise, it's lost.
         UIManager:setDirty(nil, "fast", self.dimen)
-        UIManager:forceRePaint()
+        UIManager:forceRePaint("after")
     end
     return true
 end
@@ -186,6 +186,8 @@ end
 
 function IconButton:setIcon(icon)
     if icon ~= self.icon then
+        local Motion = package.loaded["apps/kos/ui/motion"]
+        if Motion then Motion.swap(self.dimen) end
         self.icon = icon
         self:free()
         self:init()

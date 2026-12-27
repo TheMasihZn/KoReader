@@ -1,0 +1,28 @@
+# Function: characterSet.function
+
+## Input Contract
+
+`characters.csv`: character, text (`FA:…|…,EN:…,IT:…`, the first word of a language is the name), group, font (`U+2192`). A font with an outline for each.
+
+## Output Contract
+
+What fits a query, best first, and a character's outline as rings on a sheet of 100 x 100. The examples: `plain` (text) = text as it is compared;
+`find` (table, query, group) = the characters found; `rings` (contours of [x, y, on the line], y upwards) = rings, y downwards, the middle at 50, 50.
+
+## Execution Behavior
+
+1. Compare in small letters, with one form for the two ways to write ye and kaf in Persian, and half spaces as spaces.
+2. Best: the character itself, its address, or its name in the user's language. Then: every word of the query is one of its words. Then: every word
+   of the query begins one of them. Inside each, the order of the table.
+3. An outline comes from the font: between two points off the line lies one on it; a curve becomes 2 to 10 short lines; the larger side is 92 of 100.
+4. The rings are used like a Holy Cart symbol: on a tile, in a colour, on the drawing sheet.
+
+## Rules
+
+- A character keeps its own Unicode address, so other systems can read the text too. Only icons without one get a private address (iconFont.function).
+- Rare signs have only their English Unicode name: CLDR has no Persian or Italian word for them.
+- The files are made by tools/characters.py out of npm packages. Keep the licences (NOTO_LICENSE, UNICODE_LICENSE).
+
+## Translate
+
+A system that has these fonts and CLDR already needs only the search.

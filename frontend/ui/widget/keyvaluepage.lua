@@ -24,6 +24,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 local BottomContainer = require("ui/widget/container/bottomcontainer")
 local Button = require("ui/widget/button")
 local Device = require("device")
+local Fit = require("apps/kos/ui/fit")
 local Font = require("ui/font")
 local FocusManager = require("ui/widget/focusmanager")
 local FrameContainer = require("ui/widget/container/framecontainer")
@@ -35,6 +36,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextViewer = require("ui/widget/textviewer")
 local TextWidget = require("ui/widget/textwidget")
@@ -244,7 +246,7 @@ function KeyValueItem:onTap()
             --
             self.callback(self.kv_page, self)
 
-            UIManager:forceRePaint()
+            UIManager:forceRePaint("after")
         end
     else
         -- If no tap callback, allow for displaying the non-truncated
@@ -300,7 +302,33 @@ local KeyValuePage = FocusManager:extend{
     title_bar_left_icon_hold_callback = nil,
 }
 
+--- UniOS: few rows get a window of their own height at the bottom of the screen (apps/kos/ui/fit.lua).
 function KeyValuePage:init()
+    local wants_return = self.return_button
+    self:_build()
+    local n = #(self.kv_pairs or {})
+    if self.fit_content == false or not self.covers_fullscreen or self.show_parent ~= self or n == 0
+        or n > self.items_per_page or not Fit.enabled() then return end
+    local gap, border = Size.padding.default, 2 * Size.border.window
+    local lines = 0
+    for _, kv in ipairs(self.kv_pairs) do if type(kv) == "table" and kv.separator then lines = lines + Size.line.thick end end
+    local back = (self.callback_return or wants_return) and self.page_return_arrow:getSize().h or 0
+    local h = self.title_bar:getHeight() + n * self.item_height + lines + 2 * Size.line.thick + Size.span.vertical_large + back + border
+    local area = Fit.area()
+    local place = Fit.place(area, { h = h }, { gap = gap, max_w = math.max(Screen:scaleBySize(560), math.floor(area.w / 2)) })
+    if not place then return end
+    place.item_height, place.n = self.item_height, n
+    self.fit, self.return_button = place, wants_return
+    self:_build()
+    self.dimen.x, self.dimen.y, self.dimen.w, self.dimen.h = place.x, place.y, place.w, place.h
+end
+
+function KeyValuePage:paintTo(bb, x, y)
+    if self.fit then x, y = x + self.fit.x, y + self.fit.y end
+    FocusManager.paintTo(self, bb, x, y)
+end
+
+function KeyValuePage:_build()
     local screen_w = Screen:getWidth()
     local screen_h = Screen:getHeight()
     self.show_parent = self.show_parent or self
@@ -308,9 +336,10 @@ function KeyValuePage:init()
     self.dimen = Geom:new{
         x = 0,
         y = 0,
-        w = self.width or screen_w,
-        h = self.height or screen_h,
+        w = self.fit and self.fit.w - 2 * Size.border.window or self.width or screen_w,
+        h = self.fit and self.fit.h - 2 * Size.border.window or self.height or screen_h,
     }
+    self.covers_fullscreen = nil
     if self.dimen.w == screen_w and self.dimen.h == screen_h then
         self.covers_fullscreen = true -- hint for UIManager:_repaint()
     end
@@ -355,43 +384,6 @@ function KeyValuePage:init()
         bordersize = 0,
         show_parent = self.show_parent,
     }
-    -- group for page info
-    local chevron_left = "chevron.left"
-    local chevron_right = "chevron.right"
-    local chevron_first = "chevron.first"
-    local chevron_last = "chevron.last"
-    if BD.mirroredUILayout() then
-        chevron_left, chevron_right = chevron_right, chevron_left
-        chevron_first, chevron_last = chevron_last, chevron_first
-    end
-    self.page_info_left_chev = self.page_info_left_chev or Button:new{
-        icon = chevron_left,
-        callback = function() self:prevPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_right_chev = self.page_info_right_chev or Button:new{
-        icon = chevron_right,
-        callback = function() self:nextPage() end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_first_chev = self.page_info_first_chev or Button:new{
-        icon = chevron_first,
-        callback = function() self:goToPage(1) end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_last_chev = self.page_info_last_chev or Button:new{
-        icon = chevron_last,
-        callback = function() self:goToPage(self.pages) end,
-        bordersize = 0,
-        show_parent = self.show_parent,
-    }
-    self.page_info_spacer = HorizontalSpan:new{
-        width = Screen:scaleBySize(32),
-    }
-
     if self.callback_return == nil and self.return_button == nil then
         self.page_return_arrow:hide()
     elseif self.callback_return == nil then
@@ -406,11 +398,6 @@ function KeyValuePage:init()
             width = self.dimen.w - self.page_return_arrow:getSize().w - Size.span.horizontal_small,
         },
     }
-
-    self.page_info_left_chev:hide()
-    self.page_info_right_chev:hide()
-    self.page_info_first_chev:hide()
-    self.page_info_last_chev:hide()
 
     self.page_info_text = self.page_info_text or Button:new{
         text = "",
@@ -433,16 +420,13 @@ function KeyValuePage:init()
         text_font_face = "pgfont",
         text_font_bold = false,
     }
-    self.page_info = HorizontalGroup:new{
-        self.page_info_first_chev,
-        self.page_info_spacer,
-        self.page_info_left_chev,
-        self.page_info_spacer,
-        self.page_info_text,
-        self.page_info_spacer,
-        self.page_info_right_chev,
-        self.page_info_spacer,
-        self.page_info_last_chev,
+    self.page_info = SeekBar:new{
+        width = self.dimen.w,
+        show_parent = self.show_parent or self,
+        empty = _("No items"),
+        get = function() return self.show_page, self.pages end,
+        go = function(page) self:goToPage(page) end,
+        hold = function() self.page_info_text:onInput(self.page_info_text.hold_input) end,
     }
 
     local padding = Size.padding.large
@@ -452,7 +436,7 @@ function KeyValuePage:init()
         dimen = self.dimen:copy(),
         self.page_info,
     }
-    if self.single_page then
+    if self.single_page or self.fit then
         footer = nil
     end
 
@@ -464,7 +448,7 @@ function KeyValuePage:init()
     self.title_bar = TitleBar:new{
         title = self.title,
         fullscreen = self.covers_fullscreen,
-        width = self.width,
+        width = self.fit and self.dimen.w or self.width,
         align = self.title_bar_align,
         with_bottom_line = true,
         bottom_line_color = Blitbuffer.COLOR_DARK_GRAY,
@@ -490,6 +474,10 @@ function KeyValuePage:init()
         self.items_per_page = #self.kv_pairs
     end
     self.item_height = math.floor(available_height / self.items_per_page)
+    if self.fit then
+        self.items_per_page, self.item_height = self.fit.n, self.fit.item_height
+        available_height = self.items_per_page * self.item_height
+    end
     -- Put half of the pixels lost by floor'ing between title and content
     local content_height = self.items_per_page * self.item_height
     local span_height = math.floor((available_height - content_height) / 2)
@@ -505,7 +493,7 @@ function KeyValuePage:init()
 
     -- set textviewer height to let our title fully visible (but hide the bottom line)
     self.textviewer_width = self.item_width
-    self.textviewer_height = self.dimen.h - 2 * (self.title_bar:getHeight() - Size.padding.default - Size.line.thick)
+    self.textviewer_height = (self.fit and screen_h or self.dimen.h) - 2 * (self.title_bar:getHeight() - Size.padding.default - Size.line.thick)
 
     self:_populateItems()
 
@@ -526,11 +514,12 @@ function KeyValuePage:init()
     }
     -- assemble page
     self[1] = FrameContainer:new{
-        width = self.dimen.w,
-        height = self.dimen.h,
+        width = self.fit and self.fit.w or self.dimen.w,
+        height = self.fit and self.fit.h or self.dimen.h,
         padding = 0,
         margin = 0,
-        bordersize = 0,
+        bordersize = self.fit and Size.border.window or 0,
+        radius = self.fit and Size.radius.window or nil,
         background = Blitbuffer.COLOR_WHITE,
         content,
     }
@@ -741,32 +730,6 @@ function KeyValuePage:_populateItems()
         end
     end
 
-    -- update page information
-    if self.pages >= 1 then
-        self.page_info_text:setText(T(_("Page %1 of %2"), self.show_page, self.pages))
-        if self.pages > 1 then
-            self.page_info_text:enable()
-        else
-            self.page_info_text:disableWithoutDimming()
-        end
-        self.page_info_left_chev:show()
-        self.page_info_right_chev:show()
-        self.page_info_first_chev:show()
-        self.page_info_last_chev:show()
-
-        self.page_info_left_chev:enableDisable(self.show_page > 1)
-        self.page_info_right_chev:enableDisable(self.show_page < self.pages)
-        self.page_info_first_chev:enableDisable(self.show_page > 1)
-        self.page_info_last_chev:enableDisable(self.show_page < self.pages)
-    else
-        self.page_info_text:setText(_("No items"))
-        self.page_info_text:disableWithoutDimming()
-
-        self.page_info_left_chev:hide()
-        self.page_info_right_chev:hide()
-        self.page_info_first_chev:hide()
-        self.page_info_last_chev:hide()
-    end
     self:moveFocusTo(1, 1, bit.bor(FocusManager.FOCUS_ONLY_ON_NT, FocusManager.NOT_UNFOCUS))
     UIManager:setDirty(self, function()
         return "ui", self.dimen
