@@ -23,7 +23,7 @@ M.PROGRAMS = {
     { "terminal", "opening it would start a shell" },
     { "httpinspector", SWITCH }, -- KOReader's SSH server is not in its Android version, so it is not on this list
     -- made for UniOS
-    { "alphabet" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" }, { "dice" },
+    { "alm" }, { "alphabet" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" }, { "dice" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gaze", "it is a screen of Android, looked up there" }, { "gdrive" },
     { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "laptop", "it is a screen of Android, looked up there" }, { "latexsymbols" }, { "latexview" },
     { "lightlab" }, { "livestate" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
@@ -32,7 +32,7 @@ M.PROGRAMS = {
     { "viewer3d" }, { "voicenotes" }, { "voicewave", SWITCH }, { "voxelroom" }, { "whatsbuilt" }, { "zorinremote" },
 }
 -- Parts without a window of their own: their plugin must be loaded.
-M.PARTS = { "alm", "applauncher", "folderfile", "overview", "preview", "q", "qe", "qsettings" }
+M.PARTS = { "applauncher", "folderfile", "overview", "preview", "q", "qe", "qsettings" }
 
 local WAIT = 1.2
 

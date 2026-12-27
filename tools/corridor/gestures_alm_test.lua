@@ -1,5 +1,5 @@
 --[[--
-Long-press on any corner asks ALM by default (gestures.koplugin defaults.lua + almcorners.lua).
+Long-press on any corner is ALM's (gestures.koplugin defaults.lua + almcorners.lua).
 Run from the repo root:  lua tools/corridor/gestures_alm_test.lua
 ]]
 local pass, fail = 0, 0
@@ -48,9 +48,10 @@ local AC = dofile("frontend/apps/kos/almcorner.lua")
 local zones = { { x = 0, y = 0, w = 1/8, h = 1/8 }, { x = 7/8, y = 7/8, w = 1/8, h = 1/8 } }
 check(AC.inCorner({ x = 5, y = 5 }, 800, 1000, zones) and AC.inCorner({ x = 799, y = 999 }, 800, 1000, zones), "corners hit")
 check(not AC.inCorner({ x = 400, y = 5 }, 800, 1000, zones) and not AC.inCorner({ x = 5, y = 999 }, 800, 1000, zones), "elsewhere not")
-check(AC.isScreen({ covers_fullscreen = true }), "a full-screen window")
-check(not AC.isScreen({}) and not AC.isScreen({ covers_fullscreen = true, modal = true })
-      and not AC.isScreen({ covers_fullscreen = true, name = "ScreenSaver" }) and not AC.isScreen(nil), "dialogs and lock screen not")
+check(AC.isTaken({ name = "ScreenSaver" }, { x = 5, y = 5 }) and AC.isTaken(nil, { x = 5, y = 5 }), "not on the lock screen")
+check(not AC.isTaken({ covers_fullscreen = true }, { x = 5, y = 5 }) and not AC.isTaken({ modal = true }, { x = 5, y = 5 }), "over windows and dialogs")
+local kbd = { is_keyboard = true, dimen = { x = 0, y = 600, w = 800, h = 400 } }
+check(AC.isTaken(kbd, { x = 5, y = 990 }) and not AC.isTaken(kbd, { x = 5, y = 5 }), "a key keeps its hold, the corner above the keyboard is ALM's")
 
 print(string.format("gestures_alm_test: %d checks, %d failures", pass + fail, fail))
 if fail > 0 then os.exit(1) end
