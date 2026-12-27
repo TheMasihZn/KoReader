@@ -14,7 +14,7 @@ local function shot(k) Screen:shot(OUT .. "/" .. TAG .. "-" .. k .. ".png") end
 
 local opened, closed, plan, events = {}, {}, "", {}
 N.attach(function(name, text)
-    if name == "nativeState" then return "1"
+    if name == "nativeState" then return "1 moved"
     elseif name == "nativeOpen" then opened[#opened + 1] = require("apps/kos/qstate").decode(text)
     elseif name == "nativePlace" then plan = text
     elseif name == "nativeClose" then closed[#closed + 1] = text
@@ -23,7 +23,7 @@ end)
 local function say(id, name, text) events[#events + 1] = id .. "\t" .. name .. "\t" .. (text or "") N.wake() end
 local function line(id)
     for l in plan:gmatch("[^\n]+") do
-        local i, rect, flags, opacity, parts = l:match("^(.-);(.-);(.-);(.-);(.*)$")
+        local i, rect, flags, opacity, parts = l:match("^(.-);(.-);(.-);(.-);([^;]*)")
         if i == id then
             local x, y, w, h = rect:match("(%d+),(%d+),(%d+),(%d+)")
             return { rect = Geom:new{ x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) }, flags = flags,
@@ -119,6 +119,33 @@ add(function() check(N.find("unios-app:calc"), "from recents after a restart") N
 add(function() dialog.movable:_moveBy(60, 90) add_x = { dialog.movable.dimen.x + 60, dialog.movable.dimen.y + 90 } U:setDirty(dialog, "ui") end)
 add(function() check(dialog.movable.dimen.x == add_x[1], "moved") U:close(dialog) dialog = require("ui/widget/confirmbox"):new{ text = "Two" } U:show(dialog) end)
 add(function() local d = dialog.movable.dimen check(math.abs(d.x - add_x[1]) < 2 and math.abs(d.y - add_x[2]) < 2, "the next dialog is where the last was " .. d.x .. "," .. d.y) U:close(dialog) end)
+
+-- a split keyboard over an Android screen: what it covers is seen in its gap
+local note
+add(function() G_reader_settings:saveSetting("keyboard_mode", "split") G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+    Reg:launch(app("intellij"), { force = true, split = { place = "tile", max = true } }) end)
+add(function() end)
+add(function()
+    note = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+    U:show(note) note:onShowKeyboard()
+end)
+for _ = 1, 3 do add(function() end) end
+add(function()
+    local LensView = require("apps/kos/lensview")
+    local map = LensView.active()
+    if require("apps/kos/kbdplace").mode() ~= "split" or not map then L("no split keyboard at this size") return end
+    local last = plan:match("^[^\n]*;([^;]+)$") or ""
+    local count, low = 0, 0
+    for x, y, w, h in last:gmatch("([%d%.%-]+),([%d%.%-]+),([%d%.%-]+),([%d%.%-]+),[^|]+") do
+        count, low = count + 1, math.max(low, tonumber(y) + tonumber(h))
+        check(tonumber(x) >= map.bounds.x - 1 and tonumber(x) + tonumber(w) <= map.bounds.x + map.bounds.w + 1, "a piece lies in the free room")
+    end
+    check(count > 1 and low > map.band.y + map.mouth.h / 2, "pieces for the gap: " .. count .. " " .. plan:sub(1, 200))
+    shot("keyboard")
+    note:onCloseKeyboard() U:close(note)
+end)
+add(function() end)
+add(function() check(not plan:match(";%d+%.%d,"), "no pieces without a keyboard " .. plan:sub(1, 200)) N.find("intellij"):close(true) end)
 
 local i = 0
 local function step()

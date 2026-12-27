@@ -289,5 +289,37 @@ local a, av = Lens.glide(0, 300, 500, 0.1)
 local b, bv = 0, 300
 for _ = 1, 10 do b, bv = Lens.glide(b, bv, 500, 0.01) end
 ok(math.abs(a - b) < 1e-9 and math.abs(av - bv) < 1e-7, "glide is the same at any frame rate")
+-- the straight mappings as rectangles: every place of them comes from where the mapping says, and together they are all of it
+do
+    local band = { x = 0, y = 1200, w = 1812, h = 700 }
+    local halves = { { x = 0, y = 1200, w = 560, h = 700 }, { x = 1252, y = 1200, w = 560, h = 700 } }
+    local touchpad = { { x = 0, y = 1200, w = 560, h = 700 }, { x = 1252, y = 1200, w = 560, h = 700 }, { x = 560, y = 1700, w = 500, h = 200 } }
+    local apart = { { x = 100, y = 900, w = 500, h = 400 }, { x = 1200, y = 1100, w = 500, h = 400 } }
+    local maps = {
+        gap = Lens.gap(band, Lens.freeRows(band, halves)), beside = Lens.gap(band, Lens.freeRows(band, touchpad)),
+        rows = Lens.rows(apart, { x = 0, y = 0, w = 1812, h = 2000 }),
+        strip = Lens.strip(band, { x = 560, y = 1200, w = 692, h = 700 }, 40),
+        same = Lens.strip(band, { x = 560, y = 1200, w = 692, h = 700 }, 40, "same"),
+    }
+    for name, map in pairs(maps) do
+        local cells, worst, area, free = Lens.cells(map), 0, 0, 0
+        for _, c in ipairs(cells) do
+            area = area + c.d.w * c.d.h
+            for i = 0, 4 do for j = 0, 4 do
+                local fx, fy = 0.02 + 0.24 * i, c.d.h <= 1 and 0.5 or 0.02 + 0.24 * j -- (in one pixel row its middle)
+                local x, y = map:toSource(c.d.x + c.d.w * fx, c.d.y + c.d.h * fy)
+                if x then worst = math.max(worst, math.abs(x - c.s.x - c.s.w * fx), math.abs(y - c.s.y - c.s.h * fy)) end
+            end end
+        end
+        for y = map.bounds.y, map.bounds.y + map.bounds.h - 1 do
+            for _, q in ipairs(map.rows and map.rows[y - map.band.y + 1] or map:_free(y + 0.5)) do free = free + q[2] - q[1] end
+        end
+        ok(worst < 6, name .. ": rectangles are right to 6 pixels of the picture: " .. worst)
+        ok(math.abs(area / free - 1) < 0.01, name .. ": they fill the free room: " .. area / free)
+        ok(#cells <= 60, name .. ": few rectangles: " .. #cells)
+    end
+    ok(#Lens.cells(maps.gap) == 1 and Lens.cells(maps.gap)[1].d.w == 692, "an open gap is one rectangle")
+    ok(Lens.cells(Lens.hole({ x = 500, y = 500, w = 300, h = 200 }, { x = 0, y = 0, w = 1800, h = 1800 })) == nil and Lens.cells(nil) == nil, "a bent one is none")
+end
 print(string.format("%d checks, %d failed", n, bad))
 os.exit(bad == 0 and 0 or 1)

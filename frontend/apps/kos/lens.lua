@@ -656,6 +656,52 @@ function Pair:toScreen(x, y)
 end
 Pair.scaleAt = measured
 
+---------------------------------------------------------------- the straight mappings as rectangles
+
+--- A straight mapping (gap, rows, strip) as a list of { d = {x, y, w, h} on the screen, s = {x, y, w, h} in the source }, for
+-- whoever can draw a picture again, moved and scaled, but cannot move its pixels (Android's screens, NativeWindows.kt).
+-- Rows go together while their sides move less than `fine` pixels and the source less than half of one. nil for the bent ones.
+function Lens.cells(map, fine)
+    if not map or map.kind ~= "gap" and map.kind ~= "strip" then return nil end
+    fine = fine or 1.5
+    local b, out = map.bounds, {}
+    local function pieces(y) return map.rows and map.rows[floor(y - map.band.y) + 1] or map:_free(y) end
+    local function down(y) -- the source row at y, also at the last edge
+        if map.kind == "strip" then return map.band.y + map:_down(y - map.band.y) end
+        local t = y - map.band.y
+        local i = min(floor(t), map.band.h - 1)
+        return map.band.y + map.band.h * (map.above[i + 1] + (t - i) * map.weight[i + 1]) / map.total
+    end
+    local function same(p, q)
+        if #p ~= #q then return false end
+        for i = 1, #p do if abs(p[i][1] - q[i][1]) > fine or abs(p[i][2] - q[i][2]) > fine then return false end end
+        return true
+    end
+    local y, last = b.y, b.y + b.h
+    while y < last do
+        local at, to = pieces(y + 0.5), y + 1
+        while to < last and same(at, pieces(to + 0.5)) do
+            local s0, s1 = down(y), down(to + 1) -- is it still a straight line from y to here?
+            local half = floor((y + to + 1) / 2)
+            if abs(down(half) - (s0 + (s1 - s0) * (half - y) / (to + 1 - y))) > 0.5 then break end
+            to = to + 1
+        end
+        local s0, s1, whole, left = down(y), down(to), 0, 0
+        local mid = pieces((y + to) / 2)
+        for _, p in ipairs(mid) do whole = whole + p[2] - p[1] end
+        for _, p in ipairs(mid) do
+            local w = p[2] - p[1]
+            if w > 0 and s1 > s0 then
+                out[#out + 1] = { d = { x = p[1], y = y, w = w, h = to - y },
+                    s = { x = map.band.x + map.band.w * left / whole, y = s0, w = map.band.w * w / whole, h = s1 - s0 } }
+            end
+            left = left + w
+        end
+        y = to
+    end
+    return out
+end
+
 ---------------------------------------------------------------- the pointer's speed and its change of sides
 
 --- The share of its speed that a pointer at source place (x, y), moving by (dx, dy), keeps. It is seen slower where
