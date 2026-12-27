@@ -33,6 +33,12 @@ KeyboardPlacementChanged. While the stick is pushed the pointer (apps/kos/pointe
 5. Mode "split" is the same with no saved place; dragging a half of a split keyboard saves both places and switches to
    "apart". The mode key goes from "apart" to "floating", as from "split".
 
+## The seam
+Above the halves (split and apart) a strip of max(8, round(0.04 * half height)) px is left empty over the whole box
+(never above the screen's top): nothing is painted there, so the lens can join the page and the picture in the gap.
+rect and gap start at the seam's top; KbdPlace.get().seam gives its height; the widget in the gap (touchpad, own
+keys) goes below it.
+
 ## Key sizes
 Each key is (sw - sw * 0.30 - stick width - (keys in the first row + 1) * key padding - 2 * padding) / keys in the first row
 wide. The space bar is at most 1.5 keys. Rows are split where the summed widths come closest to half.

@@ -1,0 +1,7 @@
+["start", "holding"]
+["cancel", "idle"]
+["lock", "locked"]
+[null, "locked"]
+["keep", "idle"]
+["keep", "idle"]
+["lock", "locked"]

@@ -1487,24 +1487,32 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     local paint_halves = self[1].paintTo
     self[1].paintTo = function(container, bb, x, y)
         paint_halves(container, bb, x, y)
-        local g, w = self.gap_rect, self.gap_widget
+        local g, w = self:_gapWidgetRect(), self.gap_widget
         if g and w then w:paintTo(bb, x + g.x, y + g.y) end
     end
     if KbdPlace then
-        KbdPlace.announce(self, self.placement_rect, self.gap_rect, self.halves_rect)
+        KbdPlace.announce(self, self.placement_rect, self.gap_rect, self.halves_rect, self.seam)
     end
 end
 
 --- After the halves were placed or moved: the box round both, and the free rectangle between them.
 function VirtualKeyboard:_halvesChanged(KbdPlace)
     local l, r = self.halves_rect.left, self.halves_rect.right
+    -- the seam: an empty strip above the halves, over the whole box, where nothing is painted; the lens joins the
+    -- page and the picture in the gap there (thread "Show content hidden behind the keyboard", 2026-12-27)
+    self.seam = KbdPlace and KbdPlace.seamFor(math.max(l.h, r.h)) or 0
     local x, y = math.min(l.x, r.x), math.min(l.y, r.y)
-    self.placement_rect = { x = x, y = y, w = math.max(l.x + l.w, r.x + r.w) - x, h = math.max(l.y + l.h, r.y + r.h) - y }
+    local top = math.max(0, y - self.seam)
+    self.seam = y - top
+    self.placement_rect = { x = x, y = top, w = math.max(l.x + l.w, r.x + r.w) - x, h = math.max(l.y + l.h, r.y + r.h) - top }
     if KbdPlace and KbdPlace.mode() == "apart" then
         self.gap_rect = KbdPlace.apartGap(l, r)
     else
         local kh = math.max(l.h, r.h)
         self.gap_rect = KbdPlace and KbdPlace.gapRect(Screen:getWidth(), math.max(l.y + l.h, r.y + r.h), l.w, r.w, kh) or nil
+    end
+    if self.gap_rect and self.gap_rect.y == y then -- the gap starts at the seam's top too
+        self.gap_rect = { x = self.gap_rect.x, y = top, w = self.gap_rect.w, h = self.gap_rect.h + self.seam, seam = self.seam }
     end
 end
 
@@ -1597,8 +1605,16 @@ function VirtualKeyboard:setGapWidget(widget)
     UIManager:setDirty("all", "ui")
 end
 
+--- The gap without the seam at its top: where the widget in the gap (touchpad, own keys) goes.
+function VirtualKeyboard:_gapWidgetRect()
+    local g = self.gap_rect
+    if not g then return nil end
+    local s = g.seam or 0
+    return { x = g.x, y = g.y + s, w = g.w, h = g.h - s }
+end
+
 function VirtualKeyboard:_layoutGapWidget()
-    local w, g = self.gap_widget, self.gap_rect
+    local w, g = self.gap_widget, self:_gapWidgetRect()
     if not (w and g) then return end
     if w.setSize then w:setSize(g.w, g.h) end
     if w.setTarget then w:setTarget(self.inputbox) end
@@ -2041,8 +2057,8 @@ function VirtualKeyboard:handleEvent(event)
     if event.handler == "onGesture" and self.gap_widget and self.gap_rect then
         local ges = event.args and event.args[1]
         local p = ges and (ges.start_pos or ges.pos)
-        local g = self.gap_rect
-        if p and p.x >= g.x and p.x < g.x + g.w and p.y >= g.y and p.y < g.y + g.h then
+        local g = self:_gapWidgetRect()
+        if g and p and p.x >= g.x and p.x < g.x + g.w and p.y >= g.y and p.y < g.y + g.h then
             if self.gap_widget:handleEvent(event) then return true end
         end
     end

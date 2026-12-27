@@ -1,0 +1,7 @@
+["touch", 0, 0, "idle", 6.3]
+["pan", -120, 0, "holding", 6.3]
+["pan", 0, -100, "holding", 6.3]
+["pan_release", 0, -100, "locked", 6.3]
+["tap", 0, 0, "locked", 6.3]
+["hold_release", -10, 5, "holding", 6.3]
+["tap", 0, 0, "holding", 6.3]

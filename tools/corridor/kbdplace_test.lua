@@ -151,6 +151,7 @@ check(fr.left[1] == 0.1 and fr.left[2] == 0.5 and fr.right[1] == 0.5 and fr.righ
 local kr = K.keyRects({ mode = "apart", visible = true, rect = { x = 0, y = 0, w = 1000, h = 900 },
     halves = { left = { x = 0, y = 0, w = 300, h = 400 }, right = { x = 600, y = 500, w = 300, h = 400 } } })
 check(#kr == 2 and kr[2].x == 600 and kr[2].y == 500, "keyRects: the two halves as they are")
+check(K.seamFor(783) == 31 and K.seamFor(100) == 8, "seam: 4% of a half's height, at least 8 px")
 
 print(string.format("kbdplace: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)
