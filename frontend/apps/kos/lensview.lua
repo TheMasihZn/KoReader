@@ -38,13 +38,23 @@ local function indexOf(widget)
     for i, w in ipairs(uiManager()._window_stack) do if w.widget == widget then return i end end
 end
 
--- The window that fills the screen under the keyboard says whether it makes room by itself.
+-- Does a window of the workspace lie under the keyboard?
+local function windowBelow(workspace, r)
+    for _, pane in ipairs(workspace) do
+        if pane.rect and require("apps/kos/overlap").touch(pane.rect, r) then return true end
+    end
+    return false
+end
+
+-- The window that fills the screen under the keyboard says whether it makes room by itself. A window over it that the
+-- keyboard covers does not: on the desktop only the icons make room.
 local function flowsBelow(keyboard)
     local stack = uiManager()._window_stack
     for i = (indexOf(keyboard) or 1) - 1, 1, -1 do
         local w = stack[i].widget
         if w.flows_around or w.focused and w.focused.flows_around then return true end -- (focused: in the workspace)
         if w.covers_fullscreen then return false end
+        if w.allPanes and keyboard.placement_rect and windowBelow(w, keyboard.placement_rect) then return false end
     end
     return false
 end
