@@ -102,7 +102,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (194)
+## kos modules (195)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -296,6 +296,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The Windows 11 taskbar: Start, search, Task View (all windows and desktops) and the apps in the middle; Wi-Fi, battery and the clock on the right. It takes the place of the naviga…
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's icon and name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left. A…
 - **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
+- **wordforms**: [frontend/apps/kos/wordforms.lua](frontend/apps/kos/wordforms.lua) — WordForms: one meaning, several forms (masih 2026-12-27). A word typed on the keyboard may stand as itself or as another form of the same meaning: an emoji first, and any form mas…
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — UniOS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from UniOS on Android and viewing the live computer scre…
 
@@ -358,7 +359,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (172)
+## Tools and tests (174)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -450,8 +451,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/corridor/winexplorer_test.lua](tools/corridor/winexplorer_test.lua)
 - [tools/corridor/winlook_test.lua](tools/corridor/winlook_test.lua)
+- [tools/corridor/wordforms_test.lua](tools/corridor/wordforms_test.lua)
 - [tools/corridor/zorin_host.py](tools/corridor/zorin_host.py)
 - [tools/describe.sh](tools/describe.sh)
+- [tools/emojiIndex.py](tools/emojiIndex.py)
 - [tools/expand-bump-prs.sh](tools/expand-bump-prs.sh)
 - [tools/functionPack.py](tools/functionPack.py)
 - [tools/gemmaBridge/fileshare.py](tools/gemmaBridge/fileshare.py)
