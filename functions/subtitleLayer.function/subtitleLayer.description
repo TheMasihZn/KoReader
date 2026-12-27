@@ -6,5 +6,5 @@ the keyboard; the line being spoken and the word being spoken are followed and m
 - Kind: code
 - Code: doc/subtitleLayer/subtitles.js
 - Needs: a spring step, such as Lens.glide of keyboardLens.function
-- Used by: the demo page of keyboardLens. Not in UniOS's film player yet
+- Used by: the demo page of keyboardLens. UniOS's film player (function playFilm, in Kotlin, compared with the same examples)
 - Check: node tools/subtitleLayer/check.js

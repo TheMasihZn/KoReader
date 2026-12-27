@@ -18,11 +18,16 @@ const words = (raw, t0, t1) => {
   return list.map(text => { const from = at; at += (t1 - t0) * ([...text].length + 1) / all; return { t0: from, t1: at, text }; });
 };
 
-// .srt, .vtt and .lrc (with or without times for each word) -> [{ t0, t1, words }], seconds, in order
+// .srt, .vtt, .ass, .ssa and .lrc (with or without times for each word) -> [{ t0, t1, words }], seconds, in order
 Subtitles.parse = text => {
   text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const out = [];
-  if (/-->/.test(text)) {
+  if (/^Dialogue:/m.test(text)) {
+    for (const [, row] of text.matchAll(/^Dialogue:(.*)$/gm)) {
+      const f = row.split(','), raw = f.slice(9).join(',');
+      if (f.length > 9 && !/\\p[1-9]/.test(raw)) out.push([clock(f[1]), clock(f[2]), raw.replace(/\{[^}]*\}/g, '').replace(/\\[Nnh]/g, ' ')]);
+    }
+  } else if (/-->/.test(text)) {
     for (const block of text.split(/\n[ \t]*\n/)) {
       const m = block.match(/(\d+(?::\d+)+(?:[.,]\d+)?)[ \t]*-->[ \t]*(\d+(?::\d+)+(?:[.,]\d+)?)[^\n]*\n?([\s\S]*)/);
       if (m) out.push([clock(m[1]), clock(m[2]), m[3]]);
@@ -38,8 +43,10 @@ Subtitles.parse = text => {
 };
 
 // Which line and which word are spoken at time t: the last ones that have begun; -1 before the first.
+// shown: the layer fades out 2 seconds after a line when the next one is far, and is back 2 seconds before the next one.
 const last = (list, t) => { let lo = 0, hi = list.length; while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].t0 <= t) lo = m + 1; else hi = m; } return lo - 1; };
-Subtitles.at = (lines, t) => { const line = last(lines, t); return { line, word: line < 0 ? -1 : last(lines[line].words, t), over: line >= 0 && t >= lines[line].t1 }; };
+Subtitles.at = (lines, t) => { const line = last(lines, t); return { line, word: line < 0 ? -1 : last(lines[line].words, t), over: line >= 0 && t >= lines[line].t1,
+  shown: Math.max(0, Math.min(1, Math.max(line < 0 ? 0 : 1 - (t - lines[line].t1 - 2) / .5, lines[line + 1] ? 1 - (lines[line + 1].t0 - 2 - t) / .5 : 0))) }; };
 
 // The layer on `stage` (a positioned element). glide: one step of a critically damped spring, [place, speed] = glide(place, speed, to, dt).
 Subtitles.mount = (stage, { glide, seek, x = .5, y = .5 }) => {
@@ -87,14 +94,15 @@ Subtitles.mount = (stage, { glide, seek, x = .5, y = .5 }) => {
     set(list) { lines = list; now = -2; shown = []; box.textContent = ''; },
     draw(t, dt, on = true) {
       el.hidden = !on || !lines.length; if (el.hidden) return;
-      const { line, word, over } = Subtitles.at(lines, t), i = Math.max(0, line);
+      const { line, word, over, shown: strength } = Subtitles.at(lines, t), i = Math.max(0, line);
       if (i !== now) { build(i); put(); }
       [off, speed] = glide(off, speed, 0, dt);
       const cur = shown.find(r => r.i === i), mid = middle(cur.el);
+      el.style.visibility = strength || held ? '' : 'hidden';
       box.style.transform = `translateY(${el.clientHeight / 2 - mid + off}px)`;
       for (const r of shown) {
         const d = Math.abs(middle(r.el) - mid + off) / ((cur.el.offsetHeight + r.el.offsetHeight) / 2 || 1); // distance from the middle, in lines
-        r.el.style.opacity = Math.max(0, 1 - .4 * d).toFixed(3);
+        r.el.style.opacity = (Math.max(0, 1 - .4 * d) * strength).toFixed(3);
         for (const [j, s] of [...r.el.children].entries()) s.className = r.i !== line ? r.i < line ? 'said' : '' : j === word && !over ? 'now' : j <= word ? 'said' : '';
       }
     },
