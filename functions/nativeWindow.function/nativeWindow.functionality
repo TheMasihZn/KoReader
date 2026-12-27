@@ -2,8 +2,9 @@
 
 ## Input Contract
 
-`plan(items)`: the windows that hold a host screen, the lowest first. Each: { id, rect, covers, touch, focus, opacity }: its
-content area in pixels, the rectangles that lie over it, whether it may take touches and keys, 0 to 1.
+`plan(items)`: the windows that hold a host screen, the lowest first. Each: { id, rect, covers, touch, focus, opacity, moved }: its
+content area in pixels, the rectangles that lie over it, whether it may take touches and keys, 0 to 1. moved, when a keyboard covers part of
+it: [{ d, s }], d the place on the screen, s where that is in the window's own picture (both in screen pixels).
 
 To open one: { app, component, action, data, extras, single, fresh }. single: bring its window to the front when it is open. fresh:
 start its content anew in the same window.
@@ -11,7 +12,7 @@ start its content anew in the same window.
 ## Output Contract
 
 plan gives one line per window that is at least partly visible: `id;x,y,w,h;flags;opacity in percent;x,y,w,h|x,y,w,h…`. flags: t =
-touches, f = keys. After the last semicolon: the visible parts (windowLayout.function, visible).
+touches, f = keys. After the last semicolon: the visible parts (windowLayout.function, visible). Only when there is moved: a sixth field, `dx,dy,dw,dh,sx,sy,sw,sh|…`, one decimal.
 What happens inside comes back as lines `id<tab>event<tab>text`: open, failed, closed, title, focus, hide, corner, three-start,
 three-move, three-end.
 
@@ -35,6 +36,14 @@ three-move, three-end.
 7. **Programs of other makers** can't be put inside: Android lets no ordinary app do that. They start in Android's small
    movable window, 360 x 600 dp at the lower right, at most 9/10 of the screen, when the phone has such windows (feature
    freeform window management, its developer setting, or Samsung). Otherwise beside UniOS in split screen when Android can.
+
+8. **What a keyboard covers.** A split keyboard shows it small and straight in its free room (keyboardLens.function, cells). For every cell and
+   every part of the window that nothing under the keyboard covers: s = where they meet, d = the same share of the cell on the screen, less
+   what lies over the keyboard. The free room itself counts as covered, because the picture there has moved. The host draws the screen
+   once more for each piece, clipped to d and scaled from s; a touch in d goes to s, and a finger that started there stays with that
+   piece. The program notices nothing. Hosts that can do this say so (nativeState "1 moved"); others get no sixth field.
+9. **Windows do not shrink for a split keyboard** while one types into a dialog of its own over them: its free room shows what is covered. The
+   window one types into, and one that makes room by itself, still ends above the keyboard.
 
 ## Rules
 
