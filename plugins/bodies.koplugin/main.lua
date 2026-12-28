@@ -79,6 +79,7 @@ end
 
 function Bodies:launchApp()
     SimWindow.open{
+        id = "bodies",
         title = _("N bodies"),
         make = make, advance = advance, scene = scene, formulas = formulas,
         params = params, values = cfg, changed = changed,

@@ -193,6 +193,7 @@ function GuestWindow.bookFullScreen()
         local g, ws = reading, reading.pane.workspace
         local r = unhost(g)
         g.pane.was_full = true -- the next book opens on the whole screen too
+        g.pane.book_stays = true -- it only leaves its window: Home must not open over it
         g.pane:close(true)
         if ws.shown and ws.root then windows().toFront(r) end
         UIManager:setDirty("all", "full")

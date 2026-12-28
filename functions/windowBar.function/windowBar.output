@@ -1,4 +1,4 @@
-pair, split, float, close; no swap, rotate or opacity
+pair, split, float, full, close; no swap, rotate or opacity
 it floats, with the bar under the finger
 it floats under the finger and no dock is offered
 it docks at the bottom

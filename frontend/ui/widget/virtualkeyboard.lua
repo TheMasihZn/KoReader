@@ -1856,7 +1856,12 @@ end
 function VirtualKeyboard:delChar()
     logger.dbg("delete char")
     if self:_wordDelChar() then return end
-    self.inputbox:delChar()
+    -- one Backspace deletes a whole emoji, also one made of several characters (skin tone, family, flag)
+    local ib = self.inputbox
+    local ok, WordForms = pcall(require, "apps/kos/wordforms")
+    local n = (ok and ib.charlist and ib.charpos) and WordForms.lastCluster(ib.charlist, ib.charpos) or 1
+    self._forms_after = nil
+    for _ = 1, math.max(1, n) do ib:delChar() end
 end
 
 ---------------------------------------------------------------- swipe typing and suggestions
@@ -1874,6 +1879,41 @@ function VirtualKeyboard:_swipeOn()
     if not ok then return false end
     local lang = tostring(self:getKeyboardLayout() or ""):sub(1, 2)
     return SwipeType.LANGS[lang] == true
+end
+
+--- Other forms of a word (apps/kos/wordforms.lua: emojis, masih's own forms): the maps, or nil where they don't belong.
+-- Never in passwords or the terminal (as swipe typing) nor in a monospace field, where code is written.
+function VirtualKeyboard:_formMaps()
+    if not self._sugg then return nil end
+    local ok, WordForms = pcall(require, "apps/kos/wordforms")
+    if not ok or not WordForms.suggestOn() then return nil end
+    local ib = self.inputbox
+    if not ib or ib.no_word_forms then return nil end
+    local face = ib.face and tostring(ib.face.realname or ib.face.orig_font or "")
+    if face and face:lower():find("mono") then return nil end
+    local maps, lang = WordForms.maps(self:getKeyboardLayout())
+    return maps, lang, WordForms
+end
+
+--- The text just before the cursor, as code points: does it end with `chars`?
+local function endsWith(ib, chars)
+    local p = ib.charpos or 1
+    if p - 1 < #chars then return false end
+    for k = 1, #chars do
+        if ib.charlist[p - 1 - #chars + k] ~= chars[k] then return false end
+    end
+    return true
+end
+
+local function replaceBefore(ib, count, with)
+    for _ = 1, count do ib:delChar() end
+    if with ~= "" then ib:addChars(with) end
+end
+
+--- The swaps made in this text field, for the eye.
+local function swapsOf(ib)
+    ib._word_forms = ib._word_forms or { swaps = {}, words_shown = false }
+    return ib._word_forms
 end
 
 function VirtualKeyboard:_wordModel()
@@ -1898,57 +1938,189 @@ function VirtualKeyboard:_letterKeys()
     return keys
 end
 
-function VirtualKeyboard:_fillSuggestions(words)
-    self._sugg_words = words
+-- words = word suggestions; forms = other forms of the word (emojis …) beside them; restore = words[1] is the word
+-- that a form replaced (a tap brings it back). The eye 👁 shows when this field holds replaced words.
+function VirtualKeyboard:_fillSuggestions(words, forms, restore)
+    self._sugg_words, self._sugg_forms, self._sugg_restore = words, forms and #forms > 0 and forms or nil, restore
     local sg = self._sugg
     if not sg then return end
     local Button = require("ui/widget/button")
     local group = sg.group
     for i = #group, 1, -1 do group[i] = nil end
-    local w = math.floor(sg.width / 3)
+    local book = self.inputbox and self.inputbox._word_forms
+    local eye = book and #book.swaps > 0
+    local nf = (self._sugg_forms and #self._sugg_forms or 0) + (eye and 1 or 0)
+    local fw = nf > 0 and math.min(math.floor(sg.width / 8), Screen:scaleBySize(44)) or 0
+    local w = math.floor((sg.width - nf * fw) / 3)
     for i = 1, 3 do
         local word = words[i]
         -- always a button of the same size, so the row never changes height or shifts
         table.insert(group, Button:new{
             text = word or " ", width = w, bordersize = 0, padding = Size.padding.small,
-            text_font_size = sg.btn_fs, text_font_bold = i == 1 and self._sw_last ~= nil,
+            text_font_size = sg.btn_fs, text_font_bold = i == 1 and (self._sw_last ~= nil or restore == true),
             enabled = word ~= nil, show_parent = self,
             callback = function() self:_pickSuggestion(i) end,
+        })
+    end
+    for i, f in ipairs(self._sugg_forms or {}) do
+        local label = f.form:gsub("\n.*", "…"):gsub("\n", " ")
+        if #label > 12 then label = label:sub(1, 10):gsub("[\128-\191]*$", "") .. "…" end
+        table.insert(group, Button:new{
+            text = label, width = fw, bordersize = 0, padding = 0, text_font_size = sg.btn_fs + 2,
+            show_parent = self, callback = function() self:_pickForm(i) end,
+        })
+    end
+    if eye then
+        table.insert(group, Button:new{
+            text = book.words_shown and "🙈" or "👁", width = fw, bordersize = 0, padding = 0,
+            text_font_size = sg.btn_fs + 2, show_parent = self, callback = function() self:_toggleForms() end,
         })
     end
     group:resetLayout()
 end
 
-function VirtualKeyboard:_showSuggestions(words)
-    self:_fillSuggestions(words or {})
+function VirtualKeyboard:_showSuggestions(words, forms, restore)
+    self:_fillSuggestions(words or {}, forms, restore)
     UIManager:setDirty(self, "ui")
 end
 
 local function utf8len(s) return #require("apps/kos/swipetype").chars(s) end
 
 --- A word ends: the composing word (tapped) or the swiped one is kept, so it is learnt as used.
-function VirtualKeyboard:_wordFinish()
+-- ender = the key that ends it (nil: a swipe or a pick ends it); the word is still just before the cursor.
+function VirtualKeyboard:_wordFinish(ender)
     local m = self._sw_model
+    local word
     if self._sw_last then
-        if m then m:used(self._sw_last.word) end
+        word = self._sw_last.word
+        if m then m:used(word) end
     elseif self._sw_typed and self._sw_typed ~= "" then
-        if m then m:used(self._sw_typed) end
+        word = self._sw_typed
+        if m then m:used(word) end
     end
     self._sw_last, self._sw_typed = nil, ""
-    if self._sugg_words and #self._sugg_words > 0 then self:_showSuggestions({}) end
+    if word and ender and self:_wordForms(word, ender) then return end
+    if (self._sugg_words and #self._sugg_words > 0) or self._sugg_forms then self:_showSuggestions({}) end
+end
+
+--- A word ended with `ender` (not yet typed): replace it by its one sure form, or offer its forms. True when shown.
+function VirtualKeyboard:_wordForms(word, ender)
+    local maps, lang, WordForms = self:_formMaps()
+    if not maps then return false end
+    local ib = self.inputbox
+    local wchars = WordForms.chars(word)
+    if not endsWith(ib, wchars) then return false end
+    local forms, sure = WordForms.find(maps, lang, word, WordForms.MAX, WordForms.keepList())
+    if #forms == 0 then return false end
+    local before = ib.charlist[(ib.charpos or 1) - 1 - #wchars]
+    local after = ender == " " -- suggestions after the word only after a space (Enter may have sent the text)
+    if sure and WordForms.replaceOn() and WordForms.mayReplace(before, ender) then
+        local book = swapsOf(ib)
+        table.insert(book.swaps, { word = word, form = sure })
+        if not book.words_shown then replaceBefore(ib, #wchars, sure) end
+        if after then
+            self._forms_after = { word = word, form = sure, replaced = not book.words_shown }
+            local rest = {}
+            for _, f in ipairs(forms) do if f.form ~= sure then rest[#rest + 1] = f end end
+            if book.words_shown then self:_showSuggestions({}, rest) else self:_showSuggestions({ word }, rest, true) end
+        else
+            self:_showSuggestions({})
+        end
+        return true
+    end
+    if not after then return false end
+    self._forms_after = { word = word }
+    self:_showSuggestions({}, forms)
+    return true
+end
+
+--- A form was tapped: it takes the place of the word being typed or of the one just ended.
+function VirtualKeyboard:_pickForm(i)
+    local f = self._sugg_forms and self._sugg_forms[i]
+    if not f then return end
+    local _, lang, WordForms = self:_formMaps()
+    if not WordForms then return end
+    local ib = self.inputbox
+    local book = swapsOf(ib)
+    local fa = self._forms_after
+    if fa then
+        local shown = fa.replaced and fa.form or fa.word
+        local chars = WordForms.chars(shown .. " ")
+        if not endsWith(ib, chars) then self:_showSuggestions({}) self._forms_after = nil return end
+        local last = book.swaps[#book.swaps]
+        if fa.replaced and last and last.word == fa.word then last.form = f.form
+        else table.insert(book.swaps, { word = fa.word, form = f.form }) end
+        if book.words_shown then self:_showSuggestions({}) self._forms_after = nil return end
+        replaceBefore(ib, #chars, f.form .. " ")
+    else
+        local word = self._sw_last and self._sw_last.word or self._sw_typed
+        if not word or word == "" then return end
+        local chars = WordForms.chars(word)
+        if not endsWith(ib, chars) then return end
+        table.insert(book.swaps, { word = word, form = f.form })
+        local m = self._sw_model
+        if m then m:used(word) end
+        replaceBefore(ib, #chars, f.form .. " ")
+        self._sw_last, self._sw_typed = nil, ""
+    end
+    self._forms_after = nil
+    self:_showSuggestions({})
+    UIManager:setDirty(self, "ui")
+end
+
+--- The word came back in place of its form (tap on the word after a replacement); it is no longer replaced.
+function VirtualKeyboard:_restoreWord()
+    local fa = self._forms_after
+    self._forms_after = nil
+    local _, lang, WordForms = self:_formMaps()
+    if not (fa and fa.replaced and WordForms) then self:_showSuggestions({}) return end
+    local ib = self.inputbox
+    local chars = WordForms.chars(fa.form .. " ")
+    if endsWith(ib, chars) then
+        replaceBefore(ib, #chars, fa.word .. " ")
+        local book = swapsOf(ib)
+        if book.swaps[#book.swaps] and book.swaps[#book.swaps].word == fa.word then table.remove(book.swaps) end
+        WordForms.keepWord(lang, fa.word)
+    end
+    self:_showSuggestions({})
+end
+
+--- The eye: the whole text shows the forms or the words they stand for; what is sent is what is shown.
+function VirtualKeyboard:_toggleForms()
+    local ok, WordForms = pcall(require, "apps/kos/wordforms")
+    local ib = self.inputbox
+    local book = ib and ib._word_forms
+    if not (ok and book and #book.swaps > 0) then return end
+    local to_words = not book.words_shown
+    local out, cur, kept = WordForms.swap(ib.charlist, ib.charpos, book.swaps, to_words)
+    book.swaps, book.words_shown = kept, to_words
+    ib.charlist, ib.charpos = out, cur
+    ib.is_text_edited = true
+    ib:initTextBox(nil, true)
+    self._forms_after = nil
+    self:_showSuggestions(self._sugg_words or {}, self._sugg_forms, self._sugg_restore)
 end
 
 function VirtualKeyboard:_wordAddChar(key)
+    self._forms_after = nil
     local m = self:_wordModel()
     self._sw_model = m
     if not m then return end
     local SwipeType = require("apps/kos/swipetype")
     if type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key) and not self._sw_last then
         self._sw_typed = (self._sw_typed or "") .. key
-        self:_showSuggestions(m:complete(self._sw_typed))
+        self:_showSuggestions(m:complete(self._sw_typed), self:_formsFor(self._sw_typed))
     else
-        self:_wordFinish()
+        self:_wordFinish(key)
     end
+end
+
+--- Forms of the word being typed (only for a whole word), shown beside its completions.
+function VirtualKeyboard:_formsFor(word)
+    local maps, lang, WordForms = self:_formMaps()
+    if not maps or not word or word == "" then return nil end
+    local forms = WordForms.find(maps, lang, word, WordForms.MAX)
+    return #forms > 0 and forms or nil
 end
 
 --- Backspace: a swiped word goes as a whole, as it came. True when handled.
@@ -1972,6 +2144,8 @@ end
 function VirtualKeyboard:_pickSuggestion(i)
     local word = self._sugg_words and self._sugg_words[i]
     if not word then return end
+    if self._sugg_restore and i == 1 then return self:_restoreWord() end
+    self._forms_after = nil
     local m = self._sw_model
     if self._sw_last then
         if word ~= self._sw_last.word then

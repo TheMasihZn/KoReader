@@ -102,7 +102,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (194)
+## kos modules (198)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -111,7 +111,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (UniOS).
 - **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 - **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
-- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM on a small card that comes and goes by itself: what a long press on a corner shows.
+- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM on a playing card that comes and goes by itself: what ALM shows whenever it is asked.
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the UniOS home screen.
@@ -121,6 +121,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **assistslot**: [frontend/apps/kos/assistslot.lua](frontend/apps/kos/assistslot.lua) — The 1/3 slot (`apps/kos/assistslot.lua`): the assistant panel, Azar-Nava, takes a third of the screen and the app you are using the other two thirds. Side by side when the screen…
 - **audiopipeline**: [frontend/apps/kos/audiopipeline.lua](frontend/apps/kos/audiopipeline.lua) — One audio pipeline for every app (Gemma, messengers, …): play, repeat, history.
 - **azarnava**: [frontend/apps/kos/azarnava.lua](frontend/apps/kos/azarnava.lua) — Azar-Nava (`apps/kos/azarnava.lua`): the assistant's face. A fuse winds from the edges of its window in to a core dot; a spark burns along it toward the core, and when it gets the…
+- **blueprint**: [frontend/apps/kos/blueprint.lua](frontend/apps/kos/blueprint.lua) — Full screen with a blueprint: every program fills the screen, and its content lies on a drawing board that can be zoomed and moved.
 - **brand**: [frontend/apps/kos/brand.lua](frontend/apps/kos/brand.lua) — The name people read. UniOS is built on KOReader, whose texts say "KOReader" in some 200 places and 40 languages. gettext passes every text through here, so all of them say UniOS,…
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
@@ -184,6 +185,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **jsonpretty**: [frontend/apps/kos/jsonpretty.lua](frontend/apps/kos/jsonpretty.lua) — JsonPretty: pure-Lua RFC 8259 JSON & JSONL/NDJSON parser, lossless pretty-printer, minifier, stats counter, and search helper for UniOS.
 - **kbdplace**: [frontend/apps/kos/kbdplace.lua](frontend/apps/kos/kbdplace.lua) — Where UniOS's keyboard sits: docked, floating or split (like Samsung Keyboard), or in a slot that the window layout manager gives it (like an IntelliJ tool window).
 - **kbdstick**: [frontend/apps/kos/kbdstick.lua](frontend/apps/kos/kbdstick.lua) — The red pointing stick of the split keyboard (masih 2026-12-26: one red stick, at the right or left side where the index finger rests easily). It sits at the outer side of one hal…
+- **keptstate**: [frontend/apps/kos/keptstate.lua](frontend/apps/kos/keptstate.lua) — What a program was left as: plain data out of a running simulation and back into a fresh one.
 - **keyboardmodel**: [frontend/apps/kos/keyboardmodel.lua](frontend/apps/kos/keyboardmodel.lua) — How far a finger travels over a keyboard, and where it should wait.
 - **keyboardtoolbar**: [frontend/apps/kos/keyboardtoolbar.lua](frontend/apps/kos/keyboardtoolbar.lua) — The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds.
 - **keyjump**: [frontend/apps/kos/keyjump.lua](frontend/apps/kos/keyjump.lua) — Key jump: a key press is a way to press what you are looking at.
@@ -282,6 +284,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **vocalize**: [frontend/apps/kos/vocalize.lua](frontend/apps/kos/vocalize.lua) — Vocalize: one record per Persian word, holding the consonants and the vowels together. Written Persian drops the short vowels (سلام could be salam, selam, solam...). Every Persian…
 - **voicecommands**: [frontend/apps/kos/voicecommands.lua](frontend/apps/kos/voicecommands.lua) — VoiceCommands: your own voice buttons.
 - **voicecompose**: [frontend/apps/kos/voicecompose.lua](frontend/apps/kos/voicecompose.lua) — VoiceCompose: the layer after the IPA stream. Masih says what he means; this writes it tidily into the focused input ("Azar-Nava write"):
+- **voicefile**: [frontend/apps/kos/voicefile.lua](frontend/apps/kos/voicefile.lua) — What is said in a sound file (Ogg Opus as Telegram has it, MP3, M4A, WAV …). The work is the launcher's: voice/FileText.kt.
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for UniOS.
 - **voicenotes**: [frontend/apps/kos/voicenotes.lua](frontend/apps/kos/voicenotes.lua) — Voice messages like Telegram's (masih 2026-12-26: "we need to take voice, record it like Telegram and show it"). Hold the microphone, speak, let go: the note is kept with its wave…
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (UniOS).
@@ -296,6 +299,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The Windows 11 taskbar: Start, search, Task View (all windows and desktops) and the apps in the middle; Wi-Fi, battery and the clock on the right. It takes the place of the naviga…
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's icon and name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left. A…
 - **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
+- **wordforms**: [frontend/apps/kos/wordforms.lua](frontend/apps/kos/wordforms.lua) — WordForms: one meaning, several forms (masih 2026-12-27). A word typed on the keyboard may stand as itself or as another form of the same meaning: an emoji first, and any form mas…
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — UniOS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from UniOS on Android and viewing the live computer scre…
 
@@ -358,7 +362,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (172)
+## Tools and tests (176)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -450,8 +454,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/corridor/winexplorer_test.lua](tools/corridor/winexplorer_test.lua)
 - [tools/corridor/winlook_test.lua](tools/corridor/winlook_test.lua)
+- [tools/corridor/wordforms_test.lua](tools/corridor/wordforms_test.lua)
 - [tools/corridor/zorin_host.py](tools/corridor/zorin_host.py)
 - [tools/describe.sh](tools/describe.sh)
+- [tools/emojiIndex.py](tools/emojiIndex.py)
 - [tools/expand-bump-prs.sh](tools/expand-bump-prs.sh)
 - [tools/functionPack.py](tools/functionPack.py)
 - [tools/gemmaBridge/fileshare.py](tools/gemmaBridge/fileshare.py)
@@ -500,6 +506,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
+- [tools/windowTests/blueprint.lua](tools/windowTests/blueprint.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
 - [tools/windowTests/characters.lua](tools/windowTests/characters.lua)
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
@@ -511,6 +518,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
+- [tools/windowTests/kept.lua](tools/windowTests/kept.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)

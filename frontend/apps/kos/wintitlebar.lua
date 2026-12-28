@@ -13,6 +13,8 @@ The bar stands at the bottom of the window, where the thumb is, or at the top: s
         on_split = fn, split = false,       -- beside the others
         on_swap = fn, on_rotate = fn,       -- two windows change places; side by side or one above the other
         on_opacity = fn, on_pair = fn,      -- see through it; save two apps that open together
+        on_full = fn, full = false,         -- the whole screen with a blueprint (apps/kos/blueprint.lua), and back
+        on_zoomout = fn, on_zoomin = fn, on_zoomfit = fn, -- there: smaller, larger, 100 % in its place
         maximized = false,          -- which icon the middle button shows
         on_menu = fn, on_menu_hold = fn, menu_icon = "kos.win.menu",   -- optional button at the far left
         fixed = true,               -- the window can't be dragged: no grip
@@ -130,6 +132,7 @@ function WinTitleBar:_build()
         for _, name in ipairs(names) do
             local icon = name == "maximize" and self.maximized and "restore" or name
             if name == "float" and self.floating then icon = "dock" end -- the same button puts the window back
+            if name == "full" and self.full then icon = "unfull" end
             local active = name == "split" and self.split
             right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, cell_dp, active)
         end
@@ -142,6 +145,7 @@ function WinTitleBar:_build()
     local parent = self.show_parent
     local app = self.app or (parent and (parent.kos_app
         or parent.in_switcher ~= false and require("apps/kos/windows").launching_app))
+    if self.on_zoomfit and self.width - left_w - right_w < Screen:scaleBySize(100) then app = nil end -- the percent needs the room
     local app_size = app and Screen:scaleBySize(20) or 0
     local app_w = app and app_size + pad or 0
     local title_w = math.max(0, self.width - left_w - right_w)

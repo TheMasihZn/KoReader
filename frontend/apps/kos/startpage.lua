@@ -265,7 +265,8 @@ function StartPage.go()
     -- 4. If a book is open, save reading state & close reader cleanly first, then show start page
     if rdr_inst and type(rdr_inst.onHome) == "function" then
         logger.info("StartPage: closing active book and returning to start page")
-        pcall(rdr_inst.onHome, rdr_inst)
+        local closed, err = xpcall(rdr_inst.onHome, debug.traceback, rdr_inst)
+        if not closed then logger.err("StartPage: the book did not close:", err) end
         UIManager:nextTick(function()
             showConfiguredStartPage(UIManager, Event)
         end)

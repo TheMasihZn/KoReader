@@ -9,12 +9,12 @@
 ## Output Contract
 
 The bar at the bottom edge of the window (or at the top), content above it. Buttons from left to right, those that apply:
-pair, opacity, rotate, swap, split, float, close. Float and split show a mark while they are on.
+pair, opacity, rotate, swap, split, float, full, close. Float and split show a mark while they are on.
 A window too narrow for all shows fewer; the window menu always has all of them.
 
 ## Execution Behavior
 
-1. **Which buttons.** Always split, float, close. No minimize and no maximize: close does what minimize did, and
+1. **Which buttons.** Always split, float, full, close. Full: blueprint.function; there the bar has only 100 %, smaller, larger, back and close. No minimize and no maximize: close does what minimize did, and
    dropping the window at the top edge still maximizes it. Pair: when the app can be opened by its id (not a
    book or the Text editor). Rotate and swap: in a split. Opacity: while floating. Home itself has none of the options.
 2. **Float or dock.** One button. Not floating: float, and remember where it was. Floating: dock where it was docked last,

@@ -89,6 +89,20 @@ Settings: `kos_place_<app id>` (last place, as shares of the screen), `kos_dock_
 `kos_open_in_layout` (an app opened while docked or floating windows are in front joins them; default on).
 `kos_open_as` ("full" or "window"), `kos_place_book` (a table: books open in a window).
 
+## Full screen with zoom
+
+The button with the four corners is on every window's bar. The program fills the whole screen above the taskbar and lies
+on a blue board like a blueprint:
+
+- Two fingers zoom, from 25% to 800%, and move it. One finger moves it when it is zoomed.
+- Taps go to the program, where you see them. To drag something inside a zoomed program, hold it first, then drag.
+- The bar has 100%, smaller, larger, back and close. Back leaves the full screen.
+- Content that is longer than the window lies on the board in one piece.
+- Works for programs of UniOS, the open book (menu of the window list, or gesture action "Full screen with zoom"), and for
+  IntelliJ, Linux programs and web pages. Those stay sharp; UniOS's own windows get softer above 100%.
+
+Code: `apps/kos/blueprint.lua`, `Windows.fullView(win)`; how it works: `functions/blueprint.function`.
+
 ## The window bar
 
 The bar with the title and the buttons lies at the bottom of every window, in reach of the thumb, and is what you drag to
@@ -101,6 +115,7 @@ move the window (setting `kos_win_controls`: "bottom" or "top"). From its left e
 | Rotate, Swap | in a split: side by side or stacked; the two windows change places |
 | Split | shares the centre with other windows, or asks for a second app; again: this window alone |
 | Float / dock | floats the window; a floating one docks where it was docked last, else at the nearer side |
+| Full screen | the whole screen, with zoom: see "Full screen with zoom" |
 | Close | puts the program away, see above |
 
 A narrow window shows the ones that fit; ☰ has them all. Drag the bar up first to dock at the bottom of the screen: a

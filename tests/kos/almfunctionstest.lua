@@ -67,8 +67,8 @@ local steps = {
     reply = reply,
     seconds = function(chars) return string.format("%.2f", AlmGlance.seconds(chars)) end,
     place = function(a, dp)
-        local x, w, h = AlmGlance.place({ x = a[1], y = a[2], w = a[3], h = a[4] }, dp)
-        return { x, w, h }
+        local x, y, w, h = AlmGlance.place({ x = a[1], y = a[2], w = a[3], h = a[4] }, dp)
+        return { x, y, w, h }
     end,
     path = Chronicle.path,
     encode = Chronicle.encode,

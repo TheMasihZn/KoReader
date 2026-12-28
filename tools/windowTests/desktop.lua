@@ -23,6 +23,8 @@ local function onDesktop() return top().name == "kos_desktop" end
 local function name() return tostring(top().name or top().title) end
 local function open(id) UIManager:broadcastEvent(Event:new("KosOpenApp", id)) end
 local function shot(what) Screen:shot(OUT .. "/" .. TAG .. "-" .. what .. ".png") end
+-- The release these tests run in can be older than our sources: without this a text book can't be closed there.
+require("document/credocument").getEPubCFIFromXPointer = function() end
 local data = require("datastorage"):getDataDir()
 local opened = "settings" -- the program named Settings
 local book = OUT .. "/desktop-" .. TAG .. ".txt"
@@ -79,9 +81,40 @@ local steps = {
             for _, h in ipairs(top().hits) do if h.hold and h.w == Style.dp(112) then cells[#cells + 1] = h end end
             check(#cells > 1 and cells[2].y - cells[1].y > Style.dp(136), "a name on two lines gets a higher cell")
             shot("twolines")
+            -- as many icons as pinned, also with names on two lines
+            local pins, some = Style.pins("kos_win_desktop"), {}
+            for i, app in ipairs(Style.unique(real())) do if i <= 9 then some[i] = app.id end end
+            G_reader_settings:saveSetting("kos_win_desktop", some)
+            UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+            local names = {}
+            local bar = top()[1]
+            for _, h in ipairs(top().hits) do if h.hold and h.h > Style.dp(60) and h.y + h.h <= Screen:getHeight() - (bar and bar.height or 0) then names[h.x .. "," .. h.y] = true end end
+            local count = 0
+            for _ in pairs(names) do count = count + 1 end
+            check(count >= #some + 1, "every pinned icon is on the desktop: " .. count - 1 .. " of " .. #some)
+            shot("nine")
+            -- a phone after the first start: UniOS's own programs and all built-in pages
+            some = {}
+            for i, app in ipairs(Style.unique(real())) do if i <= 17 then some[i] = app.id end end
+            G_reader_settings:saveSetting("kos_win_desktop", some)
+            UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+            count = 0
+            for _, h in ipairs(top().hits) do if h.hold and h.w == h.h and h.w < Style.dp(60) and h.y + h.h <= Screen:getHeight() - (bar and bar.height or 0) then count = count + 1 end end
+            check(#some == 17 and count == 17, "seventeen icons on the desktop: " .. count .. " of " .. #some)
+            shot("seventeen")
+            G_reader_settings:saveSetting("kos_win_desktop", pins)
         end)
     end,
     function() end,
+    function() check(onDesktop(), "the desktop before ALM") open("alm") end,
+    function() end,
+    function()
+        local card
+        for _, w in ipairs(UIManager._window_stack) do if w.widget.name == "alm_glance" then card = w.widget end end
+        check(card ~= nil, "ALM's card is there")
+        if card then UIManager:close(card) end
+        check(onDesktop(), "after ALM's card the desktop is still there: " .. name())
+    end,
 }
 local function run(i)
     if not steps[i] then

@@ -228,6 +228,9 @@ function AppLauncher:onDispatcherRegisterActions()
     Dispatcher:registerAction("kos_minimize_all", {
         category = "none", event = "KosMinimizeAll", title = _("Minimize all windows"), general = true,
     })
+    Dispatcher:registerAction("kos_full_view", {
+        category = "none", event = "KosFullView", title = _("Full screen with zoom"), general = true,
+    })
     Dispatcher:registerAction("kos_book_window", {
         category = "none", event = "KosBookWindow", title = _("Book in a window / on the whole screen"), reader = true,
     })
@@ -236,6 +239,11 @@ end
 function AppLauncher:onKosBookWindow()
     local GuestWindow = require("apps/kos/guestwindow")
     if GuestWindow.book() then GuestWindow.placeBook("float") else GuestWindow.bookFullScreen() end
+    return true
+end
+
+function AppLauncher:onKosFullView()
+    require("apps/kos/windows").fullViewInFront()
     return true
 end
 
@@ -540,7 +548,7 @@ end
 function AppLauncher:launch(app, split)
     split = split or self.split_target
     self.split_target = nil
-    if self.window then
+    if self.window and not app.card then
         self.window:close()
     end
     -- Let the window close first, so the app's events reach the file browser or reader.

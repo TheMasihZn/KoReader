@@ -9,13 +9,13 @@ Every answer is added by itself to the chronicle in Q/alm, together with what th
 heard since the answer before it (apps/kos/chronicle.lua). Nothing has to be pasted or imported.
 
 Ways in:
-  * a long press on any corner of the screen: one answer on a card that goes by itself (apps/kos/almcorner.lua);
-    hold that card for everything else ALM can do
-  * the app "ALM" on the desktop, in Start, on the taskbar and in search: the list of what it can do
+  * a long press on any corner of the screen (apps/kos/almcorner.lua), the app "ALM" on the desktop, in Start, on the
+    taskbar and in search, and the gesture "ALM: ask": one random answer at once, on a card that goes by itself.
+    ⋯ on the card opens the window with the field, the files and the model; holding the card lists all ALM can do
   * menu: Tools > ALM
-  * gestures: the "ALM: one answer", "ALM: ask", "ALM: answer without a model" and "ALM: new conversation" actions
+  * gestures: "ALM: window", "ALM: everything it can do", "ALM: answer without a model", "ALM: new conversation"
   * terminal emulator: `ko alm <question>` (see terminal.koplugin/ko)
-  * any plugin: UIManager:broadcastEvent(Event:new("AlmAsk", text))
+  * any plugin: UIManager:broadcastEvent(Event:new("AlmAsk", text)); without text it is the card, "AlmWindow" the window
 
 @module koplugin.alm
 --]]
@@ -50,8 +50,8 @@ local Alm = WidgetContainer:extend{
         title = _("ALM"),
         description = _("One of ALM's answers, a question to the language model, or the chronicle of all answers."),
         order = 8,
-        no_pair = true, -- a list, not a window
-        launch = function(self) self:onAlmMenu() end,
+        no_pair = true, card = true, -- a card, not a window
+        launch = function(self) self:onAlmGlance() end,
     },
 }
 
@@ -109,6 +109,8 @@ function Alm:onDispatcherRegisterActions()
         { category = "none", event = "AlmMenu", title = _("ALM: everything it can do"), general = true })
     Dispatcher:registerAction("alm_ask",
         { category = "none", event = "AlmAsk", title = _("ALM: ask"), general = true })
+    Dispatcher:registerAction("alm_window",
+        { category = "none", event = "AlmWindow", title = _("ALM: window"), general = true })
     -- the name of the first ALM's action, so gestures set for it work again
     Dispatcher:registerAction("alm_run_script",
         { category = "none", event = "AlmRunScript", title = _("ALM: answer without a model"), general = true })
@@ -133,7 +135,7 @@ function Alm:addToMainMenu(menu_items)
             },
             {
                 text = _("Ask…"),
-                callback = function() self:onAlmAsk() end,
+                callback = function() self:onAlmWindow() end,
             },
             {
                 text = _("Answer without a model"),
@@ -197,18 +199,21 @@ function Alm:onAlmReset()
     return true
 end
 
--- With text: ask right away. Without: open an input box.
+--- With text: the question goes to the model. Without: ALM answers at once, by itself.
 function Alm:onAlmAsk(text)
-    if type(text) == "string" and text ~= "" then
-        self:ask(text)
-        return true
-    end
+    if type(text) ~= "string" or text == "" then return self:onAlmGlance() end
+    self:ask(text)
+    return true
+end
+
+--- The window with the field for a question, what was said, and files. `a`: the answer on the card it was opened from.
+function Alm:onAlmWindow(a)
     -- files that appeared since ALM was last opened (the first time: in the last day)
     local now = os.time()
     local since = G_reader_settings:readSetting("alm_files_seen") or now - 86400
     local new_files = Chronicle.newFiles(qRoot(), since, require("libs/libkoreader-lfs"))
     G_reader_settings:saveSetting("alm_files_seen", now)
-    self:openAsk("", {}, new_files)
+    self:openAsk("", {}, new_files, type(a) == "table" and a or nil)
     return true
 end
 
@@ -216,7 +221,8 @@ end
 function Alm:onAlmGlance()
     local a = self:drawAnswer()
     if not a then return true end
-    AlmGlance.show(a, function() self:onAlmMenu(a) end)
+    AlmGlance.show(a, { number = answers.position[a.index], count = #answers.order,
+        on_more = function() self:onAlmWindow(a) end, on_hold = function() self:onAlmMenu(a) end })
     UIManager:nextTick(function() self:recordAnswer(a, "", {}) end)
     return true
 end
@@ -237,7 +243,7 @@ function Alm:onAlmMenu(a)
     end
     for _i, b in ipairs{
         item(_("One answer"), function() self:onAlmGlance() end),
-        item(_("Ask…"), function() self:onAlmAsk() end),
+        item(_("Ask…"), function() self:onAlmWindow() end),
         item(_("Chronicle"), function() self:showChronicle() end),
         item(_("New conversation"), function() self:onAlmReset() end),
     } do buttons[#buttons + 1] = b end
@@ -251,7 +257,7 @@ function Alm:onAlmRunScript()
     return true
 end
 
-function Alm:openAsk(text, files, new_files)
+function Alm:openAsk(text, files, new_files, a)
     local dialog
     local heard = Chronicle.heard(qRoot(), chroniclePath())
     local names = {}
@@ -266,7 +272,7 @@ function Alm:openAsk(text, files, new_files)
                 local question = dialog:getInputText()
                 UIManager:close(dialog)
                 for _i, path in ipairs(paths) do table.insert(files, path) end
-                self:openAsk(question, files, new_files)
+                self:openAsk(question, files, new_files, a)
             end)
         end },
     }
@@ -287,6 +293,11 @@ function Alm:openAsk(text, files, new_files)
                 local question = dialog:getInputText()
                 UIManager:close(dialog)
                 self:ask(question, files)
+            end },
+        }, {
+            { text = _("Everything ALM can do…"), callback = function()
+                UIManager:close(dialog)
+                self:onAlmMenu(a)
             end },
         } },
     }
@@ -576,7 +587,7 @@ function Alm:showAnswer(question, answer)
             end },
             { text = _("Follow up"), callback = function()
                 UIManager:close(viewer)
-                self:onAlmAsk()
+                self:onAlmWindow()
             end },
             { text = _("Close"), callback = function() UIManager:close(viewer) end },
         }},

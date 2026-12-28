@@ -173,6 +173,7 @@ function AppRegistry:getApps()
                 needs = app.needs,
                 status = app.status,
                 no_pair = app.no_pair,
+                card = app.card, -- it only shows a card that goes by itself: Home stays under it
             })
         end
     end

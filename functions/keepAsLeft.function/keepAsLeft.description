@@ -1,0 +1,9 @@
+A simulation that is closed and opened again looks exactly as the user left it: settings, moment, playing or paused.
+
+Why: masih, 2026-12-28: every simulation with options uses one shared store of preferences; when the program closes and opens again it is the same again.
+
+- Kind: code
+- Code: frontend/apps/kos/keptstate.lua, frontend/apps/kos/simwindow.lua
+- Translations: JavaScript for web pages, in the repository unios-apps: apps/simulations/prefs.js
+- Used by: Pendulums, Light lab, N bodies, Dice, Diode rectifier, Music
+- Check: luajit tests/kos/keptstatetest.lua, tools/windowTests/run.sh kept

@@ -1,0 +1,46 @@
+# Function: blueprint.function
+
+## Input Contract
+
+- A room (the content area of a window) of w x h, and a sheet: what the program draws, as wide as the room and as high as its
+  content, at least as high as the room and at most 4 times as high.
+- A place: zoom z, and x, y, where the corner of the sheet lies in the room. At first 1, 0, 0 ("home").
+- Fingers, or the buttons of the window bar.
+
+## Output Contract
+
+The new place; the picture; and touches as the program gets them. In a case: `z x y`, rounded to two places, or who gets
+the touch and where.
+
+## Execution Behavior
+
+1. **On.** The button "full" gives the window the whole screen above the taskbar (with the voice mark; Android may cover that strip for a moment), other windows go, and the window's bar stays, with 100 %, smaller,
+   larger, back and close. The bar says how large the sheet is. The button again, or Back, puts the window where it was. So does
+   any other window that comes to the front.
+2. **Two fingers.** The new zoom is the old one times how much farther apart they are, between 0.25 and 8. The point of the
+   sheet that was in the middle of the fingers stays in their middle: x = mx - (fx - x0) * z / z0.
+3. **One finger.** Home, and the sheet not longer than the room: everything is the program's. Otherwise a drag moves the sheet. A
+   tap or hold is the program's, and so is a drag that begins with a hold.
+4. **Never lost.** 64 dp of the sheet, or all of it when it is smaller, stay in the room on each side.
+5. **Fingers up.** A zoom within 0.04 of 1 becomes 1; then a sheet within 24 dp of its place falls into it.
+6. **Buttons.** 1.5 times as large or as small, around the middle of the room; 100 %: home.
+7. **Touches of the program.** The point (px - x) / z, (py - y) / z of the sheet. Beside the sheet nobody gets them.
+8. **The board.** Blue, with lines that keep to the sheet: every 24 dp times z, doubled or halved until that is between 24 and
+   48 dp; every fifth line is stronger. On paper screens grey. Only around the sheet: a program without a ground of its own shows what
+   is behind it otherwise, never the lines. The board reaches from edge to edge of the window.
+9. **While it moves** the program isn't drawn again; the last picture of it is. When the fingers are up it is.
+
+## Rules
+
+- A program needs to do nothing for it, and isn't told.
+- Three fingers go on resizing the window, which ends the full screen.
+- A dialog over the window takes all fingers.
+- The full screen is not remembered: a program opens as it was before.
+- Android draws its views at the new size, so text stays sharp. UniOS's own windows are enlarged as a picture: softer beyond 100 %.
+
+## Translate
+
+1. Write move, zoomAt and settle first; they need only numbers. The cases are for a room and a sheet of 400 x 800, 64 and 24 as
+   distances in the same unit.
+2. Then a view that draws its child into a picture, copies the piece in view, and turns touches around.
+3. Android: set pivot 0, scale and translation of the view; the system turns touches around by itself.

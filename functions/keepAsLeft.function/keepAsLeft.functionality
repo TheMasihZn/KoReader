@@ -1,0 +1,33 @@
+# Function: keepAsLeft.function
+
+## Input Contract
+
+A simulation with settings described for uiControls (key, kind, range) and a state that can be written down as plain data.
+
+## Output Contract
+
+The store, one entry for each program, and the program as it was left. The examples test the rule of what is taken over:
+[description of a value, kept value] → may it be used?
+
+## Execution Behavior
+
+1. After every change of a setting, write all settings at once: a program that is closed is not waited for.
+2. The moment (positions, counts, curves, random generator, view, playing) is written shortly after a change, every few seconds
+   while it plays, and when the window is hidden or closed.
+3. With the moment goes the text of the settings it was reached with.
+4. At the start: take over each kept value that its control could have given; leave out the others one by one.
+5. Make the simulation new with these settings. Put the moment in only when its settings are the same. When something in it does not
+   fit, make the simulation new again.
+6. Open the page or program of the collection that was open last. Going back to the list by Back or its button must not lead there again.
+7. It plays on when it was playing. Sound never starts by itself.
+
+## Rules
+
+- What cannot be read is treated as nothing kept. The program never fails because of the store, and never runs its text as a program.
+- Entries of older versions are read when there is no new one, and stay where they are.
+- A seed changes only when the user asks for it.
+- What is secret or must be fresh, such as a pool of entropy, is not kept.
+
+## Translate
+
+Use the target's own store of preferences (localStorage, a settings folder, SharedPreferences). Translate the rule of the examples first.

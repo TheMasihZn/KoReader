@@ -44,6 +44,9 @@ three-move, three-end.
    piece. The program notices nothing. Hosts that can do this say so (nativeState "1 moved"); others get no sixth field.
 9. **Windows do not shrink for a split keyboard** while one types into a dialog of its own over them: its free room shows what is covered. The
    window one types into, and one that makes room by itself, still ends above the keyboard.
+10. **Full screen with zoom** (blueprint.function). The flag z, with a counter and a factor after a tap on a zoom button ("z3:1.500", 0 = 100 %), tells
+   the host to lay the screen on the board; it answers with the event `zoom` and the size, or an empty one when Back leaves. Hosts that can do
+   this say so (nativeState "1 moved zoom"); others show the screen without zoom.
 
 ## Rules
 

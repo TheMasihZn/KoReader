@@ -41,8 +41,8 @@ function Style.palette(dark) return dark and DARK or LIGHT end
 
 --- Window buttons from left to right, and the order in which a narrow window leaves them out (first goes first;
 -- close always stays). What is left out is still in the window's menu.
-Style.CAPTION = { "pair", "opacity", "rotate", "swap", "split", "float", "minimize", "maximize", "close" }
-Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize", "minimize", "float" }
+Style.CAPTION = { "pair", "opacity", "rotate", "swap", "split", "float", "zoomfit", "zoomout", "zoomin", "minimize", "maximize", "full", "close" }
+Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize", "minimize", "zoomfit", "float", "zoomout", "zoomin", "full" }
 
 --- Which window buttons fit on a bar with `room` dp for them and the title. has = { float = true, … }.
 -- Returns the names from left to right and the width of one button in dp. The title, which is what a finger
@@ -50,7 +50,8 @@ Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize",
 function Style.captionPlan(room, has)
     local names = {}
     for _, name in ipairs(Style.CAPTION) do if has[name] then names[#names + 1] = name end end
-    room = math.max(0, room - 84)
+    -- The full screen with zoom isn't dragged by its bar: its title needs no more than the percent.
+    room = math.max(0, room - (has.zoomfit and 60 or 84))
     local drop = 1
     while #names > 1 and #names * 40 > room and Style.CAPTION_DROP[drop] do
         for i, name in ipairs(names) do

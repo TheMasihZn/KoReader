@@ -3,6 +3,7 @@
 ## Input Contract
 
 - An answer: page, value, verse, verdict, advice (almAnswer.function, "Answer from the table").
+- The number of the answer in the list, and how many there are.
 - The free part of the screen, x, y, width and height in pixels, without the taskbar and docked windows.
 - dp: pixels in one dp.
 
@@ -13,14 +14,21 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
 ## Execution Behavior
 
 1. Draw the answer and show the card at once. Only then write the answer into the chronicle, so nothing delays the card.
-2. On the card, from top to bottom: verdict (bold), advice, verse. Persian runs from right to left.
-3. **Place**: margin = 12 dp rounded down. Width = the smaller of area width - 2 margins and 460 dp rounded down.
-   x = area x + (area width - width) / 2, rounded down. Largest height = 45 % of the area height, rounded down.
-   The card is as high as its text; a verse that does not fit ends in "…", the verdict and advice stay whole.
-   The top is always the same, so only these pixels are drawn again.
+2. On the card, centred: verdict (bold), advice, verse, together in the middle of the room between the upper corner and the
+   bottom line. Persian runs from right to left. Letters are full size; while the text is too high they get 10 % smaller,
+   down to 70 %. A verse that still does not fit ends in "…". The bottom line, once: a symbol and "number / 302". The number
+   is the answer's place among the 302 rows in the order of their pages; the symbol is the one with this number in Holy
+   Cart (302 symbols, plugins/icons.koplugin/holycart.lua). In the upper right corner: ⋯, 48 dp to touch.
+3. **Place**: always the same, so only these pixels are drawn again. All numbers are rounded down.
+   margin = 12 dp. room = area width - 2 margins. w = the smaller of room and 340 dp.
+   height = the smaller of area height - 2 margins and 1.4 w (a playing card).
+   width = the smaller of w and height / 1.4, but at least the smaller of room and 260 dp.
+   x = area x + (area width - width) / 2; y = area y + (area height - height) / 2.
+   An open keyboard ends the area at its upper edge, if a third of the height is left above it.
 4. **Time**: 3 seconds + 1 second for every 20 characters of verse, verdict and advice; at least 5, at most 20 seconds.
    Then the card goes away.
-5. **Touches**: a tap anywhere puts the card away. On the card the tap does nothing else; beside it the tap also does
+5. **Touches**: a tap on ⋯ puts the card away and opens the window of ALM: field, what was said, files, model, and a button
+   to the list below. A tap anywhere else puts the card away. On the card the tap does nothing else; beside it the tap also does
    what it always does there. A long press on a corner of the screen shows the next answer in place of this one, also
    where the card covers the corner. A long press elsewhere on the card puts it away and opens the list of what ALM can
    do: open this answer, save it with a note, one answer, ask, chronicle, new conversation. All else passes through.
@@ -29,6 +37,7 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
 ## Rules
 
 - At most one card at a time.
+- Every way of asking ALM without a question shows this card: corners, the program, the gesture, the command.
 - It lies above everything, dialogs and keyboards included, and never takes the focus.
 
 ## Translate
@@ -40,4 +49,4 @@ Write steps 3 and 4 from this text and run every line of `.input` against the sa
 | Step | Answer |
 |---|---|
 | ["seconds", characters] | seconds as text with two decimals |
-| ["place", [x, y, width, height], dp] | [x, width, largest height] |
+| ["place", [x, y, width, height], dp] | [x, y, width, height] |

@@ -87,37 +87,43 @@ local function windowClass()
         -- each program as its last picture with the icon in its middle (apps/kos/lastframe.lua), or as its icon alone
         local LastFrame = require("apps/kos/lastframe")
         local pictures = LastFrame.enabled()
-        local m, cw, ch, ic = dp(8), dp(88), dp(92), dp(44)
-        local tw, th = ic, ic
-        if pictures then
-            cw, ch, ic, tw, th = dp(112), dp(136), dp(36), dp(100), dp(100)
+        local m, cw, ch, ic, tw, th = dp(8)
+        local function size(part) -- of a cell, its icon and its tile; part: 1 is the usual size
+            cw, ch, ic = dp(88 * part), dp(92 * part), dp(44 * part)
+            tw, th = ic, ic
+            if pictures then cw, ch, ic, tw, th = dp(112 * part), dp(136 * part), dp(36 * part), dp(100 * part), dp(100 * part) end
         end
         -- A long press in a corner of the screen asks ALM (apps/kos/almcorner.lua), so the icons, which open their
         -- icon window on a long press, start to the right of that corner.
         local area = Style.workArea(self.width, self.height) -- beside a bar at the left and docked windows
-        local left = area.x + m
-        if require("apps/kos/almcorner").enabled() then
-            local zone = G_defaults:readSetting("DTAP_ZONE_TOP_LEFT")
-            left = math.max(left, math.ceil((zone.x + zone.w) * self.width) + dp(2) - math.floor((cw - ic) / 2))
-        end
+        local zone = require("apps/kos/almcorner").enabled() and G_defaults:readSetting("DTAP_ZONE_TOP_LEFT")
         local apps = Style.apps()
         require("apps/kos/claudeprograms").toDesktop(apps)
         local shown = Style.pick(apps, Style.pins("kos_win_desktop"))
-        local name_w, look = cw - dp(4), { size = 14, align = "center", shadow = true }
-        local line, lines = p:lineHeight(look), 1
-        for _, app in ipairs(shown) do if p:measure(app.title, look) > name_w and app.title:find(" ") then lines = 2 end end
-        ch = math.max(ch, th + dp(12) + lines * line + dp(4)) -- a name on two lines stays above the row below it
         local KbdPlace = require("apps/kos/kbdplace")
         local keys = KbdPlace.keyRects(KbdPlace.get())
-        local free = #keys > 0 and require("apps/kos/flowaround").grid({ x = left, y = area.y + m,
-            w = area.x + area.w - left - m, h = area.h - 2 * m }, cw, ch, keys, #shown)
+        local left, room_w, room_h
+        local look, name_w, free = { size = 14, align = "center", shadow = true }
+        local line = p:lineHeight(look)
+        for part = 100, 40, -5 do -- smaller until every icon has its place
+            size(part / 100)
+            left = area.x + m
+            if zone then left = math.max(left, math.ceil((zone.x + zone.w) * self.width) + dp(2) - math.floor((cw - ic) / 2)) end
+            room_w, room_h = area.x + area.w - left - m, area.h - 2 * m
+            name_w = cw - dp(4)
+            local lines = 1
+            for _, app in ipairs(shown) do if p:measure(app.title, look) > name_w and app.title:find(" ") then lines = 2 end end
+            ch = math.max(ch, th + dp(12) + lines * line + dp(4)) -- a name on two lines stays above the row below it
+            free = #keys > 0 and require("apps/kos/flowaround").grid({ x = left, y = area.y + m, w = room_w, h = room_h }, cw, ch, keys, #shown)
+            if #shown == 0 or free and free[#shown] or not free and Desktop.place(room_w, room_h, cw, ch, #shown) then break end
+        end
         for i, app in ipairs(shown) do
             local x, y
             if free then
                 if not free[i] then break end
                 x, y = free[i][1], free[i][2]
             else
-                x, y = Desktop.place(area.x + area.w - left - m, area.h - 2 * m, cw, ch, i)
+                x, y = Desktop.place(room_w, room_h, cw, ch, i)
                 if not x then break end
                 x, y = x + left, y + area.y + m
             end

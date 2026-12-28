@@ -8,6 +8,11 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         advance = function(sim) end,                   -- one frame
         scene = function(sim) return LatexArt scene end,
         formulas = function(sim) return { "tex", ... } end,
+        id = "pendulums",                              -- optional: under this name everything is kept, and the next opening goes on from there
+        fresh = true,                                  -- optional: this time not (a file was opened)
+        keep = function(sim) return data end,          -- optional: what to keep, when the simulation isn't plain data (apps/kos/keptstate.lua)
+        again = function(sim, data) end,               -- optional: puts that back into a fresh simulation
+        before = function(record) end,                 -- optional: before the kept settings are taken over
         params = specs, values = cfg,                  -- optional: what can be set, for apps/kos/ui/controls.lua
         changed = function(sim, key) return new_sim end, -- after each change; returns a new sim to start again with
         fps = 4,                                       -- e-ink friendly
@@ -31,10 +36,12 @@ local Blitbuffer = require("ffi/blitbuffer")
 local ButtonTable = require("ui/widget/buttontable")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
+local Kept = require("apps/kos/keptstate")
 local LatexArt = require("apps/kos/latexart")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
+local logger = require("logger")
 local _ = require("gettext")
 
 local SimWindow = {}
@@ -60,18 +67,36 @@ function SceneWidget:paintTo(bb, x, y)
 end
 
 function SimWindow.open(o)
-    local state = { sim = o.make(), playing = false }
+    local record = o.id and not o.fresh and Kept.load(o.id) or nil
+    local state = { sim = Kept.start(o, record), playing = false, params = record and record.panel and o.params and true or nil }
     local window
+
+    --- Kept half a second after a change, every ten seconds while it plays, and when the window or UniOS closes.
+    local function keep()
+        UIManager:unschedule(keep)
+        state.kept = os.time()
+        if not o.id or state.left then return end
+        local now = Kept.leave(o, state.sim)
+        now.panel, now.playing = state.params and true or false, state.playing
+        local ok, done = pcall(Kept.save, o.id, now)
+        if not ok or not done then logger.warn("SimWindow: not kept", o.id, done) end
+    end
+    local function keepSoon()
+        UIManager:unschedule(keep)
+        UIManager:scheduleIn(0.5, keep)
+    end
 
     local function showParams(on)
         state.params = on
         window:refresh()
+        keepSoon()
     end
 
     local function tick()
         if not state.playing or not window or window.closed then return end
         pcall(o.advance, state.sim)
         window:refresh()
+        if os.time() - (state.kept or 0) >= 10 then keep() end
         UIManager:scheduleIn(1 / (o.fps or 4), tick)
     end
 
@@ -79,7 +104,10 @@ function SimWindow.open(o)
         if o.played and on ~= state.playing then pcall(o.played, state.sim, on) end
         state.playing = on
         if on then UIManager:scheduleIn(0.05, tick) end
-        if not window.closed then window:refresh() end
+        if not window.closed then
+            window:refresh()
+            keepSoon()
+        end
     end
 
     --- The controls, one panel for the whole life of the window: a finger can be on it while the picture is redrawn.
@@ -92,6 +120,7 @@ function SimWindow.open(o)
                 changed = function(key)
                     local ok, new_sim = pcall(o.changed, state.sim, key)
                     if ok and new_sim then state.sim = new_sim end
+                    keepSoon()
                     local okp, new_scene = pcall(o.scene, state.sim)
                     if okp and state.picture then
                         state.picture.scene = new_scene
@@ -109,11 +138,12 @@ function SimWindow.open(o)
         local rows = {{
             { text = state.playing and _("Pause") or _("Play"), means = state.playing and "pause" or "play",
                 callback = function() setPlaying(not state.playing) end },
-            { text = _("Step"), means = "step", callback = function() pcall(o.step or o.advance, state.sim) win:refresh() end },
+            { text = _("Step"), means = "step", callback = function() pcall(o.step or o.advance, state.sim) win:refresh() keepSoon() end },
             { text = _("Reset"), means = "reset", callback = function()
                 if o.played then setPlaying(false) end
                 state.sim = o.make()
                 win:refresh()
+                keepSoon()
             end },
         }, {
             { text = state.params and _("Formulas") or _("Parameters"), means = state.params and "formulas" or "parameters",
@@ -137,7 +167,7 @@ function SimWindow.open(o)
             local more = {}
             for i, a in ipairs(o.actions) do
                 more[i] = { text = a.text, means = a.means == nil or a.means, callback = function()
-                    a.callback(state.sim, function(sim) state.sim = sim window:refresh() end, function() setPlaying(false) end)
+                    a.callback(state.sim, function(sim) state.sim = sim window:refresh() keepSoon() end, function() setPlaying(false) end)
                 end }
             end
             table.insert(rows, more)
@@ -176,8 +206,15 @@ function SimWindow.open(o)
     window = AppWindow:open{
         title = o.title,
         build = build,
-        on_close = function() if state.playing then setPlaying(false) end end,
+        on_close = function()
+            keep()
+            state.left = true -- what stops now, stops only because the window closes
+            if state.playing then setPlaying(false) end
+        end,
     }
+    window.onFlushSettings = function() if not window.closed then keep() end end -- UniOS ends or the device sleeps
+    -- a picture goes on by itself; sound doesn't start without being asked for
+    if record and record.playing and not o.played then setPlaying(true) end
     return window
 end
 

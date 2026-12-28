@@ -168,6 +168,141 @@ assert(#cut == 3800 + 4 and cut:sub(-6, -5) == "س")
 assert(Bot.cleanToken(" " .. TOKEN .. "\n") == TOKEN and not Bot.cleanToken("hello") and not Bot.cleanToken(TOKEN .. "/../x"))
 assert(Bot.isFinal("action.clear_history") and Bot.isFinal("system.send") and not Bot.isFinal("app.updates") and not Bot.isFinal("action.night_mode"))
 
+---------------------------------------------------------------- voice messages that become text
+
+--- A bot with a pretended speech engine. told: jobs that wait for their text; finish(i, got, why, later, free) ends one.
+local function speaker(o)
+    local b, l, c = make("interface", "5550001", o)
+    local s = { bot = b, log = l, clock = c, jobs = {}, waits = {} }
+    b.device.voice = function(job, done) s.jobs[#s.jobs + 1] = { job = job, done = done } end
+    b.device.later = function(seconds, f) s.waits[#s.waits + 1] = { seconds = seconds, f = f } end
+    b.device.voices_folder = "/q/telegram/.voices"
+    --- What Telegram says to all that was sent; bad[method] = refused.
+    function s.telegram(bad)
+        local sent = {}
+        while #b.out > 0 do
+            local call = table.remove(b.out, 1)
+            sent[#sent + 1] = call
+            if call.answered then call.answered(not (bad and bad[call.method]), bad and bad[call.method] and 400 or 200) end
+        end
+        return sent
+    end
+    return s
+end
+local GROUP, CHAN = -1001, -1002
+local function member(from, chat, kind, status, rights)
+    local new = { status = status }
+    for k, v in pairs(rights or {}) do new[k] = v end
+    return update{ my_chat_member = { from = { id = from }, chat = { id = chat, type = kind, title = kind == "channel" and "Chan" or "Group" }, new_chat_member = new } }
+end
+local function voice(from, chat, kind, id, more)
+    local m = { message_id = id, date = 1000000, voice = { file_id = "v" .. id, file_size = 10 }, chat = { id = chat, type = kind } }
+    if from then m.from = { id = from, first_name = "Masih" } end
+    for k, v in pairs(more or {}) do m[k] = v end
+    return update(kind == "channel" and { channel_post = m } or { message = m })
+end
+local ALL = { can_post_messages = true, can_delete_messages = true }
+
+local s = speaker()
+-- somebody else puts the bot into a chat: nothing there is looked at
+s.bot:take({ member(OTHER, GROUP, "supergroup", "administrator", ALL), voice(ME, GROUP, "supergroup", 1), voice(nil, CHAN, "channel", 2) }, 1000000)
+assert(#s.jobs == 0 and #s.bot.out == 0 and not s.bot.record.chats[tostring(GROUP)])
+-- the owner does: the owner's voices only, not those of others, not forwarded ones, not Telegram's copy of a channel post
+s.bot:take({ member(ME, GROUP, "supergroup", "administrator", ALL), member(ME, CHAN, "channel", "administrator", ALL) }, 1000000)
+assert(#s.telegram() == 2)
+s.bot:take({ voice(OTHER, GROUP, "supergroup", 3), voice(ME, GROUP, "supergroup", 4, { forward_origin = { type = "user" } }),
+    voice(ME, GROUP, "supergroup", 5, { is_automatic_forward = true }), voice(ME, GROUP, "supergroup", 6, { sender_chat = { id = CHAN } }),
+    msg(ME, "panel open terminal", nil, { chat = { id = GROUP, type = "supergroup" } }) }, 1000000)
+assert(#s.jobs == 0 and #s.log == 0 and #s.bot.out == 0)
+-- one after the other, in order, into the same chat and topic
+s.bot:take({ voice(ME, GROUP, "supergroup", 7, { is_topic_message = true, message_thread_id = 70 }), voice(nil, CHAN, "channel", 8), voice(ME, ME, "private", 9) }, 1000000)
+assert(#s.jobs == 1 and #s.bot.record.voices == 3)
+s.jobs[1].done({ text = "یک", path = "/x" })
+s.jobs[1].done({ text = "twice", path = "/x" })
+local sent = s.telegram()
+assert(#sent == 1 and sent[1].params.chat_id == "-1001" and sent[1].params.text == "یک" and sent[1].params.message_thread_id == 70 and sent[1].params.reply_parameters.message_id == 7)
+assert(#s.jobs == 2 and #s.bot.record.voices == 2)
+s.jobs[2].done({ text = "  " }) -- nobody speaks: no text
+assert(#s.bot.out == 0 and #s.jobs == 3)
+s.jobs[3].done({ text = "three" })
+assert(#s.bot.record.voices == 1, "the job stays until Telegram has the text")
+sent = s.telegram()
+assert(sent[1].params.chat_id == "5550001" and #s.bot.record.voices == 0)
+-- a long one comes in pieces, none too long, nothing lost
+local long = ("این یک جمله است. "):rep(700)
+local pieces = Bot.pieces(long, Bot.MAX_BYTES)
+for _, p in ipairs(pieces) do assert(#p <= Bot.MAX_BYTES and p:find("%.$")) end
+assert(#pieces > 1 and table.concat(pieces, " ") .. " " == long)
+assert(#Bot.pieces(("س"):rep(5000), 3801) == 3)
+
+-- deleting: never before the owner has said so twice, never without the text and the copy
+s.bot:take({ msg(ME, "/voices") }, 1000000)
+local function button(i) return s.bot.out[#s.bot.out].params.reply_markup.inline_keyboard[1][i or 1].callback_data end
+local first = button()
+s.telegram()
+s.bot:take({ press(ME, first) }, 1000000)
+assert(not s.bot.record.voices_delete)
+local sure = button()
+s.telegram()
+s.bot:take({ press(OTHER, sure) }, 1000000)
+assert(not s.bot.record.voices_delete)
+s.bot:take({ press(ME, sure) }, 1000000)
+assert(s.bot.record.voices_delete == true)
+s.telegram()
+local function one(id, got, bad)
+    s.bot:take({ voice(ME, GROUP, "supergroup", id) }, 1000000)
+    s.jobs[#s.jobs].done(got)
+    local names = {}
+    local all = s.telegram(bad)
+    for i, c in ipairs(all) do names[i] = c.method end
+    return table.concat(names, " "), all
+end
+local what, all = one(20, { text = "سلام", path = "/x" })
+assert(what == "sendMessage deleteMessage" and all[2].params.message_id == 20 and all[1].params.text == "Masih: سلام")
+assert(one(21, { text = "سلام" }) == "sendMessage", "no copy on the phone, no deletion")
+assert(one(22, { text = long, path = "/x" }) == ("sendMessage "):rep(#Bot.pieces("Masih: " .. long, Bot.MAX_BYTES)) .. "deleteMessage")
+what, all = one(23, { text = "سلام", path = "/x" }, { sendMessage = true })
+assert(what == "sendMessage sendMessage" and all[2].params.chat_id == "5550001", "a refused text: no deletion, the owner is told")
+what, all = one(24, { text = "سلام", path = "/x" }, { deleteMessage = true })
+assert(what == "sendMessage deleteMessage sendMessage" and all[3].params.text:find("Group"))
+assert(one(25, { text = "", path = "/x" }) == "", "no words: the voice stays")
+
+-- trouble: tried again later, the network doesn't count, then the owner is told
+s.bot:take({ voice(ME, GROUP, "supergroup", 30) }, 1000000)
+for i = 1, 20 do s.jobs[#s.jobs].done(nil, "network", 60, true) assert(#s.waits == i) s.waits[i].f() end
+for _ = 1, Bot.VOICE_TRIES - 1 do s.jobs[#s.jobs].done(nil, "speech", 10) s.waits[#s.waits].f() end
+assert(#s.bot.out == 0 and #s.bot.record.voices == 1)
+s.jobs[#s.jobs].done(nil, "speech", 10)
+assert(#s.telegram() == 1 and #s.bot.record.voices == 0)
+-- switched off: it waits, and goes on when it is on again
+s.bot.paused = true
+s.bot:take({ voice(ME, GROUP, "supergroup", 31) }, 1000000)
+local before = #s.jobs
+s.bot.paused = nil s.bot:work()
+assert(#s.jobs == before + 1)
+-- UniOS ends meanwhile: another bot with the same record writes it down
+local again = speaker()
+again.bot.record = s.bot.record
+again.bot:work()
+assert(#again.jobs == 1 and again.jobs[1].job.message == 31)
+-- taken out of the chat by anybody: over; a bigger group keeps its place
+s.bot:take({ update{ message = { message_id = 1, chat = { id = GROUP, type = "group" }, from = { id = OTHER }, migrate_to_chat_id = -1009 } } }, 1000000)
+assert(s.bot.record.chats["-1009"] and not s.bot.record.chats["-1001"])
+s.bot:take({ member(OTHER, -1009, "supergroup", "kicked") }, 1000000)
+assert(not s.bot.record.chats["-1009"])
+-- the place can't be saved: nothing is remembered either, Telegram sends it again
+local poor = speaker{ full = true }
+poor.bot:take({ member(ME, CHAN, "channel", "administrator", ALL), voice(nil, CHAN, "channel", 40) }, 1000000)
+assert(#poor.jobs == 0 and #poor.bot.record.voices == 0 and not next(poor.bot.record.chats) and #poor.bot.out == 0)
+-- an ordinary member doesn't see the voices: it says so
+local plain = speaker()
+plain.bot:take({ member(ME, GROUP, "supergroup", "member") }, 1000000)
+assert(plain.bot.out[1].params.text:find("administrator"))
+-- a device without a speech engine: nothing waits for ever
+local none = make("interface", "5550001")
+none:take({ member(ME, CHAN, "channel", "administrator", ALL), voice(nil, CHAN, "channel", 50) }, 1000000)
+assert(not none.record.voices)
+
 ---------------------------------------------------------------- the router and the local HTTP door
 
 local store = { kos_rest_clients = { tg42 = { "read", "write", "control" } }, colab_ai_token = "x" }

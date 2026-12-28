@@ -1,0 +1,9 @@
+Shows any program on the whole screen as a sheet on a drawing board that can be zoomed and moved, like a blueprint.
+
+Why: masih, 2026-12-28: every program gets a full screen button; pressed, the program fills the place it runs in and can be
+zoomed into like a blueprint.
+
+- Kind: code
+- Code: frontend/apps/kos/blueprint.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/windows.lua, frontend/apps/kos/threefinger.lua, frontend/apps/kos/nativewindow.lua, frontend/apps/kos/windowcontent.lua
+- Translations: Java, for Android screens and the sandbox: motion/src/board/java/zn/masih/motion/board/{Place,Blueprint}.java in IntellijCommunityAndroid; its button over programs in the sandbox: sandbox/box/.../FullScreen.java
+- Check: luajit tests/kos/blueprinttest.lua; tools/windowTests/run.sh blueprint; gradlew :motion:testDebugUnitTest --tests '*BlueprintTest'
