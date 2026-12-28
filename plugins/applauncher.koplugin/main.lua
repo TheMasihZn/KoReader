@@ -548,7 +548,7 @@ end
 function AppLauncher:launch(app, split)
     split = split or self.split_target
     self.split_target = nil
-    if self.window then
+    if self.window and not app.card then
         self.window:close()
     end
     -- Let the window close first, so the app's events reach the file browser or reader.

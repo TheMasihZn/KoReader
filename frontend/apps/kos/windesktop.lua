@@ -105,7 +105,7 @@ local function windowClass()
         local left, room_w, room_h
         local look, name_w, free = { size = 14, align = "center", shadow = true }
         local line = p:lineHeight(look)
-        for part = 100, 60, -5 do -- smaller until every icon has its place
+        for part = 100, 40, -5 do -- smaller until every icon has its place
             size(part / 100)
             left = area.x + m
             if zone then left = math.max(left, math.ceil((zone.x + zone.w) * self.width) + dp(2) - math.floor((cw - ic) / 2)) end

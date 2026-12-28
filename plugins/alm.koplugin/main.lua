@@ -50,7 +50,7 @@ local Alm = WidgetContainer:extend{
         title = _("ALM"),
         description = _("One of ALM's answers, a question to the language model, or the chronicle of all answers."),
         order = 8,
-        no_pair = true, -- a card, not a window
+        no_pair = true, card = true, -- a card, not a window
         launch = function(self) self:onAlmGlance() end,
     },
 }
