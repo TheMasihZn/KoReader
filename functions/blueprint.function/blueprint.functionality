@@ -26,7 +26,8 @@ the touch and where.
 6. **Buttons.** 1.5 times as large or as small, around the middle of the room; 100 %: home.
 7. **Touches of the program.** The point (px - x) / z, (py - y) / z of the sheet. Beside the sheet nobody gets them.
 8. **The board.** Blue, with lines that keep to the sheet: every 24 dp times z, doubled or halved until that is between 24 and
-   48 dp; every fifth line is stronger. On paper screens grey.
+   48 dp; every fifth line is stronger. On paper screens grey. Only around the sheet: a program without a ground of its own shows what
+   is behind it otherwise, never the lines. The board reaches from edge to edge of the window.
 9. **While it moves** the program isn't drawn again; the last picture of it is. When the fingers are up it is.
 
 ## Rules
