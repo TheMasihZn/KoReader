@@ -121,10 +121,17 @@ local function newClass()
     function View:_paintBoard(bb, x, y)
         local Blitbuffer = require("ffi/blitbuffer")
         local d, p = self.dimen, self.state.place
-        local colour = require("device").screen:isColorEnabled()
-        local ground = colour and Blitbuffer.ColorRGB32(0x12, 0x3A, 0x63, 0xFF) or Blitbuffer.COLOR_GRAY_E
-        local fine = colour and Blitbuffer.ColorRGB32(0x1F, 0x4C, 0x7A, 0xFF) or Blitbuffer.COLOR_LIGHT_GRAY
-        local strong = colour and Blitbuffer.ColorRGB32(0x3C, 0x6F, 0xA3, 0xFF) or Blitbuffer.COLOR_DARK_GRAY
+        local screen = require("device").screen
+        local colour = screen:isColorEnabled()
+        -- The night look turns the whole page round; the board stays blue.
+        local function shade(r, g, b, grey)
+            if not colour then return grey end
+            local c = Blitbuffer.ColorRGB32(r, g, b, 0xFF)
+            return screen.night_mode and c:invert() or c
+        end
+        local ground = shade(0x12, 0x3A, 0x63, Blitbuffer.COLOR_GRAY_E)
+        local fine = shade(0x1F, 0x4C, 0x7A, Blitbuffer.COLOR_LIGHT_GRAY)
+        local strong = shade(0x3C, 0x6F, 0xA3, Blitbuffer.COLOR_DARK_GRAY)
         local function fill(...) if colour then bb:paintRectRGB32(...) else bb:paintRect(...) end end
         fill(x, y, d.w, d.h, ground)
         local across = Blueprint.lines(p.x, p.z, d.w, dp(Blueprint.GRID_DP))
