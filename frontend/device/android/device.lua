@@ -393,9 +393,9 @@ function Device:init()
                 else
                     local new_file = android.getIntent()
                     if new_file == "kos:quicksettings" then
-                        -- KoLauncher's pull-down handle: open the quick settings tiles (quicktoggles)
+                        -- KoLauncher's Control panel: Home, which has the switches too (apps/kos/windesktop.lua)
                         UIManager:scheduleIn(0.1, function()
-                            UIManager:broadcastEvent(Event:new("ShowQuickToggles"))
+                            UIManager:broadcastEvent(Event:new(require("apps/kos/winstyle").enabled() and "ShowAppLauncher" or "ShowQuickToggles"))
                         end)
                     elseif new_file ~= nil and new_file:match("^kos:gaze\n") then
                         -- what the eyes ask for

@@ -226,6 +226,11 @@ function StartPage.go()
         end
     end
 
+    StartPage.last = nil
+    for _i, w in ipairs(package.loaded["apps/kos/windows"] and require("apps/kos/windows").list or {}) do
+        if require("apps/kos/windows").isActive(w) then StartPage.last = w end
+    end
+
     -- 2. Minimize any open full-screen AppWindows (lossless: keeps them in switcher)
     local ok_win, Windows = pcall(require, "apps/kos/windows")
     if ok_win and Windows and type(Windows.list) == "table" then
@@ -277,6 +282,24 @@ function StartPage.go()
     logger.info("StartPage: returning to", StartPage.targetEvent())
     showConfiguredStartPage(UIManager, Event)
     return true
+end
+
+--- Is Home itself in front?
+function StartPage.inFront()
+    local stack = require("ui/uimanager")._window_stack or {}
+    for i = #stack, 1, -1 do
+        if not stack[i].widget.toast then return stack[i].widget.name == "kos_desktop" end
+    end
+    return false
+end
+
+--- The Home button: to Home, and from there back to the window that was in front (or the newest one).
+function StartPage.toggle()
+    if not StartPage.inFront() then return StartPage.go() end
+    local Windows = require("apps/kos/windows")
+    local back = Windows.list[#Windows.list]
+    for _i, w in ipairs(Windows.list) do if w == StartPage.last then back = w end end
+    if back then Windows.raise(back) end
 end
 
 --- One step back, exactly as Android's own Back button: it closes the keyboard, menu, dialog or window in front;

@@ -91,15 +91,11 @@ function STEPS.windowsLook()
         end,
         parts = function(w, count, twelve)
             local l = Taskbar.layout(w, count, function(n) return n end, { arrow = true, voice = true, battery = true, twelve = twelve })
-            return { l.left, l.tray, l.date, l.status, l.tasks, l.search, l.cell }
+            return { l.left, l.tray, l.date, l.status, l.cell }
         end,
         caption = function(room, names)
             local shown, width = Style.captionPlan(room, set(names))
             return { shown, width }
-        end,
-        icon = function(...)
-            local x, y = require("apps/kos/windesktop").place(...)
-            return x and { x, y } or false
         end,
         start = function(...)
             local g = require("apps/kos/winstart").grid(...)
@@ -112,6 +108,42 @@ function STEPS.windowsLook()
             return h and h.n or 0
         end,
         wallpaper = function(u, v, dark) return { Style.wallpaperAt(u, v, dark) } end,
+    }
+end
+
+function STEPS.homePage()
+    local Home, Grid = require("apps/kos/windesktop"), require("apps/kos/programgrid")
+    return {
+        groups = function(list, pins)
+            local apps = {}
+            for i, id in ipairs(list) do apps[i] = { id = id:gsub("^own:", ""), tap_only = id:find("^own:") ~= nil } end
+            local out = {}
+            for i, g in ipairs(Grid.groups(apps, pins)) do
+                out[i] = { g.title }
+                for _, a in ipairs(g.apps) do table.insert(out[i], a.id) end
+            end
+            return out
+        end,
+        pages = function(counts, w, h, cell_w, cell_h, head, gap)
+            local groups = {}
+            for i, n in ipairs(counts) do groups[i] = { apps = {} } for j = 1, n do groups[i].apps[j] = j end end
+            local pages, cols = Grid.pages(groups, w, h, { cell_w = cell_w, cell_h = cell_h, head = head, gap = gap })
+            local out = {}
+            for i, page in ipairs(pages) do
+                out[i] = {}
+                for j, part in ipairs(page) do out[i][j] = { part.group, part.y, part.first, part.last } end
+            end
+            return { cols, out }
+        end,
+        plan = function(w, h, windows)
+            local plan, out = Home.plan(w, h, windows, function(n) return n end), {}
+            for i, name in ipairs{ "windows", "programs", "switches", "search" } do
+                local r = plan[name]
+                out[i] = r and { r.x, r.y, r.w, r.h } or false
+            end
+            return out
+        end,
+        cards = function(...) return { Home.cards(...) } end,
     }
 end
 

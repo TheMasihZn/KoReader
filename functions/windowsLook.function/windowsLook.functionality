@@ -32,15 +32,15 @@ What is drawn, and which touch area does what. Nothing else on the screen change
      the voice part is drawn again, not the bar.
    - Right end, from the edge: a 12 wide strip (tap: show the desktop), clock over date 76 wide, battery, Wi-Fi.
      Clock, battery and Wi-Fi open the quick settings. The bar is redrawn at each full minute.
-   - Middle: Start, search, Task View (all windows), then the apps.
+   - Middle: Home, then the apps. Home opens the page of homePage.function, which has the open windows, all programs,
+     search and the switches; on that page it goes back to the window that was in front. Hold it: the window list.
    - **Which apps** (step `bar`): the pinned ones in their order, then each open app that is not pinned, in the order of
      its first window. All windows of one app share one button; a window of no known app gets its own button. When
      there is room for only n: from the end, leave out pinned apps without a window; then cut the rest at n.
    - **Narrow bar** (step `parts`): the ends and the buttons must not overlap. Everything is shown when
      left end + right end + (buttons before the apps + min(number of apps, 5)) * least button width <= bar width.
      Otherwise give up one more part and look again, in this order: 1. the date; the clock is then 42 wide, or 62 with a
-     12-hour clock. 2. Wi-Fi and battery. 3. Task View; holding Start opens it too. 4. search; Start has it too.
-     5. the back arrow becomes 36, the voice 48 and the least button width 36 instead of 38. After that the apps that do
+     12-hour clock. 2. Wi-Fi and battery. 3. the back arrow becomes 36, the voice 48 and the least button width 36 instead of 38. After that the apps that do
      not fit are left out. Right end = 12 + clock + 8 + 8, and with Wi-Fi 20 more, with a battery 26 more.
    - **Button width** = (free width) / (buttons before the apps + number of apps), rounded down, not above 46 and then
      not below the least button width.
@@ -53,19 +53,13 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    - Under an open app a mark 6 wide; under the one in front a mark 16 wide in the accent colour.
 3. **Pins** (step `toggle`): an id that is in the list is taken out; one that is not is added at the end.
    Ids of apps that no longer exist are skipped when drawing, and stay in the list.
-4. **Desktop**: each program is a tile 100 x 100 with round corners (8) that shows its last picture, and its icon, 36,
-   stands in the middle on a rim 2 wide in the colour of an empty tile (never white on the night look); the title is below. Cell 112 x 136, higher when a title needs two lines. When not every icon fits, all of it is drawn smaller, in steps of 5 %, down to 60 %. A program without a picture has a plain
-   tile in the card colour. With pictures switched off: the icon alone, 44, in a cell of 88 x 92.
+4. **Pictures of programs**. Home, the page behind everything, is a function of its own: homePage.function.
    - **Last picture**: taken when a program leaves the screen (its window closes or is put away, or the desktop comes over
      it), not while a menu or dialog covers it, unless there is no picture yet; without the keyboard. Kept as a file, at
      most 480 wide, in day colours. A window marked private is never photographed.
    - **Cover** (step `cover`): the picture is made larger or smaller until it covers the tile: scale = max(w / sw, h / sh);
      each side is rounded to the nearest whole number and is at least the tile's. What sticks out at the right and at the bottom is cut.
-   - **Where** (step `icon`): cells go down, then to the next column at the right. rows = floor(h / cell height),
-   at least 1. An icon whose column does not fit is not drawn, except that the first column always is.
-   Tap opens, hold on the icon changes it, hold on the rest of the tile or the name opens the app's menu, hold on nothing opens the
-   desktop's menu. Every long press on the desktop also fits the interface to the size of the window. The icons stay inside the area that side bars and docked windows leave free.
-5. **Start** (step `start`): a card above the bar, at most 560 wide and 600 high: search field, the apps as a grid with
+5. **Start** (step `start`): the program list as a card over the program in front, to bring another program beside it: at most 560 wide and 600 high: search field, the apps as a grid with
    cells 84 x 82 or, under "All", as an A to Z list, page dots, and a foot with settings and power.
    columns = floor(w / cell width) and rows = floor(h / cell height), each at least 1; pages = count / (columns *
    rows), rounded up, at least 1. A tap outside closes it.
@@ -122,9 +116,8 @@ Each line of windowsLook.input is a list of steps; the same line of windowsLook.
 | ["toggle", saved list, id] | the new list |
 | ["bar", pinned ids, app id of each open window ("" = unknown), n] | [id, number of windows, pinned] for each button |
 | ["place", w, cell, fixed, count, tray, left] | [x, shown] |
-| ["parts", w, number of apps, 12-hour clock], with arrow, voice and battery | [left end, right end, date, Wi-Fi and battery, Task View, search, least button width] |
+| ["parts", w, number of apps, 12-hour clock], with arrow, voice and battery | [left end, right end, date, Wi-Fi and battery, least button width] |
 | ["caption", room, buttons the window has] | [buttons shown, width of one] |
-| ["icon", w, h, cell width, cell height, i] | [x, y] of icon i (from 1), or false |
 | ["start", w, h, cell width, cell height, count] | [columns, rows, pages] |
 | ["hit", list of [x, y, w, h], x, y] | number of the area from 1, or 0 |
 | ["wallpaper", u, v, night] | [red, green, blue] |

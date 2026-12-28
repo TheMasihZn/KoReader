@@ -1,5 +1,7 @@
 --[[--
-The Windows 11 taskbar: Start, search, Task View (all windows and desktops) and the apps in the middle; Wi-Fi, battery and the clock on the right.
+The taskbar: Home and the apps in the middle; Wi-Fi, battery and the clock on the right.
+The Home button opens the page with the open windows, all programs, the switches and search (windesktop.lua), so the
+bar has no buttons for those; on that page it goes back to the window that was in front. Hold it for the window list.
 It takes the place of the navigation bar (navbar.lua hands over to it while the Windows look is on),
 so every app window and the desktop have it.
 
@@ -46,7 +48,7 @@ function Taskbar.entries(pinned_apps, windows, apps)
     return out
 end
 
---- Positions for a bar `w` wide: `count` app buttons of width `cell` after `fixed` buttons (Start, search).
+--- Positions for a bar `w` wide: `count` app buttons of width `cell` after `fixed` buttons (Home).
 -- Centred on the bar when that leaves the tray and the left end free, otherwise pushed aside; apps that don't
 -- fit are dropped. Returns { x = first button, shown = number of apps }.
 function Taskbar.plan(w, cell, fixed, count, tray_w, left_w)
@@ -60,26 +62,26 @@ function Taskbar.plan(w, cell, fixed, count, tray_w, left_w)
 end
 
 --- What the bar shows when it is `w` wide. A narrow bar (a folded phone) gives up the least needed parts, one step at
--- a time, until Start and `count` apps fit (counted up to 5): the date, Wi-Fi and battery, Task View (still on
--- holding Start), search (still in Start), and last some width of the back arrow and the voice.
+-- a time, until Home and `count` apps fit (counted up to 5): the date, Wi-Fi and battery, and last some width of the
+-- back arrow and the voice.
 -- dp(n) = n units in pixels; has = { arrow, voice, battery, twelve } = what there is to show, twelve = 12-hour clock.
--- Returns { arrow, voice, clock = widths (0 = not shown), date, status, tasks, search = shown or not, left, tray = widths
+-- Returns { arrow, voice, clock = widths (0 = not shown), date, status = shown or not, left, tray = widths
 -- of the two ends, fixed = buttons before the apps, cell = least width of a button }.
 function Taskbar.layout(w, count, dp, has)
     local l
-    for step = 0, 5 do
-        local small = step == 5
+    for step = 0, 3 do
+        local small = step == 3
         l = {
             arrow = has.arrow and dp(small and 36 or 44) or 0,
             voice = has.voice and dp(small and 48 or 60) or 0,
             clock = dp(step == 0 and 76 or has.twelve and 62 or 42),
-            date = step == 0, status = step < 2, tasks = step < 3, search = step < 4,
+            date = step == 0, status = step < 2,
             cell = dp(small and 36 or 38),
         }
         l.left = l.arrow + l.voice
         l.tray = dp(12) + l.clock + dp(8) + dp(8)
         if l.status then l.tray = l.tray + dp(20) + (has.battery and dp(20) + dp(6) or 0) end
-        l.fixed = 1 + (l.search and 1 or 0) + (l.tasks and 1 or 0)
+        l.fixed = 1
         if l.left + l.tray + (l.fixed + math.min(count, 5)) * l.cell <= w then break end
     end
     return l
@@ -264,7 +266,7 @@ local function barClass()
             p:hit(l.arrow, 0, l.voice, h, function() closeStart(); voice.tap() end)
         end
 
-        -- Start, search, Task View, apps
+        -- Home, apps
         local icon = dp(26)
         -- the buttons move closer together before an app is left out
         local cell = math.max(l.cell, math.min(dp(46), math.floor((tray_x - l.left) / (l.fixed + #all))))
@@ -275,26 +277,9 @@ local function barClass()
             if front then p:round(bx + dp(2), dp(4), cell - dp(4), h - dp(8), dp(4), c.active) end
             return bx, bx + math.floor((cell - icon) / 2)
         end
-        local Start = require("apps/kos/winstart")
-        local bx, ix = button(1, Start.isOpen())
-        p:icon("start", ix, iy, icon, true)
-        p:hit(bx, 0, cell, h, function() Start.toggle() end, function() closeStart(); Windows.showSwitcher() end)
-        local at = 1
-        if l.search then
-            at = at + 1
-            bx, ix = button(at)
-            p:icon("search", ix + dp(1), iy + dp(1), icon - dp(2))
-            p:hit(bx, 0, cell, h, function()
-                closeStart()
-                require("ui/uimanager"):broadcastEvent(require("ui/event"):new("ShowOverview"))
-            end)
-        end
-        if l.tasks then
-            at = at + 1
-            bx, ix = button(at)
-            p:icon("tasks", ix + dp(1), iy + dp(1), icon - dp(2))
-            p:hit(bx, 0, cell, h, function() closeStart(); Windows.showSwitcher() end)
-        end
+        local bx, ix = button(1, StartPage.inFront())
+        p:icon("home", ix, iy, icon)
+        p:hit(bx, 0, cell, h, function() closeStart(); StartPage.toggle() end, function() closeStart(); Windows.showSwitcher() end)
         for i, e in ipairs(Taskbar.fit(all, plan.shown)) do
             local front = false
             for _, win in ipairs(e.windows) do front = front or isFront(win) end

@@ -115,15 +115,43 @@ local function run(check)
     check(ok, "the parts of the taskbar never overlap")
     local function unit(n) return n end
     local wide = Taskbar.layout(680, 5, unit, { arrow = true, voice = true, battery = true })
-    check(wide.date and wide.status and wide.fixed == 3 and wide.left == 104 and wide.tray == 150, "an unfolded phone shows everything")
+    check(wide.date and wide.status and wide.fixed == 1 and wide.left == 104 and wide.tray == 150, "an unfolded phone shows everything")
 
     local g = Start.grid(500, 400, 84, 80, 47)
     check(g.cols == 5 and g.rows == 5 and g.pages == 2, "Start grid")
     check(Start.grid(10, 10, 84, 80, 0).pages == 1, "Start grid: tiny and empty")
 
-    local x, y = Desktop.place(300, 300, 100, 100, 4)
-    check(x == 100 and y == 0, "desktop icons go down, then right")
-    check(Desktop.place(300, 300, 100, 100, 10) == nil, "a full desktop stops")
+    -- Home: its parts never overlap and never leave the page, whatever its size
+    ok = true
+    for w = 280, 1400, 40 do for h = 300, 1400, 50 do for windows = 0, 1 do
+        local plan, parts = Desktop.plan(w, h, windows, unit), {}
+        for _, name in ipairs{ "windows", "programs", "switches", "search" } do parts[#parts + 1] = plan[name] end
+        for i, a in ipairs(parts) do
+            ok = ok and a.x >= 0 and a.y >= 0 and a.x + a.w <= w and a.y + a.h <= h
+            for j = i + 1, #parts do
+                local b = parts[j]
+                ok = ok and (a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y)
+            end
+        end
+    end end end
+    check(ok, "the parts of Home never overlap")
+    -- every program is on exactly one page, once per group, and no page is higher than its room
+    local Grid = require("apps/kos/programgrid")
+    ok = true
+    for w = 90, 900, 45 do for h = 130, 900, 70 do
+        local groups = {}
+        for i, n in ipairs{ 9, 14, 1, 30, 7 } do groups[i] = { apps = {} } for j = 1, n do groups[i].apps[j] = j end end
+        local seen = {}
+        for _, page in ipairs((Grid.pages(groups, w, h, { cell_w = 80, cell_h = 80, head = 26, gap = 6 }))) do
+            for _, part in ipairs(page) do
+                local rows = math.ceil((part.last - part.first + 1) / math.floor(w / 80))
+                ok = ok and part.y + 26 + rows * 80 <= h and part.first == (seen[part.group] or 0) + 1
+                seen[part.group] = part.last
+            end
+        end
+        for i, g in ipairs(groups) do ok = ok and seen[i] == #g.apps end
+    end end
+    check(ok, "the pages of the program list hold every program once")
 
     -- every tile is shipped, and its licence with it
     for _, name in ipairs{ "app.files", "app.windows", "app.gemma", "start", "search", "battery0", "battery10", "wifi_off", "close" } do
