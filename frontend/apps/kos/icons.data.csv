@@ -982,3 +982,8 @@ kos.win.back.day,"FA:بازگشت|عقب,EN:back|day,IT:indietro",,U+1003D3
 kos.win.back.night,"FA:بازگشت|عقب,EN:back|night,IT:indietro",,U+1003D4
 kos.app.lockscreen,"FA:صفحهٔ قفل|قفل,EN:lock screen|sleep picture,IT:schermata di blocco",,U+1003D5
 kos.win.app.lockscreen,"FA:صفحهٔ قفل|قفل,EN:lock screen|sleep picture,IT:schermata di blocco",,U+1003D6
+kos.win.full,"FA:تمام‌صفحه|تمام صفحه|فول اسکرین,EN:full screen|blueprint,IT:schermo intero",,U+1003D7
+kos.win.unfull,"FA:خروج از تمام‌صفحه,EN:leave full screen,IT:esci da schermo intero",,U+1003D8
+kos.win.zoomfit,"FA:اندازهٔ ۱۰۰٪|اندازهٔ واقعی,EN:100 %|actual size,IT:dimensione reale",,U+1003D9
+kos.win.zoomin,"FA:بزرگ‌تر|بزرگ‌نمایی,EN:zoom in|larger,IT:ingrandisci",,U+1003DA
+kos.win.zoomout,"FA:کوچک‌تر|کوچک‌نمایی,EN:zoom out|smaller,IT:rimpicciolisci",,U+1003DB

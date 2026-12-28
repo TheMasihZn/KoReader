@@ -58,7 +58,8 @@ function NativeWindow.moved(rect, cells, below, above)
     return out
 end
 
---- Text for the launcher. `items`, the lowest first: { id, rect, covers = {rect…}, touch, focus, opacity, moved }.
+--- Text for the launcher. `items`, the lowest first: { id, rect, covers = {rect…}, touch, focus, opacity, moved, board }.
+-- board (Blueprint.flag): the screen can be zoomed; it goes with the flags.
 -- moved (NativeWindow.moved) goes at the end, only where there is something: "place on the screen,place in the picture|…".
 -- A window with nothing visible is left out: the launcher hides what isn't named.
 function NativeWindow.plan(items)
@@ -72,7 +73,7 @@ function NativeWindow.plan(items)
             moved[i] = string.format("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f", m.d.x, m.d.y, m.d.w, m.d.h, m.s.x, m.s.y, m.s.w, m.s.h)
         end
         if #parts + #moved > 0 then
-            lines[#lines + 1] = table.concat({ it.id, box(it.rect), (it.touch and "t" or "") .. (it.focus and "f" or ""),
+            lines[#lines + 1] = table.concat({ it.id, box(it.rect), (it.touch and "t" or "") .. (it.focus and "f" or "") .. (it.board or ""),
                 string.format("%d", math.floor((it.opacity or 1) * 100 + 0.5)), table.concat(parts, "|"),
                 #moved > 0 and table.concat(moved, "|") or nil }, ";")
         end
@@ -98,12 +99,14 @@ local started = 0
 local sent = ""     -- the last plan
 local over_all      -- something drawn over everything without a repaint
 local hooked
+local zooms         -- the launcher can show a screen as a blueprint ("1 moved zoom", bases after 89)
 local draws_moved   -- the launcher can show a part of a screen in another place ("1 moved", bases after 86)
 
 function NativeWindow.attach(caller)
     local state = caller("nativeState")
     call = type(state) == "string" and state:match("^1") and caller or nil
     draws_moved = call and state:match("moved") ~= nil
+    zooms = call and state:match("zoom") ~= nil
     return call ~= nil
 end
 
@@ -122,6 +125,9 @@ end
 function NativeWindow.idOf(win)
     for id, n in pairs(open) do if windowOf(n) == win then return id end end
 end
+
+--- Can the launcher zoom what is in a window (apps/kos/blueprint.lua)?
+function NativeWindow.zooms() return zooms == true end
 
 -- What a widget of the window stack covers on the screen.
 local function coverOf(widget)
@@ -210,7 +216,8 @@ function NativeWindow._layers()
                     grip = { x = pane.rect.x + pane.rect.w - g, y = low and pane.rect.y or pane.rect.y + pane.rect.h - g, w = g, h = g }
                 end
                 layers[#layers + 1] = { boxes = { pane.rect }, native = by_win[pane], focus = w.focused == pane,
-                    opacity = floats and pane.opacity or 1, grip = grip }
+                    opacity = floats and pane.opacity or 1, grip = grip,
+                    board = zooms and w.maximized == pane and pane.blueprint or nil }
             end
             layers[#layers + 1] = { boxes = dragBoxes(w), dragging = w:_dragging() }
         elseif not w._hosted then
@@ -253,7 +260,8 @@ function NativeWindow.sync()
                 over[#over + 1] = LensView.active().bounds -- there the picture has moved
             end
             local top = i > dialog_at
-            items[#items + 1] = { id = l.native.id, rect = d, covers = over, touch = top, focus = top and l.focus, opacity = l.opacity, moved = moved }
+            items[#items + 1] = { id = l.native.id, rect = d, covers = over, touch = top, focus = top and l.focus, opacity = l.opacity, moved = moved,
+                board = l.board and require("apps/kos/blueprint").flag(l.board) }
         end
     end
     local text = NativeWindow.plan(items)
@@ -410,6 +418,18 @@ end
 function handlers.focus(n)
     local win = windowOf(n)
     if win.workspace then win.workspace:_focus(win) end
+end
+
+-- Zoomed by the user's fingers: "1.25". Back, where the screen inside has no answer: "" leaves the blueprint.
+function handlers.zoom(n, text)
+    local win = windowOf(n)
+    local ws = win and win.workspace
+    if not (ws and win.blueprint and ws.maximized == win) then return end
+    local z = tonumber(text)
+    if not z then ws:toggleBlueprint(win) return end
+    win.blueprint.place.z = z
+    ws:blueprintZoomed(win)
+    ws:dirty("ui", win.rect:copy())
 end
 
 function handlers.hide(n) require("apps/kos/windows").putAway(windowOf(n)) end

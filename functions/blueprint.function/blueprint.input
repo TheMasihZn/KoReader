@@ -1,0 +1,14 @@
+home; two fingers around 100,300 go twice as far apart
+home; two fingers around 100,300 go twice as far apart and their middle to 150,340
+2 -100 -300; tap at 200,400
+2 -100 -300; one finger from 200,400 to 240,410
+2 -100 -300; hold at 200,400, then drag to 240,410
+home; one finger from 200,400 to 300,400
+home; zoom 100 times around 0,0
+home; move by 9999,9999
+home; move by -9999,-9999
+1.03 10 -20; fingers up
+0.98 100 0; fingers up
+1.30 1 1; fingers up
+home; button larger, twice
+2.25 -250 -500; button 100 %
