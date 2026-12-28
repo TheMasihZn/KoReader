@@ -1,12 +1,16 @@
 --[[--
-One answer of the first ALM on a small card that comes and goes by itself: what a long press on a corner shows.
+One answer of the first ALM on a playing card that comes and goes by itself: what ALM shows whenever it is asked.
+
+The answer stands in the middle. At the bottom, once, is the card's place in the list: each of the 302 answers has its
+own one of the 302 symbols of Holy Cart, and its number beside it. ⋯ in the upper corner opens the window of ALM.
 
 No dialog: nothing has to be closed, a keyboard stays open, and every touch beside the card goes where it was
-meant to. A tap puts the card away (a tap on it does nothing else). Holding the card calls `on_hold`.
+meant to. A tap puts the card away (a tap on it does nothing else).
 
-    AlmGlance.show(answer, function() … end)    answer = { index, value, verse, verdict, advice }
+    AlmGlance.show(answer, { number = 151, count = 302, on_more = function() … end, on_hold = function() … end })
+        answer = { index, value, verse, verdict, advice }; on_more: ⋯ was tapped; on_hold: the card was held
 
-`seconds` and `place` are pure (tests/kos/almglancetest.lua).
+`seconds` and `place` are pure (tests/kos/almfunctionstest.lua).
 ]]
 
 local AlmGlance = {}
@@ -16,12 +20,16 @@ function AlmGlance.seconds(chars)
     return math.max(5, math.min(20, 3 + chars / 20))
 end
 
---- Where it lies: always the same place, at the top in the middle, so that only those pixels are drawn again.
--- area = the free part of the screen; returns x, width and the largest height. dp = pixels in one dp.
+--- Where it lies: in the middle of the free part of the screen, always the same, so that only those pixels are drawn
+-- again. As high as 1.4 times its width, like a playing card; where there is no room for that, as high as there is.
+-- area = the free part of the screen; returns x, y, width and height. dp = pixels in one dp.
 function AlmGlance.place(area, dp)
     local margin = math.floor(12 * dp)
-    local w = math.min(area.w - 2 * margin, math.floor(460 * dp))
-    return area.x + math.floor((area.w - w) / 2), w, math.floor(area.h * 0.45)
+    local room = area.w - 2 * margin
+    local w = math.min(room, math.floor(340 * dp))
+    local h = math.min(area.h - 2 * margin, math.floor(1.4 * w))
+    w = math.max(math.min(w, math.floor(h / 1.4)), math.min(room, math.floor(260 * dp)))
+    return area.x + math.floor((area.w - w) / 2), area.y + math.floor((area.h - h) / 2), w, h
 end
 
 local function characters(text)
@@ -38,58 +46,113 @@ local function cardClass()
     local Blitbuffer = require("ffi/blitbuffer")
     local Font = require("ui/font")
     local FrameContainer = require("ui/widget/container/framecontainer")
+    local ImageWidget = require("ui/widget/imagewidget")
     local Geom = require("ui/geometry")
     local InputContainer = require("ui/widget/container/inputcontainer")
     local Screen = require("device").screen
     local Size = require("ui/size")
     local TextBoxWidget = require("ui/widget/textboxwidget")
     local UIManager = require("ui/uimanager")
-    local VerticalGroup = require("ui/widget/verticalgroup")
-    local VerticalSpan = require("ui/widget/verticalspan")
+    local TextWidget = require("ui/widget/textwidget")
+    local WidgetContainer = require("ui/widget/container/widgetcontainer")
+
+    --- The free part of the screen: without the taskbar, docked windows and an open keyboard.
+    local function freeArea()
+        local area = require("apps/kos/winstyle").workArea(Screen:getWidth(), Screen:getHeight())
+        local stack = UIManager._window_stack
+        for i = #stack, 1, -1 do
+            local k = stack[i].widget
+            if k.is_keyboard then
+                local top = area.y + area.h
+                for _, d in pairs(k.halves_rect or { k.placement_rect or k.dimen }) do top = math.min(top, d.y) end
+                if top - area.y >= area.h / 3 then area.h = top - area.y end
+            end
+        end
+        return area
+    end
+
+    local function icon(file, size)
+        return ImageWidget:new{ file = file, width = size, height = size, alpha = true, original_in_nightmode = false }
+    end
 
     Card = InputContainer:extend{
         name = "alm_glance",
         toast = true, -- above every window, dialog and keyboard, and takes nothing from them
         answer = nil,
-        on_hold = nil,
+        number = nil, count = nil, -- its place in the list
+        on_more = nil, on_hold = nil,
     }
 
     function Card:init()
-        local sw, sh = Screen:getWidth(), Screen:getHeight()
-        local area = require("apps/kos/winstyle").workArea(sw, sh)
-        local x, w, max_h = AlmGlance.place(area, Screen:scaleBySize(1000) / 1000)
-        local pad, gap = Size.padding.large, Size.padding.default
-        local inner = w - 2 * pad - 2 * Size.border.window
-        local a = self.answer
-        local function text(s, face, bold, height)
-            return TextBoxWidget:new{ text = s, face = face, bold = bold, width = inner, auto_para_direction = true,
+        local dp = Screen:scaleBySize(1000) / 1000
+        local function px(n) return math.floor(n * dp) end
+        local x, y, w, h = AlmGlance.place(freeArea(), dp)
+        self.dimen = Geom:new{ x = x, y = y, w = w, h = h }
+        local pad, gap = px(20), px(10)
+        local border = Size.border.window
+        self[1] = WidgetContainer:new{ dimen = self.dimen:copy() }
+        self.parts = {} -- { widget, x, y } counted from the card's corner
+        local function put(widget, at_x, at_y) self.parts[#self.parts + 1] = { widget, math.floor(at_x), math.floor(at_y) } end
+        put(FrameContainer:new{ background = Blitbuffer.COLOR_WHITE, bordersize = border, radius = px(16), padding = 0, margin = 0,
+            WidgetContainer:new{ dimen = Geom:new{ w = w - 2 * border, h = h - 2 * border } } }, 0, 0)
+
+        -- ⋯ in the upper corner, with a place to touch that is larger than it looks
+        local dots, touch = px(24), px(48)
+        put(icon("resources/icons/mdlight/kos.win.more.svg", dots), w - (touch + dots) / 2, (touch - dots) / 2)
+        self.more = Geom:new{ x = x + w - touch, y = y, w = touch, h = touch }
+
+        -- at the bottom: its symbol and its number in the list
+        local bottom = h - pad
+        if self.number then
+            local size = px(32)
+            local file = require("apps/kos/appicons").suitFile((self.number - 1) % 302 + 1)
+            local number = TextWidget:new{ text = self.number .. " / " .. self.count, face = Font:getFace("smallinfofont"), padding = 0 }
+            local n = number:getSize()
+            local left = (w - n.w - (file and size + gap or 0)) / 2
+            bottom = bottom - size
+            if file then
+                put(icon(file, size), left, bottom)
+                left = left + size + gap
+            end
+            put(number, left, bottom + (size - n.h) / 2)
+            bottom = bottom - gap
+        end
+
+        -- the answer, in the middle of what is left; a long verse gets smaller letters, then ends in "…"
+        local a, inner, top = self.answer, w - 2 * pad, touch
+        local function text(str, face, bold, height)
+            return TextBoxWidget:new{ text = str, face = face, bold = bold, width = inner, alignment = "center", auto_para_direction = true,
                 height = height, height_adjust = height ~= nil, height_overflow_show_ellipsis = height ~= nil }
         end
-        local verdict = text(a.verdict, Font:getFace("infofont"), true)
-        local advice = text(a.advice, Font:getFace("smallinfofont"))
-        local face = Font:getFace("smallinfofont")
-        local verse = text(a.verse, face)
-        -- the verdict is always whole; a verse too long for the card ends in "…"
-        local left = max_h - verdict:getSize().h - advice:getSize().h - 2 * (pad + gap)
-        if verse:getSize().h > left then
-            verse:free()
-            verse = text(a.verse, face, false, math.max(left, 2 * verdict:getLineHeight()))
+        local small = Font:getFace("smallinfofont")
+        local verdict, advice, verse, room
+        for step = 10, 7, -1 do
+            if verse then verse:free() verdict:free() advice:free() end
+            local face = Font:getFace("smallinfofont", small.orig_size * step / 10)
+            verdict = text(a.verdict, Font:getFace("infofont", Font:getFace("infofont").orig_size * step / 10), true)
+            advice, verse = text(a.advice, face), text(a.verse, face)
+            room = bottom - top - verdict:getSize().h - advice:getSize().h - 2 * gap
+            if verse:getSize().h <= room then break end
         end
-        self[1] = FrameContainer:new{
-            background = Blitbuffer.COLOR_WHITE,
-            bordersize = Size.border.window,
-            radius = Size.radius.window,
-            padding = pad,
-            margin = 0,
-            VerticalGroup:new{ align = "left",
-                verdict, VerticalSpan:new{ width = gap }, advice, VerticalSpan:new{ width = gap }, verse },
-        }
-        local size = self[1]:getSize()
-        self.dimen = Geom:new{ x = x, y = area.y + Size.margin.default, w = size.w, h = size.h }
+        if verse:getSize().h > room then
+            local face = verse.face
+            local line = verse:getLineHeight()
+            verse:free()
+            verse = room >= line and text(a.verse, face, false, room) or nil -- on a very low screen the verse is left out
+        end
+        local all = { verdict, advice, verse }
+        local high = (#all - 1) * gap
+        for _i, t in ipairs(all) do high = high + t:getSize().h end
+        local at = top + math.max(0, (bottom - top - high) / 2)
+        for _i, t in ipairs(all) do
+            put(t, pad, at)
+            at = at + t:getSize().h + gap
+        end
+        for i, part in ipairs(self.parts) do self[1][i] = part[1] end -- so that they are freed with the card
     end
 
     function Card:paintTo(bb) -- the window's own place in the stack is the screen's corner
-        self[1]:paintTo(bb, self.dimen.x, self.dimen.y)
+        for _i, part in ipairs(self.parts) do part[1]:paintTo(bb, self.dimen.x + part[2], self.dimen.y + part[3]) end
     end
 
     function Card:onShow()
@@ -115,6 +178,7 @@ local function cardClass()
         if ges.ges == "tap" then
             self.owns_touch = inside
             UIManager:close(self)
+            if self.on_more and ges.pos:intersectWith(self.more) then self.on_more() end
         elseif inside and ges.ges == "hold" and not require("apps/kos/almcorner").at(ges.pos) then
             self.owns_touch = true
             UIManager:close(self)
@@ -131,10 +195,10 @@ local function cardClass()
     return Card
 end
 
-function AlmGlance.show(answer, on_hold)
+function AlmGlance.show(answer, opts)
     local UIManager = require("ui/uimanager")
     if current then UIManager:close(current) end
-    current = cardClass():new{ answer = answer, on_hold = on_hold }
+    current = cardClass():new{ answer = answer, number = opts.number, count = opts.count, on_more = opts.on_more, on_hold = opts.on_hold }
     UIManager:show(current)
     return current
 end

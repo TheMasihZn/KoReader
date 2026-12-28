@@ -135,7 +135,7 @@ local mine = Chronicle.path(tmp, "Fold")
 local function last() local e = Chronicle.read(mine); return e[#e], #e end
 
 write(transcript, '{"ts":"' .. Chronicle.now() .. '","text":"should I go"}\n', "ab")
-alm:onAlmAsk()
+alm:onAlmWindow()
 check(top().title == "Ask ALM" and press(top(), "What I said") and top().input:find("should I go"), "what was said goes into the field")
 top().input = "  \n"
 check(press(top(), "Ask"), "ask with an empty field")
@@ -168,7 +168,7 @@ write(note, string.rep("آ", 5000)); write(picture, "\137PNG\0\0")
 FilePicker.bridge = { open = function(folder) check(folder == tmp .. "/alm/files", "copies go to Q/alm/files"); return "waiting" end,
     state = function() return "done\n" .. note .. "\n" .. picture end }
 settings.alm_files_seen = 0
-alm:onAlmAsk(); top().input = "sum up"
+alm:onAlmWindow(); top().input = "sum up"
 check(press(top(), "Choose file"), "file button")
 check(top().title == "Ask ALM" and top().input == "sum up" and top().description == "+ plan.md\n+ p.png", "the question stays, the files are named")
 press(top(), "Ask")
@@ -177,12 +177,12 @@ check(#sent.messages == 1 and content:find("only its beginning") and content:fin
 check(not content:find("[\194-\244]\n"), "no character cut in half")
 check(read(mine):find('"files":["' .. note, 1, true), "the chronicle names the files, not their content")
 FilePicker.bridge.state = function() return "done" end
-alm:onAlmAsk(); local n = #shown
+alm:onAlmWindow(); local n = #shown
 press(top(), "Choose file"); check(#shown == n, "closing the picker changes nothing")
 settings.alm_files_seen = 0
-alm:onAlmAsk(); check(press(top(), "New files") and top().kind == "buttons", "new files are listed by themselves")
+alm:onAlmWindow(); check(press(top(), "New files") and top().kind == "buttons", "new files are listed by themselves")
 top().buttons[1][1].callback(); check(opened and opened:find(tmp, 1, true), "a tap opens one")
-alm:onAlmAsk(); check(not press(top(), "New files (0)"), "seen files are not new again")
+alm:onAlmWindow(); check(not press(top(), "New files (0)"), "seen files are not new again")
 alm:showChronicle(); check(top().text:find("▸ capital of Italy?", 1, true) and top().text:find("✎ my note", 1, true), "chronicle window")
 
 os.execute("rm -r " .. tmp)
