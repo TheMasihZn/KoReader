@@ -112,6 +112,7 @@ end
 
 function App:launchApp()
     SimWindow.open{
+        id = "dice",
         title = _("Dice"),
         make = make, advance = advance, scene = scene, formulas = formulas,
         step = function(d) if d.die ~= "own" then d:roll(1) end end,
@@ -119,6 +120,7 @@ function App:launchApp()
         changed = function(_d, key) if key == "die" or key == "bias" then return make() end end,
         export = function(d) return LatexArt.tikz(scene(d)) end,
         actions = buttons(),
+        keep = function(d) if d.die ~= "own" then return require("apps/kos/keptstate").pack(d) end end, -- own rolls have their file
         fps = 5,
     }
 end

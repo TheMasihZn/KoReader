@@ -76,8 +76,12 @@ end
 
 function App:launchApp()
     SimWindow.open{
+        id = "dioderectifier",
         title = _("Diode rectifier"), make = make, advance = advance, scene = scene, formulas = formulas,
-        params = params, values = values, changed = function() return make() end, export = function(sim) return LatexArt.tikz(scene(sim)) end, fps = 8,
+        params = params, values = values, changed = function() return make() end,
+        keep = function(sim) return { shown = sim.shown } end, -- the curves follow from the settings
+        again = function(sim, data) sim.shown = math.max(1, math.min(#sim.r.t, math.floor(data.shown))) end,
+        export = function(sim) return LatexArt.tikz(scene(sim)) end, fps = 8,
     }
 end
 

@@ -71,6 +71,7 @@ end
 
 function LightLab:launchApp()
     SimWindow.open{
+        id = "lightlab",
         title = _("Light lab"),
         make = make,
         advance = advance,

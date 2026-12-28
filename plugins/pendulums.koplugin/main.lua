@@ -86,6 +86,7 @@ end
 
 function Pendulums:launchApp()
     SimWindow.open{
+        id = "pendulums",
         title = _("Pendulums"),
         make = make,
         advance = advance,

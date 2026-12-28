@@ -230,9 +230,21 @@ local function open(path)
     return true
 end
 
-local function window()
+local function window(fresh)
     local list = specs()
     SimWindow.open{
+        id = "music", fresh = fresh,
+        keep = function(sim) return { t = sim.t, text = own and own.text, path = own and own.path } end,
+        again = function(sim, data) sim.t = math.max(0, math.min(sim.piece.seconds, data.t)) end,
+        before = function(record) -- the piece first: it brings its own tempo, which the kept one then replaces
+            local data = record.data or {}
+            if data.text and Music.read(data.text) then own = { text = data.text, path = data.path } end
+            list[1].options = specs()[1].options
+            for _i, name in ipairs(list[1].options) do
+                if name == record.values.piece then cfg.piece = name end
+            end
+            choose()
+        end,
         title = _("Music"), make = make, advance = advance, step = step, scene = scene, formulas = formulas,
         params = list, values = cfg, changed = changed, fps = 5,
         played = function(sim, on) if on then start(sim) else silence(sim) end end,
@@ -270,6 +282,6 @@ end
 
 function App:launchApp() window() end
 
-function App:openFile(path) if open(path) then window() end end
+function App:openFile(path) if open(path) then window(true) end end
 
 return App
