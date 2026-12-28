@@ -59,6 +59,7 @@ local function run(check)
         local full = " " .. table.concat(Style.captionPlan(room, { zoomfit = true, zoomout = true, zoomin = true, full = true, close = true }), " ") .. " "
         check(room < 170 or full:find(" full ", 1, true) ~= nil, "the way back from the full screen at " .. room .. " dp")
         check(room < 250 or full:find(" zoomout zoomin ", 1, true) ~= nil, "zoom at " .. room .. " dp")
+        check(room < 260 or full:find(" zoomfit ", 1, true) ~= nil, "100 % at " .. room .. " dp")
         if room >= 210 then check(table.concat(names, " "):find("float", 1, true) ~= nil, "float is shown at " .. room .. " dp") end
     end
     check(#Style.captionPlan(560, every) == 10 and #Style.captionPlan(560, { close = true, float = true }) == 2, "all buttons fit an unfolded phone")

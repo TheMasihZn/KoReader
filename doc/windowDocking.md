@@ -91,7 +91,7 @@ Settings: `kos_place_<app id>` (last place, as shares of the screen), `kos_dock_
 
 ## Full screen with zoom
 
-The button with the four corners is on every window's bar. The program fills the whole screen (the taskbar goes too) and lies
+The button with the four corners is on every window's bar. The program fills the whole screen above the taskbar and lies
 on a blue board like a blueprint:
 
 - Two fingers zoom, from 25% to 800%, and move it. One finger moves it when it is zoomed.

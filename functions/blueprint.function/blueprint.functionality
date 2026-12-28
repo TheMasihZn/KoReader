@@ -14,7 +14,7 @@ the touch and where.
 
 ## Execution Behavior
 
-1. **On.** The button "full" gives the window the whole screen; the taskbar goes, the window's bar stays, with 100 %, smaller,
+1. **On.** The button "full" gives the window the whole screen above the taskbar (with the voice mark; Android may cover that strip for a moment), other windows go, and the window's bar stays, with 100 %, smaller,
    larger, back and close. The bar says how large the sheet is. The button again, or Back, puts the window where it was. So does
    any other window that comes to the front.
 2. **Two fingers.** The new zoom is the old one times how much farther apart they are, between 0.25 and 8. The point of the

@@ -145,6 +145,7 @@ function WinTitleBar:_build()
     local parent = self.show_parent
     local app = self.app or (parent and (parent.kos_app
         or parent.in_switcher ~= false and require("apps/kos/windows").launching_app))
+    if self.on_zoomfit and self.width - left_w - right_w < Screen:scaleBySize(100) then app = nil end -- the percent needs the room
     local app_size = app and Screen:scaleBySize(20) or 0
     local app_w = app and app_size + pad or 0
     local title_w = math.max(0, self.width - left_w - right_w)
