@@ -57,7 +57,8 @@ end
 
 --- The empty strip beside and above the content.
 function WindowContent.margin(win, width)
-    if win.edge then return 0, 0 end
+    -- An Android screen on the board has the margins it brings; ours would cut it off when it is larger than its place.
+    if win.edge or win.blueprint and win.blueprint.native then return 0, 0 end
     return math.min(Screen:scaleBySize(16), math.floor(width / 16)), Screen:scaleBySize(8)
 end
 
