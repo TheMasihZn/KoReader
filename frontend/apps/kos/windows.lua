@@ -141,6 +141,7 @@ function Windows.barOptions(win, opts)
         end
         return opts
     end
+    if require("apps/kos/appdrawer").enabled() then opts.on_apps = function() require("apps/kos/appdrawer").show(win) end end
     if app and app.id and not app.no_pair then opts.on_pair = function() Windows.pair(win) end end
     if not ws then
         opts.on_float = function() Windows.place(win, "float") end

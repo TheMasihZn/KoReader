@@ -663,12 +663,16 @@ function Explorer.windowBar(fm, width)
     local Geom = require("ui/geometry")
     local InputContainer = require("ui/widget/container/inputcontainer")
     local function desktop() event("ShowAppLauncher") end
+    local Drawer = require("apps/kos/appdrawer")
     local bar = require("apps/kos/wintitlebar"):new{
         width = width,
         title = Explorer.folderName(fm.path or fm.root_path or fm.file_chooser and fm.file_chooser.path),
         app = Style.pick(Style.apps(), { "files" })[1],
         show_parent = fm,
         maximized = true,
+        on_apps = Drawer.enabled() and function() -- Files makes room for the program that is chosen
+            Drawer.pick(function(app) Drawer.open(app, Explorer.asWindow(fm, "tile")) end)
+        end or nil,
         on_split = function() Explorer.asWindow(fm, "tile") end,
         on_float = function() Explorer.asWindow(fm, "float") end,
         on_close = desktop,

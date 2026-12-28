@@ -497,7 +497,7 @@ function KeyValuePage:_build()
 
     self:_populateItems()
 
-    local content = OverlapGroup:new{
+    self.content_overlap = OverlapGroup:new{
         allow_mirroring = false,
         dimen = self.dimen:copy(),
         VerticalGroup:new{
@@ -521,8 +521,9 @@ function KeyValuePage:_build()
         bordersize = self.fit and Size.border.window or 0,
         radius = self.fit and Size.radius.window or nil,
         background = Blitbuffer.COLOR_WHITE,
-        content,
+        self.content_overlap,
     }
+    self:_fillEmpty()
 end
 
 function KeyValuePage.getDefaultItemsPerPage()
@@ -572,6 +573,17 @@ end
 function KeyValuePage:onGoToPage(page)
     self:goToPage(page)
     return true
+end
+
+--- The rows that are missing on this page leave room for UniOS's programs (apps/kos/appdrawer.lua).
+function KeyValuePage:_fillEmpty()
+    if not self.content_overlap or self.fit then return end
+    local used = 0
+    for _, row in ipairs(self.main_content) do used = used + row:getSize().h end
+    local bottom = math.max(self.single_page and 0 or self.page_info:getSize().h, self.return_button:getSize().h)
+    local top = self.title_bar:getHeight() + Size.span.vertical_large + used
+    require("apps/kos/appdrawer").under(self.content_overlap, self.dimen.w, top, self.dimen.h - bottom - top,
+        self.show_parent or self, #self.kv_pairs == 0)
 end
 
 -- make sure self.item_margin and self.item_height are set before calling this
@@ -730,6 +742,7 @@ function KeyValuePage:_populateItems()
         end
     end
 
+    self:_fillEmpty()
     self:moveFocusTo(1, 1, bit.bor(FocusManager.FOCUS_ONLY_ON_NT, FocusManager.NOT_UNFOCUS))
     UIManager:setDirty(self, function()
         return "ui", self.dimen

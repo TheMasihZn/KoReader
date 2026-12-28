@@ -13,6 +13,7 @@ The bar stands at the bottom of the window, where the thumb is, or at the top: s
         on_split = fn, split = false,       -- beside the others
         on_swap = fn, on_rotate = fn,       -- two windows change places; side by side or one above the other
         on_opacity = fn, on_pair = fn,      -- see through it; save two apps that open together
+        on_apps = fn,                       -- UniOS's programs, to bring another one in (apps/kos/appdrawer.lua)
         on_full = fn, full = false,         -- the whole screen with a blueprint (apps/kos/blueprint.lua), and back
         on_zoomout = fn, on_zoomin = fn, on_zoomfit = fn, -- there: smaller, larger, 100 % in its place
         maximized = false,          -- which icon the middle button shows
@@ -132,6 +133,7 @@ function WinTitleBar:_build()
         for _, name in ipairs(names) do
             local icon = name == "maximize" and self.maximized and "restore" or name
             if name == "float" and self.floating then icon = "dock" end -- the same button puts the window back
+            if name == "apps" then icon = "view" end
             if name == "full" and self.full then icon = "unfull" end
             local active = name == "split" and self.split
             right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, cell_dp, active)

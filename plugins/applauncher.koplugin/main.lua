@@ -478,6 +478,12 @@ end
 function AppLauncher:onShowAppLauncher(args)
     if args and args.only_if_closed and self.window then return true end
     self.split_target = args and args.split or nil
+    if self.split_target and require("apps/kos/appdrawer").enabled() then -- the list over the windows, not a Home of its own
+        local split = self.split_target
+        self.split_target = nil
+        require("apps/kos/appdrawer").show(split.next_to, split)
+        return true
+    end
     if self.window then
         UIManager:close(self.window)
         self.window = nil
