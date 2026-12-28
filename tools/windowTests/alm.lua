@@ -37,7 +37,7 @@ local function everyCorner(where, corners)
     UIManager:forceRePaint()
     if last then
         local d = last.dimen
-        check(d.x >= 0 and d.y >= 0 and d.x + d.w <= W and d.h <= H * 0.55, where .. ": the card fits")
+        check(d.x >= 0 and d.y >= 0 and d.x + d.w <= W and d.y + d.h <= H, where .. ": the card fits")
     end
     shot(where)
 end
@@ -50,6 +50,33 @@ local steps = {
         everyCorner("desktop")
         touch("tap", card().dimen.x + 20, card().dimen.y + 20)
         check(not card(), "a tap puts it away")
+        UIManager:broadcastEvent(Event:new("AlmAsk"))
+        check(card() and card().number and card().count == 302, "asking ALM answers at once, with its place in the list")
+        local m = card().more
+        touch("tap", m.x + m.w / 2, m.y + m.h / 2)
+        local window
+        for _, w in ipairs(UIManager._window_stack) do if w.widget.title == "Ask ALM" then window = w.widget end end
+        check(not card() and window, "the three dots open the window")
+        shot("window")
+        UIManager:close(window)
+        local all, long = require("apps/kos/almanswers").load("plugins/alm.koplugin/source.csv")
+        for i = 1, 603, 2 do local x = all:at(i) if x and (not long or #x.verse > #long.verse) then long = x end end
+        for _, night in ipairs{ false, true } do
+            if night then Screen:toggleNightMode() UIManager:setDirty("all", "full") end
+            local c = AlmGlance.show(long, { number = all.position[long.index], count = 302 })
+            local low = 0
+            for i = 2, #c.parts do
+                local w, x, y = c.parts[i][1], c.parts[i][2], c.parts[i][3]
+                local size = w:getSize()
+                check(x >= 0 and x + size.w <= c.dimen.w and y >= 0 and y + size.h <= c.dimen.h, "the longest answer: part " .. i .. " lies on the card")
+                if i > 4 then check(y + size.h <= c.parts[3][3] + 1, "the longest answer: part " .. i .. " ends above the symbol") end
+                low = low + 1
+            end
+            check(low >= 5, "the longest answer: everything is there")
+            shot(night and "longest-night" or "longest")
+            UIManager:close(c)
+        end
+        Screen:toggleNightMode() UIManager:setDirty("all", "full")
         AlmGlance.seconds = function() return 1 end
         touch("hold", 6, 6) check(card(), "shown again")
     end,
@@ -69,6 +96,9 @@ local steps = {
         local k = keyboard()
         check(k, "the keyboard is open")
         everyCorner("dialog", { CORNERS[1], CORNERS[2] })
+        local d, lowest = card().dimen, H
+        for _, h in pairs(k.halves_rect or { k.placement_rect or k.dimen }) do lowest = math.min(lowest, h.y) end
+        check(d.y + d.h <= lowest, "the card leaves the keys free")
         check(keyboard() == k and dialog:getInputText() == "abc", "the keyboard and the text stay")
         UIManager:close(card())
         for i = 3, 4 do -- the lower corners lie on keys, also on those of a split keyboard
@@ -93,7 +123,7 @@ local steps = {
     function() check((top().title or ""):find("^ALM #"), "the same answer stays open") shot("open") UIManager:close(top())
         local all
         for _, a in ipairs(require("apps/kos/appregistry"):getApps()) do if a.id == "alm" then all = a end end check(all, "ALM is an app") require("apps/kos/appregistry"):launch(all)
-        check(top().buttons and #top().buttons == 4, "the app is the list") UIManager:close(top()) end,
+        check(card(), "the app is the card") shot("app-card") UIManager:close(card()) end,
     function() pcall(dofile, DIR .. "/pre.lua") require("apps/filemanager/filemanager").instance.alm:showChronicle()
         check(select(2, top().text:gsub("#", "")) >= 14, "every answer is in the chronicle") end,
 }

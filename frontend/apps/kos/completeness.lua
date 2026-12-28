@@ -135,7 +135,7 @@ local function closeNew(UIManager, Windows, before)
                 if not before[w] and not (ws and w == ws.instance and next(ws.instance:getPanes() or {})) then target = w break end
             end
             if not target then break end
-            if not target.toast then found = true end
+            if not target.toast or target.name == "alm_glance" then found = true end -- ALM's window is its card
             pcall(UIManager.close, UIManager, target)
             for i = #UIManager._window_stack, 1, -1 do -- a widget whose own close failed must not stay in the way
                 if UIManager._window_stack[i].widget == target then table.remove(UIManager._window_stack, i) end
