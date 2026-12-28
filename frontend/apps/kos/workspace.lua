@@ -170,6 +170,9 @@ function Pane:_layout()
         self[1]:free()
         self[1] = nil
     end
+    local board = self.workspace.maximized == self and self.blueprint
+    if self.cropping_widget and self.cropping_widget == self.blueprint_view then self.cropping_widget = nil end
+    self.blueprint_view = nil
     -- Same border width for every pane, so focusing one never changes its size:
     -- only the border colour shows which pane has focus (see paintTo).
     local win = require("apps/kos/winstyle").enabled() -- Windows 11: a hairline, the grab zone around it stays wide
@@ -188,6 +191,10 @@ function Pane:_layout()
         self.title_bar = self:_titleBar(inner_w)
         content_h = rect.h - 2 * border - self.title_bar:getHeight()
         content = WindowContent.build(self, inner_w, content_h)
+    end
+    if board and content and not board.native then
+        content = require("apps/kos/blueprint").view(self, content, rect.w - 2 * border, content_h)
+        self.blueprint_view = content
     end
     self[1] = FrameContainer:new{
         width = rect.w,
@@ -304,7 +311,7 @@ end
 local NOT_MOVED = {
     dimen = true, title_bar = true, key_events = true, ges_events = true, content_width = true, content_height = true,
     ratio = true, moved_to = true, covers_fullscreen = true, _minimized = true, _keep_in_list = true, _drag = true,
-    fit = true, fit_fresh = true, natural_width = true, content = true, content_room = true, place_state = true, placed = true,
+    blueprint = true, blueprint_view = true, fit = true, fit_fresh = true, natural_width = true, content = true, content_room = true, place_state = true, placed = true,
     config = true, cropping_widget = true, _scroller = true, _place = true, desk = true,
     refresh = true, setTitle = true, close = true, goHome = true, no_navbar = true, bar_low = true, bar_rect = true,
 }
@@ -442,7 +449,10 @@ function Workspace:_installDirty()
             local ws = rawget(pane, "workspace")
             if ws and ws.dirty then
                 if not ws:isVisible(pane) then return end
-                local rect = SubScreen.rectOf(widget)
+                local board = pane.blueprint_view
+                if board then board.stale = true end -- its picture has to be made anew
+                -- what is refreshed on a sheet lies elsewhere on the screen
+                local rect = board and not board:plain() and board.dimen or SubScreen.rectOf(widget)
                 widget = ws.covers_fullscreen and ws or "all"
                 if rect then -- a guest measures from its own corner: refresh its whole part
                     local mode, _region, dither = ...
@@ -833,6 +843,49 @@ function Workspace:toggleMaximize(pane)
     self:relayout()
 end
 
+--- The whole screen for this program, whose content can be zoomed and moved there (apps/kos/blueprint.lua), or back
+-- to where the window was. Not remembered: a program doesn't open like this.
+function Workspace:toggleBlueprint(pane)
+    if self.maximized == pane and pane.blueprint then
+        self.maximized = pane.blueprint.was_max and pane or nil
+        pane.blueprint = nil
+        if pane.was_full and pane.kos_app and pane.kos_app.id == "book" and #self:allPanes() == 1 then
+            require("apps/kos/guestwindow").bookFullScreen()
+            return
+        end
+    else
+        local NativeWindow = require("apps/kos/nativewindow")
+        local was_max = self.maximized == pane
+        pane.blueprint = require("apps/kos/blueprint").new(NativeWindow.idOf(pane))
+        pane.blueprint.was_max = was_max
+        pane.blueprint.fixed = pane.blueprint.native and not NativeWindow.zooms() or nil -- a launcher that can't yet
+        if pane.place == "tile" and removeFrom(self.hidden, pane) then self:_attachTile(pane, {}) end
+        pane.off = nil
+        self.maximized = pane
+    end
+    self.focused = pane
+    self:_moving(pane, pane.rect)
+    self:show()
+end
+
+--- The sheet of a blueprint was moved. `done`: the fingers are up, or it was a button.
+function Workspace:blueprintMoved(pane, done)
+    if not self:isVisible(pane) then return end
+    if done then
+        self:blueprintZoomed(pane)
+        self:dirty("ui", pane.rect:copy())
+    else
+        self:dirty("fast", pane.blueprint_view.dimen:copy())
+    end
+end
+
+--- The bar says how large the content is now.
+function Workspace:blueprintZoomed(pane)
+    local Blueprint = require("apps/kos/blueprint")
+    local text = Blueprint.percent(Blueprint.zoomOf(pane.blueprint))
+    if pane.title_bar.subtitle ~= text then pane.title_bar:setSubTitle(text, true) end
+end
+
 --- Focus the topmost window that is still on the screen.
 function Workspace:_focusNext()
     self.focused = nil
@@ -892,7 +945,7 @@ function Workspace:closePane(pane, keep)
     if #self:allPanes() == 0 then
         if self.shown then UIManager:close(self, "ui") end
         self:_forget()
-        if not keep then require("apps/kos/closedwindows").homeIfEmpty() end
+        if not keep and not pane.book_stays then require("apps/kos/closedwindows").homeIfEmpty() end
         return
     end
     if self.shown then self:_showOrHide() end
@@ -1065,7 +1118,7 @@ end
 function Workspace:area()
     local w, h = Screen:getWidth(), Screen:getHeight()
     local NavBar = require("apps/kos/navbar")
-    local bar_h = NavBar.enabled() and NavBar.height() or 0
+    local bar_h = NavBar.enabled() and not (self.maximized and self.maximized.blueprint) and NavBar.height() or 0
     return Geom:new{ x = 0, y = 0, w = w, h = math.min(h - bar_h, self:_keyboardTop() or h) }
 end
 
@@ -1101,7 +1154,7 @@ end
 
 function Workspace:_bottomBar()
     local NavBar = require("apps/kos/navbar")
-    if not NavBar.enabled() then return nil end
+    if not NavBar.enabled() or self.maximized and self.maximized.blueprint then return nil end
     local width = Screen:getWidth()
     if self.bar and self.bar_width == width then return self.bar end
     local ok, bar = pcall(NavBar.new, NavBar, {
@@ -1233,6 +1286,7 @@ end
 
 function Workspace:relayout()
     if self.batch then return end
+    for _, p in ipairs(self:allPanes()) do if p ~= self.maximized then p.blueprint = nil end end
     self:_followScreen()
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     -- Children are rebuilt from the tree on every layout.
@@ -1455,7 +1509,9 @@ end
 
 function Workspace:onClose()
     -- Back key: close the focused window; a docked one goes back to its stripe, as in IntelliJ.
-    if self.focused and self.docks[self.focused.place] then
+    if self.maximized and self.maximized.blueprint then
+        self:toggleBlueprint(self.maximized)
+    elseif self.focused and self.docks[self.focused.place] then
         self:hidePane(self.focused)
     elseif self.focused then
         self.focused:close()
@@ -2262,6 +2318,7 @@ function Workspace:showPaneMenu(pane)
             {
                 { text = self.maximized == pane and _("Restore") or _("Maximize"),
                   callback = act(function() self:show() self:toggleMaximize(pane) end) },
+                { text = _("Full screen with zoom"), callback = act(function() self:toggleBlueprint(pane) end) },
                 { text = _("Hide"), callback = act(function() self:hidePane(pane) end) },
                 { text = _("Close"), callback = act(function() pane:close() end) },
             },

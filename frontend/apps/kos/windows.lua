@@ -116,7 +116,8 @@ end
 function Windows.barKey(win)
     local ws = win.workspace
     local other = ws and ws:neighbour(win)
-    return table.concat({ "", tostring(Windows.barAtBottom()), tostring(other ~= nil), tostring(win.opacity) }, "|")
+    return table.concat({ "", tostring(Windows.barAtBottom()), tostring(other ~= nil), tostring(win.opacity),
+        tostring(win.blueprint) }, "|")
 end
 
 --- Adds the window options that suit where `win` is now. A button without a callback is left out.
@@ -127,6 +128,19 @@ function Windows.barOptions(win, opts)
     opts.on_close = function() Windows.putAway(win) end
     local ws = win.workspace
     local app = win.kos_app or Windows.launching_app -- a window learns its app just after its first layout
+    opts.on_full = function() Windows.fullView(win) end
+    if win.blueprint and ws and ws.maximized == win then
+        -- nothing but the program, its zoom, and the way back
+        local Blueprint = require("apps/kos/blueprint")
+        opts.full = true
+        if not win.blueprint.fixed then
+            opts.subtitle = Blueprint.percent(Blueprint.zoomOf(win.blueprint))
+            opts.on_zoomout = function() Blueprint.tap(win, 1 / Blueprint.STEP) end
+            opts.on_zoomin = function() Blueprint.tap(win, Blueprint.STEP) end
+            opts.on_zoomfit = function() Blueprint.tap(win) end
+        end
+        return opts
+    end
     if app and app.id and not app.no_pair then opts.on_pair = function() Windows.pair(win) end end
     if not ws then
         opts.on_float = function() Windows.place(win, "float") end
@@ -374,6 +388,36 @@ function Windows.place(win, place, opts)
     win.moved_to = pane
     if not ws.batch and not (opts and opts.auto) then Windows.rememberPlace(pane, place) end
     return pane
+end
+
+--- The button "full": the program on the whole screen, where its content can be zoomed and moved like a blueprint
+-- (apps/kos/blueprint.lua); again: back to where it was. Any window, or the open book on the whole screen.
+function Windows.fullView(win)
+    win = win.moved_to or win
+    if win == GuestWindow().book() then
+        win = GuestWindow().placeBook("tile", { auto = true })
+        win.was_full = true
+    elseif not isPane(win) then
+        if win.in_switcher == false then return end
+        local ws = require("apps/kos/workspace"):getInstance()
+        ws.batch = true -- not a choice of a place
+        local ok, pane = pcall(Windows.place, win, "tile")
+        ws.batch = nil
+        if not ok then logger.err("Windows: no full screen:", pane) return end
+        win = pane
+        win.was_full = true
+    end
+    win.workspace:toggleBlueprint(win)
+    return win
+end
+
+--- The same for the window in front.
+function Windows.fullViewInFront()
+    for _, w in ipairs(Windows.list) do
+        if Windows.isActive(w) and w.in_switcher ~= false then return Windows.fullView(w) end
+    end
+    local book = GuestWindow().book()
+    if book then return Windows.fullView(book) end
 end
 
 --- Moves a full-screen window into the split view, without restarting the app.
@@ -769,6 +813,7 @@ local function windowMenu(win, after)
               { text = _("Dock right"), callback = act(function() Windows.place(win, "right") end) } },
             { { text = _("Float"), callback = act(function() Windows.place(win, "float") end) },
               { text = _("Beside the others"), callback = act(function() Windows.place(win, "tile") end) } },
+            {{ text = _("Full screen with zoom"), callback = act(function() Windows.raise(win) Windows.fullView(win) end) }},
             {{ text = _("Move to another desktop…"), callback = act(function() Windows.desktopMenu(win) end) }},
             {{ text = _("Another window in the 1/3 slot"), enabled = win.kos_app ~= nil,
                callback = act(function() require("apps/kos/assistslot").openApp(win.kos_app) end) }},

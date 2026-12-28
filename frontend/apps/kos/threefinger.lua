@@ -1,6 +1,9 @@
 --[[--
 Three fingers on a window: pull them together or apart to resize it, move them to move it.
 
+On a window that is shown as a blueprint two fingers zoom and move its content (apps/kos/blueprint.lua); they are kept
+from the detector as well.
+
 KOReader's gesture detector knows two fingers at most. This looks at the touches before the detector: from the third
 finger on they are kept from it until all fingers are up, and Windows.threeFinger(phase, x, y, scale) gets them instead
 (phase "start", "move", "end"; x, y = where the middle of the fingers is; scale = 1 at the start).
@@ -58,16 +61,26 @@ function ThreeFinger.install()
     if not detector or detector._kos_three then return end
     detector._kos_three = true
     local state = {}
+    local Blueprint = require("apps/kos/blueprint")
     local feedEvent = detector.feedEvent
     detector.feedEvent = function(self, tevs)
         local ok, keep, phase, x, y, scale = pcall(ThreeFinger.track, state, tevs)
         if not ok then state = {} return feedEvent(self, tevs) end
         if keep then
-            if phase == "start" then self:dropContacts() end
+            if phase == "start" then
+                self:dropContacts()
+                pcall(Blueprint.cancel)
+            end
             if phase then
                 local fine, err = pcall(require("apps/kos/windows").threeFinger, phase, x, y, scale)
                 if not fine then require("logger").err("ThreeFinger:", err) end
             end
+            return {}
+        end
+        local fine, mine, begins = pcall(Blueprint.fingers, state.down)
+        if not fine then require("logger").err("Blueprint:", mine) end
+        if fine and mine then
+            if begins then self:dropContacts() end
             return {}
         end
         local gestures = feedEvent(self, tevs)

@@ -73,9 +73,12 @@ function WindowContent.build(win, full_width, full_height)
     if not win.build then return end
     local content = run(win, content_w, height)
     if not content then return end
-    if height > 0 and heightOf(content) > height + Screen:scaleBySize(2) then
+    -- On a blueprint the sheet is as long as the content (apps/kos/blueprint.lua); only beyond that it gets pages.
+    local Blueprint = require("apps/kos/blueprint")
+    local longest = win.blueprint and height * Blueprint.LONGEST or height
+    if height > 0 and heightOf(content) > longest + Screen:scaleBySize(2) then
         local scroller = require("ui/widget/container/scrollablecontainer"):new{
-            dimen = Geom:new{ x = 0, y = 0, w = content_w, h = height },
+            dimen = Geom:new{ x = 0, y = 0, w = content_w, h = longest },
             show_parent = win,
             content,
         }
