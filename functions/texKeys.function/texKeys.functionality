@@ -1,0 +1,36 @@
+# Function: texKeys.function
+
+press(text_before, text_after, key_text) -> {text, cursor}
+
+## Input Contract
+
+**text_before** / **text_after**: the field's text left and right of the cursor. **key_text**: the text of a LaTeX or
+own key; "‸" or "{cursor}" marks where the cursor goes (none: after the text); "\n" in the key file is a new line.
+
+The example lines are [text_before, text_after, key_text]; the output lines are the field's text and the cursor as a
+count of characters from the start.
+
+## Output Contract
+
+{text, cursor}: text = text_before + key_text without its mark + text_after; cursor = characters of text_before + those
+of key_text before the mark (code points, not bytes).
+
+## Execution Behavior
+
+The keys: Q/keyboard/keys.tsv (label<TAB>text, # comments; written once with masih's example "lim t→∞ \lim_{t \to
+\infty}({cursor})" when there is none), then 40 LaTeX keys (x² ^{‸}, xₙ _{‸}, a⁄b \frac{‸}{}, √ \sqrt{‸}, ∑, ∫, lim,
+∞, →, ∂, Greek letters, ≤ ≥ ≠ ≈ ± × · ∈ ∀ ∃, \left(‸\right), \{‸\}, ∇, Δ, ℝ, \vec, \hat, Σ, Ω, ⇒). They take the places of
+the letter and digit keys of layer 3 (⌥ then ⇧) of every layout, in reading order; a copy is made, the shared layout and
+its other layers and keys stay. UniOS's keyboard also gets a ∑ button in its top row that opens and closes that page.
+Pressing a key: a word being written ends (without forms), the text is typed, the cursor goes left as many characters as
+follow the mark. The page stays open (shift is not released in the symbol layers).
+
+## Rules
+
+- masih's own keys come first. Keys beyond the places are left out.
+- Setting keyboard_tex_keys = false gives the layouts back as they were.
+
+## Translate
+
+Pure: split (mark -> text and steps back), parse (the file), apply (layout -> copy with layer 3). Around them the
+keyboard types text and moves the cursor left (phone: DPAD_LEFT).

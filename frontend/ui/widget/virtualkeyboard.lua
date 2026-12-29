@@ -960,6 +960,13 @@ function VirtualKeyboard:init()
     local lang = self:getKeyboardLayout()
     local keyboard_layout = self.lang_to_keyboard_layout[lang] or self.lang_to_keyboard_layout["en"]
     local keyboard = require("ui/data/keyboardlayouts/" .. keyboard_layout)
+    -- LaTeX keys and masih's own keys on the page behind ⌥ ⇧ (apps/kos/texkeys.lua)
+    local ok_tex, TexKeys = pcall(require, "apps/kos/texkeys")
+    if ok_tex and TexKeys.on() and (keyboard.max_layer or 0) >= 3 then
+        local ok, with = pcall(TexKeys.apply, keyboard, TexKeys.keys())
+        if ok and with then keyboard = with end
+    end
+    self.has_tex_keys = keyboard._tex_keys == true
     self.KEYS = keyboard.keys or {}
     self.thumb_arc = keyboard.thumb_arc and true or false
     self.shiftmode_keys = keyboard.shiftmode_keys or {}
@@ -1678,6 +1685,12 @@ function VirtualKeyboard:_headerRow(inner_w)
         if current ~= "slot" then KbdPlace.setMode(KbdPlace.nextMode(current)) end
     end, nil, current ~= "slot" and current or nil)
     local modes = { mode_key }
+    if self.has_tex_keys then -- ∑: straight to the LaTeX and own keys, and back
+        table.insert(modes, 1, small("∑", function()
+            self:initLayer(self.keyboard_layer == 3 and 2 or 3)
+            self:_refresh(false)
+        end))
+    end
     local middle_w = inner_w - (1 + #modes) * btn_w
     local middle = self:_systemInputStrip(middle_w)
     if self:_swipeOn() then -- word suggestions (apps/kos/swipetype.lua) next to the phone-keyboard strip
@@ -1849,6 +1862,15 @@ end
 
 function VirtualKeyboard:addChar(key)
     logger.dbg("add char", key)
+    -- a LaTeX or own key: its text, then the cursor goes back to where typing goes on (apps/kos/texkeys.lua)
+    if type(key) == "string" and (key:find("‸", 1, true) or (self.has_tex_keys and self.keyboard_layer == 3 and #key > 1)) then
+        local text, back = require("apps/kos/texkeys").split(key)
+        self._forms_after = nil
+        if self._sw_last or (self._sw_typed and self._sw_typed ~= "") then self:_wordFinish() end -- the word ends here
+        self.inputbox:addChars(text)
+        for _ = 1, back do self.inputbox:leftChar() end
+        return
+    end
     self:_wordAddChar(key)
     self.inputbox:addChars(key)
 end

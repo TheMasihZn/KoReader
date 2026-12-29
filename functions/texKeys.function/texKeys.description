@@ -1,0 +1,12 @@
+LaTeX keys and masih's own keys on the main keyboard: a key types its text and puts the cursor where typing goes on.
+
+Why: masih, 2026-12-29: the system's own keyboard turns into the LaTeX keyboard, with LaTeX keys and personal keys one
+can add; e.g. a personal key "limit t to infinity, brackets open and closed", which types that into the input field and
+then goes back one place, inside the brackets, ready for typing.
+
+- Kind: code
+- Code: frontend/apps/kos/texkeys.lua, frontend/ui/widget/virtualkeyboard.lua
+- Translations: Kotlin, the phone keyboard (IntellijCommunityAndroid app/src/main/java/zn/masih/intellijcommunityandroid/
+  keyboard/ime/TexKeys.kt, RowKeyboardView.commitChar, FingerTravelImeService.texKeys)
+- Used by: both keyboards; Q/keyboard/keys.tsv (own keys); setting keyboard_tex_keys
+- Check: luajit tools/corridor/texkeys_test.lua; TexKeysTest (JVM)
