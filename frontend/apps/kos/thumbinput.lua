@@ -425,6 +425,31 @@ function ThumbInput.apply(record)
     say(table.concat(shown, " "), record.glyph)
 end
 
+local written -- the word written last by its character: one erase takes it away whole
+
+--- Writes a word whose character was drawn (apps/kos/wordsigns.lua).
+function ThumbInput.write(record)
+    local glyph, text = require("apps/kos/wordsigns").glyph(record.series), record.word .. " "
+    local input, owner = focused()
+    if input then
+        input:addChars(text)
+        written = { input = input, text = text }
+        UI():setDirty(owner or input, "ui")
+    else
+        row[#row + 1] = { id = "word", glyph = glyph, meaning = { text }, expr = record.word }
+    end
+    say(record.word, glyph)
+end
+
+local function unwrite(input)
+    local n = written and written.input == input and #require("util").splitToChars(written.text)
+    local text = written and written.text
+    written = nil
+    if not n or input.charpos <= n or table.concat(input.charlist, "", input.charpos - n, input.charpos - 1) ~= text then return false end
+    for _i = 1, n do input:delChar() end
+    return true
+end
+
 --- The row of characters goes where a line typed on the start screen goes. false: there is none.
 function ThumbInput.send()
     if #row == 0 then
@@ -445,7 +470,7 @@ end
 function ThumbInput.erase()
     local input, owner = focused()
     if input and #row == 0 then
-        input:delChar()
+        if not unwrite(input) then input:delChar() end
         UI():setDirty(owner or input, "ui")
     else
         row[#row] = nil
@@ -493,6 +518,32 @@ local function unknown(glyph)
     UI():scheduleIn(8, withdrawGuesses)
 end
 
+-- The line of a word: the nearest is written, the next ones stand in the ring for a while and take its place.
+local function readWord(points, glyph)
+    local WordSigns = require("apps/kos/wordsigns")
+    local hits = require("apps/kos/wordicons").words():find(points, 4)
+    if not hits[1] then return false end
+    local sure = hits[1].distance <= WordSigns.SURE
+    if sure then
+        withdrawGuesses()
+        ThumbInput.write(hits[1].record)
+    else unknown(glyph) end
+    for i = 1, 3 do
+        local hit = hits[sure and i + 1 or i]
+        if hit then
+            ThumbRing.offer{ id = "guess" .. i, text = hit.word, icon_file = function() return require("apps/kos/wordicons").file(hit.record) end, callback = function()
+                withdrawGuesses()
+                if sure then ThumbInput.erase() end
+                ThumbInput.write(hit.record)
+                return true
+            end }
+        end
+    end
+    UI():unschedule(withdrawGuesses)
+    UI():scheduleIn(8, withdrawGuesses)
+    return true
+end
+
 local function largeEnough(points)
     local b = ThumbShape.bounds(points)
     return math.max(b.w, b.h) >= dp(16)
@@ -507,6 +558,8 @@ local function read(points, sure)
         ThumbInput.apply(hit)
         return true
     end
+    -- only when the finger lifts: a pause may lie in the middle of a word
+    if sure and readWord(points, glyph) then return true end
     if sure then unknown(glyph) end
     return false
 end

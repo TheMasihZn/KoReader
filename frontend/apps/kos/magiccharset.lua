@@ -152,7 +152,8 @@ local function jstr(s)
 end
 
 function MC.encodeRecord(r)
-    local keys = { "id", "form", "kind", "meaning", "tolerance", "samples", "temp", "replaces", "retired", "addedAt", "device" }
+    local keys = { "id", "word", "form", "kind", "meaning", "tolerance", "samples", "temp", "replaces", "retired", "base", "how", "own",
+        "lang", "layout", "aspect", "keys", "hidden", "addedAt", "device" }
     local parts = {}
     for _, k in ipairs(keys) do
         local v = r[k]

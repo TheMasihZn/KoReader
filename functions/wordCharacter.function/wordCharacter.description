@@ -1,0 +1,11 @@
+Every word gets a character of its own: the line of a finger gliding over its keys, kept as a few Fourier terms that draw it and read it.
+
+Why: masih, 2026-12-29: each word typed on a keyboard appears by itself in the Characters program as such a line; "each character
+would have its own characteristic Fourier transform that can be used to draw it", with "the least number of coefficients", whatever
+the place, size and angle; simple like handwriting, no hard angles, small twists for sharp corners; read from pixels by the same
+series; "give like this every word an icon". One the user draws or changes is never overwritten.
+
+- Kind: code
+- Code: frontend/apps/kos/wordsigns.lua, frontend/apps/kos/wordicons.lua, frontend/apps/kos/wordread.lua, plugins/alphabet.koplugin/main.lua, frontend/apps/kos/thumbinput.lua, frontend/apps/kos/magiccharset.lua
+- Translations: none yet
+- Check: luajit tests/kos/wordsignstest.lua, luajit tests/kos/wordreadtest.lua and tools/windowTests/run.sh words

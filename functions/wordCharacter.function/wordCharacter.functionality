@@ -1,0 +1,62 @@
+# Function: wordCharacter.function
+
+## Input Contract
+
+- A finished word as wordFeed announces it: the places of its letters in order (`path`, 0..1 in the box of the letter keys), the
+  box's `aspect` (width / height) and the places of all `keys`. A doubled letter is there twice.
+- The characters known already, which the new one has to be told from.
+- To read: a drawn line (points in order), or the dark pixels of a picture.
+- An example line: [aspect, path, keys]. With no other characters known.
+
+## Output Contract
+
+- The character: pairs (a_k, b_k), k = 1, 2, 3 ... up to 32, for x(s) = sum a_k cos(pi k s), y(s) = sum b_k cos(pi k s), s = 0..1
+  along the line, y downwards. The larger side of the whole line's box is 1. The example gives them with 3 decimals.
+- No character for a word with fewer than two different places (one letter, or one letter repeated): an example gives null.
+- Reading gives the word, how far the drawing is from it, and the angle between them.
+
+## Execution Behavior
+
+1. **The line.** Multiply x by the aspect. d = the smallest distance between two keys. Go from place to place; the way there gives
+   a direction u. At a doubled letter make a whole circle of radius 0.35 d that touches the way, on its left. Where the way turns
+   by more than 100 degrees, turn the long way round instead, on an arc of radius 0.32 d: a small twist, no hard angle. Where it
+   turns by less than 14 degrees, move the place 0.28 d to the side, so that the letter leaves a mark. Then cut each corner
+   twice at a fifth of the lines beside it.
+2. **The terms.** 256 points at equal distances along the line, never by time. The line there and back is periodic and even, so
+   only cosines are left: a_k = 2/255 * sum x_i cos(pi k i/255), the first and last point counted half; the same for y. k = 0
+   only says where the line lies and is left out.
+3. **How far two are apart.** As complex numbers z_k = a_k + i b_k: c = sum z_k conj(w_k) / (|z| |w|); distance
+   sqrt(2 - 2|c|), whatever place, size and angle. arg c is the angle between them. It is not thrown away: a quarter turn adds
+   0.25 to the distance, which decides between characters that are turned pictures of each other.
+4. **As few as possible.** Take terms from the first on until those left out are at most 0.09 of the character and the line drawn
+   from them is at most 0.18 from the whole one, or half as far as the nearest other character if that is less. Drawn from few
+   terms a pen is not equally fast everywhere, so take the terms of the drawn line again (`even`) and compare with those.
+5. **A character of its own.** Is it nearer than 0.25 to another one ("we" and "as" are both a stroke to the side), try a loop at
+   each letter, left then right, then at two letters, and take the first that is far enough, else the farthest.
+6. **Change.** Turn all pairs by an angle, multiply a_k by a width, all by exp(-c k^2) for rounder corners, a single pair by a
+   number, or keep only the first n. Always from the first form, so going back loses nothing.
+7. **Keep.** One line for each change, only ever added; the newest of a word counts; small and capital letters are the same word.
+   Changed, drawn and forgotten words are never made again by typing. For a word that nobody typed the character is made when an
+   icon is asked for, and kept so that it stays the same, but it is not in the list until it is typed.
+8. **Read a line.** Its terms against all characters: up to 0.30 the nearest is written, with a space, up to 0.40 it is offered;
+   the next three stand beside it. Only when the finger lifts, because a pause may lie in the middle of a word.
+9. **Read a picture** (My characters, Read a picture). Make it 1000 pixels at most. Ink and paper part where the two groups of
+   greys differ most; the paper is what there is more of. Ink pixels that hang together are one character; take the smallest box around them, less the width of
+   the line. Draw every known character from its terms at angles up to 45 degrees, make its box as large, and take the mean
+   distance from the line to the ink and from the ink to the line. Up to 0.035 of the box it is that word. To get the picture's
+   own terms, pull the drawn line onto the ink a few times and take its terms again.
+
+## Measured
+
+Simulated, 1,000 frequent words each: English 11 terms on average (95 % need at most 19, most 32), Persian 10 (17, 25). Drawn with a
+wobble of 3 % of the size, 300 words: 99 % and 98 % recognised at once, turned by 30 degrees 95 % and 91 %. No real hand yet.
+
+## Rules
+
+- Nothing from password, number, private, terminal or code fields; the keyboards see to that (wordFeed).
+- A character of the user's own with the same meaning is enough: no second one.
+- Reading a picture finds known characters only, one line each; characters that touch are taken for one.
+
+## Translate
+
+wordsigns.lua and wordread.lua are pure. Around them: the word feed, a file, the list and the thumb area.
