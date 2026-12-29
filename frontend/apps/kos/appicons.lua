@@ -11,7 +11,7 @@ screen (kolauncher) reads the same files in /sdcard/koreader/icons, so an icon c
 
     AppIcons.app(app)               -> file
     AppIcons.line(id, text, used)   -> file, name        icon of a menu line
-    AppIcons.suitSVG(suit, look)    -> SVG text          look = { tile = "black"|"white"|"none", color = "#rrggbb" }
+    AppIcons.suitSVG(suit, look)    -> SVG text          look = { color = "#rrggbb" }
     AppIcons.save(name, svg), AppIcons.reset(name)
     AppIcons.opens(app)             -> what the app really starts, as text
 
@@ -22,6 +22,7 @@ local AppIcons = {}
 
 ---------------------------------------------------------------- pure
 
+-- the tiles of older icons
 local TILE = "M12 3L36 3C40.97 3 45 7.03 45 12L45 36C45 40.97 40.97 45 36 45L12 45C7.03 45 3 40.97 3 36L3 12C3 7.03 7.03 3 12 3Z"
 local INNER = "M12 5L36 5C39.87 5 43 8.13 43 12L43 36C43 39.87 39.87 43 36 43L12 43C8.13 43 5 39.87 5 36L5 12C5 8.13 8.13 5 12 5Z"
 
@@ -43,20 +44,22 @@ function AppIcons.suitPath(suit, scale, move)
     return table.concat(out)
 end
 
---- A suit as an icon: on a tile, or alone.
+--- A suit as an icon. Every icon is a sign on nothing: masih, 2026-12-29, all icons have a transparent background.
 function AppIcons.suitSVG(suit, look)
-    look = look or {}
-    local color, tile = look.color or "#000000", look.tile or "none"
-    local paths = {}
-    local function path(fill, d) paths[#paths + 1] = ('<path fill="%s" d="%s"/>'):format(fill, d) end
-    if tile == "none" then
-        path(color, AppIcons.suitPath(suit, 0.44, 2))
-    else
-        path(color, TILE)
-        if tile == "white" then path("#ffffff", INNER) end
-        path(tile == "white" and color or "#ffffff", AppIcons.suitPath(suit, 0.3, 9))
-    end
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">' .. table.concat(paths) .. "</svg>\n"
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><path fill="%s" d="%s"/></svg>\n')
+        :format(look and look.color or "#000000", AppIcons.suitPath(suit, 0.44, 2))
+end
+
+--- An icon from before that rule, a sign on a black, coloured or white tile, without its tile: the sign takes the
+-- tile's colour and the tile's size. nil when the SVG has no tile of ours.
+function AppIcons.withoutTile(svg)
+    local head, color, rest = svg:match('^(<svg[^>]*>)<path fill="(#%x+)" d="' .. TILE .. '"/>(.+)$')
+    if not head then return nil end
+    rest = rest:gsub('^<path fill="#ffffff" d="' .. INNER .. '"/>', "")
+    rest = rest:gsub('fill="#f+"', ('fill="%s"'):format(color)):gsub(' d="([^"]*)"', function(d)
+        return ' d="' .. d:gsub("%-?[%d%.]+", function(v) return num((v - 24) * 0.44 / 0.3 + 24) end) .. '"'
+    end)
+    return head .. rest
 end
 
 --- A number that is always the same for the same text.
@@ -142,9 +145,22 @@ local function exists(path)
     return seen[path]
 end
 
+-- The user's own file stays as it is; one with a tile is shown without it, from the cache.
 function AppIcons.userFile(name)
     local file = AppIcons.userDir() .. "/" .. name .. ".svg"
-    return exists(file) and file or nil
+    if not exists(file) then return nil end
+    if seen[file] == true then
+        seen[file] = file
+        local f = io.open(file, "rb")
+        local clear = f and AppIcons.withoutTile(f:read("*a"))
+        if f then f:close() end
+        if clear then
+            local shown = ("%s/clear-%s-%s.svg"):format(cacheDir(), name, require("libs/libkoreader-lfs").attributes(file, "modification"))
+            makeDir(cacheDir())
+            if exists(shown) or write(shown, clear) then seen[file] = shown end
+        end
+    end
+    return seen[file]
 end
 
 local function builtIn(name)
@@ -174,7 +190,7 @@ function AppIcons.freeSuits() suits = nil end
 
 --- File of any symbol with rings in a look: a suit, or a character (apps/kos/characters.lua). Written on first use.
 function AppIcons.pictureOf(symbol, look)
-    local file = ("%s/%s-%s-%s.svg"):format(cacheDir(), symbol.id, look.tile or "none", (look.color or "#000000"):sub(2))
+    local file = ("%s/%s-none-%s.svg"):format(cacheDir(), symbol.id, (look.color or "#000000"):sub(2))
     if exists(file) then return file end
     makeDir(cacheDir())
     if not write(file, AppIcons.suitSVG(symbol, look)) then return nil end
@@ -185,7 +201,7 @@ end
 --- File of suit number n in a look. Written on first use.
 function AppIcons.suitFile(n, look)
     look = look or {}
-    local file = ("%s/%03d-%s-%s.svg"):format(cacheDir(), n, look.tile or "none", (look.color or "#000000"):sub(2))
+    local file = ("%s/%03d-none-%s.svg"):format(cacheDir(), n, (look.color or "#000000"):sub(2))
     if exists(file) then return file end
     local suit = AppIcons.suits()[n]
     if not suit then return nil end
@@ -200,7 +216,7 @@ end
 function AppIcons.standard(name, text, used)
     local app = name:match("^kos%.app%.(.+)$")
     if app then
-        return builtIn(name) or AppIcons.suitFile(AppIcons.hash(app) % AppIcons.SUITS + 1, { tile = "black" }) or builtIn("kos.app.app")
+        return builtIn(name) or AppIcons.suitFile(AppIcons.hash(app) % AppIcons.SUITS + 1) or builtIn("kos.app.app")
     end
     local id = name:match("^kos%.line%.(.+)$")
     local file = id and (builtIn("kos.menu." .. id) or builtIn("kos.app." .. id))
@@ -233,25 +249,6 @@ function AppIcons.line(id, text, used)
     local name = AppIcons.lineName(id, text)
     return AppIcons.file(name, text, used), name
 end
-
---- A black tile with a white sign would be turned into a white tile in the night look. There it is a blue one instead.
--- The file of the blue one, or nil for any other icon.
-function AppIcons.nightTile(file)
-    local name = file:match("(kos%.app%.[%w_%-]+)%.svg$") or file:match("(%d+%-black%-%w+)%.svg$")
-    if not name then return nil end
-    local night = ("%s/night-%s.svg"):format(cacheDir(), name)
-    if file:sub(1, #BUILT_IN) == BUILT_IN and exists(night) then return night end
-    local f = io.open(file, "rb")
-    local svg = f and f:read("*a")
-    if f then f:close() end
-    if not svg or AppIcons.hasColour(svg) or not svg:find('fill="#f', 1, true) then return nil end
-    svg = svg:gsub('"#000"', '"' .. AppIcons.NIGHT .. '"'):gsub('"#000000"', '"' .. AppIcons.NIGHT .. '"')
-    makeDir(cacheDir())
-    if not write(night, svg) then return nil end
-    seen[night] = true
-    return night
-end
-AppIcons.NIGHT = "#34507f"
 
 local coloured = {}
 --- Does this icon file have a colour of its own? (Then night mode leaves it alone.)
@@ -334,7 +331,7 @@ end
 
 function AppIcons.editLine(id, text, file)
     local _ = require("gettext")
-    require("apps/kos/iconeditor").open{ name = AppIcons.lineName(id, text), title = text, now = file, text = text, about = _("A line in a menu"), tile = "none" }
+    require("apps/kos/iconeditor").open{ name = AppIcons.lineName(id, text), title = text, now = file, text = text, about = _("A line in a menu") }
 end
 
 return AppIcons
