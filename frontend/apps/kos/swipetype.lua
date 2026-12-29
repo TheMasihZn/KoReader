@@ -331,7 +331,7 @@ end
 --- Writes Q/keyboard/settings.json (read by this keyboard and the phone keyboard).
 function SwipeType.setLearnFromSpeech(on)
     local path = qRoot() .. "/keyboard/settings.json"
-    os.execute("mkdir -p '" .. qRoot() .. "/keyboard'")
+    require("util").makePath(qRoot() .. "/keyboard")
     local f = io.open(path .. ".tmp", "wb")
     if not f then return false end
     f:write(string.format('{"learn_from_speech": %s}\n', on and "true" or "false"))
@@ -349,7 +349,7 @@ function SwipeType.model(lang)
     if m ~= nil then return m or nil end
     local base = baseText(lang)
     if not base then SwipeType.models[lang] = false; return nil end
-    os.execute("mkdir -p '" .. qRoot() .. "/keyboard'")
+    require("util").makePath(qRoot() .. "/keyboard")
     local events = qRoot() .. "/keyboard/words-" .. lang .. ".events"
     m = Model.new(events)
     m:loadBaseText(base)

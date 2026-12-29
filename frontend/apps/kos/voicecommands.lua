@@ -236,7 +236,7 @@ end
 
 function VoiceCommands.save(commands, q_root)
     local path = VoiceCommands.path(q_root)
-    os.execute("mkdir -p '" .. path:gsub("/[^/]*$", "") .. "'")
+    require("util").makePath((path:gsub("/[^/]*$", "")))
     local f = io.open(path .. ".tmp", "wb")
     if not f then return false end
     f:write(VoiceCommands.encode(commands))

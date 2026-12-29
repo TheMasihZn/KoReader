@@ -373,6 +373,14 @@ around(function() local f = io.open(top .. "/Q/drawn", "wb") f:write("x") f:clos
 check(FileGate.dirty[top .. "/Q/drawn"].program == "UniOS", "what is drawn is the system's, not the error inbox's")
 around(music, "/data/settings/around", "x")
 check(FileGate.dirty[top .. "/data/settings/around"].program == "music", "or the program's inside")
+-- a program that asks for a new picture at once: what UniOS writes meanwhile is not the program's
+local ui = { _repaint = function() local f = io.open(top .. "/Q/slowFrame", "wb") f:write("x") f:close() return true end }
+ui.forceRePaint = function(self) self:_repaint() return true end
+program("asker", "return function(ui) ui:forceRePaint() return true end")(ui)
+check(FileGate.dirty[top .. "/Q/slowFrame"].program == "UniOS", "a slow frame's log is UniOS's, not the asker's")
+ui._repaint = function() music("/Q/inPaint", "x") return true end
+program("asker", "return function(ui) ui:forceRePaint() return true end")(ui)
+check(not FileGate.dirty[top .. "/Q/inPaint"] or FileGate.dirty[top .. "/Q/inPaint"].program == "music", "a program that writes while it is painted is still found")
 FileGate.raw.mkdir(top .. "/data/cache")
 music("/data/cache/icon", "x")
 check(FileGate.raw.attributes(top .. "/data/cache/icon", "size") == 1 and not FileGate.dirty[top .. "/data/cache/icon"], "UniOS's cache is written, but not recorded")

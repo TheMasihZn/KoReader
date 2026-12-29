@@ -1,5 +1,6 @@
--- lua tools/corridor/framelog_test.lua   (run from the koreader root)
+-- TMPQ=<empty folder> lua tools/corridor/framelog_test.lua   (run from the koreader root)
 package.path = "frontend/?.lua;" .. package.path
+package.loaded.util = package.loaded.util or { makePath = function(p) os.execute("mkdir -p '" .. p .. "'") end }
 local FL = dofile("frontend/apps/kos/framelog.lua")
 local checks, failures = 0, 0
 local function check(name, cond) checks = checks + 1; if not cond then failures = failures + 1; print("FAIL " .. name) end end

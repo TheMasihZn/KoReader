@@ -129,7 +129,7 @@ function Versions.track(dir, filename, content, who, signature, note)
     end
     local base = split(filename)
     local vdir = dir .. "/" .. base
-    os.execute('mkdir -p "' .. vdir .. '"')
+    require("util").makePath(vdir)
     local ok, err = writeAll(vdir .. "/" .. filename, content)
     if not ok then return nil, err end
     os.remove(vdir .. "/" .. LOG)

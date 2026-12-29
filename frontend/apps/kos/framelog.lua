@@ -109,7 +109,7 @@ function FrameLog.install(UIManager, Screen)
                 pcall(function()
                     local vp = Screen.viewport
                     local dir, file = path()
-                    os.execute("mkdir -p '" .. dir .. "'")
+                    require("util").makePath(dir)
                     local f = io.open(file, "ab")
                     if f then
                         f:write(FrameLog.entry{

@@ -107,8 +107,10 @@ end
 function FileGate.program()
     if speaker then return speaker.program end
     for level = 3, 60 do
-        local info = debug.getinfo(level, "S")
+        local info = debug.getinfo(level, "Sn")
         if not info then break end
+        -- from here outwards stands who asked for a new picture or waits for a timer, not who writes
+        if info.name == "_repaint" or info.name == "_checkTasks" then return FileGate.SYSTEM end
         -- the place in a book, wherever it was opened from
         if info.source:find("frontend/docsettings.lua", 1, true) then return FileGate.SYSTEM end
         local p = FileGate.programOf(info.source)
