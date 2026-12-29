@@ -43,7 +43,7 @@ unknown ones are kept: `extensions,type,title,open,like,about`.
 | ide | opens it in IntelliJ |
 | vlc | plays it (playFilm.function) |
 | apkproject | takes an .apk apart into an IntelliJ project |
-| text, document, inside | the text editor, the reader, a look into the ZIP |
+| text, document, inside | the text editor, the reader, Files goes into it like into a folder (lookInside.function) |
 | android | another Android app |
 | app:ID, program:NAME | an app of UniOS, a program of the user (it gets a copy of the file) |
 

@@ -346,6 +346,17 @@ function STEPS.claudePrograms()
     }
 end
 
+function STEPS.lookInside()
+    local P = require("apps/kos/packages")
+    return {
+        parts = function(text, kind, ext)
+            local out = P.parts(text, kind, ext)
+            for i, p in ipairs(out or {}) do out[i] = { p.path, p.text } end
+            return out or false
+        end,
+    }
+end
+
 function STEPS.openFile()
     local F = require("apps/kos/filetypes")
     return {

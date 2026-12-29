@@ -102,7 +102,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (200)
+## kos modules (201)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -218,6 +218,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **openfile**: [frontend/apps/kos/openfile.lua](frontend/apps/kos/openfile.lua) — The ways to open a file that are not an app of UniOS: run it in a sandbox, IntelliJ, the text editor, a look inside, a program of the user, another Android app. Their names are th…
 - **overlap**: [frontend/apps/kos/overlap.lua](frontend/apps/kos/overlap.lua) — Overlap: which things on the screen may lie over each other (masih 2026-12-23).
 - **overrides**: [frontend/apps/kos/overrides.lua](frontend/apps/kos/overrides.lua) — Replacement files for KOReader's own apps (not add-ons).
+- **packages**: [frontend/apps/kos/packages.lua](frontend/apps/kos/packages.lua) — Our own file types from the inside: Files goes into a .record, .qap, .chat, .function … as if it were a folder.
 - **pasteinstall**: [frontend/apps/kos/pasteinstall.lua](frontend/apps/kos/pasteinstall.lua) — Paste to install: paste a whole reply from Claude (or any LLM) and every file in it that is marked for UniOS is installed.
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 - **phonemekeys**: [frontend/apps/kos/phonemekeys.lua](frontend/apps/kos/phonemekeys.lua) — PhonemeKeys: keyboards aligned by sound. Every letter key is one phoneme, and every script puts its letter for that sound on the same key: the M key is /m/ (m, م, μ, м, m), the S…
@@ -364,7 +365,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (178)
+## Tools and tests (179)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -521,6 +522,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
+- [tools/windowTests/inside.lua](tools/windowTests/inside.lua)
 - [tools/windowTests/kept.lua](tools/windowTests/kept.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/leave.lua](tools/windowTests/leave.lua)

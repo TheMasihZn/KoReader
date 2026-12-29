@@ -1,0 +1,56 @@
+# Function: lookInside.function
+
+## Input Contract
+
+- A file. It has an inside when it is a ZIP (first bytes PK 3 4), when it starts with `---record`, or when its type in the
+  shared list is qnote, function, formulas, action, snapshot, prompt or record and its text can be cut.
+
+## Output Contract
+
+- A folder with the parts as real files, named like the package, which the explorer shows. Or nothing, when there is no inside.
+- The address row shows the package at its own place: Home / talks / talk.chat / records.
+
+## Execution Behavior
+
+### Cut a text
+
+1. A `---record` header (up to the line `---`) becomes `header.yaml`. What follows is the body. `type:` in the header says
+   how the body is cut; a body that is not cut is `body.<ending>`, one that is lies in the folder `body`.
+2. qnote (`#!q`): a part for each line `@type name`, without that line; `@@` at the start of a line becomes `@`.
+3. function: a part for each `=== name ===`, named so. Without them, by headings.
+4. formulas: a part for each `# name`. action: a part for each line of JSON, named by its `do`.
+5. snapshot, prompt, record: by the highest level of Markdown headings that is there at least twice (not inside ``` ).
+   A snapshot without them: by the keys at the start of a line.
+6. masterRecord: for each different `path` in the lines of JSON one file `path.json` in the tree of the paths, with its lines.
+7. Parts without a name of their own are numbered, `01 name.md`, so that they keep their order. Text before the first part is `00 start`.
+
+### Unpack a ZIP
+
+1. Over 300 MB or 5000 entries: only a list, from which one file at a time is taken out.
+2. `\` counts as `/`. An entry with `..` is left out, `/` at the start is dropped, `:*?"<>|` become `_`.
+3. Two names that differ only in capitals are one file in Android's storage: the second gets ` (2)`.
+
+### Show
+
+1. Write the parts to `<data>/cache/inside/<number of the path>/<name of the package>/`, and last a file `.origin` with the
+   package's path, size and time. With the same three, the copy is used again; without the file, it is made anew.
+2. Go into that folder. Inside, hidden files are shown. A package in a package works the same way.
+3. Up from the top of a package leads to the folder where the package is, with the package marked.
+4. Keep the eight newest copies, 300 MB together at most, and those that an open window stands in.
+
+## Rules
+
+- The package is never written to. New folder, paste, delete, rename and cut are refused inside, and the text editor opens
+  its files read-only. Copy works: that is how a part is taken out.
+- A tap goes into .record, .chat, .book, .memory and .function. What runs or has a program of its own (.qap, .simulation,
+  .formulas, .music …) keeps its tap and has "Look inside" in the menu of a long press.
+- A new type that is a ZIP needs only a line in the shared list. A new text type needs a cut in packages.lua.
+
+## Cases
+
+One line of lookInside.input is a list of steps ["parts", text, type, ending of the body], the same line of lookInside.output
+their answers: the parts [[path, text], …] or false.
+
+## Translate
+
+The first half of packages.lua is plain text work without a screen. Write it from the text above and compare the cases.

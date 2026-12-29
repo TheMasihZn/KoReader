@@ -1,0 +1,9 @@
+Shows what is inside a file of our own types (.record, .qap, .chat, .function, .q …) as a folder in the file explorer.
+
+Why: masih, 2026-12-29: we must be able to go into every file type we made, like into a ZIP, and see the package, from the
+system's own file explorer. Before, only the Record player of Screen Cam showed the parts of a .record.
+
+- Kind: code
+- Code: frontend/apps/kos/packages.lua, frontend/apps/kos/openfile.lua, frontend/apps/kos/fileTypes.data.csv
+- Uses: openFile.function (which way a tap takes), fileExplorer.function
+- Check: luajit tests/kos/packagestest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh inside
