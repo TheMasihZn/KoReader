@@ -24,6 +24,10 @@ local Geom = require("ui/geometry")
 local Size = require("ui/size")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
+-- UniOS: on Android the C painter ignores a picture's inversion (night mode), the finished picture is inverted instead
+-- (ffi/blitbuffer.lua). Coloured round corners are painted without C, obey it and would be inverted twice.
+local IGNORES_INVERSE = os.getenv("IS_ANDROID") and true or false
+
 local FrameContainer = WidgetContainer:extend{
     background = nil, -- background color
     color = Blitbuffer.COLOR_BLACK, -- border color
@@ -123,7 +127,10 @@ function FrameContainer:paintTo(bb, x, y)
     if self.background then
         local radius = (self.radius and self.bordersize) and self.radius + self.bordersize or self.radius
         local paintRoundedRect = Blitbuffer.isColor8(self.background) and bb.paintRoundedRect or bb.paintRoundedRectRGB32
+        local inverse = IGNORES_INVERSE and bb:getInverse() == 1
+        if inverse then bb:setInverse(0) end
         paintRoundedRect(bb, x, y, container_width, container_height, self.background, radius)
+        if inverse then bb:setInverse(1) end
     end
     if self.stripe_width and self.stripe_color and not self.stripe_over then
         -- (No support for radius when hatched/stripe)
