@@ -2,7 +2,7 @@
 
 ## Input Contract
 
-A program, a path it wants to write, and the answers the user gave so far: { program, folder, allow or refuse }.
+A program, a path it wants to write (or a shell command it wants to run), and the answers the user gave so far: { program, folder, allow or refuse }.
 In the examples the data folder is /s/data and the shared folder is /s/Q.
 
 ## Output Contract
@@ -22,11 +22,22 @@ allow, refuse or ask.
 7. A name picked in "Save as" is allowed by that. A switch such as "automatic updates" gives its permission when the user turns it on.
 8. Held copies and answers stay over a restart. Every answer can be taken back in the program Master record.
 
+9. A shell command of a program runs when it only reads (function shellAgent has the list) or only speaks to the system (start a screen,
+   change a switch, stop a process). Any other command could write anywhere: it is stopped and asked about, with its text. The answer
+   counts for all commands of this program and stands in the list under the folder /shell, which doesn't exist; "everywhere" covers it.
+   The language model is asked for each command by itself and never gets a lasting yes.
+10. A Linux program (and IntelliJ) sees only the folders it may write, asked before it starts: proot can't show a folder without the
+   right to write there. Refused folders inside an allowed one, and the system's settings, are covered with an empty folder. When the
+   program ends, the files that changed in its folders go to the record under its name.
+11. A screen of Android asks before it opens. Until there is a yes its files stay inside the app; a yes brings them to their place.
+12. Lua and Android share one list, append-only: program, folder, answer, why, time, with tabs between. The last line counts.
+
 ## Rules
 
 - No program can write the list of answers.
 - An error in the gate lets the call through: it must never stop the system.
-- It is a guard rail, no sandbox: native code, shell commands and other processes don't pass it. They are only recorded afterwards.
+- It is a guard rail, no sandbox: native code in the system's own process doesn't pass it and is only recorded afterwards. Other apps on
+  the phone, and what the user types in the terminal, are never asked.
 
 ## Translate
 

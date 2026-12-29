@@ -16,8 +16,12 @@ UniOS's own places (its data folder, its program folder, Q/.q, temporary files) 
 "Save as" is allowed by that. The answers are lines of <data>/settings/filePermissions.tsv: program, folder, answer, why, time;
 the last line for a program and folder counts, the deepest folder wins.
 
-This is a guard rail and no sandbox, like privgate.lua: what C code, a shell command or an Android screen writes does not pass here.
-apps/kos/filewatch.lua finds such files afterwards. Nothing in here may ever throw: an error inside lets the original call through.
+Shell commands of a program (os.execute, io.popen) pass here too: one that only reads or only speaks to Android runs, any other one
+needs a yes for this program's commands (folder FileGate.SHELL), because nobody can tell where a command writes. The same list of answers rules the Linux
+programs and the Android screens (IntellijCommunityAndroid, modules/…/FileGate.kt).
+
+This is a guard rail and no sandbox, like privgate.lua: what C code writes does not pass here. apps/kos/filewatch.lua finds such
+files afterwards. Nothing in here may ever throw: an error inside lets the original call through.
 ]]
 
 local FileGate = {
@@ -29,7 +33,12 @@ local FileGate = {
         texteditor = true }, -- the text editor writes only when the user taps Save
     dirty = {},      -- [path] = { program =, before = { size, at } or false, from =, labels = }
     held = {},       -- [path] = { program =, copy =, dir = true for a folder }
-    wishes = {},     -- [program \t folder] = true: a deletion or a move that was asked for and refused
+    wishes = {},     -- [program \t folder] = true: a deletion or a move that was asked for and refused; a command: its text
+    -- commands that ask Android or the kernel for something and leave the files alone
+    SPEAKERS = { am = true, cmd = true, input = true, svc = true, settings = true, setprop = true, logcat = true, monkey = true, kill = true, killall = true,
+        pkill = true, iptables = true, ping = true, sleep = true, mount = true, umount = true },
+    SHELL = "/shell", -- the answer about commands stands in the list under this folder, which doesn't exist; "everywhere" covers it
+    on_run = nil,    -- called with the program when a command that may have changed files was started
     on_change = nil, -- called when something was added to dirty
     on_ask = nil,    -- called when something new waits for the user
 }
@@ -39,9 +48,11 @@ local place = {}     -- cwd, data, q, free = { folder, … }, quiet = { folder, 
 local answers = {}   -- [program] = { [folder] = "allow" | "refuse" | "ask" }
 local reasons = {}   -- the same, with the line's why and time
 local picked = {}    -- [path] = true: chosen by the user in this run
+local passes = {}    -- [program \t command] = true: may run once
 local inside = 0     -- more than 0: calls of the gate itself
 local speaker        -- set by FileGate.as
 local holding = false
+local readList      -- further down
 
 ---------------------------------------------------------------- paths
 
@@ -113,7 +124,7 @@ function FileGate.as(program, fn, labels)
     local r = { pcall(fn) }
     speaker = before
     if not r[1] then error(r[2], 0) end
-    return unpack(r, 2)
+    return unpack(r, 2, table.maxn(r)) -- nil, "why" has a hole
 end
 
 ---------------------------------------------------------------- the answers
@@ -142,6 +153,7 @@ FileGate.free = free
 function FileGate.verdict(program, p)
     if place.list and p == place.list then return "refuse" end -- nobody gives itself a permission
     if picked[p] then return "allow" end
+    pcall(readList)
     local open_place = free(p)
     local system = program == FileGate.SYSTEM or FileGate.PARTS[program]
     local own, where = FileGate.deepest(answers[program], p)
@@ -156,7 +168,7 @@ local function own(fn, ...)
     inside = inside + 1
     local r = { pcall(fn, ...) }
     inside = inside - 1
-    if r[1] then return unpack(r, 2) end
+    if r[1] then return unpack(r, 2, table.maxn(r)) end
     return nil, r[2]
 end
 
@@ -165,6 +177,21 @@ local function put(program, folder, answer, why, time)
     reasons[program] = reasons[program] or {}
     answers[program][folder] = answer ~= "ask" and answer or (program == FileGate.SYSTEM or FileGate.PARTS[program]) and "ask" or nil
     reasons[program][folder] = answers[program][folder] and { why = why, time = time } or nil
+end
+
+-- Android screens and Linux programs add their answers to the same file.
+function readList()
+    local size, at = raw.attributes(place.list, "size"), raw.attributes(place.list, "modification")
+    if size == place.answers_size and at == place.answers_at then return end
+    local f = raw.open(place.list, "rb")
+    if not f then return end
+    answers, reasons = {}, {}
+    for l in f:lines() do
+        local program, folder, what, why, time = l:match("^([^\t]+)\t([^\t]+)\t(%a+)\t([^\t]*)\t(%d+)$")
+        if what == "allow" or what == "refuse" or what == "ask" then put(program, folder, what, why, tonumber(time)) end
+    end
+    f:close()
+    place.answers_size, place.answers_at = size, at
 end
 
 local function flat(s) return (tostring(s or ""):gsub("[%c]", " ")) end
@@ -185,6 +212,7 @@ end
 
 --- The answers in use: { { program =, folder =, answer =, why =, time = } }.
 function FileGate.list()
+    if place.list then pcall(readList) end
     local out = {}
     for program, rules in pairs(answers) do
         for folder, a in pairs(rules) do
@@ -194,6 +222,22 @@ function FileGate.list()
     end
     table.sort(out, function(a, b) if a.program ~= b.program then return a.program < b.program end return a.folder < b.folder end)
     return out
+end
+
+---------------------------------------------------------------- commands
+
+--- Pure: does this command leave the files alone?
+function FileGate.harmless(command)
+    local text = command:gsub("[12&]?>%s*/dev/null", " "):gsub("2>&1", " "):gsub("&%s*$", "")
+    if text:find("^%s*%l+%s") and FileGate.SPEAKERS[text:match("%l+")] and not text:find("[;|&<>`$\n]") then return true end
+    return require("apps/kos/shellguard").reads(text) ~= nil
+end
+
+--- May this program run this command now? "allow", "refuse" or "ask"; nothing is asked here.
+function FileGate.mayRun(program, command)
+    if program == FileGate.SYSTEM or FileGate.PARTS[program] or FileGate.harmless(command) then return "allow" end
+    if place.list then pcall(readList) end
+    return FileGate.deepest(answers[program], FileGate.SHELL) or "ask"
 end
 
 ---------------------------------------------------------------- held copies
@@ -349,7 +393,7 @@ function FileGate.waiting()
     end
     for key in pairs(FileGate.wishes) do
         local program, folder = key:match("^(.-)\t(.*)$")
-        group(program, folder).wish = true
+        group(program, folder).wish = FileGate.wishes[key]
     end
     for _, g in ipairs(out) do table.sort(g.files) end
     table.sort(out, function(a, b) return a.program .. a.folder < b.program .. b.folder end)
@@ -412,8 +456,12 @@ end
 --- Ask again from now on.
 function FileGate.forget(program, folder) return answer(program, folder, "ask", "") end
 
---- Only what is held now, without an answer for later.
-function FileGate.once(program, folder) return settle(program, FileGate.path(folder), true) end
+--- Only what is held now, or the command that was stopped when it is given once more; no answer for later.
+function FileGate.once(program, folder)
+    local command = FileGate.wishes[program .. "\t" .. folder]
+    if type(command) == "string" then passes[program .. "\t" .. command] = true end
+    return settle(program, FileGate.path(folder), true)
+end
 function FileGate.discard(program, folder) return settle(program, FileGate.path(folder), false) end
 
 --- The user picked this path in "Save as".
@@ -604,6 +652,34 @@ local function dir(p)
     end
 end
 
+-- An error in here must not start the command a second time, so only the answer is guarded.
+local function shell(original, refused)
+    return function(command, ...)
+        if inside > 0 or type(command) ~= "string" then return original(command, ...) end
+        local ok, program, answer = pcall(function()
+            local who = FileGate.program()
+            local v = FileGate.mayRun(who, command)
+            local pass = who .. "\t" .. command
+            if v == "ask" and passes[pass] then
+                passes[pass] = nil
+                v = "allow"
+            elseif v == "ask" then
+                FileGate.wishes[who .. "\t" .. FileGate.SHELL] = command
+                ask()
+            end
+            return who, v
+        end)
+        if not ok then
+            FileGate.failed = program
+        elseif answer ~= "allow" then
+            return refused(command)
+        elseif program ~= FileGate.SYSTEM and FileGate.on_run and not FileGate.harmless(command) then
+            pcall(FileGate.on_run, program)
+        end
+        return original(command, ...)
+    end
+end
+
 -- A call goes through the gate, or as it was when the gate itself calls or fails.
 local function guarded(gate, original)
     return function(...)
@@ -626,7 +702,8 @@ of the record }, same = { { "/sdcard", "/storage/emulated/0" } }, lfs = }.
 function FileGate.install(o)
     if FileGate.installed then return end
     local lfs = o.lfs
-    raw = { open = io.open, rename = os.rename, remove = os.remove, mkdir = lfs.mkdir, rmdir = lfs.rmdir, attributes = lfs.attributes, dir = lfs.dir }
+    raw = { open = io.open, rename = os.rename, remove = os.remove, mkdir = lfs.mkdir, rmdir = lfs.rmdir, attributes = lfs.attributes, dir = lfs.dir,
+        execute = os.execute, popen = io.popen }
     place = { cwd = o.cwd, same = o.same }
     local data, q = FileGate.path(o.data), FileGate.path(o.q)
     place.data, place.q = data, q
@@ -637,14 +714,7 @@ function FileGate.install(o)
     place.free = { q .. "/.q", "/tmp", "/dev", "/proc", "/data" }
     for _, p in ipairs(o.free or {}) do place.free[#place.free + 1] = FileGate.path(p) end
     place.wide = { data, FileGate.path(o.cwd) }
-    local f = raw.open(place.list, "rb")
-    if f then
-        for l in f:lines() do
-            local program, folder, what, why, time = l:match("^([^\t]+)\t([^\t]+)\t(%a+)\t([^\t]*)\t(%d+)$")
-            if what == "allow" or what == "refuse" or what == "ask" then put(program, folder, what, why, tonumber(time)) end
-        end
-        f:close()
-    end
+    readList()
     readHeld()
     io.open = guarded(open, raw.open)
     os.rename = guarded(rename, raw.rename)
@@ -653,16 +723,18 @@ function FileGate.install(o)
     lfs.mkdir = guarded(mkdir, raw.mkdir)
     lfs.attributes = guarded(look, raw.attributes)
     lfs.dir = guarded(dir, raw.dir)
+    os.execute = shell(raw.execute, function() return nil, "exit", 126 end)
+    io.popen = shell(raw.popen, function(command) return denied(command) end)
     FileGate.raw, FileGate.place, FileGate.installed = raw, place, true
 end
 
 --- For tests: everything as it was.
 function FileGate.uninstall(lfs)
     if not FileGate.installed then return end
-    io.open, os.rename, os.remove = raw.open, raw.rename, raw.remove
+    io.open, os.rename, os.remove, os.execute, io.popen = raw.open, raw.rename, raw.remove, raw.execute, raw.popen
     lfs.mkdir, lfs.rmdir, lfs.attributes, lfs.dir = raw.mkdir, raw.rmdir, raw.attributes, raw.dir
     FileGate.installed, FileGate.dirty, FileGate.held, FileGate.wishes, FileGate.place = false, {}, {}, {}, nil
-    answers, reasons, picked, place, speaker, holding = {}, {}, {}, {}, nil, false
+    answers, reasons, picked, passes, place, speaker, holding = {}, {}, {}, {}, {}, nil, false
 end
 
 return FileGate

@@ -25,6 +25,7 @@ local function press(where, words)
 end
 check(FileGate.installed and not FileGate.failed, "the gate is there")
 local root = FileWatch.root
+for i = #FileGate.place.free, 1, -1 do if FileGate.place.free[i] == "/tmp" then table.remove(FileGate.place.free, i) end end -- OUT may lie there
 local save = assert(loadstring([[ local p, s = ... local f, e = io.open(p, "wb") if not f then io.stderr:write("SAVE ", tostring(e), "\n") return false end f:write(s) f:close() return true ]], "@plugins/music.koplugin/main.lua"))
 local steps = {}
 local function add(after, f) steps[#steps + 1] = { after, f } end
@@ -81,6 +82,21 @@ add(1, function()
     press(W.list[#W.list], "When to write")
 end)
 add(1, function() press(top(), "Only when I say so") end)
+local GADGET = assert(loadstring("local c = ... local r = os.execute(c) return r", "@plugins/dice.koplugin/main.lua"))
+add(1, function() check(not GADGET("echo x > '" .. root .. "/byShell'"), "a command that writes is stopped") end)
+add(3, function()
+    check(FileWatch.dialog and find(FileWatch.dialog, "run a command") and find(FileWatch.dialog, "byShell"), "the question shows the command")
+    shot("command")
+    press(FileWatch.dialog, "Only this time")
+end)
+add(1, function()
+    GADGET("echo x > '" .. root .. "/byShell'")
+    check(FileGate.raw.attributes(root .. "/byShell", "size") == 2, "after the yes it runs")
+end)
+add(5, function()
+    local v = FileWatch.record().state[FileGate.path(root .. "/byShell")]
+    check(v, "and its file is in the record")
+end)
 add(1, function()
     check(FileWatch.record().auto == false, "only when I say so")
     check(not FileGate.failed, "the gate had no error: " .. tostring(FileGate.failed))
