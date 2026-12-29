@@ -1074,8 +1074,10 @@ end
 -- that news: the dialog's own re-init closes the keyboard through it, and answering back
 -- there would restart the re-init from inside itself.
 function VirtualKeyboard:onCloseWithKey()
-    self:onClose()
     local parent = self.inputbox and self.inputbox.parent
+    -- Where a keyboard is always open, closing this one changes nothing to be seen: Back is for the dialog.
+    if parent and parent.onCloseDialog and require("apps/kos/restkeyboard").wanted() then return parent:onCloseDialog() end
+    self:onClose()
     if parent and parent.onKeyboardClosed then
         parent:onKeyboardClosed()
     end
