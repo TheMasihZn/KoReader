@@ -247,10 +247,20 @@ end
 
 local function size(path) return require("libs/libkoreader-lfs").attributes(path, "size") or 0 end
 
+--- Leaves only the first bytes of a file. Rare: only when an error's text was written behind them.
 local function cut(path, length)
-    local ffi = require("ffi")
-    pcall(ffi.cdef, "int truncate(const char *path, long length);")
-    return ffi.C.truncate(path, length) == 0
+    local from, to = io.open(path, "rb"), io.open(path .. ".new", "wb")
+    local ok = from and to
+    while ok and length > 0 do
+        local block = from:read(math.min(65536, length))
+        ok = block and to:write(block)
+        length = length - #(block or "")
+    end
+    if from then from:close() end
+    if to and not to:close() then ok = false end
+    if ok and os.rename(path .. ".new", path) then return true end
+    os.remove(path .. ".new")
+    return false
 end
 
 local function md5(path)
