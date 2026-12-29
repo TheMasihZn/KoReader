@@ -22,7 +22,7 @@ local T = require("ffi/util").template
 
 local DoubleSpinWidget = FocusManager:extend{
     title_text = "",
-    title_face = Font:getFace("x_smalltfont"),
+    title_face = Font:getFace("x_smalltfont", 17),
     info_text = nil,
     width = nil,
     width_factor = nil, -- number between 0 and 1, factor to the smallest of screen width and height

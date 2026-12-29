@@ -106,7 +106,10 @@ function Tile:init()
     local border_color = Blitbuffer.COLOR_BLACK
     local pad_x = dp(14)
     local icon_size = dp(D.icon)
-    local text_w = math.max(1, self.width - 2 * border - 2 * pad_x - icon_size - dp(12))
+    local title_face = face("cfont", 14, self.ppd)
+    local high, icon_gap = Style.beside(title_face, true)
+    icon_size = math.max(icon_size, high)
+    local text_w = math.max(1, self.width - 2 * border - 2 * pad_x - icon_size - icon_gap)
 
     local args = iconArgs(self.tile, icon_size)
     local ok_icon, icon = pcall(IconWidget.new, IconWidget, args)
@@ -119,7 +122,7 @@ function Tile:init()
 
     local label = require("apps/kos/winstyle").fit{
         text = _(self.tile.title),
-        face = face("cfont", 14, self.ppd),
+        face = title_face,
         bold = true,
         fgcolor = fg,
         bgcolor = bg,
@@ -171,7 +174,7 @@ function Tile:init()
             HorizontalGroup:new{
                 align = "center",
                 icon,
-                HorizontalSpan:new{ width = dp(12) },
+                HorizontalSpan:new{ width = icon_gap },
                 text_column,
             },
         },

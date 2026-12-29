@@ -74,7 +74,7 @@ local ButtonDialog = FocusManager:extend{
 
     title = nil,
     title_align = "left",
-    title_face = Font:getFace("x_smalltfont"),
+    title_face = Font:getFace("x_smalltfont", 17),
     title_padding = Size.padding.large,
     title_margin = Size.margin.title,
     use_info_style = true, -- set to false to have bold font style of the title

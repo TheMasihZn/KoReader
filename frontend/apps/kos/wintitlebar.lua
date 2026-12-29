@@ -148,8 +148,9 @@ function WinTitleBar:_build()
     local app = self.app or (parent and (parent.kos_app
         or parent.in_switcher ~= false and require("apps/kos/windows").launching_app))
     if self.on_zoomfit and self.width - left_w - right_w < Screen:scaleBySize(100) then app = nil end -- the percent needs the room
-    local app_size = app and Screen:scaleBySize(20) or 0
-    local app_w = app and app_size + pad or 0
+    local title_face = Font:getFace("cfont", self.subtitle and self.subtitle ~= "" and 14 or 16)
+    local app_size, app_gap = Style.beside(title_face)
+    local app_w = app and app_size + app_gap or 0
     local title_w = math.max(0, self.width - left_w - right_w)
     local text_w = math.max(1, title_w - 2 * pad - app_w)
 
@@ -160,13 +161,13 @@ function WinTitleBar:_build()
         self.missing = math.max(self.missing, t:getSize().w - text_w)
         t:free()
     end
-    need(self.title or "", Font:getFace("cfont", self.subtitle and self.subtitle ~= "" and 14 or 16))
+    need(self.title or "", title_face)
     if self.subtitle and self.subtitle ~= "" then need(self.subtitle, Font:getFace("cfont", 11)) end
 
     local lines = VerticalGroup:new{ align = "left" }
     table.insert(lines, Style.fit{
         text = self.title or "",
-        face = Font:getFace("cfont", self.subtitle and self.subtitle ~= "" and 14 or 16),
+        face = title_face,
         max_width = text_w,
         padding = 0,
     })
@@ -192,7 +193,7 @@ function WinTitleBar:_build()
     local caption = HorizontalGroup:new{ align = "center" }
     if app then
         table.insert(caption, AppIcon:new{ app = app, size = app_size })
-        table.insert(caption, HorizontalSpan:new{ width = pad })
+        table.insert(caption, HorizontalSpan:new{ width = app_gap })
     end
     table.insert(caption, lines)
     table.insert(row, LeftContainer:new{

@@ -101,7 +101,7 @@ function ConfirmBox:init()
             icon = self.icon,
             alpha = true,
         },
-        HorizontalSpan:new{ width = Size.span.horizontal_default },
+        HorizontalSpan:new{ width = select(2, require("apps/kos/winstyle").beside(self.face)) },
         self.text_group,
     }
 

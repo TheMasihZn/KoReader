@@ -162,6 +162,7 @@ function MenuItem:init()
 
     -- State button and indentation for tree expand/collapse (for TOC)
     local state_button = self.entry.state or HorizontalSpan:new{}
+    if state_button.ofSize then state_button = state_button.ofSize((select(2, self.menu:iconRoom()))) end
     local state_indent = self.entry.indent or 0
     local state_width = state_indent + (self.state_w or 0)
     local state_container = LeftContainer:new{
@@ -757,8 +758,15 @@ function Menu:init()
     if self.fit_at then self.dimen.x, self.dimen.y = self.fit_at.x, self.fit_at.y end
 end
 
+--- What the icon before a row takes with the space after it, and the icon alone: as high as the text (apps/kos/winstyle.lua).
+function Menu:iconRoom()
+    local size, gap = WinStyle.beside(Font:getFace(MenuItem.font, self.font_size))
+    return size + gap, size
+end
+
 --- How wide the rows are when nothing in them is shortened.
 function Menu:naturalWidth()
+    if self.icon_rows then self.state_w = self:iconRoom() end
     local widest = 0
     for _, item in ipairs(self.item_table) do
         local text = Menu.getMenuText(item)
@@ -946,7 +954,7 @@ function Menu:_build()
     -- the window bar of a list in the Windows look can stand at the bottom, below the page numbers
     self.bar_low = self.win_list and self.title_bar.bottom
     if self.win_list then
-        self.state_w = self.state_w or Screen:scaleBySize(34)
+        self.icon_rows = self.icon_rows or not self.state_w
         self.line_color = Blitbuffer.COLOR_WHITE
     end
     if self.bar_low then header = VerticalSpan:new{ width = 0 } end
@@ -1156,6 +1164,7 @@ function Menu:updateItems(select_number, no_recalculate_dimen)
         if item == nil then break end
         item.idx = index -- index is valid only for items that have been displayed
         if self.win_list then WinList.row(self, item) end
+        if self.icon_rows then self.state_w = self:iconRoom() end
         if index == self.itemnumber then -- focused item
             select_number = idx
         end

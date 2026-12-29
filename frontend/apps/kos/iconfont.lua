@@ -20,6 +20,8 @@ Two fonts, one table of addresses each:
                                           Addresses U+102000 … in <data folder>/icons/icons.csv, the same on all devices of
                                           a person (apps/kos/iconshare.lua). An icon that replaces a built-in one keeps the
                                           built-in address, and is seen everywhere instead of it.
+The words have their characters in the device's own font too: word.<word>, addresses in <data folder>/icons/words.csv. A word
+that is typed for the first time is in the font a few seconds later, and every text can show it (apps/kos/wordicons.lua).
 A third one, resources/icons/uniosCharacters.ttf, has the characters of Unicode at their own addresses (apps/kos/characters.lua).
 Private Use Plane 16 is used, so no address is one of a letter, nor of the symbol fonts KOReader has.
 
@@ -293,7 +295,7 @@ local function sum32(data)
 end
 
 local function glyphData(rings)
-    if #rings == 0 then return "", 0, 0, 0, 0, 0 end
+    if #rings == 0 then return "", 0, 0, 0, 0, 0, 0 end
     local x0, y0, x1, y1, count = 32767, 32767, -32768, -32768, 0
     local ends, flags, xs, ys = {}, {}, {}, {}
     local lx, ly = 0, 0
@@ -314,7 +316,7 @@ local function glyphData(rings)
         ends[#ends + 1] = u16(count - 1)
     end
     local data = u16(#rings) .. u16(x0) .. u16(y0) .. u16(x1) .. u16(y1) .. concat(ends) .. u16(0) .. concat(flags) .. concat(xs) .. concat(ys)
-    return data .. ("\0"):rep(-#data % 4), count, x0, y0, x1, y1
+    return data .. ("\0"):rep(-#data % 4), count, x0, y0, x1, y1, #rings
 end
 
 --- A TrueType file. glyphs: { { code =, name =, rings = }, … }; family: its name; version: a number such as 1.2
@@ -329,12 +331,13 @@ function IconFont.ttf(glyphs, family, version)
     local glyf, loca, hmtx, at = {}, { u32(0) }, {}, 0
     local x0, y0, x1, y1, points, contours = 0, 0, 0, 0, 0, 0
     for i, g in ipairs(list) do
-        local data, count, a, b, c, d = glyphData(g.rings)
+        local data, count, a, b, c, d, parts
+        if g.data then data, count, a, b, c, d, parts = unpack(g.data) else data, count, a, b, c, d, parts = glyphData(g.rings) end
         glyf[i], at = data, at + #data
         loca[i + 1] = u32(at)
         hmtx[i] = u16(g.code == 32 and EM / 4 or EM) .. u16(a)
         x0, y0, x1, y1 = min(x0, a), min(y0, b), max(x1, c), max(y1, d)
-        points, contours = max(points, count), max(contours, #g.rings)
+        points, contours = max(points, count), max(contours, parts)
     end
 
     -- cmap: runs of addresses that follow each other
@@ -464,6 +467,7 @@ local function tables()
     if not system then
         system = IconFont.addresses(read(require("apps/kos/iconmeanings").FILE) or "")
         own = IconFont.addresses(read(dataDir() .. "/icons.csv") or "")
+        for name, code in pairs(IconFont.addresses(read(dataDir() .. "/words.csv") or "")) do own[name] = own[name] or code end
     end
     return system, own
 end
@@ -507,6 +511,56 @@ function IconFont.newIcons(shared)
     end
     table.sort(out, function(a, b) return a[1] < b[1] end)
     return out
+end
+
+-- The words of the user as glyphs. What was made is kept, so a new word costs only its own time.
+local wordGlyphs, wordsBuilt = {}, nil
+local function wordList()
+    local ok, words = pcall(function() return require("apps/kos/wordicons").words().words end)
+    local list = {}
+    for key, r in pairs(ok and words or {}) do
+        if not r.retired and r.series then list[#list + 1] = { name = "word." .. key, form = r.form, series = r.series } end
+    end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    local mark = {}
+    for i, w in ipairs(list) do mark[i] = w.name .. "\t" .. w.form end
+    return list, #list > 0 and require("ffi/sha2").md5(concat(mark, "\n")) or ""
+end
+
+local function wordGlyph(w)
+    local had = wordGlyphs[w.name]
+    if not had or had.form ~= w.form then
+        had = { form = w.form, name = w.name, data = { glyphData(require("apps/kos/wordsigns").rings(w.series, IconFont.EM, LOW)) } }
+        wordGlyphs[w.name] = had
+        return had, true
+    end
+    return had
+end
+
+-- Adds the words to the glyphs and gives new ones their address, the same on every device.
+local function addWords(list, glyphs)
+    tables()
+    local names = {}
+    for i, w in ipairs(list) do names[i] = w.name end
+    local file = dataDir() .. "/words.csv"
+    local before = read(file) or ""
+    local text = before
+    if #names > 0 or before ~= "" then
+        text = IconFont.assign(before, names, function(name, taken)
+            for _, code in pairs(own) do taken[code] = true end
+            return require("apps/kos/iconshare").claim(name, taken)
+        end)
+    end
+    if text ~= before then
+        require("util").makePath(dataDir())
+        write(file, text)
+        system = nil
+    end
+    for _, w in ipairs(list) do
+        local had = wordGlyph(w)
+        had.code = IconFont.find(w.name)
+        if had.code then glyphs[#glyphs + 1] = had end
+    end
 end
 
 local ownFile
@@ -573,9 +627,19 @@ function IconFont.sync(now, done)
     local traced, changed, i = {}, false, 0
     local s, o = tables()
     for name, e in pairs(shared.icons) do if not s[name] and o[name] and o[name] ~= e.code then changed = true end end
-    local function finish()
+    local words, mark = wordList()
+    local finish
+    function finish()
+        if not now and ((wordsBuilt or read(dataDir() .. "/words.mark") or "") ~= mark or changed) then -- a few words at a time
+            local made = 0
+            for _, w in ipairs(words) do
+                if select(2, wordGlyph(w)) then made = made + 1 end
+                if made >= 20 then return require("ui/uimanager"):scheduleIn(0.05, finish) end
+            end
+        end
         IconFont.running = false
         for name in pairs(had) do if not traced[name] then changed = true end end
+        if (wordsBuilt or read(dataDir() .. "/words.mark") or "") ~= mark then changed = true end
         if changed then
             local names, glyphs = {}, {}
             local s = tables()
@@ -597,6 +661,9 @@ function IconFont.sync(now, done)
                 if code and code <= IconFont.OWN_LAST and #t.rings > 0 then glyphs[#glyphs + 1] = { code = code, name = name, rings = t.rings } end
             end
             table.sort(lines)
+            addWords(words, glyphs)
+            write(dataDir() .. "/words.mark", mark)
+            wordsBuilt = mark
             write(dataDir() .. "/uniosIcons.glyphs", concat(lines, "\n") .. "\n")
             local old, number = ownFont()
             -- a new name each time: what is drawn already stays right, whatever is still open

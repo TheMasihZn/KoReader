@@ -364,6 +364,58 @@ function Painter:app(app, x, y, size)
     Style.paintIcon(self.bb, file, self.x + x, self.y + y, size, colour)
 end
 
+---------------------------------------------------------------- icon and text (masih, 2026-12-29)
+
+-- No letter is larger than the icon beside it, not even in a title: an icon is as high as its line of text. Between them stands
+-- the widest character of the font, wholly transparent: only its width is there.
+local LETTERS = {}
+for c = 33, 126 do LETTERS[#LETTERS + 1] = string.char(c) end
+for c in ("ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی"):gmatch("[%z\1-\127\194-\244][\128-\191]*") do LETTERS[#LETTERS + 1] = c end
+
+local beside = {}
+--- What an icon beside a text of this face takes: its size, and the space between them.
+function Style.beside(face, bold)
+    local Font = require("ui/font")
+    if beside.faces ~= Font.faces then beside = { faces = Font.faces } end -- the fonts were loaded again
+    local by = bold and "bold" or "plain"
+    beside[by] = beside[by] or {}
+    local hit = beside[by][face]
+    if not hit then
+        local TextWidget = require("ui/widget/textwidget")
+        local wide, high = 0, 0
+        for _, c in ipairs(LETTERS) do
+            local t = TextWidget:new{ text = c, face = face, bold = bold, padding = 0 }
+            local s = t:getSize()
+            wide, high = math.max(wide, s.w), math.max(high, s.h)
+            t:free()
+        end
+        hit = { size = high, gap = wide }
+        beside[by][face] = hit
+    end
+    return hit.size, hit.gap
+end
+
+--- The same for a text drawn with these opts.
+function Painter:beside(opts)
+    return Style.beside(require("ui/font"):getFace("cfont", opts and opts.size or 14), opts and opts.bold)
+end
+
+--- An icon and its text in one line, in the middle of h. `icon` is a name of p:icon or a function(x, y, size). Returns their width.
+function Painter:labelled(icon, str, x, y, w, h, rgb, opts, keep_colour)
+    local size, gap = self:beside(opts)
+    local iy = y + math.floor((h - size) / 2)
+    local all = {}
+    for k, v in pairs(opts or {}) do all[k] = v end
+    all.middle = h
+    local room = w - size - gap
+    local tw = math.min(room, self:measure(str, opts))
+    local right = all.align == "right"
+    if type(icon) == "function" then icon(right and x + w - size or x, iy, size)
+    else self:icon(icon, right and x + w - size or x, iy, size, keep_colour) end
+    self:text(str, right and x or x + size + gap, y, room, rgb, all)
+    return size + gap + math.max(0, tw)
+end
+
 --- A TextWidget that is not cut: what is longer than max_width gets smaller letters, down to 0.8 of their size.
 function Style.fit(args)
     local TextWidget, Font = require("ui/widget/textwidget"), require("ui/font")

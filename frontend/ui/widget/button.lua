@@ -83,8 +83,11 @@ local Button = InputContainer:extend{
     vsync = nil, -- when "flash_ui" is enabled, allow bundling the highlight with the callback, and fence that batch away from the unhighlight. Avoid delays when callback requires a "partial" on Kobo Mk. 7, c.f., ffi/framebuffer_mxcfb for more details.
 }
 
---- What the icon before the text of a button takes, with the space after it.
-function Button.iconRoom() return Screen:scaleBySize(18) + Size.padding.large end
+--- What the icon before the text of a button takes, with the space after it. Second: the icon alone.
+function Button.iconRoom(face, bold)
+    local size, gap = require("apps/kos/winstyle").beside(face, bold)
+    return size + gap, size
+end
 
 function Button:init()
     if self.menu_style then
@@ -113,8 +116,12 @@ function Button:init()
     end
 
     local outer_pad_width = 2*self.padding_h + 2*self.margin + 2*self.bordersize -- unscaled_size_check: ignore
-    local icon_size = self.line_icon and self.text and Screen:scaleBySize(18) or nil
-    local icon_gap = icon_size and Button.iconRoom() - icon_size
+    local icon_size, icon_gap
+    if self.line_icon and self.text then
+        local room
+        room, icon_size = Button.iconRoom(Font:getFace(self.text_font_face, self.text_font_size), self.text_font_bold)
+        icon_gap = room - icon_size
+    end
     if icon_size then outer_pad_width = outer_pad_width + icon_size + icon_gap end
 
     -- If this button could be made smaller while still not needing truncation

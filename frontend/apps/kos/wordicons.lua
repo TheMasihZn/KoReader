@@ -6,6 +6,7 @@ one by itself (apps/kos/wordfeed.lua), and any word has one as an icon.
     WordIcons.words()            the store, <home>/kosMagic/words.jsonl
     WordIcons.of(word)           the character of a word, typed or not; nil if it has no line
     WordIcons.file(word|record)  the same as an SVG file, black ink on nothing: for AppIcons.widget, Style.paintIcon, a ring
+    IconFont.char("word.hello")  the same as a character of the system's font, which is built again after each new word
     WordIcons.watch(fn)          fn(record) after each new one; returns a function that ends it
 ]]
 
@@ -44,6 +45,7 @@ function WordIcons.words()
         local dir = require("apps/kos/home").get() .. "/kosMagic"
         require("util").makePath(dir)
         words = WordSigns.new(dir .. "/words.jsonl", { device = tostring(require("device").model or "device") })
+        words.changed = function() require("apps/kos/iconfont").later(5) end
     end
     return words
 end

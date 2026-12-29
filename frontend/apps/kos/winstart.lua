@@ -61,9 +61,11 @@ local function paintList(menu, p, left, top, inner, room, nav_y, nav_h)
         local app = apps[(menu.page - 1) * g.per_page + i]
         if not app then break end
         local row, col = (i - 1) % g.rows, math.floor((i - 1) / g.rows) -- it reads downwards
-        local cx, cy, is = left + col * cell_w, top + row * cell_h, dp(26)
+        local cx, cy = left + col * cell_w, top + row * cell_h
+        local is, gap = p:beside{ size = 14 }
+        is = math.max(is, dp(26)) -- the picture of a program stays large enough to know it by
         local ix, iy = cx + dp(4), cy + math.floor((cell_h - is) / 2)
-        p:text(app.title, cx + dp(40), cy, cell_w - dp(46), c.text, { size = 14, middle = cell_h })
+        p:text(app.title, ix + is + gap, cy, cell_w - dp(10) - is - gap, c.text, { size = 14, middle = cell_h })
         p:hit(cx, cy, cell_w, cell_h, function() menu:open(app) end, function() menu:hold(app) end)
         p:app(app, ix, iy, is)
         p:hit(ix, iy, is, is, function() menu:open(app) end, function() -- hold the picture itself: change it
@@ -153,8 +155,7 @@ local function menuClass()
         -- search field
         local sy, sh = y + dp(20), dp(36)
         p:card(x + pad, sy, inner, sh, math.floor(sh / 2), c.field, c.stroke)
-        p:icon("search", x + pad + dp(12), sy + math.floor((sh - dp(16)) / 2), dp(16))
-        p:text(_("Search for apps and files"), x + pad + dp(38), sy, inner - dp(50), c.text2, { size = 14, middle = sh })
+        p:labelled("search", _("Search for apps and files"), x + pad + dp(12), sy, inner - dp(24), sh, c.text2, { size = 14 })
         p:hit(x + pad, sy, inner, sh, function()
             Start.close()
             require("apps/kos/usearch").show()
@@ -188,8 +189,7 @@ local function menuClass()
         p:round(x + b, fy, w - 2 * b, foot - b, dp(7), c.footer)
         p:rect(x + b, fy, w - 2 * b, dp(8), c.footer)
         p:rect(x + b, fy, w - 2 * b, b, c.stroke)
-        p:icon("user", x + pad, fy + math.floor((foot - dp(24)) / 2), dp(24))
-        p:text("UniOS", x + pad + dp(34), fy, inner / 2, c.text, { size = 14, middle = foot })
+        p:labelled("user", "UniOS", x + pad, fy, math.floor(inner / 2), foot, c.text, { size = 14 })
         local px = x + w - pad - ic
         p:icon("power", px, fy + math.floor((foot - ic) / 2), ic)
         p:hit(px - dp(12), fy, ic + dp(24), foot, function() Start.close(); Start.powerMenu() end)

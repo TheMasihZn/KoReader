@@ -294,6 +294,73 @@ function WordSigns.svg(series)
         .. '" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 end
 
+--- The same as rings for a font: on a square of `em` units, `low` of them below the line of the letters. The line is cut into
+-- pieces that turn less than a right angle, all the same way round, so where it crosses itself nothing becomes a hole.
+function WordSigns.rings(series, em, low)
+    local p = WordSigns.draw(series, 24 + 6 * #series)
+    local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+    for _, q in ipairs(p) do x0, x1, y0, y1 = math.min(x0, q[1]), math.max(x1, q[1]), math.min(y0, q[2]), math.max(y1, q[2]) end
+    local k, half, d = em * 20 / 24 / math.max(x1 - x0, y1 - y0, 1e-6), em * 0.6 / 24, {}
+    local way = {}
+    for i, q in ipairs(p) do way[i] = { em / 2 + k * (q[1] - (x0 + x1) / 2), em - low - em / 2 - k * (q[2] - (y0 + y1) / 2) } end
+    -- only the points that a straight line would miss by a 400th
+    local function keep(a, b)
+        local dx, dy, worst, where = way[b][1] - way[a][1], way[b][2] - way[a][2], em / 400, nil
+        local len = math.sqrt(dx * dx + dy * dy)
+        for i = a + 1, b - 1 do
+            local x, y = way[i][1] - way[a][1], way[i][2] - way[a][2]
+            local off = len > 1 and math.abs(x * dy - y * dx) / len or math.sqrt(x * x + y * y)
+            if off > worst then worst, where = off, i end
+        end
+        if where then keep(a, where) keep(where, b) else d[#d + 1] = way[b] end
+    end
+    d[1] = way[1]
+    keep(1, #way)
+    local out = {}
+    local function add(points)
+        local r, area, n = {}, 0, #points
+        for i, q in ipairs(points) do
+            local o = points[i % n + 1]
+            area = area + q[1] * o[2] - o[1] * q[2]
+        end
+        for i = 1, n do
+            local q = points[area > 0 and n + 1 - i or i]
+            r[2 * i - 1], r[2 * i] = math.floor(q[1] + 0.5), math.floor(q[2] + 0.5)
+        end
+        out[#out + 1] = r
+    end
+    local function dot(q)
+        local t = {}
+        for i = 0, 7 do t[i + 1] = { q[1] + half * math.cos(i * math.pi / 4), q[2] + half * math.sin(i * math.pi / 4) } end
+        add(t)
+    end
+    local at = 1
+    dot(d[1])
+    while at < #d do
+        local first = math.atan2(d[at + 1][2] - d[at][2], d[at + 1][1] - d[at][1])
+        local left, right, i, angle = {}, {}, at, first
+        repeat
+            local nx, ny = -math.sin(angle) * half, math.cos(angle) * half
+            for j = i, i + 1 do
+                left[#left + 1] = { d[j][1] + nx, d[j][2] + ny }
+                right[#right + 1] = { d[j][1] - nx, d[j][2] - ny }
+            end
+            i = i + 1
+            if i < #d then
+                local last = angle
+                angle = math.atan2(d[i + 1][2] - d[i][2], d[i + 1][1] - d[i][1])
+                local function turn(a) return math.abs((a + math.pi) % (2 * math.pi) - math.pi) end
+                if turn(angle - first) > 1.2 or turn(angle - last) > 0.5 then break end
+            end
+        until i >= #d
+        for j = #right, 1, -1 do left[#left + 1] = right[j] end
+        add(left)
+        dot(d[i])
+        at = i
+    end
+    return out
+end
+
 ---------------------------------------------------------------- the words
 
 local Words = {}
@@ -333,7 +400,9 @@ end
 function Words:_append(r)
     r.addedAt, r.device = os.date("%Y-%m-%dT%H:%M:%S"), self.device
     self:_write(r)
-    return self:_load(r)
+    r = self:_load(r)
+    if self.changed then self.changed(r) end -- the font grows with the words (apps/kos/iconfont.lua)
+    return r
 end
 
 function Words:_write(r)

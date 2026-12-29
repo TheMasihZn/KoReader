@@ -153,8 +153,7 @@ local function windowClass()
         local dp, c = Style.dp, p.c
         local right = Focus.hand() ~= "left"
         p:card(r.x, r.y, r.w, r.h, math.floor(r.h / 2), c.field, c.stroke)
-        p:icon("search", right and r.x + r.w - dp(34) or r.x + dp(16), r.y + math.floor((r.h - dp(18)) / 2), dp(18))
-        p:text(_("Search"), r.x + (right and dp(16) or dp(44)), r.y, r.w - dp(60), c.text2, { size = 14, align = right and "right" or "left", middle = r.h })
+        p:labelled("search", _("Search"), r.x + dp(16), r.y, r.w - dp(32), r.h, c.text2, { size = 14, align = right and "right" or "left" })
         p:hit(r.x, r.y, r.w, r.h, function() require("apps/kos/usearch").show() end)
     end
 

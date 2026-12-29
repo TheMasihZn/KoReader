@@ -112,7 +112,8 @@ function ChatRow:init()
     local sub_face = Font:getFace("smallinfofont")
     local pad = Size.padding.large
     local icon_size = Screen:scaleBySize(36)
-    local text_w = self.width - 3 * pad - icon_size
+    local gap = select(2, require("apps/kos/winstyle").beside(title_face, true))
+    local text_w = self.width - 2 * pad - icon_size - gap
     local first = (self.app.description or ""):match("^([^%.%\n]+)") or ""
     local group = VerticalGroup:new{
         align = "left",
@@ -127,7 +128,7 @@ function ChatRow:init()
     self[1] = VerticalGroup:new{
         align = "left",
         FrameContainer:new{ bordersize = 0, padding = Size.padding.default, padding_left = pad, padding_right = pad, margin = 0,
-            HorizontalGroup:new{ align = "center", self.app_icon, HorizontalSpan:new{ width = pad }, group } },
+            HorizontalGroup:new{ align = "center", self.app_icon, HorizontalSpan:new{ width = gap }, group } },
         LineWidget:new{ dimen = Geom:new{ w = self.width, h = Size.line.thin }, background = Blitbuffer.COLOR_LIGHT_GRAY },
     }
     self.ges_events = {

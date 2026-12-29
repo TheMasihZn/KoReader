@@ -51,8 +51,9 @@ function ButtonTable:_naturalWidth()
             for _, b in ipairs(row) do
                 local text = b.text or b.text_func and b.text_func()
                 if text and not b.width then
-                    local icon = b.means and Button.iconRoom() or 0
-                    local t = TextWidget:new{ text = text, face = Font:getFace(b.font_face or "cfont", b.font_size or 17), bold = b.font_bold }
+                    local face = Font:getFace(b.font_face or "cfont", b.font_size or 17)
+                    local icon = b.means and Button.iconRoom(face, b.font_bold) or 0
+                    local t = TextWidget:new{ text = text, face = face, bold = b.font_bold }
                     most = math.max(most, t:getSize().w + icon)
                     t:free()
                 end

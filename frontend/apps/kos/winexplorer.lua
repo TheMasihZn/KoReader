@@ -256,11 +256,12 @@ local function headerClass()
     --- An icon button. o: icon, x, y, w, h, tap, hold, off (greyed), label
     function Header:button(p, o)
         local dp = Style.dp
-        local ic = dp(18)
-        local ix = o.label and o.x + dp(10) or o.x + math.floor((o.w - ic) / 2)
-        local iy = o.y + math.floor((o.h - ic) / 2)
-        p:icon(o.icon, ix, iy, ic)
-        if o.label then p:text(o.label, ix + ic + dp(7), o.y, o.w - ic - dp(20), p.c.text, { size = 14, middle = o.h }) end
+        if o.label then
+            p:labelled(o.icon, o.label, o.x + dp(10), o.y, o.w - dp(13), o.h, p.c.text, { size = 14 })
+        else
+            local ic = dp(18)
+            p:icon(o.icon, o.x + math.floor((o.w - ic) / 2), o.y + math.floor((o.h - ic) / 2), ic)
+        end
         if o.off then -- a veil in the colour of the row
             local r, g, b = unpack(Style.trueRGB(p.c.card))
             p.bb:blendRectRGB32(p.x + o.x, p.y + o.y, o.w, o.h, require("ffi/blitbuffer").ColorRGB32(r, g, b, 166))
@@ -275,14 +276,15 @@ local function headerClass()
         self.left_button = { image = { dimen = anchor } } -- FileManager hangs its folder menu here
         local top, tall = y - math.floor((dp(ADDRESS) - h) / 2), dp(ADDRESS) -- the finger may use the whole row
         p:hit(x, top, w, tall, function() fm:showGoToPathDialog() end)
-        local ic, sep = dp(18), dp(16)
+        local ic, gap = p:beside{ size = 14 }
+        local sep = dp(16)
         p:icon("file.folder", x + dp(8), y + math.floor((h - ic) / 2), ic, true)
         local segments = Packages().segments(self.path or "/", function(path) return fm:getPathSegments(path) end)
         local widths = {}
         for i, s in ipairs(segments) do
             widths[i] = math.min(p:measure(s.text, { size = 14 }), math.floor(w * 0.6)) + sep + dp(8)
         end
-        local px, more = x + dp(30), dp(28)
+        local px, more = x + dp(8) + ic + gap, dp(28)
         local first = Explorer.firstSegment(widths, x + w - dp(6) - px, more)
         if first > 1 then
             p:text("…", px, y, more, c.text, { size = 14, align = "center", middle = h })
@@ -313,9 +315,8 @@ local function headerClass()
         local bw = dp(46)
         p:rect(0, 0, w, h, c.bar)
         local app = Style.pick(Style.apps(), { "files" })[1]
-        local ic = dp(20)
-        if app then p:app(app, dp(12), math.floor((h - ic) / 2), ic) end
-        p:text(Explorer.folderName(self.path), dp(42), 0, w - (w >= dp(400) and 4 or 3) * bw - dp(50), c.text, { size = 15, middle = h })
+        p:labelled(function(ix, iy, ic) if app then p:app(app, ix, iy, ic) end end, Explorer.folderName(self.path),
+            dp(12), 0, w - (w >= dp(400) and 4 or 3) * bw - dp(20), h, c.text, { size = 15 })
         local programs = Explorer.appsButton(fm)
         if programs then
             self:button(p, { icon = "view", x = w - (w >= dp(400) and 4 or 3) * bw, y = 0, w = bw, h = h, tap = programs })
@@ -361,8 +362,7 @@ local function headerClass()
         self:address(p, x + dp(4), by, w - x - dp(4) - sw - dp(16), bh)
         if wide then
             p:card(w - sw - dp(8), by, sw, bh, dp(4), c.field, c.stroke)
-            p:text(_("Search"), w - sw + dp(4), by, sw - dp(40), c.text2, { size = 14, middle = bh })
-            p:icon("search", w - dp(34), by + math.floor((bh - dp(16)) / 2), dp(16))
+            p:labelled("search", _("Search"), w - sw + dp(4), by, sw - dp(24), bh, c.text2, { size = 14, align = "right" })
             p:hit(w - sw - dp(8), y, sw + dp(8), h, search)
         else
             self:button(p, { icon = "search", x = w - sw - dp(4), y = y, w = sw, h = h, tap = search })
@@ -401,7 +401,8 @@ local function headerClass()
         local icon_w = dp(42)
         local x, room, need = dp(4), w - 2 * icon_w - dp(8), 0
         for _i, b in ipairs(left) do
-            b.w = p:measure(b.label, { size = 14 }) + dp(40)
+            local size, gap = p:beside{ size = 14 }
+            b.w = p:measure(b.label, { size = 14 }) + size + gap + dp(15)
             need = need + b.w
         end
         for _i, b in ipairs(left) do
@@ -457,18 +458,21 @@ local function painterFor(bb, x, y)
 end
 
 local row_icons = {}
---- The icon in front of a row; one widget per kind, shared by all rows.
-local function rowIcon(kind)
-    if row_icons[kind] then return row_icons[kind] end
+--- The icon in front of a row; one widget per kind and size, shared by all rows. The list asks for its size: ofSize(size).
+local function rowIcon(kind, size)
+    size = size or Style.dp(24)
+    local key = kind .. size
+    if row_icons[key] then return row_icons[key] end
     local Widget = require("ui/widget/widget")
     local icon = Widget:new{}
+    function icon.ofSize(other) return rowIcon(kind, other) end
     function icon:getSize()
-        return require("ui/geometry"):new{ w = Style.dp(24), h = Style.dp(24) }
+        return require("ui/geometry"):new{ w = size, h = size }
     end
     function icon:paintTo(bb, x, y)
-        painterFor(bb, x, y):icon("file." .. kind, 0, 0, Style.dp(24), true)
+        painterFor(bb, x, y):icon("file." .. kind, 0, 0, size, true)
     end
-    row_icons[kind] = icon
+    row_icons[key] = icon
     return icon
 end
 Explorer.rowIcon = rowIcon
@@ -503,7 +507,7 @@ function Explorer.decorate(chooser, items)
     local BD = require("ui/bidi")
     local Device = require("device")
     local dp = Style.dp
-    chooser.state_w = dp(34)
+    chooser.icon_rows = true
     local cols = chooser.is_fm and Explorer.columns(widthDp(chooser.width or Device.screen:getWidth()))
     local _collate, collate_id = chooser:getCollate()
     if chooser.is_fm and items[1] and items[1].is_go_up and Device:isTouchDevice() and not Device:hasDPad() then
@@ -561,9 +565,10 @@ local function headingsClass()
         local size_x = right - dp(cols.size)
         local type_x = size_x - dp(cols.type)
         local date_x = type_x - dp(cols.date)
-        p:text(_("Name"), pad + dp(34), 0, dp(100), c.text2, { size = 12, middle = h })
+        local name_x = pad + (list.iconRoom and list:iconRoom() or dp(34))
+        p:text(_("Name"), name_x, 0, dp(100), c.text2, { size = 12, middle = h })
         if id == "strcoll" or id == "natural" then
-            p:icon(reverse and "sort_down" or "sort_up", pad + dp(80), 0, dp(10))
+            p:icon(reverse and "sort_down" or "sort_up", name_x + dp(46), 0, dp(10))
         end
         p:hit(0, 0, date_x - dp(6), h, function() sortBy(id == "natural" and "natural" or "strcoll") end)
         heading(_("Date modified"), date_x, dp(cols.date), "date")
@@ -634,7 +639,7 @@ local function paneClass()
         local w, h = self.width, self.height
         p:rect(0, 0, w, h, c.card)
         p:rect(w - math.max(1, dp(1)), 0, math.max(1, dp(1)), h, c.stroke)
-        local y, row, ic = dp(8), dp(36), dp(18)
+        local y, row = dp(8), dp(36)
         for _, place in ipairs(Explorer.places(fm)) do
             if y + row > h then break end
             if place.line then
@@ -645,8 +650,7 @@ local function paneClass()
                     p:round(dp(5), y + dp(2), w - dp(10), row - dp(4), dp(4), c.bar_line)
                     p:round(dp(5), y + dp(10), dp(3), row - dp(20), dp(1), c.accent)
                 end
-                p:icon(place.icon, dp(16), y + math.floor((row - ic) / 2), ic, place.colour)
-                p:text(place.text, dp(44), y, w - dp(54), c.text, { size = 14, middle = row })
+                p:labelled(place.icon, place.text, dp(16), y, w - dp(26), row, c.text, { size = 14 }, place.colour)
                 p:hit(0, y, w, row, place.tap or function() fm.file_chooser:changeToPath(place.path) end)
                 y = y + row
             end

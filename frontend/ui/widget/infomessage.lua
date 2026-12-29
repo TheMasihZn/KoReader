@@ -168,7 +168,7 @@ function InfoMessage:init()
         HorizontalGroup:new{
             align = "center",
             image_widget,
-            HorizontalSpan:new{ width = (self.show_icon and Size.span.horizontal_default or 0) },
+            HorizontalSpan:new{ width = (self.show_icon and select(2, require("apps/kos/winstyle").beside(self.face)) or 0) },
             text_widget,
         }
     }

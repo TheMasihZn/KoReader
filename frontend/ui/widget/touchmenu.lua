@@ -108,9 +108,8 @@ function TouchMenuItem:init()
     -- every line has its own icon (apps/kos/appicons.lua); holding it opens the icon window
     local AppIcons = require("apps/kos/appicons")
     self.icon_file = self.icon_file or AppIcons.line(self.item.id, text)
-    local icon_size = Screen:scaleBySize(23)
+    local icon_size, icon_gap = require("apps/kos/winstyle").beside(self.face)
     local icon_widget = AppIcons.widget(self.icon_file, icon_size, item_enabled == false)
-    local icon_gap = Size.padding.large
     self.icon_right = self.checkmark_tap_width + icon_size + math.floor(icon_gap / 2)
     local text_max_width = self.dimen.w - 2*Size.padding.default - checked_widget:getSize().w - icon_size - icon_gap
     local face = self.face

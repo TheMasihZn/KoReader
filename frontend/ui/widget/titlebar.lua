@@ -15,7 +15,6 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local Screen = Device.screen
 
-local DGENERIC_ICON_SIZE = G_defaults:readSetting("DGENERIC_ICON_SIZE")
 
 local TitleBar = OverlapGroup:extend{
     width = nil, -- default to screen width
@@ -29,7 +28,7 @@ local TitleBar = OverlapGroup:extend{
     title = "",
     title_face = nil, -- if not provided, one of these will be used:
     title_face_fullscreen = Font:getFace("smalltfont"),
-    title_face_not_fullscreen = Font:getFace("x_smalltfont"),
+    title_face_not_fullscreen = Font:getFace("x_smalltfont", 17), -- not larger than the lines and icons below it
     -- by default: single line, truncated if overflow -- the default could be made dependent on self.fullscreen
     title_multilines = false, -- multilines if overflow
     title_shrink_font_to_fit = false, -- reduce font size so that single line text fits
@@ -100,8 +99,11 @@ function TitleBar:init()
         self.width = Screen:getWidth()
     end
 
-    local left_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * self.left_icon_size_ratio)
-    local right_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * self.right_icon_size_ratio)
+    -- an icon is as high as the title beside it (apps/kos/winstyle.lua), unless another ratio was asked for
+    local face = self.title_face or (self.fullscreen and self.title_face_fullscreen or self.title_face_not_fullscreen)
+    local as_title, icon_gap = require("apps/kos/winstyle").beside(face)
+    local left_icon_size = math.floor(as_title * self.left_icon_size_ratio / TitleBar.left_icon_size_ratio + 0.5)
+    local right_icon_size = math.floor(as_title * self.right_icon_size_ratio / TitleBar.right_icon_size_ratio + 0.5)
     self.has_left_icon = false
     self.has_right_icon = false
 
@@ -251,7 +253,7 @@ function TitleBar:init()
     if self.align == "left" then
         -- we need to :resetLayout() both VerticalGroup and HorizontalGroup in :setTitle()
         self.inner_title_group = HorizontalGroup:new{
-            HorizontalSpan:new{ width = left_icon_reserved_width + self.title_h_padding },
+            HorizontalSpan:new{ width = left_icon_reserved_width + (self.left_icon and icon_gap or self.title_h_padding) },
             self.title_widget,
         }
         table.insert(self.title_group, self.inner_title_group)

@@ -73,7 +73,7 @@ local Screen = Device.screen
 local T = require("ffi/util").template
 
 local DateTimeWidget = FocusManager:extend{
-    title_face = Font:getFace("x_smalltfont"),
+    title_face = Font:getFace("x_smalltfont", 17),
     info_text = nil,
     width = nil,
     height = nil,

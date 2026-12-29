@@ -121,8 +121,7 @@ local function partClass()
         if self.kind == "icon" then
             p:icon("view", x + math.floor((w - ic) / 2), y + math.floor((h - ic) / 2), ic)
         else
-            p:icon("view", x + dp(16), y + math.floor((h - ic) / 2), ic)
-            p:text(require("gettext")("Programs"), x + dp(46), y, w - dp(56), c.text, { size = 14, middle = h })
+            p:labelled("view", require("gettext")("Programs"), x + dp(16), y, w - dp(26), h, c.text, { size = 14 })
         end
         p:hit(x, y, w, h, function() AppDrawer.show(self.win) end)
     end
