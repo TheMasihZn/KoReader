@@ -2350,15 +2350,17 @@ function VirtualKeyboard:_swipeGesture(ges)
     end
     if not self:_swipeOn() then return false end
     local SwipeType = require("apps/kos/swipetype")
+    -- a word begins on a letter; any other movement is for the page or a function key
+    local function onLetter(keys, start)
+        for _, k in pairs(keys) do
+            if math.abs(start.x - k.x) <= k.w / 2 and math.abs(start.y - k.y) <= k.w then return true end
+        end
+    end
     if kind == "pan" then
         if not self._sw_path then
             local start = ges.start_pos or ges.pos
             local keys = self:_letterKeys()
-            local on_letter = false
-            for _, k in pairs(keys) do
-                if math.abs(start.x - k.x) <= k.w / 2 and math.abs(start.y - k.y) <= k.w then on_letter = true break end
-            end
-            if not on_letter then return false end
+            if not onLetter(keys, start) then return false end
             self._sw_keys = keys
             self._sw_path = { { x = start.x, y = start.y } }
         end
@@ -2371,6 +2373,7 @@ function VirtualKeyboard:_swipeGesture(ges)
     if kind == "swipe" then
         if not path then
             keys = self:_letterKeys()
+            if not onLetter(keys, ges.pos) then return false end
             path = { { x = ges.pos.x, y = ges.pos.y } }
         end
         if ges.end_pos then table.insert(path, { x = ges.end_pos.x, y = ges.end_pos.y }) end

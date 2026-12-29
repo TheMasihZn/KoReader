@@ -14,7 +14,7 @@ ones the theory's computed layer defines, nothing of its physical claims:
     local chain = EntropyFrames.chain({ {1,1}, {1,3}, … }, { labels })
     EntropyFrames.pdf(chain, title, ratio)   the pages as a PDF with vector graphics; ratio = height / width of a page
     EntropyFrames.spread(n, steps)           an example: a sharp state spreads by a Markov chain
-    EntropyFrames.show(chain, name, title, win)   writes <home>/entropyFrames/<name>.pdf, opens it with the page browser, one frame at a
+    EntropyFrames.show(chain, name, title, win)   writes <data folder>/entropyFrames/<name>.pdf, opens it with the page browser, one frame at a
                                              time; win = the program's window, which makes room and waits in the taskbar
 
 All but `show` is plain Lua; test: tests/kos/entropyframestest.lua.
@@ -187,7 +187,7 @@ function EntropyFrames.show(chain, name, title, win)
     if #chain == 0 then return say(_("There is no state to show yet. A state is a list of numbers, 0 or more.")) end
     local Screen = require("device").screen
     local util = require("util")
-    local dir = require("apps/kos/home").get() .. "/entropyFrames"
+    local dir = require("datastorage"):getDataDir() .. "/entropyFrames" -- free for every program: a copy held back until the user agrees is invisible to the PDF engine
     util.makePath(dir)
     local file = dir .. "/" .. name .. ".pdf"
     local new = EntropyFrames.pdf(chain, title, Screen:getHeight() / Screen:getWidth() * 0.8) -- the rest is the ribbon and the title

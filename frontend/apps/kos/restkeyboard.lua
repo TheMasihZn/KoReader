@@ -49,7 +49,7 @@ local function idOf(page)
     if page.name == "kos_desktop" then return "home" end
     local app = page.focused and page.focused.kos_app or page.kos_app
     if app then return app.id end
-    if page.document or page.name == "ReaderUI" then return "book" end
+    if page.document or page.name == "ReaderUI" or page.ui and page.ui.document then return "book" end -- its page browser and book map too
     if page.name == "filemanager" then return "files" end
     return "other"
 end
