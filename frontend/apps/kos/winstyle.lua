@@ -191,6 +191,15 @@ function Style.color(rgb)
     return require("apps/kos/material").toColor(rgb, Style.dark())
 end
 
+--- Runs draw(), which sets single pixels of `bb`. On Android the finished picture is turned round at night and copying ignores the
+--- mark for that (ffi/blitbuffer.lua), but setPixel and getPixel turn each pixel round too: without this it would happen twice.
+function Style.pixels(bb, draw)
+    local inverse = os.getenv("IS_ANDROID") and bb:getInverse() or 0
+    if inverse == 1 then bb:setInverse(0) end
+    draw()
+    if inverse == 1 then bb:setInverse(1) end
+end
+
 --- The same as {r, g, b}.
 function Style.trueRGB(rgb)
     if not Style.dark() then return rgb end

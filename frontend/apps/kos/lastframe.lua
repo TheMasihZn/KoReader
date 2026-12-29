@@ -275,16 +275,18 @@ function LastFrame.paint(p, app, x, y, w, h, r)
         local function mix(from, to) return math.floor(from + (to - from) * share + 0.5) end
         bb:setPixel(px, py, Blitbuffer.ColorRGB32(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b), 0xFF))
     end
-    for i = 0, r - 1 do
-        local inset, share = LastFrame.inset(r, i)
-        for _, row in ipairs{ i, h - 1 - i } do
-            bb:blitFrom(tile, X + inset, Y + row, inset, row, w - 2 * inset, 1)
-            if inset > 0 and share > 0 then
-                blend(X + inset - 1, Y + row, inset - 1, row, share)
-                blend(X + w - inset, Y + row, w - inset, row, share)
+    require("apps/kos/winstyle").pixels(bb, function()
+        for i = 0, r - 1 do
+            local inset, share = LastFrame.inset(r, i)
+            for _, row in ipairs{ i, h - 1 - i } do
+                bb:blitFrom(tile, X + inset, Y + row, inset, row, w - 2 * inset, 1)
+                if inset > 0 and share > 0 then
+                    blend(X + inset - 1, Y + row, inset - 1, row, share)
+                    blend(X + w - inset, Y + row, w - inset, row, share)
+                end
             end
         end
-    end
+    end)
     bb:blitFrom(tile, X, Y + r, 0, r, w, h - 2 * r)
     return true
 end

@@ -43,12 +43,14 @@ local function shape(p, x0, y0, x1, y1, rgb, cover)
     local r, g, b = c:getR(), c:getG(), c:getB()
     x0, y0 = math.max(0, math.floor(p.x + x0)), math.max(0, math.floor(p.y + y0))
     x1, y1 = math.min(bb:getWidth() - 1, math.ceil(p.x + x1)), math.min(bb:getHeight() - 1, math.ceil(p.y + y1))
-    for y = y0, y1 do
-        for x = x0, x1 do
-            local a = cover(x + 0.5 - p.x, y + 0.5 - p.y)
-            if a > 0 then bb:setPixelBlend(x, y, Blitbuffer.ColorRGB32(r, g, b, a >= 1 and 0xFF or math.floor(a * 255))) end
+    Style.pixels(bb, function()
+        for y = y0, y1 do
+            for x = x0, x1 do
+                local a = cover(x + 0.5 - p.x, y + 0.5 - p.y)
+                if a > 0 then bb:setPixelBlend(x, y, Blitbuffer.ColorRGB32(r, g, b, a >= 1 and 0xFF or math.floor(a * 255))) end
+            end
         end
-    end
+    end)
 end
 
 local function line(p, ax, ay, bx, by, w, rgb)
