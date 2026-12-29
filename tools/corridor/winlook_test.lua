@@ -49,7 +49,7 @@ local function run(check)
     local every = {}
     for _, name in ipairs(Style.CAPTION) do
         every[name] = not name:match("^zoom") or nil -- those are there only in the full screen with zoom
-        local f = io.open("resources/icons/mdlight/kos.win." .. name .. ".svg", "r")
+        local f = io.open("resources/icons/mdlight/kos.win." .. (Style.CAPTION_ICON[name] or name) .. ".svg", "r")
         check(f ~= nil, "icon of the window button " .. name)
         if f then f:close() end
     end
@@ -60,9 +60,9 @@ local function run(check)
         check(room < 170 or full:find(" full ", 1, true) ~= nil, "the way back from the full screen at " .. room .. " dp")
         check(room < 250 or full:find(" zoomout zoomin ", 1, true) ~= nil, "zoom at " .. room .. " dp")
         check(room < 260 or full:find(" zoomfit ", 1, true) ~= nil, "100 % at " .. room .. " dp")
-        if room >= 210 then check(table.concat(names, " "):find("float", 1, true) ~= nil, "float is shown at " .. room .. " dp") end
+        if room >= 210 then check(table.concat(names, " "):find("apps", 1, true) ~= nil, "the button for programs at " .. room .. " dp") check(table.concat(names, " "):find("float", 1, true) ~= nil, "float is shown at " .. room .. " dp") end
     end
-    check(#Style.captionPlan(560, every) == 10 and #Style.captionPlan(560, { close = true, float = true }) == 2, "all buttons fit an unfolded phone")
+    check(#Style.captionPlan(560, every) == 11 and #Style.captionPlan(560, { close = true, float = true }) == 2, "all buttons fit an unfolded phone")
 
     -- the area drawn last wins
     local hits = { { x = 0, y = 0, w = 100, h = 100, n = 1 }, { x = 10, y = 10, w = 20, h = 20, n = 2 } }

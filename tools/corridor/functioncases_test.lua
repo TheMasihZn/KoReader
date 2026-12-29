@@ -21,6 +21,11 @@ end
 --- Each function gives a table of steps; it is made anew for every line, so a line starts from nothing.
 local STEPS = {}
 
+function STEPS.appDrawer()
+    local Drawer = require("apps/kos/appdrawer")
+    return { plan = function(w, h, empty) return Drawer.plan(w, h, function(v) return v end, empty) or false end }
+end
+
 function STEPS.fitWindows()
     local Fit = require("apps/kos/ui/fit")
     local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end

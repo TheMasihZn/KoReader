@@ -71,11 +71,11 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    rows), rounded up, at least 1. A tap outside closes it.
 6. **Window bar**: the app's picture and title at the left, the buttons at the right. It stands at the bottom of the
    window (or at the top, by the setting), and it is the handle that the window is dragged by.
-   - Buttons from left to right: pair, opacity, rotate, swap, split, float, minimize, maximize, close. A window has
+   - Buttons from left to right: apps, pair, opacity, rotate, swap, split, float, minimize, maximize, full, close. A window has
      only those that can do something for it.
    - **Which fit** (step `caption`): room for title and buttons in dp. The title keeps 84, so space = room - 84, not
      below 0. While there is more than one button and buttons * 40 > space, leave one out, in this order: pair,
-     rotate, swap, opacity, split, maximize, minimize, float. Close always stays. Button width = space / buttons,
+     rotate, swap, opacity, split, maximize, minimize, full, apps, float. Close always stays. Button width = space / buttons,
      rounded down, kept between 40 and 46. What is left out is still in the window's menu.
    - float is one tap: the window comes loose, and a second tap puts it back. While it is loose the button shows a
      window with a pane at its side ("dock") instead.

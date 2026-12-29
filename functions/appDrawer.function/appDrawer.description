@@ -1,0 +1,9 @@
+Fills every empty place on the screen with the system's own list of programs, or with a button that opens it, and brings the program that is chosen beside the one in front.
+
+Why: masih, 2026-12-28: every empty page has to be filled with the menu page, or have a button like an app drawer; wherever
+several windows can be, another program must be able to come in by it. Not the phone's drawer: the list inside UniOS.
+
+- Kind: code
+- Code: frontend/apps/kos/appdrawer.lua, frontend/apps/kos/winstart.lua, frontend/apps/kos/windowcontent.lua, frontend/apps/kos/appwindow.lua, frontend/apps/kos/workspace.lua, frontend/apps/kos/windows.lua, frontend/apps/kos/winexplorer.lua, frontend/apps/kos/winlist.lua, frontend/ui/widget/menu.lua, frontend/ui/widget/keyvaluepage.lua, plugins/applauncher.koplugin/main.lua
+- Used by: every window, list, table and folder of UniOS; setting kos_app_drawer = false switches it off
+- Check: luajit tools/corridor/functioncases_test.lua; tools/windowTests/run.sh drawer

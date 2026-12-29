@@ -42,7 +42,8 @@ function Style.palette(dark) return dark and DARK or LIGHT end
 --- Window buttons from left to right, and the order in which a narrow window leaves them out (first goes first;
 -- close always stays). What is left out is still in the window's menu.
 Style.CAPTION = { "apps", "pair", "opacity", "rotate", "swap", "split", "float", "zoomfit", "zoomout", "zoomin", "minimize", "maximize", "full", "close" }
-Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize", "minimize", "zoomfit", "float", "zoomout", "zoomin", "apps", "full" }
+Style.CAPTION_DROP = { "pair", "rotate", "swap", "opacity", "split", "maximize", "minimize", "zoomfit", "zoomout", "zoomin", "full", "apps", "float" }
+Style.CAPTION_ICON = { apps = "view" } -- where the picture has another name
 
 --- Which window buttons fit on a bar with `room` dp for them and the title. has = { float = true, … }.
 -- Returns the names from left to right and the width of one button in dp. The title, which is what a finger

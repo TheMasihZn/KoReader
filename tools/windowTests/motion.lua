@@ -1,6 +1,8 @@
 -- The nine rules (functions/motionRules.function) in the running system: what moves, that it ends exactly in the picture
 -- that was painted, that a touch ends it, and that nothing moves with the setting off.
 dofile(DIR .. "/pre.lua")
+G_reader_settings:saveSetting("kos_app_drawer", false) -- its taps are meant for an empty folder
+require("apps/filemanager/filemanager").instance.file_chooser:updateItems()
 local UIManager = require("ui/uimanager")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")

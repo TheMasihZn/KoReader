@@ -133,7 +133,7 @@ function WinTitleBar:_build()
         for _, name in ipairs(names) do
             local icon = name == "maximize" and self.maximized and "restore" or name
             if name == "float" and self.floating then icon = "dock" end -- the same button puts the window back
-            if name == "apps" then icon = "view" end
+            icon = Style.CAPTION_ICON[icon] or icon
             if name == "full" and self.full then icon = "unfull" end
             local active = name == "split" and self.split
             right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, cell_dp, active)
