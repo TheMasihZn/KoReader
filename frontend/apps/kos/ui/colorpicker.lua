@@ -32,12 +32,14 @@ local function dp(n) return Style.dp(n) end
 local function picture(p, x, y, w, h, nx, ny, colour)
     local Blitbuffer = require("ffi/blitbuffer")
     local small = Blitbuffer.new(nx, ny, Blitbuffer.TYPE_BBRGB32)
-    small:setInverse(p.bb:getInverse()) -- as the screen: copying is much faster
+    -- As the screen: copying is much faster. On Android copying ignores the mark but setPixel doesn't (ffi/blitbuffer.lua), so none there.
+    local inverse = os.getenv("IS_ANDROID") and 0 or p.bb:getInverse()
+    small:setInverse(inverse)
     for j = 0, ny - 1 do
         for i = 0, nx - 1 do small:setPixel(i, j, Style.color(colour(i / math.max(1, nx - 1), j / math.max(1, ny - 1)))) end
     end
     local large = require("ui/renderimage"):scaleBlitBuffer(small, w, h, true)
-    large:setInverse(p.bb:getInverse())
+    large:setInverse(inverse)
     p.bb:blitFrom(large, p.x + x, p.y + y, 0, 0, w, h)
     large:free()
     require("apps/kos/ui/sky").pure(p.bb, p.x + x, p.y + y, w, h)
