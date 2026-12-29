@@ -91,7 +91,7 @@ local function installHooks()
         local again = widget ~= nil and widget == broken
         broken, self._painting = widget, nil
         report(widget and "painting" or "loop", err)
-        if again and widget ~= self._window_stack[1].widget then pcall(self.close, self, widget) end
+        if again and self._window_stack[1] and widget ~= self._window_stack[1].widget then pcall(self.close, self, widget) end
     end
     local ok_dbg, Debugger = pcall(require, "apps/kos/debugger")
     if ok_dbg and Debugger.failed and not Debugger._kos_errorinbox_hooked then
