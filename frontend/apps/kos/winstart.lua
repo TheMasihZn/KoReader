@@ -148,7 +148,7 @@ local function menuClass()
         -- the window itself is as large as the screen, to close on a touch beside the card; this is what one sees
         self.card = { x = x, y = y, w = w, h = h }
         p:hit(0, 0, self.width, self.height - bar_h, Start.close)
-        p:card(x, y, w, h, dp(8), c.card, c.stroke, true)
+        p:round(x, y, w, h, dp(8), c.card)
         p:hit(x, y, w, h) -- the card itself: nothing to press, but it doesn't close the menu
 
         -- two rows: search on the side of the hand, the button that switches between the two views beside it, the heading
@@ -162,7 +162,7 @@ local function menuClass()
             require("apps/kos/usearch").show()
         end)
         local by, bh = y + math.floor(q(1) / 2) + edge, q(1) - 2 * edge
-        p:card(bx + edge, by, bw - 2 * edge, bh, math.floor(bh / 2), c.field, c.stroke)
+        p:round(bx + edge, by, bw - 2 * edge, bh, math.floor(bh / 2), c.field)
         p:text(self.all and _("Back") or _("All"), bx + edge, by, bw - 2 * edge, c.text, { size = 14, align = "center", middle = bh })
         p:hit(bx, y, bw, hh, function()
             self.all, self.page = not self.all, 1
@@ -185,10 +185,7 @@ local function menuClass()
         end
 
         -- footer: who, settings, power
-        local fy, b, ic = y + h - foot, math.max(1, dp(1)), dp(20)
-        p:round(x + b, fy, w - 2 * b, foot - b, dp(7), c.footer)
-        p:rect(x + b, fy, w - 2 * b, dp(8), c.footer)
-        p:rect(x + b, fy, w - 2 * b, b, c.stroke)
+        local fy, ic = y + h - foot, dp(20)
         p:labelled("user", "UniOS", x + pad, fy, math.floor(inner / 2), foot, c.text, { size = 14 })
         local px = x + w - pad - ic
         p:icon("power", px, fy + math.floor((foot - ic) / 2), ic)

@@ -121,7 +121,7 @@ function Ring.open(x, y)
     local region = Geom:new{ x = math.floor(x0), y = math.floor(y0), w = math.ceil(x1 - x0), h = math.ceil(y1 - y0) } -- only this is painted
     local Window = Style.panel():extend{ name = "kos_focus_ring", modal = true, takes_all = true }
     function Window:draw(p)
-        p:card(region.x, region.y, region.w, region.h, Style.dp(20), p.c.bar, p.c.stroke) -- one ground under all of them
+        p:round(region.x, region.y, region.w, region.h, Style.dp(20), p.c.bar) -- one ground under all of them
         p:hit(0, 0, w, h, Ring.close)
         p:hit(region.x, region.y, region.w, region.h, function() end)
         Ring.paint(p, slots, items, function() UIManager:setDirty("all", "ui") end)

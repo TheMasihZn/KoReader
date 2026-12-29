@@ -125,7 +125,7 @@ local function windowClass()
         local y, h, title_h = r.y + head + Style.pad(), r.h - head - 2 * Style.pad(), Style.q(1) - 2 * Style.pad()
         for i = 1, shown do
             local x = r.x + (i - 1) * (w + gap)
-            p:card(x, y, w, h, dp(8), c.card, c.stroke)
+            p:round(x, y, w, h, dp(8), c.card)
             if more and i == shown then
                 p:text("+" .. count - shown + 1, x, y, w, c.text, { size = 20, align = "center", middle = h })
                 p:hit(x, y, w, h, Windows.showSwitcher)
