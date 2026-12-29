@@ -65,6 +65,13 @@ function Dock.isDocked(widget)
     return state ~= nil and (widget == state.keyboard or (widget ~= nil and widget == state.dialog))
 end
 
+--- Width and height of the screen as if no keyboard were docked: a keyboard made now is laid out for it.
+function Dock.size()
+    if state then return state.w, state.h end
+    local Screen = require("device").screen
+    return Screen:getWidth(), Screen:getHeight()
+end
+
 local function supported(Device, Screen)
     if G_reader_settings and G_reader_settings:isFalse("dock_keyboard") then return false end
     if not (Device:isAndroid() and not Device:hasEinkScreen()) then return false end
@@ -167,6 +174,17 @@ function Dock.attach(keyboard)
     relayoutOthers(Screen:getSize(), state)
 end
 
+--- Another keyboard of the same height takes the place of the docked one: nothing has to be laid out again.
+-- True when it did.
+function Dock.adopt(from, to)
+    if not (state and state.keyboard == from and not state.dialog and to.dimen and from.dimen and to.dimen.h == from.dimen.h) then return false end
+    local class_paint = getmetatable(to).__index.paintTo
+    from.paintTo, state.keyboard = nil, to
+    to[1].dimen = require("ui/geometry"):new{ w = state.w, h = state.h }
+    to.paintTo = function(self, _, x, y) return class_paint(self, require("device").screen.full_bb, x, y) end
+    return true
+end
+
 function Dock.release()
     if not state then return end
     local Device = require("device")
@@ -244,6 +262,15 @@ function Dock.install()
     local InputDialog = require("ui/widget/inputdialog")
     local Device = require("device")
 
+    -- Sizes follow the shorter side of the screen. A docked keyboard makes a wide screen lower than it is wide: letters
+    -- and buttons must not get smaller with it.
+    local bySize = Device.screen.scaleBySize
+    Device.screen.scaleBySize = function(self, px)
+        if not state then return bySize(self, px) end
+        return bySize({ dpi_override = self.dpi_override, dpi = self.dpi,
+            getWidth = function() return state.w end, getHeight = function() return state.h end }, px)
+    end
+
     local onShow = VirtualKeyboard.onShow
     VirtualKeyboard.onShow = function(self, ...)
         local r = onShow(self, ...)
@@ -312,6 +339,7 @@ function Dock.install()
             return r
         end
     end
+    Dock.attachVisible = attachVisible
     UIManager:nextTick(attachVisible)
 end
 

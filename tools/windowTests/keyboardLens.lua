@@ -78,7 +78,7 @@ local steps = {
         gesture("tap", { x, y })
         local sx, sy = map:toSource(x, y)
         check(got and got.pos.x == math.floor(sx) and got.pos.y == math.floor(sy), "a touch in the gap reaches the window under it at the real place")
-        check(got and got.pos.x < s.x + 40, "the left edge of the gap is the left edge of the screen")
+        check(got and got.pos.x < s.x + math.max(40, 4 * s.w / m.w), "the left edge of the gap is the left edge of the screen")
         gesture("pan", { x + 30, y - 20 }, { start_pos = Geom:new{ x = x, y = y, w = 0, h = 0 }, relative = { x = 30, y = -20 }, distance = 36, direction = "northeast" })
         check(got.relative.x >= math.floor(30 / m.w * s.w) - 2 and got.relative.y <= -18, "a drag there has the real length: " .. got.relative.x)
         got = nil

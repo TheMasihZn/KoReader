@@ -1,14 +1,15 @@
 --[[--
 UniOS's programs in fixed groups, drawn into any rectangle: Home (windesktop.lua) and every empty place use this list.
 
-Each program has one place: its group, always in the same order. The pinned ones stand first as well. When everything
-fits on one page the icons grow until the page is full; otherwise it is several pages, with the names of the groups
-in the last row, where the thumb is: tap one to go there.
+The page fills from the lower end up, beginning on the side of the hand (apps/kos/ui/focus.lua): the pinned programs, the
+most used one first, then the groups, each always in the same order. When everything fits on one page the icons grow;
+otherwise it is several pages, with the names of the groups in the first row: tap one to go there.
 
     Grid.groups(apps, pins)                 pure: { { title, apps }, … }, without empty groups
     Grid.pages(groups, w, h, m)             pure: what stands where
     Grid.paint(p, x, y, w, h, state, on)    p = a painter of winstyle.lua; state = { page, pages }, kept by the caller;
-                                            on = { open(app), hold(app), refresh() }
+                                            on = { open(app), hold(app), refresh() };
+                                            state.taken(x, y, w, h) = true where something else stands already
     Grid.turn(state, by)                    true if there was such a page
 ]]
 
@@ -56,26 +57,52 @@ function Grid.groups(apps, pins)
     return out
 end
 
---- Pure: the groups one below the other on pages of w x h. m = { cell_w, cell_h, head, gap }.
--- A group goes on over the page where the room ends, so that only the last page can have some left. Returns the pages, each a list of
--- { group = number, y, first, last }, and the number of columns.
+--- Pure: the groups on pages of w x h, from the lower end up and from the hand's side on, so that the first program lies
+-- nearest to the thumb. m = { cell_w, cell_h, head, gap, side = "right"|"left"|"both", taken = fn(x, y, w, h) or nil }.
+-- The name of a group stands above its rows. A group goes on over the page where the room ends, so that only the last page
+-- can have some left. Returns the pages, each a list of { group = number, y (of the name), x, w (its row), first, last,
+-- cells = { { x, y }, … } }, and the number of columns.
 function Grid.pages(groups, w, h, m)
     local cols = math.max(1, math.floor(w / m.cell_w))
-    local whole = math.max(1, math.floor((h - m.head) / m.cell_h)) -- rows on an empty page
-    local pages, y = { {} }, 0
+    local cell_w = math.floor(w / cols)
+    local order = {}
+    for i = 1, cols do
+        local near = m.side == "both" and (i % 2 == 1 and cols - (i - 1) / 2 or i / 2) or m.side == "left" and i or cols + 1 - i
+        order[i] = (near - 1) * cell_w
+    end
+    local pages, floor, taken = { {} }, h, m.taken
+    local function free(y)
+        local out = {}
+        for _i, x in ipairs(order) do
+            if not (taken and taken(x, y, cell_w, m.cell_h)) then out[#out + 1] = x end
+        end
+        return out
+    end
     for i, group in ipairs(groups) do
         local at = 1
         while at <= #group.apps do
-            local need = math.ceil((#group.apps - at + 1) / cols)
-            local rows = math.floor((h - y - m.head) / m.cell_h)
-            if y > 0 and rows < 1 then
-                pages[#pages + 1], y, rows = {}, 0, whole
+            local part = { group = i, first = at, cells = {} }
+            while at <= #group.apps do
+                local y = floor - m.cell_h
+                if y < m.head and not (floor == h and #pages[#pages] == 0 and #part.cells == 0) then break end
+                local row = free(y)
+                for _i, x in ipairs(row) do
+                    if at > #group.apps then break end
+                    part.cells[#part.cells + 1] = { x = x, y = y }
+                    part.x, part.right = math.min(part.row == y and part.x or w, x), math.max(part.row == y and part.right or 0, x + cell_w)
+                    part.row = y
+                    at = at + 1
+                end
+                floor = y
             end
-            rows = math.min(need, math.max(1, rows))
-            local last = math.min(#group.apps, at + rows * cols - 1)
-            table.insert(pages[#pages], { group = i, y = y, first = at, last = last })
-            y = y + m.head + rows * m.cell_h + m.gap
-            at = last + 1
+            if #part.cells > 0 then
+                part.y, part.w, part.last = part.row - m.head, part.right - part.x, at - 1
+                floor = part.y - m.gap
+                table.insert(pages[#pages], part)
+            elseif #pages[#pages] == 0 then
+                taken = nil -- no program would ever fit beside what stands there
+            end
+            if at <= #group.apps then pages[#pages + 1], floor = {}, h end
         end
     end
     return pages, cols
@@ -92,12 +119,14 @@ function Grid.paint(p, x, y, w, h, state, on)
     local _ = require("gettext")
     local Style = require("apps/kos/winstyle")
     local dp, c = Style.dp, p.c
-    local groups = Grid.groups(state.apps or Style.apps(), Style.pins("kos_win_desktop"))
+    local groups = Grid.groups(state.apps or Style.apps(), require("apps/kos/ui/focus").order("programs", Style.pins("kos_win_desktop")))
     local name, heading = { size = 12, align = "center" }, { size = 13, bold = true }
     local line = p:lineHeight(name)
     local m, pages, cols
+    local side = state.side or require("apps/kos/ui/focus").hand()
     local function try(part, room)
-        m = { cell_w = dp(Grid.CELL * part), head = dp(26), gap = dp(6), icon = dp(38 * part) }
+        m = { cell_w = dp(Grid.CELL * part), head = dp(22), gap = dp(4), icon = dp(38 * part), side = side }
+        m.taken = state.taken and function(cx, cy, cw, ch) return state.taken(x + cx, y + cy, cw, ch) end
         m.cell_h = dp(6) + m.icon + dp(4) + 2 * line + dp(4)
         pages, cols = Grid.pages(groups, w, room, m)
         return #pages == 1
@@ -108,34 +137,28 @@ function Grid.paint(p, x, y, w, h, state, on)
     end
     if #pages > 1 then
         index_h = dp(36)
+        y = y + index_h -- the names of the groups stand at the upper end: the lower one is for what is pressed
         try(1, h - index_h)
     end
     state.pages = #pages
     state.page = math.max(1, math.min(state.page or 1, #pages))
-    -- what is left over goes between the rows, so that no page ends in an empty strip
-    local page = pages[state.page]
-    local rows = 0
-    for _i, part in ipairs(page) do rows = rows + math.ceil((part.last - part.first + 1) / cols) end
-    local bottom = page[#page].y + m.head + math.ceil((page[#page].last - page[#page].first + 1) / cols) * m.cell_h
-    local more = math.max(0, math.min(dp(18), math.floor((h - index_h - bottom) / rows)))
     local cell_w = math.floor(w / cols)
-    local above = 0 -- rows that got more room
-    for _i, part in ipairs(page) do
-        local top = y + part.y + above * more
-        above = above + math.ceil((part.last - part.first + 1) / cols)
-        p:text(_(groups[part.group].title), x + dp(4), top, w - dp(8), c.text2, { size = heading.size, bold = true, middle = m.head })
-        local left = #groups[part.group].apps - part.last
-        if left > 0 then -- the group goes on on the next page
-            p:text("+" .. left, x, top, w - dp(8), c.accent, { size = heading.size, align = "right", middle = m.head })
-            p:hit(x + w - dp(60), top - dp(6), dp(60), m.head + dp(8), function()
+    for _i, part in ipairs(pages[state.page]) do
+        local group = groups[part.group]
+        local align = side == "left" and "left" or "right"
+        p:text(_(group.title), x + part.x + dp(6), y + part.y, part.w - dp(12), c.text2, { size = heading.size, bold = true, align = align, middle = m.head })
+        local left = #group.apps - part.last
+        if left > 0 and part.w > 2 * cell_w then -- the group goes on on the next page
+            p:text("+" .. left, x + part.x + dp(6), y + part.y, part.w - dp(12), c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
+            p:hit(x + (align == "left" and part.x + part.w - dp(60) or part.x), y + part.y - dp(8), dp(60), m.head + dp(14), function()
                 Grid.turn(state, 1)
                 on.refresh()
             end)
         end
         for i = part.first, part.last do
-            local app = groups[part.group].apps[i]
-            local cx = x + (i - part.first) % cols * cell_w
-            local cy = top + m.head + math.floor((i - part.first) / cols) * (m.cell_h + more)
+            local app = group.apps[i]
+            local cell = part.cells[i - part.first + 1]
+            local cx, cy = x + cell.x, y + cell.y
             local ix, iy = cx + math.floor((cell_w - m.icon) / 2), cy + dp(6)
             p:app(app, ix, iy, m.icon)
             p:name(app.title, cx + dp(2), iy + m.icon + dp(4), cell_w - dp(4), c.text, name)
@@ -152,7 +175,7 @@ function Grid.paint(p, x, y, w, h, state, on)
         first[part.group] = first[part.group] or n
         if n == state.page then here[part.group] = true end
     end end
-    local iw, iy = math.floor(w / #groups), y + h - index_h
+    local iw, iy = math.floor(w / #groups), y - index_h
     local size = 13
     for _i, group in ipairs(groups) do -- one size for all of them
         while size > 9 and p:measure(_(group.title), { size = size, bold = true }) > iw - dp(4) do size = size - 1 end

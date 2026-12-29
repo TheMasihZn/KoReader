@@ -2,12 +2,12 @@
 Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
 
     the open windows, as cards with their last picture   tap: go there; the cross: close; Arrange: side by side, desktops …
-    the programs in their groups                         apps/kos/programgrid.lua
-    the most used switches of Quick settings             in the user's own order; All opens the rest
-    search, settings, power                              the last row, nearest to the thumb
+    the programs in their groups                         apps/kos/programgrid.lua, filled from the lower end up
+    the controls in rings around the focus               apps/kos/focusring.lua; the programs flow round them
+    search                                               the last row
+    the keyboard                                         open until it is put away (apps/kos/restkeyboard.lua)
 
-Nothing stays empty: without open windows their row isn't there and the programs get its room. On a screen that is much
-wider than high, windows and switches stand at the left and the programs at the right.
+Nothing stays empty: without open windows their row isn't there and the programs get its room.
 Hold a program for its menu, hold an empty spot for wallpaper and settings. A long press also fits the interface to
 the size of the window. The launcher plugin opens this page (event ShowAppLauncher).
 
@@ -18,37 +18,18 @@ the size of the window. The launcher plugin opens this page (event ShowAppLaunch
 
 local Desktop = {}
 
---- Pure: where the parts go on a page of w x h. dp(n) = n units in pixels. Each is { x, y, w, h }; windows is nil without any,
--- switches is nil on a page that is too low for them.
+--- Pure: where the parts go on a page of w x h. dp(n) = n units in pixels. Each is { x, y, w, h }; windows is nil without any.
+-- A low page (the keyboard is open) gives the windows a lower row.
 function Desktop.plan(w, h, windows, dp)
-    local pad, gap = dp(12), dp(10)
-    local foot, row, cards = dp(44), dp(68), dp(154)
-    local wide = w > 1.2 * h and w >= dp(560)
-    local out = { wide = wide }
-    local x, right = pad, w - pad
-    if wide then
-        local side = math.floor((w - 3 * pad) * 0.36)
-        local top = pad
-        if windows > 0 then
-            out.windows = { x = pad, y = top, w = side, h = math.min(cards, h - 2 * pad) }
-            top = top + out.windows.h + gap
-        end
-        if h - pad - top >= row then out.switches = { x = pad, y = top, w = side, h = h - pad - top } end
-        x = pad + side + pad
+    local pad, gap, foot = dp(12), dp(8), dp(44)
+    local out = {}
+    out.search = { x = pad, y = h - dp(8) - foot, w = w - 2 * pad, h = foot }
+    local top, bottom = dp(8), out.search.y - gap
+    if windows > 0 then
+        out.windows = { x = pad, y = top, w = w - 2 * pad, h = math.min(h < dp(640) and dp(62) or dp(154), bottom - top) }
+        top = top + out.windows.h + gap
     end
-    out.search = { x = x, y = h - pad - foot, w = right - x, h = foot }
-    local top, bottom = pad, out.search.y - gap
-    if not wide then
-        if windows > 0 then
-            out.windows = { x = x, y = top, w = right - x, h = cards }
-            top = top + cards + gap
-        end
-        if bottom - top >= row + dp(150) then
-            out.switches = { x = x, y = bottom - row, w = right - x, h = row }
-            bottom = bottom - row - gap
-        end
-    end
-    out.programs = { x = x, y = top, w = right - x, h = math.max(0, bottom - top) }
+    out.programs = { x = pad, y = top, w = w - 2 * pad, h = math.max(0, bottom - top) }
     return out
 end
 
@@ -62,8 +43,10 @@ end
 
 local Style = require("apps/kos/winstyle")
 local Grid = require("apps/kos/programgrid")
+local Focus = require("apps/kos/ui/focus")
+local Ring = require("apps/kos/focusring")
 
-local function desktopMenu()
+local function desktopMenu(fx, fy)
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
     local _ = require("gettext")
@@ -72,11 +55,15 @@ local function desktopMenu()
         return {{ text = text, align = "left", callback = function() UIManager:close(dialog); fn() end }}
     end
     local rows = {
+        row(_("Put the controls here"), function() Focus.setPoint(fx, fy) end),
         row(_("Change wallpaper"), function()
             local overview = require("pluginloader"):getPluginInstance("overview")
             if overview then overview:chooseWallpaper() end
         end),
     }
+    if Focus.point() then
+        table.insert(rows, 2, row(_("Put the controls into the corner"), function() Focus.setPoint() end))
+    end
     if G_reader_settings:readSetting("overview_wallpaper") then
         rows[#rows + 1] = row(_("Default wallpaper"), function()
             G_reader_settings:delSetting("overview_wallpaper")
@@ -97,12 +84,6 @@ local function desktopMenu()
     UIManager:show(dialog)
 end
 
---- The switches of Quick settings, in the user's order, and what a tap does. nil while that plugin is off.
-local function switches()
-    local plugin = require("pluginloader"):getPluginInstance("quicktoggles")
-    return plugin and plugin:switches()
-end
-
 local Window
 local function windowClass()
     if Window then return Window end
@@ -110,7 +91,6 @@ local function windowClass()
     local UIManager = require("ui/uimanager")
     local Geom = require("ui/geometry")
     local Event = require("ui/event")
-    local QuickTiles = require("apps/kos/quicktiles")
     local _ = require("gettext")
     Window = Style.panel():extend{ name = "kos_desktop", covers_fullscreen = true, takes_all = true, in_switcher = false,
         onPanelSwipe = function() end } -- replaced below: init looks whether there is one
@@ -118,7 +98,6 @@ local function windowClass()
     function Window:init()
         self.width, self.height = Screen:getWidth(), Screen:getHeight()
         self.programs = { page = 1 }
-        self.quick = switches()
         Style.panel().init(self)
         -- the taskbar is a child, so its touches reach it first
         self:_bar()
@@ -126,10 +105,6 @@ local function windowClass()
 
     function Window:_bar()
         self[1] = require("apps/kos/navbar").enabled() and require("apps/kos/wintaskbar"):new{ width = self.width } or nil
-    end
-
-    local function openQuick()
-        for _i, app in ipairs(Style.apps()) do if app.id == "quicktoggles" then return Style.open(app) end end
     end
 
     --- The open windows, the newest first.
@@ -156,7 +131,8 @@ local function windowClass()
             local app = win.kos_app
             p:hit(x, y, w, h, function() Windows.raise(win) end, function() Windows.windowMenu(win) end).opens = win
             local one = math.max(1, dp(1))
-            if not (app and LastFrame.paint(p, app, x + one, y + one, w - 2 * one, h - title_h, dp(7))) and app then
+            if h - title_h < dp(40) then -- a low row: names only
+            elseif not (app and LastFrame.paint(p, app, x + one, y + one, w - 2 * one, h - title_h, dp(7))) and app then
                 local icon = dp(40)
                 p:app(app, x + math.floor((w - icon) / 2), y + math.floor((h - title_h - icon) / 2), icon)
             end
@@ -172,73 +148,52 @@ local function windowClass()
         end
     end
 
-    --- The switches as round buttons with their names below; the last one opens all of them.
-    function Window:drawSwitches(p, r)
-        if not self.quick then return end
-        local dp, c = Style.dp, p.c
-        local row, round, icon = dp(68), dp(42), dp(22)
-        local tiles, ctx = self.quick.tiles, self.quick.ctx
-        local cols = math.max(2, math.floor(r.w / dp(Grid.CELL)))
-        local rows = math.max(1, math.floor(r.h / row))
-        local n = math.min(cols * rows - 1, #tiles)
-        rows = math.ceil((n + 1) / cols)
-        local w = math.floor(r.w / cols)
-        for i = 1, n + 1 do
-            local tile = i <= n and tiles[i]
-            local on = tile and QuickTiles.state(tile, ctx).active
-            local x, y = r.x + (i - 1) % cols * w, r.y + math.floor((i - 1) / cols) * row
-            local bx = x + math.floor((w - round) / 2)
-            p:round(bx, y, round, round, math.floor(round / 2), on and c.on or c.off)
-            local file = tile and (tile.icon_file or "resources/icons/mdlight/" .. (tile.icon or "kos.qs.plugin") .. ".svg")
-            local ix, iy = bx + math.floor((round - icon) / 2), y + math.floor((round - icon) / 2)
-            if file then Style.paintIcon(p.bb, file, p.x + ix, p.y + iy, icon) else p:icon("more", ix, iy, icon) end
-            p:text(tile and _(tile.title) or _("All"), x + dp(1), y + round + dp(3), w - dp(2), c.text, { size = 11, align = "center" })
-            if tile then
-                p:hit(x, y, w, row, function()
-                    self.quick.tap(tile, function() self:refresh() end)
-                end, function() self.quick.hold(tile) end)
-            else
-                p:hit(x, y, w, row, openQuick)
-            end
-        end
-    end
-
-    --- The last row: search over everything, settings, power.
+    --- Search over everything. What is typed on the open keyboard goes there too.
     function Window:drawSearch(p, r)
         local dp, c = Style.dp, p.c
-        local cell, icon = dp(44), dp(20)
-        local w = r.w - 2 * cell - dp(4)
-        p:card(r.x, r.y, w, r.h, math.floor(r.h / 2), c.field, c.stroke)
-        p:icon("search", r.x + dp(16), r.y + math.floor((r.h - dp(18)) / 2), dp(18))
-        p:text(_("Search"), r.x + dp(44), r.y, w - dp(58), c.text2, { size = 14, middle = r.h })
-        p:hit(r.x, r.y, w, r.h, function() require("apps/kos/usearch").show() end)
-        local x, y = r.x + r.w - 2 * cell, r.y + math.floor((r.h - icon) / 2)
-        p:icon("settings", x + math.floor((cell - icon) / 2), y, icon)
-        p:hit(x, r.y, cell, r.h, function()
-            for _i, app in ipairs(Style.apps()) do if app.id == "settings" then return Style.open(app) end end
-        end)
-        p:icon("power", x + cell + math.floor((cell - icon) / 2), y, icon)
-        p:hit(x + cell, r.y, cell, r.h, require("apps/kos/winstart").powerMenu)
+        local right = Focus.hand() ~= "left"
+        p:card(r.x, r.y, r.w, r.h, math.floor(r.h / 2), c.field, c.stroke)
+        p:icon("search", right and r.x + r.w - dp(34) or r.x + dp(16), r.y + math.floor((r.h - dp(18)) / 2), dp(18))
+        p:text(_("Search"), r.x + (right and dp(16) or dp(44)), r.y, r.w - dp(60), c.text2, { size = 14, align = right and "right" or "left", middle = r.h })
+        p:hit(r.x, r.y, r.w, r.h, function() require("apps/kos/usearch").show() end)
+    end
+
+    --- How much of the page is free above the keyboard.
+    local function freeHeight(h)
+        local KbdPlace = package.loaded["apps/kos/kbdplace"]
+        local place = KbdPlace and KbdPlace.get()
+        if not (place and place.visible and place.rect) or place.mode == "floating" then return h end
+        if require("ui/dock").isDocked(KbdPlace.keyboard) then return h end
+        return math.max(math.floor(h / 4), math.min(h, place.rect.y))
     end
 
     function Window:draw(p)
         local bar_h = self[1] and self[1].height or 0
         local h = self.height - bar_h
         p.bb:blitFrom(Style.wallpaper(self.width, h), p.x, p.y, 0, 0, self.width, h)
-        p:hit(0, 0, self.width, h, nil, desktopMenu)
+        p:hit(0, 0, self.width, h, nil, function()
+            local r, at = self.plan.programs, self.held or { x = 0, y = 0 }
+            desktopMenu((at.x - p.x - r.x) / r.w, (at.y - p.y - r.y) / math.max(1, r.h))
+        end)
         local area = Style.workArea(self.width, self.height) -- beside a bar at the left and docked windows
+        area.h = math.max(1, freeHeight(area.y + area.h) - area.y)
         local plan = Desktop.plan(area.w, area.h, #require("apps/kos/windows").list, Style.dp)
         self.plan = plan
-        for _i, name in ipairs{ "windows", "switches", "search", "programs" } do
+        for _i, name in ipairs{ "windows", "search", "programs" } do
             local r = plan[name]
             if r then r.x, r.y = r.x + area.x, r.y + area.y end
         end
         if plan.windows then self:drawWindows(p, plan.windows) end
-        if plan.switches then self:drawSwitches(p, plan.switches) end
         self:drawSearch(p, plan.search)
         self.programs.apps = Style.apps()
         require("apps/kos/claudeprograms").toDesktop(self.programs.apps)
         local r = plan.programs
+        -- the controls stand around the focus, and the programs flow round them
+        local size, gap = Style.dp(Focus.SIZE), Style.dp(Focus.GAP)
+        local slots, items = Ring.slots(r, Focus.hand(), Focus.point(), Style.dp), Ring.items("home")
+        self.controls = slots
+        self.programs.taken = function(x, y, w, h_) return Focus.blocked(slots, size, gap, x, y, w, h_) end
+        Ring.paint(p, slots, items, function() self:refresh() end)
         Grid.paint(p, r.x, r.y, r.w, r.h, self.programs, { open = Style.open, hold = Style.appMenu, refresh = function() self:refresh() end })
         if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end
     end
@@ -256,6 +211,7 @@ local function windowClass()
 
     -- A long press also fits the interface to the window (a resize that Android didn't report), then its menu opens.
     function Window:onPanelHold(arg, ges)
+        self.held = ges and ges.pos
         require("apps/kos/displayprofiles").rescaleOnHold()
         return Style.panel().onPanelHold(self, arg, ges)
     end

@@ -210,6 +210,8 @@ end)
 -- The area the user drew for the thumb: characters, pointing stick, functions around it (apps/kos/thumbinput.lua).
 -- Before DragShape, which draws the trail of a touch and has to see it first; after the lens, because it lies above it.
 pcall(function() require("apps/kos/thumbinput").install() end)
+-- UniOS: the keyboard stays open under every program until it is put away (apps/kos/restkeyboard.lua)
+pcall(function() require("apps/kos/restkeyboard").install() end)
 -- Every word that is typed gets a character of its own (apps/kos/wordicons.lua)
 pcall(function() require("apps/kos/wordicons").install() end)
 -- One shape for everything that is dragged, and the pen's trail (apps/kos/dragshape.lua)

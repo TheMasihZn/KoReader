@@ -1,0 +1,13 @@
+Controls in rings around one point under the hand, all the same least distance apart, and a keyboard that is always open.
+
+Why: masih, 2026-12-29: the keyboard is open by default and goes only when the user puts a page there; the screen fills from
+one side; the more global a control, the nearer it is to a point the user chooses, radially, not out of the corner; one
+least distance for all; Back at the lower right; the place of controls follows the hand (right, left, both), apart from the
+direction of the language; what is pressed most lies under the hand; pixels are drawn as late and as rarely as possible.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/focus.lua (places), focusring.lua (the controls), restkeyboard.lua (the keyboard),
+  programgrid.lua, windesktop.lua, wintaskbar.lua, kbdplace.lua, frontend/ui/dock.lua (adopt)
+- Used by: Home, the bar, every program (the button with dots in the bar)
+- Settings: kos_hand, kos_focus (each also _wide for the unfolded screen), kos_press_counts, kos_keyboard_open, kos_keyboard_away
+- Check: tools/corridor/focus_test.lua (part of test.lua), tools/windowTests/run.sh focus (DOCK=1: as on Android)

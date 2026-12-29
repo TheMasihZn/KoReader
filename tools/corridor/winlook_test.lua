@@ -115,7 +115,7 @@ local function run(check)
     check(ok, "the parts of the taskbar never overlap")
     local function unit(n) return n end
     local wide = Taskbar.layout(680, 5, unit, { arrow = true, voice = true, battery = true })
-    check(wide.date and wide.status and wide.fixed == 1 and wide.left == 104 and wide.tray == 150, "an unfolded phone shows everything")
+    check(wide.date and wide.status and wide.fixed == 2 and wide.left == 104 and wide.tray == 150, "an unfolded phone shows everything")
 
     local g = Start.grid(500, 400, 84, 80, 47)
     check(g.cols == 5 and g.rows == 5 and g.pages == 2, "Start grid")

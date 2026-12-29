@@ -1,0 +1,4 @@
+[["centres",360,500,"right",false],["centres",360,500,"left",false],["centres",360,500,"both",false],["centres",360,500,"right",[0.5,0.5]],["centres",360,500,"both",[0.2,0.9]]]
+[["slots",360,500,332,472,8],["slots",360,500,180,250,9],["slots",120,120,28,92,20]]
+[["rank",["voice","keyboard","wifi","night"],{}],["rank",["voice","keyboard","wifi","night"],{"night":4}],["rank",["voice","keyboard","wifi","night"],{"night":12,"voice":10}],["rank",["voice","keyboard","wifi","night"],{"wifi":40,"voice":10}]]
+[["wanted",{},"home"],["wanted",{},"book"],["wanted",{"book":false},"book"],["wanted",{"home":true},"home"]]

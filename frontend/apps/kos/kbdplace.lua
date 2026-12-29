@@ -42,6 +42,8 @@ local KbdPlace = {
     FLOAT_W = 0.72,      -- default floating width, share of the screen width
     FLOAT_MIN_W = 0.40,
     SPLIT_GAP = 0.30,    -- share of the width left empty between the two halves
+    SPLIT_GAP_NARROW = 0.10, -- the same on a phone
+    HAND_DP = 440,       -- as wide is a keyboard for one hand on a wide screen
     WIDE_DP = 600,       -- this wide (dp) or more: an unset mode means split
     last_gap = nil,      -- the free middle of a split keyboard (screen pixels), or nil
     last_halves = nil,   -- { left = rect, right = rect } of a split or apart keyboard, or nil
@@ -123,10 +125,25 @@ function KbdPlace.splitIndex(widths)
 end
 
 --- pure: the mode in force. saved = keyboard_mode (nil when never chosen); w_px and dpi of the screen.
-function KbdPlace.effectiveMode(saved, w_px, dpi)
+-- hand = "right", "left" or "both" (apps/kos/ui/focus.lua), or nil: both hands have a half each, one hand has all keys.
+function KbdPlace.effectiveMode(saved, w_px, dpi, hand)
     if KbdPlace.MODES[saved] then return saved end
+    if hand then return hand == "both" and "split" or "docked" end
     local dp = (w_px or 0) / (((dpi and dpi > 0) and dpi or 160) / 160)
     return dp >= KbdPlace.WIDE_DP and "split" or "docked"
+end
+
+function KbdPlace.isWide(w, dpi) return w / (((dpi and dpi > 0) and dpi or 160) / 160) >= KbdPlace.WIDE_DP end
+
+--- pure: the width left empty between the halves; a narrow screen needs its width for the keys.
+function KbdPlace.splitGap(w, dpi)
+    return math.floor(w * (KbdPlace.isWide(w, dpi) and KbdPlace.SPLIT_GAP or KbdPlace.SPLIT_GAP_NARROW))
+end
+
+--- pure: the width of a docked keyboard for one hand. On a wide screen the keys lie together on the side of that hand.
+function KbdPlace.handWidth(w, dpi, hand)
+    local dp = ((dpi and dpi > 0) and dpi or 160) / 160
+    return (hand == "both" or not hand or w / dp < KbdPlace.WIDE_DP) and w or math.floor(KbdPlace.HAND_DP * dp)
 end
 
 --- pure: the free middle of a split keyboard: between the halves, as tall as they are.
@@ -261,25 +278,36 @@ function KbdPlace.mode()
         w = (sc.full_bb and sc.full_bb:getWidth()) or (sc.getWidth and sc:getWidth()) or 0
         dpi = (sc.getDPI and sc:getDPI()) or 160
     end
-    return KbdPlace.effectiveMode(setting("keyboard_mode", nil), w, dpi)
+    return KbdPlace.effectiveMode(setting("keyboard_mode", nil), w, dpi, require("apps/kos/ui/focus").hand())
 end
 
 --- How many pixels at the bottom a keyboard over the windows leaves free, so that it doesn't cover the bar of the
 -- window under it (masih, 2026-12-26). Always the same, so the keyboard has one place for good. (reach and split mode)
 function KbdPlace.lift()
     local ok, WinTitleBar = pcall(require, "apps/kos/wintitlebar")
+    -- a keyboard that is always there has the windows above it, with their bars (apps/kos/restkeyboard.lua)
+    if require("apps/kos/restkeyboard").enabled() then return KbdPlace.barHeight() end
     if not ok or not WinTitleBar.atBottom() or not require("apps/kos/winstyle").enabled() then return 0 end
-    local ok_nav, NavBar = pcall(require, "apps/kos/navbar")
-    local taskbar = ok_nav and NavBar.enabled() and NavBar.height() or 0
-    return WinTitleBar.heightFor() + taskbar
+    return WinTitleBar.heightFor() + KbdPlace.barHeight()
+end
+
+--- The bar with Back and Home, where every window draws its own: a docked keyboard stands above it, as it does above the
+-- one bar for the whole screen on Android.
+function KbdPlace.barHeight()
+    local ok, NavBar = pcall(require, "apps/kos/navbar")
+    return ok and require("apps/kos/winstyle").enabled() and NavBar.enabled() and NavBar.height() or 0
 end
 
 --- The space a dialog leaves for the keyboard, measured from the lower edge of the screen, with some distance above it.
 function KbdPlace.room(keyboard)
     local r, mode = keyboard.placement_rect, KbdPlace.slot and "slot" or KbdPlace.mode()
     if not r or mode == "floating" or mode == "slot" then return keyboard.dimen end
+    local _w, whole = require("ui/dock").size()
+    if whole > require("device").screen:getHeight() then -- a keyboard is docked already: the screen ends above it
+        return require("ui/geometry"):new{ w = keyboard.dimen.w, h = 0 }
+    end
     local h = keyboard.dimen.h
-    if mode ~= "docked" then h = math.max(0, require("device").screen:getHeight() - r.y) end
+    if mode ~= "docked" or KbdPlace.barHeight() > 0 then h = math.max(0, require("device").screen:getHeight() - r.y) end
     return require("ui/geometry"):new{ w = keyboard.dimen.w, h = h + require("ui/size").padding.default }
 end
 
@@ -358,6 +386,8 @@ local function relayout()
     UIManager:setDirty("all", "ui")
 end
 
+KbdPlace.relayout = relayout
+
 function KbdPlace.setMode(mode)
     if not KbdPlace.MODES[mode] then return end
     save("keyboard_mode", mode)
@@ -378,6 +408,10 @@ function KbdPlace.seamFor(kh)
 end
 
 function KbdPlace.announce(keyboard, rect, gap, halves, seam)
+    keyboard.place = { rect, gap, halves, seam }
+    -- one that is only being made doesn't take the place of the one on the screen
+    local now = KbdPlace.keyboard
+    if now and now ~= keyboard and now.visible and not keyboard.visible then return end
     KbdPlace.keyboard = keyboard
     KbdPlace.last_rect = rect
     KbdPlace.last_gap = gap
@@ -392,7 +426,8 @@ end
 
 --- Called when the keyboard opens or closes: the layout manager reserves its space only while it is up.
 function KbdPlace.visibilityChanged(keyboard)
-    KbdPlace.announce(keyboard, KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves, KbdPlace.last_seam)
+    local place = keyboard.place or { KbdPlace.last_rect, KbdPlace.last_gap, KbdPlace.last_halves, KbdPlace.last_seam }
+    KbdPlace.announce(keyboard, place[1], place[2], place[3], place[4])
 end
 
 function KbdPlace.forget(keyboard)

@@ -25,15 +25,16 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    Corners are 8 round for cards, 4 for controls.
 2. **Bar**: 48 high, along the whole bottom edge, once for the whole screen: below windows, books and the keyboard.
    Where the system cannot keep that strip free, each window draws the same bar at its own bottom.
-   - Left end: a round back button in a cell 44 wide, 32 across, in the accent colour with a white arrow (black at night);
-     it shrinks by 4 while it is pressed. Tap: exactly what the system's own Back does, one step (close the menu, dialog or
-     window in front; from the file manager or a book with nothing left to go back to: the desktop). Hold: straight to
-     the desktop. Then the voice, 60 wide (tap: dictate). While someone speaks only
-     the voice part is drawn again, not the bar.
-   - Right end, from the edge: a 12 wide strip (tap: show the desktop), clock over date 76 wide, battery, Wi-Fi.
-     Clock, battery and Wi-Fi open the quick settings. The bar is redrawn at each full minute.
-   - Middle: Home, then the apps. Home opens the page of homePage.function, which has the open windows, all programs,
-     search and the switches; on that page it goes back to the window that was in front. Hold it: the window list.
+   - Which end: as for the right hand here; for the left hand everything is mirrored. With both hands Home lies at the other end.
+   - Right end, from the corner: a round back button in a cell 44 wide, 32 across, in the accent colour with a white arrow (black at
+     night); it shrinks by 4 while it is pressed. Tap: exactly what the system's own Back does, one step (close the menu,
+     dialog or window in front; from the file manager or a book with nothing left to go back to: Home). Hold: straight to
+     Home. Then Home, the controls (focusControls.function, over the program in front), the voice, 60 wide (tap: dictate).
+     While someone speaks only the voice part is drawn again, not the bar.
+   - Then the apps, from the hand outwards. Home opens the page of homePage.function; on that page it goes back to the window
+     that was in front. Hold it: the window list.
+   - Far end: a 12 wide strip (tap: Home), clock over date 76 wide, battery, Wi-Fi. They open the quick settings. At each
+     full minute only the bar is drawn again.
    - **Which apps** (step `bar`): the pinned ones in their order, then each open app that is not pinned, in the order of
      its first window. All windows of one app share one button; a window of no known app gets its own button. When
      there is room for only n: from the end, leave out pinned apps without a window; then cut the rest at n.

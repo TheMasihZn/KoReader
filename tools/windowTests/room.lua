@@ -36,7 +36,7 @@ os.execute("mkdir -p /tmp/windowTests/books; seq 1 4000 > /tmp/windowTests/books
 add(function() A = open("studio") end) add(function() end)
 add(function()
     local w, h = W.smallest(A.kos_app)
-    check(A.workspace and A.place == "float" and A.rect.w == math.min(w, SW) and A.rect.h <= h and A.rect.h >= math.min(h, SH * 0.8), "first the smallest window " .. sz(A.rect))
+    check(A.workspace and A.place == "float" and A.rect.w == math.min(w, SW) and A.rect.h <= h and A.rect.h >= math.min(h, SH * 0.8), "first the smallest window " .. sz(A.rect) .. " wanted " .. w .. "x" .. h)
     local b = A.title_bar
     check(not b.on_minimize and not b.on_maximize and b.on_float and b.on_close, "no minimize, no maximize; float and close")
     shot("first") first = A.rect:copy() B = open("formulas")

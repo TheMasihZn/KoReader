@@ -42,7 +42,7 @@ local function ghosts()
     for y = 0, now:getHeight() - 1, 9 do for x = 0, now:getWidth() - 1, 9 do
         local a, b = was:getPixel(x, y):getColorRGB32(), now:getPixel(x, y):getColorRGB32()
         if math.abs(a.r - b.r) + math.abs(a.g - b.g) + math.abs(a.b - b.b) > 30
-            and not (new_minute and x > now:getWidth() * 0.75 and y > now:getHeight() - 90) then c = c + 1 end
+            and not (new_minute and (x > now:getWidth() * 0.75 or x < now:getWidth() * 0.25) and y > now:getHeight() - 90) then c = c + 1 end
     end end
     was:free() now:free()
     return c

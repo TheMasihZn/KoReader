@@ -221,7 +221,7 @@ function StartPage.go()
     -- 1. Close any visible VirtualKeyboard first so Dock releases cleanly
     for i = #stack, 1, -1 do
         local w = stack[i] and stack[i].widget
-        if w and isVirtualKeyboard(w) then
+        if w and isVirtualKeyboard(w) and not w.resting then
             pcall(UIManager.close, UIManager, w)
         end
     end

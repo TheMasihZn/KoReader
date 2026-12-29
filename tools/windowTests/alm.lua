@@ -102,7 +102,9 @@ local steps = {
         check(keyboard() == k and dialog:getInputText() == "abc", "the keyboard and the text stay")
         UIManager:close(card())
         for i = 3, 4 do -- the lower corners lie on keys, also on those of a split keyboard
-            touch("hold", CORNERS[i][1], CORNERS[i][2]) touch("hold_release", CORNERS[i][1], CORNERS[i][2])
+            local r = k.placement_rect -- the bar may lie below the keys
+            local y = math.min(CORNERS[i][2], r.y + r.h - 6)
+            touch("hold", CORNERS[i][1], y) touch("hold_release", CORNERS[i][1], y)
             check(not card(), "a key keeps its long press " .. i)
         end
     end,

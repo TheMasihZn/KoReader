@@ -197,6 +197,9 @@ dofile("tools/corridor/uiparts_test.lua")(check)
 -- Saved functions: their examples, on the code -----------------------------------
 dofile("tools/corridor/functioncases_test.lua")(check)
 
+-- Controls around the hand, the keyboard that is always open ----------------------
+dofile("tools/corridor/focus_test.lua")(check)
+
 -- Q lists as a folder tree ------------------------------------------------------
 dofile("tools/corridor/qtree_tree_test.lua")(check)
 

@@ -116,6 +116,25 @@ function STEPS.windowsLook()
     }
 end
 
+function STEPS.focusControls()
+    local Focus, Rest = require("apps/kos/ui/focus"), require("apps/kos/restkeyboard")
+    local function round(v) return math.floor(v + 0.5) end
+    return {
+        centres = function(w, h, hand, saved)
+            local out = {}
+            for i, c in ipairs(Focus.centres({ x = 0, y = 0, w = w, h = h }, hand, saved or nil, Focus.SIZE)) do out[i] = { round(c.x), round(c.y) } end
+            return out
+        end,
+        slots = function(w, h, x, y, most)
+            local out = {}
+            for i, s in ipairs(Focus.slots({ x = 0, y = 0, w = w, h = h }, { x = x, y = y }, Focus.SIZE, Focus.GAP, most)) do out[i] = { round(s.x), round(s.y), s.ring } end
+            return out
+        end,
+        rank = Focus.rank,
+        wanted = Rest.decide,
+    }
+end
+
 function STEPS.homePage()
     local Home, Grid = require("apps/kos/windesktop"), require("apps/kos/programgrid")
     return {
@@ -142,7 +161,7 @@ function STEPS.homePage()
         end,
         plan = function(w, h, windows)
             local plan, out = Home.plan(w, h, windows, function(n) return n end), {}
-            for i, name in ipairs{ "windows", "programs", "switches", "search" } do
+            for i, name in ipairs{ "windows", "programs", "search" } do
                 local r = plan[name]
                 out[i] = r and { r.x, r.y, r.w, r.h } or false
             end

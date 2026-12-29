@@ -938,6 +938,11 @@ function VirtualKeyboard:_applyPlacementMetrics(win_w, win_h)
     elseif KbdPlace.mode() == "floating" then
         local r = KbdPlace.floatRect(win_w, win_h, self.height, KbdPlace.floatFrac())
         w = r.w
+    elseif KbdPlace.mode() == "docked" then
+        w = KbdPlace.handWidth(win_w, Screen:getDPI(), require("apps/kos/ui/focus").hand())
+        if w >= win_w then return end
+        self.width = w -- the keys lie closer together and keep their height
+        return
     else
         return
     end
@@ -1204,8 +1209,8 @@ function VirtualKeyboard:addKeys()
     local ok_st, KbdStick = pcall(require, "apps/kos/kbdstick")
     self.stick_side, self.stick_w = nil, 0
     if mode == "split" or mode == "apart" then
-        split_gap = math.floor(self.width * KbdPlace.SPLIT_GAP)
-        if ok_st and KbdStick.enabled() then
+        split_gap = mode == "apart" and math.floor(self.width * KbdPlace.SPLIT_GAP) or KbdPlace.splitGap(self.width, Screen:getDPI())
+        if ok_st and KbdStick.enabled() and (mode == "apart" or KbdPlace.isWide(self.width, Screen:getDPI())) then -- a phone needs the width for keys
             self.stick_side, self.stick_w = KbdStick.side(), KbdStick.width(Screen:getDPI())
         end
         base_key_width = math.floor((self.width - split_gap - self.stick_w
@@ -1351,7 +1356,7 @@ function VirtualKeyboard:addKeys()
     -- Point our top-level dimen to the relevant widget, keyboard_frame
     keyboard_frame.dimen = keyboard_frame:getSize()
     self.dimen = keyboard_frame.dimen
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local sw, sh = require("ui/dock").size()
     local at -- top-left corner when the keyboard is not at the bottom
     if KbdPlace and KbdPlace.slot then
         local r = KbdPlace.slot
@@ -1375,11 +1380,24 @@ function VirtualKeyboard:addKeys()
         end
         self.placement_rect = { x = at.x, y = at.y, w = self.dimen.w, h = self.dimen.h }
     else
+        local size = Geom:new{ w = sw, h = sh }
+        if KbdPlace then size.h = size.h - KbdPlace.barHeight() end
+        sh = size.h
         self[1] = BottomContainer:new{
-            dimen = Screen:getSize(),
+            dimen = size,
             keyboard_frame,
         }
-        self.placement_rect = { x = math.floor((sw - self.dimen.w) / 2), y = sh - self.dimen.h,
+        local kx = math.floor((sw - self.dimen.w) / 2)
+        if KbdPlace and self.width < sw * 0.9 then -- for one hand on a wide screen: at its side
+            kx = require("apps/kos/ui/focus").hand() == "left" and 0 or sw - self.dimen.w
+            local keyboard = self
+            self[1].paintTo = function(container, bb, x, y)
+                local top = y + container.dimen.h - keyboard.dimen.h
+                bb:paintRect(x, top, container.dimen.w, keyboard.dimen.h, keyboard:_paper())
+                container[1]:paintTo(bb, x + kx, top)
+            end
+        end
+        self.placement_rect = { x = kx, y = sh - self.dimen.h,
             w = self.dimen.w, h = self.dimen.h }
     end
     if KbdPlace then KbdPlace.announce(self, self.placement_rect) end
@@ -1391,7 +1409,7 @@ local REACH_RANK = { [" "] = 1, [""] = 2, ["\n"] = 3, [""] = 4, ["⌥"] = 
 function VirtualKeyboard:_addReachKeys(KbdPlace)
     local ReachKeys = require("apps/kos/reachkeys")
     local ok_sw, SwipeType = pcall(require, "apps/kos/swipetype")
-    local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local sw, sh = require("ui/dock").size()
     local area = KbdPlace.reachArea(sw, sh, Screen:getDPI(),
         G_reader_settings:readSetting("keyboard_reach_area"), self.key_padding, KbdPlace.lift())
     local specs, list, count = {}, {}, 1
@@ -1479,7 +1497,7 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     end
     local left, right = frame(left_vgroup), frame(right_vgroup)
     local ls, rs = left:getSize(), right:getSize()
-    local sw, full_h = Screen:getWidth(), Screen:getHeight()
+    local sw, full_h = require("ui/dock").size()
     local kh = math.max(ls.h, rs.h)
     local sh = full_h - (KbdPlace and KbdPlace.lift() or 0)
     local lr, rr
