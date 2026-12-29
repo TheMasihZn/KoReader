@@ -120,8 +120,13 @@ local steps = {
         check(not Style.dark() and Theme.current().id == "day", "the pale theme")
         UIManager:setDirty("all", "ui")
         shot("day")
-        local id = Theme.add("Mine") -- not in the window: it has to notice
-        UIManager:getTopmostVisibleWidget():handleEvent(Event:new("ScreenResize"))
+        button("Add a theme")
+        UIManager:getTopmostVisibleWidget():setInputText("Mine")
+        button("Add")
+    end,
+    function()
+        local id = Theme.current().id
+        check(Theme.current().name == "Mine", "added by hand and used at once")
         Theme.setColor(id, "background", "#123b2a")
         Theme.setColor(id, "primary", "#123b2a")
         check(Style.dark() and Theme.current().id == id, "an own theme, now with a dark background")
@@ -138,7 +143,9 @@ local steps = {
         UIManager:setDirty("all", "ui")
         shot("mine")
         check(panel():value(item("theme")) == "Mine", "the controls show what is used now")
-        Theme.remove(id)
+        check(table.concat(item("theme").spec.options, " "):find("Mine", 1, true), "its name is in the list of themes")
+        button("Remove")
+        button("Remove")
         check(Theme.current().id == "night", "removed: the first dark theme again")
         require("apps/kos/iconeditor").open{ title = "Characters", about = "", tile = "none" }
     end,
