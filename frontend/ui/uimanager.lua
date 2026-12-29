@@ -1006,6 +1006,10 @@ function UIManager:sendEvent(event)
         end
     end
 
+    -- UniOS: the keyboard lies on top of the window it types into. A touch beside its keys is for that window: its
+    -- buttons and its ✕ (dialogs have is_always_active for this, ordinary windows don't).
+    local under_keyboard = top_widget.is_keyboard and event.handler == "onGesture" and self:_windowBeside(top_widget, event.args[1])
+
     -- If the event was not consumed (no handler returned true), active widgets (from top to bottom) can access it.
     -- NOTE: _window_stack can shrink/grow when widgets are closed (CloseWidget & Close events) or opened.
     --       Simply looping in reverse would only cover the list shrinking, and that only by a *single* element,
@@ -1028,7 +1032,7 @@ function UIManager:sendEvent(event)
                     end
                 end
             end
-            if widget.is_always_active then
+            if widget.is_always_active or widget == under_keyboard then
                 -- Widget itself is flagged always active, let it handle the event
                 -- NOTE: is_always_active widgets are currently widgets that want to show a VirtualKeyboard or listen to Dispatcher events
                 if widget:handleEvent(event) then
@@ -1041,6 +1045,19 @@ function UIManager:sendEvent(event)
         else
             i = i - 1
         end
+    end
+end
+
+--- The window below `keyboard`, if the touch began beside the keys.
+function UIManager:_windowBeside(keyboard, ges)
+    local pos = ges and (ges.start_pos or ges.pos)
+    if not pos then return end
+    for _, r in pairs(keyboard.halves_rect or { keyboard.placement_rect or keyboard.dimen }) do
+        if pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h then return end
+    end
+    for i = #self._window_stack, 1, -1 do
+        local widget = self._window_stack[i].widget
+        if not widget.toast and not widget.is_keyboard then return widget end
     end
 end
 
