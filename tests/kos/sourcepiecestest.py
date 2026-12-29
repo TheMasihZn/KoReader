@@ -15,7 +15,7 @@ F = ROOT / "functions/sourcePieces.function/sourcePieces"
 n = bad = 0
 for given, want in zip(F.with_suffix(".input").read_text().splitlines(), F.with_suffix(".output").read_text().splitlines(), strict=True):
     c = json.loads(given)
-    got = P.piece(c, patterns) if isinstance(c, str) else {k: sorted(v) for k, v in P.needs(set(c["files"]), c["files"], patterns).items()}
+    got = P.piece(c, patterns) if isinstance(c, str) else {k: sorted(v) for k, v in P.needs(set(c["files"]), c["files"], c["base"], patterns).items()}
     n += 1
     if got != json.loads(want):
         bad += 1

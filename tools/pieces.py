@@ -10,7 +10,8 @@ which piece a file belongs to.
         UniOS-<id>-<version>.qap for each of them, with everything of that piece that changed since the base, and cards.json:
         the description each file gets on Google Drive (title, about, base, needs), which the program Modules reads.
 
-needs: a changed file asks with require("…") for a file that changed in another piece, so that one must come too.
+needs: a changed file asks with require("…") for a file of another piece that is new, or uses a name of it that the base's version
+does not have. So a piece can come alone whenever the base has all it calls.
 Only committed files count. A package is always complete since the base, so a newer one replaces an older one of the same piece.
 """
 import argparse
@@ -76,8 +77,13 @@ def module_file(name, files):
     return next((p for p in (f"frontend/{path}.lua", f"{path}.lua") if p in files), None)
 
 
-def needs(files, texts, patterns):
-    """{ piece: set of pieces }. files: the changed ones; texts: { path: text } of the Lua files among them."""
+def names(text):
+    return set(re.findall(r"[.:]\s*([A-Za-z_]\w*)", text))
+
+
+def needs(files, texts, before, patterns):
+    """{ piece: set of pieces }. files: the changed ones; texts: { path: text } of the Lua files among them; before: the same in the
+    base, without those that are new."""
     out = collections.defaultdict(set)
     for path, text in texts.items():
         me = piece(path, patterns)
@@ -86,7 +92,7 @@ def needs(files, texts, patterns):
             if beside and beside + name + ".lua" in files:
                 continue
             f = module_file(name, files)
-            if f and piece(f, patterns) != me:
+            if f and piece(f, patterns) != me and (f not in before or names(text) & (names(texts[f]) - names(before[f]))):
                 out[me].add(piece(f, patterns))
     return out
 
@@ -101,8 +107,9 @@ def changed(base, patterns):
     return out
 
 
-def content(path):
-    return git("show", f"HEAD:{path}", raw=True)
+def content(path, at="HEAD", raw=False):
+    b = git("show", f"{at}:{path}", raw=True)
+    return b if raw else b.decode("utf-8", "replace")
 
 
 def build(a, titles, patterns):
@@ -111,7 +118,9 @@ def build(a, titles, patterns):
     if wanted - set(diff):
         raise SystemExit(f"nothing changed in {', '.join(sorted(wanted - set(diff)))}")
     files = {f for fs, _ in diff.values() for f in fs}
-    ask = needs(files, {f: content(f).decode("utf-8", "replace") for f in files if f.endswith(".lua")}, patterns)
+    lua = [f for f in files if f.endswith(".lua")]
+    old = set(git("ls-tree", "-r", "--name-only", "-z", a.base))
+    ask = needs(files, {f: content(f) for f in lua}, {f: content(f, a.base) for f in lua if f in old}, patterns)
     left = {n for w in wanted for n in ask[w]} - wanted
     cards = {}
     for name in sorted(wanted):
@@ -121,7 +130,7 @@ def build(a, titles, patterns):
             for f in fs:
                 to = Path(t) / "tree" / f
                 to.parent.mkdir(parents=True, exist_ok=True)
-                to.write_bytes(content(f))
+                to.write_bytes(content(f, raw=True))
             if not fs:
                 raise SystemExit(f"{name} only lost files ({', '.join(gone)}): put them into the next base")
             title = titles.get(name, name)
