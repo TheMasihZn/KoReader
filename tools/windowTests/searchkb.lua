@@ -28,7 +28,8 @@ local steps = {
     function() shot("hits") local d = dlg()
         check(#d.buttons > 2, "hits are there") log("rows", #d.buttons)
         local f, _w, whole = d.dialog_frame.dimen, Dock.size()
-        check(f.y >= 0 and f.y + f.h <= whole - kb().dimen.h, "ends at " .. (f.y + f.h) .. ", the keyboard begins at " .. (whole - kb().dimen.h))
+        local least = #d.buttons <= 3 and f.h > d[1].dimen.h -- not even one hit fits: bent into the gap of a split keyboard
+        check(least and require("apps/kos/kbdplace").overlays() or f.y >= 0 and f.y + f.h <= whole - kb().dimen.h, "ends at " .. (f.y + f.h) .. ", the keyboard begins at " .. (whole - kb().dimen.h))
         log("charpos", dlg()._input_widget.charpos, "area", dlg()[1].dimen.h, "frame", f.y, f.h)
         kb():addChar("t") end,
     function() check(dlg():getInputText() == "not", "typed on at the end: " .. dlg():getInputText()) log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end,

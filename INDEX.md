@@ -384,7 +384,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (198)
+## Tools and tests (199)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -572,6 +572,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/rescale.lua](tools/windowTests/rescale.lua)
 - [tools/windowTests/room.lua](tools/windowTests/room.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
+- [tools/windowTests/searchkb.lua](tools/windowTests/searchkb.lua)
 - [tools/windowTests/share.lua](tools/windowTests/share.lua)
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
