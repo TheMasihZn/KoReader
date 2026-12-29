@@ -334,6 +334,9 @@ function AlphabetApp:showCharacters()
             or _("Type a word on your keyboard and its character appears here: the line of a finger gliding over the keys.") }
         local cell = Screen:scaleBySize(92)
         local columns = math.max(1, math.floor(width / cell))
+        local reader = ButtonTable:new{ width = width, show_parent = w, buttons = { {
+            { text = _("Read a picture…"), enabled = #list > 0, callback = function() self:choosePicture() end },
+        } } }
         local function buttons(pages)
             return ButtonTable:new{ width = width, show_parent = w, buttons = { {
                 { text = "‹", enabled = page > 1, callback = function() page = page - 1 win:refresh() end },
@@ -344,7 +347,7 @@ function AlphabetApp:showCharacters()
                 { text = "›", enabled = page < pages, callback = function() page = page + 1 win:refresh() end },
             } } }
         end
-        local rest = height - group[1]:getSize().h - note:getSize().h - buttons(1):getSize().h
+        local rest = height - group[1]:getSize().h - note:getSize().h - reader:getSize().h - buttons(1):getSize().h
         local rows = math.max(1, math.floor(rest / cell))
         local pages = math.max(1, math.ceil(#list / (rows * columns)))
         page = math.min(page, pages)
@@ -361,6 +364,7 @@ function AlphabetApp:showCharacters()
             table.insert(group, line)
         end
         table.insert(group, note)
+        table.insert(group, reader)
         table.insert(group, buttons(pages))
         return group
     end }
@@ -446,6 +450,75 @@ function AlphabetApp:showWord(word, done)
         return group
     end
     win = AppWindow:open{ title = r.word, on_close = keep, build = build }
+end
+
+---------------------------------------------------------------- a picture with characters
+
+function AlphabetApp:choosePicture()
+    require("apps/kos/winexplorer").choose({ mode = "open", title = _("Read a picture"),
+        extensions = { "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg" } }, function(paths) if paths[1] then self:readPicture(paths[1]) end end)
+end
+
+--- Shows the picture and the words whose characters are in it (apps/kos/wordread.lua), one after the other as they are found.
+function AlphabetApp:readPicture(path)
+    local WordRead = require("apps/kos/wordread")
+    local RenderImage = require("ui/renderimage")
+    local ok, bb = pcall(RenderImage.renderImageFile, RenderImage, path)
+    if not ok or not bb then self:say(_("This picture can't be opened.")) return end
+    local w, h = bb:getWidth(), bb:getHeight()
+    local k = math.min(1, 1000 / math.max(w, h)) -- more tells nothing new and takes longer
+    if k < 1 then
+        w, h = math.max(1, math.floor(w * k)), math.max(1, math.floor(h * k))
+        bb = RenderImage:scaleBlitBuffer(bb, w, h, true)
+    end
+    local grey = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    grey:fill(Blitbuffer.COLOR_WHITE) -- what is transparent is paper
+    if bb:getType() == Blitbuffer.TYPE_BBRGB32 or bb:getType() == Blitbuffer.TYPE_BB8A then grey:alphablitFrom(bb, 0, 0, 0, 0, w, h)
+    else grey:blitFrom(bb, 0, 0, 0, 0, w, h) end
+    bb:free()
+
+    local found, state, win = {}, _("Looking for characters…"), nil
+    local open = true
+    local task = coroutine.create(function()
+        local page = WordRead.page(WordIcons.words(), w, h, WordRead.ink(w, h, function(x, y) return grey:getPixel(x, y).a end), function(done, all)
+            state = T(_("Reading %1 of %2"), done, all)
+            coroutine.yield()
+        end)
+        local known = 0
+        for _i, hit in ipairs(page) do known = known + (hit.word and 1 or 0) end
+        found = page
+        state = #page == 0 and _("No line was found in this picture.") or T(_("%1 of %2 characters read."), known, #page)
+    end)
+    local function go()
+        if not open then return end
+        local fine, why = coroutine.resume(task)
+        if not fine then state = tostring(why) end
+        win:refresh()
+        if coroutine.status(task) ~= "dead" then UIManager:scheduleIn(0.01, go) end
+    end
+    win = AppWindow:open{ title = _("Read a picture"), on_close = function() open = false UIManager:unschedule(go) grey:free() end, build = function(window, width, height)
+        local group = VerticalGroup:new{ align = "left" }
+        local text = WordRead.text(found)
+        local bar = ButtonTable:new{ width = width, show_parent = window, buttons = { {
+            { text = _("Copy"), enabled = text ~= "", callback = function()
+                require("device").input.setClipboardText(text)
+                self:say(_("Copied."), 1)
+            end },
+            { text = _("Another picture…"), callback = function() window:close() self:choosePicture() end },
+        } } }
+        local words = TextBoxWidget:new{ face = Font:getFace("cfont", 20), width = width, text = text ~= "" and text or " " }
+        local note = TextBoxWidget:new{ face = Font:getFace("infont", 14), width = width, text = state .. "\n"
+            .. _("It reads only words whose character is in your list, each as one line that touches no other. Anything else is shown as ?.") }
+        local rest = height - bar:getSize().h - words:getSize().h - note:getSize().h
+        local fit = math.min(width / w, math.max(Screen:scaleBySize(80), rest) / h, 1)
+        table.insert(group, require("ui/widget/imagewidget"):new{ image = grey, image_disposable = false,
+            width = math.max(1, math.floor(w * fit)), height = math.max(1, math.floor(h * fit)) })
+        table.insert(group, words)
+        table.insert(group, note)
+        table.insert(group, bar)
+        return group
+    end }
+    UIManager:scheduleIn(0.1, go)
 end
 
 function AlphabetApp:drawWord(word, done) -- luacheck: ignore 212

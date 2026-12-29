@@ -32,6 +32,15 @@ local got = {}
 for i, hit in ipairs(WR.page(W, w, h, dark)) do got[i] = tostring(hit.word) end
 assert(table.concat(got, " ") == "hello world friend too finger coffee", table.concat(got, " "))
 
+-- from greys, dark on light and light on dark
+for _, look in ipairs{ { 40, 210 }, { 230, 30 } } do
+    local steps = 0
+    local seen = WR.ink(w, h, function(x, y) return look[dark(x, y) and 1 or 2] + (x + y) % 5 end)
+    local text = WR.text(WR.page(W, w, h, seen, function(done, all) steps = steps + 1 assert(done == steps and all == 6) end))
+    assert(text == "hello world friend\ntoo finger coffee" and steps == 6, text)
+end
+assert(#WR.shapes(9, 9, WR.ink(9, 9, function() return 255 end)) == 0, "an empty page")
+
 local shapes = WR.shapes(w, h, dark)
 assert(#shapes == 6)
 for _, s in ipairs(shapes) do -- the smallest box: ink at each of its sides

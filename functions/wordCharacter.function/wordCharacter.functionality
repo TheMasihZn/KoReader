@@ -40,7 +40,8 @@
    icon is asked for, and kept so that it stays the same, but it is not in the list until it is typed.
 8. **Read a line.** Its terms against all characters: up to 0.30 the nearest is written, with a space, up to 0.40 it is offered;
    the next three stand beside it. Only when the finger lifts, because a pause may lie in the middle of a word.
-9. **Read a picture.** Dark pixels that hang together are one character; take the smallest box around them, less the width of
+9. **Read a picture** (My characters, Read a picture). Make it 1000 pixels at most. Ink and paper part where the two groups of
+   greys differ most; the paper is what there is more of. Ink pixels that hang together are one character; take the smallest box around them, less the width of
    the line. Draw every known character from its terms at angles up to 45 degrees, make its box as large, and take the mean
    distance from the line to the ink and from the ink to the line. Up to 0.035 of the box it is that word. To get the picture's
    own terms, pull the drawn line onto the ink a few times and take its terms again.

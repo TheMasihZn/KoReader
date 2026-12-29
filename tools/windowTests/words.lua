@@ -53,6 +53,15 @@ add(function(k) local file=WI.file("window") check(file and require("libs/libkor
 add(function(k) app.plugin:showWord("friend",function() end) U:scheduleIn(0.4,function() win=W.list[#W.list] shot("word") local p=find(win.content or win,function(w) return w.items and w.specs end) check(p,"controls")
   local before=WI.words():get("friend").form p.changed("angle",40) p.state.angle=40 p.state.corners=40 p.changed("corners",40) U:scheduleIn(0.2,function() shot("changed") check(WI.words():get("friend").form==before,"kept on closing only") win:close() U:scheduleIn(0.2,function() local r=WI.words():get("friend") check(r.form~=before and r.own and r.base==before,"changed: "..tostring(r.how))
   local form=r.form Feed.emit{word="friend",lang="en",aspect=2.4,keys=WI.words().boards.en.keys,path={{0.1,0.1},{0.9,0.9}}} check(WI.words():get("friend").form==form,"typing never changes it") k() end) end) end) end)
+-- read from a picture
+add(function(k) local BB=require("ffi/blitbuffer") local b=BB.new(1300,700,BB.TYPE_BBRGB32) b:fill(BB.COLOR_WHITE)
+  local function put(w,x,y,size) for _,q in ipairs(WS.draw(WI.words():icon(w).series,900)) do b:paintRect(math.floor(x+size*q[1]),math.floor(y+size*q[2]),5,5,BB.COLOR_BLACK) end end
+  put("coffee",220,180,260) put("water",650,190,240) put("picture",1050,180,240) put("better",300,500,280) put("minimum",800,500,250) b:paintRect(1050,420,130,120,BB.COLOR_BLACK)
+  for i=0,60 do b:paintRect(1080+i,500+i%9*9,5,5,BB.COLOR_BLACK) end PIC=OUT.."/"..TAG.."-in.png" b:writePNG(PIC) b:free()
+  check(button(chars,"Read a picture…"),"button") app.plugin:choosePicture() U:scheduleIn(0.4,function() shot("choose") local top=U:getTopmostVisibleWidget() check(top.choosing,"the chooser") U:close(top) app.plugin:readPicture(PIC)
+  local t0=ms() local function look() local r=W.list[#W.list] local seen=find(r.content or r,function(w) return type(w.text)=="string" and w.text:find("coffee water picture") end)
+    if not seen and ms()-t0<15000 then return U:scheduleIn(0.2,look) end
+    shot("read") check(seen and seen.text:find("better minimum ?",1,true),"read: "..tostring(seen and seen.text)) L("read",seen and seen.text:gsub("\n"," / "),math.floor(ms()-t0).." ms") button(r,"Copy").callback() check(Dev.input.getClipboardText():find("minimum"),"copied") r:close() k() end U:scheduleIn(0.3,look) end) end)
 -- written by its line on the thumb area
 add(function(k) local pts={} for i=0,95 do local a=2*math.pi*i/96 pts[#pts+1]={SW-dp(120)+dp(100)*math.cos(a),SH-dp(170)+dp(110)*math.sin(a)} end TI.setOn(true) U:scheduleIn(0.2,function() follow(pts,function() check(TI.shown(),"area") k() end) end) end)
 local function line(w,size) local p=WS.draw(WI.words():get(w).series,90) for _,q in ipairs(p) do q[1],q[2]=SW-dp(120)+size*q[1],SH-dp(170)+size*q[2] end return p end

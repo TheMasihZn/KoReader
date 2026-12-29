@@ -12,7 +12,9 @@ reads it: every known one is drawn from its terms and laid over the pixels, and 
     WordRead.shapes(w, h, dark)             dark(x, y) -> true for ink, x = 0 … w - 1; -> { { x0, y0, x1, y1, n, xs, ys }, … }
     WordRead.read(words, shape, n)          -> { { word =, distance =, angle = }, … }, the nearest first
     WordRead.series(shape, known, angle)    -> the terms of the picture's character
-    WordRead.page(words, w, h, dark)        -> { { word =, distance =, box = }, … } in reading order
+    WordRead.page(words, w, h, dark, step)  -> { { word =, distance =, box = }, … } in reading order; step(done, all) after each
+    WordRead.ink(w, h, grey)                -> dark for shapes and page, from grey(x, y) = 0 … 255: the paper is what there is more of
+    WordRead.text(page)                     -> the words as lines of text, "?" for one or more that are none of them
 Pure Lua: tests/kos/wordreadtest.lua.
 ]]
 
@@ -57,6 +59,28 @@ function WordRead.shapes(w, h, dark)
         end
     end end
     return out
+end
+
+--- Ink and paper apart where the two groups of greys differ most (Otsu); light ink on a dark ground is ink as well.
+function WordRead.ink(w, h, grey)
+    local count, value, sum = {}, {}, 0
+    for v = 0, 255 do count[v] = 0 end
+    for y = 0, h - 1 do for x = 0, w - 1 do
+        local v = grey(x, y)
+        value[y * w + x], count[v], sum = v, count[v] + 1, sum + v
+    end end
+    local n, below, part, best, limit = w * h, 0, 0, 0, -1
+    for v = 0, 254 do
+        below, part = below + count[v], part + v * count[v]
+        if below > 0 and below < n then
+            local d = below * (n - below) * (part / below - (sum - part) / (n - below)) ^ 2
+            if d > best then best, limit = d, v end
+        end
+    end
+    below = 0
+    for v = 0, limit do below = below + count[v] end
+    local dark = below <= n / 2
+    return function(x, y) return limit >= 0 and (value[y * w + x] <= limit) == dark end
 end
 
 ---------------------------------------------------------------- compare
@@ -178,26 +202,44 @@ function WordRead.series(shape, known, angle)
     end
 end
 
-function WordRead.page(words, w, h, dark)
-    local shapes, out = WordRead.shapes(w, h, dark), {}
-    -- in lines: a shape belongs to a line when its middle lies within the line's height
-    table.sort(shapes, function(a, b) return a.y0 + a.y1 < b.y0 + b.y1 end)
+function WordRead.page(words, w, h, dark, step)
+    local shapes, out, largest = {}, {}, 0
+    local all = WordRead.shapes(w, h, dark)
+    local function side(s) return math.max(s.x1 - s.x0, s.y1 - s.y0) end
+    for _, s in ipairs(all) do largest = math.max(largest, side(s)) end
+    for _, s in ipairs(all) do if side(s) >= largest / 20 then shapes[#shapes + 1] = s end end -- not dust
+    -- in lines, the highest shapes first: another one belongs to a line when they share half the height of the lower one
+    table.sort(shapes, function(a, b) return a.y1 - a.y0 > b.y1 - b.y0 end)
     local lines = {}
     for _, s in ipairs(shapes) do
-        local l = lines[#lines]
-        if l and (s.y0 + s.y1) / 2 <= l.y1 then
-            l[#l + 1], l.y1 = s, math.max(l.y1, s.y1)
-        else lines[#lines + 1] = { s, y1 = s.y1 } end
+        local into
+        for _, l in ipairs(lines) do
+            if math.min(l.y1, s.y1) - math.max(l.y0, s.y0) + 1 >= (s.y1 - s.y0) / 2 then into = l break end
+        end
+        if into then into[#into + 1] = s else lines[#lines + 1] = { s, y0 = s.y0, y1 = s.y1 } end
     end
-    for _, l in ipairs(lines) do
+    table.sort(lines, function(a, b) return a.y0 + a.y1 < b.y0 + b.y1 end)
+    for at, l in ipairs(lines) do
         table.sort(l, function(a, b) return a.x0 < b.x0 end)
         for _, s in ipairs(l) do
             local hit = WordRead.read(words, s, 1)[1]
             local known = hit and hit.distance <= WordRead.NEAR
-            out[#out + 1] = { word = known and hit.word or nil, distance = hit and hit.distance, angle = hit and hit.angle, box = s }
+            out[#out + 1] = { word = known and hit.word or nil, distance = hit and hit.distance, angle = hit and hit.angle, box = s, line = at }
+            if step then step(#out, #shapes) end
         end
     end
     return out
+end
+
+function WordRead.text(page)
+    local t, last = {}, nil
+    for i, hit in ipairs(page) do
+        local new = i > 1 and hit.line ~= page[i - 1].line
+        if new then t[#t + 1] = "\n" elseif last and hit.word then t[#t + 1] = " " elseif last and last ~= "?" then t[#t + 1] = " " end
+        if new or hit.word or last ~= "?" then t[#t + 1] = hit.word or "?" end -- several unknown ones side by side are one "?"
+        last = hit.word or "?"
+    end
+    return table.concat(t)
 end
 
 return WordRead
