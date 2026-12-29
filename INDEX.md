@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (215)
+## kos modules (216)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -283,6 +283,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **tasks**: [frontend/apps/kos/tasks.lua](frontend/apps/kos/tasks.lua) — What runs in UniOS, how much of the phone's processing it uses, and how much it may use (functions/taskLimits.function).
 - **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — One Telegram bot as a way into UniOS: what a message means, who may send it, what is asked first. Pure Lua, no network and no screen: updates go in, calls for Telegram come out in…
 - **telegramnet**: [frontend/apps/kos/telegramnet.lua](frontend/apps/kos/telegramnet.lua) — The way to Telegram: calls in a process of their own, so the screen never waits, over TLS that is checked.
+- **texkeys**: [frontend/apps/kos/texkeys.lua](frontend/apps/kos/texkeys.lua) — TexKeys: LaTeX keys and masih's own keys on UniOS's main keyboard (masih 2026-12-29: the system's keyboard turns into the LaTeX keyboard, with LaTeX keys and personal keys; a pers…
 - **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — A theme is a list of colours and nothing else (masih, 2026-12-29; functions/themeColors.function): one for the background and one for primary, secondary, tertiary. Every control a…
 - **threefinger**: [frontend/apps/kos/threefinger.lua](frontend/apps/kos/threefinger.lua) — Three fingers on a window: pull them together or apart to resize it, move them to move it.
 - **thumbinput**: [frontend/apps/kos/thumbinput.lua](frontend/apps/kos/thumbinput.lua) — The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be done there. Asked for by masih, 2026-12-23. In words: fu…
@@ -381,7 +382,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (190)
+## Tools and tests (192)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -461,6 +462,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/systeminput_test.lua](tools/corridor/systeminput_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
 - [tools/corridor/test_threadsToGit.py](tools/corridor/test_threadsToGit.py)
+- [tools/corridor/texkeys_test.lua](tools/corridor/texkeys_test.lua)
 - [tools/corridor/threadsToGit.py](tools/corridor/threadsToGit.py)
 - [tools/corridor/toipa_test.lua](tools/corridor/toipa_test.lua)
 - [tools/corridor/triggers_test.lua](tools/corridor/triggers_test.lua)
@@ -540,6 +542,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
 - [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
+- [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
