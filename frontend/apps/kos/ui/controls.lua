@@ -460,6 +460,13 @@ local function class()
         self.dimen.w, self.dimen.h = width, self.height
     end
 
+    --- True when the highest control has no room, so that it would never be seen.
+    function Panel:tooLow()
+        local highest = 0
+        for _i, c in ipairs(self.items) do highest = math.max(highest, c.box.h) end
+        return self.full > self.height and highest > self.height - dp(8)
+    end
+
     --- Shown whole or not at all: no line is cut in half at the edge.
     function Panel:seen(c)
         local y = c.top - self.offset

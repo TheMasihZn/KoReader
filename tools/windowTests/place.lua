@@ -93,6 +93,23 @@ add(1, function()
     if f then f:close() end
     window():close()
 end)
+-- a low window: the controls are seen, the picture gives its place when it must
+add(1, function() open("pendulums") end)
+add(1, function() find(window(), "Parameters").callback() end)
+add(1, function()
+    local win, dp = window(), require("apps/kos/winstyle").dp
+    for _, h in ipairs{ 260, 280, 400, 700 } do
+        local y = win.build(win, math.min(win.content_width or 648, dp(320)), dp(h)).y
+        local panel = y[2] or y[1]
+        local count = 0
+        for _, c in ipairs(panel.items) do if panel:seen(c) then count = count + 1 end end
+        check(count > 0, "a control is seen at a height of " .. h)
+        log("seen", count, "of", #panel.items, "height", h, y[2] and "with the picture" or "without")
+    end
+    win:refresh()
+    find(win, "Formulas").callback()
+    win:close()
+end)
 -- more rows than fit: the next display, the buttons stay
 local AppWindow = require("apps/kos/appwindow")
 add(1, function()

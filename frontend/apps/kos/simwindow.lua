@@ -187,7 +187,11 @@ function SimWindow.open(o)
             return state.picture
         end } or line(tostring(scene))
         if state.params then -- the picture gets what the controls leave, at least 0.3
-            y[2] = controls(win, width, math.floor(height * 0.7) - buttons:getSize().h - Screen:scaleBySize(14))
+            local below = buttons:getSize().h + Screen:scaleBySize(14)
+            y[2] = controls(win, width, math.floor(height * 0.7) - below)
+            if y[2]:tooLow() then -- a low window: the controls get the place of the picture
+                y[1], y[2], state.picture = controls(win, width, height - below), nil, nil
+            end
             return { y = y }
         end
         if o.zoom then
