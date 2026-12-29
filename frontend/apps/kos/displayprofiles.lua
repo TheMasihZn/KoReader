@@ -85,7 +85,7 @@ function DisplayProfiles.refreshSizes()
         TitleBar.title_subtitle_v_padding = Screen:scaleBySize(3)
         TitleBar.button_padding = Screen:scaleBySize(11)
         if Font then
-            TitleBar.title_face_fullscreen = Font:getFace("smalltfont")
+            TitleBar.title_face_fullscreen = Font:getFace("smalltfont", 17)
             TitleBar.title_face_not_fullscreen = Font:getFace("x_smalltfont", 17)
             TitleBar.subtitle_face = Font:getFace("xx_smallinfofont")
             TitleBar.info_text_face = Font:getFace("x_smallinfofont")

@@ -782,7 +782,7 @@ function Menu:naturalWidth()
         widest = math.max(widest, w)
     end
     if self.title and self.title_bar and not self.no_title then -- and the title with a button on both sides
-        local t = TextWidget:new{ text = self.title, face = self.title_face or Font:getFace("smalltfont"), bold = true }
+        local t = TextWidget:new{ text = self.title, face = self.title_face or Font:getFace("smalltfont", 17), bold = true }
         widest = math.max(widest, t:getSize().w + 2 * Screen:scaleBySize(48))
         t:free()
     end

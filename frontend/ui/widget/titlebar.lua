@@ -27,7 +27,7 @@ local TitleBar = OverlapGroup:extend{
 
     title = "",
     title_face = nil, -- if not provided, one of these will be used:
-    title_face_fullscreen = Font:getFace("smalltfont"),
+    title_face_fullscreen = Font:getFace("smalltfont", 17),
     title_face_not_fullscreen = Font:getFace("x_smalltfont", 17), -- not larger than the lines and icons below it
     -- by default: single line, truncated if overflow -- the default could be made dependent on self.fullscreen
     title_multilines = false, -- multilines if overflow
