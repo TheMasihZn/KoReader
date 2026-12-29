@@ -76,7 +76,7 @@ function Bubble:paintTo(bb, x, y)
     bb:paintBorder(x, y, self.width, self.h, Size.border.thin, LIGHT, Size.radius.window)
     -- ▶ / ■
     local bx, by, r = x + pad, y + pad, math.floor(self.btn / 2)
-    bb:paintCircle(bx + r, by + r, r, DARK)
+    require("apps/kos/winstyle").circle(bb, bx + r, by + r, r, DARK)
     local playing = self.app:isPlaying(self.note)
     if playing then
         local s = math.floor(r * 0.7)
@@ -135,7 +135,7 @@ function Mic:paintTo(bb, x, y)
     local b = self:button()
     local cx, cy, r = b.x + math.floor(b.w / 2), b.y + math.floor(b.h / 2), math.floor(b.w / 2)
     if app.state == "idle" then
-        bb:paintCircle(cx, cy, r, DARK)
+        require("apps/kos/winstyle").circle(bb, cx, cy, r, DARK)
         -- a microphone: a capsule and its stand
         local cw, ch = math.floor(r * 0.42), math.floor(r * 0.8)
         bb:paintRoundedRect(cx - math.floor(cw / 2), cy - math.floor(ch * 0.7), cw, ch, Blitbuffer.COLOR_WHITE, math.floor(cw / 2))
@@ -148,7 +148,7 @@ function Mic:paintTo(bb, x, y)
     end
     -- recording: ● time, the live waveform, and the way out
     local grow = math.floor(r * (1 + (app.level or 0) / 31 * 0.35))
-    bb:paintCircle(cx, cy, grow, DARK)
+    require("apps/kos/winstyle").circle(bb, cx, cy, grow, DARK)
     if app.state == "locked" then
         local s = math.floor(r * 0.6)
         bb:paintRect(cx - math.floor(s / 2), cy - math.floor(s / 2), s, s, Blitbuffer.COLOR_WHITE) -- ■

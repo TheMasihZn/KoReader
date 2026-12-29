@@ -31,5 +31,18 @@ for _, night in ipairs{ 0, 1 } do
         end
     end
 end
+-- A circle has the colour of a rectangle beside it (play and microphone in voice notes).
+for _, night in ipairs{ 0, 1 } do
+    local bb = Blitbuffer.new(80, 40, Blitbuffer.TYPE_BBRGB32)
+    bb:fill(Blitbuffer.COLOR_WHITE)
+    bb:setInverse(night)
+    require("apps/kos/winstyle").circle(bb, 20, 20, 12, Blitbuffer.COLOR_BLACK)
+    bb:paintRect(50, 10, 20, 20, Blitbuffer.COLOR_BLACK)
+    checks = checks + 1
+    if bb:getInverse() ~= night then failed = failed + 1 print("FAIL the picture's inversion changed") end
+    bb:setInverse(0)
+    checks = checks + 1
+    if bb:getPixel(20, 20).r ~= bb:getPixel(60, 20).r then failed = failed + 1 print("FAIL night " .. night .. ": the circle has another colour") end
+end
 print("nightcorners: " .. checks .. " checks, " .. failed .. " failures")
 os.exit(failed == 0 and 0 or 1)

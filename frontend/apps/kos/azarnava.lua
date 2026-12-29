@@ -153,7 +153,7 @@ if ok_ui then
         if f.spark then bb:paintRect(x + f.spark.x - c, y + f.spark.y - c, c * 3, c * 3, ink) end
         for _, p in ipairs(f.flying) do bb:paintRect(x + p.x, y + p.y, c, c, ink) end
         local r = f.core.r * (f.core_lit and 1.4 or 1)
-        bb:paintCircle(x + f.core.x, y + f.core.y, math.floor(r + 0.5), ink)
+        require("apps/kos/winstyle").circle(bb, x + f.core.x, y + f.core.y, math.floor(r + 0.5), ink)
     end
 
     function Face:onCloseWidget()

@@ -186,6 +186,15 @@ end
 
 function Style.dp(n) return require("device").screen:scaleBySize(n) end
 
+--- A filled circle in the colours of everything round it. KOReader's circles are painted without C, so on Android in night mode
+-- they alone are inverted twice (ui/widget/container/framecontainer.lua): black on black.
+function Style.circle(bb, x, y, r, color)
+    local inverse = os.getenv("IS_ANDROID") and bb:getInverse() == 1
+    if inverse then bb:setInverse(0) end
+    bb:paintCircle(x, y, r, color)
+    if inverse then bb:setInverse(1) end
+end
+
 --- An {r, g, b} colour for painting. Night mode inverts the whole screen, so it is inverted here first.
 function Style.color(rgb)
     return require("apps/kos/material").toColor(rgb, Style.dark())
