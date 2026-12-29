@@ -43,11 +43,7 @@ local State = {
 
 ---------------------------------------------------------------- Q storage & append-only log
 
-local function qRoot()
-    local saved = G_reader_settings and G_reader_settings:readSetting("q_root")
-    if type(saved) == "string" and saved ~= "" then return saved end
-    return "/sdcard/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 local function ensureDir(path)
     if lfs.attributes(path, "mode") == "directory" then return true end

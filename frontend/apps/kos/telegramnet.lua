@@ -96,6 +96,7 @@ local function tls(cafile, timeout, state)
         return conn
     end
 end
+Net.tls = tls -- apps/kos/drive.lua sends its key over the same checked way
 
 ---------------------------------------------------------------- one request
 

@@ -64,11 +64,15 @@ RCLONE_COMMON=(
     --exclude "/koreader/history/**" --exclude "/koreader/history.lua*" --exclude "/koreader/docsettings/**"
     --exclude "/koreader/ota/**" --exclude "/koreader/clipboard/**" --exclude "/koreader/crash*.log"
     --exclude "/koreader/unified.lua"
+    # UniOS Connect: the layout needs its owner's permission, the run log holds whole commands
+    --exclude "/.q/state/layout/**" --exclude "/.q/state/run/**"
+    # packages come piece by piece, as the user decides (apps/kos/pieces.lua); *.new are half files
+    --exclude "/packages/**" --exclude "/.q/settings/*.new" --exclude "/masterRecord/*.new"
     # secrets never leave the device (same list as QSecrets.kt)
     --ignore-case
     --exclude "*.key" --exclude "*.token" --exclude "*.secret" --exclude "*.pem"
     --exclude "*.p12" --exclude "*.pfx" --exclude "*.jks" --exclude "*.keystore"
-    --exclude ".env" --exclude ".env.*" --exclude "credentials.json"
+    --exclude ".env" --exclude ".env.*" --exclude "credentials.json" --exclude "google.json" --exclude "client_secret*"
     --exclude "id_rsa*" --exclude "id_ed25519*" --exclude "id_ecdsa*"
     --exclude "secrets/**" --exclude ".secrets/**"
 )

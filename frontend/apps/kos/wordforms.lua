@@ -207,7 +207,7 @@ local function here()
 end
 
 local function qRoot()
-    return (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+    return require("apps/kos/qfractal").here()
 end
 
 function WordForms.ownFile() return qRoot() .. "/keyboard/forms.tsv" end

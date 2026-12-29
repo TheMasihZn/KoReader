@@ -7,26 +7,33 @@ their characters); Send gives its meaning to the computer: "cmd:…" lines go th
 (open apps, search, bots, when), plain text is put together and sent the same way.
 New character: draw the same shape three times, then type what it means, or pick any action of UniOS
 (apps/kos/actions.lua) from a list. The thumb area (apps/kos/thumbinput.lua) reads the same characters.
+Words: every word typed on a keyboard appears by itself, as the line of a finger gliding over its keys, kept as a Fourier
+series (apps/kos/wordsigns.lua, wordicons.lua). Its terms can be changed here, or the word drawn by hand; then it stays so.
 File: <home>/kosMagic/magic.jsonl, the same format as the magicCharset repo (Python reads it too).
 ]]
 local AppWindow = require("apps/kos/appwindow")
 local Blitbuffer = require("ffi/blitbuffer")
+local Controls = require("apps/kos/ui/controls")
 local ButtonDialog = require("ui/widget/buttondialog")
 local ButtonTable = require("ui/widget/buttontable")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local Home = require("apps/kos/home")
+local HorizontalGroup = require("ui/widget/horizontalgroup")
 local InfoMessage = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local InputDialog = require("ui/widget/inputdialog")
 local Actions = require("apps/kos/actions")
 local MC = require("apps/kos/magiccharset")
 local ThumbInput = require("apps/kos/thumbinput")
+local WordIcons = require("apps/kos/wordicons")
+local WordSigns = require("apps/kos/wordsigns")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local Widget = require("ui/widget/widget")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 local T = require("ffi/util").template
@@ -263,9 +270,33 @@ function Row:paintTo(bb, x, y)
     note:free()
 end
 
+-- One word: its character as an icon, the word below. A dot marks those the user changed or drew.
+local WordCell = InputContainer:extend{ size = 92, record = nil, on_tap = nil }
+
+function WordCell:init()
+    self.dimen = Geom:new{ x = 0, y = 0, w = self.size, h = self.size }
+    self.ges_events = { CellTap = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } } }
+end
+
+function WordCell:getSize() return self.dimen end
+function WordCell:onCellTap() self.on_tap() return true end
+
+function WordCell:paintTo(bb, x, y)
+    self.dimen.x, self.dimen.y = x, y
+    local text = TextWidget:new{ text = self.record.word .. (self.record.own and " •" or ""), face = Font:getFace("cfont", 14), max_width = self.size - 8 }
+    local t = text:getSize()
+    local icon = self.size - t.h - Screen:scaleBySize(8)
+    local file = WordIcons.file(self.record)
+    if file then require("apps/kos/winstyle").paintIcon(bb, file, x + math.floor((self.size - icon) / 2), y + Screen:scaleBySize(4), icon) end
+    text:paintTo(bb, x + math.floor((self.size - t.w) / 2), y + self.size - t.h)
+    text:free()
+end
+
 function AlphabetApp:showCharacters()
     local A = self:alphabet()
+    local W = WordIcons.words()
     local win
+    local page = 1
     local function tapped(r)
         local d
         local function button(text, fn) return { { text = text, callback = function() UIManager:close(d) fn() end } } end
@@ -277,7 +308,7 @@ function AlphabetApp:showCharacters()
         } }
         UIManager:show(d)
     end
-    win = AppWindow:open{ title = _("My characters"), build = function(w, width)
+    local function drawn(w, width)
         local group = VerticalGroup:new{ align = "left" }
         for _i, r in ipairs(A:list()) do table.insert(group, Row:new{ width = width, record = r, on_tap = tapped, show_parent = w }) end
         table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 14), width = width, text = (#A:list() == 0
@@ -285,8 +316,235 @@ function AlphabetApp:showCharacters()
             .. "\n\n" .. _("Operators: op:reverse op:mirror op:flip op:turn op:join op:blend. A row runs in postfix order: the characters, then the operator.")
             .. "\n" .. T(_("File: %1"), A.path) })
         return group
+    end
+    local show = "words"
+    local unwatch = WordIcons.watch(function() if win and show == "words" then page = 1 win:refresh() end end)
+    win = AppWindow:open{ title = _("My characters"), on_close = unwatch, build = function(w, width, height)
+        local group = VerticalGroup:new{ align = "left" }
+        local list = W:list()
+        local function tab(id, text)
+            return { text = text, enabled = show ~= id, callback = function() show = id win:refresh() end }
+        end
+        table.insert(group, ButtonTable:new{ width = width, show_parent = w, buttons = { {
+            tab("words", T(_("Words (%1)"), #list)), tab("drawn", T(_("Drawn by me (%1)"), #A:list())),
+        } } })
+        if show == "drawn" then table.insert(group, drawn(w, width)) return group end
+        local note = TextBoxWidget:new{ face = Font:getFace("infont", 14), width = width, text = #list > 0
+            and _("The newest first. Tap a word to change its character.")
+            or _("Type a word on your keyboard and its character appears here: the line of a finger gliding over the keys.") }
+        local cell = Screen:scaleBySize(92)
+        local columns = math.max(1, math.floor(width / cell))
+        local reader = ButtonTable:new{ width = width, show_parent = w, buttons = { {
+            { text = _("Read a picture…"), enabled = #list > 0, callback = function() self:choosePicture() end },
+        } } }
+        local function buttons(pages)
+            return ButtonTable:new{ width = width, show_parent = w, buttons = { {
+                { text = "‹", enabled = page > 1, callback = function() page = page - 1 win:refresh() end },
+                { text = WordIcons.isOn() and _("New words: by themselves") or _("New words: off"), callback = function()
+                    WordIcons.setOn(not WordIcons.isOn())
+                    win:refresh()
+                end },
+                { text = "›", enabled = page < pages, callback = function() page = page + 1 win:refresh() end },
+            } } }
+        end
+        local rest = height - group[1]:getSize().h - note:getSize().h - reader:getSize().h - buttons(1):getSize().h
+        local rows = math.max(1, math.floor(rest / cell))
+        local pages = math.max(1, math.ceil(#list / (rows * columns)))
+        page = math.min(page, pages)
+        local from = (page - 1) * rows * columns
+        for y = 0, math.min(rows, math.ceil((#list - from) / columns)) - 1 do
+            local line = HorizontalGroup:new{}
+            for x = 1, columns do
+                local r = list[from + y * columns + x]
+                if r then
+                    table.insert(line, WordCell:new{ record = r, size = cell, show_parent = w,
+                        on_tap = function() self:showWord(r.word, function() win:refresh() end) end })
+                end
+            end
+            table.insert(group, line)
+        end
+        table.insert(group, note)
+        table.insert(group, reader)
+        table.insert(group, buttons(pages))
+        return group
     end }
 end
+
+---------------------------------------------------------------- one word
+
+--- The word's character, large, with its Fourier terms to change. done() after a change.
+function AlphabetApp:showWord(word, done)
+    local W = WordIcons.words()
+    local r = W:get(word)
+    if not r then return end
+    local base, how = WordSigns.fromForm(r.base or r.form), WordSigns.readHow(r.how)
+    how.terms = math.min(how.terms, #base)
+    how.term, how.much = 1, how.strength[1] or 100
+    local touched, win, panel, big = false, nil, nil, nil
+    local function keep()
+        if touched then W:change(word, how) touched = false end
+        if done then done() end
+    end
+    local function again(record) -- drawn anew or taken back
+        r, base, how = record, WordSigns.fromForm(record.base or record.form), WordSigns.readHow(record.how)
+        how.terms, how.term, how.much, touched, panel = #base, 1, 100, false, nil
+        win:refresh()
+        if done then done() end
+    end
+    local function changed(key, value)
+        if key == "term" then
+            how.much = how.strength[value] or 100
+            panel = nil
+            win:refresh()
+            return
+        elseif key == "much" then how.strength[how.term] = value end
+        touched = true
+        UIManager:setDirty(win, "fast", big.dimen)
+    end
+    local function build(w, width, height)
+        local group = VerticalGroup:new{ align = "left" }
+        local bar = ButtonTable:new{ width = width, show_parent = w, buttons = { {
+            { text = _("Draw it myself"), callback = function() self:drawWord(word, again) end },
+            { text = _("As it was"), callback = function() again(W:change(word, {})) end },
+        }, {
+            { text = _("Icon of a program…"), callback = function()
+                if touched then r = W:change(word, how) touched = false end
+                self:useAsIcon(r)
+            end },
+            { text = _("Forget it"), callback = function()
+                W:forget(word)
+                touched = false
+                w:close()
+            end },
+        } } }
+        local terms = {}
+        for k = 1, #base do terms[k] = k end
+        local rest = height - bar:getSize().h
+        panel = Controls.new{ width = width, height = math.floor(rest * 0.55), state = how, changed = changed, show_parent = w, specs = {
+            { key = "angle", name = _("Angle"), unit = "°", type = "angle" },
+            { key = "corners", name = _("Rounder corners"), min = 0, max = 100, step = 1 },
+            { key = "width", name = _("Width"), unit = "%", min = 30, max = 250, step = 1 },
+            { key = "terms", name = _("Fourier terms"), min = 1, max = #base, step = 1 },
+            { key = "term", name = _("One term"), options = terms },
+            { key = "much", name = _("Its strength"), unit = "%", min = -200, max = 300, step = 5 },
+        } }
+        big = Widget:new{ dimen = Geom:new{ x = 0, y = 0, w = width, h = math.min(width, rest - panel:getSize().h) } }
+        function big:getSize() return self.dimen end
+        function big:paintTo(bb, x, y)
+            self.dimen.x, self.dimen.y = x, y
+            local wide, high = self.dimen.w, self.dimen.h
+            bb:paintRect(x, y, wide, high, Blitbuffer.COLOR_WHITE)
+            local p = WordSigns.draw(WordSigns.changed(base, how), 160)
+            local x0, y0, x1, y1 = 0, 0, 0, 0
+            for _i, q in ipairs(p) do x0, x1, y0, y1 = math.min(x0, q[1]), math.max(x1, q[1]), math.min(y0, q[2]), math.max(y1, q[2]) end
+            local pen = Screen:scaleBySize(3)
+            local k = math.min((wide - 8 * pen) / math.max(1, x1 - x0), (high - 8 * pen) / math.max(0.05, y1 - y0))
+            local ox, oy = x + wide / 2 - k * (x0 + x1) / 2, y + high / 2 - k * (y0 + y1) / 2
+            for i = 2, #p do
+                line(bb, ox + k * p[i - 1][1], oy + k * p[i - 1][2], ox + k * p[i][1], oy + k * p[i][2], math.floor(pen / 2), Blitbuffer.COLOR_BLACK)
+            end
+        end
+        table.insert(group, big)
+        table.insert(group, panel)
+        table.insert(group, bar)
+        return group
+    end
+    win = AppWindow:open{ title = r.word, on_close = keep, build = build }
+end
+
+---------------------------------------------------------------- a picture with characters
+
+function AlphabetApp:choosePicture()
+    require("apps/kos/winexplorer").choose({ mode = "open", title = _("Read a picture"),
+        extensions = { "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg" } }, function(paths) if paths[1] then self:readPicture(paths[1]) end end)
+end
+
+--- Shows the picture and the words whose characters are in it (apps/kos/wordread.lua), one after the other as they are found.
+function AlphabetApp:readPicture(path)
+    local WordRead = require("apps/kos/wordread")
+    local RenderImage = require("ui/renderimage")
+    local ok, bb = pcall(RenderImage.renderImageFile, RenderImage, path)
+    if not ok or not bb then self:say(_("This picture can't be opened.")) return end
+    local w, h = bb:getWidth(), bb:getHeight()
+    local k = math.min(1, 1000 / math.max(w, h)) -- more tells nothing new and takes longer
+    if k < 1 then
+        w, h = math.max(1, math.floor(w * k)), math.max(1, math.floor(h * k))
+        bb = RenderImage:scaleBlitBuffer(bb, w, h, true)
+    end
+    local grey = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+    grey:fill(Blitbuffer.COLOR_WHITE) -- what is transparent is paper
+    if bb:getType() == Blitbuffer.TYPE_BBRGB32 or bb:getType() == Blitbuffer.TYPE_BB8A then grey:alphablitFrom(bb, 0, 0, 0, 0, w, h)
+    else grey:blitFrom(bb, 0, 0, 0, 0, w, h) end
+    bb:free()
+
+    local found, state, win = {}, _("Looking for characters…"), nil
+    local open = true
+    local task = coroutine.create(function()
+        local page = WordRead.page(WordIcons.words(), w, h, WordRead.ink(w, h, function(x, y) return grey:getPixel(x, y).a end), function(done, all)
+            state = T(_("Reading %1 of %2"), done, all)
+            coroutine.yield()
+        end)
+        local known = 0
+        for _i, hit in ipairs(page) do known = known + (hit.word and 1 or 0) end
+        found = page
+        state = #page == 0 and _("No line was found in this picture.") or T(_("%1 of %2 characters read."), known, #page)
+    end)
+    local function go()
+        if not open then return end
+        local fine, why = coroutine.resume(task)
+        if not fine then state = tostring(why) end
+        win:refresh()
+        if coroutine.status(task) ~= "dead" then UIManager:scheduleIn(0.01, go) end
+    end
+    win = AppWindow:open{ title = _("Read a picture"), on_close = function() open = false UIManager:unschedule(go) grey:free() end, build = function(window, width, height)
+        local group = VerticalGroup:new{ align = "left" }
+        local text = WordRead.text(found)
+        local bar = ButtonTable:new{ width = width, show_parent = window, buttons = { {
+            { text = _("Copy"), enabled = text ~= "", callback = function()
+                require("device").input.setClipboardText(text)
+                self:say(_("Copied."), 1)
+            end },
+            { text = _("Another picture…"), callback = function() window:close() self:choosePicture() end },
+        } } }
+        local words = TextBoxWidget:new{ face = Font:getFace("cfont", 20), width = width, text = text ~= "" and text or " " }
+        local note = TextBoxWidget:new{ face = Font:getFace("infont", 14), width = width, text = state .. "\n"
+            .. _("It reads only words whose character is in your list, each as one line that touches no other. Anything else is shown as ?.") }
+        local rest = height - bar:getSize().h - words:getSize().h - note:getSize().h
+        local fit = math.min(width / w, math.max(Screen:scaleBySize(80), rest) / h, 1)
+        table.insert(group, require("ui/widget/imagewidget"):new{ image = grey, image_disposable = false,
+            width = math.max(1, math.floor(w * fit)), height = math.max(1, math.floor(h * fit)) })
+        table.insert(group, words)
+        table.insert(group, note)
+        table.insert(group, bar)
+        return group
+    end }
+    UIManager:scheduleIn(0.1, go)
+end
+
+function AlphabetApp:drawWord(word, done) -- luacheck: ignore 212
+    local win
+    win = AppWindow:open{ title = T(_("Draw “%1”"), word), build = function(w, width, height)
+        return Pad:new{ width = width, height = height, row = {}, show_parent = w, on_stroke = function(ink)
+            local r = WordIcons.words():drawn(word, ink)
+            if r then w:close() done(r) end
+        end }
+    end }
+    return win
+end
+
+function AlphabetApp:useAsIcon(record) -- luacheck: ignore 212
+    local items, menu = {}, nil
+    for _i, app in ipairs(require("apps/kos/appregistry"):getApps()) do
+        items[#items + 1] = { text = app.title, callback = function()
+            WordIcons.useFor(record, app)
+            UIManager:close(menu)
+        end }
+    end
+    menu = require("ui/widget/menu"):new{ title = T(_("“%1” becomes the icon of"), record.word), item_table = items,
+        covers_fullscreen = true, is_borderless = true }
+    UIManager:show(menu)
+end
+
 
 ---------------------------------------------------------------- the window
 

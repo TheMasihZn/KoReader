@@ -1,0 +1,31 @@
+# Function: sourcePieces.function
+
+## Input Contract
+
+- A table of pieces: id, title, patterns. A pattern ending in `/` is a folder, `*` stands for the rest of a path, `{a,b}` for either.
+- The files of the running program, and the commit that the installed base was made of.
+- The cases: a path; or { files: { path: text }, base: { path: text } }: files that changed, and what the base had.
+
+## Output Contract
+
+The piece of the path; or { piece: [pieces it needs] }, only those that need one.
+
+## Execution Behavior
+
+1. The longest pattern that fits decides. A plugin that no pattern names is a piece with its own name, first letter small. The rest is `system`.
+2. A piece's package holds all its files that changed since the base, and the list of those taken away. So a newer package replaces an older one.
+3. A piece needs another when one of its changed files asks (`require("…")`) for a file of the other that is new, or uses a name
+   (after `.` or `:`) that this file has now and did not have in the base. A function that only behaves differently is not noticed;
+   then the going back of moduleFolder.function helps.
+4. The package is made and signed as in moduleFolder.function; needs go into its description on Drive, where pieces.function reads them.
+
+## Rules
+
+- No file is moved or deleted for this: the table alone divides the source.
+- One pattern in two pieces, or a pattern that fits no file, is an error.
+- A piece that only lost files waits for the next base.
+- Android's code (Kotlin, C, Rust) comes with the base or as an APK of its own, never in a piece.
+
+## Translate
+
+Steps 1 and 3 with the cases first. Any version control that can list changes since a commit will do.

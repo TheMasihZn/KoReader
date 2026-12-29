@@ -6,7 +6,7 @@ local function check(name, cond)
     if not cond then failures = failures + 1; print("FAIL " .. name) end
 end
 for _i, p in ipairs({ "ai/gemini.key", "ai/gemini.prepay.key", "AI\\Gemini.KEY", "x/api.token",
-    "ssh/id_rsa", "ssh/id_ed25519.pub", "proj/.env", "proj/.env.local", "creds/credentials.json",
+    "ssh/id_rsa", "ssh/id_ed25519.pub", "proj/.env", "proj/.env.local", "creds/credentials.json", "ai/google.json", "packages/client_secret_12-ab.json",
     "certs/server.pem", "release.jks", "secrets/anything.txt", "apps/unios/.secrets/notes.md" }) do
     check("secret " .. p, QTree.isSecret(p))
 end

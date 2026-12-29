@@ -59,7 +59,7 @@ local steps = {
     end,
     function()
         UIManager:close(window)
-        window = require("apps/kos/iconeditor").open{ title = "Characters", about = "Characters and symbols", tile = "none", family = "arrows" }
+        window = require("apps/kos/iconeditor").open{ title = "Characters", about = "Characters and symbols", family = "arrows" }
     end,
     function()
         shot("arrows")

@@ -52,7 +52,7 @@ local function keyboardState()
 end
 
 local function path()
-    local q = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+    local q = require("apps/kos/qfractal").here()
     local Device = require("device")
     local dev = tostring(Device.model or "device"):gsub("[^%w%._-]+", "-")
     return q .. "/logs/frames", string.format("%s/logs/frames/%s-%s.jsonl", q, dev, os.date("%Y-%m-%d"))

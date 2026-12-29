@@ -69,13 +69,7 @@ local State = {
     win = nil,
 }
 
-local function qRoot()
-    local saved = G_reader_settings and G_reader_settings:readSetting("q_root")
-    if type(saved) == "string" and saved ~= "" then return saved end
-    if lfs.attributes("/sdcard/Q", "mode") == "directory" then return "/sdcard/Q" end
-    if lfs.attributes("D:/Q", "mode") == "directory" then return "D:/Q" end
-    return "/sdcard/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 local function ensureDir(path)
     if lfs.attributes(path, "mode") == "directory" then return true end

@@ -1,0 +1,9 @@
+Updates come in pieces from Q on Google Drive, each with pause, resume, another try and skipping; all devices of one account stay the same.
+
+Why: masih, 2026-12-29: like the ADM downloader, every part that is being updated can be managed; sources and packages lie in the shared Google
+Drive and Q brings them to every device by itself; signing in with Google without typing anything, or staying a guest who syncs nothing.
+
+- Kind: code
+- Code: frontend/apps/kos/pieces.lua, frontend/apps/kos/drive.lua, plugins/modules.koplugin/main.lua
+- Translations: none (apps of their own: Apps.kt in IntellijCommunityAndroid, modules)
+- Check: <koreader-linux>/luajit tests/kos/piecestest.lua, tools/windowTests/run.sh pieces; in IntellijCommunityAndroid AppsTest and AppsOnAndroidTest

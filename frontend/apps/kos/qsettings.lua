@@ -31,8 +31,23 @@ QSettings.LOCAL_KEYS = {
     "^last", "^home_dir$", "dpi", "^screen_", "^window_", "frontlight", "^dev_",
     "migration", "_shown_version$", "^quickstart", "^kosync", "^gestures_alm_hold_corners$", "^extra_plugin_paths$",
     "^kos_telegram", "^kos_rest_tokens$", "^kos_rest_clients$", -- keys to this device
+    "^kos_drive", "_token$", "_api_key$", "password", "secret",
 }
 QSettings.LOCAL_FILES = { "cache", "cursor", "heatmap", "history", "%.old$", "^settings/q_" }
+
+--- A value that holds a password or a key somewhere inside (a list of servers, say) stays on its device.
+local function hasSecret(v, depth)
+    if type(v) ~= "table" or depth > 8 then return false end
+    for k, x in pairs(v) do
+        if type(k) == "string" and type(x) == "string" and x ~= "" then
+            k = k:lower()
+            if k:find("password") or k:find("secret") or k:find("token") or k:find("api_?key") then return true end
+        end
+        if hasSecret(x, depth + 1) then return true end
+    end
+    return false
+end
+QSettings.hasSecret = function(v) return hasSecret(v, 0) end
 
 function QSettings.isLocalKey(key)
     if type(key) ~= "string" or key:find("[\t\n\r]") then return true end
@@ -115,7 +130,7 @@ function QSettings.diff(old, new)
             if a ~= b then
                 if new[k] == nil then
                     changes[#changes + 1] = { key = k, op = "del" }
-                elseif b then
+                elseif b and not hasSecret(new[k], 0) then
                     changes[#changes + 1] = { key = k, op = "set", value = new[k] }
                 end
             end
@@ -289,6 +304,19 @@ local function mkdirs(path)
     end
 end
 
+--- What may leave this device of a journal: lines written before a key was known to be secret stay here.
+function QSettings.shareable(text)
+    local out = {}
+    for l in text:gmatch("[^\n]+") do
+        local e = QSettings.parseLine(l)
+        if e and not QSettings.isLocalKey(e.key) and not hasSecret(e.value, 0) then out[#out + 1] = l end
+    end
+    return #out > 0 and table.concat(out, "\n") .. "\n" or ""
+end
+
+--- The folder of the journals and this device's name in it, once started.
+function QSettings.place() if state.started then return state.root .. "/.q/settings", state.instance end end
+
 function QSettings.journalPath(instance) return state.root .. "/.q/settings/" .. instance .. ".qset" end
 function QSettings.appliedPath() return state.root .. "/.q/sessions/" .. state.instance .. "/settings_applied.lua" end
 
@@ -411,6 +439,22 @@ local function seedOnce()
 end
 
 --- Step 2 (qsettings.koplugin): Q root and this instance's id are known now.
+--- Takes keys and passwords that an earlier UniOS wrote into this device's journal out of it, so that no way of syncing
+-- (Drive, Wi-Fi, rclone) can carry them on. The settings themselves stay as they are.
+local function clean()
+    local path = QSettings.journalPath(state.instance)
+    local f = io.open(path, "rb")
+    if not f then return end
+    local text = f:read("*a")
+    f:close()
+    local good = QSettings.shareable(text)
+    if good == text then return end
+    f = io.open(path .. ".new", "wb")
+    if not f then return end
+    local ok = f:write(good)
+    if f:close() and ok then os.rename(path .. ".new", path) end
+end
+
 function QSettings.start(root, instance, logger)
     if state.started or not state.hooked then return false end
     state.root, state.instance, state.logger = root, instance, logger
@@ -419,6 +463,7 @@ function QSettings.start(root, instance, logger)
     state.applied = loadApplied()
     state.seq = math.max(state.seq, os.time() % 100000)
     state.started = true
+    clean()
     if enabled() then
         seedOnce()
         QSettings.flushQueue()

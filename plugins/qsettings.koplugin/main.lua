@@ -23,12 +23,7 @@ local QSettingsPlugin = WidgetContainer:extend{
     is_doc_only = false,
 }
 
-local function qRoot()
-    local root = G_reader_settings:readSetting("q_root")
-    if root then return root end
-    local home = Device.home_dir or (Device:isAndroid() and require("android").getExternalStoragePath()) or "."
-    return home .. "/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 local TAG_FILE = "qsettings_instance.txt" -- relative to KOReader's working dir (app install, not Q)
 

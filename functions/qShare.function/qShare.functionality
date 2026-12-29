@@ -1,0 +1,46 @@
+# Function: qShare.function
+
+## Input Contract
+
+- **paths**: files or folders the person chose in Explorer, full paths.
+- **root**: the folder of Q.
+- **leftOut(path)**: true for what never leaves the device: names of keys, tokens and passwords, reading data (.sdr),
+  half-written files (.qpart).
+
+## Output Contract
+
+For each path one of:
+
+- `copy`: the name in Q/Shared, the list of [from, to] with `to` below Q/Shared, and how many files were left out.
+- `same`: it was shared before; the name it has there.
+- `inQ`: it is in Q already; its path in Q.
+- `refused`: `secret`, `holdsQ` (Q itself is in the folder), `empty` or `gone`.
+
+## Execution Behavior
+
+1. Drop a slash at the end of the path. Check in this order: gone, holdsQ, secret, inQ.
+2. Go through a folder in the order of the names. Leave out what leftOut names, and links. Nothing left: refused.
+3. The name in Shared is the own name. If something with that name is there: when each file to share is there with the
+   same content, the answer is `same`. If not, try "name (2).ext", "name (3).ext", … the same way.
+   The ending is the last dot and what follows (`.tar.gz` stays together); a dot at the start is no ending.
+4. Copy piece by piece without holding up the screen: write `<name>.qpart`, rename it when complete. When a copy fails,
+   remove the half file, stop with this path and say why.
+5. Tell the Q plugin: it lists the new files after a second and starts the sync, if automatic sync is on.
+6. Say what happened, how many files were left out, and whether they travel by cable or Wi-Fi only (Q/.q/policy.tsv).
+
+`where` lists the devices whose last list (Q/.q/sessions/<device>/manifest.tsv) has the same content as this device's,
+in order, and how many devices there are.
+
+## Rules
+
+- The original is never moved or changed. Nothing in Q is overwritten or deleted.
+- Never say that another device has the file before its own list says so.
+
+## Translate
+
+Run every line of qShare.input and compare with qShare.output.
+
+## Cases
+
+Each line is a list of steps: ["name", name, names there], ["plan", { path: content }, path, secret names] with Q at
+/s/Q, answered [state, name | path | reason, files, left out], and ["where", { device: { path: sum } }, path, own device].

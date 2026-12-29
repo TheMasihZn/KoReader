@@ -93,7 +93,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Telegram** (app): [plugins/telegram.koplugin](plugins/telegram.koplugin) — Your own Telegram bots as a way into UniOS: a bot can be the phone's clipboard, or take sentences and commands. A bot obeys only your Telegram account. Steps that can't be undone…
 - **Terminal emulator** (app): [plugins/terminal.koplugin](plugins/terminal.koplugin) — KOReader's terminal emulator. In UniOS it is also an app on Home; the title bar has minimize (the shell keeps running) and close.
 - **Text editor**: [plugins/texteditor.koplugin](plugins/texteditor.koplugin) — A basic text editor for making small changes to plain text files.
-- **Themes** (app): [plugins/themes.koplugin](plugins/themes.koplugin) — One default look for every app, and any app can have its own. Font size, line strength, corner roundness, spacing, icon size. Save a look under a name and switch to it later.
+- **Themes** (app): [plugins/themes.koplugin](plugins/themes.koplugin) — A theme is a list of colours: background, primary, secondary, tertiary. Choose one, change any colour with the colour picker, or add your own theme. The whole system follows at on…
 - **Thumb input** (app): [plugins/thumbinput.koplugin](plugins/thumbinput.koplugin) — Draw once around the place your thumb reaches without effort. In that area you draw characters of your own for letters, commands and any action; resting there turns it into a poin…
 - **Updates** (app): [plugins/updates.koplugin](plugins/updates.koplugin) — Install updates for KOReader's own apps from a .zip, and keep your own edited copies of built-in app files. Each replacement can be switched on and off. If KOReader stops starting…
 - **File versions** (app): [plugins/versions.koplugin](plugins/versions.koplugin) — Keep every change of a file: a folder named after the file holds the file, a change log (who changed it, when, why, and only the part that changed) and a script that rebuilds any…
@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (208)
+## kos modules (215)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -149,6 +149,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **docklayout**: [frontend/apps/kos/docklayout.lua](frontend/apps/kos/docklayout.lua) — Dock layout: where the tool windows, the centre and the floating windows go, the way IntelliJ arranges them. Pure geometry: no widgets, no state, tested on a desktop Lua (tests/ko…
 - **dotpath**: [frontend/apps/kos/dotpath.lua](frontend/apps/kos/dotpath.lua) — Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
 - **dragshape**: [frontend/apps/kos/dragshape.lua](frontend/apps/kos/dragshape.lua) — One shape that follows the finger, for everything that is dragged.
+- **drive**: [frontend/apps/kos/drive.lua](frontend/apps/kos/drive.lua) — Q on Google Drive, from UniOS itself: no Termux and no rclone. Every function here waits for the network, so it runs inside Net.job (apps/kos/telegramnet.lua), beside UniOS. Its T…
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
@@ -230,6 +231,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 - **phonemekeys**: [frontend/apps/kos/phonemekeys.lua](frontend/apps/kos/phonemekeys.lua) — PhonemeKeys: keyboards aligned by sound. Every letter key is one phoneme, and every script puts its letter for that sound on the same key: the M key is /m/ (m, م, μ, м, m), the S…
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
+- **pieces**: [frontend/apps/kos/pieces.lua](frontend/apps/kos/pieces.lua) — The pieces of UniOS that wait in Q on Google Drive (folder Q/packages), and the way they come to this device: each one by itself, with pause, resume, another try and skipping, lik…
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
 - **pngtosvg**: [frontend/apps/kos/pngtosvg.lua](frontend/apps/kos/pngtosvg.lua) — PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images following UniOS's central ONE-Theme core SVG rule.
 - **pointer**: [frontend/apps/kos/pointer.lua](frontend/apps/kos/pointer.lua) — The pointer of the thumb area's stick (apps/kos/thumbinput.lua): moves by a push, clicks by a tap on the back of the phone.
@@ -244,6 +246,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **qfractal**: [frontend/apps/kos/qfractal.lua](frontend/apps/kos/qfractal.lua) — Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in, so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
 - **qpixels**: [frontend/apps/kos/qpixels.lua](frontend/apps/kos/qpixels.lua) — Q pixels: any bytes as a colour image and back, losslessly. Used for `.integral.png` when an integral grows large (masih: information encoded in colour space; every pixel is one l…
 - **qsettings**: [frontend/apps/kos/qsettings.lua](frontend/apps/kos/qsettings.lua) — QSettings: every setting lives in Q and reaches every other Q.
+- **qshare**: [frontend/apps/kos/qshare.lua](frontend/apps/kos/qshare.lua) — Sharing from Files: a copy of a file or folder goes into <Q>/Shared, which every device of Q gets with its next sync.
 - **qsink**: [frontend/apps/kos/qsink.lua](frontend/apps/kos/qsink.lua) — Q sink: push the whole Q one level into the fractal, keep what is needed on top, and write the integral that makes the lower levels unnecessary to read. Pure Lua (5.1-5.5, LuaJIT)…
 - **qstate**: [frontend/apps/kos/qstate.lua](frontend/apps/kos/qstate.lua) — QState: one active state, saved only as its changes. Pure Lua (5.1-5.4, LuaJIT); the file system is passed in, so KOReader, a PC script and the tests run the same code. Spec and d…
 - **qtsv**: [frontend/apps/kos/qtsv.lua](frontend/apps/kos/qtsv.lua) — QTsv: tiny tab-separated tables in Q (glossary, references). First line is the header; each row is one line; a tab, newline or backslash inside a value is written as \t, \n or \\.…
@@ -280,7 +283,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **tasks**: [frontend/apps/kos/tasks.lua](frontend/apps/kos/tasks.lua) — What runs in UniOS, how much of the phone's processing it uses, and how much it may use (functions/taskLimits.function).
 - **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — One Telegram bot as a way into UniOS: what a message means, who may send it, what is asked first. Pure Lua, no network and no screen: updates go in, calls for Telegram come out in…
 - **telegramnet**: [frontend/apps/kos/telegramnet.lua](frontend/apps/kos/telegramnet.lua) — The way to Telegram: calls in a process of their own, so the screen never waits, over TLS that is checked.
-- **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
+- **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — A theme is a list of colours and nothing else (masih, 2026-12-29; functions/themeColors.function): one for the background and one for primary, secondary, tertiary. Every control a…
 - **threefinger**: [frontend/apps/kos/threefinger.lua](frontend/apps/kos/threefinger.lua) — Three fingers on a window: pull them together or apart to resize it, move them to move it.
 - **thumbinput**: [frontend/apps/kos/thumbinput.lua](frontend/apps/kos/thumbinput.lua) — The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be done there. Asked for by masih, 2026-12-23. In words: fu…
 - **thumbkbd**: [frontend/apps/kos/thumbkbd.lua](frontend/apps/kos/thumbkbd.lua) — Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (UniOS).
@@ -311,7 +314,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The taskbar: Home and the apps in the middle; Wi-Fi, battery and the clock on the right. The Home button opens the page with the open windows, all programs, the switches and searc…
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's icon and name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left. A…
 - **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
+- **wordfeed**: [frontend/apps/kos/wordfeed.lua](frontend/apps/kos/wordfeed.lua) — WordFeed: each word finished on a keyboard, with the line a finger would glide along its keys (masih 2026-12-29: every typed word appears in the Characters program, drawn as the s…
 - **wordforms**: [frontend/apps/kos/wordforms.lua](frontend/apps/kos/wordforms.lua) — WordForms: one meaning, several forms (masih 2026-12-27). A word typed on the keyboard may stand as itself or as another form of the same meaning: an emoji first, and any form mas…
+- **wordicons**: [frontend/apps/kos/wordicons.lua](frontend/apps/kos/wordicons.lua) — The words' characters (apps/kos/wordsigns.lua) on this device: every word typed on a UniOS keyboard or on the phone's gets one by itself (apps/kos/wordfeed.lua), and any word has…
+- **wordread**: [frontend/apps/kos/wordread.lua](frontend/apps/kos/wordread.lua) — Reads the characters of words (apps/kos/wordsigns.lua) from the pixels of a picture. The same series that draws a character reads it: every known one is drawn from its terms and l…
+- **wordsigns**: [frontend/apps/kos/wordsigns.lua](frontend/apps/kos/wordsigns.lua) — A character for every word that is typed: the line of a finger gliding over the word's keys, kept as its Fourier series.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — UniOS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from UniOS on Android and viewing the live computer scre…
 
@@ -374,7 +381,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (182)
+## Tools and tests (190)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -466,6 +473,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
 - [tools/corridor/winexplorer_test.lua](tools/corridor/winexplorer_test.lua)
 - [tools/corridor/winlook_test.lua](tools/corridor/winlook_test.lua)
+- [tools/corridor/wordfeed_test.lua](tools/corridor/wordfeed_test.lua)
 - [tools/corridor/wordforms_test.lua](tools/corridor/wordforms_test.lua)
 - [tools/corridor/zorin_host.py](tools/corridor/zorin_host.py)
 - [tools/describe.sh](tools/describe.sh)
@@ -501,6 +509,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/phonemePipeline/liveIpa.py](tools/phonemePipeline/liveIpa.py)
 - [tools/phonemePipeline/phonetics.py](tools/phonemePipeline/phonetics.py)
 - [tools/phonemePipeline/test_phonemePipeline.py](tools/phonemePipeline/test_phonemePipeline.py)
+- [tools/pieces.py](tools/pieces.py)
 - [tools/q/qsink.lua](tools/q/qsink.lua)
 - [tools/touchChannels/gazeCalibration.py](tools/touchChannels/gazeCalibration.py)
 - [tools/touchChannels/gazeTrack.py](tools/touchChannels/gazeTrack.py)
@@ -529,6 +538,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
+- [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
@@ -538,11 +548,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/leave.lua](tools/windowTests/leave.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
+- [tools/windowTests/loads.lua](tools/windowTests/loads.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
 - [tools/windowTests/music.lua](tools/windowTests/music.lua)
 - [tools/windowTests/native.lua](tools/windowTests/native.lua)
+- [tools/windowTests/pieces.lua](tools/windowTests/pieces.lua)
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
 - [tools/windowTests/point.lua](tools/windowTests/point.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
@@ -550,12 +562,15 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/rescale.lua](tools/windowTests/rescale.lua)
 - [tools/windowTests/room.lua](tools/windowTests/room.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
+- [tools/windowTests/share.lua](tools/windowTests/share.lua)
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
 - [tools/windowTests/telegramStandIn.py](tools/windowTests/telegramStandIn.py)
+- [tools/windowTests/themes.lua](tools/windowTests/themes.lua)
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
+- [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)
 - [tools/xkb_to_lua.lua](tools/xkb_to_lua.lua)
 

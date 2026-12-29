@@ -1,0 +1,33 @@
+# Function: qFolder.function
+
+## Input Contract
+
+The folders that exist, the folder of KOReader, the top folder of the storage, and the folder the user chose ("" = none).
+
+## Output Contract
+
+The path of Q, without a slash at the end.
+
+The examples: `root(folders, koreader, storage, chosen)`.
+
+## Execution Behavior
+
+The first that is true counts:
+
+1. The user chose a folder (setting `q_root`): that one.
+2. KOReader's folder lies in a folder named Q: that one.
+3. `<storage>/Q` exists: that one.
+4. `Q` exists inside KOReader's folder: that one.
+5. Otherwise `<storage>/Q`, to be made at the first start.
+
+## Rules
+
+- No program writes `/sdcard/Q` by hand: a Kindle has `/mnt/us/Q`.
+- On Android the answer `<storage>/Q` is written `/sdcard/Q`, so the same file has one name in every record.
+
+- KOReader's own data folder: `<storage>/Q/koreader` once that folder exists, otherwise `<storage>/koreader`. Lua asks datastorage.lua,
+  Android's screens ask dataFolder() (DataFolder.kt); both must give the same folder, or a permission given on one side is unknown on the other.
+
+## Translate
+
+Give each language one function with this name and let everything else call it.

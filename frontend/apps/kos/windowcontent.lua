@@ -20,6 +20,7 @@ local logger = require("logger")
 local WindowContent = {}
 
 local function run(win, width, height)
+    win.placed = nil
     win.config = Resources.config(width, height)
     local ButtonTable = require("ui/widget/buttontable")
     local natural = ButtonTable.natural
@@ -49,9 +50,10 @@ end
 --- How high a window's content is by itself, or nil when it fills what it was given (apps/kos/ui/fit.lua).
 function WindowContent.natural(win, content, height)
     if not content or win._scroller then return nil end
-    local h = heightOf(content)
-    if h <= 0 or h >= height - Screen:scaleBySize(2) then return nil end
     local _, above = WindowContent.margin(win, win.content_width or 0)
+    local needs = win.placed and win.placed.needs
+    local h = needs and needs + above or heightOf(content)
+    if h <= 0 or h >= height - Screen:scaleBySize(2) then return nil end
     return h + above -- below it as much as above
 end
 

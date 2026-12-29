@@ -9,22 +9,27 @@ So also a program that is written later cannot have a white background.
     Sky.install()        once, right after the device is known
     Sky.active()         is the look on? Not on e-ink, where paper is the best background there is
     Sky.shade(bb, x, y, w, h, dim)   darkens a part, 0 … 0.43, in the light and in the dark look alike
+    Sky.pure(bb, x, y, w, h)         what is painted there is shown as it is, without the gradient: colours to choose from
     Sky.present(page)    a new buffer with what the screen shows of `page`
 ]]
 
 local Sky = {}
 
---- The two ends of the gradient, 0xRRGGBB, the same as in tokens.json.
-Sky.COLORS = { light = { 0xD6E6F7, 0x96BEE8 }, dark = { 0x0A1020, 0x0E1E42 } }
+--- The two ends of the gradient, 0xRRGGBB: the background of the theme (apps/kos/theme.lua).
+function Sky.ends(dark)
+    local c = require("apps/kos/theme").shown(dark == true)
+    local function number(rgb) return rgb[1] * 65536 + rgb[2] * 256 + rgb[3] end
+    return number(c.top), number(c.background)
+end
 
 --- Pure: the gradient at u, v (0 … 1), for a picture that is `aspect` times as wide as high. {r, g, b}
 function Sky.at(u, v, dark, aspect)
-    local c = Sky.COLORS[dark and "dark" or "light"]
+    local top, bottom = Sky.ends(dark)
     local g = (u - 0.72) * (aspect or 0.9)
     local t = math.max(0, math.min(1, v * 0.82 + 0.18 * math.min(1, math.sqrt(g * g + (v - 0.1) ^ 2) * 1.3)))
     local k, out = t * t * (3 - 2 * t), {}
     for i, unit in ipairs{ 65536, 256, 1 } do
-        local a, b = math.floor(c[1] / unit) % 256, math.floor(c[2] / unit) % 256
+        local a, b = math.floor(top / unit) % 256, math.floor(bottom / unit) % 256
         out[i] = a + (b - a) * k
     end
     return out
@@ -43,12 +48,12 @@ local function screen() return require("device").screen end
 local function rgb32(bb) return bb:getType() == require("ffi/blitbuffer").TYPE_BBRGB32 end
 
 local function gradient(w, h, dark)
-    if sky.w ~= w or sky.h ~= h or sky.dark ~= dark then
+    local top, bottom = Sky.ends(dark)
+    if sky.w ~= w or sky.h ~= h or sky.top ~= top or sky.bottom ~= bottom then
         if sky.bb then sky.bb:free() end
         local BB = require("ffi/blitbuffer")
-        local c = Sky.COLORS[dark and "dark" or "light"]
-        sky = { w = w, h = h, dark = dark, bb = BB.new(w, h, BB.TYPE_BBRGB32) }
-        kernel.sky(sky.bb, c[1], c[2])
+        sky = { w = w, h = h, top = top, bottom = bottom, bb = BB.new(w, h, BB.TYPE_BBRGB32) }
+        kernel.sky(sky.bb, top, bottom)
     end
     return sky.bb
 end
@@ -86,6 +91,14 @@ function Sky.shade(bb, x, y, w, h, dim)
     if not Sky.active() or not rgb32(bb) then return bb:darkenRect(x, y, w, h, dim) end
     x, y, w, h = bb:getPhysicalRect(x, y, w, h)
     kernel.shade(bb, x, y, w, h, math.max(144, math.min(255, math.floor(255 * (1 - dim) + 0.5))))
+end
+
+function Sky.pure(bb, x, y, w, h)
+    if not Sky.active() or not rgb32(bb) then return end
+    x, y, w, h = bb:getBoundedRect(math.floor(x), math.floor(y), math.ceil(w), math.ceil(h))
+    if w <= 0 or h <= 0 then return end
+    x, y, w, h = bb:getPhysicalRect(x, y, w, h)
+    kernel.shade(bb, x, y, w, h, 1)
 end
 
 local function wrap(fb)
@@ -126,11 +139,17 @@ local function wrap(fb)
     end
 end
 
+local function night(Device)
+    if not Device.screen.night_mode then Device.screen:toggleNightMode() end
+    G_reader_settings:saveSetting("night_mode", true)
+end
+
 function Sky.install()
     if installed ~= nil then return installed end
     installed = false
     local Device = require("device")
     if Device:hasEinkScreen() then return false end
+    if G_reader_settings:hasNot("night_mode") then night(Device) end -- the first start, also when there is no kernel
     local why
     kernel, why = require("apps/kos/qcore").screen()
     if not kernel then
@@ -141,10 +160,7 @@ function Sky.install()
     wrap(Device.screen)
     if not setting() then -- masih, 2026-12-25: not white. The night look first; the tile "Dark mode" changes it
         G_reader_settings:saveSetting("kos_sky", "on")
-        if not Device.screen.night_mode then
-            Device.screen:toggleNightMode()
-            G_reader_settings:saveSetting("night_mode", true)
-        end
+        night(Device)
     end
     require("apps/kos/material").paper = true
     return true

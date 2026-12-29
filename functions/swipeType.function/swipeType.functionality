@@ -1,0 +1,52 @@
+# Function: swipeType.function
+
+A word model (base list + events) and a decoder from a path to words.
+
+## Input Contract
+
+**Base list**: lines "word<TAB>count" (lines starting with # skipped). Per language en, fa, de, it, 30 000 words
+each from FrequencyWords (OpenSubtitles 2018, CC-BY-SA-4.0); in the APK as assets/keyboard/words/<lang>.tsv.
+
+**Events**: Q/keyboard/words-<lang>.events, append-only, one per line:
+- `+<TAB>word`: written and left alone.
+- `-<TAB>wrong<TAB>right`: the suggestion wrong was replaced by right.
+
+**Keys**: letter -> {x, y, w} (centre, width). **Path**: points {x, y} of the finger, in order.
+
+The example lines are: [base text, events text, operation, …]. Keys are a QWERTY grid of width 1: q..p at y 0,
+x 0..9; a..l at y 1, x 0.5..8.5; z..m at y 2, x 1.5..7.5. ["decode", w] and ["isSwipe", w] use a path of
+straight lines through the letters of w, 6 points per line plus the last key. ["complete", prefix],
+["weight", w], ["used", w] (returns the new weight), ["corrected", wrong, right] (returns both weights),
+["speech", transcript text, w] (learn from it, return w's weight). Each line answers with the list of results.
+
+## Output Contract
+
+decode: up to 3 words, best first. complete: up to 3 longer words starting with the prefix (case ignored),
+heaviest first. weights: numbers.
+
+## Execution Behavior
+
+- weight(word) = ln(1 + count) * 2 from the base list (a word listed twice: the two are added), then each event
+  in order: `+` adds USE = 1; `-` takes FIX_LOSS = 3 from wrong (not below 0; only if known) and adds FIX_GAIN = 2
+  to right. A word not known yet starts at 0, so new words are learnt. used/corrected apply the event, then
+  append its line; used ignores blank words, corrected ignores wrong = right; a word with a TAB is never saved.
+- unit = mean key width. isSwipe: path length > 1.2 units (shorter is a key's own swipe gesture).
+- decode: candidates are words whose first letter is a key within 1.1 units of the path's start and whose last
+  letter (lowercase) is a key within 1.1 units of its end. A word's ideal path: its letters' key centres, repeated
+  letters once, ZWNJ and ' skipped; a letter with no key rejects the word. Keep it when ideal length <= 1.8 * path
+  length + unit and path length <= 1.8 * ideal length + 2 units, and every letter's key is within 0.9 units of
+  the path resampled to 96 points. Score = -4 d^2 + ln(1 + weight), where d is the mean distance between the
+  path and the ideal path, both resampled to 32 equally spaced points, divided by unit.
+- Learning from speech (off by default, Q/keyboard/settings.json {"learn_from_speech": true}): each word of each
+  "text" in the last 2 MB of Q/voice/transcript.jsonl adds USE if the word is known. Redone on load, never saved.
+
+## Rules
+
+- Never learns in password fields, fields that ask for no suggestions or no personalised learning, or the terminal.
+- Both keyboards read and write the same files, so a word learnt in one is known in the other.
+- Learning from speech stays off unless switched on: transcripts hold other people's speech.
+
+## Translate
+
+Needs UTF-8 character iteration and simple lowercase (A-Z and ÄÖÜÀÈÉÌÒÙ). Resampling walks the path by
+arc length; see resample in swipetype.lua. The Kotlin translation must give the same words.

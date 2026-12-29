@@ -1,0 +1,8 @@
+Says where the folder Q of this device is, the same for every program.
+
+Why: masih, 2026-12-29: what the threads built must be usable by every layer. Programs had rules of their own; on a Kindle, or with Q inside KOReader's folder, they looked in different folders.
+
+- Kind: code
+- Code: frontend/apps/kos/qfractal.lua
+- Used by: every Lua program that reads or writes in Q
+- Check: luajit tests/kos/qheretest.lua, luajit tools/corridor/functioncases_test.lua

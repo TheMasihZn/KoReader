@@ -1,0 +1,11 @@
+A theme is a list of colours and nothing else: background, primary, secondary, tertiary. Everything on the screen is made from it.
+
+Why: masih, 2026-12-29: the difference between one theme and another is one colour for the background and one for primary, secondary, tertiary and so
+on. Only the list of colours differs, and the user changes it with a colour picker.
+
+- Kind: code
+- Code: frontend/apps/kos/theme.lua, frontend/apps/kos/winstyle.lua, frontend/apps/kos/ui/sky.lua, kernel/qcore/src/sky.rs, plugins/themes.koplugin/main.lua, tools/windowTests/themes.lua
+- Translations: Kotlin and web, in the private repository IntellijCommunityAndroid: motion/src/main/java/zn/masih/motion/Theme.kt
+- Used by: every control and screen (Style.palette), the program Themes, uniosTheme.function (the gradient)
+- Uses: colorPicker.function
+- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh themes

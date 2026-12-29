@@ -17,7 +17,8 @@ print("pointer ok")
 local Lens = require("apps/kos/lens")
 package.loaded["device"].screen.getHeight = function() return 1700 end
 local map = assert(Lens.forKeyboard({ mode = "split", visible = true, rect = { x = 0, y = 1100, w = 1000, h = 540 },
-    gap = { x = 350, y = 1100, w = 300, h = 540 } }, { x = 0, y = 0, w = 1000, h = 1700 }))
+    gap = { x = 350, y = 1100, w = 300, h = 540 }, seam = 22 }, { x = 0, y = 0, w = 1000, h = 1700 }))
+assert(map.kind == "strip")
 local view = package.loaded["apps/kos/lensview"]
 view.active = function() return map end
 view.toScreen = function(x, y) local a, b = map:toScreen(x, y) return a or x, b or y end
@@ -47,10 +48,12 @@ end
 local most, least, _, p = ride(100, 1300, 3, 0, 250)
 assert(most < 1.6 and least > 0.4 and p.x > 800, "across the gap, where 1000 px are seen in 300")
 -- Straight through the middle of a floating keyboard: slower near it, but it gets to the other side.
-map = assert(Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 300, y = 700, w = 400, h = 300 } },
+for _, smooth in ipairs{ false, true } do -- straight beside it, and bent around it
+map = assert(Lens.forKeyboard({ mode = "floating", smooth = smooth, visible = true, rect = { x = 300, y = 700, w = 400, h = 300 } },
     { x = 0, y = 0, w = 1000, h = 1700 }))
 for _, column in ipairs{ 500, 503, 530, 620 } do
     p = select(4, ride(column, 400, 0, 3, 500))
     assert(p.y > 1100, "past the keyboard at " .. column .. ": " .. p.y)
+end
 end
 print("pointer pace ok")

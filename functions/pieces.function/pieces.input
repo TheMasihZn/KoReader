@@ -1,0 +1,6 @@
+{"base":"92","mine":{"home":"92.1"},"files":[{"name":"UniOS-home-92.2.qap"},{"name":"UniOS-home-92.10.qap"}]}
+{"base":"92","mine":{"home":"92.2"},"files":[{"name":"UniOS-home-92.2.qap"}]}
+{"base":"93","mine":{},"files":[{"name":"UniOS-home-92.2.qap"},{"name":"UniOS-door-2.apk"}]}
+{"base":"92","mine":{},"files":[{"name":"UniOS-music-93.1.qap","base":"93"}]}
+{"base":"92","mine":{},"skipped":{"dice":"92.4"},"files":[{"name":"UniOS-dice-92.4.qap"}]}
+{"base":"92","mine":{},"skipped":{"dice":"92.4"},"files":[{"name":"UniOS-dice-92.5.qap"},{"name":"notes.txt"}]}

@@ -110,11 +110,13 @@ function Place.new(o)
     local displays = {}
     local columns = o.x or { [1] = { y = o.y } }
     local order, bar_y = Place.order(columns), nil
+    local needs = 0 -- how high it is without the empty space in the middle; nil when a part takes what is left
     for _, c in ipairs(order) do
         local y, rows = columns[c].y, {}
         for _, i in ipairs(Place.order(y)) do
             local part = y[i]
             rows[#rows + 1] = isRest(part) and { i, rest = part.rest } or { i, sized(part) }
+            needs = needs and not isRest(part) and needs + rows[#rows][2] + (#rows > 1 and gap or 0) or nil
         end
         local pages, at = Place.solve(height, rows, gap, bar_h, #order > 1)
         for _, page in ipairs(pages) do displays[#displays + 1] = { page, y } end
@@ -152,6 +154,7 @@ function Place.new(o)
     show()
     local whole = #displays > 1 and SeekBar.pages(rows, get, go) or rows
     whole.places, whole.displays = function() return rows.now end, #displays
+    whole.needs = #displays == 1 and needs or nil
     return whole
 end
 

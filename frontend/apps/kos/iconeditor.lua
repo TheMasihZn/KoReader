@@ -2,7 +2,7 @@
 The icon window: hold any icon of UniOS and it opens for that icon.
 
 It is the Holy Cart suit window (github.com/TheMasihZn/HolyCart, suits/): 302 symbols, each made by a formula, with
-their family and formula shown, a colour and a preview. Here it also has a tile, a button that puts the symbol on
+their family and formula shown, a colour and a preview. Here it also has a button that puts the symbol on
 the app or menu line, one that goes back to the standard icon, and one that opens it on the drawing sheet of the
 Icons app to change its lines by hand. After the 302 symbols come all characters there are (apps/kos/characters.lua), by group and
 by words in Persian, English and Italian; they are used in the same way. Under the title it says how much the icon tells beside
@@ -20,7 +20,6 @@ local Style = require("apps/kos/winstyle")
 local IconEditor = {}
 
 local COLOURS = { "#000000", "#c8102e", "#1f4fbf", "#1d8a3a", "#b8860b", "#5b35a5", "#6b6b6b" } -- black, then Holy Cart's presets
-local TILES = { "black", "white", "none" }
 
 --- Pure: numbers of the suits in a family (nil = all) whose name, number, family or formula has the text.
 function IconEditor.filter(suits, family, query)
@@ -110,7 +109,7 @@ local function drawPanel(state, window, w, h)
     end
     local seek = require("apps/kos/ui/seekbar"):new{ width = w - 2 * dp(12), height = dp(30), show_parent = window,
         get = function() return state.page, state.pages or 1 end, go = function(page) state.page = page redraw() end }
-    local function look() return { tile = state.tile, color = state.color } end
+    local function look() return { color = state.color } end
 
     function Panel:onPanelSwipe(_arg, ges)
         if ges.direction == "west" or ges.direction == "north" then turn(1)
@@ -176,26 +175,32 @@ local function drawPanel(state, window, w, h)
             if enabled ~= false then p:hit(x, y, bw, bh, fn) end
         end
 
-        -- tile and colour
+        -- colour
         local gap = dp(6)
         local y = pad + dp(102)
-        local names = { black = _("Dark tile"), white = _("White tile"), none = _("No tile") }
-        local bw = math.floor((inner - 2 * gap) / 3)
-        for i, tile in ipairs(TILES) do
-            button(names[tile], pad + (i - 1) * (bw + gap), y, bw, function() state.tile = tile; redraw() end, state.tile == tile)
-        end
-        y = y + dp(36) + gap
-        local dot = math.min(dp(30), math.floor(inner / #COLOURS) - gap)
+        local dot = math.min(dp(30), math.floor(inner / (#COLOURS + 1)) - gap)
         for i, hex in ipairs(COLOURS) do
-            local x = pad + (i - 1) * math.floor(inner / #COLOURS)
+            local x = pad + (i - 1) * math.floor(inner / (#COLOURS + 1))
             if state.color == hex then p:round(x - dp(3), y - dp(3), dot + dp(6), dot + dp(6), math.floor(dot / 2) + dp(3), c.accent) end
-            p:round(x, y, dot, dot, math.floor(dot / 2), hexRGB(hex))
+            p:pure(x, y, dot, dot, math.floor(dot / 2), hexRGB(hex))
             p:hit(x - dp(4), y - dp(4), dot + dp(10), dot + dp(8), function() state.color = hex; redraw() end)
+        end
+        do -- any other colour
+            local x = pad + #COLOURS * math.floor(inner / (#COLOURS + 1))
+            local own = state.own_color
+            if own and state.color == own then p:round(x - dp(3), y - dp(3), dot + dp(6), dot + dp(6), math.floor(dot / 2) + dp(3), c.accent) end
+            if own then p:pure(x, y, dot, dot, math.floor(dot / 2), hexRGB(own))
+            else p:card(x, y, dot, dot, math.floor(dot / 2), c.card, c.pill) end
+            if not own then p:text("+", x, y, dot, c.text, { size = 18, align = "center", middle = dot }) end
+            p:hit(x - dp(4), y - dp(4), dot + dp(10), dot + dp(8), function()
+                require("apps/kos/ui/colorpicker").open{ title = _("Colour"), value = own or state.color,
+                    changed = function(hex) state.own_color, state.color = hex, hex redraw() end }
+            end)
         end
         y = y + dot + gap + dp(4)
 
         -- which symbols
-        bw = math.floor((inner - gap) / 2)
+        local bw = math.floor((inner - gap) / 2)
         button(T(_("Family: %1"), GROUPS[state.family] or state.family or _("all")), pad, y, bw, chooseFamily)
         button((state.query or "") ~= "" and T(_("Search: %1"), state.query) or _("Search"), pad + bw + gap, y, bw, search)
         y = y + dp(36) + gap
@@ -278,7 +283,7 @@ function IconEditor.open(opts)
     for _i, s in ipairs(require("apps/kos/characters").list()) do suits[#suits + 1] = s end
     local state = { suits = suits, family = opts.family,
         name = opts.name, title = opts.title, about = opts.about or "", text = opts.text, now = opts.now, menu = opts.menu,
-        tile = opts.tile or "black", color = COLOURS[1], page = 1, shown = IconEditor.filter(suits, opts.family),
+        color = COLOURS[1], page = 1, shown = IconEditor.filter(suits, opts.family),
     }
     local Windows = require("apps/kos/windows")
     for _i, a in ipairs(Style.apps()) do if a.id == (opts.name and "icons" or "characters") then Windows.launching_app = a end end

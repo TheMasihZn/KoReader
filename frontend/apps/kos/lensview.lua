@@ -14,7 +14,8 @@ untouched picture, past the keyboard.
     LensView.toSource(x, y)     the place in the untouched picture under a place on the screen
     LensView.active()           the mapping in use, or nil
 
-Setting keyboard_lens (default on). A window with flows_around = true lays itself out around the
+Setting keyboard_lens (default on). Setting keyboard_lens_bent (default off): a floating keyboard bends what is
+around it, like a lens, instead of showing what it covers straight and small beside it. A window with flows_around = true lays itself out around the
 keyboard and is not bent.
 ]]
 
@@ -34,6 +35,15 @@ function LensView.setEnabled(on)
     uiManager():setDirty("all", "ui")
 end
 
+function LensView.bends()
+    return G_reader_settings:isTrue("keyboard_lens_bent")
+end
+
+function LensView.setBends(on)
+    G_reader_settings:saveSetting("keyboard_lens_bent", on and true or false)
+    uiManager():setDirty("all", "ui")
+end
+
 local function indexOf(widget)
     for i, w in ipairs(uiManager()._window_stack) do if w.widget == widget then return i end end
 end
@@ -47,7 +57,7 @@ local function windowBelow(workspace, r)
 end
 
 -- The window that fills the screen under the keyboard says whether it makes room by itself. A window over it that the
--- keyboard covers does not: on the desktop only the icons make room.
+-- keyboard covers does not: only the page itself makes room.
 local function flowsBelow(keyboard)
     local stack = uiManager()._window_stack
     for i = (indexOf(keyboard) or 1) - 1, 1, -1 do
@@ -141,7 +151,8 @@ local function prepare(keyboard, bb)
     local key, place, r, covered, keep = placeKey(keyboard)
     if not (key and LensView.enabled() and usable(bb)) or flowsBelow(keyboard) then free() return false end
     local w, h = bb:getWidth(), bb:getHeight()
-    local full_key = table.concat({ key, w, h, bb:getType(), bb:getInverse() }, ",")
+    local bent = LensView.bends() and (place.mode == "floating" or place.mode == "reach")
+    local full_key = table.concat({ key, tostring(bent), w, h, bb:getType(), bb:getInverse() }, ",")
     if full_key == LensView.full_key then return LensView.map ~= nil end
     free()
     LensView.key, LensView.full_key = key, full_key
@@ -149,7 +160,7 @@ local function prepare(keyboard, bb)
     local low = h
     if place.mode == "split" or place.mode == "reach" then low = math.min(h, r.y + r.h)
     elseif place.mode == "apart" then low = h - require("apps/kos/kbdplace").lift() end
-    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap, see_through = place.see_through, seam = place.seam, halves = place.halves and { place.halves.left, place.halves.right } },
+    local map = Lens.forKeyboard({ mode = place.mode, visible = true, rect = r, gap = place.gap, see_through = place.see_through, smooth = bent, seam = place.seam, halves = place.halves and { place.halves.left, place.halves.right } },
         { x = 0, y = 0, w = w, h = low }, covered, keep)
     if not map then return false end
     local s = map.source
@@ -194,7 +205,7 @@ function LensView.beforeKeyboard(keyboard, bb)
     LensView.clean:blitFrom(bb, 0, 0, s.x, s.y, s.w, s.h)
     local dst, bw = pixels(bb)
     LensView.plan:draw(dst, (pixels(LensView.clean)), bw)
-    if LensView.map.kind == "hole" then -- what was here is beside the keyboard now, not behind its keys too
+    if LensView.map.kind == "hole" or LensView.map.kind == "gap" and LensView.map.shape then -- what was here is beside the keyboard now, not behind its keys too
         local k = LensView.map.shape
         bb:paintRect(k.x, k.y, k.w, k.h, require("ffi/blitbuffer").COLOR_WHITE)
     elseif LensView.map.kind == "strip" then -- beside the narrowing picture: the keyboard's ground, not the page once more

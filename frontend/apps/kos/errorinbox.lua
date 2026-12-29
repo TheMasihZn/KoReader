@@ -21,10 +21,7 @@ local ErrorInbox = {}
 
 ErrorInbox.MAX_TEXT = 20000 -- characters kept from one error or one shared text file
 
-local function qRoot()
-    local r = G_reader_settings and G_reader_settings:readSetting("q_root")
-    return r or "/sdcard/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 function ErrorInbox.dir(root) return (root or qRoot()) .. "/errors" end
 function ErrorInbox.path(root) return ErrorInbox.dir(root) .. "/inbox.jsonl" end

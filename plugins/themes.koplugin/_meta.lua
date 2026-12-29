@@ -2,6 +2,6 @@ local _ = require("gettext")
 return {
     name = "kosThemes",
     fullname = _("Themes"),
-    description = _([[One default look for every app, and any app can have its own. Font size, line strength, corner roundness, spacing, icon size. Save a look under a name and switch to it later.]]),
+    description = _([[A theme is a list of colours: background, primary, secondary, tertiary. Choose one, change any colour with the colour picker, or add your own theme. The whole system follows at once.]]),
     app = { icon = "appbar.settings", order = 10 },
 }

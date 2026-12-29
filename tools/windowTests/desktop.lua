@@ -35,6 +35,7 @@ end
 local data = require("datastorage"):getDataDir()
 local opened = "settings" -- the program named Settings
 local book = OUT .. "/desktop-" .. TAG .. ".txt"
+check(Screen.night_mode and G_reader_settings:isTrue("night_mode"), "the first start is dark")
 local steps = {
     function() UIManager:broadcastEvent(Event:new("ShowAppLauncher")) end,
     function()

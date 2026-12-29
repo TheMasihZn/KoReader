@@ -114,7 +114,7 @@ local SYSTEM = {
         function() return pointer().hold() end },
     { "send", _("Send"), "kos.menu.send", _("Hands what was drawn to UniOS, as if it was typed on the start screen."), thumb("send") },
     { "erase", _("Erase"), "kos.menu.delete", _("Takes back the last drawn character. Stay on it to go on."), thumb("erase"), true },
-    { "characters", _("Characters"), "kos.win.app.alphabet", _("Opens your characters: draw new ones, see what each one means."),
+    { "characters", _("Characters"), "kos.app.characters", _("Opens your characters: draw new ones, see what each one means."),
         thumb("openCharacters") },
 }
 

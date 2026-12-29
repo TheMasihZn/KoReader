@@ -1007,7 +1007,7 @@ function VirtualKeyboard:getKeyboardLayout()
             or G_reader_settings:readSetting("keyboard_layout", "en")
         G_reader_settings:saveSetting("keyboard_layout", lang)
     end
-    return G_reader_settings:readSetting("keyboard_layout") or G_reader_settings:readSetting("language")
+    return G_reader_settings:readSetting("keyboard_layout") or G_reader_settings:readSetting("language") or "en"
 end
 
 function VirtualKeyboard:setKeyboardLayout(layout)
@@ -1987,6 +1987,21 @@ end
 local function utf8len(s) return #require("apps/kos/swipetype").chars(s) end
 
 --- A word ends: the composing word (tapped) or the swiped one is kept, so it is learnt as used.
+--- A word is finished: tell apps/kos/wordfeed.lua (the Characters program draws its glide line). Only called where
+-- words are learnt (swipe typing on: never passwords, the terminal; nor monospace fields).
+function VirtualKeyboard:_announceWord(word, swiped)
+    local ib = self.inputbox
+    local face = ib and ib.face and tostring(ib.face.realname or ib.face.orig_font or "") or ""
+    if face:lower():find("mono") or (ib and ib.no_word_forms) then return end
+    local ok, WordFeed = pcall(require, "apps/kos/wordfeed")
+    if not ok then return end
+    local SwipeType = require("apps/kos/swipetype")
+    local layout = tostring(self:getKeyboardLayout() or "")
+    local keys, aspect, path = WordFeed.shape(word, self:_letterKeys(), SwipeType.lower)
+    WordFeed.emit{ word = word, lang = layout:sub(1, 2), layout = layout, source = "uniOS", swiped = swiped,
+        at = os.time(), aspect = aspect, keys = keys, path = path }
+end
+
 -- ender = the key that ends it (nil: a swipe or a pick ends it); the word is still just before the cursor.
 function VirtualKeyboard:_wordFinish(ender)
     local m = self._sw_model
@@ -1998,7 +2013,9 @@ function VirtualKeyboard:_wordFinish(ender)
         word = self._sw_typed
         if m then m:used(word) end
     end
+    local swiped = self._sw_last ~= nil
     self._sw_last, self._sw_typed = nil, ""
+    if word then self:_announceWord(word, swiped) end
     if word and ender and self:_wordForms(word, ender) then return end
     if (self._sugg_words and #self._sugg_words > 0) or self._sugg_forms then self:_showSuggestions({}) end
 end
@@ -2061,7 +2078,9 @@ function VirtualKeyboard:_pickForm(i)
         local m = self._sw_model
         if m then m:used(word) end
         replaceBefore(ib, #chars, f.form .. " ")
+        local swiped = self._sw_last ~= nil
         self._sw_last, self._sw_typed = nil, ""
+        self:_announceWord(word, swiped)
     end
     self._forms_after = nil
     self:_showSuggestions({})
@@ -2161,7 +2180,9 @@ function VirtualKeyboard:_pickSuggestion(i)
         if m then m:used(word) end
     end
     self.inputbox:addChars(" ")
+    local swiped = self._sw_last ~= nil
     self._sw_last, self._sw_typed = nil, ""
+    self:_announceWord(word, swiped)
     self:_showSuggestions({})
 end
 

@@ -1,0 +1,5 @@
+["a.txt","a (2).txt","a (3).txt","folder (2)",".profile (2)","x (2).tar.gz","نامه (2).txt"]
+[["copy","a.txt",[["/s/a.txt","a.txt"]],0],["same","a.txt",[],0],["copy","a (2).txt",[["/s/a.txt","a (2).txt"]],0],["same","a (2).txt",[],0]]
+[["copy","d",[["/s/d/a","d/a"],["/s/d/b","d/b"],["/s/d/in/c","d/in/c"]],1],["same","d",[],0],["copy","d (2)",[["/s/d/a","d (2)/a"],["/s/d/b","d (2)/b"]],0]]
+[["refused","secret",[],0],["refused","secret",[],0],["refused","gone",[],0],["refused","holdsQ",[],0],["refused","holdsQ",[],0],["inQ","x/b",[],0],["refused","secret",[],0]]
+[[["fold","kindle"],4],[[],2]]

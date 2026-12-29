@@ -4,7 +4,7 @@
 
 - This repository, and a KOReader release for Linux (koreader-linux-x86_64, from github.com/koreader/koreader/releases)
   unpacked into a folder: the folder that holds `luajit` and `reader.lua`. Its path is in KO_RUN.
-- Xvfb. Which test: bookAndEditor, windows, bar, native, room, closed, lists, chooser, rescale, desktop, controls, keyboardLens, drag, thumb, telegram, point, completeness, executor (errors that leave UniOS running), leave (closes every program in every way, then sends it new data; long, so LEAVE_PART=1/4, LIMIT=400 and an OUT for each part), motion (every movement, picture by picture), audit (opens every program and
+- Xvfb. Which test: bookAndEditor, windows, bar, native, room, closed, lists, chooser, share, rescale, desktop, controls, keyboardLens, drag, thumb, telegram, point, completeness, executor (errors that leave UniOS running), leave (closes every program in every way, then sends it new data; long, so LEAVE_PART=1/4, LIMIT=400 and an OUT for each part), motion (every movement, picture by picture), audit (opens every program and
   measures sizes, choices, answer time, white areas, words at the edge and words that are cut; AUDIT_PART=1/3 does a third of them, AUDIT_PICTURES=no saves none), or none for all.
 - SIZE (optional): only this size, for example SIZE="1812 2000 320".
 

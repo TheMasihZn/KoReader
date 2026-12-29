@@ -97,7 +97,15 @@ ok(Lens.forKeyboard({ mode = "docked", visible = true, rect = band }, screen) ==
 ok(Lens.forKeyboard({ mode = "split", visible = false, rect = band, gap = band }, screen) == nil, "closed: nothing bent")
 ok(Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen).kind == "gap", "split: straight into the gap")
 ok(Lens.forKeyboard({ mode = "split", visible = true, see_through = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen) == nil, "transparent: nothing bent")
-ok(Lens.forKeyboard({ mode = "floating", visible = true, rect = places.middle }, screen).kind == "hole", "floating: hole")
+ok(Lens.forKeyboard({ mode = "floating", visible = true, rect = places.middle }, screen).kind == "gap", "floating: straight beside it")
+ok(Lens.forKeyboard({ mode = "floating", smooth = true, visible = true, rect = places.middle }, screen).kind == "hole", "floating, smooth: hole")
+ok(Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 60, y = 900, w = screen.w - 120, h = 500 } }, screen).kind == "hole", "no room beside it: hole")
+do
+    local k = { x = 700, y = 1300, w = 900, h = 500 }
+    local m = Lens.forKeyboard({ mode = "floating", visible = true, rect = k }, screen, nil, { { x = 0, y = 1400, w = 300, h = 200 }, { x = 0, y = 100, w = 1800, h = 300 } })
+    ok(m.kind == "gap" and m.source.x == 300 and m.source.y == 1300 and m.source.h == 500, "a dialog beside it stays as it is")
+    roundTrips("straight beside a floating keyboard", m, 5000)
+end
 local pad = Lens.forKeyboard({ mode = "split", visible = true, rect = band, gap = { x = 634, y = 1400, w = 544, h = 600 } }, screen, { { x = 634, y = 1700, w = 544, h = 300 } })
 roundTrips("half of the gap holds a touchpad", pad, 5000)
 ok(pad.kind == "gap" and pad.bounds.y + pad.bounds.h == 1700 and not pad:contains(900, 1750), "the touchpad's place is left alone")
@@ -153,8 +161,8 @@ local smooth = {
         local r = 272 * (0.675 + 0.325 * math.cos(2 * math.pi * (y - 1400) / 600))
         return 906 - r, 906 + r
     end),
-    floating = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 700, y = 1300, w = 900, h = 500 } }, screen),
-    ["floating at the edge"] = Lens.forKeyboard({ mode = "floating", visible = true, rect = { x = 612, y = 1476, w = 1200, h = 700 } }, screen),
+    floating = Lens.forKeyboard({ mode = "floating", smooth = true, visible = true, rect = { x = 700, y = 1300, w = 900, h = 500 } }, screen),
+    ["floating at the edge"] = Lens.forKeyboard({ mode = "floating", smooth = true, visible = true, rect = { x = 612, y = 1476, w = 1200, h = 700 } }, screen),
 }
 local lh, rh = { x = 0, y = 1100, w = 634, h = 600 }, { x = 1178, y = 1476, w = 634, h = 700 }
 smooth["halves apart"] = Lens.forKeyboard({ mode = "apart", smooth = true, visible = true, halves = { lh, rh } }, screen)

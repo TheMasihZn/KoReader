@@ -294,11 +294,7 @@ function AppInstaller:init()
     end
 end
 
-local function qRoot()
-    local saved = G_reader_settings:readSetting("q_root")
-    if type(saved) == "string" and saved ~= "" then return saved end
-    return "/sdcard/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 --- Opens a web micro-app from Q/microapps through the local micro-app server (Colab AI plugin).
 function AppInstaller.openMicroApp(name)

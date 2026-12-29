@@ -17,6 +17,7 @@ keyboard covers anything. Dragging and then holding still makes the steps ten ti
 
 local Motion = require("apps/kos/ui/motion")
 local Style = require("apps/kos/winstyle")
+local Theme = require("apps/kos/theme")
 local Values = require("apps/kos/ui/values")
 local Device = require("device")
 local Geom = require("ui/geometry")
@@ -325,6 +326,24 @@ KIND.loop = {
 }
 KIND.presets = KIND.loop
 
+--- A colour: a patch of it. A tap opens the picker, and what is picked there is the value at once.
+KIND.color = {
+    size = function() return dp(44), dp(44) end,
+    draw = function(panel, p, c, x, y, w, h)
+        local rgb = Theme.rgb(panel:value(c)) or { 0, 0, 0 }
+        local top, one = y + math.floor((h - dp(26)) / 2), math.max(1, dp(1))
+        p:round(x, top, w, dp(26), dp(6), p.c.pill)
+        p:pure(x + one, top + one, w - 2 * one, dp(26) - 2 * one, dp(5), rgb)
+    end,
+    tap = function(panel, c)
+        local standard = c.spec.standard -- "#rrggbb", or a function that says it
+        require("apps/kos/ui/colorpicker").open{
+            title = c.spec.name, value = panel:value(c), standard = type(standard) == "function" and standard() or type(standard) == "string" and standard or nil,
+            changed = function(hex) panel:set(c, hex) c.was_set = nil end,
+        }
+    end,
+}
+
 ---------------------------------------------------------------- the panel
 
 local PAD = { { "1", "2", "3", "4", "5", "6", "⌫" }, { "7", "8", "9", "0", ".", "−", "✓" } }
@@ -364,7 +383,7 @@ local function class()
     --- Room for the longest usual value, so that nothing moves under the finger.
     local function valueWidth(panel, c)
         local s = c.spec
-        local digits = c.kind == "dial" and "-180" or (c.kind == "arrow" or c.kind == "presets") and "8.888e8" or nil
+        local digits = c.kind == "color" and "#888888" or c.kind == "dial" and "-180" or (c.kind == "arrow" or c.kind == "presets") and "8.888e8" or nil
         if not digits then
             local after = math.max(0, #(tostring(s.step or 1):match("%.(%d+)") or ""))
             digits = ("%." .. after .. "f"):format(math.abs(s.min) > math.abs(s.max) and s.min or s.max)
@@ -690,7 +709,7 @@ local function class()
             return true
         end
         if self.editing and not (part == "value" and c == self.editing) then self:finish() end
-        if part == "value" then
+        if part == "value" and c.kind ~= "color" then
             if c ~= self.editing then self:edit(c) end
         elseif part then
             local kind, x, y = KIND[c.kind], inner(self, c, ges.pos)
