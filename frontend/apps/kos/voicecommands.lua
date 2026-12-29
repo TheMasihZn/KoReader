@@ -306,6 +306,10 @@ end
 
 --- Runs a command's "do". `hooks` are the VoiceLyrics actions (clear, enter, cancel).
 function VoiceCommands.run(cmd, rest, hooks)
+    return require("apps/kos/executor").run(cmd["do"] or "", VoiceCommands.act, cmd, rest, hooks)
+end
+
+function VoiceCommands.act(cmd, rest, hooks)
     local what = cmd["do"] or ""
     local kind, arg = what:match("^(%w+):(.+)$")
     hooks = hooks or {}
