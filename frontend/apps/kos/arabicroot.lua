@@ -32,7 +32,8 @@ ArabicRoot.chars = chars
 local DROP = {}   -- harakat, tanwin, shadda, sukun, superscript alef, tatweel, ZWNJ, ZWJ
 for _, cp in ipairs({ 0x064B, 0x064C, 0x064D, 0x064E, 0x064F, 0x0650, 0x0651, 0x0652, 0x0653,
                        0x0654, 0x0655, 0x0670, 0x0640, 0x200C, 0x200D }) do
-    DROP[utf8.char(cp)] = true
+    DROP[cp < 0x800 and string.char(0xC0 + math.floor(cp / 64), 0x80 + cp % 64) -- LuaJIT has no utf8.char
+        or string.char(0xE0 + math.floor(cp / 4096), 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)] = true
 end
 local MAP = {
     ["ي"] = "ی", ["ى"] = "ی", ["ك"] = "ک", ["ة"] = "ه", ["ۀ"] = "ه",
@@ -207,7 +208,7 @@ function ArabicRoot.candidates(word)
             if rad then
                 local readings = { rad }
                 if rad[2] == "ء" then -- a hollow root writes its weak middle as ئ (قائل = q-w-l)
-                    local alt = { table.unpack(rad) }; alt[2] = "و"; readings[2] = alt
+                    local alt = { (table.unpack or unpack)(rad) }; alt[2] = "و"; readings[2] = alt
                 end
                 for _, rad in ipairs(readings) do
                 local h = ArabicRoot.hashOf(rad)

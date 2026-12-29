@@ -311,7 +311,7 @@ function FileManagerCollection:onMenuHold(item)
 
     if self._manager.file_dialog_added_buttons ~= nil then
         for _, row_func in ipairs(self._manager.file_dialog_added_buttons) do
-            local row = row_func(file, true, book_props)
+            local row = row_func(file, true, book_props, { close = close_dialog_callback })
             if row ~= nil then
                 table.insert(buttons, row)
             end

@@ -60,10 +60,7 @@ function ToIpa.convert(text, lex)
     end))
 end
 
-local function qRoot()
-    local saved = G_reader_settings and G_reader_settings:readSetting("q_root")
-    return (type(saved) == "string" and saved ~= "") and saved or "/sdcard/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 function ToIpa.enabled()
     return G_reader_settings and G_reader_settings:isTrue("kos_copy_as_ipa")

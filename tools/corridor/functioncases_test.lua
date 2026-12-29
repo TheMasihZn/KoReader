@@ -304,6 +304,17 @@ function STEPS.diceForecast()
     }
 end
 
+function STEPS.qFolder()
+    return {
+        root = function(folders, koreader, storage, chosen)
+            local there = {}
+            for _, f in ipairs(folders) do there[f] = "directory" end
+            return (require("apps/kos/qfractal").resolveRoot({ kind = function(p) return there[p] end },
+                { setting = chosen, kodir = koreader, home = storage }))
+        end,
+    }
+end
+
 function STEPS.loadingPlaceholder()
     return {
         bubble = function(...)
@@ -349,6 +360,41 @@ function STEPS.chooseFile()
         tap = function(mode, multiple, picked, path) return { C.tap({ mode = mode, multiple = multiple }, picked, path) } end,
         result = function(mode, folder, picked, name, ext)
             return C.result({ mode = mode, extensions = some(ext) }, folder, picked, name) or false
+        end,
+    }
+end
+
+function STEPS.qShare()
+    local S = require("apps/kos/qshare")
+    return {
+        name = function(name, there) return S.freeName(name, function(n) return set(there)[n] or false end) end,
+        -- files: { path = content }; folders are where files are. secret: what is never shared
+        plan = function(files, path, secret)
+            local fs = {}
+            function fs.kind(p)
+                if files[p] then return "file" end
+                for f in pairs(files) do if f:sub(1, #p + 1) == p .. "/" then return "directory" end end
+            end
+            function fs.list(dir)
+                local names, out = {}, {}
+                for f in pairs(files) do
+                    local n = f:sub(1, #dir + 1) == dir .. "/" and f:sub(#dir + 2):match("^[^/]+")
+                    if n and not names[n] then names[n] = true out[#out + 1] = n end
+                end
+                table.sort(out)
+                return out
+            end
+            function fs.same(a, b) return files[a] == files[b] end
+            local r = S.plan(fs, "/s/Q", path, function(p) return set(secret)[p:match("[^/]*$")] or false end)
+            return { r.state, r.name or r.rel or r.why, r.files or {}, r.skipped or 0 }
+        end,
+        where = function(lists, rel, own)
+            local all = {}
+            for id, list in pairs(lists) do
+                all[id] = {}
+                for path, sum in pairs(list) do all[id][path] = { md5 = sum } end
+            end
+            return { S.where(all, rel, own) }
         end,
     }
 end

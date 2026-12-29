@@ -86,7 +86,7 @@ end
 ---------------------------------------------------------------- files
 
 function VoiceNotes.root(q_root)
-    return (q_root or (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q") .. "/voice/notes"
+    return (q_root or require("apps/kos/qfractal").here()) .. "/voice/notes"
 end
 
 function VoiceNotes.list(q_root)

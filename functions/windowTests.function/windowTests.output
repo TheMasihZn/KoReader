@@ -3,7 +3,7 @@ windows 1812x2000: 56 checks, 0 failed; 720x1700: 56 checks, 0 failed; 1400x900:
 bar 1812x2000: 40 checks, 0 failed; 720x1700: 40 checks, 0 failed; 1400x900: 40 checks, 0 failed
 lists 1812x2000: 8 checks, 0 failed; 720x1700: 8 checks, 0 failed; 1400x900: 8 checks, 0 failed
 chooser 1812x2000: 28 checks, 0 failed; 720x1700: 28 checks, 0 failed; 1400x900: 28 checks, 0 failed
-rescale 1812x2000: 11 checks, 0 failed; 720x1700: 11 checks, 0 failed; 1400x900: 11 checks, 0 failed
+rescale 1812x2000: 14 checks, 0 failed; 720x1700: 14 checks, 0 failed; 1400x900: 14 checks, 0 failed
 desktop 1812x2000: 13 checks, 0 failed; 720x1700: 13 checks, 0 failed; 1400x900: 13 checks, 0 failed
 controls 1812x2000: 100 checks, 0 failed; 720x1700: 100 checks, 0 failed; 1400x900: 100 checks, 0 failed
 keyboardLens 1812x2000: 22 checks, 0 failed; 720x1700: 22 checks, 0 failed; 1400x900: 22 checks, 0 failed
@@ -11,3 +11,4 @@ drag 1812x2000: 39 checks, 0 failed; 720x1700: 39 checks, 0 failed; 1400x900: 39
 thumb 1812x2000: 60 checks, 0 failed; 720x1700: 60 checks, 0 failed; 1400x900: 60 checks, 0 failed
 telegram 1812x2000: 32 checks, 0 failed; 720x1700: 32 checks, 0 failed; 1400x900: 32 checks, 0 failed
 fit 1812x2000: 62 checks, 0 failed; 720x1700: 62 checks, 0 failed; 1400x900: 62 checks, 0 failed
+share 1812x2000: 19 checks, 0 failed; 720x1700: 19 checks, 0 failed; 1400x900: 19 checks, 0 failed

@@ -225,7 +225,7 @@ local function dictate()
         return
     end
     UIManager:nextTick(function()
-        local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+        local q_root = require("apps/kos/qfractal").here()
         -- the speech model inside the APK; an APK without it falls back to Termux
         local dictating = Device:isAndroid() and callInt("voiceDictate")
         if dictating == 2 then return end -- Android is asking for the microphone: tap again afterwards
@@ -624,7 +624,7 @@ tick = function()
     -- Lightweight Q/voice/transcript.jsonl poll (~every 0.8s) for live Spotify-lyrics & voice commands
     -- and Q/voice/partial.txt (~every 0.25s): the words being spoken right now
     if VoiceLyrics then
-        local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+        local q_root = require("apps/kos/qfractal").here()
         VoiceLyrics.q_root = q_root
         Runtime.vl_poll = (Runtime.vl_poll or 0) + dt
         Runtime.vl_partial = (Runtime.vl_partial or 0) + dt
@@ -661,7 +661,7 @@ local ok_ipa, IpaReader = pcall(require, "apps/kos/ipastream")
 function Ipa.poll()
     if not G_reader_settings:isTrue("voice_ipa_stream") then Ipa.polling = false; return end
     if ok_ipa then
-        local q_root = G_reader_settings:readSetting("q_root") or "/sdcard/Q"
+        local q_root = require("apps/kos/qfractal").here()
         pcall(IpaReader.poll, q_root)
     end
     UIManager:scheduleIn(0.5, Ipa.poll)
@@ -721,6 +721,7 @@ function VoiceWave:onScreenResize()
     end)
 end
 VoiceWave.onFitWindow = VoiceWave.onScreenResize -- a long press on the desktop
+VoiceWave.onCoveredRowsChanged = VoiceWave.onScreenResize -- Android's taskbar can slide up, or can't any more
 
 function VoiceWave:toggle()
     local on = not Runtime.enabled()
@@ -787,7 +788,7 @@ function VoiceWave:addToMainMenu(menu_items)
                 help_text = _("Takes the last thing you said (sounds + words) and writes it cleaned up: fillers, stutters and false starts removed, your own terms (Q/voice/glossary.tsv) and quotes (Q/refs) kept exactly. You see it first and choose to write it. Uses the PC backend when one is on, else the local model."),
                 callback = function()
                     local ok_vc, VoiceCompose = pcall(require, "apps/kos/voicecompose")
-                    local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+                    local q_root = require("apps/kos/qfractal").here()
                     if ok_vc then VoiceCompose.tidyLast(q_root) end
                 end,
             },
@@ -812,7 +813,7 @@ function VoiceWave:addToMainMenu(menu_items)
                 help_text = _("Your own words or sounds, each bound to a function: an action, an app, writing on/off… Say it at the start of a sentence and it runs instead of being written."),
                 callback = function()
                     local ok, VC = pcall(require, "apps/kos/voicecommands")
-                    if ok then VC.showList((G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q") end
+                    if ok then VC.showList(require("apps/kos/qfractal").here()) end
                 end,
             },
             {

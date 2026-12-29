@@ -29,13 +29,7 @@ local TEXT_SUFFIXES = { txt = true, md = true, tex = true, lua = true, csv = tru
 local MAX_CORPUS_BYTES = 8 * 1024 * 1024
 
 --- Root of the shared Q tree (set by the Q plugin; falls back to <storage>/Q).
-local function qRoot()
-    local root = G_reader_settings:readSetting("q_root")
-    if root then return root end
-    local Device = require("device")
-    local home = Device.home_dir or (Device:isAndroid() and require("android").getExternalStoragePath()) or "."
-    return home .. "/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 local KeyboardLayout = WidgetContainer:extend{
     name = "keyboardlayout",

@@ -251,7 +251,7 @@ function LiveState.vectorKind() return LiveState.source and "meaning" or "spelli
 function LiveState.findVectors(q_root)
     if LiveState.source then return "meaning" end
     local ok, source, why = pcall(function()
-        return require("apps/kos/gemmavectors").find(q_root or (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q")
+        return require("apps/kos/gemmavectors").find(q_root or require("apps/kos/qfractal").here())
     end)
     if ok and source then LiveState.useVectors(source) end
     return LiveState.vectorKind(), ok and why or "failed"
@@ -597,7 +597,7 @@ end
 local listeners, today = {}, {}
 
 local function qRoot(q_root)
-    return q_root or (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+    return q_root or require("apps/kos/qfractal").here()
 end
 
 local function files()

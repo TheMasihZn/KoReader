@@ -210,10 +210,7 @@ local function write(path, text)
     return false
 end
 
-local function qRoot()
-    local root = G_reader_settings and G_reader_settings:readSetting("q_root")
-    return type(root) == "string" and root ~= "" and root or "/sdcard/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 function FileTypes.userFile() return qRoot() .. "/" .. FileTypes.NAME end
 

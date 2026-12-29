@@ -117,7 +117,7 @@ end
 local function folder()
     if not G_reader_settings or G_reader_settings:isFalse("kos_icons_share") then return nil end
     local lfs = require("libs/libkoreader-lfs")
-    local root, me = G_reader_settings:readSetting("q_root") or "/sdcard/Q", G_reader_settings:readSetting("q_instance_id")
+    local root, me = require("apps/kos/qfractal").here(), G_reader_settings:readSetting("q_instance_id")
     if not me or lfs.attributes(root, "mode") ~= "directory" then return nil end -- no Q here: the icons stay on this device
     return root .. "/.q/icons", me
 end

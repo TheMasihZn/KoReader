@@ -25,7 +25,7 @@ local LockFace = {}
 --- Q/lockScreen, wherever Q lies on this device.
 function LockFace.folder()
     local home = require("apps/kos/home").get()
-    for _i, q in ipairs{ G_reader_settings:readSetting("q_root") or "/sdcard/Q", home, home .. "/Q", "/mnt/us/Q" } do
+    for _i, q in ipairs{ require("apps/kos/qfractal").here(), home, home .. "/Q", "/mnt/us/Q" } do
         if lfs.attributes(q .. "/lockScreen", "mode") == "directory" then return q .. "/lockScreen" end
     end
 end

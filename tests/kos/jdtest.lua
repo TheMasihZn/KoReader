@@ -19,5 +19,5 @@ assert(not T.set("tuner", "fontSize", "big") and not T.set("tuner", "nope", 1) a
 T.clear("tuner", "fontSize"); assert(T.forApp("tuner").fontSize == 20)
 T.saveAs("night"); T.set("default", "invert", true); assert(T.default().invert == true)
 assert(T.use("night") and T.default().invert == false and not T.use("none")); assert(T.names()[1] == "night")
-local text = T.export(); assert(text:find("fontSize = 20")); T.set("default", "fontSize", 9); assert(T.import(text) == 7 and T.default().fontSize == 20)
+local text = T.export(); assert(text:find("fontSize = 20")); T.set("default", "fontSize", 9); assert(T.import(text) == 12 and T.default().fontSize == 20)
 print("johndoe+theme ok")

@@ -174,7 +174,7 @@ end
 local function UI() return require("ui/uimanager") end
 local function dp(n) return require("device").screen:scaleBySize(n) end
 local function clock() local time = require("ui/time") return math.floor(time.to_ms(time.realtime())) end
-local function root() return G_reader_settings:readSetting("q_root") or "/sdcard/Q" end
+local function root() return require("apps/kos/qfractal").here() end
 local function reader()
     local ok, R = pcall(require, "apps/reader/readerui")
     return ok and R.instance or nil

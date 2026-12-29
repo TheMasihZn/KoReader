@@ -1,0 +1,35 @@
+# Function: frameLog.function
+
+install(UIManager, Screen) once; entry(frame) -> one log line.
+
+## Input Contract
+
+A frame record: ts (UTC "YYYY-MM-DDTHH:MM:SS"), ms (whole repaint), blit_ms (time inside the screen's refresh
+methods), kbd (keyboard state: closed, docked, split, floating), vp (viewport "x,y,wxh"), windows (list of
+[name, ms] in the order they were painted), stack (number of windows). Any field may be missing.
+The example lines give the record as JSON.
+
+## Output Contract
+
+One JSON line, fields in this order: ts, ms, blit_ms, kbd, vp, windows, stack. Numbers rounded to whole ms
+(half up). Missing: ts "", ms 0, blit_ms 0, kbd "closed", vp "", windows [], stack 0.
+Written to Q/logs/frames/<device model, other characters as ->-<YYYY-MM-DD>.jsonl (local date).
+
+## Execution Behavior
+
+- install wraps Screen.refreshFullImp, refreshPartialImp, refreshFlashPartialImp, refreshUIImp,
+  refreshFlashUIImp, refreshFastImp to add their time to blit_ms, and UIManager._repaint.
+- Each repaint: every window's paintTo is wrapped for this repaint only (and put back afterwards, last first, so a
+  window that is twice in the stack gets its own method back), the repaint runs (errors are passed on after the
+  methods are put back), and when ms >= 150 the line is appended.
+- At most 30 lines per clock minute.
+- Window name: the widget's name, else its id, else its title in “ ”, else "?".
+
+## Rules
+
+- Off with the setting kos_framelog = false. Never changes what is drawn.
+- Writing errors are ignored (pcall): the log must never break the UI.
+
+## Translate
+
+Needs a millisecond clock and the ability to wrap the UI's repaint and blit functions.

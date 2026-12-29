@@ -19,17 +19,7 @@ local _ = require("gettext")
 local latexsym = require("latexsym")
 
 -- Same rule as q.koplugin in the KOReader corridor fork: <root of storage>/Q, "q_root" overrides.
-local function qRoot()
-    local root = G_reader_settings:readSetting("q_root")
-    if root then return root end
-    local storage
-    if Device:isAndroid() then
-        local ok, android = pcall(require, "android")
-        if ok and android.getExternalStoragePath then storage = android.getExternalStoragePath() end
-    end
-    storage = storage or Device.home_dir or os.getenv("HOME") or "."
-    return storage .. "/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 -- LaTeX in all text: every non-editable text KOReader draws (menus, dialogs, viewers, notes) goes
 -- through latexsym once, when its widget is built. Text being typed is never changed. On unless
