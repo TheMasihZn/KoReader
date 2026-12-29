@@ -1,0 +1,4 @@
+An icon beside a text is exactly as high as the line of the text, and the space between them is the widest character of the font, not drawn.
+
+Why: masih, 2026-12-29: "No want [font] should be bigger than the icon. Not even title. Title should be the same height as icon. And the
+distance between the icon and the title should be the widest character in the char set, but with the alpha 0."

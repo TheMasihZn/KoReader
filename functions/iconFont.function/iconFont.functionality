@@ -27,6 +27,11 @@ A TrueType font with one glyph for each icon, and the column `font` filled with 
 - A new icon is called after its file until someone writes its words (functions/iconMeanings.function).
 - Shades are lost: a font has one colour, the colour of the text.
 
+- Words are in the same font (masih, 2026-12-29: "our central font ... is updated whenever a word is added to the dictionary
+  automatically"): each word's character (functions/wordCharacter.function) becomes a glyph named word.<word>, its line cut into
+  pieces that turn less than a right angle, all the same way round, so that crossings do not become holes. 5 s after a new word the
+  font is written under a new name and loaded again; every other glyph is reused. Addresses: <data folder>/icons/words.csv.
+
 ## Translate
 
 Translate `assign` first; it holds the promise that addresses stay. Any program that can write a font may replace steps 2 to 4.

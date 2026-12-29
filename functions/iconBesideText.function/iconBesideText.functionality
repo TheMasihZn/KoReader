@@ -1,0 +1,29 @@
+# Function: iconBesideText.function
+
+## Input Contract
+
+- A list [[width, height], ...]: the size of every character of the character set (Latin signs 33 to 126 and the Persian letters)
+  in the font, size and weight of the text; each height is that of a whole line.
+
+## Output Contract
+
+- [size, gap]: the side of the icon and the empty space between icon and text, both in the same unit as the input.
+
+## Execution Behavior
+
+1. size = the largest height. 2. gap = the largest width.
+3. Icon and text stand in the middle of the same row; in a row that begins at the right, text and icon change places.
+4. Keep the result per font, size and weight; forget it when the fonts are loaded again.
+
+Rules: the text keeps its size and the icon follows it, so everything stays readable. A title has the size of the rows below it
+(17, or 16 in the bar of a window). An icon may be larger than its text (pictures of programs), never smaller.
+
+## Where
+
+KoReader: apps/kos/winstyle.lua `Style.beside(face, bold)`, `Painter:beside(opts)`, `Painter:labelled(icon, text, ...)`; used by Button,
+ButtonTable, TouchMenu, TitleBar, Menu (`iconRoom`), the window bar, Files, Home, Start, quick settings. Test: tools/windowTests/run.sh beside.
+Not yet: Android's own screens (Compose) and web pages.
+
+## Translate
+
+CSS: `.icon { height: 1lh; width: 1lh; margin-inline-end: <widest advance of the font> }`. Compose: TextMeasurer over the character set.
