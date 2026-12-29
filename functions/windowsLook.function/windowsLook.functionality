@@ -60,7 +60,7 @@ What is drawn, and which touch area does what. Nothing else on the screen change
      most 480 wide, in day colours. A window marked private is never photographed.
    - **Cover** (step `cover`): the picture is made larger or smaller until it covers the tile: scale = max(w / sw, h / sh);
      each side is rounded to the nearest whole number and is at least the tile's. What sticks out at the right and at the bottom is cut.
-5. **Start** (step `start`): the program list as a card over the program in front, to bring another program beside it: at most 560 wide and 600 high: search field, the apps as a grid with
+5. **Start** (step `start`): the program list as a card over the program in front, to bring another program beside it: at most 560 wide and 600 high: one row with the heading, "All" and the search button of homePage.function on the side of the hand, the apps as a grid with
    cells 84 x 82 or, under "All", as an A to Z list, page dots, and a foot with settings and power.
    columns = floor(w / cell width) and rows = floor(h / cell height), each at least 1; pages = count / (columns *
    rows), rounded up, at least 1. A tap outside closes it.

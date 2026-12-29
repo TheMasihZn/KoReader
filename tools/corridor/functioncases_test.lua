@@ -159,12 +159,9 @@ function STEPS.homePage()
             end
             return { cols, out }
         end,
-        plan = function(w, h, windows)
-            local plan, out = Home.plan(w, h, windows, function(n) return n end), {}
-            for i, name in ipairs{ "windows", "programs", "search" } do
-                local r = plan[name]
-                out[i] = r and { r.x, r.y, r.w, r.h } or false
-            end
+        plan = function(w, h, windows, hand, find)
+            local plan, out = Home.plan(w, h, windows, function(n) return n end, hand, find), {}
+            for i, r in ipairs{ plan.windows or false, plan.programs, plan.controls, unpack(plan.search) } do out[i] = r and { r.x, r.y, r.w, r.h } end
             return out
         end,
         cards = function(...) return { Home.cards(...) } end,

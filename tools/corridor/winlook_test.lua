@@ -123,9 +123,12 @@ local function run(check)
 
     -- Home: its parts never overlap and never leave the page, whatever its size
     ok = true
-    for w = 280, 1400, 40 do for h = 300, 1400, 50 do for windows = 0, 1 do
-        local plan, parts = Desktop.plan(w, h, windows, unit), {}
-        for _, name in ipairs{ "windows", "programs", "switches", "search" } do parts[#parts + 1] = plan[name] end
+    for w = 280, 1400, 40 do for h = 300, 1400, 50 do for windows = 0, 1 do for _, hand in ipairs{ "right", "left", "both" } do
+        local plan, parts = Desktop.plan(w, h, windows, unit, hand, 110), {}
+        for _, name in ipairs{ "windows", "controls" } do parts[#parts + 1] = plan[name] end
+        for _, r in ipairs(plan.search) do parts[#parts + 1] = r end
+        ok = ok and #plan.search == (hand == "both" and 2 or 1) and plan.programs.y + plan.programs.h <= h
+            and (not plan.windows or plan.windows.y + plan.windows.h <= plan.programs.y)
         for i, a in ipairs(parts) do
             ok = ok and a.x >= 0 and a.y >= 0 and a.x + a.w <= w and a.y + a.h <= h
             for j = i + 1, #parts do
@@ -133,7 +136,7 @@ local function run(check)
                 ok = ok and (a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y)
             end
         end
-    end end end
+    end end end end
     check(ok, "the parts of Home never overlap")
     -- every program is on exactly one page, once per group, and no page is higher than its room
     local Grid = require("apps/kos/programgrid")

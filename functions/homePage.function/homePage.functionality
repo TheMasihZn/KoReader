@@ -13,8 +13,9 @@ One page that fills the area, and what each touch does.
 ## Execution Behavior
 
 1. **Order**, from top to bottom: open windows, programs with the controls among them, search. The page fills from its lower
-   end up; what is used most lies lowest. (step `plan`) Padding 12, gap 8. Search is the last row, 44 high. Without open
-   windows their part is not there. The page ends above the keyboard, which is open here (focusControls.function).
+   end up; what is used most lies lowest. (step `plan`) Padding 12, gap 8. Search is a button 44 high and as
+   wide as the magnifier and its word need, at most half the page: in the lower corner of the hand, with both hands one in
+   each corner. The controls stand above it, the programs also beside it. Without open windows their part is not there. The page ends above the keyboard, which is open here (focusControls.function).
 2. **Open windows**: a heading with "Arrange" at its far end (the full window list: side by side, desktops), then cards with the
    last picture, icon, title and a cross; a low card has no picture. Tap: go there. Cross: close. Hold: the window's menu.
    (step `cards`) As many as fit with a least width; when there are more, the last card says "+n" and opens the list.
@@ -30,7 +31,7 @@ One page that fills the area, and what each touch does.
 4. **Controls**: focusControls.function, in the lower corner of the hand or round the point the user chose, over at most 30 % of
    the programs' part. Blue when on. Tap: switch. Hold: the full settings of that feature. The last one, "All", opens the
    whole page of switches.
-5. **Search** over everything. A key pressed on the open keyboard starts it.
+5. **Search** over everything: magnifier and word in one small button, the magnifier at the outer side; never a bar across the page. A key pressed on the open keyboard starts it.
 6. **The Home button** opens this page from anywhere; on this page it goes back to the window that was in front.
 
 ## Rules
@@ -46,7 +47,7 @@ One page that fills the area, and what each touch does.
 |---|---|
 | ["groups", program ids ("own:" before a page of the user), pinned ids] | [title, id, id, …] for each group |
 | ["pages", programs in each group, w, h, cell w, cell h, heading, gap] | [columns, pages: [group, y, first, last] …] |
-| ["plan", w, h, open windows] | [x, y, w, h] of windows, programs, search; false = not shown |
+| ["plan", w, h, open windows, hand, width of search] | [x, y, w, h] of windows, programs, controls and each search button; false = not shown |
 | ["cards", w, count, least, most, gap] | [cards, width, whether the last one stands for the rest] |
 
 ## Translate

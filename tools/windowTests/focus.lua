@@ -59,9 +59,10 @@ local function whole(hand)
     if not h then return end
     UIManager:forceRePaint()
     local floor = Rest.isUp() and keyRow().y or Screen:getHeight()
-    local controls, apps = {}, {}
+    local controls, apps, finds = {}, {}, {}
     for _, a in ipairs(h.hits) do
         if a.control then controls[#controls + 1] = a end
+        if a.search then finds[a.search] = a end
         if a.app then apps[#apps + 1] = a end
         check(a.x >= 0 and a.x + a.w <= Screen:getWidth(), hand .. ": a touch area is on the screen")
         if a.control or a.app then check(a.y + a.h <= floor, hand .. ": above the keyboard") end
@@ -75,6 +76,15 @@ local function whole(hand)
         for _, b in ipairs(apps) do
             check(a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y, hand .. ": no program under a control")
         end
+    end
+    -- search: a small button, one in the lower corner of each hand in use
+    check((finds.right ~= nil) == (hand ~= "left" and hand ~= "point") and (finds.left ~= nil) == (hand == "left" or hand == "both" or hand == "point"), hand .. ": search stands on the side of the hand")
+    for side, a in pairs(finds) do
+        check(a.w < Screen:getWidth() * 0.4 and a.y + a.h <= floor, hand .. ": search is as wide as its word: " .. a.w)
+        check(side == "right" and a.x + a.w > Screen:getWidth() * 0.9 or side == "left" and a.x < Screen:getWidth() * 0.1, hand .. ": search in the corner, " .. side)
+        for _, list in ipairs{ controls, apps } do for _, b in ipairs(list) do
+            check(a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y, hand .. ": nothing under search")
+        end end
     end
     return h, controls
 end

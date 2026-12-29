@@ -4,7 +4,7 @@ Home of UniOS while the Windows look is on: one page that holds everything there
     the open windows, as cards with their last picture   tap: go there; the cross: close; Arrange: side by side, desktops …
     the programs in their groups                         apps/kos/programgrid.lua, filled from the lower end up
     the controls in rings around the focus               apps/kos/focusring.lua; the programs flow round them
-    search                                               the last row
+    search                                               a small button in the lower corner of the hand, one for each hand
     the keyboard                                         open until it is put away (apps/kos/restkeyboard.lua)
 
 Nothing stays empty: without open windows their row isn't there and the programs get its room.
@@ -12,24 +12,29 @@ Hold a program for its menu, hold an empty spot for wallpaper and settings. A lo
 the size of the window. The launcher plugin opens this page (event ShowAppLauncher).
 
     Desktop.open(on_close) -> window with close() and refresh(), like an AppWindow
-    Desktop.plan(w, h, windows, dp)             pure: the parts and their rectangles, tested in tools/corridor/winlook_test.lua
+    Desktop.plan(w, h, windows, dp, hand, find) pure: the parts and their rectangles, tested in tools/corridor/winlook_test.lua
     Desktop.cards(w, count, least, most, gap)   pure: how many cards, and how wide
 ]]
 
 local Desktop = {}
 
 --- Pure: where the parts go on a page of w x h. dp(n) = n units in pixels. Each is { x, y, w, h }; windows is nil without any.
--- A low page (the keyboard is open) gives the windows a lower row.
-function Desktop.plan(w, h, windows, dp)
+-- A low page (the keyboard is open) gives the windows a lower row. find = the width that the search button needs; search is
+-- a list, with both hands one button at each side. The controls stand above it, the programs also beside it.
+function Desktop.plan(w, h, windows, dp, hand, find)
     local pad, gap, foot = dp(12), dp(8), dp(44)
-    local out = {}
-    out.search = { x = pad, y = h - dp(8) - foot, w = w - 2 * pad, h = foot }
-    local top, bottom = dp(8), out.search.y - gap
+    local out = { search = {} }
+    find = math.min(find, math.floor((w - 2 * pad - gap) / 2))
+    local y = h - dp(8) - foot
+    if hand ~= "left" then table.insert(out.search, { x = w - pad - find, y = y, w = find, h = foot, side = "right" }) end
+    if hand ~= "right" then table.insert(out.search, { x = pad, y = y, w = find, h = foot, side = "left" }) end
+    local top, bottom = dp(8), h - dp(8)
     if windows > 0 then
         out.windows = { x = pad, y = top, w = w - 2 * pad, h = math.min(h < dp(640) and dp(62) or dp(154), bottom - top) }
         top = top + out.windows.h + gap
     end
     out.programs = { x = pad, y = top, w = w - 2 * pad, h = math.max(0, bottom - top) }
+    out.controls = { x = pad, y = top, w = w - 2 * pad, h = math.max(0, y - gap - top) }
     return out
 end
 
@@ -148,15 +153,6 @@ local function windowClass()
         end
     end
 
-    --- Search over everything. What is typed on the open keyboard goes there too.
-    function Window:drawSearch(p, r)
-        local dp, c = Style.dp, p.c
-        local right = Focus.hand() ~= "left"
-        p:card(r.x, r.y, r.w, r.h, math.floor(r.h / 2), c.field, c.stroke)
-        p:labelled("search", _("Search"), r.x + dp(16), r.y, r.w - dp(32), r.h, c.text2, { size = 14, align = right and "right" or "left" })
-        p:hit(r.x, r.y, r.w, r.h, function() require("apps/kos/usearch").show() end)
-    end
-
     --- How much of the page is free above the keyboard.
     local function freeHeight(h)
         local KbdPlace = package.loaded["apps/kos/kbdplace"]
@@ -171,27 +167,31 @@ local function windowClass()
         local h = self.height - bar_h
         p.bb:blitFrom(Style.wallpaper(self.width, h), p.x, p.y, 0, 0, self.width, h)
         p:hit(0, 0, self.width, h, nil, function()
-            local r, at = self.plan.programs, self.held or { x = 0, y = 0 }
+            local r, at = self.plan.controls, self.held or { x = 0, y = 0 }
             desktopMenu((at.x - p.x - r.x) / r.w, (at.y - p.y - r.y) / math.max(1, r.h))
         end)
         local area = Style.workArea(self.width, self.height) -- beside a bar at the left and docked windows
         area.h = math.max(1, freeHeight(area.y + area.h) - area.y)
-        local plan = Desktop.plan(area.w, area.h, #require("apps/kos/windows").list, Style.dp)
+        local plan = Desktop.plan(area.w, area.h, #require("apps/kos/windows").list, Style.dp, Focus.hand(), p:findWidth())
         self.plan = plan
-        for _i, name in ipairs{ "windows", "search", "programs" } do
-            local r = plan[name]
-            if r then r.x, r.y = r.x + area.x, r.y + area.y end
+        for _i, r in pairs{ plan.windows or {}, plan.programs, plan.controls, unpack(plan.search) } do
+            r.x, r.y = (r.x or 0) + area.x, (r.y or 0) + area.y
         end
         if plan.windows then self:drawWindows(p, plan.windows) end
-        self:drawSearch(p, plan.search)
+        for _i, r in ipairs(plan.search) do p:find(r.x, r.y, r.w, r.h, r.side) end -- what is typed on the open keyboard goes there too
         self.programs.apps = Style.apps()
         require("apps/kos/claudeprograms").toDesktop(self.programs.apps)
         local r = plan.programs
         -- the controls stand around the focus, and the programs flow round them
         local size, gap = Style.dp(Focus.SIZE), Style.dp(Focus.GAP)
-        local slots, items = Ring.slots(r, Focus.hand(), Focus.point(), Style.dp), Ring.items("home")
+        local slots, items = Ring.slots(plan.controls, Focus.hand(), Focus.point(), Style.dp), Ring.items("home")
         self.controls = slots
-        self.programs.taken = function(x, y, w, h_) return Focus.blocked(slots, size, gap, x, y, w, h_) end
+        self.programs.taken = function(x, y, w, h_)
+            for _i, s in ipairs(plan.search) do
+                if x < s.x + s.w + gap and s.x < x + w + gap and y < s.y + s.h and s.y < y + h_ then return true end
+            end
+            return Focus.blocked(slots, size, gap, x, y, w, h_)
+        end
         Ring.paint(p, slots, items, function() self:refresh() end)
         Grid.paint(p, r.x, r.y, r.w, r.h, self.programs, { open = Style.open, hold = Style.appMenu, refresh = function() self:refresh() end })
         if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end

@@ -425,6 +425,19 @@ function Painter:labelled(icon, str, x, y, w, h, rgb, opts, keep_colour)
     return size + gap + math.max(0, tw)
 end
 
+--- The search button: as wide as its word, the magnifier at the outer side ("right" or "left"), under the thumb.
+local FIND = { size = 14 }
+function Painter:findWidth()
+    local icon, gap = self:beside(FIND)
+    return icon + gap + self:measure(require("gettext")("Search"), FIND) + 2 * Style.dp(16)
+end
+function Painter:find(x, y, w, h, side, tap)
+    local pad = Style.dp(16)
+    self:card(x, y, w, h, math.floor(h / 2), self.c.field, self.c.stroke)
+    self:labelled("search", require("gettext")("Search"), x + pad, y, w - 2 * pad, h, self.c.text2, { size = FIND.size, align = side })
+    self:hit(x, y, w, h, tap or function() require("apps/kos/usearch").show() end).search = side
+end
+
 --- A TextWidget that is not cut: what is longer than max_width gets smaller letters, down to 0.8 of their size.
 function Style.fit(args)
     local TextWidget, Font = require("ui/widget/textwidget"), require("ui/font")

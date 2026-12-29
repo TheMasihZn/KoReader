@@ -152,28 +152,26 @@ local function menuClass()
         p:card(x, y, w, h, dp(8), c.card, c.stroke, true)
         p:hit(x, y, w, h) -- the card itself: nothing to press, but it doesn't close the menu
 
-        -- search field
-        local sy, sh = y + dp(20), dp(36)
-        p:card(x + pad, sy, inner, sh, math.floor(sh / 2), c.field, c.stroke)
-        p:labelled("search", _("Search for apps and files"), x + pad + dp(12), sy, inner - dp(24), sh, c.text2, { size = 14 })
-        p:hit(x + pad, sy, inner, sh, function()
+        -- one row: search on the side of the hand, the button that switches between the two views beside it, the heading
+        local hy, hh, bw, fw = y + dp(16), dp(36), dp(64), p:findWidth()
+        local left = require("apps/kos/ui/focus").hand() == "left"
+        local fx = left and x + pad or x + w - pad - fw
+        local bx = left and fx + fw + dp(8) or fx - dp(8) - bw
+        p:find(fx, hy, fw, hh, left and "left" or "right", function()
             Start.close()
             require("apps/kos/usearch").show()
         end)
-
-        -- heading, and the button that switches between the two views
-        local hy, hh = sy + sh + dp(16), dp(28)
-        p:text(_("Programs"), x + pad + dp(4), hy, inner / 2, c.text, { size = 15, bold = true, middle = hh })
-        local bw = dp(76)
-        p:card(x + w - pad - bw, hy, bw, hh, dp(4), c.field, c.stroke)
-        p:text(self.all and _("Back") or _("All"), x + w - pad - bw, hy, bw, c.text, { size = 13, align = "center", middle = hh })
-        p:hit(x + w - pad - bw, hy - dp(6), bw, hh + dp(12), function()
+        p:card(bx, hy, bw, hh, math.floor(hh / 2), c.field, c.stroke)
+        p:text(self.all and _("Back") or _("All"), bx, hy, bw, c.text, { size = 14, align = "center", middle = hh })
+        p:hit(bx, hy, bw, hh, function()
             self.all, self.page = not self.all, 1
             UIManager:setDirty(self, "ui")
         end)
+        local tx = left and bx + bw + dp(8) or x + pad + dp(4)
+        p:text(_("Programs"), tx, hy, left and x + w - pad - tx or bx - dp(8) - tx, c.text, { size = 15, bold = true, align = left and "right" or "left", middle = hh })
 
         -- apps
-        local top = hy + hh + dp(12)
+        local top = hy + hh + dp(8)
         local nav_h = dp(34)
         local room = y + h - foot - nav_h - top
         if self.all then
