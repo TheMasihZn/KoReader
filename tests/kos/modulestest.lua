@@ -40,5 +40,11 @@ later()
 check(said[1] == "plugins/a.koplugin/main.lua\tno" and shown, "one is left out, and the user hears it")
 start(0) UIManager.quit() later()
 check(#said == 1 and quits == 1, "closed by the user before the time is over: a good start")
+-- it runs, but nothing can be drawn
+start(1) package.loaded.pluginloader = nil later()
+local err = "frontend/apps/kos/scaling.lua:156: attempt to call method 'getDPI'\n\tfrontend/ui/dock.lua:270: in function"
+check(not M.trouble(err) and not M.trouble(err) and #said == 1, "an error or two are none of its business")
+check(M.trouble(err) and #said == 2 and said[2]:find("frontend/ui/dock.lua\t", 1, true), "the third names the files")
+check(not M.trouble(err) and #said == 2, "once")
 print(n .. " checks, " .. failed .. " failures")
 os.exit(failed == 0 and 0 or 1)

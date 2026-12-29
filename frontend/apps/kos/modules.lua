@@ -4,6 +4,7 @@ each module that works is used (functions/moduleFolder.function). Android does t
 IntellijCommunityAndroid); here is what only Lua can tell, and what the program Modules shows.
 
     Modules.watch()   -- reader.lua, once: says after some seconds that UniOS runs, so its new modules are good
+    Modules.trouble(text) -- the error inbox, for each error of the main loop: UniOS runs, but it may be dead for its user
     Modules.list()    -- { { state =, id =, version =, title =, detail =, key = }, … }; empty where there is no Android
 
 States: base (this UniOS), newbase (a newer APK in the folder), used, new (from the next start on), old, bad (left out, detail
@@ -15,6 +16,7 @@ appbad (Android refused; title and why in detail).
 local Modules = {}
 
 local WAIT = 8 -- seconds after which a start counts as good
+local TRIAL, TROUBLES = 120, 3 -- so many errors while drawing in the first seconds, and the start was no good after all
 
 --- Replaceable for tests: { list = fn() -> text, running = fn(text) -> number, forgive = fn(), folder = fn() -> path }
 Modules._device = nil
@@ -118,7 +120,19 @@ function Modules.running()
     return device().running(Modules.failures(loader and loader.failed)) == 1
 end
 
+local since, troubles, count -- of this start
+function Modules.trouble(text)
+    if not since or os.time() - since > TRIAL then return end
+    troubles = (troubles and troubles .. " " or "") .. tostring(text)
+    count = count + 1
+    if count < TROUBLES then return end
+    since = nil
+    -- the modules whose files the errors name are left out from the next start on
+    return device().running(Modules.failures({ drawing = troubles })) == 1
+end
+
 function Modules.watch()
+    since, troubles, count = os.time(), nil, 0
     local UIManager = require("ui/uimanager")
     local told
     local function tell()

@@ -2121,6 +2121,7 @@ function VirtualKeyboard:_fillSuggestions(words, forms, restore)
 end
 
 function VirtualKeyboard:_showSuggestions(words, forms, restore)
+    if self.resting then words, forms, restore = {}, nil, nil end
     self:_fillSuggestions(words or {}, forms, restore)
     UIManager:setDirty(self, "ui")
 end
@@ -2262,6 +2263,7 @@ function VirtualKeyboard:_toggleForms()
 end
 
 function VirtualKeyboard:_wordAddChar(key)
+    if self.resting then return end -- no field, so no word to complete (apps/kos/restkeyboard.lua)
     self._forms_after = nil
     local m = self:_wordModel()
     self._sw_model = m

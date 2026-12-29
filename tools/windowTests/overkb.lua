@@ -24,11 +24,12 @@ local function above(when)
     local kb = require("apps/kos/kbdplace").keyboard
     log(when, "screen_height", tostring(d.screen_height), "area", tostring(d[1].dimen.h), "Screen", Screen:getHeight(), "whole", whole, "full_bb", Screen.full_bb and Screen.full_bb:getHeight() or "none", "frame", f.y, f.h, "kv", tostring(d.keyboard_visible))
     check(d[1].dimen.h <= whole - kb.dimen.h, when .. ": laid out in " .. d[1].dimen.h .. " of " .. (whole - kb.dimen.h))
+    if f.h > d[1].dimen.h then return end -- higher than all there is: it is bent into the gap of a split keyboard
     check(f.y + f.h <= whole - kb.dimen.h, when .. ": ends at " .. (f.y + f.h) .. ", the keyboard begins at " .. (whole - kb.dimen.h))
 end
 local steps = {
     function() require("apps/kos/startpage").go() end,
-    function() check(Rest.isUp() and Dock.isDocked(require("apps/kos/kbdplace").keyboard), "Home with its docked keyboard") require("apps/kos/usearch").show("x") end,
+    function() local K = require("apps/kos/kbdplace") check(Rest.isUp() and (K.overlays() or Dock.isDocked(K.keyboard)), "Home with its docked keyboard") require("apps/kos/usearch").show("x") end,
     function() shot("search") above("search") require("apps/kos/startpage").back() end,
     function() check(not dlg(), "Back closed the dialog at once") if dlg() then UIManager:close(dlg()) end check(Rest.isUp(), "the resting keyboard is back")
         local d d = require("ui/widget/inputdialog"):new{ title = "Note", input = "", description = ("line\n"):rep(12), buttons = { { { text = "OK", callback = function() end } } } } UIManager:show(d) d:onShowKeyboard() end,

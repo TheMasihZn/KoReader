@@ -91,6 +91,7 @@ local function installHooks()
         local again = widget ~= nil and widget == broken
         broken, self._painting = widget, nil
         report(widget and "painting" or "loop", err)
+        pcall(function() require("apps/kos/modules").trouble(err) end)
         if again and self._window_stack[1] and widget ~= self._window_stack[1].widget then pcall(self.close, self, widget) end
     end
     local ok_dbg, Debugger = pcall(require, "apps/kos/debugger")
