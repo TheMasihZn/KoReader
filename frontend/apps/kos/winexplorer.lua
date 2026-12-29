@@ -482,6 +482,9 @@ local function details(item, cols, last)
     local widget = require("ui/widget/widget"):new{}
     local dp = Style.dp
     local w, h = dp(cols.date) + dp(cols.type) + dp(cols.size), dp(20)
+    if w == dp(cols.size) then -- the only column, at the right edge: the name gets what its own text leaves
+        w = math.min(w, painterFor(nil, 0, 0):measure(last or "", { size = 13 }) + dp(2))
+    end
     function widget:getWidth() return w end
     function widget:getSize() return require("ui/geometry"):new{ w = w, h = h } end
     function widget:paintTo(bb, x, y)
@@ -497,7 +500,7 @@ local function details(item, cols, last)
             if item.is_file then p:text(select(2, Explorer.kind(item.path)), at, 0, dp(cols.type) - dp(4), p.c.text2, o) end
             at = at + dp(cols.type)
         end
-        p:text(last or "", at, 0, dp(cols.size), p.c.text2, { size = 13, middle = h, align = "right" })
+        p:text(last or "", at, 0, w - at, p.c.text2, { size = 13, middle = h, align = "right" })
     end
     return widget
 end

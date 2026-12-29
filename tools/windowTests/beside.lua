@@ -51,6 +51,14 @@ local steps = {
         end end
         local title = require("ui/widget/titlebar").title_face_not_fullscreen
         check(select(2, size("Ág", title, true)) <= Style.beside(Font:getFace("cfont", 17)), "a title is not higher than the icons under it")
+        -- a list with the size column alone leaves the names all its room; with dates the columns stay in line
+        for _, wide in ipairs{ 300, 600 } do
+            local items = { { text = "Audiobooks/", path = "/a", attr = {}, mandatory = "0 \u{F016}" }, { text = "b/", path = "/b", attr = {}, mandatory = "120 \u{F114} 1300 \u{F016}" } }
+            require("apps/kos/winexplorer").decorate({ is_fm = true, width = Style.dp(wide), getCollate = function() return nil, "strcoll" end }, items)
+            local few, many = items[1].mandatory_widget():getWidth(), items[2].mandatory_widget():getWidth()
+            if wide == 300 then check(few < Style.dp(30) and few < many and many <= Style.dp(82), "sizes as wide as their text: " .. few .. " and " .. many)
+            else check(few == many and few > Style.dp(82), "columns in line: " .. few .. " and " .. many) end
+        end
         dialog = require("ui/widget/buttondialog"):new{ title = "Title of this", buttons = {
             {{ text = "Save", means = "save", callback = function() end }}, {{ text = "Copy", means = "copy", callback = function() end }},
             {{ text = "Settings", means = "settings", callback = function() end }, { text = "Delete", means = "delete", callback = function() end }}, {{ text = "ذخیره", callback = function() end }} } }
