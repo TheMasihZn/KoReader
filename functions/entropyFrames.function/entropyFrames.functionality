@@ -15,7 +15,7 @@
 2. H(k) = -sum p log2 p. dS(k) = H(k) - H(k-1). dTheta(k) = arccos(p(k)·p(k-1) / (|p(k)| |p(k-1)|)). The highest possible H is log2 of the number of places.
 3. One page for each frame, in a PDF with vector graphics: S with the number, the state as bars (pale: stayed, strong: came, outline: went), the numbers, and the
    curve of H over all frames, strong up to this one. In the outline ten frames are one entry, so the ribbon of the page browser can be read.
-4. The file is written to <home>/entropyFrames/<name>.pdf, only when it is another one than before, and opened by KOReader's reader. Then the page browser opens with
+4. The file is written to <data folder>/entropyFrames/<name>.pdf, only when it is another one than before, and opened by KOReader's reader. Then the page browser opens with
    one page at a time. How many the reader shows later is kept with the file.
 5. The program's window makes room and waits in the taskbar.
 
