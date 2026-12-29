@@ -72,7 +72,7 @@ RCLONE_COMMON=(
     --ignore-case
     --exclude "*.key" --exclude "*.token" --exclude "*.secret" --exclude "*.pem"
     --exclude "*.p12" --exclude "*.pfx" --exclude "*.jks" --exclude "*.keystore"
-    --exclude ".env" --exclude ".env.*" --exclude "credentials.json"
+    --exclude ".env" --exclude ".env.*" --exclude "credentials.json" --exclude "google.json" --exclude "client_secret*"
     --exclude "id_rsa*" --exclude "id_ed25519*" --exclude "id_ecdsa*"
     --exclude "secrets/**" --exclude ".secrets/**"
 )

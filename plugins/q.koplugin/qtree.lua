@@ -44,8 +44,8 @@ end
 --- Files that hold secrets (API keys, tokens, private keys) never leave the device: not scanned,
 --- not in the ledger, excluded from every rclone copy. Same list as QSecrets.kt in the Q app.
 local SECRET_EXT = { key = true, token = true, secret = true, pem = true, p12 = true, pfx = true, jks = true, keystore = true }
-local SECRET_NAMES = { [".env"] = true, ["credentials.json"] = true }
-local SECRET_PREFIXES = { "id_rsa", "id_ed25519", "id_ecdsa", ".env." }
+local SECRET_NAMES = { [".env"] = true, ["credentials.json"] = true, ["google.json"] = true }
+local SECRET_PREFIXES = { "client_secret", "id_rsa", "id_ed25519", "id_ecdsa", ".env." }
 
 function QTree.isSecret(rel)
     local low = rel:lower():gsub("\\", "/")
@@ -63,7 +63,7 @@ end
 --- rclone filter flags for the secret list (patterns are matched case-insensitively).
 QTree.SECRET_EXCLUDES = '--ignore-case --exclude "*.key" --exclude "*.token" --exclude "*.secret"'
     .. ' --exclude "*.pem" --exclude "*.p12" --exclude "*.pfx" --exclude "*.jks" --exclude "*.keystore"'
-    .. ' --exclude ".env" --exclude ".env.*" --exclude "credentials.json"'
+    .. ' --exclude ".env" --exclude ".env.*" --exclude "credentials.json" --exclude "google.json" --exclude "client_secret*"'
     .. ' --exclude "id_rsa*" --exclude "id_ed25519*" --exclude "id_ecdsa*"'
     .. ' --exclude "secrets/**" --exclude ".secrets/**"'
 
