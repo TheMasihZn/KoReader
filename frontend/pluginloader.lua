@@ -63,6 +63,12 @@ local BUILTIN_PLUGINS = {
     ["wallabag"] = true,
 }
 
+-- What ships with this build is not external: KOReader's own plugins and all programs of UniOS (ALM, Q, ...).
+-- The settings are shared with a plain KOReader on the same phone, where "Disable external plugins" may be on.
+local function isExternal(name, path)
+    return not BUILTIN_PLUGINS[name] and path:sub(1, #DEFAULT_PLUGIN_PATH + 1) ~= DEFAULT_PLUGIN_PATH .. "/"
+end
+
 local DEPRECATION_MESSAGES = {
     remove = _("This plugin is unmaintained and will be removed soon."),
     feature = _("The following features are unmaintained and will be removed soon:"),
@@ -221,7 +227,7 @@ function PluginLoader:_discover()
                 local plugin_name = entry:sub(1, -10)
                 local disabled = false
                 if (plugins_disabled and plugins_disabled[plugin_name]) or
-                        (G_reader_settings:isTrue("plugins_disable_external") and not BUILTIN_PLUGINS[plugin_name]) then
+                        (G_reader_settings:isTrue("plugins_disable_external") and isExternal(plugin_name, plugin_root)) then
                     mainfile = metafile
                     disabled = true
                 end
@@ -326,7 +332,7 @@ function PluginLoader:genPluginManagerSubItem()
         local item = {
             text = plugin.fullname,
             enabled_func = function()
-                return BUILTIN_PLUGINS[plugin.name] or G_reader_settings:nilOrFalse("plugins_disable_external")
+                return not isExternal(plugin.name, plugin.path) or G_reader_settings:nilOrFalse("plugins_disable_external")
             end,
             checked_func = function()
                 return plugin.enable
