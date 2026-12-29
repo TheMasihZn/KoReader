@@ -20,10 +20,17 @@ of key_text before the mark (code points, not bytes).
 The keys: Q/keyboard/keys.tsv (label<TAB>text, # comments; written once with masih's example "lim t→∞ \lim_{t \to
 \infty}({cursor})" when there is none), then 40 LaTeX keys (x² ^{‸}, xₙ _{‸}, a⁄b \frac{‸}{}, √ \sqrt{‸}, ∑, ∫, lim,
 ∞, →, ∂, Greek letters, ≤ ≥ ≠ ≈ ± × · ∈ ∀ ∃, \left(‸\right), \{‸\}, ∇, Δ, ℝ, \vec, \hat, Σ, Ω, ⇒). They take the places of
-the letter and digit keys of layer 3 (⌥ then ⇧) of every layout, in reading order; a copy is made, the shared layout and
-its other layers and keys stay. UniOS's keyboard also gets a ∑ button in its top row that opens and closes that page.
+the letter and digit keys of a COPY of layer 3 of the layout, in reading order, and the last place is "+" (a new own
+key). That copy is a page of its own, shown only while ∑ is on (UniOS: a button in the keyboard's top row; phone: the end
+of the suggestion bar); ⇧ or ⌥ there go back to the letters. The keyboard's own ⌥ and ⌥⇧ pages and the shared layout
+stay exactly as they were (they hold signs like √ ∏ ∮ ℕ ~ \ { } that must stay typeable).
 Pressing a key: a word being written ends (without forms), the text is typed, the cursor goes left as many characters as
 follow the mark. The page stays open (shift is not released in the symbol layers).
+
+Own keys are made on the keyboard itself (UniOS): "+" opens a dialog with the name and the text and a "‸ cursor" button
+that puts the cursor mark in the text; holding an own key opens the same dialog filled in, with Remove. Saving rewrites
+keys.tsv (comments kept, ‸ written as {cursor}, a new line as \n) and the page is rebuilt at once. The phone keyboard
+reads the file again when it is shown.
 
 ## Rules
 

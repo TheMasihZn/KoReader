@@ -8,5 +8,6 @@ then goes back one place, inside the brackets, ready for typing.
 - Code: frontend/apps/kos/texkeys.lua, frontend/ui/widget/virtualkeyboard.lua
 - Translations: Kotlin, the phone keyboard (IntellijCommunityAndroid app/src/main/java/zn/masih/intellijcommunityandroid/
   keyboard/ime/TexKeys.kt, RowKeyboardView.commitChar, FingerTravelImeService.texKeys)
+- Where: a page of its own behind ∑; + makes an own key, holding one changes or removes it (UniOS's keyboard)
 - Used by: both keyboards; Q/keyboard/keys.tsv (own keys); setting keyboard_tex_keys
 - Check: luajit tools/corridor/texkeys_test.lua; TexKeysTest (JVM)

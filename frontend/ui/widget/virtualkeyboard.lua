@@ -178,6 +178,8 @@ function VirtualKey:init()
             end
         end
         self.hold_callback = function()
+            -- an own key (apps/kos/texkeys.lua): change or remove it
+            if self.keyboard.tex_page and self.keyboard:texKeyEdit(self) then return end
             if not self.key_chars then return end
             if self.keyboard and self.keyboard.thumb_arc and self.keyboard.activateInlineAlternates
                     and G_reader_settings:nilOrTrue("keyboard_inline_alternates") then
@@ -961,13 +963,16 @@ function VirtualKeyboard:init()
     local keyboard_layout = self.lang_to_keyboard_layout[lang] or self.lang_to_keyboard_layout["en"]
     local keyboard = require("ui/data/keyboardlayouts/" .. keyboard_layout)
     -- LaTeX keys and masih's own keys on the page behind ⌥ ⇧ (apps/kos/texkeys.lua)
+    -- LaTeX and own keys (apps/kos/texkeys.lua): a page of their own, shown while ∑ is on; ⌥⇧ stays as it was
     local ok_tex, TexKeys = pcall(require, "apps/kos/texkeys")
+    self._plain_keys, self._tex_rows = keyboard.keys or {}, nil
     if ok_tex and TexKeys.on() and (keyboard.max_layer or 0) >= 3 then
         local ok, with = pcall(TexKeys.apply, keyboard, TexKeys.keys())
-        if ok and with then keyboard = with end
+        if ok and with and with._tex_keys then self._tex_rows = with.keys end
     end
-    self.has_tex_keys = keyboard._tex_keys == true
-    self.KEYS = keyboard.keys or {}
+    self.has_tex_keys = self._tex_rows ~= nil
+    if not self.has_tex_keys then self.tex_page = nil end
+    self.KEYS = self.tex_page and self._tex_rows or self._plain_keys
     self.thumb_arc = keyboard.thumb_arc and true or false
     self.shiftmode_keys = keyboard.shiftmode_keys or {}
     self.symbolmode_keys = keyboard.symbolmode_keys or {}
@@ -1686,10 +1691,7 @@ function VirtualKeyboard:_headerRow(inner_w)
     end, nil, current ~= "slot" and current or nil)
     local modes = { mode_key }
     if self.has_tex_keys then -- ∑: straight to the LaTeX and own keys, and back
-        table.insert(modes, 1, small("∑", function()
-            self:initLayer(self.keyboard_layer == 3 and 2 or 3)
-            self:_refresh(false)
-        end))
+        table.insert(modes, 1, small("∑", function() self:texPage(not self.tex_page) end))
     end
     local middle_w = inner_w - (1 + #modes) * btn_w
     local middle = self:_systemInputStrip(middle_w)
@@ -1857,13 +1859,71 @@ function VirtualKeyboard:setLayer(key)
         self.umlautmode = not self.umlautmode
     end
     self:initLayer()
+    if self.tex_page then -- ⇧ or ⌥ leave the LaTeX page for the letters
+        self.tex_page = nil
+        self.KEYS = self._plain_keys
+        self:initLayer(2)
+    end
     self:_refresh(false)
+end
+
+--- ∑ on: the page of LaTeX and own keys; off: the keyboard as it was (letters).
+function VirtualKeyboard:texPage(on)
+    self.tex_page = (on and self.has_tex_keys) or nil
+    self.KEYS = self.tex_page and self._tex_rows or self._plain_keys
+    self:initLayer(self.tex_page and 3 or 2)
+    self:_refresh(false)
+end
+
+--- The editor of an own key (apps/kos/texkeys.lua): `vkey` nil = a new key, else an own key to change or remove.
+-- Returns false when `vkey` is not an own key.
+function VirtualKeyboard:texKeyEdit(vkey)
+    local TexKeys = require("apps/kos/texkeys")
+    local index = vkey and TexKeys.ownIndex(vkey.label, vkey.key)
+    if vkey and not index then return false end
+    local MultiInputDialog = require("ui/widget/multiinputdialog")
+    local _ = require("gettext")
+    local dialog
+    local function done(label, text)
+        local own = TexKeys.own()
+        TexKeys.save(TexKeys.edit(own, index, label, text))
+        UIManager:close(dialog)
+        self:init()
+        self:initLayer(self.tex_page and 3 or 2)
+        self:_refresh(true)
+    end
+    local buttons = { {
+        { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+        { text = "‸ " .. _("cursor"), callback = function()
+            local field = dialog.input_fields and dialog.input_fields[2]
+            if field then field:addChars(TexKeys.CURSOR) end
+        end },
+    } }
+    if index then
+        table.insert(buttons[1], { text = _("Remove"), callback = function() done(nil, nil) end })
+    end
+    table.insert(buttons[1], { text = _("Save"), is_enter_default = true, callback = function()
+        local f = dialog:getFields()
+        if f[1] ~= "" and f[2] ~= "" then done(f[1], f[2]) end
+    end })
+    dialog = MultiInputDialog:new{
+        title = index and _("Change own key") or _("New own key"),
+        fields = {
+            { text = vkey and vkey.label or "", hint = _("Name on the key, e.g. lim t→∞") },
+            { text = vkey and vkey.key or "", hint = _("Text it types; ‸ is where the cursor goes") },
+        },
+        buttons = buttons,
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+    return true
 end
 
 function VirtualKeyboard:addChar(key)
     logger.dbg("add char", key)
+    if self.tex_page and key == "\1texkey+" then return self:texKeyEdit(nil) end -- + : a new own key
     -- a LaTeX or own key: its text, then the cursor goes back to where typing goes on (apps/kos/texkeys.lua)
-    if type(key) == "string" and (key:find("‸", 1, true) or (self.has_tex_keys and self.keyboard_layer == 3 and #key > 1)) then
+    if type(key) == "string" and (key:find("‸", 1, true) or (self.tex_page and self.keyboard_layer == 3 and #key > 1)) then
         local text, back = require("apps/kos/texkeys").split(key)
         self._forms_after = nil
         if self._sw_last or (self._sw_typed and self._sw_typed ~= "") then self:_wordFinish() end -- the word ends here

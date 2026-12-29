@@ -3,11 +3,13 @@ TexKeys: LaTeX keys and masih's own keys on UniOS's main keyboard (masih 2026-12
 the LaTeX keyboard, with LaTeX keys and personal keys; a personal key types its text into the field and puts the cursor
 where typing goes on, e.g. \lim_{t \to \infty}() with the cursor inside the brackets).
 
-Where: the page behind ⌥ then ⇧ (layer 3 of every layout), and the ∑ key in the keyboard's top row opens it directly.
+Where: a page of their own, shown while the ∑ key in the keyboard's top row is on (built from a copy of layer 3 of the
+layout); the keyboard's own ⌥ and ⌥⇧ pages stay exactly as they were (the build thread: they hold √ ∏ ∮ ℕ ... ).
 The letter keys' places on that page take, in order: masih's own keys, then the LaTeX keys below. Holding a key shows
 more of the same kind where a layout has popups.
 
-Own keys: Q/keyboard/keys.tsv, one key a line:   label<TAB>text
+Own keys: made with the + key on that page (name, text, a button for the cursor's place); holding an own key changes or
+removes it. They are kept in Q/keyboard/keys.tsv, one key a line:   label<TAB>text
     the cursor goes where {cursor} (or ‸) stands; without it, after the text. \n in a text is a new line.
     UniOS writes the file with masih's example the first time, if there is none.
 The phone keyboard reads the same file (IntellijCommunityAndroid, page ∑ of the UniOS layouts).
@@ -16,6 +18,7 @@ Setting keyboard_tex_keys (on unless false).
 local TexKeys = {}
 
 TexKeys.CURSOR = "‸"
+TexKeys.ADD = "\1texkey+" -- the text of the + key (never typed): it opens the editor for a new own key
 
 --- label, text ("‸" = where the cursor goes). Labels are what the LaTeX shows as.
 TexKeys.DEFAULT = {
@@ -78,15 +81,23 @@ function TexKeys.apply(layout, keys)
     local copy = {}
     for k, v in pairs(layout) do copy[k] = v end
     copy.keys = {}
+    local function isPlace(r, cell)
+        return type(cell) == "table" and (isLetterKey(cell) or (r == 1 and #layout.keys >= 5)) and cell[3] ~= nil
+    end
+    local places = 0
+    for r, row in ipairs(layout.keys) do
+        for _, cell in ipairs(row) do if isPlace(r, cell) then places = places + 1 end end
+    end
     local i = 0
     for r, row in ipairs(layout.keys) do
         local new_row = {}
         for k, v in pairs(row) do if type(k) ~= "number" then new_row[k] = v end end
         for c, cell in ipairs(row) do
             local new_cell = cell
-            if type(cell) == "table" and (isLetterKey(cell) or (r == 1 and #layout.keys >= 5)) and cell[3] ~= nil then
+            if isPlace(r, cell) then
                 i = i + 1
                 local key = keys[i]
+                if i == places then key = { "+", TexKeys.ADD } end -- the last place: a new own key
                 new_cell = {}
                 for k, v in pairs(cell) do new_cell[k] = v end
                 new_cell[3] = key and { key[2], label = key[1] } or " "
@@ -111,6 +122,66 @@ function TexKeys.file() return qRoot() .. "/keyboard/keys.tsv" end
 
 function TexKeys.on()
     return not (G_reader_settings and G_reader_settings:isFalse("keyboard_tex_keys"))
+end
+
+--- keys.tsv's text for a list of own keys, keeping the comment lines of `old` (the file as it was) on top.
+function TexKeys.serialize(own, old)
+    local out = {}
+    for line in tostring(old or TexKeys.EXAMPLE):gmatch("[^\n]+") do
+        if line:sub(1, 1) == "#" then out[#out + 1] = line end
+    end
+    for _, k in ipairs(own) do
+        local label = tostring(k[1]):gsub("[\t\n]", " ")
+        local text = tostring(k[2]):gsub("\t", " "):gsub("\n", "\\n"):gsub(TexKeys.CURSOR, "{cursor}")
+        if label ~= "" and text ~= "" then out[#out + 1] = label .. "\t" .. text end
+    end
+    return table.concat(out, "\n") .. "\n"
+end
+
+--- `own` with the key at `index` set to {label, text} (index nil: added at the end; label or text empty: removed).
+function TexKeys.edit(own, index, label, text)
+    local out = {}
+    for i, k in ipairs(own) do if i ~= index then out[#out + 1] = k end end
+    if label and label ~= "" and text and text ~= "" then
+        table.insert(out, index and math.min(index, #out + 1) or #out + 1, { label, text })
+    end
+    return out
+end
+
+---------------------------------------------------------------- files and settings (below)
+
+--- masih's own keys as they are in the file (the example when there is no file).
+function TexKeys.own()
+    local f = io.open(TexKeys.file(), "rb")
+    if not f then return TexKeys.parse(TexKeys.EXAMPLE), nil end
+    local s = f:read("*a")
+    f:close()
+    return TexKeys.parse(s), s
+end
+
+--- Where {label, text} is among the own keys, or nil (a LaTeX key).
+function TexKeys.ownIndex(label, text)
+    for i, k in ipairs((TexKeys.own())) do
+        if k[1] == label and k[2] == text then return i end
+    end
+end
+
+--- Writes the own keys; true when written.
+function TexKeys.save(own)
+    local _, old = TexKeys.own()
+    local path = TexKeys.file()
+    local dir = path:match("^(.*)/[^/]*$")
+    local ok, lfs = pcall(require, "libs/libkoreader-lfs")
+    if ok and dir and lfs.attributes(dir, "mode") ~= "directory" then
+        local ok_u, util = pcall(require, "util")
+        if ok_u and util.makePath then util.makePath(dir) end
+    end
+    local tmp = path .. ".new"
+    local w = io.open(tmp, "wb")
+    if not w then return false end
+    w:write(TexKeys.serialize(own, old))
+    w:close()
+    return os.rename(tmp, path) and true or false
 end
 
 --- masih's keys then the LaTeX keys. Writes the example file once if there is none.

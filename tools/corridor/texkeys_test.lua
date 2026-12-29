@@ -40,5 +40,56 @@ local fa = dofile("frontend/ui/data/keyboardlayouts/fa_keyboard.lua")
 local tfa = T.apply(fa, all)
 check(tfa._tex_keys, "Persian layout too")
 
+-- the + key on the last place
+local last
+for _, row in ipairs(tex.keys) do for _, c in ipairs(row) do if type(c[3]) == "table" and c[3].label then last = c[3] end end end
+check(last and last.label == "+" and last[1] == T.ADD, "+ (a new own key) on the last place")
+
+-- nothing typeable before is lost: every layout file stays as it was after apply (the LaTeX page is a copy, shown
+-- only while ∑ is on; ⌥ and ⌥⇧ keep their signs)
+local function dump(t, seen)
+    if type(t) ~= "table" then return tostring(t) end
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = tostring(k) end
+    table.sort(keys)
+    local out = {}
+    for _, k in ipairs(keys) do
+        local v = t[k] ~= nil and t[k] or t[tonumber(k)]
+        out[#out + 1] = k .. "=" .. (type(v) == "function" and "fn" or dump(v))
+    end
+    return "{" .. table.concat(out, ",") .. "}"
+end
+local lfs_ok, files = pcall(function()
+    local p = io.popen("ls frontend/ui/data/keyboardlayouts/*_keyboard.lua")
+    local l = {}
+    for f in p:lines() do l[#l + 1] = f end
+    p:close()
+    return l
+end)
+local whole = 0
+for _, f in ipairs(lfs_ok and files or {}) do
+    local ok, layout = pcall(dofile, f)
+    if ok and type(layout) == "table" and type(layout.keys) == "table" then
+        local before = dump(layout.keys)
+        pcall(T.apply, layout, all)
+        if dump(layout.keys) == before then whole = whole + 1 else check(false, "layout changed by apply: " .. f) end
+    end
+end
+check(whole >= 10, "layouts left whole (" .. whole .. ")")
+
+-- own keys: change, add, remove, written back
+local own = T.parse(T.EXAMPLE)
+own = T.edit(own, nil, "sig", "masih\nUniOS‸")
+check(#own == 2 and own[2][1] == "sig", "added at the end")
+own = T.edit(own, 1, "lim", "\\lim_{‸}")
+check(own[1][1] == "lim" and #own == 2, "changed in its place")
+local file = T.serialize(own, T.EXAMPLE)
+check(file:match("^# ") and file:find("sig\tmasih\\nUniOS{cursor}\n", 1, true), "written with {cursor} and \\n, comment kept")
+local back_ = T.parse(file)
+check(#back_ == 2 and back_[2][2] == "masih\nUniOS‸", "read back the same")
+own = T.edit(own, 1, nil, nil)
+check(#own == 1 and own[1][1] == "sig", "removed")
+check(#T.parse(T.serialize({ { "a\tb", "x" } })) == 1, "a tab in a name does not break the file")
+
 print(string.format("texkeys: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)
