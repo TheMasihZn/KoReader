@@ -213,18 +213,9 @@ local InputDialog = FocusManager:extend{
 -- `reinit`: the caller has already decided the keyboard's visibility, don't reset it.
 function InputDialog:init(reinit)
     self.layout = {{}}
-    -- Use full window buffer dimensions when Dock has shrunk Screen.viewport for the keyboard
-    -- in upright mode, so InputDialog never double-subtracts keyboard_height.
-    local use_full_bb = self.keyboard_visible and not self.in_window
-        and Screen.full_bb
-        and Screen.viewport
-        and Screen:getRotationMode() == 0
-        and Screen.viewport.x == 0
-        and Screen.viewport.y == 0
-        and Screen.viewport.w == Screen.full_bb:getWidth()
-        and Screen.viewport.h < Screen.full_bb:getHeight()
-    self.screen_width = use_full_bb and Screen.full_bb:getWidth() or Screen:getWidth()
-    self.screen_height = use_full_bb and Screen.full_bb:getHeight() or Screen:getHeight()
+    -- While a keyboard is docked the screen ends above it, and KbdPlace.room() counts nothing more for it.
+    self.screen_width = Screen:getWidth()
+    self.screen_height = Screen:getHeight()
     -- Refresh font/spacing metrics dynamically so pop-up/DPI resizes take effect immediately
     if not self._custom_input_face then
         self.input_face = Font:getFace("x_smallinfofont")
