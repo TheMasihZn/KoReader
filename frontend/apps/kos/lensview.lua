@@ -47,7 +47,7 @@ local function windowBelow(workspace, r)
 end
 
 -- The window that fills the screen under the keyboard says whether it makes room by itself. A window over it that the
--- keyboard covers does not: on the desktop only the icons make room.
+-- keyboard covers does not: only the page itself makes room.
 local function flowsBelow(keyboard)
     local stack = uiManager()._window_stack
     for i = (indexOf(keyboard) or 1) - 1, 1, -1 do

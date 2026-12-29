@@ -112,19 +112,21 @@ function Pointer.moveTo(x, y, source)
     end
 end
 
--- Where a push of (dx, dy) ends: in steps of at most 3 px, each as long as the bent picture allows there (Lens.pace),
+-- Where a push of (dx, dy) ends: in steps of a quarter px (the strip above a split keyboard's gap
+-- narrows within about 20 px, longer steps overshoot there), each as long as the bent picture allows there (Lens.pace),
 -- so the pointer is seen slower where the picture is dense and hardly faster where it is stretched.
 local function pushed(dx, dy)
     local x, y = at.x, at.y
     local ok, map = pcall(Lens and Lens.active or error)
     local way = math.sqrt(dx * dx + dy * dy)
     if not (ok and map and Bend and Bend.pace) or way == 0 then return x + dx, y + dy end
-    local n = math.ceil(way / 3)
+    local n = math.ceil(way * 4)
     dx, dy = dx / n, dy / n
     for _ = 1, n do
         local fine, pace = pcall(Bend.pace, map, x, y, dx, dy)
         -- nearly none left: the middle of a floating keyboard, where the place leaps and the picture glides over
-        if not fine or pace < 0.05 then pace = 1 end
+        -- (not in the strip: there the picture only runs sideways very fast, 25 times and more at the edges)
+        if not fine or pace < 0.05 and map.kind ~= "strip" then pace = 1 end
         x, y = x + dx * pace, y + dy * pace
     end
     return x, y

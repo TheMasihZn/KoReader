@@ -32,7 +32,7 @@ os.execute("mkdir -p " .. OUT .. "/books; for i in $(seq 1 400); do echo \"Line 
 G_reader_settings:saveSetting("keyboard_mode", "split")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
 
-local whole, before, dialog, keyboard, got
+local whole, before, dialog, keyboard, got, home
 local steps = {
     function() require("apps/filemanager/filemanager").instance:openFile(OUT .. "/books/lens.txt") end,
     function() end, function() end,
@@ -190,7 +190,7 @@ local steps = {
         local left = different(before, whole)
         check(left < whole.w * whole.h * 0.002, "the page looks as before: " .. left .. " pixels differ")
         shot("closed")
-        -- the desktop lays itself out around the keys
+        -- on Home every program keeps its place, so what the keyboard covers there is shown beside it
         UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
     end,
     function() end, function() end,
@@ -203,11 +203,22 @@ local steps = {
     function() end,
     function()
         shot("desktop")
-        check(KbdPlace.get().visible and LensView.active() == nil, "the desktop flows around the keys, so it is not bent")
+        check(KbdPlace.get().visible and LensView.active(), "Home keeps its places, so what the keys cover is bent")
         local k = KbdPlace.get().rect
         local d = dialog.dialog_frame.dimen
         check(math.max(k.y, Screen:getHeight() - k.y - k.h) < d.h or not require("apps/kos/overlap").touch(d, k), "a dialog that opens is not covered")
+        for _, w in ipairs(UIManager._window_stack) do if w.widget.name == "kos_desktop" then home = w.widget end end
+        home.flows_around = true -- as a page that makes room for the keys by itself
+        UIManager:setDirty("all", "ui")
     end,
+    function() end,
+    function()
+        check(KbdPlace.get().visible and not LensView.active() and not LensView.bent, "a page that flows around the keys is not bent")
+        home.flows_around = nil
+        UIManager:setDirty("all", "ui")
+    end,
+    function() end,
+    function() check(LensView.active(), "and is bent again when it no longer does") end,
 }
 local i = 0
 local function step()
