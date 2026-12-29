@@ -11,7 +11,7 @@ It is the list inside UniOS, not the phone's.
     AppDrawer.open(app, win, split)     opens or brings a program without hiding `win`
     AppDrawer.under(group, w, y, h, win, empty)     puts the part into an OverlapGroup, in place of the last one
 
-A place that is empty as a whole gets the list itself. Where only a part is free there is the button, at its lower end.
+A place that is empty as a whole gets the list itself (apps/kos/programgrid.lua, the same as on Home). Where only a part is free there is the button, at its lower end.
 Used by: window contents (windowcontent.lua, appwindow.lua), lists (widget/menu.lua, widget/keyvaluepage.lua),
 the button "apps" on every window bar (windows.lua), "Add window beside" (applauncher.koplugin).
 Setting kos_app_drawer = false: empty places stay empty. Tested in tools/windowTests/drawer.lua.
@@ -88,7 +88,6 @@ local Part
 local function partClass()
     if Part then return Part end
     local Style = require("apps/kos/winstyle")
-    local Start = require("apps/kos/winstart")
     local UIManager = require("ui/uimanager")
     Part = Style.panel():extend{ kind = "button", win = nil, page = 1 }
 
@@ -97,28 +96,22 @@ local function partClass()
             self.apps = Style.apps()
             self.onPanelSwipe = function(_, _arg, ges)
                 if not self.pages or self.pages < 2 or ges.direction ~= "west" and ges.direction ~= "east" then return false end
-                self:turn(ges.direction == "west" and 1 or -1)
+                if require("apps/kos/programgrid").turn(self, ges.direction == "west" and 1 or -1) then self:refresh() end
                 return true
             end
         end
         Style.panel().init(self)
     end
 
-    function Part:turn(by)
-        local page = math.max(1, math.min(self.pages or 1, self.page + by))
-        if page == self.page then return end
-        self.page = page
-        UIManager:setDirty(self.show_parent, "ui", self.dimen)
-    end
-
-    function Part:open(app) AppDrawer.open(app, self.win) end
-    function Part:hold(app) Style.appMenu(app) end
+    function Part:refresh() UIManager:setDirty(self.show_parent, "ui", self.dimen) end
 
     function Part:draw(p)
         local dp, c = Style.dp, p.c
         if self.kind == "grid" then
-            local pad, nav = dp(8), dp(34)
-            Start.paintApps(self, p, pad, pad, self.width - 2 * pad, self.height - 2 * pad - nav, self.height - pad - nav, nav)
+            local pad = dp(8)
+            require("apps/kos/programgrid").paint(p, pad, pad, self.width - 2 * pad, self.height - 2 * pad, self, {
+                open = function(app) AppDrawer.open(app, self.win) end, hold = Style.appMenu,
+                refresh = function() self:refresh() end })
             return
         end
         local h = dp(BUTTON_H)

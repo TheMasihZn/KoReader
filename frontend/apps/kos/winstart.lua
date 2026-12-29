@@ -45,11 +45,14 @@ function Start.powerMenu()
     UIManager:show(dialog)
 end
 
---- Programs as a grid (or, with menu.all, as a list) in the room `inner` x `room` at `left`, `top`; the page dots stand at
--- `nav_y`. `menu` keeps apps, page, pages and has open(app), hold(app), turn(by). Also used by apps/kos/appdrawer.lua.
-function Start.paintApps(menu, p, left, top, inner, room, nav_y, nav_h, apps, cell_w, cell_h)
+--- All programs from A to Z, in the room `inner` x `room` at `left`, `top`; the page dots stand at `nav_y`.
+-- `menu` keeps page and pages and has open(app), hold(app), turn(by). The list in groups is apps/kos/programgrid.lua.
+local function paintList(menu, p, left, top, inner, room, nav_y, nav_h)
     local dp, c = Style.dp, p.c
-    apps, cell_w, cell_h = apps or menu.apps, cell_w or dp(84), cell_h or dp(82)
+    local apps = {}
+    for i, a in ipairs(menu.apps) do apps[i] = a end
+    table.sort(apps, function(a, b) return tostring(a.title):lower() < tostring(b.title):lower() end)
+    local cell_w, cell_h = inner > dp(420) and inner / 2 or inner, dp(40)
     local g = Start.grid(inner, room, cell_w, cell_h, #apps)
     menu.pages = g.pages
     menu.page = math.min(menu.page, g.pages)
@@ -57,23 +60,14 @@ function Start.paintApps(menu, p, left, top, inner, room, nav_y, nav_h, apps, ce
     for i = 1, g.per_page do
         local app = apps[(menu.page - 1) * g.per_page + i]
         if not app then break end
-        local col, row = (i - 1) % g.cols, math.floor((i - 1) / g.cols)
-        if menu.all then row, col = (i - 1) % g.rows, math.floor((i - 1) / g.rows) end -- lists read downwards
-        local cx, cy = left + col * cell_w, top + row * cell_h
-        local ix, iy, is
-        if menu.all then
-            local ic = dp(26)
-            ix, iy, is = cx + dp(4), cy + math.floor((cell_h - ic) / 2), ic
-            p:text(app.title, cx + dp(40), cy, cell_w - dp(46), c.text, { size = 14, middle = cell_h })
-        else
-            local ic = dp(36)
-            ix, iy, is = cx + math.floor((cell_w - ic) / 2), cy + dp(8), ic
-            p:name(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
-        end
+        local row, col = (i - 1) % g.rows, math.floor((i - 1) / g.rows) -- it reads downwards
+        local cx, cy, is = left + col * cell_w, top + row * cell_h, dp(26)
+        local ix, iy = cx + dp(4), cy + math.floor((cell_h - is) / 2)
+        p:text(app.title, cx + dp(40), cy, cell_w - dp(46), c.text, { size = 14, middle = cell_h })
         p:hit(cx, cy, cell_w, cell_h, function() menu:open(app) end, function() menu:hold(app) end)
         p:app(app, ix, iy, is)
         p:hit(ix, iy, is, is, function() menu:open(app) end, function() -- hold the picture itself: change it
-            if menu == instance then Start.close() end
+            Start.close()
             require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
         end)
     end
@@ -168,7 +162,7 @@ local function menuClass()
 
         -- heading, and the button that switches between the two views
         local hy, hh = sy + sh + dp(16), dp(28)
-        p:text(self.all and _("All apps") or _("Pinned"), x + pad + dp(4), hy, inner / 2, c.text, { size = 15, bold = true, middle = hh })
+        p:text(_("Programs"), x + pad + dp(4), hy, inner / 2, c.text, { size = 15, bold = true, middle = hh })
         local bw = dp(76)
         p:card(x + w - pad - bw, hy, bw, hh, dp(4), c.field, c.stroke)
         p:text(self.all and _("Back") or _("All"), x + w - pad - bw, hy, bw, c.text, { size = 13, align = "center", middle = hh })
@@ -181,14 +175,13 @@ local function menuClass()
         local top = hy + hh + dp(12)
         local nav_h = dp(34)
         local room = y + h - foot - nav_h - top
-        local apps, cell_w, cell_h = self.apps
         if self.all then
-            apps = {}
-            for i, a in ipairs(self.apps) do apps[i] = a end
-            table.sort(apps, function(a, b) return tostring(a.title):lower() < tostring(b.title):lower() end)
-            cell_w, cell_h = inner > dp(420) and inner / 2 or inner, dp(40)
+            paintList(self, p, x + pad, top, inner, room, y + h - foot - nav_h, nav_h)
+        else
+            require("apps/kos/programgrid").paint(p, x + pad, top, inner, room + nav_h, self, {
+                open = function(app) self:open(app) end, hold = function(app) self:hold(app) end,
+                refresh = function() UIManager:setDirty(self, "ui") end })
         end
-        Start.paintApps(self, p, x + pad, top, inner, room, y + h - foot - nav_h, nav_h, apps, cell_w, cell_h)
 
         -- footer: who, settings, power
         local fy, b, ic = y + h - foot, math.max(1, dp(1)), dp(20)

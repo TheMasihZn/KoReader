@@ -14,7 +14,7 @@ files, a window without content), not only what the content leaves free.
 1. Find the free place. Window: its height less title bar and content. List or table: the rows missing on this page.
    A window that keeps its shape on a larger screen: the backdrop beside or below it.
 2. plan: empty and at least 252 x 210: grid. Otherwise at least 60 high: from 166 wide the button, from 60 wide its icon.
-3. The grid is the Start menu's (Start.paintApps): icon and name, pages turned by swipe or dots; holding a program opens its menu.
+3. The grid is the one on Home (homePage.function): programs in groups, pages turned by a swipe or by the group's name; holding a program opens its menu.
    The button stands in the middle of the lower end of the place, where the thumb is.
 4. The button, the button with four squares on every window bar, and "Add window beside" and "below" open the same list as a
    card over everything.
