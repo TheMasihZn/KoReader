@@ -59,6 +59,22 @@ local steps = {
             if wide == 300 then check(few < Style.dp(30) and few < many and many <= Style.dp(82), "sizes as wide as their text: " .. few .. " and " .. many)
             else check(few == many and few > Style.dp(82), "columns in line: " .. few .. " and " .. many) end
         end
+        -- the row over a list in a tiny and low window: nothing lies on something else or outside
+        for _, wide in ipairs{ 127, 170, 200, 260, 330 } do
+            local w = Style.dp(wide)
+            local fm = { embedded = true, dimen = { w = w, h = Style.dp(150) }, _nav = { back = {}, fwd = {} }, file_chooser = {}, getPathSegments = function() return { { text = "Q", path = "/Q" }, { text = "Documents" } } end }
+            local head = require("apps/kos/winexplorer").header(fm)
+            head.path = "/Q/Documents"
+            head:paintTo(require("ffi/blitbuffer").new(w, head.height, require("ffi/blitbuffer").TYPE_BBRGB32), 0, 0)
+            local buttons, ends = {}, 0
+            for _, a in ipairs(head.hits) do if a.w == Style.dp(38) then buttons[#buttons + 1] = a end end
+            table.sort(buttons, function(a, b) return a.x < b.x end)
+            for _, a in ipairs(buttons) do
+                check(a.x >= ends and a.x + a.w <= w, wide .. ": a button at " .. a.x .. " is free")
+                ends = a.x + a.w
+            end
+            check(#buttons == (wide < 170 and 3 or 4), wide .. ": buttons " .. #buttons)
+        end
         dialog = require("ui/widget/buttondialog"):new{ title = "Title of this", buttons = {
             {{ text = "Save", means = "save", callback = function() end }}, {{ text = "Copy", means = "copy", callback = function() end }},
             {{ text = "Settings", means = "settings", callback = function() end }, { text = "Delete", means = "delete", callback = function() end }}, {{ text = "ذخیره", callback = function() end }} } }
