@@ -32,6 +32,12 @@ One place for each control, nearest first, and which controls get these places.
    width between them, on a phone 10 %.
 7. **Drawing**: a switch draws only its own button again, the minute only the bar, the ring only its own card.
 
+## Rules
+
+- No two controls closer than the gap, no program under a control, nothing of a page under the keyboard.
+- Nothing changes its place while the system runs, except when the user changes the hand or the point.
+- Counts stay on the device and hold no text.
+
 ## Cases
 
 | Step | Answer |
