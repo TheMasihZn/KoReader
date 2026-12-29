@@ -78,7 +78,8 @@ function IconWidget:paintColoured(bb, x, y)
     local size = self:getSize()
     if self.dimen then self.dimen.x, self.dimen.y = x, y
     else self.dimen = require("ui/geometry"):new{ x = x, y = y, w = size.w, h = size.h } end
-    require("apps/kos/winstyle").paintIcon(bb, self.file, x, y, size.w, true)
+    local Style = require("apps/kos/winstyle")
+    Style.paintIcon(bb, self.file, x, y, size.w, self.icon == "notice-warning" or Style.palette(Style.dark()).accent)
 end
 
 function IconWidget:init()

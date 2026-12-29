@@ -218,10 +218,12 @@ function Style.forgetIcons()
     icon_cache, icon_px = {}, 0
 end
 
+--- `keep_colour` may also be a colour of the palette: then the whole icon has it.
 local function loadIcon(file, size, keep_colour)
-    local invert = keep_colour and Style.dark()
+    local tint = type(keep_colour) == "table" and Style.color(keep_colour)
+    local invert = keep_colour and not tint and Style.dark()
     local stamp = file:sub(1, 1) == "/" and require("libs/libkoreader-lfs").attributes(file, "modification") or ""
-    local key = file .. ":" .. stamp .. ":" .. size .. (invert and ":n" or "")
+    local key = file .. ":" .. stamp .. ":" .. size .. (invert and ":n" or tint and ":" .. table.concat(keep_colour, ",") .. tostring(Style.dark()) or "")
     local hit = icon_cache[key]
     if hit then return hit end
     local RenderImage = require("ui/renderimage")
@@ -232,14 +234,16 @@ local function loadIcon(file, size, keep_colour)
         bb = RenderImage:renderImageFile(file, false, size, size)
     end
     if not bb then return nil end
-    if invert then
+    if invert or tint then
         local Blitbuffer = require("ffi/blitbuffer")
         local out = Blitbuffer.new(bb:getWidth(), bb:getHeight(), Blitbuffer.TYPE_BBRGB32)
         for y = 0, bb:getHeight() - 1 do
             for x = 0, bb:getWidth() - 1 do
                 local c = bb:getPixel(x, y):getColorRGB32()
                 local full = straight and 255 or c.alpha -- premultiplied colours are inverted within their alpha
-                out:setPixel(x, y, Blitbuffer.ColorRGB32(math.max(0, full - c.r), math.max(0, full - c.g), math.max(0, full - c.b), c.alpha))
+                if tint then
+                    out:setPixel(x, y, Blitbuffer.ColorRGB32(tint:getR() * full / 255, tint:getG() * full / 255, tint:getB() * full / 255, c.alpha))
+                else out:setPixel(x, y, Blitbuffer.ColorRGB32(math.max(0, full - c.r), math.max(0, full - c.g), math.max(0, full - c.b), c.alpha)) end
             end
         end
         bb:free()

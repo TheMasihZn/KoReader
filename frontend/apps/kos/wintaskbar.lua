@@ -254,8 +254,9 @@ local function barClass()
         if l.arrow > 0 then
             -- a round button in the accent colour; it gives way a little while it is pressed
             local size = math.min(dp(32), l.arrow - dp(6)) - (self.back_pressed and dp(4) or 0)
-            p:icon(Style.dark() and "back.night" or "back.day", math.floor((l.arrow - size) / 2) + dp(1),
-                math.floor((h - size) / 2), size, true)
+            local bx, by, arrow = math.floor((l.arrow - size) / 2) + dp(1), math.floor((h - size) / 2), math.floor(size * 0.6)
+            p:round(bx, by, size, size, math.floor(size / 2), c.accent)
+            p:icon("back", bx + math.floor((size - arrow) / 2), by + math.floor((size - arrow) / 2), arrow, Style.dark() and { 0, 0, 0 } or { 255, 255, 255 })
             p:hit(0, 0, l.arrow, h, function() self:pressBack(StartPage.back) end, function() self:pressBack(StartPage.go) end)
         end
         self.voice_rect = nil

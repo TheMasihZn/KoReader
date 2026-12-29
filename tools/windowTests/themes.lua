@@ -142,6 +142,8 @@ local steps = {
         check(json and json.look == "dark" and json.dark.sky2 == "#123b2a", "written for the web programs and Android")
         UIManager:setDirty("all", "ui")
         shot("mine")
+        local Info = require("ui/widget/infomessage"):new{ text = "The circle has the primary colour." }
+        UIManager:show(Info) shot("notice") UIManager:close(Info)
         check(panel():value(item("theme")) == "Mine", "the controls show what is used now")
         check(table.concat(item("theme").spec.options, " "):find("Mine", 1, true), "its name is in the list of themes")
         button("Remove")
