@@ -1898,9 +1898,6 @@ function VirtualKeyboard:texKeyEdit(vkey)
         local own = TexKeys.own()
         TexKeys.save(TexKeys.edit(own, index, label, text))
         UIManager:close(dialog)
-        self:init()
-        self:initLayer(self.tex_page and 3 or 2)
-        self:_refresh(true)
     end
     local buttons = { {
         { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
@@ -1924,6 +1921,22 @@ function VirtualKeyboard:texKeyEdit(vkey)
         },
         buttons = buttons,
     }
+    -- This keyboard makes room for the dialog's own. The field may be laid out again meanwhile, so the
+    -- keyboard that comes back when the dialog is gone, however it closed, is the one the field has then.
+    local input, page = self.inputbox, self.tex_page
+    self:hideKeyboard()
+    local closed = dialog.onCloseWidget
+    dialog.onCloseWidget = function(d)
+        UIManager:nextTick(function()
+            local field = input and input.parent and input.parent._input_widget or input
+            local kb = field and field.keyboard
+            if not kb then return end
+            kb:init()
+            kb:texPage(page)
+            field:onShowKeyboard()
+        end)
+        return closed(d)
+    end
     UIManager:show(dialog)
     dialog:onShowKeyboard()
     return true
