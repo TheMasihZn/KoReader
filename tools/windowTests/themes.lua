@@ -149,7 +149,7 @@ local steps = {
         button("Remove")
         button("Remove")
         check(Theme.current().id == "night", "removed: the first dark theme again")
-        require("apps/kos/iconeditor").open{ title = "Characters", about = "", tile = "none" }
+        require("apps/kos/iconeditor").open{ title = "Characters", about = "" }
     end,
     function() shot("icons") end,
 }

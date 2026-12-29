@@ -139,11 +139,17 @@ local function wrap(fb)
     end
 end
 
+local function night(Device)
+    if not Device.screen.night_mode then Device.screen:toggleNightMode() end
+    G_reader_settings:saveSetting("night_mode", true)
+end
+
 function Sky.install()
     if installed ~= nil then return installed end
     installed = false
     local Device = require("device")
     if Device:hasEinkScreen() then return false end
+    if G_reader_settings:hasNot("night_mode") then night(Device) end -- the first start, also when there is no kernel
     local why
     kernel, why = require("apps/kos/qcore").screen()
     if not kernel then
@@ -154,10 +160,7 @@ function Sky.install()
     wrap(Device.screen)
     if not setting() then -- masih, 2026-12-25: not white. The night look first; the tile "Dark mode" changes it
         G_reader_settings:saveSetting("kos_sky", "on")
-        if not Device.screen.night_mode then
-            Device.screen:toggleNightMode()
-            G_reader_settings:saveSetting("night_mode", true)
-        end
+        night(Device)
     end
     require("apps/kos/material").paper = true
     return true

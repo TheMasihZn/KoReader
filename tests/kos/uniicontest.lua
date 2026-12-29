@@ -7,8 +7,8 @@ package.path = "frontend/?.lua;common/?.lua;" .. package.path
 
 local there = {} -- the files that exist in this step
 local function short(path)
-    local suit, tile = path:match("^data/cache/kos%-icons/(%d+)%-(%a+)%-000000%.svg$")
-    if suit then return ("suit/%d/%s"):format(tonumber(suit), tile) end
+    local suit = path:match("^data/cache/kos%-icons/(%d+)%-none%-000000%.svg$")
+    if suit then return ("suit/%d"):format(tonumber(suit)) end
     local name = path:match("^data/icons/(.+)%.svg$")
     if name then return "user/" .. name end
     name = path:match("^resources/icons/mdlight/(.+)%.svg$")
@@ -35,6 +35,7 @@ local STEPS = {
     name = function(i, text) return Icons.lineName(id(i), text) end,
     words = function(text) return Icons.words(text) end,
     svg = function(suit, look) return Icons.suitSVG(suit, look) end,
+    clear = function(svg) return Icons.withoutTile(svg) or "" end,
     colour = function(svg) return Icons.hasColour(svg) end,
     app = function(i, files) fresh(files); return short(Icons.app{ id = i }) end,
     line = function(i, text, files, used)
