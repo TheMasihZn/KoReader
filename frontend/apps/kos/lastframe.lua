@@ -57,6 +57,7 @@ end
 --- The app a widget on the screen belongs to, or nil. Books, Explorer and History have no window of their own.
 local function appOf(widget)
     if widget.private then return nil end
+    if require("apps/kos/nativewindow").idOf(widget) then return nil end -- an Android screen: the launcher photographs it
     if widget.kos_app then return widget.kos_app.id end
     if widget == instanceOf("apps/reader/readerui") then return "continue" end
     local fm = instanceOf("apps/filemanager/filemanager")

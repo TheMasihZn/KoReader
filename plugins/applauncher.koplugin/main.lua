@@ -554,7 +554,8 @@ end
 function AppLauncher:launch(app, split)
     split = split or self.split_target
     self.split_target = nil
-    if self.window and not app.card then
+    -- Home stays behind a window; what goes to Explorer or the book takes it away itself (AppRegistry:launch).
+    if self.window and not app.card and not (self.window.name == "kos_desktop" and app.plugin and not app.action and not app.event) then
         self.window:close()
     end
     -- Let the window close first, so the app's events reach the file browser or reader.

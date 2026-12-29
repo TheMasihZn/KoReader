@@ -447,7 +447,7 @@ function Style.captionButton(opts)
                 UIManager:setDirty(nil, "fast", cell)
                 UIManager:forceRePaint()
                 UIManager:yieldToEPDC()
-                UIManager:setDirty(self.show_parent, "ui", cell)
+                UIManager:setDirty(danger and "all" or self.show_parent, "ui", cell) -- the red reaches past a round corner
             end
             self.callback()
             return true

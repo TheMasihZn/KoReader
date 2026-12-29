@@ -25,7 +25,7 @@ One page that fills the area, and what each touch does.
    (step `pages`) Columns = floor(w / cell width), at least 1. Groups follow each other; one that doesn't fit goes on
    on the next page as soon as not even one row of it fits. If all fit on one page, the icons grow, up to 1.6 times, as
    long as they still do. Room that is left on a page goes between its rows, at most 18 each. A cell is at least 68 wide. With several pages the last row holds the names of the groups: those on this page are
-   marked, a tap goes to the group. A swipe turns the page; at the end the list gives way a little.
+   marked, a tap goes to the group. A group that goes on on the next page says "+n" beside its heading. A swipe turns the page; at the end the list gives way a little.
 4. **Switches**: round buttons, blue when on, in the same columns as the programs; the last one, "All", opens the whole page of switches.
    Tap: switch. Hold: the full settings of that feature.
 5. **Search** over everything, then settings, then power.
@@ -33,6 +33,7 @@ One page that fills the area, and what each touch does.
 
 ## Rules
 
+- Home stays behind a window that doesn't fill the screen; Explorer is not shown there.
 - There is one way to each thing on the bar: no separate buttons for search, windows and programs beside Home.
 - No empty area larger than the last page's rest.
 - Hold on an empty spot: wallpaper and settings of this page.

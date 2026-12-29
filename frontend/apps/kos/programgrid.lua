@@ -124,6 +124,14 @@ function Grid.paint(p, x, y, w, h, state, on)
         local top = y + part.y + above * more
         above = above + math.ceil((part.last - part.first + 1) / cols)
         p:text(_(groups[part.group].title), x + dp(4), top, w - dp(8), c.text2, { size = heading.size, bold = true, middle = m.head })
+        local left = #groups[part.group].apps - part.last
+        if left > 0 then -- the group goes on on the next page
+            p:text("+" .. left, x, top, w - dp(8), c.accent, { size = heading.size, align = "right", middle = m.head })
+            p:hit(x + w - dp(60), top - dp(6), dp(60), m.head + dp(8), function()
+                Grid.turn(state, 1)
+                on.refresh()
+            end)
+        end
         for i = part.first, part.last do
             local app = groups[part.group].apps[i]
             local cx = x + (i - part.first) % cols * cell_w

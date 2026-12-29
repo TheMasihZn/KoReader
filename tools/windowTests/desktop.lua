@@ -138,6 +138,19 @@ local steps = {
     function() end,
     function() check(not onDesktop(), "a program opens from Home: " .. name()) StartPage.go() end,
     function() end,
+    function()
+        check(onDesktop(), "the desktop before a small window")
+        for _, h in ipairs(top().hits) do if h.app and h.app.id == "settings" then tap(h) break end end
+    end,
+    function() end,
+    function()
+        local behind
+        for _, w in ipairs(UIManager._window_stack) do behind = behind or w.widget.name == "kos_desktop" end
+        check(#Windows.list == 1 and behind, "Home stays behind a program opened from it")
+        shot("small")
+        Windows.putAway(Windows.list[1])
+    end,
+    function() end,
     function() check(onDesktop(), "the desktop before ALM") open("alm") end,
     function() end,
     function()
