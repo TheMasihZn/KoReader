@@ -40,7 +40,7 @@ Dock.setReserve = function(h)
     Device.isAndroid = android
     return strip
 end
-local before
+local before, rows
 local steps = {
     function()
         UIManager:broadcastEvent(Event:new("ShowAppLauncher"))
@@ -80,6 +80,21 @@ local steps = {
         check(laid_out == 1 and Size.item.height_default == before.item, "back to the full size")
         UIManager:close(top())
     end,
+    function() -- Android's taskbar can slide up over the lowest rows: UniOS's bar is all that lies there
+        local AndroidBars = require("apps/kos/androidbars")
+        rows = AndroidBars.coveredRows
+        AndroidBars.coveredRows = function() return Style.dp(70) end
+        UIManager:broadcastEvent(Event:new("CoveredRowsChanged"))
+    end,
+    function()
+        shot("covered")
+        check(Dock.reserved_bottom == Style.dp(70), "the bar takes the rows that can be covered: " .. tostring(Dock.reserved_bottom))
+        local area = require("apps/kos/windows").workArea()
+        check(area.y + area.h <= Screen:getHeight(), "windows end above it")
+        require("apps/kos/androidbars").coveredRows = rows
+        UIManager:broadcastEvent(Event:new("CoveredRowsChanged"))
+    end,
+    function() check(Dock.reserved_bottom == Style.dp(48), "and is low again without it: " .. tostring(Dock.reserved_bottom)) end,
 }
 local function run(i)
     if not steps[i] then
