@@ -1,0 +1,41 @@
+# Function: pieces.function
+
+## Input Contract
+
+- Files on Drive: UniOS-<piece>-<version>.qap or .apk, each with size, md5 and a description { title, about, base, needs: { piece: version } }.
+  They lie in every folder that has the public property unios=packages and that the account can read.
+- What the device has: its base, its pieces with versions, what the user skipped.
+- The cases: { base, mine: { piece: version }, skipped: { piece: version }, files: [ { name, base, needs } ] }.
+
+## Output Contract
+
+The pieces that can be fetched, by name, with their state: offer, skip, needbase. The cases give "piece version state".
+
+## Execution Behavior
+
+1. Of each piece take the highest version. Leave out what the device has or had, and what the base has inside.
+2. A piece whose base is newer than the device's is shown and not fetched. A skipped version stays skipped; the next version is offered again.
+3. Fetching writes into <name>.qpart and goes on from its length (HTTP Range). Whole length and right md5: it gets its real name at once.
+4. A piece brings what it needs. It gets its real name only when all it needs is there or whole too.
+5. At most three run at once. A broken connection is tried again after 2, 4 and 8 seconds; as long as it gets further it may go on.
+6. Every 15 minutes, and at the start: look, fetch what is new, hand new apps to Android, give Drive what only this device has. What the user
+   paused stays paused. Over 20 MB only off the mobile network. "By hand" turns fetching by itself off.
+7. Settings (one journal per device) and the record of files (masterRecord.function): the writing device's copy wins.
+8. An app of its own: Android asks at the first installation, later versions come without a question (Android 12 and newer). Each is
+   tried by itself once.
+
+## Signing in
+
+The system's browser opens Google's page (OAuth, answer to 127.0.0.1, PKCE). The user types nothing into UniOS. The account's key stays on
+the device: it is in no journal, log or upload. A guest sends nothing at all and keeps everything on the device.
+
+## Rules
+
+- The module folder checks the signature of every package, wherever it came from, before anything of it runs.
+- Settings, record and packages go only into a Q that the account owns, never into a folder that somebody else shared.
+- Nothing on Drive and nothing in the folder is deleted.
+- Signing in, turning the automatic way on or tapping a piece is the permission to write into the folder; becoming a guest takes it back.
+
+## Translate
+
+Start with steps 1 and 2 and the cases. Any storage with byte ranges and checksums can stand in for Drive.

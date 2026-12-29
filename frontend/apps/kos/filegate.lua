@@ -115,7 +115,7 @@ function FileGate.as(program, fn, labels)
     local r = { pcall(fn) }
     speaker = before
     if not r[1] then error(r[2], 0) end
-    return unpack(r, 2)
+    return unpack(r, 2, table.maxn(r)) -- also nil, why
 end
 
 ---------------------------------------------------------------- the answers

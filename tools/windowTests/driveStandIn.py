@@ -19,7 +19,7 @@ uploads = {}
 def add(name, data=None, parent=None, **more):
     state["n"] += 1
     i = f"id{state['n']}"
-    files[i] = {"id": i, "name": name, "parents": [parent] if parent else [], "data": data, "n": state["n"], **more}
+    files[i] = {"id": i, "name": name, "parents": [parent or "root"], "data": data, "n": state["n"], **more}
     return i
 
 

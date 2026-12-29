@@ -50,5 +50,15 @@ local changes = S.diff({}, { servers = { { url = "x", password = "p" } }, other 
 check(#changes == 1 and changes[1].key == "other", "a list with a password inside stays here")
 local function line(k, v) return S.line{ t = 1, seq = 1, instance = "i", file = "settings.reader.lua", key = k, op = "set", value = v } end
 check(S.shareable(table.concat({ line("a", 1), line("colab_ai_token", "t"), line("s", { password = "p" }) }, "\n") .. "\n") == line("a", 1) .. "\n", "older lines with a key stay here too")
+-- the cases of functions/pieces.function
+local answers = io.open("functions/pieces.function/pieces.output")
+for case in io.lines("functions/pieces.function/pieces.input") do
+    local c = J.decode(case)
+    local has, files, out = { { state = "base", id = "base", version = c.base } }, {}, {}
+    for id, v in pairs(c.mine) do has[#has + 1] = { state = "used", id = id, version = v } end
+    for i, f in ipairs(c.files) do files[i] = file(f.name, f.base and '{"base":"' .. f.base .. '"}') end
+    for _, p in ipairs(P.merge(files, has, c.skipped or {}, function() end, function() return false end)) do out[#out + 1] = '"' .. p.id .. " " .. p.version .. " " .. p.state .. '"' end
+    check("[" .. table.concat(out, ",") .. "]" == answers:read("*l"), case)
+end
 print(n .. " checks, " .. failed .. " failures")
 os.exit(failed == 0 and 0 or 1)

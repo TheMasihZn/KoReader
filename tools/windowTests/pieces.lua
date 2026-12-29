@@ -139,9 +139,6 @@ add("the next app", function() return size("UniOS-door-94.apk") and #installed >
     local f = io.open(root .. "fold-000000000001.record")
     check(f and f:read("*a") == "of the fold\n", "the record of another device")
     if f then f:close() end
-    local record
-    for name in pairs(all) do if name:find("%-%d+%.record$") and not name:find("^fold") then record = name end end
-    check(record, "this device's record is at Drive")
     check(#ask("log").theirs == 2, "a folder that somebody else shared gets nothing: " .. table.concat(ask("log").theirs, ", "))
     check(size("UniOS-gift-92.6.qap"), "but its packages are looked at, each is checked by its signature")
     local Gate = require("apps/kos/filegate")
@@ -149,6 +146,13 @@ add("the next app", function() return size("UniOS-door-94.apk") and #installed >
     for _, a in ipairs(Gate.list()) do if a.answer == "allow" then allowed[a.program] = true end end
     check(allowed.updates and allowed.sync, "signing in was the permission to write")
     shot("done")
+    require("apps/kos/filewatch").leave() -- by itself it is written after a minute
+end)
+add("this device's record is at Drive", function()
+    for name, text in pairs(ask("log").files) do if name:find("%-%d+%.record$") and not name:find("^fold") and text:find("---record", 1, true) then return true end end
+    Pieces.sync()
+end, function()
+    check(#ask("log").theirs == 2, "a folder that somebody else shared still gets nothing")
     ask("revoke")
     Pieces._reset()
     Pieces.sync()

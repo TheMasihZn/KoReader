@@ -153,7 +153,10 @@ local function folder() return Modules().folder() end
 function Pieces.permit(yes)
     pcall(function()
         local Gate, QSettings = require("apps/kos/filegate"), require("apps/kos/qsettings")
-        local answer = yes and Gate.allow or Gate.refuse
+        local wish = yes and "allow" or "refuse"
+        local said = {}
+        for _, a in ipairs(Gate.list()) do said[a.program .. "\t" .. a.folder] = a.answer end
+        local function answer(program, place, why) if said[program .. "\t" .. Gate.path(place)] ~= wish then Gate[wish](program, place, why) end end
         answer("updates", folder(), "automatic updates")
         local dir = QSettings.place()
         if dir then answer("sync", dir:gsub("/%.q/settings$", "") .. "/masterRecord", "the same on all devices") end
@@ -450,7 +453,7 @@ local function give(place, files, wifi, done)
             if not gave then return nil, settings end
         end
         if record then
-            local gave, why = both(key, Drive, place.record, records, record.instance, function(name) return name:match("^([%w%.%-_]+)%-%d%d%d%d%d%d%d%d%d%d%d%d%.record$") end, whole)
+            local gave, why = both(key, Drive, place.record, records, record.instance, function(name) return name:match("^([%w%.%-_]+)%-" .. ("%d"):rep(12) .. "%.record$") end, whole)
             if not gave then return nil, why end
         end
         return { came = settings }

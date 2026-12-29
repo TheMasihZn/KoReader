@@ -208,7 +208,7 @@ end
 
 --- Q/packages is found by its mark, wherever Q lies. Packages are taken from every such folder this account can read, because
 -- each one is signed. What this device gives goes into the account's own Q only: a folder of somebody else, who may have
--- shared it for that very reason, never gets settings or the record. The first device makes the own Q when there is none.
+-- shared it for that very reason, never gets settings or the record. The first device makes Q and the folders in it when there are none.
 function Drive.place(access)
     local found, why = search(access, ("properties has { key='unios' and value='packages' } and mimeType='%s'"):format(Drive.FOLDER), "id,parents,ownedByMe")
     if not found then return nil, why end
@@ -220,7 +220,7 @@ function Drive.place(access)
         else from[#from + 1] = f.id end
     end
     if not packages then
-        q, why = folder(access, "Q")
+        q, why = child(access, "Q", "root") -- a Q from before is used
         if not q then return nil, why end
         packages, why = folder(access, "packages", q, "packages")
         if not packages then return nil, why end
