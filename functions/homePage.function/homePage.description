@@ -5,5 +5,5 @@ part of the system needs one consistent place. Before, the same things were spre
 menu, a search button, a window list in text and a separate page of switches.
 
 - Kind: code
-- Code: frontend/apps/kos/windesktop.lua, frontend/apps/kos/programgrid.lua, frontend/apps/kos/startpage.lua, plugins/quicktoggles.koplugin/main.lua (switches)
+- Code: frontend/apps/kos/windesktop.lua, frontend/apps/kos/programgrid.lua, frontend/apps/kos/startpage.lua, plugins/quicktoggles.koplugin/main.lua
 - Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winlook_test.lua; tools/windowTests/run.sh desktop
