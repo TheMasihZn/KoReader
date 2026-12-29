@@ -84,6 +84,25 @@ function QFractal.resolveRoot(fs, opts)
     return home or inside, "new"
 end
 
+--[[--
+The Q of this device, the same for every program: ask here, never "/sdcard/Q" by hand (a Kindle has /mnt/us/Q).
+On Android the folder keeps its short name /sdcard/Q.
+]]
+function QFractal.here()
+    local setting = G_reader_settings and G_reader_settings:readSetting("q_root")
+    if type(setting) == "string" and setting ~= "" then return setting end
+    local ok, lfs = pcall(require, "libs/libkoreader-lfs")
+    local ok_d, Device = pcall(require, "device")
+    if not (ok and ok_d) then return "/sdcard/Q" end -- a test without KOReader
+    local ok_a, android = pcall(require, "android")
+    local storage = ok_a and type(android) == "table" and android.getExternalStoragePath and android.getExternalStoragePath() or nil
+    local root = QFractal.resolveRoot({ kind = function(p) return lfs.attributes(p, "mode") end }, {
+        kodir = QFractal.koreaderDir{ data_dir = require("datastorage"):getDataDir(), cwd = lfs.currentdir() },
+        home = Device.home_dir or storage,
+    })
+    return storage and root == join(storage, QFractal.LEVEL) and "/sdcard/Q" or root
+end
+
 --- The level folder at depth φ below root (φ = 0 is root itself).
 function QFractal.levelPath(root, phi)
     local p = root

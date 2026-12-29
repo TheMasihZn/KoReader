@@ -15,13 +15,7 @@ local KeyInject = require("ui/data/keyinject")
 local en = dofile("frontend/ui/data/keyboardlayouts/en_keyboard.lua")
 local en_popup = dofile("frontend/ui/data/keyboardlayouts/keypopup/en_popup.lua")
 
-local function qRoot()
-    local root = G_reader_settings and G_reader_settings:readSetting("q_root")
-    if root then return root end
-    local ok, android = pcall(require, "android")
-    if ok and android and android.getExternalStoragePath then return android.getExternalStoragePath() .. "/Q" end
-    return (os.getenv("HOME") or ".") .. "/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 local function currentLayout()
     local s = G_reader_settings and G_reader_settings:readSetting("keyboard_qk_layout")

@@ -208,7 +208,7 @@ function Meanings.near(text)
     if spaces > 2 then return nil end
     if gemma == nil then
         local ok, found = pcall(function()
-            return require("apps/kos/gemmavectors").find(G_reader_settings and G_reader_settings:readSetting("q_root") or "/sdcard/Q")
+            return require("apps/kos/gemmavectors").find(require("apps/kos/qfractal").here())
         end)
         gemma = ok and found or false
     end

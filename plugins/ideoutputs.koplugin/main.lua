@@ -46,7 +46,7 @@ local function storage()
 end
 
 local function qRoot()
-    return G_reader_settings:readSetting("q_root") or (storage() .. "/Q")
+    return require("apps/kos/qfractal").here()
 end
 
 local function shellQuote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end

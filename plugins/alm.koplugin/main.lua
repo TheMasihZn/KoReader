@@ -62,12 +62,7 @@ local answers -- the table of the first ALM, read when it is first needed
 
 local function show(text, timeout) UIManager:show(InfoMessage:new{ text = text, timeout = timeout }) end
 
-local function qRoot()
-    local root = G_reader_settings:readSetting("q_root")
-    if type(root) == "string" and root ~= "" then return root end
-    local Device = require("device")
-    return Device:isAndroid() and "/sdcard/Q" or require("datastorage"):getFullDataDir() .. "/Q"
-end
+local function qRoot() return require("apps/kos/qfractal").here() end
 
 local function chroniclePath()
     return Chronicle.path(qRoot(), G_reader_settings:readSetting("q_device_id") or require("device").model)

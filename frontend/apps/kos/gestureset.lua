@@ -173,7 +173,7 @@ local loaded = false
 function GestureSet.ensureLoaded()
     if loaded then return end
     loaded = true
-    local root = G_reader_settings and G_reader_settings:readSetting("q_root") or "/sdcard/Q"
+    local root = require("apps/kos/qfractal").here()
     pcall(GestureSet.load, root .. "/" .. GestureSet.FILE)
 end
 

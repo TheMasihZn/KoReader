@@ -281,7 +281,7 @@ end
 SwipeType.models = {}
 
 local function qRoot()
-    return (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+    return require("apps/kos/qfractal").here()
 end
 
 local function readFile(path)

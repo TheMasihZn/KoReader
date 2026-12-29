@@ -80,7 +80,7 @@ end
 
 --- The picture a program brings itself, or nil.
 function Programs.icon(name)
-    local root = G_reader_settings and G_reader_settings:readSetting("q_root") or "/sdcard/Q"
+    local root = require("apps/kos/qfractal").here()
     local own = require("apps/kos/appicons").ownFile
     return own("icon.png", root .. "/Apps/Claude/" .. name)
 end
