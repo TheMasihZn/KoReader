@@ -96,15 +96,24 @@ function QTree.isVolatileAppCache(rel)
         or low:match("^apps/[^/]+/clipboard/") ~= nil
 end
 
+--- Diaries that UniOS writes by itself: the log of slow frames and the master record of files. Each sync makes frames slow and
+-- writes files, so both would start the next sync, for ever. They are taken once an hour, with their state of then.
+QTree.DIARY_SECONDS = 3600
+
+function QTree.isDiary(rel)
+    return rel:sub(1, 12) == "logs/frames/" or rel:sub(1, 13) == "masterRecord/"
+end
+
 --[[--
 Scans `root` and returns manifest { [rel] = { md5, size, mtime } }.
 fs.walk(root, cb) must call cb(rel, size, mtime) for every regular file (rel uses "/").
 fs.md5(abs) returns the hex md5 of a file.
 cache (optional, mutated): { [rel] = { size, mtime, md5 } }; reused when size and
 mtime did not change, so a rescan costs one stat per file, not one read.
+now (optional, seconds): a diary that changed within the hour is listed as it was.
 Returns manifest, stats { files, hashed, bytes }.
 ]]
-function QTree.scan(fs, root, cache)
+function QTree.scan(fs, root, cache, now)
     cache = cache or {}
     local manifest, stats = {}, { files = 0, hashed = 0, bytes = 0 }
     local seen = {}
@@ -115,10 +124,12 @@ function QTree.scan(fs, root, cache)
         local md5
         if c and c.size == size and c.mtime == mtime then
             md5 = c.md5
+        elseif now and c and c.at and now >= c.at and now - c.at < QTree.DIARY_SECONDS then
+            md5, size, mtime = c.md5, c.size, c.mtime
         else
             md5 = fs.md5(root .. "/" .. rel)
             if not md5 then return end -- unreadable: leave it out rather than guess
-            cache[rel] = { size = size, mtime = mtime, md5 = md5 }
+            cache[rel] = { size = size, mtime = mtime, md5 = md5, at = QTree.isDiary(rel) and now or nil }
             stats.hashed = stats.hashed + 1
         end
         manifest[rel] = { md5 = md5, size = size, mtime = mtime }
