@@ -267,8 +267,8 @@ function Dock.install()
     local bySize = Device.screen.scaleBySize
     Device.screen.scaleBySize = function(self, px)
         if not state then return bySize(self, px) end
-        return bySize({ dpi_override = self.dpi_override, dpi = self.dpi,
-            getWidth = function() return state.w end, getHeight = function() return state.h end }, px)
+        return bySize(setmetatable({ -- all else is the real screen's: apps/kos/scaling.lua reads more than its size
+            getWidth = function() return state.w end, getHeight = function() return state.h end }, { __index = self }), px)
     end
 
     local onShow = VirtualKeyboard.onShow

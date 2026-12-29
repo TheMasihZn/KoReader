@@ -10,6 +10,7 @@ local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log(
 local function shot(name) UIManager:forceRePaint() local s = Device.screen local bb = s.bb if s.full_bb then s.bb = s.full_bb end s:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") s.bb = bb end
 G_reader_settings:saveSetting("q_root", os.getenv("HOME") .. "/Q")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+require("apps/kos/scaling").install(require("device")) -- as on Android
 Dock.install()
 local isAndroid = Device.isAndroid
 for _, f in ipairs{ "attach", "setReserve" } do

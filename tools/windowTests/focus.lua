@@ -15,6 +15,7 @@ local laid = 0 -- how often the pages were laid out again
 if os.getenv("DOCK") then
     local Dock, Taskbar, is = require("ui/dock"), require("apps/kos/wintaskbar"), Device.isAndroid
     Device.isAndroid = function(self) return debug.getinfo(2, "S").source:find("ui/dock.lua", 1, true) and true or is(self) end
+    require("apps/kos/scaling").install(require("device")) -- as on Android
     Dock.install()
     Taskbar.hosted = true
     Dock.setReserve(Taskbar.height())

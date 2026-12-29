@@ -16,6 +16,7 @@ for _, name in ipairs({ "attach", "setReserve" }) do
         return r
     end
 end
+require("apps/kos/scaling").install(require("device")) -- as on Android
 Dock.install()
 G_reader_settings:saveSetting("keyboard_use_system_ime", false)
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
