@@ -20,6 +20,13 @@ for step = 1, 24 do -- a smaller scale has more rows, and what is left is less t
     check(rows <= before and rows * Q.per() * step + left == 2000 and left < Q.per() * step, "rows at " .. step)
     before = rows
 end
+for width = 240, 2400, 7 do for tenth = 10, 200 do
+    local step = tenth / 10
+    local got = Q.whole(step, width)
+    check(got == math.floor(got) and got >= 1 and (got >= 0.9 * step or got == math.floor(step + 0.5)) and got <= step + 0.5, "at most a tenth smaller: " .. step .. " at " .. width)
+    check(math.floor(width / (20 * got)) >= math.floor(width / (20 * math.floor(step + 0.5))), "never fewer columns: " .. step .. " at " .. width)
+end end
+check(Q.whole(12.08, 904) == 11, "a folded phone: four programs side by side")
 check(Q.fit(2000, 4) == 2 * Q.fit(2000, 8), "half the scale, twice the rows")
 check(Q.per(0) == Q.CONTENT and Q.per(3) == Q.CONTENT + 6 and Q.PADDINGS[1] == 1, "padding on both sides, 1 is the default")
 check(Q.dp(8, 3, 0) == 0 and Q.dp(8, 3, 2) == 12 and Q.dp(40, 3, 2) == 30 and Q.dp(1, 4, 0) == 1, "padding changes distances, not sizes or lines")

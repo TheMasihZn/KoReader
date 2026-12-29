@@ -359,12 +359,15 @@ local function headerClass()
         local by = y + math.floor((h - bh) / 2)
         local function search() fm.filesearcher:onShowFileSearch() end
         local sw = wide and math.min(dp(190), math.floor(w * 0.26)) or cell
-        self:address(p, x + dp(4), by, w - x - dp(4) - sw - dp(16), bh)
+        -- a tiny window keeps back, up and the three dots
+        self.left_button = { image = { dimen = require("ui/geometry"):new{ x = p.x, y = p.y + y, w = w, h = h } } }
+        local aw = w - x - dp(4) - sw - dp(16)
+        if aw >= dp(64) then self:address(p, x + dp(4), by, aw, bh) end
         if wide then
             p:card(w - sw - dp(8), by, sw, bh, dp(4), c.field, c.stroke)
             p:labelled("search", _("Search"), w - sw + dp(4), by, sw - dp(24), bh, c.text2, { size = 14, align = "right" })
             p:hit(w - sw - dp(8), y, sw + dp(8), h, search)
-        else
+        elseif w - sw - dp(4) >= x then
             self:button(p, { icon = "search", x = w - sw - dp(4), y = y, w = sw, h = h, tap = search })
         end
 

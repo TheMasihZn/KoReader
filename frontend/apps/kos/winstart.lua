@@ -138,12 +138,11 @@ local function menuClass()
     function Menu:draw(p)
         local dp, c = Style.dp, p.c
         local bar_h = require("apps/kos/wintaskbar").heightInWindow()
-        local gap = dp(10)
-        local w = math.min(self.width - 2 * gap, dp(560))
-        local h = math.min(self.height - bar_h - 2 * gap, dp(600))
+        local gap = 2 * Style.pad()
+        local pad, foot = Style.pad(), Style.q(1)
+        local w = math.min(14, 2 * math.floor((self.width - 2 * pad) / Style.q(2))) * Style.q(1) + 2 * pad -- whole columns
+        local h = math.min(15, math.floor((self.height - bar_h - 2 * gap) / Style.q(1))) * Style.q(1)
         local x, y = math.floor((self.width - w) / 2), self.height - bar_h - gap - h
-        local pad, foot = dp(24), dp(54)
-        if w < dp(360) then pad = dp(14) end
         local inner = w - 2 * pad
 
         -- the window itself is as large as the screen, to close on a touch beside the card; this is what one sees
@@ -152,27 +151,30 @@ local function menuClass()
         p:card(x, y, w, h, dp(8), c.card, c.stroke, true)
         p:hit(x, y, w, h) -- the card itself: nothing to press, but it doesn't close the menu
 
-        -- one row: search on the side of the hand, the button that switches between the two views beside it, the heading
-        local hy, hh, bw, fw = y + dp(16), dp(36), dp(64), p:findWidth()
+        -- two rows: search on the side of the hand, the button that switches between the two views beside it, the heading
+        local q, edge = Style.q, Style.pad()
+        local hh, fw, bw = q(2), q(4), q(2)
         local left = require("apps/kos/ui/focus").hand() == "left"
         local fx = left and x + pad or x + w - pad - fw
-        local bx = left and fx + fw + dp(8) or fx - dp(8) - bw
-        p:find(fx, hy, fw, hh, left and "left" or "right", function()
+        local bx = left and fx + fw or fx - bw
+        p:find(fx, y, fw, hh, left and "left" or "right", function()
             Start.close()
             require("apps/kos/usearch").show()
         end)
-        p:card(bx, hy, bw, hh, math.floor(hh / 2), c.field, c.stroke)
-        p:text(self.all and _("Back") or _("All"), bx, hy, bw, c.text, { size = 14, align = "center", middle = hh })
-        p:hit(bx, hy, bw, hh, function()
+        local by, bh = y + math.floor(q(1) / 2) + edge, q(1) - 2 * edge
+        p:card(bx + edge, by, bw - 2 * edge, bh, math.floor(bh / 2), c.field, c.stroke)
+        p:text(self.all and _("Back") or _("All"), bx + edge, by, bw - 2 * edge, c.text, { size = 14, align = "center", middle = bh })
+        p:hit(bx, y, bw, hh, function()
             self.all, self.page = not self.all, 1
             UIManager:setDirty(self, "ui")
         end)
-        local tx = left and bx + bw + dp(8) or x + pad + dp(4)
-        p:text(_("Programs"), tx, hy, left and x + w - pad - tx or bx - dp(8) - tx, c.text, { size = 15, bold = true, align = left and "right" or "left", middle = hh })
+        local tx = left and bx + bw or x + pad + edge
+        local tw, look = left and x + w - pad - edge - tx or bx - edge - tx, { size = 15, bold = true, align = left and "right" or "left", middle = bh }
+        if p:measure(_("Programs"), look) <= tw then p:text(_("Programs"), tx, by, tw, c.text, look) end -- whole or not at all
 
         -- apps
-        local top = hy + hh + dp(8)
-        local nav_h = dp(34)
+        local top = y + hh
+        local nav_h = Style.q(1)
         local room = y + h - foot - nav_h - top
         if self.all then
             paintList(self, p, x + pad, top, inner, room, y + h - foot - nav_h, nav_h)

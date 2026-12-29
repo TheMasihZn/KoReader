@@ -48,7 +48,7 @@ function Plugin:launchApp()
         chosen.waiting = nil
         local step = math.max(1, math.floor(chosen.zoom / Quantum.per(chosen.padding) + 0.5))
         if step == Quantum.px() and chosen.padding == Quantum.padding() then return end
-        Quantum.set{ step = step, padding = chosen.padding }
+        Quantum.set{ step = step ~= Quantum.px() and step or nil, padding = chosen.padding }
         read()
         if win then win:refresh() end
     end

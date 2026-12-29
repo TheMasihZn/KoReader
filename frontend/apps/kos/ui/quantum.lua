@@ -21,6 +21,7 @@ times one. The pixels are those of the surface UniOS draws on; if that is scaled
     Quantum.steps(n)           pure: the whole number of steps nearest to n dp; what is there at all never becomes nothing
     Quantum.dp(n, step, padding)        pure: n dp in pixels
     Quantum.fit(length, step, padding)  pure: how many whole quanta fit, and the pixels that are left
+    Quantum.whole(step, width, padding) pure: a little smaller where one more column of programs fits then
     Quantum.px(), padding(), scale(n), rows(n), around(px)    on this screen, now
     Quantum.set{ step = pixels, padding = steps }             another zoom or padding, seen at once
 
@@ -61,10 +62,24 @@ function Quantum.padding()
     return Quantum.PADDINGS[1]
 end
 
---- A step in pixels.
+--- Pure: the step that makes a screen of this width hold two more quanta, a whole column of programs, when only a little is missing.
+-- `step` may be a fraction; the answer is at most a tenth smaller, otherwise the nearest whole one.
+function Quantum.whole(step, width, padding)
+    local column = 2 * Quantum.per(padding)
+    local columns = math.ceil(width / (column * step))
+    local fits = math.floor(width / (column * columns))
+    if fits >= 0.9 * step then return math.max(1, math.min(fits, math.floor(step + 0.5))) end
+    return math.max(1, math.floor(step + 0.5))
+end
+
+--- A step in pixels. A zoom that the user chose is kept exactly.
 function Quantum.px()
+    local screen = require("device").screen
+    local bb = screen.full_bb or screen -- the whole screen, also while a keyboard is docked
     -- of a large number, because the screen rounds up
-    return math.max(1, math.floor(require("device").screen:scaleBySize(100 * Quantum.STEP) / 100 + 0.5))
+    local step = screen:scaleBySize(100 * Quantum.STEP) / 100
+    if setting("kos_ui_scale") then return math.max(1, math.floor(step + 0.5)) end
+    return Quantum.whole(step, math.min(bb:getWidth(), bb:getHeight()), Quantum.padding())
 end
 
 --- n dp, in whole steps.

@@ -8,7 +8,7 @@ Where controls stand: in rings around one point, the focus, that the user choose
                  from the edges as a whole button needs
     the order    what is pressed most lies nearest. Before there are enough presses, the more global control is nearer.
                  A new order is taken when UniOS starts, never under the finger, and only when it is clearly due.
-    the distance two controls never come closer than Focus.GAP, on every page
+    the distance two controls never come closer than Focus.SIZE quanta, on every page
 
     Focus.slots(area, centre, size, gap, max)   pure: { { x, y, ring }, … } = centres of round controls, nearest first
     Focus.share(list_a, list_b, max)            pure: two hands, by turns
@@ -21,8 +21,7 @@ Pure parts: tools/corridor/focus_test.lua
 ]]
 
 local Focus = {
-    GAP = 8,          -- dp: the least distance between two controls
-    SIZE = 56,        -- dp: a control with its name
+    SIZE = 2,         -- quanta (winstyle.lua): a control with its name and padding, the least distance from middle to middle
     HANDS = { "right", "left", "both" },
     WIDE_DP = 600,    -- from this width on a screen is held with both hands, unless the user says otherwise
     ENOUGH = 5,       -- presses before a control may pass another one

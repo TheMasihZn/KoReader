@@ -80,7 +80,7 @@ local function whole(hand)
     -- search: a small button, one in the lower corner of each hand in use
     check((finds.right ~= nil) == (hand ~= "left" and hand ~= "point") and (finds.left ~= nil) == (hand == "left" or hand == "both" or hand == "point"), hand .. ": search stands on the side of the hand")
     for side, a in pairs(finds) do
-        check(a.w < Screen:getWidth() * 0.4 and a.y + a.h <= floor, hand .. ": search is as wide as its word: " .. a.w)
+        check(a.w < Screen:getWidth() * 0.5 and a.h == 2 * require("apps/kos/winstyle").q(1) - 2 * require("apps/kos/winstyle").pad() and a.y + a.h <= floor, hand .. ": search is as wide as its word: " .. a.w)
         check(side == "right" and a.x + a.w > Screen:getWidth() * 0.9 or side == "left" and a.x < Screen:getWidth() * 0.1, hand .. ": search in the corner, " .. side)
         for _, list in ipairs{ controls, apps } do for _, b in ipairs(list) do
             check(a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y, hand .. ": nothing under search")

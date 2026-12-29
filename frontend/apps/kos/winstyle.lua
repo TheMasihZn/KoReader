@@ -433,16 +433,22 @@ function Painter:labelled(icon, str, x, y, w, h, rgb, opts, keep_colour)
     return size + gap + math.max(0, tw)
 end
 
---- The search button: as wide as its word, the magnifier at the outer side ("right" or "left"), under the thumb.
-local FIND = { size = 14 }
-function Painter:findWidth()
-    local icon, gap = self:beside(FIND)
-    return icon + gap + self:measure(require("gettext")("Search"), FIND) + 2 * Style.dp(16)
-end
+--- The search button: no wider than its word needs, the magnifier at the outer side ("right" or "left"), under the thumb.
+-- x, y = its place on the page, w and h in whole quanta. The letters are larger where it is two rows high.
 function Painter:find(x, y, w, h, side, tap)
-    local pad = Style.dp(16)
+    local pad, edge = Style.dp(16), Style.pad()
+    x, y, w, h = x + edge, y + edge, w - 2 * edge, h - 2 * edge
+    local opts, icon, gap, need = { size = h > Style.q(1) and 21 or 15 }
+    repeat
+        opts.size = opts.size - 1
+        icon, gap = self:beside(opts)
+        need = icon + gap + self:measure(require("gettext")("Search"), opts) + 2 * pad
+    until need <= w or opts.size <= 10
+    need = math.min(w, need)
+    if side == "right" then x = x + w - need end
+    w = need
     self:card(x, y, w, h, math.floor(h / 2), self.c.field, self.c.stroke)
-    self:labelled("search", require("gettext")("Search"), x + pad, y, w - 2 * pad, h, self.c.text2, { size = FIND.size, align = side })
+    self:labelled("search", require("gettext")("Search"), x + pad, y, w - 2 * pad, h, self.c.text2, { size = opts.size, align = side })
     self:hit(x, y, w, h, tap or function() require("apps/kos/usearch").show() end).search = side
 end
 

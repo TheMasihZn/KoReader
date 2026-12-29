@@ -135,12 +135,12 @@ function STEPS.focusControls()
     return {
         centres = function(w, h, hand, saved)
             local out = {}
-            for i, c in ipairs(Focus.centres({ x = 0, y = 0, w = w, h = h }, hand, saved or nil, Focus.SIZE)) do out[i] = { round(c.x), round(c.y) } end
+            for i, c in ipairs(Focus.centres({ x = 0, y = 0, w = w, h = h }, hand, saved or nil, 40 * Focus.SIZE)) do out[i] = { round(c.x), round(c.y) } end
             return out
         end,
         slots = function(w, h, x, y, most)
             local out = {}
-            for i, s in ipairs(Focus.slots({ x = 0, y = 0, w = w, h = h }, { x = x, y = y }, Focus.SIZE, Focus.GAP, most)) do out[i] = { round(s.x), round(s.y), s.ring } end
+            for i, s in ipairs(Focus.slots({ x = 0, y = 0, w = w, h = h }, { x = x, y = y }, 40 * Focus.SIZE, 0, most)) do out[i] = { round(s.x), round(s.y), s.ring } end
             return out
         end,
         rank = Focus.rank,
@@ -172,8 +172,8 @@ function STEPS.homePage()
             end
             return { cols, out }
         end,
-        plan = function(w, h, windows, hand, find)
-            local plan, out = Home.plan(w, h, windows, function(n) return n end, hand, find), {}
+        plan = function(w, h, windows, q, hand)
+            local plan, out = Home.plan(w, h, windows, q, hand), {}
             for i, r in ipairs{ plan.windows or false, plan.programs, plan.controls, unpack(plan.search) } do out[i] = r and { r.x, r.y, r.w, r.h } end
             return out
         end,

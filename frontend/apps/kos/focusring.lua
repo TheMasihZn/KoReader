@@ -3,7 +3,7 @@ The controls of UniOS around the focus (apps/kos/ui/focus.lua): on Home they alw
 Back on the bar opens them around the finger, over the page.
 
     Ring.items(where)              "home" or "over": { { id, text, icon | icon_file, on, tap(refresh), hold }, … }, nearest first
-    Ring.slots(area, hand, point, dp)   pure: the places on Home, so that the programs keep most of the page
+    Ring.slots(area, hand, point, size) pure: the places on Home, so that the programs keep most of the page
     Ring.paint(p, slots, items, refresh)
     Ring.open(x, y), Ring.close()  the controls around a point of the screen
 ]]
@@ -13,16 +13,14 @@ local Focus = require("apps/kos/ui/focus")
 local Ring = {}
 
 --- Pure: the places on a part of a page: whole rings, at most three, that take at most three quarters of the shorter
--- side and 30 % of the room, so that the programs keep the most.
-function Ring.slots(area, hand, point, dp)
-    local size, gap = dp(Focus.SIZE), dp(Focus.GAP)
-    local pitch = size + gap
-    local rings = math.max(0, math.min(3, math.floor((0.75 * math.min(area.w, area.h) - size) / pitch)))
-    local all = Focus.place(area, hand, point, size, gap, 60)
+-- side and 40 % of the room, so that the programs keep the most.
+function Ring.slots(area, hand, point, size)
+    local rings = math.max(0, math.min(3, math.floor((0.75 * math.min(area.w, area.h) - size) / size)))
+    local all = Focus.place(area, hand, point, size, 0, 60)
     for most = rings, 0, -1 do
         local out = {}
         for _i, s in ipairs(all) do if s.ring <= most then out[#out + 1] = s end end
-        if most == 0 or #out * pitch * pitch <= 0.3 * area.w * area.h then return out end
+        if most == 0 or #out * size * size <= 0.4 * area.w * area.h then return out end
     end
 end
 
@@ -70,11 +68,11 @@ function Ring.paint(p, slots, items, refresh)
     local panel = p.panel
     local Style = require("apps/kos/winstyle")
     local dp, c = Style.dp, p.c
-    local size, round, icon = dp(Focus.SIZE), dp(40), dp(22)
+    local size, round, icon = Style.q(Focus.SIZE), Style.q(1), Style.q(1) / 2
     for i, slot in ipairs(slots) do
         local item = i == #slots and #items >= i and items.all or items[i]
         if not item then break end
-        local x, y = math.floor(slot.x - size / 2 + 0.5), math.floor(slot.y - size / 2 + 0.5)
+        local x, y = math.floor(slot.x - size / 2 + 0.5), math.floor(slot.y - size / 2 + 0.5) + 2 * Style.pad()
         local bx = x + math.floor((size - round) / 2)
         local function button(q)
             q:round(bx, y, round, round, math.floor(round / 2), (item.on or slot.ring == 0) and c.on or c.off)
@@ -82,9 +80,9 @@ function Ring.paint(p, slots, items, refresh)
             if item.icon_file then Style.paintIcon(q.bb, item.icon_file, q.x + ix, q.y + iy, icon) else q:icon(item.icon, ix, iy, icon) end
         end
         button(p)
-        p:text(item.text, x, y + round + dp(1), size, c.text, { size = 10, align = "center", middle = size - round - dp(1) })
+        p:text(item.text, x, y + round + dp(1), size, c.text, { size = 10, align = "center", middle = dp(15) })
         -- squares that touch, never overlap: also where two controls stand diagonally to each other
-        local reach = math.floor(dp(Focus.SIZE + Focus.GAP) / math.sqrt(2))
+        local reach = math.floor(size / math.sqrt(2))
         p:hit(math.floor(slot.x - reach / 2), math.floor(slot.y - reach / 2), reach, reach, function()
             Focus.press(item.id)
             if Ring.window then Ring.close() end
@@ -110,10 +108,10 @@ function Ring.open(x, y)
     local Screen, UIManager = require("device").screen, require("ui/uimanager")
     local Geom = require("ui/geometry")
     local w, h = Screen:getWidth(), Screen:getHeight()
-    local size, gap, pad = Style.dp(Focus.SIZE), Style.dp(Focus.GAP), Style.dp(Focus.GAP)
+    local size, gap, pad = Style.q(Focus.SIZE), Style.pad(), Style.pad()
     local area = { x = pad, y = pad, w = w - 2 * pad, h = h - 2 * pad - require("apps/kos/navbar").height() }
     local items = Ring.items("over")
-    local slots = Focus.place(area, Focus.hand(), { (x - area.x) / area.w, (y - area.y) / area.h }, size, gap, 60)
+    local slots = Focus.place(area, Focus.hand(), { (x - area.x) / area.w, (y - area.y) / area.h }, size, 0, 60)
     for i = #slots, 1, -1 do if slots[i].ring > 2 then table.remove(slots, i) end end -- the rest waits behind "All"
     local x0, y0, x1, y1 = w, h, 0, 0
     for _i, s in ipairs(slots) do
