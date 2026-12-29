@@ -10,6 +10,7 @@ A program describes a value:
     { key = "on", name = "Friction", type = "bool" }                                 switch
     { key = "l", name = "Rod", open = true, from = 0.1, to = 100, min =, max = }     arrow on a logarithmic line
     { key = "d", name = "Friction", min = 0, max = 2, step = 0.01, loop = true }     ruler
+    { key = "ink", name = "Ink", type = "color" }                                    colour, "#rrggbb": a tap opens the picker
 ]]
 
 local Values = {}
@@ -17,12 +18,13 @@ local Values = {}
 local function clamp(v, a, b) return math.min(b, math.max(a, v)) end
 
 function Values.kind(s)
-    return s.type == "bool" and "switch" or s.options and "loop" or s.presets and "presets"
+    return s.type == "bool" and "switch" or s.type == "color" and "color" or s.options and "loop" or s.presets and "presets"
         or s.type == "angle" and "dial" or s.open and "arrow" or "ruler"
 end
 
 --- A number as text: four digits that count, powers of ten outside 0.001 … 100000.
 function Values.fmt(v)
+    if type(v) == "string" then return v end -- a colour
     if v == 0 then return "0" end
     local a = math.abs(v)
     if a >= 1e5 or a < 1e-3 then
@@ -63,8 +65,13 @@ local function number(text)
     return v and v > -math.huge and v < math.huge and v or nil
 end
 
---- A typed text as a value of `s`, or false when it is no number.
+--- A typed text as a value of `s`, or false when it is none.
 function Values.read(s, text)
+    if s.type == "color" then
+        local hex = text:lower():match("^%s*#?(%x+)%s*$") or ""
+        if #hex == 3 then hex = hex:gsub("%x", "%0%0") end
+        return #hex == 6 and "#" .. hex or false
+    end
     local v = number(text)
     if not v then return false end
     local kind = Values.kind(s)
@@ -72,6 +79,27 @@ function Values.read(s, text)
     local any = kind == "arrow" or kind == "presets"
     return clamp(v, s.min or any and 1e-30 or -math.huge, s.max or math.huge)
 end
+
+--- "#rrggbb" as hue (0 … 360), saturation and brightness (0 … 1).
+function Values.toHsv(hex)
+    local r, g, b = tonumber(hex:sub(2, 3), 16) / 255, tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255
+    local top = math.max(r, g, b)
+    local d = top - math.min(r, g, b)
+    local h = d == 0 and 0 or top == r and (g - b) / d % 6 or top == g and (b - r) / d + 2 or (r - g) / d + 4
+    return h * 60, top == 0 and 0 or d / top, top
+end
+
+--- Red, green and blue, 0 … 255, of a hue, saturation and brightness.
+function Values.fromHsv(h, s, v)
+    local out = {}
+    for i, n in ipairs{ 5, 3, 1 } do
+        local k = (n + h / 60) % 6
+        out[i] = math.floor((v - v * s * math.max(0, math.min(k, 4 - k, 1))) * 255 + 0.5)
+    end
+    return out
+end
+
+function Values.toHex(h, s, v) return ("#%02x%02x%02x"):format(unpack(Values.fromHsv(h, s, v))) end
 
 --- Places boxes { w =, h = } in rows of width `width`, `gap` apart. Returns { { x =, y =, h = row height } … }, height.
 -- Boxes keep their size: a row is never stretched to look full.

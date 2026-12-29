@@ -1,89 +1,132 @@
-local AppRegistry = require("apps/kos/appregistry")
+--[[--
+Themes: a theme is a list of colours, and here each of them is chosen (apps/kos/theme.lua). A change is seen at once everywhere.
+]]
 local AppWindow = require("apps/kos/appwindow")
-local ButtonDialog = require("ui/widget/buttondialog")
-local ButtonTable = require("ui/widget/buttontable")
-local Font = require("ui/font")
-local Geom = require("ui/geometry")
-local InputDialog = require("ui/widget/inputdialog")
-local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
-local TextBoxWidget = require("ui/widget/textboxwidget")
+local Controls = require("apps/kos/ui/controls")
+local Style = require("apps/kos/winstyle")
 local Theme = require("apps/kos/theme")
 local UIManager = require("ui/uimanager")
-local VerticalGroup = require("ui/widget/verticalgroup")
-local VerticalSpan = require("ui/widget/verticalspan")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 
 local Plugin = WidgetContainer:extend{ name = "kosThemes", is_doc_only = false }
 
-local CHOICES = {
-    style = { "material", "classic" },
-    contrastMode = { "soft", "balanced", "crisp" },
-    grayTint = { "cool", "neutral" },
-    elevation = { 0, 1, 2, 3, 4, 5 },
-    gradient = { true, false },
-    fontSize = { 14, 17, 20, 24 }, lineWidth = { 1, 2, 3, 4 }, cornerRadius = { 0, 6, 10, 14, 20 }, spacing = { 4, 8, 12, 16 },
-    iconSize = { "small", "medium", "large" }, invert = { true, false }, accent = { "gray", "black" },
-}
-local ORDER = { "style", "contrastMode", "grayTint", "elevation", "gradient", "fontSize", "lineWidth", "cornerRadius", "spacing", "iconSize", "invert", "accent" }
+--- What each colour is for, shown with the parts of UniOS that have it.
+local function sample(width)
+    local dp = Style.dp
+    local Sample = Style.panel():extend{}
+    function Sample:draw(p)
+        local c = p.c
+        p:rect(0, 0, width, self.height, c.card)
+        local third, h, y = math.floor((width - dp(24)) / 3), dp(34), dp(10)
+        local function under(i, text) p:text(text, dp(12) + (i - 1) * third, y + h + dp(4), third, c.text2, { size = 12, align = "center" }) end
+        local function middle(i) return dp(12) + math.floor((i - 0.5) * third) end
+        local bw = math.min(third - dp(12), dp(92))
+        p:round(middle(1) - math.floor(bw / 2), y, bw, h, dp(4), c.accent)
+        p:text(_("Button"), middle(1) - math.floor(bw / 2), y, bw, Style.dark() and { 0, 0, 0 } or { 255, 255, 255 }, { size = 14, align = "center", middle = h })
+        under(1, _("Primary"))
+        local x0, w = middle(2) - math.floor(bw / 2), math.max(1, dp(2))
+        for x = 0, bw - 1 do
+            local function at(k) return y + math.floor(h / 2 - (h / 2 - w) * math.sin((x / bw * 2 + k) * math.pi)) end
+            p:rect(x0 + x, at(0), w, w, c.accent)
+            p:rect(x0 + x, at(0.5), w, w, c.opposite)
+        end
+        under(2, _("Secondary"))
+        p:round(middle(3) - math.floor(h / 2), y, h, h, math.floor(h / 2), c.on)
+        local size = dp(20)
+        p:icon("ui.check", middle(3) - math.floor(size / 2), y + math.floor((h - size) / 2), size)
+        under(3, _("Tertiary"))
+    end
+    return Sample:new{ width = width, height = dp(72) }
+end
 
 function Plugin:launchApp()
-    local scope = "default"
-    local win
-    local function pick(key)
-        local dlg
-        local rows = {}
-        for _i, v in ipairs(CHOICES[key]) do
-            rows[#rows + 1] = {{ text = tostring(v), callback = function() UIManager:close(dlg); Theme.set(scope, key, v); win:refresh() end }}
-        end
-        rows[#rows + 1] = {{ text = _("Back to default"), callback = function() UIManager:close(dlg); Theme.clear(scope, key); win:refresh() end }}
-        dlg = ButtonDialog:new{ title = key, buttons = rows }
-        UIManager:show(dlg)
+    local win, theme, panel, known, waiting
+    -- The controls always show the theme that is used now, also when something else switched it.
+    local state = setmetatable({}, { __newindex = function() end, __index = function(_t, key)
+        local now = Theme.current()
+        return key == "theme" and now.name or now.colors[key]
+    end })
+    local function everywhere() -- once for all changes of one moment: the whole screen has the colours
+        if waiting then return end
+        waiting = true
+        UIManager:nextTick(function() waiting = nil UIManager:setDirty("all", "ui") end)
     end
-    local function build(w, width, height)
-        local theme = scope == "default" and Theme.default() or Theme.forApp(scope)
-        local group = VerticalGroup:new{ align = "left" }
-        table.insert(group, TextBoxWidget:new{ face = Font:getFace("infont", 15), width = width,
-            text = (scope == "default") and _("Default look for every app.") or (_("Look for ") .. scope .. _(" only; anything not set here follows the default.")) })
-        local rows = {{{ text = _("Editing: ") .. scope, callback = function()
-            local dlg; local r = {{ { text = _("Default (every app)"), callback = function() UIManager:close(dlg); scope = "default"; win:refresh() end } }}
-            for _i, a in ipairs(AppRegistry:getApps()) do r[#r + 1] = {{ text = a.title, callback = function() UIManager:close(dlg); scope = a.title; win:refresh() end }} end
-            dlg = ButtonDialog:new{ title = _("Which app?"), buttons = r }; UIManager:show(dlg)
-        end }}}
-        for _i, key in ipairs(ORDER) do rows[#rows + 1] = {{ text = key .. ":  " .. tostring(theme[key]), callback = function() pick(key) end }} end
-        rows[#rows + 1] = {{ text = _("Save as…"), callback = function()
-            local d; d = InputDialog:new{ title = _("Theme name"), buttons = {{ { text = _("Cancel"), callback = function() UIManager:close(d) end },
-                { text = _("Save"), is_enter_default = true, callback = function() local n = d:getInputText(); UIManager:close(d); if n ~= "" then Theme.saveAs(n) end end } }} }
-            UIManager:show(d); d:onShowKeyboard()
-        end }, { text = _("Use saved…"), callback = function()
-            local dlg; local r = {}
-            for _i, n in ipairs(Theme.names()) do r[#r + 1] = {{ text = n, callback = function() UIManager:close(dlg); Theme.use(n); win:refresh() end }} end
-            if #r == 0 then r[1] = {{ text = _("None saved yet"), enabled = false }} end
-            dlg = ButtonDialog:new{ title = _("Saved themes"), buttons = r }; UIManager:show(dlg)
-        end }}
-        local list = ButtonTable:new{ buttons = rows, width = width, show_parent = w }
-        local room = height - group:getSize().h
-        w.cropping_widget = nil
-        if math.max(0, list:getSize().h - room) > 0 then -- longer than the window: scroll, so that the taskbar stays on screen
-            list:free()
-            list = ButtonTable:new{ buttons = rows, width = width - ScrollableContainer:getScrollbarWidth(), show_parent = w }
-            list:setupGridScrollBehaviour()
-            w.cropping_widget = ScrollableContainer:new{
-                dimen = Geom:new{ w = width, h = room }, show_parent = w,
-                step_scroll_grid = list:getStepScrollGrid(), list,
-            }
-            list = w.cropping_widget
+    local function again() panel = nil if win then win:refresh() end everywhere() end
+
+    local function controls(width, height)
+        theme = Theme.current()
+        local names, by, specs = {}, {}, {}
+        for i, t in ipairs(Theme.list()) do names[i], by[t.name] = t.name, t.id end
+        known = table.concat(names, "\n")
+        specs[1] = { key = "theme", name = _("Theme"), options = names }
+        for _i, c in ipairs(Theme.COLORS) do
+            specs[#specs + 1] = { key = c[1], name = _(c[2]), type = "color", standard = function()
+                for _j, t in ipairs(Theme.THEMES) do if t.id == theme.id then return t.colors[c[1]] end end
+            end }
         end
-        table.insert(group, list)
-        group:resetLayout() -- it was measured without the list
-        local rest = math.max(0, height - group:getSize().h)
-        if rest > 0 then -- shorter than the window: keep the taskbar at the bottom
-            table.insert(group, VerticalSpan:new{ width = rest })
-            group:resetLayout()
-        end
-        return group
+        panel = Controls.new{ width = width, height = height, specs = specs, state = state, show_parent = win, changed = function(key, value)
+            if key == "theme" then
+                Theme.choose(by[value])
+                theme = Theme.current()
+                UIManager:nextTick(function() win:refresh() end) -- the same controls, a finger may be on them; other buttons
+            else
+                Theme.setColor(theme.id, key, value)
+            end
+            everywhere()
+        end }
+        return panel
     end
-    win = AppWindow:open{ title = _("Themes"), build = build }
+
+    local function add()
+        local dialog
+        dialog = require("ui/widget/inputdialog"):new{ title = _("Name of the new theme"), buttons = {{
+            { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+            { text = _("Add"), is_enter_default = true, callback = function()
+                local name = dialog:getInputText():match("^%s*(.-)%s*$")
+                UIManager:close(dialog)
+                for _i, t in ipairs(Theme.list()) do if t.name == name then name = "" end end
+                if name == "" then
+                    UIManager:show(require("ui/widget/infomessage"):new{ text = _("Please give it a name no other theme has.") })
+                    return
+                end
+                Theme.add(name)
+                again()
+            end },
+        }} }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end
+
+    local function build(window, width, height)
+        win = window
+        local colours, names = panel, {}
+        for i, t in ipairs(Theme.list()) do names[i] = t.name end
+        if colours and theme.id == Theme.current().id and table.concat(names, "\n") == known then
+            colours.show_parent = window
+            colours:setWidth(width, height)
+        else colours = controls(width, height) end
+        local entry
+        for _i, t in ipairs(Theme.list()) do if t.id == theme.id then entry = t end end
+        local row = { { text = _("Add a theme"), callback = add },
+            { text = _("Standard colours"), enabled_func = function()
+                for _i, t in ipairs(Theme.list()) do if t.id == theme.id then return t.changed end end
+                return false
+            end, callback = function() Theme.reset(theme.id) again() end } }
+        if entry and entry.own then
+            row[#row + 1] = { text = _("Remove"), callback = function()
+                UIManager:show(require("ui/widget/confirmbox"):new{ text = require("ffi/util").template(_("Remove the theme %1?"), theme.name), ok_text = _("Remove"),
+                    ok_callback = function() Theme.remove(theme.id) again() end })
+            end }
+        end
+        return { y = {
+            [1] = colours,
+            [2] = sample(width),
+            [-1] = require("ui/widget/buttontable"):new{ buttons = { row }, width = width, show_parent = window },
+        } }
+    end
+    win = AppWindow:open{ title = _("Themes"), max_content_dp = 520, build = build }
+    return win
 end
 
 return Plugin

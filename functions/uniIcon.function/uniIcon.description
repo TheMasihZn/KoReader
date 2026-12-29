@@ -4,7 +4,7 @@ Why: Masih, 2026-12-22: every program and every line of every menu has its own b
 holding a program shows what it really opens, and holding an icon opens the Holy Cart window to change it.
 
 - Kind: code
-- Code: frontend/apps/kos/appicons.lua, frontend/apps/kos/iconeditor.lua, tools/bwIcons.py, tests/kos/uniicontest.lua
-- Translations: UniIcons.kt in the Android start screen (Kotlin; repository IntellijCommunityAndroid, kolauncher), partly: see "Android start screen". A Python version written from the text alone gave the same answers (examples, 4000 random lists, all 302 symbols)
+- Code: frontend/apps/kos/appicons.lua, frontend/apps/kos/iconeditor.lua, frontend/apps/kos/icons.data.csv, tools/bwIcons.py, tests/kos/uniicontest.lua
+- Translations: UniIcons.kt in the Android start screen (Kotlin; repository IntellijCommunityAndroid, kolauncher), partly: see "Android start screen". A Python version written from the text alone gave the same answers (examples, 4000 random lists, all 302 symbols; since 2026-12-26 the words come from function iconMeanings, 2026-12-29 the rest checked again)
 - Used by: desktop, Start, taskbar, window titles, every menu, the Icons app, the Android start screen
 - Check: luajit tests/kos/uniicontest.lua; luajit tools/corridor/appicons_test.lua

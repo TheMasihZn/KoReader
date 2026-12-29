@@ -158,7 +158,13 @@ function Pane:_fitContent(border)
             end
             self.fit_fresh = nil
             self.rect = Geom:new(DockLayout.fitFloat(area, self.float_want, 1))
-            return content, bar, self.rect.h - 2 * border - bar:getHeight()
+            local room = self.rect.h - 2 * border - bar:getHeight()
+            if self.placed and self.placed.needs then -- its last rows stand at the bottom: once more, in the height it got
+                content:free()
+                local _, below = WindowContent.margin(self, self.content_width)
+                content = WindowContent.build(self, self.rect.w - 2 * border, room - below)
+            end
+            return content, bar, room
         end
         if content then content:free() end
     end

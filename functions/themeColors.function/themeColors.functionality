@@ -1,0 +1,35 @@
+# Function: themeColors.function
+
+## Input Contract
+
+`Theme.THEMES`: a list of themes, each with a name and one `#rrggbb` for each colour of `Theme.COLORS`. The setting `kos_colors`: the user's own themes,
+the changed colours of any theme, and which theme is used in the dark and in the light.
+
+## Output Contract
+
+The colours that are painted. The examples: `solve` (background, primary, secondary, tertiary) = [dark?, top and middle of the gradient, primary,
+secondary, tertiary]; `paint` (colour, middle, dark) = what a program paints so that this colour is seen; `seen` = the other way round.
+
+## Execution Behavior
+
+1. **Default.** The first dark theme of the list is the default of the dark look, the first light one that of the light look. Dark comes first.
+2. **Dark or light** follows from the background: whichever of white and black text has more contrast (WCAG) on it. A new background can change it.
+3. **Background.** A gradient that ends at the bottom in the chosen colour. Top, each channel: dark min(b, (b + d) / 2) with d = 6, 2, -2, at least 0;
+   light min(255, b + 0.6 (257 - b)). Middle: the mean of both.
+4. **Readable.** In steps of a twentieth: primary goes towards the text colour until its contrast to the middle is 3, secondary until 2; tertiary, on which
+   symbols lie, towards the middle until its contrast to the text colour is 3. The user's own value stays in the list.
+5. **Greys** (cards, lines, second text) are no colours of the theme. They are light or shade over the background, so they take its tone.
+6. **Paint.** The gradient shines through everything (uniosTheme.function). Dark: (c - m) / (255 - m) * 255. Light: c / m * 255. Held in 0 to 255.
+7. **Use.** Choosing a theme or changing a colour repaints the whole screen, once for all changes of one moment.
+8. **Others.** `<data>/settings/theme.json` has all colours as they are seen, for both looks. Web programs get them behind uniosUi.css, Android's screens
+   read them each time one is shown. Both use the dark list only.
+
+## Rules
+
+- No program writes a colour of its own, except where the colour is the data. It asks for accent (primary), opposite (secondary) or on (tertiary).
+- One more colour for all themes is one more line in `Theme.COLORS` and one more value in each built-in theme.
+- "Standard colours" always leads back.
+
+## Translate
+
+`solve`, `paint` and `seen` first. A system without a gradient under everything paints `solve`'s colours as they are.

@@ -1,0 +1,3 @@
+[["solve","#0e1e42","#60cdff","#ff9d5c","#005fb8"],["solve","#96bee8","#005fb8","#d9711c","#9ecaf5"]]
+[["solve","#000000","#ff0000","#0000ff","#ffffff"],["solve","#123b2a","#123b2a","#123b2a","#ffee00"]]
+[["paint","#60cdff","#0c1731",true],["seen","#2c2c2c","#0c1731",true],["paint","#005fb8","#b6d2f0",false],["seen","#ffffff","#b6d2f0",false]]
