@@ -1,0 +1,46 @@
+-- With the keyboard open, a swipe on the page turns the page; only one that begins on a letter writes a word.
+dofile(DIR .. "/pre.lua")
+G_reader_settings:saveSetting("kos_keyboard_open", true)
+G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+local UIManager = require("ui/uimanager")
+local Device = require("device")
+Device.hasKeys = function() return true end
+local Screen, Dock = Device.screen, require("ui/dock")
+local is = Device.isAndroid
+Device.isAndroid = function(self) return debug.getinfo(2, "S").source:find("ui/dock.lua", 1, true) and true or is(self) end
+G_reader_settings:saveSetting("kos_ui_scale", 170)
+require("apps/kos/scaling").install(Device)
+Dock.install()
+local Taskbar = require("apps/kos/wintaskbar") Taskbar.hosted = true Dock.setReserve(Taskbar.height())
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local Event, Geom = require("ui/event"), require("ui/geometry")
+local function swipe(x, y, x2, y2) UIManager:sendEvent(Event:new("Gesture", { ges = "swipe", direction = x2 < x and "west" or "east", distance = math.abs(x2 - x),
+    pos = Geom:new{ x = math.floor(x), y = math.floor(y), w = 0, h = 0 }, end_pos = Geom:new{ x = math.floor(x2), y = math.floor(y2), w = 0, h = 0 }, time = require("ui/time").now() })) end
+local function keyboard() for _, w in ipairs(UIManager._window_stack) do if w.widget.is_keyboard then return w.widget end end end
+local long, words
+local steps = {
+    function() require("apps/kos/startpage").go() end,
+    function() long = require("apps/kos/appwindow"):open{ title = "Long", build = function(_, w)
+        return require("ui/widget/textboxwidget"):new{ text = ("line\n"):rep(120), face = require("ui/font"):getFace("cfont", 18), width = w } end } end,
+    function() end,
+    function()
+        local kb, s = keyboard(), long._scroller
+        check(kb and kb.resting, "the keyboard is open without a field") check(s ~= nil, "the window is longer than its place")
+        if kb and s then
+            kb._wordModel = function() words = (words or 0) + 1 end -- asked only for a word
+            local d = s.dimen
+            swipe(d.x + d.w * 0.8, d.y + d.h / 2, d.x + d.w * 0.2, d.y + d.h / 2)
+            check(s._scroll_offset_y > 0, "a swipe on the page turns it: " .. tostring(s._scroll_offset_y)) check(words == nil, "and writes nothing")
+            local at, keys = s._scroll_offset_y, kb:_letterKeys()
+            swipe(keys.t.x, keys.t.y, keys.e.x, keys.e.y)
+            check(words == 1, "a swipe from letter to letter is a word") check(s._scroll_offset_y == at, "and the page stays")
+        end
+        log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end,
+}
+local i = 0
+local function step() i = i + 1 local ok, err = xpcall(steps[i], debug.traceback)
+    if not ok then log("ERROR", tostring(err)) log(n .. " checks, " .. (failed + 1) .. " failed") UIManager:quit(1) return end
+    if steps[i + 1] then UIManager:scheduleIn(1.5, step) end end
+step()
