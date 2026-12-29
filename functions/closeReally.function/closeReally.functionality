@@ -1,0 +1,33 @@
+# Function: closeReally.function
+
+## Input Contract
+
+- A request to the screen manager to close a widget.
+- The manager's stack: the widgets that it shows itself. One of them is the workspace, which shows windows of its own.
+- The list of open windows, each with its content (a tree of widgets) and, if it was moved into the workspace, the pane it became.
+
+## Output Contract
+
+The widget is gone together with the window that showed it, or it was never shown and nothing changes on the screen.
+
+## Execution Behavior
+
+1. The widget is in the manager's stack: close it as always.
+2. Else look for its window, among those that can be seen: the window itself, the pane that the widget became, or the
+   window that holds the widget anywhere in its content.
+3. No such window: close it as always.
+4. The widget is the window, or became it, or the window has the whole screen: close the window.
+5. The widget is only content of a window in the workspace: make that window the active one and do what Back does without the
+   content's own answer: leave the full screen first, hide the window into its dock, or close it.
+
+## Rules
+
+- Never free a widget's texts and pictures while its window stays. That was the fault: the manager told a widget it did not show
+  to let go of everything, and the window went on being drawn, with nothing alive in it, and swallowed every later Back.
+- Installed once, in the manager, not in each program: a program needs no change, and a new one can't bring the fault back.
+- A window that waits in its dock or in another desktop is not touched.
+
+## Translate
+
+Wherever windows are drawn by a window manager inside another one, the outer one's "close" must ask the inner one for things it
+does not know. Each line of closeReally.input is a situation, the same line of the output what is true afterwards.

@@ -105,16 +105,19 @@ function WindowContent.build(win, full_width, full_height)
 end
 
 --- The title bar with the content below it, or above it (`low`) with the bar pinned to the bottom edge.
-function WindowContent.withBar(bar, content, height, low)
+-- What the content leaves free gets UniOS's programs, or the button for them (apps/kos/appdrawer.lua).
+function WindowContent.withBar(bar, content, height, low, win)
     local VerticalGroup = require("ui/widget/verticalgroup")
     local VerticalSpan = require("ui/widget/verticalspan")
-    if not low then
-        return VerticalGroup:new{ align = "left", bar, content or VerticalSpan:new{ width = height } }
-    end
+    local used = content and heightOf(content) or 0
+    local free = win and not win.blueprint and win.in_switcher ~= false
+        and require("apps/kos/appdrawer").part(bar.width, height - used, win, used == 0)
+        or VerticalSpan:new{ width = height - used }
     local group = VerticalGroup:new{ align = "left" }
+    if not low then table.insert(group, bar) end
     if content then table.insert(group, content) end
-    table.insert(group, VerticalSpan:new{ width = height - (content and heightOf(content) or 0) })
-    table.insert(group, bar)
+    table.insert(group, free)
+    if low then table.insert(group, bar) end
     return group
 end
 

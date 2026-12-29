@@ -3,7 +3,7 @@ The Windows 11 Start menu: a card above the taskbar with a search field, the app
 or as an A to Z list (All), and power at the bottom. Swipe or use the arrows to change page.
 Tap outside to close. Hold an icon to change it, hold the name to pin it to the taskbar or the desktop.
 
-    Start.toggle(), Start.isOpen(), Start.close()
+    Start.toggle(), Start.isOpen(), Start.close(), Start.open(on_pick)
     Start.grid(w, h, cell_w, cell_h, count)     pure, tested in tools/corridor/winlook_test.lua
 ]]
 
@@ -25,7 +25,7 @@ function Start.close()
     if instance then require("ui/uimanager"):close(instance) end
 end
 
-local function powerMenu()
+function Start.powerMenu()
     local Device = require("device")
     local Dispatcher = require("dispatcher")
     local UIManager = require("ui/uimanager")
@@ -43,6 +43,50 @@ local function powerMenu()
     add(_("Close UniOS"), "exit")
     dialog = require("ui/widget/buttondialog"):new{ title = _("Power"), buttons = rows }
     UIManager:show(dialog)
+end
+
+--- All programs from A to Z, in the room `inner` x `room` at `left`, `top`; the page dots stand at `nav_y`.
+-- `menu` keeps page and pages and has open(app), hold(app), turn(by). The list in groups is apps/kos/programgrid.lua.
+local function paintList(menu, p, left, top, inner, room, nav_y, nav_h)
+    local dp, c = Style.dp, p.c
+    local apps = {}
+    for i, a in ipairs(menu.apps) do apps[i] = a end
+    table.sort(apps, function(a, b) return tostring(a.title):lower() < tostring(b.title):lower() end)
+    local cell_w, cell_h = inner > dp(420) and inner / 2 or inner, dp(40)
+    local g = Start.grid(inner, room, cell_w, cell_h, #apps)
+    menu.pages = g.pages
+    menu.page = math.min(menu.page, g.pages)
+    cell_w = math.floor(inner / g.cols)
+    for i = 1, g.per_page do
+        local app = apps[(menu.page - 1) * g.per_page + i]
+        if not app then break end
+        local row, col = (i - 1) % g.rows, math.floor((i - 1) / g.rows) -- it reads downwards
+        local cx, cy, is = left + col * cell_w, top + row * cell_h, dp(26)
+        local ix, iy = cx + dp(4), cy + math.floor((cell_h - is) / 2)
+        p:text(app.title, cx + dp(40), cy, cell_w - dp(46), c.text, { size = 14, middle = cell_h })
+        p:hit(cx, cy, cell_w, cell_h, function() menu:open(app) end, function() menu:hold(app) end)
+        p:app(app, ix, iy, is)
+        p:hit(ix, iy, is, is, function() menu:open(app) end, function() -- hold the picture itself: change it
+            Start.close()
+            require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
+        end)
+    end
+
+    -- pages
+    if g.pages > 1 then
+        local ny, ic = nav_y, dp(16)
+        local dot = dp(6)
+        local step = dp(14)
+        local dx = left + math.floor((inner - (g.pages - 1) * step - dot) / 2)
+        for i = 1, g.pages do
+            p:round(dx + (i - 1) * step, ny + math.floor((nav_h - dot) / 2), dot, dot, math.floor(dot / 2), i == menu.page and c.accent or c.stroke)
+        end
+        local lx, rx = dx - dp(30), dx + (g.pages - 1) * step + dot + dp(14)
+        if menu.page > 1 then p:icon("left", lx, ny + math.floor((nav_h - ic) / 2), ic) end
+        if menu.page < g.pages then p:icon("right", rx, ny + math.floor((nav_h - ic) / 2), ic) end
+        p:hit(lx - dp(24), ny - dp(4), dp(48), nav_h + dp(8), function() menu:turn(-1) end)
+        p:hit(rx - dp(8), ny - dp(4), dp(48), nav_h + dp(8), function() menu:turn(1) end)
+    end
 end
 
 local Menu
@@ -80,8 +124,9 @@ local function menuClass()
     end
 
     function Menu:open(app)
+        local pick = self.on_pick or Style.open
         Start.close()
-        Style.open(app)
+        pick(app)
     end
 
     function Menu:hold(app)
@@ -117,7 +162,7 @@ local function menuClass()
 
         -- heading, and the button that switches between the two views
         local hy, hh = sy + sh + dp(16), dp(28)
-        p:text(self.all and _("All apps") or _("Pinned"), x + pad + dp(4), hy, inner / 2, c.text, { size = 15, bold = true, middle = hh })
+        p:text(_("Programs"), x + pad + dp(4), hy, inner / 2, c.text, { size = 15, bold = true, middle = hh })
         local bw = dp(76)
         p:card(x + w - pad - bw, hy, bw, hh, dp(4), c.field, c.stroke)
         p:text(self.all and _("Back") or _("All"), x + w - pad - bw, hy, bw, c.text, { size = 13, align = "center", middle = hh })
@@ -130,55 +175,12 @@ local function menuClass()
         local top = hy + hh + dp(12)
         local nav_h = dp(34)
         local room = y + h - foot - nav_h - top
-        local apps, cell_w, cell_h = self.apps, dp(84), dp(82)
         if self.all then
-            apps = {}
-            for i, a in ipairs(self.apps) do apps[i] = a end
-            table.sort(apps, function(a, b) return tostring(a.title):lower() < tostring(b.title):lower() end)
-            cell_w, cell_h = inner > dp(420) and inner / 2 or inner, dp(40)
-        end
-        local g = Start.grid(inner, room, cell_w, cell_h, #apps)
-        self.pages = g.pages
-        self.page = math.min(self.page, g.pages)
-        cell_w = math.floor(inner / g.cols)
-        for i = 1, g.per_page do
-            local app = apps[(self.page - 1) * g.per_page + i]
-            if not app then break end
-            local col, row = (i - 1) % g.cols, math.floor((i - 1) / g.cols)
-            if self.all then row, col = (i - 1) % g.rows, math.floor((i - 1) / g.rows) end -- lists read downwards
-            local cx, cy = x + pad + col * cell_w, top + row * cell_h
-            local ix, iy, is
-            if self.all then
-                local ic = dp(26)
-                ix, iy, is = cx + dp(4), cy + math.floor((cell_h - ic) / 2), ic
-                p:text(app.title, cx + dp(40), cy, cell_w - dp(46), c.text, { size = 14, middle = cell_h })
-            else
-                local ic = dp(36)
-                ix, iy, is = cx + math.floor((cell_w - ic) / 2), cy + dp(8), ic
-                p:name(app.title, cx + dp(3), cy + dp(48), cell_w - dp(6), c.text, { size = 12, align = "center" })
-            end
-            p:hit(cx, cy, cell_w, cell_h, function() self:open(app) end, function() self:hold(app) end)
-            p:app(app, ix, iy, is)
-            p:hit(ix, iy, is, is, function() self:open(app) end, function() -- hold the picture itself: change it
-                Start.close()
-                require("apps/kos/appicons").editApp(app, function() Style.appMenu(app) end)
-            end)
-        end
-
-        -- pages
-        if g.pages > 1 then
-            local ny, ic = y + h - foot - nav_h, dp(16)
-            local dot = dp(6)
-            local step = dp(14)
-            local dx = x + math.floor((w - (g.pages - 1) * step - dot) / 2)
-            for i = 1, g.pages do
-                p:round(dx + (i - 1) * step, ny + math.floor((nav_h - dot) / 2), dot, dot, math.floor(dot / 2), i == self.page and c.accent or c.stroke)
-            end
-            local lx, rx = dx - dp(30), dx + (g.pages - 1) * step + dot + dp(14)
-            if self.page > 1 then p:icon("left", lx, ny + math.floor((nav_h - ic) / 2), ic) end
-            if self.page < g.pages then p:icon("right", rx, ny + math.floor((nav_h - ic) / 2), ic) end
-            p:hit(lx - dp(24), ny - dp(4), dp(48), nav_h + dp(8), function() self:turn(-1) end)
-            p:hit(rx - dp(8), ny - dp(4), dp(48), nav_h + dp(8), function() self:turn(1) end)
+            paintList(self, p, x + pad, top, inner, room, y + h - foot - nav_h, nav_h)
+        else
+            require("apps/kos/programgrid").paint(p, x + pad, top, inner, room + nav_h, self, {
+                open = function(app) self:open(app) end, hold = function(app) self:hold(app) end,
+                refresh = function() UIManager:setDirty(self, "ui") end })
         end
 
         -- footer: who, settings, power
@@ -190,7 +192,7 @@ local function menuClass()
         p:text("UniOS", x + pad + dp(34), fy, inner / 2, c.text, { size = 14, middle = foot })
         local px = x + w - pad - ic
         p:icon("power", px, fy + math.floor((foot - ic) / 2), ic)
-        p:hit(px - dp(12), fy, ic + dp(24), foot, function() Start.close(); powerMenu() end)
+        p:hit(px - dp(12), fy, ic + dp(24), foot, function() Start.close(); Start.powerMenu() end)
         px = px - dp(44)
         p:icon("settings", px, fy + math.floor((foot - ic) / 2), ic)
         p:hit(px - dp(12), fy, ic + dp(24), foot, function()
@@ -225,8 +227,14 @@ end
 function Start.toggle()
     if instance then return Start.close() end
     if Start.skip_toggle then return end -- this tap on the Start button has just closed the menu
+    Start.open()
+end
+
+--- `on_pick(app)`: what a tap on a program does instead of opening it as from the taskbar.
+function Start.open(on_pick)
+    Start.close()
     local UIManager = require("ui/uimanager")
-    instance = menuClass():new{}
+    instance = menuClass():new{ on_pick = on_pick }
     UIManager:show(instance)
     UIManager:setDirty("all", "ui")
 end

@@ -97,6 +97,7 @@ end
 
 function AppWindow:_open(params)
     require("apps/kos/threefinger").install()
+    require("apps/kos/windows").installClose()
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
     if not target and params.in_switcher ~= false then
@@ -121,7 +122,7 @@ function AppWindow:_open(params)
             window:free()
             return pane
         end
-        if window.natural_width then window:_layout() end
+        if window.natural_width or natural or not window.content then window:_layout() end
     end
     require("apps/kos/windows").add(window)
     local saved = window.kos_app and AppWindow.ratioFor(window.kos_app.id)
@@ -238,7 +239,7 @@ function AppWindow:_layout()
         margin = 0,
         bordersize = 0,
         background = Blitbuffer.COLOR_WHITE,
-        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low),
+        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low, not self.fit and self or nil),
     }
     self.nav_bar = nav
     if nav then
@@ -259,6 +260,15 @@ function AppWindow:_layout()
             background = back,
             CenterContainer:new{ dimen = Geom:new{ w = avail_w, h = avail_h }, frame },
         }
+        -- the backdrop beside or below a window that keeps its shape
+        local side_w, side_h = math.floor((avail_w - width) / 2), math.floor((avail_h - height) / 2)
+        local part = self.in_switcher ~= false and require("apps/kos/appdrawer").part(
+            side_w > 0 and side_w or avail_w, side_w > 0 and avail_h or side_h, self)
+        if part then
+            part.overlap_offset = { side_w > 0 and avail_w - side_w or 0, side_w > 0 and 0 or avail_h - side_h }
+            self[1] = require("ui/widget/overlapgroup"):new{
+                dimen = Geom:new{ w = avail_w, h = avail_h }, allow_mirroring = false, self[1], part }
+        end
     else
         self[1] = frame
     end

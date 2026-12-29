@@ -975,7 +975,7 @@ function Menu:_build()
         header,
         body,
     }
-    local content = OverlapGroup:new{
+    self.content_overlap = OverlapGroup:new{
         -- This unique allow_mirroring=false looks like it's enough
         -- to have this complex Menu, and all widgets based on it,
         -- be mirrored correctly with RTL languages
@@ -993,7 +993,7 @@ function Menu:_build()
         margin = 0,
         radius = self.is_popout and (G_reader_settings:nilOrTrue("kos_win_look") and Size.radius.window
             or math.floor(self.dimen.w * (1/20))) or 0,
-        content
+        self.content_overlap
     }
 
     ------------------------------------------
@@ -1086,7 +1086,19 @@ function Menu:onPhysicalKeyboardDisconnected()
     self:registerKeyEvents()
 end
 
+--- The rows that are missing on this page leave room for UniOS's programs (apps/kos/appdrawer.lua).
+function Menu:_fillEmpty()
+    if not self.content_overlap or self.fit_rows or not self.available_height
+        or self.is_popout and self.dimen.h < self.screen_h * 0.9 then return end -- a small list over something else
+    local only_up = #self.item_table == 1 and self.item_table[1].is_go_up
+    local used = 0
+    for _, row in ipairs(self.item_group) do used = used + row:getSize().h end
+    require("apps/kos/appdrawer").under(self.content_overlap, self.inner_dimen.w, self.items_top_y + used,
+        self.available_height - used, self.show_parent or self, #self.item_table == 0 or only_up)
+end
+
 function Menu:updatePageInfo(select_number)
+    self:_fillEmpty()
     if #self.item_table > 0 then
         local is_focused = self.itemnumber and self.itemnumber > 0
         if is_focused or Device:hasDPad() then

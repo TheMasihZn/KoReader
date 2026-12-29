@@ -51,6 +51,13 @@ function ScreenEye.news(list, before)
     return out, now
 end
 
+--- Pure: without what lies on Home (window number `home`) behind another window: its names and pictures are always the same.
+function ScreenEye.front(list, home)
+    local out = {}
+    for _i, e in ipairs(list) do if e.window ~= home then out[#out + 1] = e end end
+    return #out > 0 and out or list
+end
+
 --- What is read together, and for how long: { { x, y, w, h, seconds }, … }.
 function ScreenEye.steps(list)
     local out = {}
@@ -303,7 +310,9 @@ local function look()
     local new
     new, before = ScreenEye.news(list, before)
     if #new == 0 then return end
-    local steps = ScreenEye.steps(new)
+    local home
+    for n, entry in ipairs(UI()._window_stack) do if entry.widget.name == "kos_desktop" then home = n end end
+    local steps = ScreenEye.steps(ScreenEye.front(new, home))
     local i = 0
     local function step()
         going = nil

@@ -1,0 +1,9 @@
+Closes the whole window when something inside it says that it is finished, so that no dead picture stays on the screen.
+
+Why: masih: programs were closed, their controls went, but the picture stayed, was drawn again with new data and could not be
+closed any more. A list in a window closed itself as if it had the whole screen.
+
+- Kind: code
+- Code: frontend/apps/kos/windows.lua, frontend/apps/kos/appwindow.lua
+- Translations: none yet
+- Check: LIMIT=400 LEAVE_PART=1/4 tools/windowTests/run.sh leave (also 2/4, 3/4, 4/4)

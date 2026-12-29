@@ -46,6 +46,7 @@ function WinList.wants(menu)
 end
 
 function WinList.bar(menu)
+    local Drawer = require("apps/kos/appdrawer")
     local bar = require("apps/kos/wintitlebar"):new{
         width = menu.dimen.w,
         title = menu.title,
@@ -56,6 +57,7 @@ function WinList.bar(menu)
         menu_icon = menu.title_bar_left_icon,
         on_menu = menu.title_bar_left_icon and function() menu:onLeftButtonTap() end,
         on_menu_hold = function() menu:onLeftButtonHold() end,
+        on_apps = Drawer.enabled() and function() Drawer.show() end or nil,
         on_close = function() menu:onClose() end,
     }
     function bar:setLeftIcon(icon) -- e.g. a tick while files are being selected

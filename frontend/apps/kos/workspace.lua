@@ -203,7 +203,7 @@ function Pane:_layout()
         margin = 0,
         bordersize = border,
         background = Blitbuffer.COLOR_WHITE,
-        WindowContent.withBar(self.title_bar, content, content_h, self.bar_low),
+        WindowContent.withBar(self.title_bar, content, content_h, self.bar_low, not bar and self or nil),
     }
     self.dimen = Geom:new{ x = rect.x, y = rect.y, w = rect.w, h = rect.h }
 end

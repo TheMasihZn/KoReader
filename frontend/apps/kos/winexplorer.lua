@@ -304,7 +304,11 @@ local function headerClass()
         local app = Style.pick(Style.apps(), { "files" })[1]
         local ic = dp(20)
         if app then p:app(app, dp(12), math.floor((h - ic) / 2), ic) end
-        p:text(Explorer.folderName(self.path), dp(42), 0, w - (w >= dp(400) and 3 or 2) * bw - dp(50), c.text, { size = 15, middle = h })
+        p:text(Explorer.folderName(self.path), dp(42), 0, w - (w >= dp(400) and 4 or 3) * bw - dp(50), c.text, { size = 15, middle = h })
+        local programs = Explorer.appsButton(fm)
+        if programs then
+            self:button(p, { icon = "view", x = w - (w >= dp(400) and 4 or 3) * bw, y = 0, w = bw, h = h, tap = programs })
+        end
         if w >= dp(400) then
             self:button(p, { icon = "split", x = w - 3 * bw, y = 0, w = bw, h = h, tap = function() Explorer.asWindow(fm, "tile") end })
         end
@@ -658,6 +662,14 @@ function Explorer.asWindow(fm, place, opts)
     return require("apps/kos/windows").place(require("apps/kos/fileswindow").open(fm.file_chooser.path), place, opts)
 end
 
+--- The button for UniOS's programs: Files makes room for the one that is chosen. nil: switched off.
+function Explorer.appsButton(fm)
+    local Drawer = require("apps/kos/appdrawer")
+    return Drawer.enabled() and function()
+        Drawer.pick(function(app) Drawer.open(app, Explorer.asWindow(fm, "tile")) end)
+    end or nil
+end
+
 --- The bar at the bottom of Files, like that of the other windows. Held and moved, it pulls Files off the full screen.
 function Explorer.windowBar(fm, width)
     local Geom = require("ui/geometry")
@@ -669,6 +681,7 @@ function Explorer.windowBar(fm, width)
         app = Style.pick(Style.apps(), { "files" })[1],
         show_parent = fm,
         maximized = true,
+        on_apps = Explorer.appsButton(fm),
         on_split = function() Explorer.asWindow(fm, "tile") end,
         on_float = function() Explorer.asWindow(fm, "float") end,
         on_close = desktop,

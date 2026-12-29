@@ -1,0 +1,35 @@
+# Function: appDrawer.function
+
+## Input Contract
+
+`["plan", w, h, empty]`: a free place of w x h dp. empty: the whole place is empty (a list without rows, a folder without
+files, a window without content), not only what the content leaves free.
+
+## Output Contract
+
+"grid": the list itself. "button": icon and the word Programs. "icon": the button without its word. false: too small.
+
+## Execution Behavior
+
+1. Find the free place. Window: its height less title bar and content. List or table: the rows missing on this page.
+   A window that keeps its shape on a larger screen: the backdrop beside or below it.
+2. plan: empty and at least 252 x 210: grid. Otherwise at least 60 high: from 166 wide the button, from 60 wide its icon.
+3. The grid is the one on Home (homePage.function): programs in groups, pages turned by a swipe or by the group's name; holding a program opens its menu.
+   The button stands in the middle of the lower end of the place, where the thumb is.
+4. The button, the button with four squares on every window bar, and "Add window beside" and "below" open the same list as a
+   card over everything.
+5. A program was chosen: from a window in the centre it goes next to that window; from any other it goes where it was last,
+   making room; from a screen without a window (desktop, a list over everything) it opens as from the taskbar.
+   Is it open already, its window comes, it isn't started twice. Files on the full screen becomes a window first.
+6. A program that has no window of its own opens as from the taskbar, never with "it can't open here".
+
+## Rules
+
+- Windows as large as their content (fitWindows.function) have no free place, so nothing is added there.
+- Nothing lies over content. No button in dialogs and in the full screen with zoom.
+- On a narrow bar this button, float and close are the last three that stay.
+
+## Translate
+
+Translate `plan` and run the examples. Give the system one part "list of programs" that draws into any rectangle, and add it
+where windows and lists lay out their content, not in each program.

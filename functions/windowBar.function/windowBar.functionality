@@ -9,7 +9,7 @@
 ## Output Contract
 
 The bar at the bottom edge of the window (or at the top), content above it. Buttons from left to right, those that apply:
-pair, opacity, rotate, swap, split, float, full, close. Float and split show a mark while they are on.
+apps (appDrawer.function), pair, opacity, rotate, swap, split, float, full, close. Float and split show a mark while they are on.
 A window too narrow for all shows fewer; the window menu always has all of them.
 
 ## Execution Behavior

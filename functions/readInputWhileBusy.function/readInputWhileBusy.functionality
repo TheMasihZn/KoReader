@@ -1,0 +1,29 @@
+# Function: readInputWhileBusy.function
+
+## Input Contract
+
+One line per case, JSON: { "limit", "every", "paint", "rounds" }, whole milliseconds. limit: how long due timers may keep input waiting.
+every: a timer sets itself again this long after it ran. paint: how long the painting after it takes. rounds: how many timer runs to follow.
+
+## Output Contract
+
+`[reads, longest]`: how often input was read during these rounds, and the longest time between two reads (or from the start to the first).
+
+## Execution Behavior
+
+1. Note the time. 2. Run every timer that is due, then paint. 3. If a timer was set meanwhile and less than or exactly `limit` has passed since
+step 1, go to 2. 4. If more has passed, the loop is late. 5. Read input: when late, only look and do not wait; otherwise wait until the next
+timer or an event. 6. Handle the events and start again at 1.
+
+For the cases: a round costs `paint`. When every > paint the timer is not due after painting: that loop ends by itself, input is read after
+each round and waits for the timer, so the longest time is `every`. Otherwise input is read once more than `limit` has passed.
+
+## Rules
+
+- Never drop a timer to be faster: it runs in the next turn.
+- A turn that is late must not wait for input, or the due timer comes late.
+- The limit counts whole rounds: one painting that takes longer than the limit is not interrupted.
+
+## Translate
+
+Any loop that serves timers and input alike has this fault when "all due timers first" has no end. Compare with the examples.
