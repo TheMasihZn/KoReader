@@ -167,6 +167,7 @@ function Search.index(force)
             if not seen[it.path] then
                 seen[it.path] = true
                 it.label = place.label
+                it.folder = place.label .. it.path:sub(#place.path + 1):gsub("/[^/]*$", "")
                 items[#items + 1] = it
             end
         end
@@ -208,9 +209,12 @@ function Search.show(query)
     local screen_h = Screen:getHeight()
     local max_hits = fitting[screen_h] or 6
     if Search.shouldRun(query) then
-        for _i, it in ipairs(Search.match(Search.index(), query, max_hits)) do
+        local found, names = Search.match(Search.index(), query, max_hits), {}
+        for _i, it in ipairs(found) do names[it.name] = (names[it.name] or 0) + 1 end
+        for _i, it in ipairs(found) do
+            -- two of the same name: which folder each one lies in
             rows[#rows + 1] = {{
-                text = it.name .. "   (" .. (it.label or "") .. ")",
+                text = it.name .. "   (" .. (names[it.name] > 1 and it.folder or it.label or "") .. ")",
                 callback = function()
                     UIManager:close(dialog); dialog = nil
                     openItem(it)

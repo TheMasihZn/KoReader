@@ -106,7 +106,8 @@ function FrameLog.install(UIManager, Screen)
             if m ~= minute then minute, written = m, 0 end
             if written < FrameLog.MAX_PER_MINUTE then
                 written = written + 1
-                pcall(function()
+                local FileGate = require("apps/kos/filegate")
+                pcall(FileGate.as, FileGate.SYSTEM, function() -- not of the program that asked for the picture
                     local vp = Screen.viewport
                     local dir, file = path()
                     require("util").makePath(dir)

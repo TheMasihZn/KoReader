@@ -2037,6 +2037,15 @@ function VirtualKeyboard:_formMaps()
 end
 
 --- The text just before the cursor, as code points: does it end with `chars`?
+--- The letters just before the cursor: a keyboard that is new to a field (Search opens again for each result) goes on with its word.
+local function lettersBefore(ib, isLetter)
+    local chars, from = ib.charlist, ib.charpos
+    if type(chars) ~= "table" or type(from) ~= "number" then return "" end
+    local till = from - 1
+    while from > 1 and chars[from - 1] and isLetter(chars[from - 1]) do from = from - 1 end
+    return table.concat(chars, "", from, till)
+end
+
 local function endsWith(ib, chars)
     local p = ib.charpos or 1
     if p - 1 < #chars then return false end
@@ -2269,6 +2278,7 @@ function VirtualKeyboard:_wordAddChar(key)
     self._sw_model = m
     if not m then return end
     local SwipeType = require("apps/kos/swipetype")
+    if not self._sw_typed and not self._sw_last then self._sw_typed = lettersBefore(self.inputbox, SwipeType.isLetter) end
     if type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key) and not self._sw_last then
         self._sw_typed = (self._sw_typed or "") .. key
         self:_showSuggestions(m:complete(self._sw_typed), self:_formsFor(self._sw_typed))
