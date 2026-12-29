@@ -252,10 +252,14 @@ function App:launchApp()
     self.window = require("apps/kos/appwindow"):open{
         title = _("Modules"),
         on_close = function() self.window, menu = nil, nil deaf() end,
-        build = function(win, width)
+        build = function(win, width, height)
             local list = Modules.list()
             local page = menu and menu.page or 1
             head = require("ui/widget/textboxwidget"):new{ text = headline(list), face = require("ui/font"):getFace("smallinfofont"), width = width }
+            local missing = #Modules.summary(list).missing
+            if missing > 0 and head:getSize().h > height / 3 then -- the names would cover the list and the buttons; the list has them too
+                head:setText(T(_("%1 files are missing. Tap a program below to see which."), missing))
+            end
             return { y = {
                 [1] = head,
                 [2] = { rest = 0.4, function(w, h)

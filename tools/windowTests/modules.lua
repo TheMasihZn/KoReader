@@ -53,6 +53,16 @@ add(1, function()
 end)
 add(1, function()
     check(find(window(), "only in the Android app"), "on a computer")
+    local files = {}
+    for i = 1, 60 do files[i] = "UniOS_" .. i .. "_part2of5.bin" end
+    text = "base\tbase\t82\tUniOS\t\t\nmissing\tide\t78\tIntelliJ\t" .. table.concat(files, ", ") .. "\tide-78\n"
+    find(window(), "Look again").callback()
+end)
+add(1, function()
+    shot("many")
+    local short, b = find(window(), "60 files are missing"), find(window(), "Look again")
+    check(short, "many missing files: how many there are")
+    check(short and b and short.dimen.y + short:getSize().h < b.dimen.y, "the text ends above the buttons")
     log(n .. " checks, " .. failed .. " failed")
     UIManager:quit(failed == 0 and 0 or 1)
 end)
