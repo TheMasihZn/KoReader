@@ -103,7 +103,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (203)
+## kos modules (207)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -151,6 +151,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
+- **executor**: [frontend/apps/kos/executor.lua](frontend/apps/kos/executor.lua) — The one executor of UniOS: everything that comes in and everything that goes out passes here as a single signal.
 - **face**: [frontend/apps/kos/face.lua](frontend/apps/kos/face.lua) — The rules of UniOS's lock screen, the same as the phone's (IntellijCommunityAndroid, lockscreen/…/core; in words and with examples: functions/lockFace.function there). Nothing her…
 - **filegate**: [frontend/apps/kos/filegate.lua](frontend/apps/kos/filegate.lua) — Who may change permanent storage, and who did (functions/filePermission.function).
 - **filehandlers**: [frontend/apps/kos/filehandlers.lua](frontend/apps/kos/filehandlers.lua) — UniOS "Open with": apps claim file types.
@@ -222,6 +223,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **openfile**: [frontend/apps/kos/openfile.lua](frontend/apps/kos/openfile.lua) — The ways to open a file that are not an app of UniOS: run it in a sandbox, IntelliJ, the text editor, a look inside, a program of the user, another Android app. Their names are th…
 - **overlap**: [frontend/apps/kos/overlap.lua](frontend/apps/kos/overlap.lua) — Overlap: which things on the screen may lie over each other (masih 2026-12-23).
 - **overrides**: [frontend/apps/kos/overrides.lua](frontend/apps/kos/overrides.lua) — Replacement files for KOReader's own apps (not add-ons).
+- **packages**: [frontend/apps/kos/packages.lua](frontend/apps/kos/packages.lua) — Our own file types from the inside: Files goes into a .record, .qap, .chat, .function … as if it were a folder.
 - **pasteinstall**: [frontend/apps/kos/pasteinstall.lua](frontend/apps/kos/pasteinstall.lua) — Paste to install: paste a whole reply from Claude (or any LLM) and every file in it that is marked for UniOS is installed.
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 - **phonemekeys**: [frontend/apps/kos/phonemekeys.lua](frontend/apps/kos/phonemekeys.lua) — PhonemeKeys: keyboards aligned by sound. Every letter key is one phoneme, and every script puts its letter for that sound on the same key: the M key is /m/ (m, م, μ, м, m), the S…
@@ -262,6 +264,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **servicecenter**: [frontend/apps/kos/servicecenter.lua](frontend/apps/kos/servicecenter.lua) — ServiceCenter: adaptive ping-pong message cadence predictor + reusable one-tap Service & Automation Hub (Google Colab background workers, Google Services/Actions, local Gemma/LLM…
 - **services**: [frontend/apps/kos/services.lua](frontend/apps/kos/services.lua) — Services: every background service of kos is a switch.
 - **settingsmap**: [frontend/apps/kos/settingsmap.lua](frontend/apps/kos/settingsmap.lua) — The settings, grouped by what they cost: TIME (waiting, repeating, response), SPACE (memory, storage, size on screen) and ENERGY (power). The classic settings menu stays underneat…
+- **shellagent**: [frontend/apps/kos/shellagent.lua](frontend/apps/kos/shellagent.lua) — A sentence, the model on this phone, and the terminal: the model proposes a command, the terminal runs it, the model reads what came out, and so on until it has an answer. Pure Lu…
+- **shellguard**: [frontend/apps/kos/shellguard.lua](frontend/apps/kos/shellguard.lua) — May a shell command run without asking? Only when every program in it is known to do nothing but read.
 - **shortcuts**: [frontend/apps/kos/shortcuts.lua](frontend/apps/kos/shortcuts.lua) — Shortcuts: everything we built, in one list, so nothing stays invisible.
 - **simwindow**: [frontend/apps/kos/simwindow.lua](frontend/apps/kos/simwindow.lua) — Simulation window: a picture drawn from a LaTeX-art scene, the formulas of the current frame underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
 - **snapshot**: [frontend/apps/kos/snapshot.lua](frontend/apps/kos/snapshot.lua) — Snapshot file: where an unfinished discussion stands, as one plain Markdown file. Plain KOReader can open it, nothing else is needed; hand it to an agent and it continues from the…
@@ -368,7 +372,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (179)
+## Tools and tests (182)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -510,6 +514,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/update-metadata.lua](tools/update-metadata.lua)
 - [tools/wbuilder.lua](tools/wbuilder.lua)
 - [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
+- [tools/windowTests/ask.lua](tools/windowTests/ask.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
 - [tools/windowTests/blueprint.lua](tools/windowTests/blueprint.lua)
@@ -522,9 +527,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
+- [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
+- [tools/windowTests/inside.lua](tools/windowTests/inside.lua)
 - [tools/windowTests/kept.lua](tools/windowTests/kept.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/leave.lua](tools/windowTests/leave.lua)

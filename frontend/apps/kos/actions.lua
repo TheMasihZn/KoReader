@@ -203,7 +203,10 @@ end
 
 function Actions.meaning(id) return "do:" .. id end
 
-function Actions.run(id)
+--- Through the executor: written in the chronicle, and an error stays an answer.
+function Actions.run(id) return require("apps/kos/executor").run(tostring(id), Actions.act, id) end
+
+function Actions.act(id)
     local group, name = tostring(id):match("^(%a+)%.(.+)$")
     if group == "system" or registered[group] then
         local s = group == "system" and system(name)

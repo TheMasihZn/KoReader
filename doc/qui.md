@@ -27,6 +27,7 @@ saved only as its changes. Design and open decisions: the "QUI and kernel" desig
 ## Streams
 
 `desktop` belongs to QUI (`panel.*`, `corridor.*`). `speech` belongs to the live state of speech (`speech.*`).
+`signals/<yyyy-mm>` belongs to the executor (`in.*`, `out.*`, apps/kos/executor.lua): one line for each signal, with ∂S as `dS`.
 A new program takes its own stream or its own path prefix.
 
 ## q.reference and q.0__md

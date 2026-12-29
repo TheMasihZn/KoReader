@@ -637,6 +637,9 @@ local function instance()
     return (name:gsub("[^%w%.%-]+", "-"))
 end
 
+-- also for the chronicle of signals (apps/kos/executor.lua)
+LiveState.qRoot, LiveState.files, LiveState.instance = qRoot, files, instance
+
 --- Today's store, opened the first time it is asked for.
 function LiveState.today(q_root)
     local dir = qRoot(q_root) .. "/.q/state/speech/" .. os.date("%Y-%m-%d")

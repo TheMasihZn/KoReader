@@ -1348,6 +1348,7 @@ function UIManager:_repaint()
             --       Could be used by widgets to know whether they're being repainted because they're actually dirty (it's true),
             --       or because something below them was (it's nil).
             -- The last argument: was something below it painted in this round? (the taskbar redraws only what moves)
+            self._painting = widget -- whose error it is (errorinbox.koplugin)
             widget:paintTo(Screen.bb, window.x, window.y, self._dirty[widget], dirty)
 
             -- and remove from list after painting
@@ -1780,7 +1781,12 @@ function UIManager:flushSettings()
 end
 
 --- Sanely restart KOReader (on supported platforms).
-function UIManager:restartKOReader()
+function UIManager:restartKOReader(why)
+    -- UniOS on Android: its main process waits for our end and starts us again, also when we hang on the way out
+    if Device.restartLauncher then
+        self:flushSettings()
+        Device.restartLauncher(why or "UniOS")
+    end
     -- This is just a magic number to indicate the restart request for shell scripts.
     self:quit(85)
 end

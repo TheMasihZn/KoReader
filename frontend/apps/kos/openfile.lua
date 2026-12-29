@@ -48,8 +48,9 @@ local function editor()
     return ui and ui.texteditor
 end
 
---- What is in a ZIP; a tap takes one file out and opens it like any other.
-local function inside(file)
+--- What is in a ZIP too big to go into; a tap takes one file out and opens it like any other.
+local function listed(file)
+    if not isZip(file) then return say(_("This file cannot be opened from the inside.")) end
     local Archiver = require("ffi/archiver")
     local util = require("util")
     local name = file:match("[^/]*$")
@@ -61,7 +62,7 @@ local function inside(file)
     end
     arc:close()
     table.sort(entries, function(a, b) return a.path < b.path end)
-    local dir = require("datastorage"):getDataDir() .. "/cache/inside"
+    local dir = require("datastorage"):getDataDir() .. "/cache/taken"
     local function take(path)
         local out = dir .. "/" .. path:match("[^/\\]*$"):gsub("^%.+", "")
         require("ffi/util").purgeDir(dir)
@@ -89,12 +90,14 @@ end
 
 --- One way to open `file`, or nil when it can't work here: { title, open, runs }.
 -- `runs`: it starts a program, so it needs a tap on the file or on this choice.
-function OpenFile.choice(action, file)
+-- `ui`: the Files it is opened from, for a way that stays in it.
+function OpenFile.choice(action, file, ui)
     if action == "text" then
         if isZip(file) or not editor() then return nil end
         return { title = _("Text editor"), open = function() editor():openFile(file) end }
     elseif action == "inside" then
-        return isZip(file) and { title = _("Look inside"), open = function() inside(file) end } or nil
+        local Packages = require("apps/kos/packages")
+        return Packages.can(file) and { title = _("Look inside"), open = function() Packages.enter(file, ui, function() listed(file) end) end } or nil
     elseif not onAndroid() then
         return nil
     elseif action == "run" then

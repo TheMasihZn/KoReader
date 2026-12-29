@@ -262,31 +262,14 @@ function Qui:notUnderstood(sentence, why)
         title = sentence .. "\n\n" .. why,
         buttons = {
             { { text = _("Write the commands"), callback = function() UIManager:close(d); self:correct(sentence) end } },
+            { { text = _("Try it in the terminal"), callback = function()
+                UIManager:close(d)
+                UIManager:broadcastEvent(require("ui/event"):new("TerminalAsk", sentence))
+            end } },
             { { text = _("Close"), id = "close", callback = function() UIManager:close(d) end } },
         },
     }
     UIManager:show(d)
-end
-
---- Asks the model's server; runs in a subprocess, so it returns text only: "+" and the answer, or "-" and why not.
-local function askModel(endpoint, body)
-    local JSON = require("json")
-    local http = require("socket.http")
-    local ltn12 = require("ltn12")
-    local socketutil = require("socketutil")
-    local sink = {}
-    socketutil:set_timeout(10, 180)
-    local ok, code = http.request{
-        url = endpoint, method = "POST",
-        headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body) },
-        source = ltn12.source.string(body), sink = ltn12.sink.table(sink),
-    }
-    socketutil:reset_timeout()
-    if not ok or code ~= 200 then return "-" .. tostring(code) end
-    local fine, data = pcall(JSON.decode, table.concat(sink))
-    local answer = fine and type(data) == "table" and data.choices and data.choices[1]
-        and data.choices[1].message and data.choices[1].message.content
-    return type(answer) == "string" and "+" .. answer or "-" .. _("could not read the answer")
 end
 
 --[[--
@@ -325,7 +308,7 @@ function Qui:understand(sentence, ask, done)
     local request, why = QuiSentence[own and "compact" or "request"](sentence, qui)
     if not request then return done(nil, why) end
     local body, endpoint = require("json").encode(request), own and small.ENDPOINT or LocalModel.ENDPOINT
-    ask(function() return askModel(endpoint, body) end, function(answer)
+    ask(function() return LocalModel.ask(endpoint, body) end, function(answer)
         answer = answer or "-"
         if answer:sub(1, 1) == "-" then
             if lines then return done(lines, true) end
