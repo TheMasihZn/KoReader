@@ -331,6 +331,7 @@ function Job:finish(paths)
     if #paths > 0 then G_reader_settings:saveSetting("kos_choose_last", self:folder()) end
     self.view:close()
     ui():close(self.window)
+    if self.request.mode == "save" and paths[1] then require("apps/kos/filegate").chosen(paths[1]) end -- picking it is the permission
     self.callback(paths)
 end
 

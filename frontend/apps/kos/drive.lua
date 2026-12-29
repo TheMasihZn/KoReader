@@ -10,7 +10,7 @@ Net.job (apps/kos/telegramnet.lua), beside UniOS. Its TLS is the checked one of 
     Drive.link(client, port, verifier)       -> the address where the user says yes; Drive.answer(server, …) waits for the answer
     Drive.access(account)                    -> access key, seconds it lasts
     Drive.list(access, folder)               -> { { id =, name =, size =, md5 =, about = }, … }
-    Drive.place(access)                      -> { packages = folder id, settings = folder id }
+    Drive.place(access)                      -> { from = folder ids, packages, settings, record = folder id }
     Drive.fetch(access, file, part)          -> true; goes on where `part` ends
     Drive.put(access, folder, name, path, o) -> true; o.id replaces that file, o.about is its description
 
@@ -206,23 +206,43 @@ local function child(access, name, parent)
     return folder(access, name, parent)
 end
 
---- The folder Q/packages is found by its mark, wherever Q lies and whoever owns it; the first device makes both when there is none.
+--- Q/packages is found by its mark, wherever Q lies. Packages are taken from every such folder this account can read, because
+-- each one is signed. What this device gives goes into the account's own Q only: a folder of somebody else, who may have
+-- shared it for that very reason, never gets settings or the record. The first device makes the own Q when there is none.
 function Drive.place(access)
-    local found, why = search(access, ("properties has { key='unios' and value='packages' } and mimeType='%s'"):format(Drive.FOLDER), "id,parents")
+    local found, why = search(access, ("properties has { key='unios' and value='packages' } and mimeType='%s'"):format(Drive.FOLDER), "id,parents,ownedByMe")
     if not found then return nil, why end
-    local packages, q = found[1] and found[1].id, found[1] and found[1].parents and found[1].parents[1]
+    local from, packages, q = {}, nil, nil
+    for _, f in ipairs(found) do
+        if f.ownedByMe == true and not packages and f.parents and f.parents[1] then
+            packages, q = f.id, f.parents[1]
+            table.insert(from, 1, f.id)
+        else from[#from + 1] = f.id end
+    end
     if not packages then
         q, why = folder(access, "Q")
         if not q then return nil, why end
         packages, why = folder(access, "packages", q, "packages")
         if not packages then return nil, why end
+        table.insert(from, 1, packages)
     end
-    if not q then return { packages = packages } end -- only the packages are shared with this account
-    local dot, settings
+    local dot, settings, record
     dot, why = child(access, ".q", q)
     if dot then settings, why = child(access, "settings", dot) end
-    if not settings then return nil, why end
-    return { packages = packages, settings = settings }
+    if settings then record, why = child(access, "masterRecord", q) end
+    if not record then return nil, why end
+    return { from = from, packages = packages, settings = settings, record = record }
+end
+
+--- The packages of all these folders.
+function Drive.packages(access, place)
+    local out = {}
+    for i, id in ipairs(place.from) do
+        local files, why = Drive.list(access, id)
+        if files then for _, f in ipairs(files) do out[#out + 1] = f end
+        elseif i == 1 then return nil, why end -- the own one; another may just have been taken back
+    end
+    return out
 end
 
 local function size(path) return require("libs/libkoreader-lfs").attributes(path, "size") or 0 end

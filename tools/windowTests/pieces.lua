@@ -61,6 +61,8 @@ add("as it begins", now, function()
     ask("add", { name = "UniOS-music-93.1.qap", size = "300000", about = '{"title":"Music","base":"93"}' })
     ask("add", { name = "UniOS-door-93.apk", size = "200000", about = '{"title":"UniOS Door"}' })
     ask("settings", { name = "fold.qset", text = "99999999999999\t1\tfold\tsettings.reader.lua\tpieces_test\tset\t\"from the fold\"\n" })
+    ask("foreign", { name = "UniOS-gift-92.6.qap" })
+    ask("record", { name = "fold-000000000001.record", text = "of the fold\n" })
     Registry:launch(app, { force = true })
 end)
 add("not signed in", function() return find(window(), "Sign in with Google") end, function()
@@ -76,7 +78,7 @@ add("not signed in", function() return find(window(), "Sign in with Google") end
     find(window(), "Sign in with Google").callback()
     check(opened and opened:find("code_challenge_method=S256", 1, true) and not opened:find("half-secret", 1, true), "the address asks, and holds no secret")
 end)
-add("signed in, the list", function() return #Pieces.rows() == 5 and find(window(), "Look") end, function()
+add("signed in, the list", function() return #Pieces.rows() == 6 and find(window(), "Look") end, function()
     check(Drive.account().refresh_token == "for ever", "the account is kept")
     check(row("home").state == "offer" and row("music").state == "needbase" and row("door").state == "offer", "what is offered")
     check(find(window(), "Download all") and not find(window(), "Sign in with Google"), "buttons")
@@ -133,6 +135,19 @@ add("the next app", function() return size("UniOS-door-94.apk") and #installed >
     local mine
     for name, text in pairs(all) do if name:find("%.qset$") and name ~= "fold.qset" then mine = text end end
     check(mine and not mine:find("for ever", 1, true) and not mine:find("half%-secret"), "this device's settings are there, its key is not")
+    local root = require("apps/kos/qsettings").place():gsub("/%.q/settings$", "") .. "/masterRecord/"
+    local f = io.open(root .. "fold-000000000001.record")
+    check(f and f:read("*a") == "of the fold\n", "the record of another device")
+    if f then f:close() end
+    local record
+    for name in pairs(all) do if name:find("%-%d+%.record$") and not name:find("^fold") then record = name end end
+    check(record, "this device's record is at Drive")
+    check(#ask("log").theirs == 2, "a folder that somebody else shared gets nothing: " .. table.concat(ask("log").theirs, ", "))
+    check(size("UniOS-gift-92.6.qap"), "but its packages are looked at, each is checked by its signature")
+    local Gate = require("apps/kos/filegate")
+    local allowed = {}
+    for _, a in ipairs(Gate.list()) do if a.answer == "allow" then allowed[a.program] = true end end
+    check(allowed.updates and allowed.sync, "signing in was the permission to write")
     shot("done")
     ask("revoke")
     Pieces._reset()

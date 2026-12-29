@@ -26,7 +26,7 @@ M.PROGRAMS = {
     { "alm" }, { "alphabet" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "debugger" }, { "dice" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gaze", "it is a screen of Android, looked up there" }, { "gdrive" },
     { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "laptop", "it is a screen of Android, looked up there" }, { "latexsymbols" }, { "latexview" },
-    { "lightlab" }, { "livestate" }, { "lockscreen", "it is a screen of Android, looked up there" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
+    { "lightlab" }, { "livestate" }, { "lockscreen", "it is a screen of Android, looked up there" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "masterrecord" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
     { "quicktoggles" }, { "readingcomfort" }, { "reminders" }, { "restbot" }, { "servicecenter" }, { "share" },
     { "sheets" }, { "snapshot" }, { "studio" }, { "tasks" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "updates" }, { "versions" },
     { "viewer3d" }, { "voicenotes" }, { "voicewave", SWITCH }, { "voxelroom" }, { "whatsbuilt" }, { "zorinremote" },

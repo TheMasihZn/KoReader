@@ -61,7 +61,7 @@ class H(BaseHTTPRequestHandler):
         if not self.fine(): return
         if u.path == "/drive/v3/files":
             found = sorted((f for f in list(files.values()) if matches(f, q["q"])), key=lambda f: -f["n"])
-            return self.reply(200, {"files": [{"id": f["id"], "name": f["name"], "parents": f["parents"], **({"size": str(len(f["data"])),
+            return self.reply(200, {"files": [{"id": f["id"], "name": f["name"], "parents": f["parents"], "ownedByMe": not f.get("foreign"), **({"size": str(len(f["data"])),
                 "md5Checksum": hashlib.md5(f["data"]).hexdigest(), "description": f.get("about", "")} if f["data"] is not None else {})} for f in found]})
         f = files[unquote(u.path.rsplit("/", 1)[1])]
         data, start = f["data"], 0
@@ -114,10 +114,17 @@ class H(BaseHTTPRequestHandler):
                 add(q["name"], (q["name"].encode() + b"\n") * (int(q["size"]) // (len(q["name"]) + 1)), packages, about=q.get("about", ""))
             elif what == "settings":
                 dot = add(".q", None, files[packages]["parents"][0]); add(q["name"], q["text"].encode(), add("settings", None, dot))
+            elif what == "foreign": # a folder with the same mark that somebody else shared
+                q_ = add("Q", foreign=True); p_ = add("packages", None, q_, mark="packages", foreign=True)
+                add(q["name"], b"theirs\n" * 1000, p_); state["foreign"] = [q_, p_]
+            elif what == "record":
+                own = files[packages]["parents"][0]
+                r = next((f["id"] for f in files.values() if f["name"] == "masterRecord"), None) or add("masterRecord", None, own)
+                add(q["name"], q["text"].encode(), r)
             elif what == "cut": state["cut"] = int(q["times"])
             elif what == "speed": state["speed"] = int(q["bytes"])
             elif what == "revoke": state["good"] = False; state["access"] = "gone"
-            self.reply(200, {"log": log, "files": {f["name"]: (f["data"] or b"").decode("utf-8", "replace")[:3000] for f in files.values()}})
+            self.reply(200, {"theirs": sorted(f["name"] for f in files.values() if set(f["parents"]) & set(state.get("foreign", []))), "log": log, "files": {f["name"]: (f["data"] or b"").decode("utf-8", "replace")[:3000] for f in files.values()}})
 
 
 ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

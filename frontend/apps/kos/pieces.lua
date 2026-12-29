@@ -140,10 +140,31 @@ function Pieces.setAutomatic(on)
     local s = setting()
     s.by_hand = not on or nil
     save(s)
-    if on then Pieces.sync() end
+    if on then
+        Pieces.permit(true)
+        Pieces.sync()
+    end
 end
 
 local function folder() return Modules().folder() end
+
+--- What the user said about writing into the folder, for apps/kos/filegate.lua: yes by signing in, by turning the automatic
+-- way on and by a tap on a piece, no by becoming a guest.
+function Pieces.permit(yes)
+    pcall(function()
+        local Gate, QSettings = require("apps/kos/filegate"), require("apps/kos/qsettings")
+        local answer = yes and Gate.allow or Gate.refuse
+        answer("updates", folder(), "automatic updates")
+        local dir = QSettings.place()
+        if dir then answer("sync", dir:gsub("/%.q/settings$", "") .. "/masterRecord", "the same on all devices") end
+    end)
+end
+
+local function as(program, f, labels)
+    local ok, Gate = pcall(require, "apps/kos/filegate")
+    if ok then return Gate.as(program, f, labels) end
+    return f()
+end
 local function part(p) return folder() .. "/" .. p.name .. ".qpart" end
 
 --- A job that needs Drive: work(access) runs beside UniOS. The key to the account is renewed when its hour is over.
@@ -188,7 +209,7 @@ function Pieces.look(done)
         local place, why = Drive.place(key)
         if not place then return nil, why end
         local files
-        files, why = Drive.list(key, place.packages)
+        files, why = Drive.packages(key, place)
         return files and { files = files, place = place }, why
     end, function(res, why)
         if res then
@@ -207,7 +228,7 @@ local step
 local function finish()
     local dir, any = folder(), false
     for _, p in ipairs(Pieces.ready(list)) do
-        if os.rename(part(p), dir .. "/" .. p.name) then p.state = "done" any = p.kind == "apk" and "apk" or any or "qap"
+        if as("updates", function() return os.rename(part(p), dir .. "/" .. p.name) end) then p.state = "done" any = p.kind == "apk" and "apk" or any or "qap"
         else p.state, p.why = "fail", "full" end
     end
     if any then changed("done") end
@@ -217,7 +238,7 @@ end
 local function run(p)
     local target, file = part(p), { id = p.drive, size = p.size, md5 = p.md5 }
     p.state, p.why, p.speed, p.last = "run", nil, nil, nil
-    p.job = job(function(key, Drive) return Drive.fetch(key, file, target) end, function(ok, why)
+    p.job = job(function(key, Drive) return as("updates", function() return Drive.fetch(key, file, target) end) end, function(ok, why)
         p.job, p.speed = nil, nil
         p.have = bytes(target) or 0
         if p.state ~= "run" then return end
@@ -284,7 +305,8 @@ local function wanted(p)
 end
 
 --- Also starts what p needs: half of a change is worse than none.
-function Pieces.start(p)
+function Pieces.start(p, by_itself)
+    if not by_itself then Pieces.permit(true) end
     for _, q in ipairs(Pieces.with(list, p)) do
         if q.state == "offer" or q.state == "pause" or q.state == "fail" or q.state == "skip" then
             wanted(q)
@@ -350,59 +372,88 @@ function Pieces.install()
     if any then save(s) end
 end
 
---- This device's own: modules it uses that Drive does not have, and its journal of settings; then the journals of the others.
+--- A folder in which every file has one device that writes it: this device's own go to Drive, those of the others come here.
+-- owner(name) -> the device, nil for what is none of these files; text(path) -> what may travel of an own file.
+-- Runs in a job. How many went and came, or nil, why.
+local function both(key, Drive, parent, dir, me, owner, text)
+    local gave, came, on_drive = 0, 0, {}
+    local there, why = Drive.list(key, parent)
+    if not there then return nil, why end
+    if lfs().attributes(dir, "mode") ~= "directory" then as("sync", function() lfs().mkdir(dir) end) end
+    for _, f in ipairs(there) do
+        local by, path = owner(f.name), dir .. "/" .. f.name
+        on_drive[f.name] = f
+        if by and by ~= me and f.size > 0 and (bytes(path) ~= f.size or Drive.md5(path) ~= f.md5) then
+            local half = path .. ".new"
+            os.remove(half) -- it may be half of an older one
+            as("sync", function() if Drive.fetch(key, f, half) and os.rename(half, path) then came = came + 1 end end, { from = by })
+        end
+    end
+    local mine = {}
+    for name in lfs().dir(dir) do if owner(name) == me then mine[#mine + 1] = name end end
+    for _, name in ipairs(mine) do
+        local t, old = text(dir .. "/" .. name), on_drive[name]
+        if t and t ~= "" and not (old and old.md5 == require("ffi/sha2").md5(t)) then
+            -- a copy, because the file goes on growing
+            local out = dir .. "/" .. name .. ".new"
+            local ok, wrong = as("sync", function()
+                local f = io.open(out, "wb")
+                if not f then return nil, "full" end
+                f:write(t)
+                f:close()
+                local fine, bad = Drive.put(key, parent, name, out, { id = old and old.id })
+                os.remove(out)
+                return fine, bad
+            end)
+            if not ok then return nil, wrong end
+            gave = gave + 1
+        end
+    end
+    return gave, came
+end
+
+local function whole(path)
+    local f = io.open(path, "rb")
+    local text = f and f:read("*a")
+    if f then f:close() end
+    return text
+end
+
+--- This device's own: modules it uses that Drive does not have, its journal of settings and its record of files; and those of the others.
 local function give(place, files, wifi, done)
     local QSettings = require("apps/kos/qsettings")
     local dir, me = QSettings.place()
     local on_drive, up = {}, {}
     for _, f in ipairs(files) do on_drive[f.name] = true end
     for _, m in ipairs(Modules().list()) do
-        -- used: UniOS has checked its signature and runs with it; an app or a base has its signature checked by Modules.kt
+        -- used: UniOS has checked its signature and runs with it; an app has its signature checked by Apps.kt, a base by Android
         local app = m.state == "app" or m.state == "appnew" or m.state == "appoff" or m.state == "newbase"
         local name = ("UniOS-%s-%s.%s"):format(m.id, m.version, app and "apk" or "qap")
         local path = app and m.detail or folder() .. "/" .. name
         local size = (app or m.state == "used") and not on_drive[name] and bytes(path)
         if size and (wifi or size < Pieces.BIG) then up[#up + 1] = { name = name, path = path, about = require("json").encode{ title = m.title } } end
     end
-    local share = place.settings and dir and G_reader_settings:nilOrTrue("q_settings_sync")
+    local share = dir and G_reader_settings:nilOrTrue("q_settings_sync")
+    local records = dir and dir:gsub("/%.q/settings$", "") .. "/masterRecord"
+    local ok, Watch = pcall(require, "apps/kos/filewatch")
+    local record = ok and Watch.record()
     job(function(key, Drive)
-        local gave, came = 0, 0
+        local settings = 0
         for _, u in ipairs(up) do
-            local ok, why = Drive.put(key, place.packages, u.name, u.path, { about = u.about })
-            if not ok then return nil, why end
-            gave = gave + 1
+            local fine, wrong = Drive.put(key, place.packages, u.name, u.path, { about = u.about })
+            if not fine then return nil, wrong end
         end
         if share then
-            local there, why = Drive.list(key, place.settings)
-            if not there then return nil, why end
-            local mine
-            for _, f in ipairs(there) do
-                if f.name == me .. ".qset" then mine = f
-                elseif f.name:find("^[%w%.%-_]+%.qset$") then
-                    local path = dir .. "/" .. f.name
-                    if f.size > 0 and (lfs().attributes(path, "size") ~= f.size or Drive.md5(path) ~= f.md5) then
-                        os.remove(path .. ".qpart") -- a journal grows, so half of an older one is of no use
-                        if Drive.fetch(key, f, path .. ".qpart") and os.rename(path .. ".qpart", path) then came = came + 1 end
-                    end
-                end
-            end
-            local f = io.open(dir .. "/" .. me .. ".qset", "rb")
-            local text = f and QSettings.shareable(f:read("*a")) or ""
-            if f then f:close() end
-            if text ~= "" and not (mine and mine.md5 == require("ffi/sha2").md5(text)) then
-                local out = dir .. "/" .. me .. ".qset.qpart"
-                f = io.open(out, "wb")
-                if f then
-                    f:write(text)
-                    f:close()
-                    local ok, wrong = Drive.put(key, place.settings, me .. ".qset", out, { id = mine and mine.id })
-                    os.remove(out)
-                    if not ok then return nil, wrong end
-                    gave = gave + 1
-                end
-            end
+            local gave
+            gave, settings = both(key, Drive, place.settings, dir, me, function(name) return name:match("^([%w%.%-_]+)%.qset$") end,
+                function(path) return QSettings.shareable(whole(path) or "") end)
+            if not gave then return nil, settings end
         end
-        return { gave = gave, came = came }
+        if record then
+            local gave, why = both(key, Drive, place.record, records, record.instance, function(name) return name:match("^([%w%.%-_]+)%-%d%d%d%d%d%d%d%d%d%d%d%d%.record$") end, whole)
+            if not gave then return nil, why end
+        end
+        return { came = settings }
     end, function(res, why)
         if res and res.came > 0 then pcall(QSettings.applyRemote) end
         done(res, why)
@@ -434,7 +485,7 @@ function Pieces.sync(done)
             local stopped = setting().paused or {}
             for _, p in ipairs(list) do
                 -- what the user paused stays paused; what broke off because UniOS was closed goes on
-                if (p.state == "offer" or p.state == "pause" and not stopped[p.name]) and (wifi or p.size < Pieces.BIG) then Pieces.start(p) end
+                if (p.state == "offer" or p.state == "pause" and not stopped[p.name]) and (wifi or p.size < Pieces.BIG) then Pieces.start(p, true) end
             end
             Pieces.install()
         end
