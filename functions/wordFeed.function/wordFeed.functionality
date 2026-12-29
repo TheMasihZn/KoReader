@@ -1,0 +1,36 @@
+# Function: wordFeed.function
+
+shape(word, keys) -> {aspect, keys, path}
+
+## Input Contract
+
+**word**: the finished word as written. **keys**: the letter keys of the keyboard layer on screen: letter -> centre x, y
+and key width w, in pixels. Letters are compared lower-cased.
+
+The example lines are [word, keys]; the output lines are the entry's aspect, keys and path.
+
+## Output Contract
+
+{aspect, keys, path}: the box around the letter keys reaches from each centre by w/2 in x and y; aspect = box width /
+box height (3 decimals). keys = letter -> [x, y], 0..1 in that box (3 decimals). path = the word's letters in order as
+[x, y]; a doubled letter appears twice at the same point; letters with no key (digits, other scripts, !) are left out.
+
+## Execution Behavior
+
+A word finishes on a key that is not a letter (space, punctuation), a picked suggestion, a tapped form (emoji ...),
+or the next swipe; swiped words count. The keyboard then emits {word, lang, layout, source "uniOS" or "phone", swiped,
+at, aspect, keys, path} to every listener (a failing listener is ignored). The phone keyboard (another process of the
+same APK) sends word<TAB>layout<TAB>swiped 0/1<TAB>aspect<TAB>c:x,y;c:x,y... as an in-APK broadcast; UniOS keeps at most
+64 lines in memory, only while Lua listens (the first subscribe starts it, the last unsubscribe stops and forgets), and
+Lua takes them when the launcher wakes it (after each word, and when UniOS comes to the front), making the path from the keys; no timer.
+
+## Rules
+
+- Only where the keyboards learn words: never password, number, no-suggestion or private fields, the terminal or
+  monospace (code) fields.
+- Nothing written to disk by the keyboards; the phone's words never leave the APK.
+
+## Translate
+
+Pure: shape and the phone line's parse. Around them: a list of listeners and, on Android, an in-app broadcast and a
+queue polled from Lua.

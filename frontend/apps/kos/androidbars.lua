@@ -237,6 +237,8 @@ function AndroidBars.wake(check_size, key_event)
     refreshCaption(before)
     local SystemInput = package.loaded["apps/kos/systeminput"]
     if SystemInput then SystemInput.wake() end
+    local WordFeed = package.loaded["apps/kos/wordfeed"] -- the phone keyboard's words, for Characters
+    if WordFeed then pcall(WordFeed.wake) end
     local events
     for key in (call("navTake") or ""):gmatch("%a+") do
         if key == "knock" then -- a finger tapped the back of the phone
