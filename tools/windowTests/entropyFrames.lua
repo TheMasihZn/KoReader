@@ -1,5 +1,7 @@
 -- Entropy frames as pages of KOReader's page browser, one by one (apps/kos/entropyframes.lua).
 dofile(DIR .. "/pre.lua")
+G_reader_settings:saveSetting("kos_keyboard_open", true)
+G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
 local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
 local Geom = require("ui/geometry")
@@ -51,6 +53,8 @@ local function shown(name, pages)
         return shot(name)
     end
     check(w.nb_pages == pages, name .. ": pages " .. tostring(w.nb_pages))
+    local Rest = require("apps/kos/restkeyboard")
+    check(Rest.enabled() and not Rest.wanted() and not Rest.isUp(), name .. ": no keyboard over the page browser")
     check(w.nb_grid_items == 1 and w.focus_page == 1, name .. ": one frame, the first: " .. w.nb_grid_items .. " " .. tostring(w.focus_page))
     check(thumbnails() == 1, name .. ": its picture is there")
     shot(name)
