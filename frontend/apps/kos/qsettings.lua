@@ -439,6 +439,22 @@ local function seedOnce()
 end
 
 --- Step 2 (qsettings.koplugin): Q root and this instance's id are known now.
+--- Takes keys and passwords that an earlier UniOS wrote into this device's journal out of it, so that no way of syncing
+-- (Drive, Wi-Fi, rclone) can carry them on. The settings themselves stay as they are.
+local function clean()
+    local path = QSettings.journalPath(state.instance)
+    local f = io.open(path, "rb")
+    if not f then return end
+    local text = f:read("*a")
+    f:close()
+    local good = QSettings.shareable(text)
+    if good == text then return end
+    f = io.open(path .. ".new", "wb")
+    if not f then return end
+    local ok = f:write(good)
+    if f:close() and ok then os.rename(path .. ".new", path) end
+end
+
 function QSettings.start(root, instance, logger)
     if state.started or not state.hooked then return false end
     state.root, state.instance, state.logger = root, instance, logger
@@ -447,6 +463,7 @@ function QSettings.start(root, instance, logger)
     state.applied = loadApplied()
     state.seq = math.max(state.seq, os.time() % 100000)
     state.started = true
+    clean()
     if enabled() then
         seedOnce()
         QSettings.flushQueue()
