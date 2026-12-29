@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 port = int(sys.argv[1])
 FOLDER = "application/vnd.google-apps.folder"
 lock = threading.Lock()
-files, log, state = {}, [], {"n": 0, "cut": 0, "speed": 10**9, "good": True, "access": "key0"}
+files, log, state = {}, [], {"n": 0, "cut": 0, "bad": 0, "speed": 10**9, "good": True, "access": "key0"}
 uploads = {}
 
 
@@ -67,6 +67,7 @@ class H(BaseHTTPRequestHandler):
         data, start = f["data"], 0
         if m := re.fullmatch(r"bytes=(\d+)-", self.headers.get("Range", "")): start = int(m[1])
         log.append(f"get {f['name']} from {start}")
+        if start and state["bad"] > 0: state["bad"] -= 1; return self.reply(503, b"busy " * 1000)
         self.send_response(206 if start else 200)
         self.send_header("Content-Length", str(len(data) - start)); self.send_header("Connection", "close"); self.end_headers()
         at, step = start, 8192
@@ -121,7 +122,7 @@ class H(BaseHTTPRequestHandler):
                 own = files[packages]["parents"][0]
                 r = next((f["id"] for f in files.values() if f["name"] == "masterRecord"), None) or add("masterRecord", None, own)
                 add(q["name"], q["text"].encode(), r)
-            elif what == "cut": state["cut"] = int(q["times"])
+            elif what == "cut": state["cut"] = int(q["times"]); state["bad"] = int(q.get("bad", 0))
             elif what == "speed": state["speed"] = int(q["bytes"])
             elif what == "revoke": state["good"] = False; state["access"] = "gone"
             self.reply(200, {"theirs": sorted(f["name"] for f in files.values() if set(f["parents"]) & set(state.get("foreign", []))), "log": log, "files": {f["name"]: (f["data"] or b"").decode("utf-8", "replace")[:3000] for f in files.values()}})

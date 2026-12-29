@@ -83,7 +83,7 @@ add("signed in, the list", function() return #Pieces.rows() == 6 and find(window
     check(row("home").state == "offer" and row("music").state == "needbase" and row("door").state == "offer", "what is offered")
     check(find(window(), "Download all") and not find(window(), "Sign in with Google"), "buttons")
     shot("offered")
-    ask("speed", { bytes = "150000" })
+    ask("speed", { bytes = "60000" })
     Pieces.act(row("home"))
 end)
 add("one runs", function() return row("home").state == "run" and row("home").have > 100000 and row("home").speed end, function()
@@ -99,14 +99,17 @@ add("it rests", function() waited = waited + 1 return waited > 12 end, function(
     check(math.abs(size("UniOS-home-92.2.qap.qpart") - steps.half) < 20000, "nothing more comes")
     steps.half = size("UniOS-home-92.2.qap.qpart")
     ask("speed", { bytes = "1000000000" })
-    ask("cut", { times = "1" })
+    ask("cut", { times = "1", bad = "1" }) -- first an error of the server, then the connection breaks
     Pieces.act(row("home"))
 end)
 add("it goes on, breaks off, and goes on by itself", function() return size("UniOS-home-92.2.qap") end, function()
     local text = table.concat(ask("log").log, "\n")
     check(text:find("get UniOS-home-92.2.qap from " .. steps.half, 1, true), "it goes on where it was")
     local _, times = text:gsub("get UniOS%-home", "")
-    check(times == 3, "started, went on, went on after the break: " .. times)
+    local same = 0
+    for from in text:gmatch("get UniOS%-home%-92%.2%.qap from (%d+)") do if from == tostring(steps.half) then same = same + 1 end end
+    check(same == 2, "what the error said is not kept in the file")
+    check(times == 4, "started, an error, went on, went on after the break: " .. times)
     check(Drive.md5(dir .. "/UniOS-home-92.2.qap") and size("UniOS-home-92.2.qap") > 599000 and not size("UniOS-home-92.2.qap.qpart"), "whole")
     Pieces.skip(row("door"))
     check(row("door").state == "skip", "skipped")
