@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (84)
+## Plugins and apps (86)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -82,10 +82,12 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Reading comfort** (app): [plugins/readingcomfort.koplugin](plugins/readingcomfort.koplugin) — Fonts and settings that many people with dyslexia or ADHD find easier to read: OpenDyslexic, Atkinson Hyperlegible, Lexend and Andika, for books and/or menus, plus a comfortable-s…
 - **Reminders** (app): [plugins/reminders.koplugin](plugins/reminders.koplugin) — Reminders that fire when something happens, not at a clock time: when you come back to the device, plug or unplug the charger, go online, open a book or an app, or after every N p…
 - **REST** (app): [plugins/restbot.koplugin](plugins/restbot.koplugin) — HTTP requests become REST calls on this device: GET and SET settings, open apps, send events, add routes on the fly. New routes wait for your approval here. Only the tokens you li…
+- **Sandbox** (app): [plugins/sandbox.koplugin](plugins/sandbox.koplugin) — Apps of the phone in a space of their own: they see no other app and no file of yours, screenshots work, and what they look at is written down.
 - **Service Center** (app): [plugins/servicecenter.koplugin](plugins/servicecenter.koplugin) — One-tap hub for reusable Google Colab background jobs, Google Services & Actions, local LLM/Gemma code workflows, one-liners, and adaptive ping-pong reply-timeout scheduling.
 - **Settings** (app): [plugins/settings.koplugin](plugins/settings.koplugin) — Every setting under one of three heads: Time, Space, Energy. The first ones in each head are the ones that change the most. Search finds a setting by any name it has had (brightne…
 - **Share** (app): [plugins/share.koplugin](plugins/share.koplugin) — Send files to your laptop's shared folder and fetch files from it, over Wi-Fi. Uses the same laptop address and PIN as the Gemma app. Also adds "Send to laptop" to a file's long-p…
 - **Sheets** (app): [plugins/sheets.koplugin](plugins/sheets.koplugin) — View spreadsheets: .csv, .tsv and .xlsx. Edit and save CSV/TSV files, with simple formulas (=SUM(A1:A9), =A1*B2, AVERAGE, MIN, MAX, COUNT).
+- **Size** (app): [plugins/size.koplugin](plugins/size.koplugin) — Two controls for the whole system: zoom, how many pixels one quantum is, and padding, how much of it lies around every part. A smaller zoom puts more rows on a page.
 - **Snapshots** (app): [plugins/snapshot.koplugin](plugins/snapshot.koplugin) — Save where an unfinished discussion stands as one plain Markdown file: decisions, open questions, the next step and the formulas in play. Each one is numbered 0000, 0001, … (after…
 - **SSH**: [plugins/SSH.koplugin](plugins/SSH.koplugin) — Connect and transfer files to the device using SSH.
 - **Studio** (app): [plugins/studio.koplugin](plugins/studio.koplugin) — Write UniOS apps on the device: create an app from a template, edit its files, check them for errors, read the log, and package the app as a .zip to share.
@@ -104,7 +106,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (218)
+## kos modules (220)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -114,6 +116,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 - **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
 - **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM on a playing card that comes and goes by itself: what ALM shows whenever it is asked.
+- **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
 - **appdrawer**: [frontend/apps/kos/appdrawer.lua](frontend/apps/kos/appdrawer.lua) — UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
@@ -151,6 +154,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **dragshape**: [frontend/apps/kos/dragshape.lua](frontend/apps/kos/dragshape.lua) — One shape that follows the finger, for everything that is dragged.
 - **drive**: [frontend/apps/kos/drive.lua](frontend/apps/kos/drive.lua) — Q on Google Drive, from UniOS itself: no Termux and no rclone. Every function here waits for the network, so it runs inside Net.job (apps/kos/telegramnet.lua), beside UniOS. Its T…
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
+- **entropyframes**: [frontend/apps/kos/entropyframes.lua](frontend/apps/kos/entropyframes.lua) — Entropy frames: a chain of states, one page for each, turned over in KOReader's own page browser (functions/entropyFrames.function).
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
 - **executor**: [frontend/apps/kos/executor.lua](frontend/apps/kos/executor.lua) — The one executor of UniOS: everything that comes in and everything that goes out passes here as a single signal.
@@ -384,7 +388,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (201)
+## Tools and tests (205)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -442,6 +446,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/localmodel_test.lua](tools/corridor/localmodel_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
+- [tools/corridor/nightcorners_test.lua](tools/corridor/nightcorners_test.lua)
 - [tools/corridor/onlineupdate_test.lua](tools/corridor/onlineupdate_test.lua)
 - [tools/corridor/overlap_test.lua](tools/corridor/overlap_test.lua)
 - [tools/corridor/pasteinstall_test.lua](tools/corridor/pasteinstall_test.lua)
@@ -455,6 +460,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/qsettings_runtime_test.lua](tools/corridor/qsettings_runtime_test.lua)
 - [tools/corridor/qsettings_test.lua](tools/corridor/qsettings_test.lua)
 - [tools/corridor/qtree_tree_test.lua](tools/corridor/qtree_tree_test.lua)
+- [tools/corridor/quantum_test.lua](tools/corridor/quantum_test.lua)
 - [tools/corridor/quicktiles_test.lua](tools/corridor/quicktiles_test.lua)
 - [tools/corridor/reachkeys_test.lua](tools/corridor/reachkeys_test.lua)
 - [tools/corridor/screenfill_test.lua](tools/corridor/screenfill_test.lua)
@@ -547,6 +553,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
 - [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
+- [tools/windowTests/entropyFrames.lua](tools/windowTests/entropyFrames.lua)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
@@ -570,6 +577,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
 - [tools/windowTests/point.lua](tools/windowTests/point.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
+- [tools/windowTests/quantum.lua](tools/windowTests/quantum.lua)
 - [tools/windowTests/record.lua](tools/windowTests/record.lua)
 - [tools/windowTests/rescale.lua](tools/windowTests/rescale.lua)
 - [tools/windowTests/room.lua](tools/windowTests/room.lua)

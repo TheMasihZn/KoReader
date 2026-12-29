@@ -8,7 +8,7 @@ Pixels are those of the surface UniOS draws on. A surface that is enlarged on it
 ## Output Contract
 
 The examples: `per` (padding) = steps in a quantum; `steps` (n) = whole steps nearest to n dp; `dp` (n, step, padding) = pixels of n dp;
-`fit` (length, step, padding) = [whole quanta that fit, pixels left].
+`fit` (length, step, padding) = [whole quanta that fit, pixels left]; `whole` (step, width, padding) = the step that is used where the user chose no zoom.
 
 ## Execution Behavior
 
@@ -20,6 +20,9 @@ The examples: `per` (padding) = steps in a quantum; `steps` (n) = whole steps ne
 6. A program in Lua writes Style.q(n), Style.pad(), Style.dp(n), and Style.size(n) for the size of a small thing; a web page takes --q, --g and --s; an Android screen Quantum.dp and Quantum.rows.
 7. Zoom and padding stand side by side in the program Size. They are used when the finger rests, open windows are measured anew, and settings/theme.json tells web pages and Android.
 
+8. As long as the user has chosen no zoom, the step may be up to a tenth smaller when one more column of 2 quanta then fits (`whole`). A chosen zoom is kept exactly.
+9. The step is measured on the whole screen, also inside a window: one quantum is equally large everywhere.
+
 ## Rules
 
 - No length in pixels in a program, and no scaleBySize in frontend/apps/kos: quantum_test.lua finds them.
@@ -28,4 +31,4 @@ The examples: `per` (padding) = steps in a quantum; `steps` (n) = whole steps ne
 
 ## Translate
 
-The examples first. steps: floor(|n| / 4 + 0.5), at least 1 unless n is 0, with the sign of n. dp: |n| up to 3: max(1, floor(|n| step / 4 + 0.5)). per: 8 + 2 padding.
+The examples first. steps: floor(|n| / 4 + 0.5), at least 1 unless n is 0, with the sign of n. whole: column = 2 per; columns = width / (column step), rounded up; new = floor(width / (column columns)); it counts when it is at least 0.9 step; otherwise step, rounded to the nearest whole number. dp: |n| up to 3: max(1, floor(|n| step / 4 + 0.5)). per: 8 + 2 padding.

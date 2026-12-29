@@ -1,21 +1,21 @@
 --[[--
-The look of UniOS: a gradient lies under everything, night blue or pale blue, and nothing on the screen is white
+The look of UniOS: one flat colour lies under everything, night blue or pale blue, and nothing on the screen is white
 (functions/uniosTheme.function). It is the look of the program Simulations.
 
 Programs know nothing about it. They paint black on white as KOReader always did; on the way to the screen the
-kernel (kernel/qcore/src/sky.rs) puts the gradient where the page is white and keeps contrast for all other colours.
+kernel (kernel/qcore/src/sky.rs) puts it where the page is white and keeps contrast for all other colours.
 So also a program that is written later cannot have a white background.
 
     Sky.install()        once, right after the device is known
     Sky.active()         is the look on? Not on e-ink, where paper is the best background there is
     Sky.shade(bb, x, y, w, h, dim)   darkens a part, 0 … 0.43, in the light and in the dark look alike
-    Sky.pure(bb, x, y, w, h)         what is painted there is shown as it is, without the gradient: colours to choose from
+    Sky.pure(bb, x, y, w, h)         what is painted there is shown as it is, without the background: colours to choose from
     Sky.present(page)    a new buffer with what the screen shows of `page`
 ]]
 
 local Sky = {}
 
---- The two ends of the gradient, 0xRRGGBB: the background of the theme (apps/kos/theme.lua).
+--- The two ends the kernel mixes between, 0xRRGGBB; both are the background of the theme (apps/kos/theme.lua).
 function Sky.ends(dark)
     local c = require("apps/kos/theme").shown(dark == true)
     local function number(rgb) return rgb[1] * 65536 + rgb[2] * 256 + rgb[3] end

@@ -298,7 +298,7 @@ end
 
 function STEPS.quantum()
     local Q = require("apps/kos/ui/quantum")
-    return { per = Q.per, steps = Q.steps, dp = Q.dp, fit = function(...) return { Q.fit(...) } end }
+    return { per = Q.per, steps = Q.steps, dp = Q.dp, whole = Q.whole, fit = function(...) return { Q.fit(...) } end }
 end
 
 function STEPS.infoSpace()

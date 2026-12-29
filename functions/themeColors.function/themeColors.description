@@ -6,6 +6,6 @@ on. Only the list of colours differs, and the user changes it with a colour pick
 - Kind: code
 - Code: frontend/apps/kos/theme.lua, frontend/apps/kos/winstyle.lua, frontend/apps/kos/ui/sky.lua, kernel/qcore/src/sky.rs, plugins/themes.koplugin/main.lua, tools/windowTests/themes.lua
 - Translations: Kotlin and web, in the private repository IntellijCommunityAndroid: motion/src/main/java/zn/masih/motion/Theme.kt
-- Used by: every control and screen (Style.palette), the program Themes, uniosTheme.function (the gradient)
+- Used by: every control and screen (Style.palette), the program Themes, uniosTheme.function (the background)
 - Uses: colorPicker.function
 - Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh themes

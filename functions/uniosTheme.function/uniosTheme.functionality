@@ -6,22 +6,25 @@ A finished page, painted black on white by a program that knows nothing about th
 
 ## Output Contract
 
-The same page as the screen shows it. The examples: `at` (u, v, dark, width / height) = red, green, blue of the gradient
-at a point, u from left to right and v from top to bottom, both 0 to 1.
+The same page as the screen shows it. The examples: `at` (u, v, dark, width / height) = red, green, blue of the background
+at a point, u from left to right and v from top to bottom, both 0 to 1: the same at every point.
 
 ## Execution Behavior
 
-1. **Gradient.** From `sky1` at the top to `sky2` at the bottom, both made from the theme's background (themeColors.function). In the first
-   themes, which the examples use: 214,230,247 to 150,190,232 by day, 10,16,32 to 14,30,66 by night. With g = (u - 0.72) · aspect: t = 0.82 v + 0.18 · min(1, 1.3 · √(g² + (v - 0.1)²)), held in 0 … 1;
-   k = t²(3 - 2t); colour = sky1 + (sky2 - sky1) · k. Drawn once for a screen size, every pixel with a little noise, so that no bands show.
-2. **By day** a colour p of the page becomes sky · p / 255: white paper is the sky, black stays black.
+1. **Background.** The theme's background (themeColors.function), as it is: 14,30,66 by night, 150,190,232 by day in the first themes, which the examples use.
+2. **By day** a colour p of the page becomes sky · p / 255: white paper is the background (sky), black stays black.
 3. **By night** p becomes sky + (255 - p)(255 - sky) / 255: white paper is the dark sky, black ink is white, a grey surface a lighter blue.
 4. This happens in the kernel on the way to the screen, in one place, only for the part that changed.
    A pixel marked PURE (fourth byte 1) is shown as it was painted: the colours of the colour picker.
-5. **Android screens** have no such place. They take the theme `Unios`: the same gradient as the window's background, and the
-   surfaces that rule 3 gives for the greys of tokens.json in the middle of the sky (card 54,63,85; pressed 70,78,98).
+5. **Android screens** have no such place. They take the theme `Unios`: the same colour as the window's background and as the colour of cards, bars and dialogs;
+   only what is pressed at this moment is lighter, by rule 3.
 6. **Web programs** with UniOS's controls have it from uniosUi.css. In other pages keys.js puts the sky behind a page that is
    dark by itself. A page that knows only a light look is darkened by the browser (Android 10 and newer).
+
+7. **Flat.** One colour at every x and y, also behind bars, cards, fields and buttons. No gradient, no shadow, no raised edge, no box around a group.
+   What is on has its icon in the primary colour, not a disc under it. The button that Enter presses is bold. A field that is edited has one line below it.
+8. Four things may still differ from the background: a thin line around a window or question that lies over other content, the dimming behind a question,
+   what is pressed or selected at this moment, and pictures and data.
 
 ## Rules
 

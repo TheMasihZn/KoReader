@@ -52,8 +52,8 @@ function layer:handleEvent(event)
     for i = #order, 1, -1 do
         local m = marks[order[i]]
         if m.touch and at.x >= m.x and at.y >= m.y and at.x < m.x + m.w and at.y < m.y + m.h then
-            self.owns_touch = true -- nothing below it is under the finger
             m.touch(ges, at.x - m.x, at.y - m.y)
+            self.owns_touch = true -- nothing below it is under the finger; set last: a press on "Confirm" sends a touch of its own through here
             return true
         end
     end

@@ -18,7 +18,7 @@ A program with controls writes only `{ key, name, type: "color" }`.
 3. A grey has no hue: the hue from before stays, so the field does not jump.
 4. A tap on the number types it: six or three digits, with or without #. Anything else changes nothing.
 5. The mark is a ring, black outside and white inside, so it is seen on every colour.
-6. It shows the colours themselves. Where a gradient shines through everything, these pixels are marked and left as they are (sky.rs, PURE).
+6. It shows the colours themselves. Where the background shines through everything, these pixels are marked and left as they are (sky.rs, PURE).
 
 ## Rules
 

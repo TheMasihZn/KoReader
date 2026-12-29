@@ -1,6 +1,6 @@
-The one look of UniOS: a night blue (or pale blue) gradient under everything, so that nothing on any screen is white.
+The one look of UniOS: one flat colour, night blue or pale blue, under everything; nothing is white, nothing has a shadow or a ground of its own.
 
-Why: masih, 2026-12-25: the look of the program Simulations for the whole operating system; no white.
+Why: masih, 2026-12-25: the look of the program Simulations for the whole operating system; no white. 2026-12-29: everything flat, for every x and every y, and no needless backgrounds.
 
 - Kind: code
 - Code: frontend/apps/kos/ui/sky.lua, kernel/qcore/src/sky.rs, frontend/apps/kos/ui/tokens.json, tests/kos/skytest.lua

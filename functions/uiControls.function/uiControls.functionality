@@ -39,6 +39,7 @@ control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial)
 
 ## Rules
 
+- Flat: no ground and no border behind a control or its panel (uniosTheme.function). Lengths are whole quanta (quantum.function).
 - Colours come only from the theme (themeColors.function); tokens.json has the built-in ones.
 - `fmt`: four digits that count; powers of ten from 100000 and below 0.001.
 - `changed` is called while the finger moves. On e-ink the panel is drawn at most four times a second.

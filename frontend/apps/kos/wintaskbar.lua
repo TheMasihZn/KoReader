@@ -275,7 +275,7 @@ local function barClass()
 
         -- the hand's end: one step back
         if l.arrow > 0 then
-            -- a round button in the accent colour; it gives way a little while it is pressed
+            -- the arrow in the accent colour, no disc; it gives way a little while it is pressed
             local size = math.min(dp(32), l.arrow - dp(6)) - (self.back_pressed and dp(4) or 0)
             local bx, by, arrow = at(math.floor((l.arrow - size) / 2) + dp(1), size), math.floor((h - size) / 2), math.floor(size * 0.6)
             p:icon("back", bx + math.floor((size - arrow) / 2), by + math.floor((size - arrow) / 2), arrow, c.accent)
