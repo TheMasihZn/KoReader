@@ -67,6 +67,7 @@ local function cell(kbd, key, layer)
     local c = { l = label }
     local probe = label or t
     if kbd.shiftmode_keys[probe] or (t and kbd.shiftmode_keys[t]) then c.k = "shift"
+        if label == "" then c.l = "⇧" end -- a sign of KOReader's own font; Android's fonts don't have it
     elseif kbd.symbolmode_keys[probe] then c.k = "sym"
     elseif kbd.utf8mode_keys[probe] then c.k = "globe"
     elseif kbd.umlautmode_keys[probe] then c.k = "umlaut"
