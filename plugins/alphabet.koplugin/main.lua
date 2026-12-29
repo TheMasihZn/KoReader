@@ -340,7 +340,7 @@ function AlphabetApp:showCharacters()
         local function buttons(pages)
             return ButtonTable:new{ width = width, show_parent = w, buttons = { {
                 { text = "‹", enabled = page > 1, callback = function() page = page - 1 win:refresh() end },
-                { text = WordIcons.isOn() and _("New words: by themselves") or _("New words: off"), callback = function()
+                { text = WordIcons.isOn() and _("New words: on") or _("New words: off"), callback = function()
                     WordIcons.setOn(not WordIcons.isOn())
                     win:refresh()
                 end },
