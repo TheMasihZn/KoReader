@@ -1,0 +1,10 @@
+"frontend/apps/kos/windesktop.lua"
+"frontend/apps/kos/windows.lua"
+"frontend/ui/widget/virtualkeyboard.lua"
+"frontend/ui/widget/menu.lua"
+"plugins/SSH.koplugin/main.lua"
+"plugins/dice.koplugin/main.lua"
+"reader.lua"
+{"files": {"frontend/apps/kos/windesktop.lua": "local W = require(\"apps/kos/windows\") W.open() W.spread()", "frontend/apps/kos/windows.lua": "function W.open() end function W.spread() end"}, "base": {"frontend/apps/kos/windesktop.lua": "", "frontend/apps/kos/windows.lua": "function W.open() end"}}
+{"files": {"frontend/apps/kos/windesktop.lua": "local W = require(\"apps/kos/windows\") W.open()", "frontend/apps/kos/windows.lua": "function W.open() end function W.spread() end"}, "base": {"frontend/apps/kos/windows.lua": "function W.open() end"}}
+{"files": {"plugins/telegram.koplugin/main.lua": "require(\"bot\") require(\"apps/kos/drive\")", "plugins/telegram.koplugin/bot.lua": "", "frontend/apps/kos/drive.lua": ""}, "base": {}}

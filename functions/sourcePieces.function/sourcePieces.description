@@ -1,0 +1,8 @@
+The source of UniOS as small pieces: every file belongs to exactly one, and each piece that changed becomes a package of its own.
+
+Why: masih, 2026-12-29: once the source is complete, divide it into smaller pieces, so that every part that is being updated can be managed like in a download manager; never delete a source file.
+
+- Kind: code
+- Code: tools/pieces.py, tools/pieces.tsv
+- Translations: none
+- Check: python3 tests/kos/sourcepiecestest.py
