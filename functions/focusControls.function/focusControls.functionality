@@ -32,6 +32,12 @@ One place for each control, nearest first, and which controls get these places.
    width between them, on a phone 10 %.
 7. **Drawing**: a switch draws only its own button again, the minute only the bar, the ring only its own card.
 
+## Rules
+
+- Every size and distance is a whole number of quanta (quantum.function); a smaller scale gives a smaller quantum and more places.
+- No two controls are nearer than 2 quanta from middle to middle.
+- Nothing moves under the finger while a page is open.
+
 ## Cases
 
 | Step | Answer |
