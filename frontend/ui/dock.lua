@@ -59,7 +59,7 @@ end
 
 -- Runtime -------------------------------------------------------------------
 
-local state -- { keyboard, dialog, plan, w, h, dialog_dimen } while docked
+local state -- { keyboard, dialog, typed (the dialog typed into, with a strip or not), plan, w, h, dialog_dimen } while docked
 
 function Dock.isDocked(widget)
     return state ~= nil and (widget == state.keyboard or (widget ~= nil and widget == state.dialog))
@@ -98,7 +98,7 @@ local function relayoutOthers(size, skip)
     local Event = require("ui/event")
     for _, window in ipairs(UIManager._window_stack) do
         local widget = window.widget
-        if widget ~= skip.keyboard and widget ~= skip.dialog then
+        if widget ~= skip.keyboard and widget ~= skip.typed then
             widget:handleEvent(Event:new("SetDimensions", size))
             widget:handleEvent(Event:new("ScreenResize", size))
             widget:handleEvent(Event:new("RedrawCurrentPage"))
@@ -126,6 +126,8 @@ function Dock.attach(keyboard)
 
     local w, h = Screen:getWidth(), Screen:getHeight()
     local dialog = keyboard.inputbox and keyboard.inputbox.parent
+    -- It laid itself out above the keyboard already. Told of the new size it would open a second keyboard.
+    local typed = dialog and dialog.dialog_frame and not dialog.in_window and dialog or nil
     if not (dialog and dialog.dialog_frame and dialog[1] and not dialog.fullscreen) then
         dialog = nil
     end
@@ -141,7 +143,7 @@ function Dock.attach(keyboard)
         dialog = nil
     end
 
-    state = { keyboard = keyboard, dialog = dialog, plan = plan, w = w, h = h }
+    state = { keyboard = keyboard, dialog = dialog, typed = typed, plan = plan, w = w, h = h }
     Screen:setViewport(Geom:new(plan.content))
 
     -- Docked widgets paint into their strips of the full buffer.
