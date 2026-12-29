@@ -450,7 +450,8 @@ function DeviceListener:onRequestUSBMS()
 end
 
 function DeviceListener:onExit(callback)
-    self.ui.menu:exitOrRestart(callback)
+    -- Home and the voice strip stay open when the file browser closes, so UniOS has to be ended here
+    self.ui.menu:exitOrRestart(callback or function() UIManager:quit() end)
 end
 
 function DeviceListener:onRestart()

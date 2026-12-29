@@ -706,6 +706,9 @@ function VoiceWave:init()
     end
 end
 
+--- UniOS is closed: nothing listens any more. Otherwise Android starts the service again by itself.
+function VoiceWave:onExit() callVoid("voiceStop") end
+
 --- The Windows look or the navigation bar was switched, or the screen changed.
 function VoiceWave:onScreenResize()
     if not Runtime.strip or Runtime.update_pending then return end
