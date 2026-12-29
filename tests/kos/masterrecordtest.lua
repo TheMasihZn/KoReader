@@ -293,6 +293,53 @@ local whole_state = text(m.state)
 check(text(open({ list = function() local o = {} for name in FileGate.raw.dir(top .. "/Q/masterRecord") do o[#o + 1] = name end return o end,
     read = function(p) return raw(top .. "/Q/masterRecord/" .. p:match("[^/]*$")) end }, { instance = m.instance }).state) == whole_state, "read again from storage: the same")
 
+-- commands
+local sh = program("gadget", [[ return { run = function(c) local a = os.execute(c) return a end, open = function(c) local p, e = io.popen(c) if not p then return nil, e end local t = p:read("*a") p:close() return t end } ]])
+for command, want in pairs{ ["ls -la /sdcard | sort"] = true, ["am start -n a/.B >/dev/null 2>&1 &"] = true, ["logcat -d -v time -t 3000 2>&1"] = true,
+    ["settings get global adb_wifi_enabled 2>/dev/null"] = true, ["kill -9 12 2>/dev/null"] = true, ["cat a > b"] = false, ["cp -r a b"] = false, ["am start x; rm -r /sdcard"] = false,
+    ["am startservice --esa ARGS '-c,mkdir -p /sdcard/Q/voice && t=$(x) >> /sdcard/Q/t'"] = false, ["rclone copy a b >/dev/null 2>&1 &"] = false, ["sleep 1 & rm x"] = false } do
+    check(FileGate.harmless(command) == want, "leaves the files alone or not: " .. command)
+end
+local made = top .. "/Q/Apps2/made by shell"
+FileGate.raw.mkdir(top .. "/Q/Apps2")
+local touch = "echo hello > '" .. made .. "'"
+check(sh.open("echo hi") == "hi\n", "a command that only reads runs")
+check(not sh.run(touch) and not FileGate.raw.attributes(made, "mode"), "any other one is stopped")
+local g = FileGate.waiting()
+check(#g == 1 and g[1].program == "gadget" and g[1].folder == FileGate.SHELL and g[1].wish == touch, "and waits with its text")
+check(not sh.open("tee '" .. made .. "' </dev/null"), "popen too")
+sh.run(touch)
+check(FileGate.mayRun("gadget", touch) == "ask" and FileGate.mayRun("gadget", "ls") == "allow" and FileGate.mayRun("qui", touch) == "allow" and FileGate.mayRun("llm", touch) == "ask", "mayRun only answers")
+FileGate.once("gadget", FileGate.SHELL)
+check(#FileGate.waiting() == 0 and sh.run(touch) and FileGate.raw.attributes(made, "size") == 6, "once more after 'only this time'")
+run()
+local named = m.state[made]
+check(named, "found by the look afterwards")
+local by
+for _, rec in ipairs(m:recent(50)) do if rec.path == made then by = rec.program end end
+check(by == "gadget", "with the program that ran the command: " .. tostring(by))
+check(not sh.run(touch), "the next time it is asked again")
+FileGate.refuse("gadget", FileGate.SHELL, "")
+check(not sh.run(touch) and #FileGate.waiting() == 0 and sh.open("echo hi") == "hi\n", "never: no question, and reading still works")
+FileGate.allow("gadget", FileGate.SHELL, "")
+check(sh.run(touch), "always")
+check(FileGate.verdict("gadget", top .. "/Q/music/x") == "ask", "a yes for commands is none for files")
+-- an answer that an Android screen wrote into the list
+raw(top .. "/data/settings/filePermissions.tsv", raw(top .. "/data/settings/filePermissions.tsv") .. "GIMP\t" .. top .. "/Q\tallow\tasked\t1700000000\n")
+check(FileGate.verdict("GIMP", top .. "/Q/pictures/a.png") == "allow", "an answer from Android counts at once")
+-- and a note of a Linux program that has ended (FileGate.kt, changed)
+raw(top .. "/Q/pic.png", "png")
+raw(top .. "/data/held/children.tsv", "GIMP\t\t\t" .. (FileGate.raw.attributes(top .. "/Q/pic.png", "modification") + 1) .. "\t" .. top .. "/Q/pic.png\n")
+FileWatch.settle()
+check(m.state[top .. "/Q/pic.png"] and m.state[top .. "/Q/pic.png"].program == "GIMP", "a Linux program's file has its name")
+local lines = #m.memory
+raw(top .. "/data/held/children.tsv", "OTHER\t\t\t" .. (FileGate.raw.attributes(top .. "/Q/pic.png", "modification") + 1) .. "\t" .. top .. "/Q/pic.png\n")
+FileWatch.settle()
+check(#m.memory == lines, "a file whose line is right gets no second one")
+check(FileWatch.owner("Music/DJAI/Song/bass.wav") == "djai" and FileWatch.owner("lockScreen/face.json") == "lockscreen" and FileWatch.owner("music/a") == nil, "folders of Android screens")
+check(select("#", FileGate.as("sync", function() return nil, "why" end)) == 2, "nil and a reason both come back")
+check(not FileGate.failed, "the gate had no error: " .. tostring(FileGate.failed))
+
 FileGate.uninstall(lfs)
 examples("filePermission", function(e)
     FileGate.install{ lfs = lfs, cwd = top .. "/app", data = "/s/data", q = "/s/Q" }
@@ -300,7 +347,7 @@ examples("filePermission", function(e)
     for _, a in ipairs(e.answers or {}) do
         if a.answer == "allow" then FileGate.allow(a.program, a.folder, "") else FileGate.refuse(a.program, a.folder, "") end
     end
-    local v2 = FileGate.verdict(e.program, FileGate.path(e.path))
+    local v2 = e.command and FileGate.mayRun(e.program, e.command) or not e.command and FileGate.verdict(e.program, FileGate.path(e.path or ""))
     FileGate.uninstall(lfs)
     return v2
 end)
