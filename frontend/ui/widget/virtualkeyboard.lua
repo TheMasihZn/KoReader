@@ -962,7 +962,6 @@ function VirtualKeyboard:init()
     local lang = self:getKeyboardLayout()
     local keyboard_layout = self.lang_to_keyboard_layout[lang] or self.lang_to_keyboard_layout["en"]
     local keyboard = require("ui/data/keyboardlayouts/" .. keyboard_layout)
-    -- LaTeX keys and masih's own keys on the page behind ⌥ ⇧ (apps/kos/texkeys.lua)
     -- LaTeX and own keys (apps/kos/texkeys.lua): a page of their own, shown while ∑ is on; ⌥⇧ stays as it was
     local ok_tex, TexKeys = pcall(require, "apps/kos/texkeys")
     self._plain_keys, self._tex_rows = keyboard.keys or {}, nil
