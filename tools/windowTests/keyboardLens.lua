@@ -140,8 +140,22 @@ local steps = {
     function()
         keyboard = KbdPlace.keyboard
         local map = LensView.active()
-        check(map and map.kind == "hole", "floating: bent around the keyboard")
+        check(map and map.kind == "gap" and map.shape, "floating: straight beside the keyboard")
         if not map then return end
+        do
+            local k = map.shape
+            local x, y = LensView.toScreen(k.x + math.floor(k.w / 3), k.y + math.floor(k.h / 3))
+            check((x < k.x or x >= k.x + k.w) and math.abs(y - k.y - math.floor(k.h / 3)) < 1.01, "what it covers is seen beside it, in the same row")
+            check(LensView.toScreen(k.x + 5, k.y - 5) == k.x + 5, "above it nothing changes")
+            LensView.setBends(true)
+            UIManager:forceRePaint()
+            check(LensView.active().kind == "hole", "the setting for the bent form")
+            shot("floatingBent")
+            LensView.setBends(false)
+            UIManager:forceRePaint()
+            map = LensView.active()
+            check(map.kind == "gap", "and straight again")
+        end
         shot("floating")
         check(map.shape.y >= 0 and map.shape.y + map.shape.h <= Screen:getHeight(), "the keyboard is on the screen")
         -- drag the keyboard over the screen, as its handle does
@@ -154,7 +168,7 @@ local steps = {
         end
         log(string.format("dragging: %.0f ms per picture, everything included", spent / count))
         local moved = LensView.active()
-        check(moved.shape.y == keyboard.placement_rect.y, "the bent picture follows the keyboard")
+        check(moved.shape.y == keyboard.placement_rect.y, "the picture follows the keyboard")
         shot("dragging")
         keyboard:_dragEnd()
     end,
@@ -179,7 +193,7 @@ local steps = {
         KbdPlace.setMode("reach")
     end,
     function() end,
-    function() check(LensView.active(), "reach: bent too") shot("reach") KbdPlace.setMode("docked") end,
+    function() check(LensView.active(), "reach: shown too") shot("reach") KbdPlace.setMode("docked") end,
     function() end,
     function() check(LensView.active() == nil, "docked: nothing bent") KbdPlace.setMode("split") end,
     function() end,
@@ -203,7 +217,7 @@ local steps = {
     function() end,
     function()
         shot("desktop")
-        check(KbdPlace.get().visible and LensView.active(), "Home keeps its places, so what the keys cover is bent")
+        check(KbdPlace.get().visible and LensView.active(), "Home keeps its places, so what the keys cover is shown beside them")
         local k = KbdPlace.get().rect
         local d = dialog.dialog_frame.dimen
         check(math.max(k.y, Screen:getHeight() - k.y - k.h) < d.h or not require("apps/kos/overlap").touch(d, k), "a dialog that opens is not covered")

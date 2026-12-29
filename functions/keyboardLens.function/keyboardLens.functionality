@@ -104,7 +104,9 @@ out by the pieces' widths. Draw the program once for each rectangle, clipped to 
 - Split: strip when the keyboard gives up n rows at its top; else the gap (rectangle: evenly small, lines stay straight). Nothing outside the keyboard's band changes. The bridge only when a smooth way in matters
   more than straight lines (`smooth`). Where the pointer's place leaps, only the pointer glides (glide); it is drawn over everything.
 - Transparent keyboard: no map at all; everything is seen through it.
-- Floating, reach: hole. Halves apart: rows; pair only with `smooth`.
+- Floating, reach: rows with the keyboard as the only shape (since 2026-12-29: text stays straight). The rows end where a dialog begins
+  that one types into and that stands beside the keyboard. The hole with `smooth` (setting keyboard_lens_bent), or when less than a tenth
+  of the width is left beside the keyboard. Halves apart: rows; pair only with `smooth`.
 
 ## Rules
 
