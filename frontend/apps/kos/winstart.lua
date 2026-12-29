@@ -168,7 +168,8 @@ local function menuClass()
             UIManager:setDirty(self, "ui")
         end)
         local tx = left and bx + bw + dp(8) or x + pad + dp(4)
-        p:text(_("Programs"), tx, hy, left and x + w - pad - tx or bx - dp(8) - tx, c.text, { size = 15, bold = true, align = left and "right" or "left", middle = hh })
+        local tw, look = left and x + w - pad - tx or bx - dp(8) - tx, { size = 15, bold = true, align = left and "right" or "left", middle = hh }
+        if p:measure(_("Programs"), look) <= tw then p:text(_("Programs"), tx, hy, tw, c.text, look) end -- whole or not at all
 
         -- apps
         local top = hy + hh + dp(8)
