@@ -146,10 +146,7 @@ local function stripClass()
 
     local function button(p, x, y, w, h, label, main, off, tap)
         local dp, c = Style.dp, p.c
-        if main and not off then p:card(x, y, w, h, dp(4), c.accent, c.accent)
-        else p:card(x, y, w, h, dp(4), c.button, c.stroke) end
-        local white = Style.dark() and { 0, 0, 0 } or { 255, 255, 255 }
-        p:text(label, x + dp(4), y, w - dp(8), main and not off and white or off and c.pill or c.text, { size = 14, middle = h, align = "center" })
+        p:text(label, x + dp(4), y, w - dp(8), off and c.pill or c.text, { size = 14, bold = main and not off, middle = h, align = "center" })
         p:hit(x, y, w, h, not off and tap or function() end)
     end
 

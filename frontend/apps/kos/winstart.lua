@@ -185,10 +185,7 @@ local function menuClass()
         end
 
         -- footer: who, settings, power
-        local fy, b, ic = y + h - foot, math.max(1, dp(1)), dp(20)
-        p:round(x + b, fy, w - 2 * b, foot - b, dp(7), c.footer)
-        p:rect(x + b, fy, w - 2 * b, dp(8), c.footer)
-        p:rect(x + b, fy, w - 2 * b, b, c.stroke)
+        local fy, ic = y + h - foot, dp(20)
         p:labelled("user", "UniOS", x + pad, fy, math.floor(inner / 2), foot, c.text, { size = 14 })
         local px = x + w - pad - ic
         p:icon("power", px, fy + math.floor((foot - ic) / 2), ic)

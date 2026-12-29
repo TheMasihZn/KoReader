@@ -253,7 +253,7 @@ function AppWindow:_layout()
     end
     if width < avail_w or height < avail_h then
         local CenterContainer = require("ui/widget/container/centercontainer")
-        local back = Blitbuffer.Color8(0xE6)
+        local back = Blitbuffer.COLOR_WHITE
         pcall(function() back = require("apps/kos/flatstyle").surface_back end)
         self[1] = FrameContainer:new{
             width = avail_w, height = avail_h, padding = 0, margin = 0, bordersize = 0,

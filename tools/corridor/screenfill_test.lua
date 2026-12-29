@@ -46,10 +46,10 @@ fb:resize()
 local p = fb.bb.painted[#fb.bb.painted]
 check("resized buffer painted too", p and p[3] == 900 and p[4] == 2176)
 
--- night mode picks a different (dark) colour than day
+-- flat: by day and by night the same paper, which night mode turns dark on its way to the screen
 local day = SF.color(false)
 local night = SF.color(true)
-check("day and night colours differ", day.r ~= night.r)
+check("day and night are the same paper", day.r == night.r)
 check("night colour is pre-inverted dark (bright in the buffer)", night.r > 200)
 
 -- classic style keeps white

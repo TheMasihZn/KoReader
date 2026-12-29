@@ -11,8 +11,7 @@ Pure Lua (Lua 5.1-5.4 / LuaJIT) math + ultra-lean 2D Blitbuffer painters:
       - "soft"     (~4.8:1) calm, eye-friendly editorial gray contrast
       - "balanced" (~7.5:1) Material AAA default precision
       - "crisp"    (~12.5:1) ultra-clear high contrast
-  * Zero timers, zero heavy rendering engines: pure banded 2D gradients, soft
-    multi-ring Material elevation shadows, and 1px specular rim highlights.
+  * Flat: no shadows, no highlights, one colour for the page and what stands on it.
 ]]
 
 local Material = {}
@@ -185,10 +184,9 @@ function Material.surfaceKit(opts)
         surf_high = Material.tone(90, tint)
     end
 
-    if Material.paper then -- the gradient of ui/sky.lua lies under everything: the background is just paper
-        bg_top = dark and { 0, 0, 0 } or { 255, 255, 255 }
-        bg_bot = bg_top
-    end
+    -- Flat (masih, 2026-12-29): page and surfaces have one colour, the paper that ui/sky.lua turns into the background of the theme
+    bg_top = dark and { 0, 0, 0 } or { 255, 255, 255 }
+    bg_bot, surf_top, surf_bot = bg_top, bg_top, bg_top
 
     local surface_mid = Material.mix(surf_top, surf_bot, 0.5)
     local bg_mid = Material.mix(bg_top, bg_bot, 0.5)
@@ -214,7 +212,6 @@ function Material.surfaceKit(opts)
         contrast_ratio = on_surface.ratio,
         on_bg_fg = on_bg.fg,
         on_bg_muted = on_bg.muted,
-        shadow = dark and { 0, 0, 0 } or Material.tone(42, tint),
     }
 end
 
@@ -309,56 +306,13 @@ function Material.paintRoundedRect(bb, x, y, w, h, radius, color)
     end
 end
 
---- Soft multi-layer 2D Material elevation shadow blended into `bg_rgb`.
-function Material.paintShadow(bb, x, y, w, h, elevation, bg_rgb, shadow_rgb, night_mode, radius)
-    elevation = clamp(math.floor(elevation or 0), 0, 5)
-    if not bb or elevation <= 0 or w <= 0 or h <= 0 then return end
-    local layers = elevation + 1
-    local spread_max = elevation * 4
-    local y_shift = elevation * 2
-    local base_r = math.max(0, math.floor(radius or 0))
-    for i = layers, 1, -1 do
-        local frac = i / layers
-        local spread = math.max(1, round(spread_max * frac))
-        local alpha = (1 - frac * 0.72) * (0.28 + elevation * 0.04)
-        local col = Material.mix(bg_rgb, shadow_rgb, alpha)
-        Material.paintRoundedRect(
-            bb,
-            x - spread,
-            y + y_shift - math.floor(spread * 0.4),
-            w + 2 * spread,
-            h + spread + math.floor(spread * 0.4),
-            base_r + spread,
-            Material.toColor(col, night_mode)
-        )
-    end
-end
-
---- Paints a futuristic Material 2D elevated rounded card/pill with soft shadow,
--- Institutional Gray surface fill, hairline border, and 1px specular top rim.
+--- Paints a surface: one flat colour, no outline, no shadow.
 function Material.paintSurface(bb, x, y, w, h, kit, opts)
     if not bb or not kit or w <= 0 or h <= 0 then return end
     opts = opts or {}
     local night_mode = opts.night_mode
     local radius = math.max(0, math.min(math.floor(opts.radius or 0), math.floor(math.min(w, h) / 2)))
-    local elev = opts.elevation ~= nil and opts.elevation or kit.elevation
-    if elev and elev > 0 then
-        Material.paintShadow(bb, x, y, w, h, elev, kit.bg, kit.shadow, night_mode, radius)
-    end
-    local bw = math.max(1, math.floor(opts.border_width or 1))
-    -- Outer border rounded shell
-    Material.paintRoundedRect(bb, x, y, w, h, radius, Material.toColor(kit.border, night_mode))
-    -- Inner Institutional Gray surface fill
-    local iw, ih = w - 2 * bw, h - 2 * bw
-    if iw > 0 and ih > 0 then
-        Material.paintRoundedRect(bb, x + bw, y + bw, iw, ih, math.max(0, radius - bw), Material.toColor(kit.surface, night_mode))
-    end
-    -- Subtle 1px specular top rim highlight along the flat top segment
-    local rim_x = x + math.max(bw, radius)
-    local rim_w = w - 2 * math.max(bw, radius)
-    if rim_w > 0 then
-        bb:paintRectRGB32(rim_x, y, rim_w, bw, Material.toColor(kit.rim, night_mode))
-    end
+    Material.paintRoundedRect(bb, x, y, w, h, radius, Material.toColor(kit.surface, night_mode))
 end
 
 return Material

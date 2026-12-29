@@ -34,7 +34,7 @@ local ButtonTable = FocusManager:extend{
 }
 
 --- The Windows look: rows of one button are like the entries of a Windows menu (left aligned, no lines),
--- rows of several are bordered buttons side by side, and the one Enter presses has the accent colour.
+-- rows of several are words side by side, and the one Enter presses is bold.
 function ButtonTable:_rowStyle(row, row_cnt)
     if not self.windows_look or #row == 0 then return nil end
     if #row == 1 and row_cnt > 1 then return "list" end
@@ -54,7 +54,7 @@ function ButtonTable:_naturalWidth()
                 if text and not b.width then
                     local face = Font:getFace(b.font_face or "cfont", b.font_size or 17)
                     local icon = b.means and Button.iconRoom(face, b.font_bold) or 0
-                    local t = TextWidget:new{ text = text, face = face, bold = b.font_bold }
+                    local t = TextWidget:new{ text = text, face = face, bold = b.font_bold or b.is_enter_default }
                     most = math.max(most, t:getSize().w + icon)
                     t:free()
                 end
@@ -113,7 +113,7 @@ function ButtonTable:init()
             local bold, align, border, margin = btn_entry.font_bold, btn_entry.align, 0, 0
             local font_size, high = btn_entry.font_size or style and 17 or nil, btn_entry.height
             if style then
-                if bold == nil then bold = false end
+                if bold == nil then bold = btn_entry.is_enter_default == true end -- flat: the button Enter presses is bold, not filled
                 if style == "list" then
                     align = align or "left"
                 elseif not btn_entry.background then
@@ -160,7 +160,6 @@ function ButtonTable:init()
                 margin = margin,
                 radius = border > 0 and Quantum.size(4) or nil,
                 windows_look = border > 0,
-                accent = border > 0 and btn_entry.is_enter_default and btn_entry.enabled ~= false and btn_entry.text ~= nil or nil,
                 padding = style and 0 or Size.padding.buttontable, -- a bit taller than standalone buttons, for easier tap
                 padding_h = align == "left" and Size.padding.large or Size.padding.button,
                     -- allow text to take more of the horizontal space if centered

@@ -174,7 +174,6 @@ function ConfirmBox:init()
         zero_sep = true,
         show_parent = self,
     }
-    require("apps/kos/winstyle").footer(button_table, self.padding)
 
     local frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,

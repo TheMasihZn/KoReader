@@ -17,7 +17,7 @@ local Blitbuffer = require("ffi/blitbuffer")
 
 local Flat = {
     surface = Blitbuffer.COLOR_WHITE,          -- window in front
-    surface_back = Blitbuffer.Color8(0xE6),    -- windows behind it
+    surface_back = Blitbuffer.COLOR_WHITE,     -- windows behind it: the same, everything is flat
     line_front = Blitbuffer.Color8(0x80),      -- outline of the front window
     line_back = Blitbuffer.Color8(0xCC),       -- outline of windows behind
     line_dialog = Blitbuffer.Color8(0xA6),     -- outline of dialogs and popups

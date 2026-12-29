@@ -62,7 +62,7 @@ local steps = {
         local rows = 0
         local function look(w, depth) if type(w) == "table" and depth < 16 then if w.places then for i, r in pairs(w.places()) do rows = rows + 1 log("row", i, r.y, r.h, w.dimen.h) end return end for i = 1, #w do look(w[i], depth + 1) end end end
         look(UIManager:getTopmostVisibleWidget(), 0)
-        check(rows == 3, "the buttons are there too, on the same page: " .. rows)
+        check(rows == 2, "the buttons are there too, on the same page: " .. rows)
         check(near(seen(patch("primary")), { 0x60, 0xcd, 0xff }, 0), "the patch is the colour itself: " .. say(seen(patch("primary"))))
         check(near(seen(patch("background")), { 0x0e, 0x1e, 0x42 }, 0), "also a dark one: " .. say(seen(patch("background"))))
         tap(patch("primary"))
@@ -87,7 +87,7 @@ local steps = {
     function()
         shot("red")
         local c = Style.palette(true).accent
-        check(near(Theme.seen(c, Theme.shown(true).middle, true), { 255, 23, 49 }, 6), "and all controls: " .. say(c))
+        check(near(Theme.seen(c, Theme.shown(true).middle, true), { 255, 30, 66 }, 6), "and all controls: " .. say(c))
         button("Standard colour")
         check(Theme.current().colors.primary == "#60cdff", "back to the standard colour")
         button("Done")

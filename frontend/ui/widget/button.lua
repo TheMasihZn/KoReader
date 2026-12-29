@@ -79,7 +79,6 @@ local Button = InputContainer:extend{
     text_font_bold = true,
     menu_style = nil, -- see init()
     windows_look = nil, -- drawn as a Windows button (apps/kos/winstyle.lua)
-    accent = nil, -- with windows_look: the button Enter presses, filled with the accent colour
     vsync = nil, -- when "flash_ui" is enabled, allow bundling the highlight with the callback, and fence that batch away from the unhighlight. Avoid delays when callback requires a "partial" on Kobo Mk. 7, c.f., ffi/framebuffer_mxcfb for more details.
 }
 
@@ -137,7 +136,7 @@ function Button:init()
     local reference_height = self.height
     if self.text then
         local text = self.checked_func == nil and self.text or self:getDisplayText()
-        local fgcolor = self.enabled and self:_textColor() or Blitbuffer.COLOR_DARK_GRAY
+        local fgcolor = self.enabled and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_DARK_GRAY
         local face = Font:getFace(self.text_font_face, self.text_font_size)
         local max_width = self.max_width or self.width
         if max_width then
@@ -199,7 +198,7 @@ function Button:init()
                         height_adjust = true,
                         height_overflow_show_ellipsis = true,
                         fgcolor = fgcolor,
-                        bgcolor = self.background or self.windows_look and require("apps/kos/winstyle").buttonColor(self.accent) or nil,
+                        bgcolor = self.background,
                         bold = self.text_font_bold,
                         face = Font:getFace(self.text_font_face, new_size),
                     }
@@ -294,7 +293,7 @@ function Button:init()
         padding_right = self.padding_h,
         self.label_container
     }
-    if self.windows_look then require("apps/kos/winstyle").buttonFrame(self.frame, self.accent) end
+    if self.windows_look then require("apps/kos/winstyle").buttonFrame(self.frame) end
     if self.preselect then
         self.frame.invert = true
     end
@@ -347,12 +346,6 @@ function Button:init()
             return false
         end
     end
-end
-
-function Button:_textColor()
-    -- white on the accent colour; dark mode has a light accent with black text, and night mode inverts the screen:
-    -- both ways that is white here
-    return self.accent and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK
 end
 
 function Button:getMinNeededWidth()
@@ -412,7 +405,7 @@ end
 function Button:enable()
     if not self.enabled then
         if self.text then
-            self.label_widget.fgcolor = self:_textColor()
+            self.label_widget.fgcolor = Blitbuffer.COLOR_BLACK
             if self.label_widget.update then -- using a TextBoxWidget
                 self.label_widget:update() -- needed to redraw with the new color
             end
@@ -442,7 +435,7 @@ end
 function Button:disableWithoutDimming()
     self.enabled = false
     if self.text then
-        self.label_widget.fgcolor = self:_textColor()
+        self.label_widget.fgcolor = Blitbuffer.COLOR_BLACK
     else
         self.label_widget.dim = false
     end

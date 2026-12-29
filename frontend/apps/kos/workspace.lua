@@ -247,24 +247,13 @@ function Pane:paintTo(bb, x, y)
         bb:paintBorder(x, y, w, h, border, self[1].color) -- over content that is too long
         return
     end
-    -- Windows 11: floating windows have a soft shadow and round corners, the others are square.
+    -- Floating windows have a hairline and round corners, the others are square. Flat: no shadow.
     local r = self.place == "float" and self.workspace.maximized ~= self and Quantum.scale(8) or 0
     local line = Blitbuffer.Color8(focused and 0xA8 or 0xD0)
     if r == 0 then
         put(x, y, w, h)
         bb:paintBorder(x, y, w, h, border, line)
         return
-    end
-    if not Device:hasEinkScreen() and opacity == 1 then
-        local s = Quantum.scale(focused and 10 or 5)
-        local step = math.max(1, math.floor(s / 5))
-        for d = s, step, -step do -- only what is seen beside the window, not the whole of it
-            local up, down = math.floor(d / 2), d
-            bb:darkenRect(x - d, y - up, w + 2 * d, up + r, 0.025)
-            bb:darkenRect(x - d, y + h - r, w + 2 * d, down + r, 0.025)
-            bb:darkenRect(x - d, y + r, d, h - 2 * r, 0.025)
-            bb:darkenRect(x + w, y + r, d, h - 2 * r, 0.025)
-        end
     end
     for row = 0, r - 1 do -- the rows of the round corners are shorter
         local dy = r - row - 0.5

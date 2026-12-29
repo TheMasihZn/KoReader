@@ -96,10 +96,10 @@ function Tile:init()
     local dp = function(v) return math.max(1, math.floor(v * self.ppd + 0.5)) end
     local D = QuickTiles.DP
     local active = self.state.active
-    -- on = a deep blue that keeps the text readable, off = a quiet panel; both from the one palette (apps/kos/winstyle.lua)
+    -- flat: no ground behind a tile; what is on has its icon in the primary colour (apps/kos/winstyle.lua)
     local Style = require("apps/kos/winstyle")
     local palette = Style.palette(Style.dark())
-    local bg = Style.color(active and palette.on or palette.off)
+    local bg = Style.color(palette.off)
     local fg = Blitbuffer.COLOR_BLACK
     local sub_fg = active and fg or Style.color(palette.text2)
     local border = self.selected and dp(3) or 0
@@ -118,7 +118,7 @@ function Tile:init()
         args.icon, args.file = "kos.qs.plugin", nil
         icon = IconWidget:new(args)
     end
-    icon = Inked:new{ icon = icon, color = fg, size = icon_size }
+    icon = Inked:new{ icon = icon, color = active and Style.color(palette.accent) or fg, size = icon_size }
 
     local label = require("apps/kos/winstyle").fit{
         text = _(self.tile.title),

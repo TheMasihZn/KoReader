@@ -56,7 +56,6 @@ function SceneWidget:getSize() return self.dimen end
 function SceneWidget:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
-    bb:paintBorder(x, y, self.dimen.w, self.dimen.h, 1, Blitbuffer.Color8(0xA0))
     -- the letters shrink with a low picture, so that they do not lie on the curves
     local size = math.max(11, math.min(22, math.floor(self.dimen.h / Screen:scaleBySize(100) * 8)))
     local face = Font:getFace("smallinfofont", size)

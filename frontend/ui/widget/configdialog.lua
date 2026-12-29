@@ -895,7 +895,7 @@ function MenuBar:initWindowsLook(height, side, spacing)
         local p = WinStyle.painter(bb, bx, by)
         local one = WinStyle.dp(1)
         p:rect(0, 0, width, height, p.c.bar)
-        p:rect(0, 0, width, one, p.c.bar_line)
+        p:rect(0, 0, width, one, p.c.stroke)
         if open then
             local ox = mirrored and width - open.x - open.w or open.x
             local line_w, line_h = WinStyle.dp(16), WinStyle.dp(3)

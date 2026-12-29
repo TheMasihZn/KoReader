@@ -54,7 +54,7 @@ function T.hex(rgb)
     return out
 end
 
-local BLACK, WHITE, DEEP = { 0, 0, 0 }, { 255, 255, 255 }, { 6, 2, -2 }
+local BLACK, WHITE = { 0, 0, 0 }, { 255, 255, 255 }
 local function kit() return require("apps/kos/material") end
 
 --- Pure: does this background want white text?
@@ -69,17 +69,13 @@ function T.apart(rgb, from, to, least)
     return to
 end
 
---- Pure: the colours that are painted for a list of colours. The background is a gradient that ends in the chosen colour.
+--- Pure: the colours that are painted for a list of colours. The background is the chosen colour, everywhere.
 -- A colour nobody could see on the background goes a little towards the ink; what lies under ink goes towards the background.
 function T.solve(colors)
     local bg = T.rgb(colors.background)
     local dark = T.isDark(bg)
     local ink = dark and WHITE or BLACK
-    local top = {} -- these numbers give the built-in themes the gradients they had before
-    for i = 1, 3 do
-        top[i] = math.floor((dark and math.max(0, math.min(bg[i], (bg[i] + DEEP[i]) / 2)) or math.min(255, bg[i] + (257 - bg[i]) * 0.6)) + 0.5)
-    end
-    local middle = kit().mix(top, bg, 0.5)
+    local top, middle = bg, bg -- flat: the same colour at every x and y (masih, 2026-12-29)
     return {
         dark = dark, ink = ink, background = bg, top = top, middle = middle,
         primary = T.apart(T.rgb(colors.primary), middle, ink, 3),

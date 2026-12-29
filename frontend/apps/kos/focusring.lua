@@ -75,9 +75,9 @@ function Ring.paint(p, slots, items, refresh)
         local x, y = math.floor(slot.x - size / 2 + 0.5), math.floor(slot.y - size / 2 + 0.5) + 2 * Style.pad()
         local bx = x + math.floor((size - round) / 2)
         local function button(q)
-            q:round(bx, y, round, round, math.floor(round / 2), (item.on or slot.ring == 0) and c.on or c.off)
+            q:round(bx, y, round, round, math.floor(round / 2), c.off) -- flat: no disc; what is on has its icon in the primary colour
             local ix, iy = bx + math.floor((round - icon) / 2), y + math.floor((round - icon) / 2)
-            if item.icon_file then Style.paintIcon(q.bb, item.icon_file, q.x + ix, q.y + iy, icon) else q:icon(item.icon, ix, iy, icon) end
+            if item.icon_file then Style.paintIcon(q.bb, item.icon_file, q.x + ix, q.y + iy, icon, item.on and c.accent) else q:icon(item.icon, ix, iy, icon, item.on and c.accent) end
         end
         button(p)
         p:text(item.text, x, y + round + dp(1), size, c.text, { size = 10, align = "center", middle = dp(15) })

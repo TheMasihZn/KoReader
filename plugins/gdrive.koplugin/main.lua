@@ -426,9 +426,9 @@ function Plugin:launchApp()
             -- Institutional Gray dark Material palette matching Masih's Drive screenshot
             local pal = Material.palette(true, "balanced")
             local bg_canvas   = Blitbuffer.gray(pal.bg / 255)
-            local bg_pill     = Blitbuffer.gray(pal.surface_hi / 255)
-            local bg_chip     = Blitbuffer.gray(pal.surface_mid / 255)
-            local bg_accent   = Blitbuffer.gray(math.min(1, (pal.surface_top + 28) / 255))
+            local bg_pill     = bg_canvas -- flat: nothing has a ground of its own
+            local bg_chip     = bg_canvas
+            local bg_accent   = bg_canvas
             local fg_primary  = Blitbuffer.gray(pal.ink / 255)
             local fg_muted    = Blitbuffer.gray(pal.ink_muted / 255)
             local hairline    = Blitbuffer.gray(pal.outline / 255)

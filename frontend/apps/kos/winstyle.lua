@@ -28,16 +28,18 @@ function Style.enabled(settings)
     return s:nilOrTrue("kos_win_look")
 end
 
--- What is grey, as it is painted: the gradient of ui/sky.lua gives it the tone of the background. The colours are in apps/kos/theme.lua.
+-- What is grey, as it is painted: ui/sky.lua gives it the tone of the background. The colours are in apps/kos/theme.lua.
+-- Flat (masih, 2026-12-29: "everything flat, no needless background"): bars, cards, fields, buttons and what is switched off have the
+-- colour of the page. Only what is on (accent, on) or under a finger (pressed) has one of its own.
 local LIGHT = {
-    off = { 208, 211, 218 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
-    footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 }, pressed = { 229, 229, 229 },
-    text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
+    off = { 255, 255, 255 }, bar = { 255, 255, 255 }, card = { 255, 255, 255 },
+    stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 }, pressed = { 229, 229, 229 },
+    text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 },
 }
 local DARK = {
-    off = { 45, 45, 45 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
-    footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 }, pressed = { 61, 61, 61 },
-    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 },
+    off = { 0, 0, 0 }, bar = { 0, 0, 0 }, card = { 0, 0, 0 },
+    stroke = { 66, 66, 66 }, field = { 0, 0, 0 }, button = { 0, 0, 0 }, active = { 0, 0, 0 }, pressed = { 61, 61, 61 },
+    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 },
 }
 function Style.greys(dark) return dark and DARK or LIGHT end
 
@@ -357,15 +359,9 @@ function Painter:pure(x, y, w, h, r, rgb)
     Sky.pure(self.bb, self.x + x, self.y + y + r, w, h - 2 * r)
 end
 
---- A card: soft shadow (over whatever is behind), hairline, fill.
-function Painter:card(x, y, w, h, r, fill, stroke, shadow)
-    if shadow then
-        for i = 3, 1, -1 do
-            self.bb:darkenRect(self.x + x - i * 2 + r, self.y + y + h, w + i * 4 - 2 * r, i * 2, 0.06)
-            self.bb:darkenRect(self.x + x - i * 2, self.y + y + r, i * 2, h - r, 0.05)
-            self.bb:darkenRect(self.x + x + w, self.y + y + r, i * 2, h - r, 0.05)
-        end
-    end
+--- The ground of a part. It is flat: a hairline only round what lies over other things (`over`), or when the line says something (a colour other than c.stroke).
+function Painter:card(x, y, w, h, r, fill, stroke, over)
+    if not over and (stroke == self.c.stroke or not stroke) then return self:round(x, y, w, h, r, fill) end
     local b = math.max(1, Style.dp(1))
     self:round(x, y, w, h, r, stroke)
     self:round(x + b, y + b, w - 2 * b, h - 2 * b, math.max(0, r - b), fill)
@@ -493,7 +489,7 @@ function Painter:name(str, x, y, w, rgb, opts)
     return second and h + self:text(second, x, y + h, w, rgb, opts) or h
 end
 
---- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), shadow. Returns its height.
+--- One line of text. opts: size, bold, align ("left" | "center" | "right" within w). Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
     if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
@@ -502,12 +498,6 @@ function Painter:text(str, x, y, w, rgb, opts)
     local s = t:getSize()
     local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
     if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end
-    if opts.shadow then
-        local d = math.max(1, Style.dp(1))
-        t.fgcolor = Style.color({ 20, 40, 80 })
-        t:paintTo(self.bb, self.x + x + dx + d, self.y + y + d)
-        t.fgcolor = Style.color(rgb)
-    end
     t:paintTo(self.bb, self.x + x + dx, self.y + y)
     t:free()
     return s.h
@@ -649,14 +639,8 @@ function Style.panel()
     return Panel
 end
 
---- What a button's text stands on, for text in two lines, which paints its own background.
-function Style.buttonColor(accent)
-    local c = Style.palette(Style.dark())
-    return Style.color(accent and c.accent or c.button)
-end
-
---- Makes a button's frame paint itself as a Windows button. Its margin stays clear, unlike FrameContainer's.
-function Style.buttonFrame(frame, accent)
+--- Makes a button's frame paint itself flat: only its words. Its margin stays clear, unlike FrameContainer's.
+function Style.buttonFrame(frame)
     local Geom = require("ui/geometry")
     local Material = require("apps/kos/material")
     function frame:paintTo(bb, x, y)
@@ -666,10 +650,7 @@ function Style.buttonFrame(frame, accent)
         local c = Style.palette(Style.dark())
         local m, b, r = self.margin, self.bordersize, Style.size(4)
         local w, h = size.w - 2 * m, size.h - 2 * m
-        Material.paintRoundedRect(bb, x + m, y + m, w, h, r, Style.color(accent and c.accent or c.stroke))
-        if not accent then
-            Material.paintRoundedRect(bb, x + m + b, y + m + b, w - 2 * b, h - 2 * b, math.max(0, r - b), Style.color(c.button))
-        end
+        Material.paintRoundedRect(bb, x + m, y + m, w, h, r, Style.color(c.button))
         self[1]:paintTo(bb, x + m + b + self._padding_left, y + m + b + self._padding_top)
         if self.invert then bb:invertRect(x + m, y + m, w, h) end
     end
@@ -680,7 +661,7 @@ function Style.accent()
     return Style.enabled() and Style.color(Style.palette(Style.dark()).accent) or nil
 end
 
---- Makes the frame of a text field paint itself as in Windows 11: a hairline with round corners and a darker lower
+--- Makes the frame of a text field paint itself flat: no frame, only the lower
 -- edge, which is a thick line in the accent colour while the field is the one being typed in.
 function Style.textField(frame, input)
     local paint = frame.paintTo
@@ -693,9 +674,8 @@ function Style.textField(frame, input)
         local m = self.margin
         local fx, fy, fw, fh, r = x + m, y + m, size.w + 2 * border - 2 * m, size.h + 2 * border - 2 * m, Style.size(4)
         local round = require("apps/kos/material").paintRoundedRect
-        round(bb, fx, fy, fw, fh, r, Style.color(c.stroke))
         local white = require("ffi/blitbuffer").COLOR_WHITE -- what the text itself is painted on
-        round(bb, fx + one, fy + one, fw - 2 * one, fh - 2 * one, r - one, white)
+        round(bb, fx, fy, fw, fh, r, white)
         paint(self, bb, x, y)
         self.bordersize = border
         self._padding_left, self._padding_top = self._padding_left - border, self._padding_top - border
@@ -717,24 +697,6 @@ function Style.checkBox(bb, x, y, size, checked, enabled)
     else
         round(bb, x, y, size, size, r, Style.color(enabled and c.pill or c.stroke))
         round(bb, x + one, y + one, size - 2 * one, size - 2 * one, math.max(0, r - one), Style.color(c.field))
-    end
-end
-
---- The grey band behind the buttons of a message window. `pad` = padding of the dialog's frame.
-function Style.footer(button_table, pad)
-    if not Style.enabled() then return end
-    local grey = Style.color(Style.palette(Style.dark()).footer)
-    button_table.sep_color = grey
-    button_table:free()
-    button_table:init()
-    local paint = button_table.paintTo
-    button_table.paintTo = function(self, bb, x, y)
-        local size = self:getSize()
-        local r = require("ui/size").radius.window
-        local paintRound = require("apps/kos/material").paintRoundedRect
-        paintRound(bb, x - pad, y, size.w + 2 * pad, size.h, r, grey)
-        bb:paintRectRGB32(x - pad, y, size.w + 2 * pad, math.max(0, size.h - r), grey)
-        paint(self, bb, x, y)
     end
 end
 

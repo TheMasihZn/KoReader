@@ -225,7 +225,6 @@ local function barClass()
         local dp, c = Style.dp, p.c
         local w, h = self.width, self.height
         p:rect(0, 0, w, h, c.bar)
-        p:rect(0, 0, w, math.max(1, dp(1)), c.bar_line)
 
         local Windows = require("apps/kos/windows")
         local StartPage = require("apps/kos/startpage")

@@ -653,7 +653,7 @@ local function paneClass()
                 y = y + dp(13)
             else
                 if place.path and place.path == fm.file_chooser.path then
-                    p:round(dp(5), y + dp(2), w - dp(10), row - dp(4), Style.size(4), c.bar_line)
+                    p:round(dp(5), y + dp(2), w - dp(10), row - dp(4), Style.size(4), c.pressed)
                     p:round(dp(5), y + dp(10), dp(3), row - dp(20), dp(1), c.accent)
                 end
                 p:labelled(place.icon, place.text, dp(16), y, w - dp(26), row, c.text, { size = 14 }, place.colour)
