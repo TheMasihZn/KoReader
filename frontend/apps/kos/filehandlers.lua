@@ -111,7 +111,8 @@ end
 --- Every way to open a file, best first: { { id, title, open = function() end, runs = bool } }.
 -- `document` opens it in the reader (nil when the reader can't). `all` adds the ways that work for any file.
 -- Second result: how many of them belong to this type.
-function FileHandlers:choices(file, document, all)
+-- `ui`: the Files it is opened from.
+function FileHandlers:choices(file, document, all, ui)
     local entry = FileTypes.find(file)
     local list, seen = {}, {}
     local function add(id, choice)
@@ -127,21 +128,21 @@ function FileHandlers:choices(file, document, all)
         if h then add(action, app(h))
         elseif action == "document" then
             add(action, document and { title = _("Open as a document"), open = document })
-        else add(action, OpenFile.choice(action, file)) end
+        else add(action, OpenFile.choice(action, file, ui)) end
     end
     for _, h in ipairs(self:forFile(file)) do add("app:" .. h.id, app(h)) end
     if document then add("document", { title = _("Open as a document"), open = document }) end
     local own = #list
     if all then
-        for _, action in ipairs(OpenFile.ANY) do add(action, OpenFile.choice(action, file)) end
+        for _, action in ipairs(OpenFile.ANY) do add(action, OpenFile.choice(action, file, ui)) end
     end
     return list, own
 end
 
 --- Asks what to open a file with. "Always" writes the answer into the user's list of types.
-function FileHandlers:ask(file, document)
+function FileHandlers:ask(file, document, ui)
     local CheckButton = require("ui/widget/checkbutton")
-    local list, own = self:choices(file, document, true)
+    local list, own = self:choices(file, document, true, ui)
     local _entry, ext = FileTypes.find(file)
     if not _entry then ext = suffix(file) end
     if ext == "" then ext = nil end
@@ -182,15 +183,15 @@ function FileHandlers:ask(file, document)
 end
 
 --- Opens a file with the first way that works, or asks. Returns false when only the reader is left.
-function FileHandlers:open(file, document)
-    local list, own = self:choices(file, document)
+function FileHandlers:open(file, document, ui)
+    local list, own = self:choices(file, document, nil, ui)
     if own == 0 then return false end
     local first = list[1]
     if own == 1 and first.id == "document" then return false end
     -- Without a line in the list the apps are equals: ask, as before.
     local known = FileTypes.find(file)
     if first.runs and not self.tapped or not known and own > 1 then
-        self:ask(file, document)
+        self:ask(file, document, ui)
     else
         first.open()
     end
@@ -235,8 +236,8 @@ if not FileHandlers._installed then
         if orig_hasProvider(DocumentRegistry, file) then
             document = function() orig_openFile(ui, file, unpack(args, 1, args.n)) end
         end
-        if FileHandlers:open(file, document) then return end
-        if not document and not orig_hasProvider(DocumentRegistry, file, nil, true) then return FileHandlers:ask(file) end
+        if FileHandlers:open(file, document, ui) then return end
+        if not document and not orig_hasProvider(DocumentRegistry, file, nil, true) then return FileHandlers:ask(file, nil, ui) end
         return orig_openFile(ui, file, ...)
     end
     end

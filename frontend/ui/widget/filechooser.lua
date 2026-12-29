@@ -118,13 +118,14 @@ function FileChooser:getPathList(path, collate, dirs, files)
     local ok, iter, dir_obj = pcall(lfs.dir, path)
     if ok then
         unreadable_dir_content[path] = nil
+        local inside = require("apps/kos/packages").origin(path) -- in a package nothing is hidden
         for f in iter, dir_obj do
-            if self.show_hidden or not util.stringStartsWith(f, ".") then
+            if inside or self.show_hidden or not util.stringStartsWith(f, ".") then
                 local fullpath = path.."/"..f
                 local attributes = lfs.attributes(fullpath) or {}
                 local item = true
                 if attributes.mode == "directory" and f ~= "." and f ~= ".."
-                        and self:show_dir(f) then
+                        and (inside or self:show_dir(f)) then
                     if FileChooser.show_flat_view and self.is_fm then
                         self:getPathList(fullpath, collate, dirs, files)
                     else
@@ -135,7 +136,7 @@ function FileChooser:getPathList(path, collate, dirs, files)
                     end
                 -- Always ignore macOS resource forks.
                 elseif attributes.mode == "file" and not util.stringStartsWith(f, "._")
-                        and self:show_file(f, fullpath) then
+                        and (inside or self:show_file(f, fullpath)) then
                     if collate then -- when collate == nil count only to display in folder mandatory
                         item = self:getListItem(path, f, fullpath, attributes, collate)
                     end
@@ -362,6 +363,8 @@ function FileChooser:changeToPath(path, focused_path)
         real_path = ffiUtil.realpath(path ~= "" and path or "/")
     end
     path = real_path
+    local folder, file = require("apps/kos/packages").leave(path) -- up from a package: back to where its file is
+    if folder then return self:changeToPath(folder, file) end
     self.path = path
 
     if focused_path then

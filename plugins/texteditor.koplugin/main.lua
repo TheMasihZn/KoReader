@@ -435,7 +435,7 @@ function TextEditor:checkEditFile(file_path, from_history, possibly_new_file, ca
         local file = io.open(file_path, "r+b")
         if file then
             file:close()
-            readonly = false
+            readonly = require("apps/kos/packages").origin(file_path) ~= nil -- a look inside a package
         end
         -- Don't check size if coming from history: user had already confirmed it
         if not from_history and attr.size > self.min_file_size_warn then

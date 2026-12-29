@@ -9,7 +9,7 @@ Both are CSV with the header  extensions,type,title,open,like,about  (columns ar
     extensions  without the first dot, separated by spaces; may hold a dot ("simulation.zip")
     type        what `type:` says in a ---record header; it finds the line for files with any extension
     open        what can open it, best first, separated by spaces:
-                run (in a sandbox)  ide (IntelliJ)  apkproject (an .apk taken apart)  text (text editor)  document (the reader)  inside (look into the ZIP)
+                run (in a sandbox)  ide (IntelliJ)  apkproject (an .apk taken apart)  text (text editor)  document (the reader)  inside (Files goes into it: apps/kos/packages.lua)
                 vlc (films and sounds)  android (another Android app)  app:<id> (a UniOS app)  program:<name> (a program of the user, Q/Apps/Claude/<name>)
     like        an extension with the same syntax, for colours and icons
 
