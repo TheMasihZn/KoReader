@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (216)
+## kos modules (218)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -164,6 +164,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **filewatch**: [frontend/apps/kos/filewatch.lua](frontend/apps/kos/filewatch.lua) — The master record of a running UniOS: takes what apps/kos/filegate.lua saw into apps/kos/masterrecord.lua, finds the files that came past it (C code, shell commands, Linux program…
 - **flatstyle**: [frontend/apps/kos/flatstyle.lua](frontend/apps/kos/flatstyle.lua) — Flat, Material-style look for UniOS: calm "paper" tones, soft lines, nothing that shouts. Meant for e-paper-like reading and developer tools.
 - **flowaround**: [frontend/apps/kos/flowaround.lua](frontend/apps/kos/flowaround.lua) — FlowAround: text and items make room for a keyboard, like text around a picture in a document (masih 2026-12-23). For screens that UniOS lays out itself; what it doesn't lay out i…
+- **focusring**: [frontend/apps/kos/focusring.lua](frontend/apps/kos/focusring.lua) — The controls of UniOS around the focus (apps/kos/ui/focus.lua): on Home they always stand there, elsewhere the button beside Back on the bar opens them around the finger, over the…
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
 - **fourierseed**: [frontend/apps/kos/fourierseed.lua](frontend/apps/kos/fourierseed.lua) — FourierSeed: Fourier-domain signal processing used strictly as a generative seed for low-pixel-budget artistic motion in UniOS [KNOWN SIGNAL PROCESSING].
 - **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — [==[--
@@ -257,6 +258,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **reachkeys**: [frontend/apps/kos/reachkeys.lua](frontend/apps/kos/reachkeys.lua) — Reach keyboard: lays the keys out inside the area a thumb can reach, whatever its shape (masih 2026-12-23): a rectangle, a circle, or any outline the user drew (a polygon), even o…
 - **recordheader**: [frontend/apps/kos/recordheader.lua](frontend/apps/kos/recordheader.lua) — Lossless .record header construct & centralized custom file-type detection for UniOS.
 - **resources**: [frontend/apps/kos/resources.lua](frontend/apps/kos/resources.lua) — Which variant of a layout, text or picture fits here and now, the way Android picks resources.
+- **restkeyboard**: [frontend/apps/kos/restkeyboard.lua](frontend/apps/kos/restkeyboard.lua) — The keyboard that is always there (masih, 2026-12-29): UniOS's keyboard stays open under every program and under Home, and the page ends above it. It goes only when the user puts…
 - **restrouter**: [frontend/apps/kos/restrouter.lua](frontend/apps/kos/restrouter.lua) — REST router. A request is { method, path, body, client, local_ui }, an answer is status, table. Telegram messages, HTTP requests on this device and the laptop bridge all end up he…
 - **routesview**: [frontend/apps/kos/routesview.lua](frontend/apps/kos/routesview.lua) — Shows the REST routes (built-in and added) on screen, beside the IDE and the embedded model. A route that waits for approval gets Approve and Remove buttons: approval can only hap…
 - **runner**: [frontend/apps/kos/runner.lua](frontend/apps/kos/runner.lua) — Runner: tap a compiled file (.kos, .zip, .record) and KOReader looks inside it for what can run, then sends the run request to the system underneath (Android, or the Kindle's Linu…
@@ -312,7 +314,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **winlist**: [frontend/apps/kos/winlist.lua](frontend/apps/kos/winlist.lua) — The Windows look for KOReader's full-screen lists of books and files: History, Favorites, the collections and the results of a file search. The list itself stays KOReader's Menu;…
 - **winstart**: [frontend/apps/kos/winstart.lua](frontend/apps/kos/winstart.lua) — The Windows 11 Start menu: a card above the taskbar with a search field, the apps as a grid (Pinned) or as an A to Z list (All), and power at the bottom. Swipe or use the arrows t…
 - **winstyle**: [frontend/apps/kos/winstyle.lua](frontend/apps/kos/winstyle.lua) — The Windows 11 look of UniOS: colours, icons and a small drawing kit shared by the desktop (windesktop.lua), the taskbar (wintaskbar.lua), the Start menu (winstart.lua) and the ti…
-- **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The taskbar: Home and the apps in the middle; Wi-Fi, battery and the clock on the right. The Home button opens the page with the open windows, all programs, the switches and searc…
+- **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The taskbar, counted from the hand (setting kos_hand): Back, Home, the controls, the voice, the apps; Wi-Fi, battery and the clock at the far end. With the right hand Back lies at…
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's icon and name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left. A…
 - **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
 - **wordfeed**: [frontend/apps/kos/wordfeed.lua](frontend/apps/kos/wordfeed.lua) — WordFeed: each word finished on a keyboard, with the line a finger would glide along its keys (masih 2026-12-29: every typed word appears in the Characters program, drawn as the s…
@@ -382,7 +384,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (192)
+## Tools and tests (196)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -413,6 +415,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/export_training_corpus.lua](tools/corridor/export_training_corpus.lua)
 - [tools/corridor/fit_test.lua](tools/corridor/fit_test.lua)
 - [tools/corridor/flowaround_test.lua](tools/corridor/flowaround_test.lua)
+- [tools/corridor/focus_test.lua](tools/corridor/focus_test.lua)
 - [tools/corridor/framelog_test.lua](tools/corridor/framelog_test.lua)
 - [tools/corridor/functioncases_test.lua](tools/corridor/functioncases_test.lua)
 - [tools/corridor/gappad_test.lua](tools/corridor/gappad_test.lua)
@@ -538,12 +541,14 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/completeness.lua](tools/windowTests/completeness.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
+- [tools/windowTests/dock.lua](tools/windowTests/dock.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
 - [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
+- [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
 - [tools/windowTests/inside.lua](tools/windowTests/inside.lua)
@@ -569,6 +574,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
 - [tools/windowTests/telegramStandIn.py](tools/windowTests/telegramStandIn.py)
+- [tools/windowTests/texkeys.lua](tools/windowTests/texkeys.lua)
 - [tools/windowTests/themes.lua](tools/windowTests/themes.lua)
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
