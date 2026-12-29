@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (207)
+## kos modules (208)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -243,6 +243,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **qfractal**: [frontend/apps/kos/qfractal.lua](frontend/apps/kos/qfractal.lua) — Q fractal: Q inside Q inside Q. Pure Lua (5.1-5.5, LuaJIT); the file system is passed in, so the same code runs in KOReader, Termux or a test. Spec: doc/qFractal.md.
 - **qpixels**: [frontend/apps/kos/qpixels.lua](frontend/apps/kos/qpixels.lua) — Q pixels: any bytes as a colour image and back, losslessly. Used for `.integral.png` when an integral grows large (masih: information encoded in colour space; every pixel is one l…
 - **qsettings**: [frontend/apps/kos/qsettings.lua](frontend/apps/kos/qsettings.lua) — QSettings: every setting lives in Q and reaches every other Q.
+- **qshare**: [frontend/apps/kos/qshare.lua](frontend/apps/kos/qshare.lua) — Sharing from Files: a copy of a file or folder goes into <Q>/Shared, which every device of Q gets with its next sync.
 - **qsink**: [frontend/apps/kos/qsink.lua](frontend/apps/kos/qsink.lua) — Q sink: push the whole Q one level into the fractal, keep what is needed on top, and write the integral that makes the lower levels unnecessary to read. Pure Lua (5.1-5.5, LuaJIT)…
 - **qstate**: [frontend/apps/kos/qstate.lua](frontend/apps/kos/qstate.lua) — QState: one active state, saved only as its changes. Pure Lua (5.1-5.4, LuaJIT); the file system is passed in, so KOReader, a PC script and the tests run the same code. Spec and d…
 - **qtsv**: [frontend/apps/kos/qtsv.lua](frontend/apps/kos/qtsv.lua) — QTsv: tiny tab-separated tables in Q (glossary, references). First line is the header; each row is one line; a tab, newline or backslash inside a value is written as \t, \n or \\.…
@@ -373,7 +374,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (182)
+## Tools and tests (184)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -537,6 +538,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/leave.lua](tools/windowTests/leave.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
+- [tools/windowTests/loads.lua](tools/windowTests/loads.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
@@ -549,6 +551,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/rescale.lua](tools/windowTests/rescale.lua)
 - [tools/windowTests/room.lua](tools/windowTests/room.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
+- [tools/windowTests/share.lua](tools/windowTests/share.lua)
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
 - [tools/windowTests/telegramStandIn.py](tools/windowTests/telegramStandIn.py)

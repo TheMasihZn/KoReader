@@ -284,6 +284,17 @@ function STEPS.diceForecast()
     }
 end
 
+function STEPS.qFolder()
+    return {
+        root = function(folders, koreader, storage, chosen)
+            local there = {}
+            for _, f in ipairs(folders) do there[f] = "directory" end
+            return (require("apps/kos/qfractal").resolveRoot({ kind = function(p) return there[p] end },
+                { setting = chosen, kodir = koreader, home = storage }))
+        end,
+    }
+end
+
 function STEPS.loadingPlaceholder()
     return {
         bubble = function(...)
