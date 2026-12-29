@@ -25,7 +25,8 @@ local function run(check)
         check(svg == nil or not had[svg], "two apps share an icon: " .. id .. ", " .. tostring(had[svg]))
         if svg then
             had[svg] = id
-            check(not Icons.hasColour(svg), "black and white only: " .. id)
+            check(not Icons.hasColour(svg), "black only: " .. id)
+            check(select(2, svg:gsub("<%a+ ", "")) == 2 and svg:find('<path fill="#000" d="', 1, true) and not Icons.withoutTile(svg), "a sign on nothing: " .. id)
         end
     end
     for id in registry:gmatch('{ id = "([%w_]+)"') do app(id) end
@@ -57,10 +58,9 @@ local function run(check)
     -- Holy Cart symbols as icons
     local suits = dofile("plugins/icons.koplugin/holycart.lua")
     check(#suits == Icons.SUITS, "number of suits")
-    for _, tile in ipairs{ "black", "white", "none" } do
-        local svg = Icons.suitSVG(suits[59], { tile = tile })
-        check(svg:match("^<svg .*</svg>\n$") and not Icons.hasColour(svg), "suit on tile " .. tile)
-    end
+    local svg = Icons.suitSVG(suits[59])
+    check(svg:match("^<svg .*</svg>\n$") and not Icons.hasColour(svg), "a suit is black")
+    check(Icons.withoutTile(svg) == nil, "a suit has no tile")
     check(Icons.hasColour(Icons.suitSVG(suits[1], { color = "#c8102e" })), "a red suit has a colour")
     local inside = true
     for v in Icons.suitPath(suits[7], 0.3, 9):gmatch("[%d%.]+") do inside = inside and tonumber(v) >= 9 and tonumber(v) <= 39 end

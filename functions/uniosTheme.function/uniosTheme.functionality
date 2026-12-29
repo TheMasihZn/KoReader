@@ -24,9 +24,9 @@ at a point, u from left to right and v from top to bottom, both 0 to 1.
 
 ## Rules
 
-- Night is the first look, day comes with the tile "Night mode". Setting kos_sky: "on" or "off".
+- Night is the first look, also where there is no kernel to draw the sky; day comes with the tile "Night mode". Setting kos_sky: "on" or "off".
 - Not on e-ink: there white paper is the best background. If the kernel is older and lacks the functions, the old look stays.
-- Black icon tiles would vanish at night: their black becomes 52,80,127, white stays white. Icons in lines are turned round.
+- Icons are black signs on nothing (function uniIcon); at night they are turned round like all black ink.
 - A program paints no background and sets no colour of its own, except pictures and data that mean something by their colour.
 
 ## Translate
