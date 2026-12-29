@@ -432,7 +432,9 @@ function FileWatch.ask(after)
             if after then after() end
         end },
     }
-    dialog = require("ui/widget/buttondialog"):new{ title = text, buttons = rows, tap_close_callback = function() FileWatch.dialog = nil end }
+    dialog = require("ui/widget/buttondialog"):new{ title = text, buttons = rows,
+        modal = true, -- Home opened meanwhile must not hide it
+        tap_close_callback = function() FileWatch.dialog = nil end }
     FileWatch.dialog = dialog
     ui():show(dialog)
 end
