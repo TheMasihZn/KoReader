@@ -20,10 +20,13 @@ local calls, pending = {}, "dog\ten\t0\t3.4\td:0.3,0.5;o:0.8,0.17;g:0.45,0.5"
 F._device = { listen = function(on) calls[#calls + 1] = on end, take = function() local p = pending pending = "" return p end }
 local got
 local id = F.subscribe(function(e) got = e end)
+check(got and got.word == "dog" and got.source == "phone" and #got.path == 3, "phone words taken when listening starts")
 F.emit{ word = "ab", path = path }
 check(got and got.word == "ab", "listener hears a word")
 check(calls[1] == true, "the first listener starts the phone's words")
-check(F.poll() and got.word == "dog" and got.source == "phone" and #got.path == 3, "phone words polled")
+pending = "cat\ten\t1\t3.4\tc:0.6,0.8;a:0.1,0.5;t:0.4,0.17"
+F.wake()
+check(got.word == "cat" and got.swiped, "phone words taken on a wake")
 check(not F.poll(), "nothing new")
 got = nil
 F.emit{ word = "" }

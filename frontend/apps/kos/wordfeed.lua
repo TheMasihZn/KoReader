@@ -19,7 +19,8 @@ typing). The keyboards only announce; the Characters program (thread "Build the 
 
 Nothing is kept on disk and nothing comes from password, number, no-suggestion or private fields, the terminal or
 code (monospace) fields: the keyboards only call WordFeed.emit where they learn words. A word from the phone keyboard
-arrives through WordFeed.fromPhone (same entry, source "phone").
+arrives through WordFeed.fromPhone (same entry, source "phone"), taken when the launcher wakes Lua (WordFeed.wake from
+apps/kos/androidbars.lua), which it does after each word and when UniOS comes to the front.
 ]]
 local WordFeed = {}
 
@@ -67,8 +68,6 @@ local function take()
     return ok and s or nil
 end
 
-WordFeed.POLL_S = 0.5
-
 --- Takes the phone keyboard's words and hands them to the listeners; true when any came.
 function WordFeed.poll()
     local s = take()
@@ -77,14 +76,10 @@ function WordFeed.poll()
     return true
 end
 
-local function schedule()
-    local ok, UIManager = pcall(require, "ui/uimanager")
-    if not ok then return end
-    UIManager:scheduleIn(WordFeed.POLL_S, function()
-        if count == 0 then return end
-        WordFeed.poll()
-        schedule()
-    end)
+--- The launcher woke Lua (after each phone word, and when UniOS comes to the front): androidbars.lua calls this.
+-- No timer: nothing runs while no word comes.
+function WordFeed.wake()
+    if count > 0 then WordFeed.poll() end
 end
 
 --- Starts listening; the phone keyboard's words are only kept while someone listens.
@@ -92,7 +87,7 @@ function WordFeed.subscribe(fn)
     next_id = next_id + 1
     listeners[next_id] = fn
     count = count + 1
-    if count == 1 then listen(true) schedule() end
+    if count == 1 then listen(true) WordFeed.poll() end
     return next_id
 end
 

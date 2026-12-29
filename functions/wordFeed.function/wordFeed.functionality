@@ -22,7 +22,7 @@ or the next swipe; swiped words count. The keyboard then emits {word, lang, layo
 at, aspect, keys, path} to every listener (a failing listener is ignored). The phone keyboard (another process of the
 same APK) sends word<TAB>layout<TAB>swiped 0/1<TAB>aspect<TAB>c:x,y;c:x,y... as an in-APK broadcast; UniOS keeps at most
 64 lines in memory, only while Lua listens (the first subscribe starts it, the last unsubscribe stops and forgets), and
-Lua takes them every 0.5 s, making the path from the keys.
+Lua takes them when the launcher wakes it (after each word, and when UniOS comes to the front), making the path from the keys; no timer.
 
 ## Rules
 
