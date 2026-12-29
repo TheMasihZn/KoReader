@@ -102,7 +102,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (202)
+## kos modules (204)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -260,6 +260,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **servicecenter**: [frontend/apps/kos/servicecenter.lua](frontend/apps/kos/servicecenter.lua) — ServiceCenter: adaptive ping-pong message cadence predictor + reusable one-tap Service & Automation Hub (Google Colab background workers, Google Services/Actions, local Gemma/LLM…
 - **services**: [frontend/apps/kos/services.lua](frontend/apps/kos/services.lua) — Services: every background service of kos is a switch.
 - **settingsmap**: [frontend/apps/kos/settingsmap.lua](frontend/apps/kos/settingsmap.lua) — The settings, grouped by what they cost: TIME (waiting, repeating, response), SPACE (memory, storage, size on screen) and ENERGY (power). The classic settings menu stays underneat…
+- **shellagent**: [frontend/apps/kos/shellagent.lua](frontend/apps/kos/shellagent.lua) — A sentence, the model on this phone, and the terminal: the model proposes a command, the terminal runs it, the model reads what came out, and so on until it has an answer. Pure Lu…
+- **shellguard**: [frontend/apps/kos/shellguard.lua](frontend/apps/kos/shellguard.lua) — May a shell command run without asking? Only when every program in it is known to do nothing but read.
 - **shortcuts**: [frontend/apps/kos/shortcuts.lua](frontend/apps/kos/shortcuts.lua) — Shortcuts: everything we built, in one list, so nothing stays invisible.
 - **simwindow**: [frontend/apps/kos/simwindow.lua](frontend/apps/kos/simwindow.lua) — Simulation window: a picture drawn from a LaTeX-art scene, the formulas of the current frame underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
 - **snapshot**: [frontend/apps/kos/snapshot.lua](frontend/apps/kos/snapshot.lua) — Snapshot file: where an unfinished discussion stands, as one plain Markdown file. Plain KOReader can open it, nothing else is needed; hand it to an agent and it continues from the…
@@ -366,7 +368,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (180)
+## Tools and tests (181)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -508,6 +510,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/update-metadata.lua](tools/update-metadata.lua)
 - [tools/wbuilder.lua](tools/wbuilder.lua)
 - [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
+- [tools/windowTests/ask.lua](tools/windowTests/ask.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
 - [tools/windowTests/blueprint.lua](tools/windowTests/blueprint.lua)

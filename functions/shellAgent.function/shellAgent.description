@@ -1,0 +1,9 @@
+Lets the language model on the device run commands in the terminal: what only reads runs at once, all else waits for a yes.
+
+Why: masih, 2026-12-29: to run commands on the operating system, the internal Termux must be fully linked with the LLM that is the heart of the system; and whatever wants to change permanent storage needs the user's direct permission.
+
+- Kind: code
+- Code: frontend/apps/kos/shellguard.lua, frontend/apps/kos/shellagent.lua, frontend/apps/kos/localmodel.lua, plugins/terminal.koplugin/ask.lua, plugins/terminal.koplugin/main.lua, plugins/terminal.koplugin/linux, plugins/terminal.koplugin/profile, plugins/qui.koplugin/main.lua, tests/kos/shellagenttest.lua, tools/windowTests/ask.lua
+- Used by: the button Ask in the terminal; the event TerminalAsk; QUI, when it has no command for a sentence
+- Check: luajit tests/kos/shellagenttest.lua; tools/windowTests/run.sh ask
+- See also: quiSentence.function (sentences about windows and lists), localModel.function (the model's server)

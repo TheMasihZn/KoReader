@@ -1,0 +1,101 @@
+{"reads": "ls"}
+{"reads": "ls -la /sdcard | sort -r | head -5"}
+{"reads": "cd /sdcard && ls"}
+{"reads": "find /sdcard -name '*.pdf' 2>/dev/null"}
+{"reads": "date +%H:%M"}
+{"reads": "df -h"}
+{"reads": "cat 'a b.txt'; pwd"}
+{"reads": "grep -c x f || echo no"}
+{"reads": "linux ls /root"}
+{"reads": "du -sh /sdcard/* | sort -h | tail -5"}
+{"reads": "echo a#b"}
+{"reads": "find . -name *.txt > /dev/null"}
+{"reads": "ls 2>&1 | wc -l"}
+{"reads": "rm a"}
+{"reads": "ls > a"}
+{"reads": "ls >a"}
+{"reads": "echo x >> f"}
+{"reads": "ls $(rm a)"}
+{"reads": "ls `rm a`"}
+{"reads": "\"ls\" a"}
+{"reads": "/tmp/ls"}
+{"reads": "l\\s"}
+{"reads": "A=1 ls"}
+{"reads": "$X a"}
+{"reads": "find . -delete"}
+{"reads": "find . -exec rm {} +"}
+{"reads": "sort -o a b"}
+{"reads": "sort -ro a b"}
+{"reads": "sort --output=a b"}
+{"reads": "sort $X"}
+{"reads": "uniq a b"}
+{"reads": "date 1212"}
+{"reads": "date -s x"}
+{"reads": "ls & rm a"}
+{"reads": "ls &"}
+{"reads": "(rm a)"}
+{"reads": "{ rm a; }"}
+{"reads": "ls | tee a"}
+{"reads": "ls | xargs rm"}
+{"reads": "sed -i s/a/b/ f"}
+{"reads": "awk 1 f"}
+{"reads": "linux rm a"}
+{"reads": "linux"}
+{"reads": "ls\nrm a"}
+{"reads": "ls\\\nrm"}
+{"reads": "cat <<E"}
+{"reads": "cat <(rm a)"}
+{"reads": "echo ${x:=1}"}
+{"reads": "tail -f a"}
+{"reads": "ls ; ; rm"}
+{"reads": ""}
+{"reads": "'unclosed"}
+{"reads": "pm uninstall x"}
+{"reads": "ls 2>a"}
+{"reads": "ls 2>/dev/nullx"}
+{"reads": "ls >/dev/null/../x"}
+{"reads": "printf -v 'a[1]' x"}
+{"reads": "env rm a"}
+{"reads": "command rm a"}
+{"reads": "ls;rm a"}
+{"reads": "ls||rm a"}
+{"reads": "ls|rm a"}
+{"reads": "! rm a"}
+{"reads": "# x\nrm a"}
+{"reads": "hostname x"}
+{"reads": "sort -k1 --o=a"}
+{"reads": "! ls"}
+{"reads": "find $X"}
+{"reads": "cat a;\nrm b"}
+{"reads": "cat a \r rm b"}
+{"reads": "find *"}
+{"reads": "find . -{delete,x}"}
+{"reads": "sort -{o,x}"}
+{"reads": "tail *"}
+{"reads": "free -h | grep Mem | awk '{print $3}'"}
+{"reads": "awk '{print > \"x\"}' a"}
+{"reads": "awk \"{print $X}\" a"}
+{"reads": "awk '{system(\"rm\")}'"}
+{"reads": "awk -f x"}
+{"reads": "sed -n '1,3p' a"}
+{"reads": "sed -n 1p a -i"}
+{"reads": "sed -n '1w x' a"}
+{"reads": "sort '-oa' b"}
+{"told": "۴ فایل", "seen": "exit 0\n4"}
+{"told": "There are 6 files", "seen": "4"}
+{"told": "1,099,511,627,776", "seen": "1099511627776"}
+{"told": "1009951162776", "seen": "1099511627776"}
+{"told": "no numbers", "seen": ""}
+{"short": "abc\u001b[31mred\u001b[0m\n\n"}
+{"short": "سلام ", "times": 300}
+{"sentence": "how many?", "model": ["run: ls | wc -l", "say: 4 files"], "shell": [[0, "4\n"]]}
+{"sentence": "how many?", "model": ["run: ls | wc -l", "say: 5 files"], "shell": [[0, "4\n"]]}
+{"sentence": "delete it", "model": ["run: rm a", "say: Deleted."], "person": ["rm a"], "shell": [[0, ""]]}
+{"sentence": "delete it", "model": ["run: rm a", "say: Deleted."], "person": ["rm b"], "shell": [[0, ""]]}
+{"sentence": "delete it", "model": ["run: rm a"], "person": [false]}
+{"sentence": "look", "model": ["run: ls", "run: ls"], "shell": [[0, ""]]}
+{"sentence": "look", "model": ["run: ls 1", "run: ls 2", "run: ls 3", "run: ls 4", "run: ls 5", "say: done"]}
+{"sentence": "look", "model": ["run: ls 1", "run: ls 2", "run: ls 3", "run: ls 4", "run: ls 5", "run: rm a"]}
+{"sentence": "look", "model": ["I would run ls"]}
+{"sentence": "look", "model": ["run: ls"], "shell": [[false, "The terminal was closed."]]}
+{"sentence": "  ", "model": []}
