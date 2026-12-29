@@ -2036,7 +2036,6 @@ function VirtualKeyboard:_formMaps()
     return maps, lang, WordForms
 end
 
---- The text just before the cursor, as code points: does it end with `chars`?
 --- The letters just before the cursor: a keyboard that is new to a field (Search opens again for each result) goes on with its word.
 local function lettersBefore(ib, isLetter)
     local chars, from = ib.charlist, ib.charpos
@@ -2046,6 +2045,7 @@ local function lettersBefore(ib, isLetter)
     return table.concat(chars, "", from, till)
 end
 
+--- The text just before the cursor, as code points: does it end with `chars`?
 local function endsWith(ib, chars)
     local p = ib.charpos or 1
     if p - 1 < #chars then return false end
