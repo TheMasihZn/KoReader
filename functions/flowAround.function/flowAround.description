@@ -6,5 +6,5 @@ Why: masih, 2026-12-23: where UniOS lays the content out itself, it wraps text a
 - Kind: code
 - Code: frontend/apps/kos/flowaround.lua, doc/keyboardLens/lens.js
 - Translations: JavaScript (doc/keyboardLens/lens.js; without grid)
-- Used by: the icons of the UniOS desktop; the text of the keyboardLens demo page
+- Used by: the icons of the UniOS desktop until Home became one page (on Home each program keeps its place and the lens shows what is covered); the text of the keyboardLens demo page
 - Check: luajit tools/corridor/flowaround_test.lua; luajit tools/corridor/functioncases_test.lua

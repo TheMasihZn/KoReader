@@ -17,7 +17,8 @@ print("pointer ok")
 local Lens = require("apps/kos/lens")
 package.loaded["device"].screen.getHeight = function() return 1700 end
 local map = assert(Lens.forKeyboard({ mode = "split", visible = true, rect = { x = 0, y = 1100, w = 1000, h = 540 },
-    gap = { x = 350, y = 1100, w = 300, h = 540 } }, { x = 0, y = 0, w = 1000, h = 1700 }))
+    gap = { x = 350, y = 1100, w = 300, h = 540 }, seam = 22 }, { x = 0, y = 0, w = 1000, h = 1700 }))
+assert(map.kind == "strip")
 local view = package.loaded["apps/kos/lensview"]
 view.active = function() return map end
 view.toScreen = function(x, y) local a, b = map:toScreen(x, y) return a or x, b or y end

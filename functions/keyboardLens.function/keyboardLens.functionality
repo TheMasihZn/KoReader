@@ -69,6 +69,7 @@ shape stay as they are. toScreen: the place with (sx - screen.x) L / W free leng
 Pair: cut the screen half way between the two halves, on the axis with the larger distance; each half is a hole in its part, reach cut
 at the line. A place belongs to the hole whose rectangle O holds it; elsewhere nothing moves.
 
+A step is taken in pieces of a quarter pixel, each with its own pace (in the strip it changes within a few pixels).
 pace: a, b = toScreen half a pixel before and after the place in the direction of the step; t = |b - a| - 1; t <= 0: 1;
 t >= 1: 1 / (1 + t); between: 1 - 1.25 t^2 + 0.75 t^3. Multiply each step (3 pixels at most) by it.
 

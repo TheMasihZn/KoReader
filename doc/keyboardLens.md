@@ -155,7 +155,7 @@ For other parts of UniOS, `require("apps/kos/lensview")`:
 - A pointer keeps its unbent x, y and is drawn at `toScreen(x, y)`. It slows down in the bent part by itself.
 - A widget put into the gap of the split keyboard gives `widget:covers()`, the rectangles it really fills. The content is
   bent into the rest. Without it the widget counts as filling the gap, and nothing is bent.
-- A stick or mouse multiplies its step by `Lens.pace(map, x, y, dx, dy)`.
+- A stick or mouse multiplies its step by `Lens.pace(map, x, y, dx, dy)`. Take it anew every quarter pixel of the step: in the strip it changes within a few pixels.
 - `KbdPlace.keyRects(place)`: the parts of the screen that keys fill.
 
 ## Measured (computer without a graphics chip, 2026-12-23)
