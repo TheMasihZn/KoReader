@@ -7,7 +7,9 @@ IntellijCommunityAndroid); here is what only Lua can tell, and what the program 
     Modules.list()    -- { { state =, id =, version =, title =, detail =, key = }, … }; empty where there is no Android
 
 States: base (this UniOS), newbase (a newer APK in the folder), used, new (from the next start on), old, bad (left out, detail
-says why), data (a big file), missing (a big file; detail names what is not in the folder).
+says why), data (a big file), missing (a big file; detail names what is not in the folder). Apps of their own (APKs), detail is the
+file: app (installed, this version), appnew (newer than what is installed), appoff (not installed), apprun (Android installs it),
+appbad (Android refused; title and why in detail).
 ]]
 
 local Modules = {}
@@ -50,6 +52,7 @@ local function device()
         running = function(text) return jniCall("modulesRunning", "(Ljava/lang/String;)I", text) end,
         forgive = function() jniCall("modulesForgive", "()V") end,
         folder = function() return jniCall("modulesFolder", "()Ljava/lang/String;") end,
+        install = function(path) return jniCall("modulesInstall", "(Ljava/lang/String;)I", path) end,
     }
 end
 
@@ -106,6 +109,8 @@ end
 function Modules.list() return Modules.parse(device().list()) end
 function Modules.forgive() device().forgive() end
 function Modules.folder() return device().folder() end
+--- Android installs or updates this APK, and asks the user only when it must. False in a UniOS from before 93.
+function Modules.install(path) return device().install(path) == 1 end
 
 --- UniOS runs: its modules of this start are good, except the ones whose program did not load. True when there was one.
 function Modules.running()
