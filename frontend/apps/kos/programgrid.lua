@@ -176,7 +176,7 @@ function Grid.paint(p, x, y, w, h, state, on)
         first[part.group] = first[part.group] or n
         if n == state.page then here[part.group] = true end
     end end
-    local iw, iy = math.floor(w / #groups), y - index_h
+    local iw, iy = Style.whole(w / #groups), y - index_h
     local size = 13
     for _i, group in ipairs(groups) do -- one size for all of them
         while size > 9 and p:measure(_(group.title), { size = size, bold = true }) > iw - dp(4) do size = size - 1 end

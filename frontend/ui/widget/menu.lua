@@ -934,6 +934,9 @@ function Menu:_build()
     -- return button
     self.page_return_arrow = self.page_return_arrow or Button:new{
         icon = "back.top",
+        icon_width = require("apps/kos/ui/quantum").size(24), -- whole q with its padding, as every key
+        icon_height = require("apps/kos/ui/quantum").size(24),
+        padding = require("apps/kos/ui/quantum").size(12),
         callback = function()
             if self.onReturn then self:onReturn() end
         end,

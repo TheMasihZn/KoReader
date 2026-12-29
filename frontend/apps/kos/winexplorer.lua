@@ -111,7 +111,7 @@ local function widthDp(px) return math.floor(px / Style.dp(100) * 100) end
 function Explorer.enabled() return Style.enabled() end
 
 -- Heights in dp. The pane and the list lie between header and taskbar.
-local CAPTION, ADDRESS, COMMANDS, HEADINGS = 40, 46, 42, 36
+local CAPTION, ADDRESS, COMMANDS, HEADINGS = 40, 40, 40, 36
 
 local function sizes(fm)
     local dp = Style.dp
@@ -282,7 +282,7 @@ local function headerClass()
         local segments = Packages().segments(self.path or "/", function(path) return fm:getPathSegments(path) end)
         local widths = {}
         for i, s in ipairs(segments) do
-            widths[i] = math.min(p:measure(s.text, { size = 14 }), math.floor(w * 0.6)) + sep + dp(8)
+            widths[i] = Style.whole(math.min(p:measure(s.text, { size = 14 }), math.floor(w * 0.6)) + sep + dp(8), true)
         end
         local px, more = x + dp(8) + ic + gap, dp(16)
         local first = Explorer.firstSegment(widths, x + w - dp(6) - px, more)
@@ -358,10 +358,10 @@ local function headerClass()
         local bh = dp(32)
         local by = y + math.floor((h - bh) / 2)
         local function search() fm.filesearcher:onShowFileSearch() end
-        local sw = wide and math.min(dp(190), math.floor(w * 0.26)) or cell
+        local sw = wide and Style.whole(math.min(dp(190), math.floor(w * 0.26))) or cell
         -- a tiny window keeps back, up and the three dots
         self.left_button = { image = { dimen = require("ui/geometry"):new{ x = p.x, y = p.y + y, w = w, h = h } } }
-        local aw = w - x - dp(4) - sw - dp(16)
+        local aw = Style.whole(w - x - dp(4) - sw - dp(16))
         if aw >= dp(64) then self:address(p, x + dp(4), by, aw, bh) end
         if wide then
             p:card(w - sw - dp(8), by, sw, bh, dp(4), c.field, c.stroke)
@@ -405,17 +405,17 @@ local function headerClass()
         local x, room, need = dp(4), w - 2 * icon_w - dp(8), 0
         for _i, b in ipairs(left) do
             local size, gap = p:beside{ size = 14 }
-            b.w = p:measure(b.label, { size = 14 }) + size + gap + dp(15)
+            b.w = Style.whole(p:measure(b.label, { size = 14 }) + size + gap + dp(15), true)
             need = need + b.w
         end
         for _i, b in ipairs(left) do
-            if need > room and not self.select_mode then b.label, b.w = nil, math.min(icon_w + dp(4), math.floor(room / #left)) end
-            b.x, b.y, b.h = x, y, h - dp(1)
+            if need > room and not self.select_mode then b.label, b.w = nil, math.min(icon_w + dp(4), Style.whole(room / #left)) end
+            b.x, b.y, b.h = x, y, h
             self:button(p, b)
             x = x + b.w
         end
-        self:button(p, { icon = "more", x = w - 2 * icon_w - dp(4), y = y, w = icon_w, h = h - dp(1), tap = all })
-        self:button(p, { icon = "settings", x = w - icon_w - dp(4), y = y, w = icon_w, h = h - dp(1), tap = menu })
+        self:button(p, { icon = "more", x = w - 2 * icon_w - dp(4), y = y, w = icon_w, h = h, tap = all })
+        self:button(p, { icon = "settings", x = w - icon_w - dp(4), y = y, w = icon_w, h = h, tap = menu })
     end
     return Header
 end
@@ -576,7 +576,7 @@ local function headingsClass()
         if id == "strcoll" or id == "natural" then
             p:icon(reverse and "sort_down" or "sort_up", name_x + dp(46), 0, Style.size(10))
         end
-        p:hit(0, 0, date_x - dp(6), h, function() sortBy(id == "natural" and "natural" or "strcoll") end)
+        p:hit(0, 0, Style.whole(date_x - dp(6)), h, function() sortBy(id == "natural" and "natural" or "strcoll") end)
         heading(_("Date modified"), date_x, dp(cols.date), "date")
         heading(_("Type"), type_x, dp(cols.type), "type")
         local own = collate.mandatory_func and id ~= "date"

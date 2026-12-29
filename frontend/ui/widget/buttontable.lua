@@ -62,6 +62,7 @@ function ButtonTable:_naturalWidth()
         end
     end
     most = most + 2 * (Size.padding.button + Size.margin.fine_tune + Size.border.default) + 2 * Quantum.scale(8)
+    most = math.ceil(most / Quantum.px()) * Quantum.px()
     -- they do not fit beside each other at that width: then they share the row, as in a dialog
     return most * columns + self.sep_width * (columns - 1) <= self.width and most or nil
 end
@@ -95,7 +96,8 @@ function ButtonTable:init()
         local row = self.buttons[i]
         local column_cnt = #row
         local style = self:_rowStyle(row, row_cnt)
-        local available_width = self.width - self.sep_width * (column_cnt - 1)
+        local sep_width = style and 0 or self.sep_width -- no lines in the Windows look
+        local available_width = self.width - sep_width * (column_cnt - 1)
         local unspecified_width_buttons = 0
         for j = 1, column_cnt do
             local btn_entry = row[j]
@@ -107,6 +109,7 @@ function ButtonTable:init()
         end
         local default_button_width = math.floor(available_width / unspecified_width_buttons)
         if natural and style == "buttons" then default_button_width = math.min(default_button_width, natural) end
+        if style then default_button_width = math.max(1, math.floor(default_button_width / Quantum.px())) * Quantum.px() end -- UniOS: whole q, as every key
         local min_needed_button_width = -1
         for j = 1, column_cnt do
             local btn_entry = row[j]
@@ -193,7 +196,7 @@ function ButtonTable:init()
             local vertical_sep = LineWidget:new{
                 background = (btn_entry.no_vertical_sep or style) and (self.sep_color or Blitbuffer.COLOR_WHITE) or Blitbuffer.COLOR_GRAY,
                 dimen = Geom:new{
-                    w = self.sep_width,
+                    w = sep_width,
                     h = button_dim.h,
                 }
             }

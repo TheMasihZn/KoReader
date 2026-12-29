@@ -285,7 +285,7 @@ local function barClass()
         -- Home, the controls, the voice, the programs
         local icon = dp(26)
         -- the buttons move closer together before an app is left out
-        local cell = math.max(l.cell, math.min(dp(46), math.floor((tray_x - l.left) / (l.fixed + #all))))
+        local cell = math.max(l.cell, math.min(dp(46), Style.whole((tray_x - l.left) / (l.fixed + #all))))
         local first = both and 1 or 0
         local shown = Taskbar.plan(w, cell, l.fixed - first, #all, l.tray + far, l.left).shown
         local iy = math.floor((h - icon) / 2)

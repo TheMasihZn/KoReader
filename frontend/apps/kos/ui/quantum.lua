@@ -17,18 +17,21 @@ times one. The pixels are those of the surface UniOS draws on; if that is scaled
     Quantum.PADDINGS           what the padding can be, in steps; the first is the default
     Quantum.LINE, GAP          up to LINE dp a length is the thickness of a line and stays; up to GAP it is a distance between
                                two parts, and follows the padding; above it is a size
+    Quantum.KEY                a key of a keyboard is at most so many quanta wide and high
     Quantum.per(padding)       pure: steps in a quantum
     Quantum.steps(n)           pure: the whole number of steps nearest to n dp; what is there at all never becomes nothing
     Quantum.dp(n, step, padding)        pure: n dp in pixels
     Quantum.fit(length, step, padding)  pure: how many whole quanta fit, and the pixels that are left
     Quantum.whole(step, width, padding) pure: a little smaller where one more column of programs fits then
+    Quantum.square(room, count, step, padding) pure: the square of a key: its q in pixels and how many of them
+    Quantum.edges(units, n)    pure: where the keys of a row begin and end, in whole q
     Quantum.px(), padding(), scale(n), rows(n), around(px)    on this screen, now
     Quantum.set{ step = pixels, padding = steps }             another zoom or padding, seen at once
 
 Programs write Style.q(n), Style.pad() and Style.dp(n) (apps/kos/winstyle.lua). Test: tools/corridor/quantum_test.lua
 ]]
 
-local Quantum = { STEP = 4, CONTENT = 8, LINE = 3, GAP = 16, PADDINGS = { 1, 2, 3, 0 } }
+local Quantum = { STEP = 4, CONTENT = 8, LINE = 3, GAP = 16, KEY = 2, PADDINGS = { 1, 2, 3, 0 } }
 
 function Quantum.per(padding) return Quantum.CONTENT + 2 * (padding or Quantum.PADDINGS[1]) end
 
@@ -70,6 +73,31 @@ function Quantum.whole(step, width, padding)
     local fits = math.floor(width / (column * columns))
     if fits >= 0.9 * step then return math.max(1, math.min(fits, math.floor(step + 0.5))) end
     return math.max(1, math.floor(step + 0.5))
+end
+
+--- Pure: a key is a square of up to KEY quanta (masih, 2026-12-29: every key is a multiple of one length q, and a larger q gives a
+-- larger square); as many beside each other as `count` says fit into `room`. q is the step; it is up to a quarter smaller only where
+-- whole ones would leave more than a few hundredths of the row empty. -> q in pixels, n: the key is n q wide
+function Quantum.square(room, count, step, padding)
+    local want, best, best_q, n = math.min(Quantum.KEY * Quantum.per(padding) * step, room / count), 0, 1, 0
+    for q = math.max(1, step), 1, -1 do
+        if best >= 0.94 * want or best > 0 and q < 0.75 * step then break end
+        local k = math.floor(want / q + 1e-6)
+        if k * q > best then best, best_q, n = k * q, q, k end
+    end
+    return best_q, math.max(1, n)
+end
+
+--- Pure: the widths of a row's keys in whole q. `units`: how many keys wide each one is (1, 1.5, …), `n`: q in a whole key.
+-- The edges are cut to whole q, not the widths: so nothing adds up, and no key is more than one q off.
+function Quantum.edges(units, n)
+    local out, sum, at = {}, 0, 0
+    for i, u in ipairs(units) do
+        sum = sum + u
+        local edge = math.max(at + 1, math.floor(sum * n + 1e-6))
+        out[i], at = edge - at, edge
+    end
+    return out
 end
 
 --- A step in pixels. A zoom that the user chose is kept exactly.

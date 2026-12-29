@@ -192,6 +192,11 @@ end
 function Style.q(n) return Quantum.rows(n) end
 function Style.pad() return Quantum.padding() * Quantum.px() end
 function Style.dp(n) return Quantum.scale(n) end
+--- A length in whole q, as every key is (masih, 2026-12-29): what fits into `px`, or with `up` what has room for it.
+function Style.whole(px, up)
+    local q = require("apps/kos/ui/quantum").px()
+    return math.max(1, up and math.ceil(px / q - 0.001) or math.floor(px / q + 0.001)) * q
+end
 function Style.size(n) return Quantum.size(n) end
 --- A part of a drawing (a tick, the point of an arrow): no distance, so it is as exact as pixels allow.
 function Style.fine(n) return require("device").screen:scaleBySize(n) end
@@ -440,7 +445,7 @@ function Painter:find(x, y, w, h, side, tap)
         icon, gap = self:beside(opts)
         need = icon + gap + self:measure(require("gettext")("Search"), opts) + 2 * pad
     until need <= w or opts.size <= 10
-    need = math.min(w, need)
+    need = math.min(Style.whole(w), Style.whole(need, true))
     if side == "right" then x = x + w - need end
     w = need
     self:labelled("search", require("gettext")("Search"), x + pad, y, w - 2 * pad, h, self.c.text2, { size = opts.size, align = side })

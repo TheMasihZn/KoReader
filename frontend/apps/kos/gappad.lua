@@ -19,7 +19,7 @@ Setting keyboard_gap_pad = false turns it off. The functions marked pure carry n
 
 local GapPad = {
     STEP = 12,          -- dp of finger for one place of the cursor
-    KEY_W = 46, KEY_H = 38, KEY_GAP = 5, -- dp
+    KEY_W = 48, KEY_H = 40, KEY_GAP = 4, -- dp, whole steps of the quantum (12, 10 and 1)
     KEYS_SHARE = 0.55,  -- the keys take at most this much of the height, the finger needs the rest
     MIN_W = 120, MIN_H = 120, -- dp; a smaller middle stays empty
     DRAG_S = 0.5,       -- a drag that starts this soon after a tap selects
@@ -316,7 +316,7 @@ local function padClass()
         self.keys, self.rects, self.strip_y = GapPad.keys(), {}, nil
         local dp = Style.dp(100) / 100
         if w >= GapPad.MIN_W * dp and h >= GapPad.MIN_H * dp then
-            self.rects = GapPad.place(#self.keys, w, h, dp)
+            self.rects = GapPad.place(#self.keys, w, h, Style.size(4) / 4)
             self.on = true
             self.strip_y = h - self:stripH()
             for _, r in ipairs(self.rects) do r.y = r.y + self.strip_y end
@@ -329,7 +329,7 @@ local function padClass()
     -- shown bent, and runs into the gap from above without a break.
     function Pad:stripH()
         local last = self.on and self.rects[#self.rects]
-        return last and math.min(self.h, last.y - (self.strip_y or 0) + last.h + Style.dp(GapPad.KEY_GAP)) or 0
+        return last and math.min(self.h, last.y - (self.strip_y or 0) + last.h + Style.size(GapPad.KEY_GAP)) or 0
     end
 
     --- What the pad hides, for apps/kos/lensview.lua: what the keyboard covers is bent into the rest, and
@@ -343,12 +343,12 @@ local function padClass()
         if not self.on then return end
         local p = Style.painter(bb, x, y)
         if require("apps/kos/lensview").active() then -- else two pictures would mix between the keys
-            bb:paintRect(x, y + (self.strip_y or 0), self.w, self:stripH(), require("ffi/blitbuffer").COLOR_LIGHT_GRAY)
+            bb:paintRect(x, y + (self.strip_y or 0), self.w, self:stripH(), require("ffi/blitbuffer").COLOR_WHITE)
         end
         local radius, icon = Style.size(8), Style.dp(20)
         for i, r in ipairs(self.rects) do
             local key = self.keys[i]
-            p:card(r.x, r.y, r.w, r.h, radius, i == self.pressed and p.c.pressed or p.c.button, p.c.stroke)
+            if i == self.pressed then p:card(r.x, r.y, r.w, r.h, radius, p.c.pressed) end -- flat otherwise
             local file = key.icon and "resources/icons/mdlight/kos.key." .. key.icon .. ".svg"
             if file and require("libs/libkoreader-lfs").attributes(file, "mode") == "file" then
                 Style.paintIcon(bb, file, x + r.x + math.floor((r.w - icon) / 2), y + r.y + math.floor((r.h - icon) / 2), icon)

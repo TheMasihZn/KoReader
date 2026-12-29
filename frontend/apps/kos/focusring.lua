@@ -82,7 +82,7 @@ function Ring.paint(p, slots, items, refresh)
         button(p)
         p:text(item.text, x, y + round + dp(1), size, c.text, { size = 10, align = "center", middle = dp(15) })
         -- squares that touch, never overlap: also where two controls stand diagonally to each other
-        local reach = math.floor(size / math.sqrt(2))
+        local reach = Style.whole(size / math.sqrt(2))
         p:hit(math.floor(slot.x - reach / 2), math.floor(slot.y - reach / 2), reach, reach, function()
             Focus.press(item.id)
             if Ring.window then Ring.close() end

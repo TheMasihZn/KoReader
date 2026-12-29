@@ -175,7 +175,7 @@ function ScrollableContainer:initState()
         self._is_scrollable = true
         self._crop_w = self.dimen.w
         self._crop_h = self.dimen.h
-        local line_h = Screen:scaleBySize(36) -- of the line below; both lines take from the height
+        local line_h = require("apps/kos/ui/quantum").rows(1) -- of the line below; both lines take from the height
         if self._max_scroll_offset_x > 0 then self._crop_h = self._crop_h - 3*self.scroll_bar_width end
         if content_size.h > self._crop_h then self._crop_h = self._crop_h - line_h end
         self._max_scroll_offset_y = math.max(0, content_size.h - self._crop_h)

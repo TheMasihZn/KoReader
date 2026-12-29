@@ -69,10 +69,11 @@ end
 --   rows = { [i] = { left_pad, center_gap, right_pad, keys = { { x, y, w, h, cx, cy }... } } },
 --   all_inside_reach = bool,
 -- }
-function ThumbKbd.planGeometry(win_w, win_h, rows_spec, key_pad, frame_pad, dpi)
+function ThumbKbd.planGeometry(win_w, win_h, rows_spec, key_pad, frame_pad, dpi, q)
     win_w = math.max(120, math.floor(win_w or 600))
     win_h = math.max(200, math.floor(win_h or 800))
-    key_pad = math.max(1, math.floor(key_pad or 4))
+    key_pad = math.max(q and 0 or 1, math.floor(key_pad or 4))
+    q = q or 1 -- a key with what lies beside it is whole q wide and high (apps/kos/ui/quantum.lua)
     frame_pad = math.max(0, math.floor(frame_pad or 0))
     local density = (dpi and dpi > 0 and dpi or 160) / 160
     local num_rows = math.max(1, #rows_spec)
@@ -112,8 +113,9 @@ function ThumbKbd.planGeometry(win_w, win_h, rows_spec, key_pad, frame_pad, dpi)
     max_units = math.max(1, max_units)
 
     local usable_keys_w = math.max(60, inner_w - center_gap - (math.ceil(max_units) + 2) * key_pad)
-    local key_w = math.max(16, math.floor(usable_keys_w / max_units))
-    local key_h = math.max(18, math.floor((inner_h - (num_rows + 1) * key_pad) / num_rows))
+    local function whole(px, least) return math.max(math.ceil((least + key_pad) / q), math.floor((px + key_pad) / q + 1e-6)) * q - key_pad end
+    local key_w = whole(math.floor(usable_keys_w / max_units), 16)
+    local key_h = whole(math.floor((inner_h - (num_rows + 1) * key_pad) / num_rows), 18)
 
     local kb_top = win_h - kb_h
     local plan_rows = {}
@@ -130,7 +132,7 @@ function ThumbKbd.planGeometry(win_w, win_h, rows_spec, key_pad, frame_pad, dpi)
         local keys_sum = 0
         for c = 1, #row do
             local wf = row[c].width or row.width or 1.0
-            local kw = math.max(14, math.floor((key_w + key_pad) * wf) - key_pad)
+            local kw = whole(math.floor((key_w + key_pad) * wf) - key_pad, 14)
             key_widths[c] = kw
             keys_sum = keys_sum + kw
         end

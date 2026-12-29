@@ -57,7 +57,7 @@ local VirtualKey = InputContainer:extend{
 local ignore_key_release
 
 function VirtualKey:init()
-    local label_font_size = (self.keyboard and self.keyboard.scaled_label_size)
+    local label_font_size = (self.keyboard and (self.keyboard.label_size or self.keyboard.scaled_label_size))
         or G_reader_settings:readSetting("keyboard_key_font_size", DEFAULT_LABEL_SIZE)
     self.face = Font:getFace("infont", label_font_size)
     self.bold = G_reader_settings:isTrue("keyboard_key_bold")
@@ -258,7 +258,7 @@ function VirtualKey:init()
         local OverlapGroup = require("ui/widget/overlapgroup")
         local alt_label_widget = TextWidget:new{
             text = self.alt_label,
-            face = Font:getFace(self.face.orig_font, label_font_size - 4),
+            face = Font:getFace(self.face.orig_font, math.max(5, math.min(label_font_size - 4, math.floor(0.75 * label_font_size)))),
             bold = self.bold or false,
             fgcolor = Blitbuffer.COLOR_DARK_GRAY,
             padding = 0, -- no additional padding to font line height
@@ -928,6 +928,10 @@ function VirtualKeyboard:_computeMetrics()
         self.scaled_label_size = base_font
     end
     self:_applyPlacementMetrics(win_w, win_h)
+    -- UniOS: how much room there is; the keys in it are squares of whole q (addKeys, apps/kos/ui/quantum.lua)
+    local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    self.room_w = self.width
+    self.room_h = ok_kp and KbdPlace.slot and self.height or math.max(rows * 20, math.floor(win_h * 0.36))
 end
 
 --- Floating keyboard or a slot from the window layout manager (apps/kos/kbdplace): smaller
@@ -1197,19 +1201,32 @@ function VirtualKeyboard:addKeys()
     self.layout = {}
     self.gap_rect = nil -- set again by a split layout
     self.halves_rect = nil
+    self.width, self.label_size = self.room_w or self.width, nil
+    local Quantum = require("apps/kos/ui/quantum")
+    local flat = self:_paper() == Blitbuffer.COLOR_WHITE -- nothing between the keys: a key is its whole square
+    if flat then self.key_padding = 0 end
+    local rows_units, cols = {}, 1 -- how many keys wide each key and the longest row is
+    for i, row in ipairs(self.KEYS) do
+        local units, sum = {}, 0
+        for j = 1, #row do
+            local kc = row[j][self.keyboard_layer]
+            units[j] = type(kc) == "table" and kc.width or row[j].width or row.width or 1
+            sum = sum + units[j]
+        end
+        rows_units[i], cols = units, math.max(cols, sum)
+    end
+    self.key_q = Quantum.square(self.width, cols, Quantum.px(), Quantum.padding())
     local thumb_plan
     if self.thumb_arc then
         local ok_tk, ThumbKbd = pcall(require, "apps/kos/thumbkbd")
         if ok_tk and ThumbKbd.planGeometry then
             local win_w = (Screen.full_bb and Screen.full_bb:getWidth()) or Screen:getWidth()
             local win_h = (Screen.full_bb and Screen.full_bb:getHeight()) or Screen:getHeight()
-            thumb_plan = ThumbKbd.planGeometry(win_w, win_h, self.KEYS, self.key_padding, self.padding, Screen:getDPI())
+            thumb_plan = ThumbKbd.planGeometry(win_w, win_h, self.KEYS, self.key_padding, self.padding, Screen:getDPI(), self.key_q)
             self.width = thumb_plan.width
             self.height = thumb_plan.height
         end
     end
-    local base_key_width = thumb_plan and thumb_plan.key_w
-        or math.floor((self.width - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
     local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
     if not ok_kp then KbdPlace = nil end
     if KbdPlace and not thumb_plan and not KbdPlace.slot and KbdPlace.mode() == "reach" then
@@ -1225,17 +1242,35 @@ function VirtualKeyboard:addKeys()
         if ok_st and KbdStick.enabled() and (mode == "apart" or KbdPlace.isWide(self.width, Screen:getDPI())) then -- a phone needs the width for keys
             self.stick_side, self.stick_w = KbdStick.side(), KbdStick.width(Screen:getDPI())
         end
-        base_key_width = math.floor((self.width - split_gap - self.stick_w
-            - (#self.KEYS[1] + 1)*self.key_padding - 2*self.padding)/#self.KEYS[1])
     end
     -- split (apps/kos/kbdplace): two halves at the bottom corners, nothing drawn between them
     local halves = split_gap > 0
-    local half_w = halves and math.floor((self.width - split_gap) / 2) or self.width
-    local strip = self:_headerRow(half_w - 2*Size.border.default - 2*self.padding - 2*self.key_padding)
-    local strip_h = strip and (strip:getSize().h + self.key_padding) or 0
-    local base_key_height = thumb_plan and thumb_plan.key_h
-        or math.floor((self.height - strip_h - (#self.KEYS + 1)*self.key_padding - 2*self.padding)/#self.KEYS)
+    self.edge = (flat and mode ~= "floating" and 0 or Size.border.default) + self.padding -- a line only round a keyboard that floats
+    local per_key -- q in the side of a key
+    self.key_q, per_key = Quantum.square(self.width - split_gap - self.stick_w - (halves and 4 or 2) * self.edge, cols, Quantum.px(), Quantum.padding())
+    local q = self.key_q
+    if thumb_plan then per_key = math.floor((thumb_plan.key_w + self.key_padding) / q) end
+    self.stick_w = math.floor(self.stick_w / q) * q
+    self.key_side = per_key * q
+    local keys_w = math.floor(cols * per_key + 1e-6) * q
+    local strip = self:_headerRow((halves and math.floor(cols * per_key / 2) * q + (self.stick_side == "left" and self.stick_w or 0)
+        or thumb_plan and self.width - 2 * self.edge or keys_w) - 2 * self.key_padding)
+    local strip_h = strip and math.ceil((strip:getSize().h + self.key_padding) / q) * q or 0
+    if strip then
+        strip = CenterContainer:new{ dimen = Geom:new{ w = strip:getSize().w, h = strip_h - self.key_padding }, strip }
+    end
+    -- as high as wide, lower only where the screen is not high enough
+    local high = math.min(per_key, math.floor(((self.room_h or self.height) - strip_h - 2 * self.edge) / #self.KEYS / q))
+    if G_reader_settings:isTrue("keyboard_key_compact") then high = math.floor(0.75 * high) end
+    local base_key_height = thumb_plan and thumb_plan.key_h or math.max(1, high) * q - self.key_padding
+    if not thumb_plan then
+        self.height = strip_h + #self.KEYS * (base_key_height + self.key_padding) + self.key_padding + 2 * self.edge
+        if not halves then self.width = keys_w + self.key_padding + 2 * self.edge end
+    end
     self.key_h = base_key_height
+    -- letters no larger than their key has room for, also at a large zoom
+    self.label_size = math.max(6, math.min(self.scaled_label_size or DEFAULT_LABEL_SIZE,
+        math.floor(0.5 * math.min(per_key * q, base_key_height) / Screen:scaleBySize(100) * 100)))
     local h_key_padding = HorizontalSpan:new{width = self.key_padding}
     local v_key_padding = VerticalSpan:new{width = self.key_padding}
     local vertical_group = VerticalGroup:new{ allow_mirroring = false, align = thumb_plan and "left" or "center" }
@@ -1263,36 +1298,29 @@ function VirtualKeyboard:addKeys()
             table.insert(horizontal_group, HorizontalSpan:new{ width = rplan.left_pad })
         end
         local split_after
-        if split_gap > 0 then
-            local widths = {}
-            for j = 1, #self.KEYS[i] do
+        local widths, q_widths = rows_units[i], nil
+        do
+            for j = 1, #widths do -- split: room is short, the space bar is the first key to give some back (masih 2026-12-23)
                 local kc = self.KEYS[i][j][self.keyboard_layer]
-                widths[j] = (type(kc) == "table" and kc.width) or self.KEYS[i][j].width or self.KEYS[i].width or 1.0
-                local kk = type(kc) == "table" and kc[1] or kc
-                if kk == " " and widths[j] > 1.5 then widths[j] = 1.5 end
+                if halves and widths[j] > 1.5 and (type(kc) == "table" and kc[1] or kc) == " " then widths[j] = 1.5 end
             end
-            split_after = #widths > 1 and KbdPlace.splitIndex(widths) or nil
+            q_widths = Quantum.edges(widths, per_key)
+            split_after = split_gap > 0 and #widths > 1 and KbdPlace.splitIndex(widths) or nil
         end
         for j = 1, #self.KEYS[i] do
             local key
             local key_chars = self.KEYS[i][j][self.keyboard_layer]
             local label
             local alt_label
-            local width_factor
             if type(key_chars) == "table" then
                 key = key_chars[1]
                 label = key_chars.label
                 alt_label = key_chars.alt_label
-                width_factor = key_chars.width
             else
                 key = key_chars
                 key_chars = nil
             end
-            width_factor = width_factor or self.KEYS[i][j].width or self.KEYS[i].width or 1.0
-            -- split: room is short, the space bar is the first key to give some back (masih 2026-12-23)
-            if halves and key == " " and width_factor > 1.5 then width_factor = 1.5 end
-            local key_width = (rplan and rplan.key_widths and rplan.key_widths[j])
-                or (math.floor((base_key_width + self.key_padding) * width_factor) - self.key_padding)
+            local key_width = (rplan and rplan.key_widths and rplan.key_widths[j]) or q_widths[j] * q - self.key_padding
             local key_height = base_key_height
             label = label or self.KEYS[i][j].label or key
             if label == "" and self.shiftmode and (not self.release_shift or self.symbolmode) then
@@ -1350,7 +1378,7 @@ function VirtualKeyboard:addKeys()
 
     local keyboard_frame = FrameContainer:new{
         margin = 0,
-        bordersize = Size.border.default,
+        bordersize = self.edge - self.padding,
         -- no line round the keyboard either, except when it floats
         color = self:_paper() == Blitbuffer.COLOR_WHITE and not (KbdPlace and KbdPlace.mode() == "floating") and Blitbuffer.COLOR_WHITE or nil,
         background = self:_paper(),
@@ -1359,8 +1387,8 @@ function VirtualKeyboard:addKeys()
         allow_mirroring = false,
         CenterContainer:new{
             dimen = Geom:new{
-                w = self.width - 2*Size.border.default - 2*self.padding,
-                h = self.height - 2*Size.border.default - 2*self.padding,
+                w = self.width - 2*self.edge,
+                h = self.height - 2*self.edge,
             },
             vertical_group,
         }
@@ -1375,7 +1403,7 @@ function VirtualKeyboard:addKeys()
         at = { x = r.x + math.floor((r.w - self.dimen.w) / 2), y = r.y + r.h - self.dimen.h }
     elseif KbdPlace and KbdPlace.mode() == "floating" then
         local r = self.float_live or KbdPlace.floatRect(sw, sh, self.dimen.h, KbdPlace.floatFrac())
-        r.h = self.dimen.h
+        r.w, r.h = self.dimen.w, self.dimen.h
         self.float_rect = r
         at = { x = r.x, y = r.y }
     end
@@ -1400,8 +1428,9 @@ function VirtualKeyboard:addKeys()
             keyboard_frame,
         }
         local kx = math.floor((sw - self.dimen.w) / 2)
-        if KbdPlace and self.width < sw * 0.9 then -- for one hand on a wide screen: at its side
-            kx = require("apps/kos/ui/focus").hand() == "left" and 0 or sw - self.dimen.w
+        if KbdPlace and self.dimen.w < sw then
+            local hand = self.dimen.w < sw * 0.9 and require("apps/kos/ui/focus").hand() -- for one hand on a wide screen: at its side
+            kx = hand == "left" and 0 or hand == "right" and sw - self.dimen.w or kx
             local keyboard = self
             self[1].paintTo = function(container, bb, x, y)
                 local top = y + container.dimen.h - keyboard.dimen.h
@@ -1447,7 +1476,7 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
         end
     end
     list[#list + 1] = { id = "mode", group = "essential", rank = 6 } -- the mode key: out of reach mode again
-    local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding,
+    local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding, q = self.key_q,
         count = count }) -- every page has room for all keys, so the squares are the same on each
     self.reach_dropped = plan.dropped
     self.layout = { {} }
@@ -1498,11 +1527,11 @@ end
 -- that rectangle, for the touchpad and custom keys.
 function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     local bg = self:_paper()
-    local inner_h = self.height - 2*Size.border.default - 2*self.padding
+    local inner_h = self.height - 2*self.edge
     local function frame(group)
         local gs = group:getSize()
         return FrameContainer:new{
-            margin = 0, bordersize = Size.border.default, background = bg, color = bg, radius = 0,
+            margin = 0, bordersize = self.edge - self.padding, background = bg, color = bg, radius = 0,
             padding = self.padding, allow_mirroring = false,
             CenterContainer:new{ dimen = Geom:new{ w = gs.w, h = inner_h }, group },
         }
@@ -1574,7 +1603,7 @@ function VirtualKeyboard:_stickRect()
     if not (self.halves_rect and self.stick_side and self.stick_w > 0) then return nil end
     local half = self.halves_rect[self.stick_side]
     local w = self.stick_w
-    local inner = Size.border.default + self.padding -- inside the half's frame
+    local inner = self.edge -- inside the half's frame
     return require("apps/kos/kbdstick").rect({ x = half.x + inner, y = half.y + inner,
         w = half.w - 2 * inner, h = half.h - 2 * inner }, self.stick_side, self.key_h or w, w)
 end
@@ -1690,8 +1719,9 @@ function VirtualKeyboard:_headerRow(inner_w)
         return self:_systemInputStrip(inner_w)
     end
     local Button = require("ui/widget/button")
+    local Quantum = require("apps/kos/ui/quantum")
     local fs = math.max(10, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * 0.7))
-    local btn_w = math.max(Screen:scaleBySize(28), math.floor(inner_w * 0.09))
+    local btn_w = self.key_q * math.floor(math.max(Screen:scaleBySize(28), math.floor(inner_w * 0.09)) / self.key_q)
     local current = KbdPlace.slot and "slot" or KbdPlace.mode()
     -- Windows 11 glyphs from the Windows look (resources/icons/mdlight/kos.win.kbd.*), the characters otherwise
     local win_look = G_reader_settings:nilOrTrue("kos_win_look")
@@ -1711,6 +1741,7 @@ function VirtualKeyboard:_headerRow(inner_w)
             icon_width = icon and icon_px or nil,
             icon_height = icon and icon_px or nil,
             width = btn_w,
+            height = math.floor(math.min(Quantum.rows(1), self.key_side or math.huge) / self.key_q) * self.key_q - 2 * Size.padding.small, -- as high as every row, not higher than a key
             bordersize = 0,
             padding = Size.padding.small,
             text_font_size = fs,
@@ -1740,7 +1771,7 @@ function VirtualKeyboard:_headerRow(inner_w)
         local strip_w = middle and math.floor(middle_w * 0.35) or 0
         if middle then middle = self:_systemInputStrip(strip_w) end
         local group = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
-        self._sugg = { group = group, width = middle_w - strip_w, height = Screen:scaleBySize(30), btn_fs = fs }
+        self._sugg = { group = group, width = middle_w - strip_w, height = grip:getSize().h, btn_fs = fs }
         self:_fillSuggestions(self._sugg_words or {})
         local both = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
         if middle then table.insert(both, middle) end
@@ -2100,13 +2131,14 @@ function VirtualKeyboard:_fillSuggestions(words, forms, restore)
     local book = self.inputbox and self.inputbox._word_forms
     local eye = book and #book.swaps > 0
     local nf = (self._sugg_forms and #self._sugg_forms or 0) + (eye and 1 or 0)
-    local fw = nf > 0 and math.min(math.floor(sg.width / 8), Screen:scaleBySize(44)) or 0
-    local w = math.floor((sg.width - nf * fw) / 3)
+    local q = self.key_q or 1 -- whole q, as the keys
+    local fw = nf > 0 and math.floor(math.min(math.floor(sg.width / 8), Screen:scaleBySize(44)) / q) * q or 0
+    local w = math.floor((sg.width - nf * fw) / 3 / q) * q
     for i = 1, 3 do
         local word = words[i]
         -- always a button of the same size, so the row never changes height or shifts
         table.insert(group, Button:new{
-            text = word or " ", width = w, bordersize = 0, padding = Size.padding.small,
+            text = word or " ", width = w, height = sg.height - 2 * Size.padding.small, bordersize = 0, padding = Size.padding.small,
             text_font_size = sg.btn_fs, text_font_bold = i == 1 and (self._sw_last ~= nil or restore == true),
             enabled = word ~= nil, show_parent = self,
             callback = function() self:_pickSuggestion(i) end,
@@ -2116,13 +2148,13 @@ function VirtualKeyboard:_fillSuggestions(words, forms, restore)
         local label = f.form:gsub("\n.*", "…"):gsub("\n", " ")
         if #label > 12 then label = label:sub(1, 10):gsub("[\128-\191]*$", "") .. "…" end
         table.insert(group, Button:new{
-            text = label, width = fw, bordersize = 0, padding = 0, text_font_size = sg.btn_fs + 2,
+            text = label, width = fw, height = sg.height, bordersize = 0, padding = 0, text_font_size = sg.btn_fs + 2,
             show_parent = self, callback = function() self:_pickForm(i) end,
         })
     end
     if eye then
         table.insert(group, Button:new{
-            text = book.words_shown and "🙈" or "👁", width = fw, bordersize = 0, padding = 0,
+            text = book.words_shown and "🙈" or "👁", width = fw, height = sg.height, bordersize = 0, padding = 0,
             text_font_size = sg.btn_fs + 2, show_parent = self, callback = function() self:_toggleForms() end,
         })
     end

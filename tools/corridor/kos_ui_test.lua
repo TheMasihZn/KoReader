@@ -498,7 +498,7 @@ do
     local dk = Material.surfaceKit{ dark = true, contrastMode = "balanced", grayTint = "cool", elevation = 2 }
     local lt = Material.surfaceKit{ dark = false, contrastMode = "soft", grayTint = "neutral", elevation = 3 }
     check(dk.contrast_ratio >= 7.0 and lt.contrast_ratio >= 4.7, "surfaceKit solves dark & light contrast dynamically")
-    check(dk.bg_top[1] < dk.bg_bot[1] and lt.bg_top[1] > lt.bg_bot[1], "2D gradients slope naturally in both dark & light modes")
+    check(dk.bg_top[1] == dk.bg_bot[1] and lt.bg_top[1] == lt.bg_bot[1], "flat: one colour from top to bottom, dark and light")
 end
 
 -- 13. On-Demand Colab AI + Shared Q LLM Memory + Embedded Micro-App Server ----

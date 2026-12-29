@@ -20,7 +20,7 @@ One question a line:
 
 1. steps: `text:` types its text; `app:keyboard` hides the keyboard; other app, mouse and sh actions mean nothing. `keys:` is a list of chords; one unknown chord makes the whole key mean nothing. Known: ctrl with a, c, x, v, z, left, right, home, end, backspace; shift with left, right, up, down, home, end; left, right, up, down, home, end, pgup, pgdn, backspace, del, enter, tab (4 spaces), space, plus, esc (hides the keyboard); any single character types itself.
 2. walk: only the longer of the two directions counts, sideways when equal. Whole places are taken off; the way in the other direction is forgotten as soon as the cursor moves.
-3. place: keys are 46 by 38 dp with 5 dp between them, as many in a row as fit, each row centred, from the top, using at most 55 % of the height. The rest is for the finger. A middle under 120 by 120 dp stays empty.
+3. place: keys are 48 by 40 dp with 4 dp between them (12, 10 and 1 steps of quantum.function), as many in a row as fit, each row centred, from the top, using at most 55 % of the height. The rest is for the finger. A middle under 120 by 120 dp stays empty.
 4. keys: only the lines under [buttons]. The icon is the one named in the line; otherwise copy, cut, paste, undo, all and keyboard have one of their own; `none` means the label.
 
 The finger: moving it moves the text cursor, 12 dp for a place. A drag that starts within half a second after a tap selects from where the cursor was.

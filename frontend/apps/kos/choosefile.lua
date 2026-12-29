@@ -164,7 +164,7 @@ local function stripClass()
         local result = job:result()
         local label = r.mode == "save" and _("Save") or (r.mode == "folder" or r.mode == "any" and #job.picked == 0) and _("Choose this folder")
             or r.multiple and #job.picked > 1 and require("ffi/util").template(_("Choose (%1)"), #job.picked) or _("Choose")
-        if not narrow then bw = math.max(bw, p:measure(label, { size = 14 }) + dp(24)) end
+        if not narrow then bw = Style.whole(math.max(bw, p:measure(label, { size = 14 }) + dp(24)), true) end
         button(p, right - bw, by, bw, h, label, true, not result, function() job:confirm() end)
         button(p, right - 2 * bw - pad, by, bw, h, _("Cancel"), false, false, function() job:finish({}) end)
         if not narrow then right = right - 2 * bw - 2 * pad end
@@ -172,7 +172,7 @@ local function stripClass()
         local y = narrow and pad or by
         if job:filtered() then
             local types = job.all and _("All files") or r.extensions and "*." .. table.concat(r.extensions, " *.") or _("Matching files")
-            local tw = math.min(p:measure(types, { size = 13 }) + dp(34), math.floor(w * 0.34))
+            local tw = Style.whole(math.min(p:measure(types, { size = 13 }) + dp(34), math.floor(w * 0.34)), true)
             p:card(right - tw, y, tw, h, dp(4), c.field, c.stroke)
             p:text(types, right - tw + dp(8), y, tw - dp(28), c.text, { size = 13, middle = h })
             p:icon("sort_down", right - dp(18), y + math.floor((h - Style.size(10)) / 2), Style.size(10))
@@ -186,6 +186,7 @@ local function stripClass()
             p:hit(left, y, dp(42), h, function() job:outside() end)
             left = left + dp(42) + pad
         end
+        right = left + Style.whole(right - left)
         p:card(left, y, right - left, h, dp(4), c.field, c.stroke)
         p:text(shown or r.mode == "save" and _("File name") or _("Name or path"), left + Style.size(10), y, right - left - dp(20), shown and c.text or c.text2, { size = 14, middle = h })
         p:hit(left, y, right - left, h, function() job:typeName() end)

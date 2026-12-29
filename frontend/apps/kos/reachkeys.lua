@@ -119,16 +119,18 @@ function ReachKeys.plan(area, keys, opts)
     opts = opts or {}
     local min_px = math.max(1, opts.min_px or ReachKeys.minPx(160))
     local b = ReachKeys.bounds(area)
+    local q = opts.q -- the sides are whole q (apps/kos/ui/quantum.lua)
+    if q then min_px = math.ceil(min_px / q) * q end
     local max_px = math.max(min_px, opts.max_px or math.floor(math.min(b.w, b.h)))
     local gap = opts.gap or 0
     local anchor = opts.anchor or centre(area)
     -- the largest side that still fits every key; else the smallest, and the least important wait
     local size, cells = min_px, ReachKeys.cells(area, min_px, gap)
-    local s = max_px
+    local s = q and math.floor(max_px / q) * q or max_px
     while s >= min_px do
         local c = ReachKeys.cells(area, s, gap)
         if #c >= math.max(#keys, opts.count or 0) then size, cells = s, c break end
-        s = s - math.max(1, math.floor(s * 0.04))
+        s = s - (q or math.max(1, math.floor(s * 0.04)))
     end
     size = math.floor(size)
     local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
