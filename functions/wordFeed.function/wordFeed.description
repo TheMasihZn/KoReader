@@ -1,0 +1,14 @@
+Each word finished on a keyboard, with the line of a finger gliding over its keys, handed to the Characters program.
+
+Why: masih, 2026-12-29: "anytime I use my keyboard to type a word, a new word will pop up in the characters application
+with ... the line stroke being the simulation of a finger gliding through the keys like Swift keyboard." The keyboards
+only announce the word and its path over the keys of the layout in use; Characters (thread "Build the drawn thumb
+input") draws it.
+
+- Kind: code
+- Code: frontend/apps/kos/wordfeed.lua, frontend/ui/widget/virtualkeyboard.lua
+- Translations: Kotlin (IntellijCommunityAndroid koreaderapp/src/main/java/org/koreader/launcher/input/WordFeed.kt,
+  MainActivity wordFeedListen / wordFeedTake, app/.../keyboard/ime/WordComposer.kt onWord, FingerTravelImeService.kt,
+  RowKeyboardView.letterKeyCentres)
+- Used by: the Characters program (WordFeed.subscribe)
+- Check: luajit tools/corridor/wordfeed_test.lua; WordFormsTest.finishedWordsAreAnnounced (JVM)
