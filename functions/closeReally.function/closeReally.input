@@ -1,0 +1,6 @@
+Studio's list fills a window in the workspace: press Back
+The same window in full screen with zoom: press Back
+Service Center is open in the workspace and is opened again; it asks the manager to close its old window
+A message over a window is closed
+Live state was closed, then a new sentence arrives and it refreshes itself
+A list that was never shown is closed

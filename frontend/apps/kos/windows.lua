@@ -94,6 +94,36 @@ end
 
 Windows.toFront = raiseWidget
 
+--- The open window that is `widget` or holds it in its content, when UIManager doesn't know the widget itself.
+local function hostOf(widget)
+    for _, entry in ipairs(UIManager._window_stack) do if entry.widget == widget then return end end
+    local function holds(w, depth)
+        if w == widget then return true end
+        for _, child in ipairs(depth < 30 and w or {}) do
+            if type(child) == "table" and holds(child, depth + 1) then return true end
+        end
+    end
+    for _, w in ipairs(Windows.list) do
+        if (isPane(w) and w.workspace:isVisible(w) or not isPane(w) and UIManager:isWidgetShown(w))
+            and (widget.moved_to == w or holds(w, 0)) then return w end
+    end
+end
+
+--- A list in a window closes itself on Back or a swipe, as KOReader's full-screen lists do. UIManager doesn't have it in
+-- its stack: it only told the list to let go of its texts, and the window stayed, with nothing alive in it. Now the window closes.
+function Windows.installClose()
+    if UIManager._kos_host_close then return end
+    UIManager._kos_host_close = true
+    local close = UIManager.close
+    UIManager.close = function(um, widget, ...)
+        local host = widget and hostOf(widget)
+        if not host then return close(um, widget, ...) end
+        if not isPane(host) or widget == host or widget.moved_to == host then return host:close() end
+        host.workspace.focused = host
+        host.workspace:onClose() -- as Back without the list: out of the full screen, into its dock, or closed
+    end
+end
+
 --- Closes the keyboard if it types into this window, so it doesn't stay behind when the window goes.
 function Windows.closeKeyboardOf(win)
     local KbdPlace = package.loaded["apps/kos/kbdplace"]

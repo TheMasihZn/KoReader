@@ -523,6 +523,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
 - [tools/windowTests/kept.lua](tools/windowTests/kept.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
+- [tools/windowTests/leave.lua](tools/windowTests/leave.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)

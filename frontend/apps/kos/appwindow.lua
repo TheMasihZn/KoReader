@@ -97,6 +97,7 @@ end
 
 function AppWindow:_open(params)
     require("apps/kos/threefinger").install()
+    require("apps/kos/windows").installClose()
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
     if not target and params.in_switcher ~= false then
