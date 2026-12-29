@@ -44,9 +44,13 @@ local function whole(when)
     check(require("apps/kos/navbar").height() == q, when .. ": the bar is one quantum")
 end
 local rows_before
+local STEP = Quantum.px()
 local steps = {
     function()
         whole("standard")
+        for w = 200, 1100, 90 do
+            require("apps/kos/subscreen").run(w, w, function() check(Style.q(1) == Quantum.per() * Quantum.px() and Quantum.px() == STEP, "one quantum in every window, " .. w .. " wide") end)
+        end
         rows_before = list().rows
         for _, a in ipairs(require("apps/kos/appregistry"):getApps()) do if a.id == "size" then require("apps/kos/appregistry"):launch(a, { force = true }) end end
     end,

@@ -60,7 +60,7 @@ end
 
 function Fit.again(area, was, natural)
     local w, h = natural.w or was.w, math.min(math.ceil(natural.h), area.h)
-    return { x = math.floor(was.x + (was.w - w) / 2), y = math.max(area.y, was.y + was.h - h), w = w, h = h }
+    return { x = was.x + (was.w - w) / 2, y = math.max(area.y, was.y + was.h - h), w = w, h = h } -- not rounded here: again and again it would wander off
 end
 
 return Fit

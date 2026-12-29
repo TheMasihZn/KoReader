@@ -75,7 +75,7 @@ end
 --- A step in pixels. A zoom that the user chose is kept exactly.
 function Quantum.px()
     local screen = require("device").screen
-    local bb = screen.full_bb or screen -- the whole screen, also while a keyboard is docked
+    local bb = screen.full_bb or screen.bb or screen -- the whole screen, also while a keyboard is docked or a window builds its content (subscreen.lua)
     -- of a large number, because the screen rounds up
     local step = screen:scaleBySize(100 * Quantum.STEP) / 100
     if setting("kos_ui_scale") then return math.max(1, math.floor(step + 0.5)) end

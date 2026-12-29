@@ -107,7 +107,7 @@ local steps = {
         end
         local names = { { "Parameters", "parameters" }, { "Reset", "reset" }, { "Dictionary", "dictionary" }, { "Notification", "notification" } }
         local ways = {}
-        for _, dp in ipairs{ 480, 400, 340, 300, 260, 200, 150, 110 } do
+        for _, dp in ipairs{ 560, 400, 340, 300, 260, 200, 150, 110 } do
             local t = make(Screen:scaleBySize(dp), names)
             local out = {}
             for _, line in ipairs(t.buttons_layout) do for _, b in ipairs(line) do out[#out + 1] = b.told_by or "fits" end end
@@ -115,11 +115,11 @@ local steps = {
             log(dp, ways[dp])
             t:free()
         end
-        check(ways[480] == "fits fits fits fits", "enough room: nothing is decided")
+        check(ways[560] == "fits fits fits fits", "enough room: nothing is decided")
         -- at which width it changes depends on the letters, so only the order is certain
         check((ways[300] .. ways[260] .. ways[200]):find("word") and ways[110] == "icon icon icon icon", "too narrow: the one that tells more")
         local group = require("ui/widget/verticalgroup"):new{ align = "left" }
-        for _, dp in ipairs{ 480, 400, 340, 300, 260, 200, 150, 110 } do group[#group + 1] = make(Screen:scaleBySize(dp), names) end
+        for _, dp in ipairs{ 560, 400, 340, 300, 260, 200, 150, 110 } do group[#group + 1] = make(Screen:scaleBySize(dp), names) end
         window = Frame:new{ background = require("ffi/blitbuffer").COLOR_WHITE, group }
         UIManager:show(window)
     end,

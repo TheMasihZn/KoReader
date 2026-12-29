@@ -227,7 +227,8 @@ function DockLayout.toShares(area, r)
     return { x = (r.x - area.x) / area.w, y = (r.y - area.y) / area.h, w = r.w / area.w, h = r.h / area.h }
 end
 function DockLayout.fromShares(area, s)
-    return rect(area.x + s.x * area.w, area.y + s.y * area.h, s.w * area.w, s.h * area.h)
+    local e = 0.001 -- a share of a whole pixel gives that pixel back, not the one before it
+    return rect(area.x + s.x * area.w + e, area.y + s.y * area.h + e, s.w * area.w + e, s.h * area.h + e)
 end
 
 local function apart(a, b, gap)

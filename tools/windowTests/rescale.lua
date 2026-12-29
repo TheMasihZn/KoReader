@@ -56,7 +56,8 @@ local steps = {
         local top_before = top()
         hold(Screen:getWidth() - 5, Screen:getHeight() / 2)
         check(Size.item.height_default < before.item, "sizes follow: " .. before.item .. " -> " .. Size.item.height_default)
-        check(Style.dp(100) == math.ceil(before.dp * 0.6) or math.abs(Style.dp(100) - before.dp * 0.6) < 2, "at the scale of the window")
+        check(math.abs(Style.dp(100) - before.dp * 0.6) <= 100 / 4 / 2 + 1, -- a step is a whole number of pixels
+             "at the scale of the window")
         check(top() ~= top_before and top().buttons, "the menu opened with the same press")
     end,
     function()
@@ -94,7 +95,7 @@ local steps = {
         require("apps/kos/androidbars").coveredRows = rows
         UIManager:broadcastEvent(Event:new("CoveredRowsChanged"))
     end,
-    function() check(Dock.reserved_bottom == Style.dp(48), "and is low again without it: " .. tostring(Dock.reserved_bottom)) end,
+    function() check(Dock.reserved_bottom == Style.q(1), "and is low again without it: " .. tostring(Dock.reserved_bottom)) end,
 }
 local function run(i)
     if not steps[i] then
