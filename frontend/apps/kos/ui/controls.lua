@@ -264,14 +264,14 @@ KIND.dial = {
 }
 
 KIND.switch = {
-    size = function(panel, s) return dp(48) + panel:measure(s.name), dp(44) end,
+    size = function(panel, s) return fine(38) + Style.size(WORD) + panel:measure(s.name), dp(44) end,
     draw = function(panel, p, c, x, y, _w, h)
         local on, col = panel:value(c), p.c
         local top, two = y + math.floor((h - fine(20)) / 2), math.max(1, fine(1.5))
         p:round(x, top, fine(38), fine(20), fine(10), on and col.accent or col.pill)
         if not on then p:round(x + two, top + two, fine(38) - 2 * two, fine(20) - 2 * two, fine(10) - two, col.card) end
         disc(p, x + fine(on and 28 or 10), top + fine(10), fine(6), on and col.card or col.pill)
-        p:text(c.spec.name, x + dp(46), y, dp(400), col.text, { size = SIZE, middle = h })
+        p:text(c.spec.name, x + fine(38) + Style.size(WORD), y, dp(400), col.text, { size = SIZE, middle = h })
     end,
     tap = function(panel, c) panel:set(c, not panel:value(c)) end,
 }
@@ -352,7 +352,9 @@ KIND.color = {
 
 local PAD = { { "1", "2", "3", "4", "5", "6", "⌫" }, { "7", "8", "9", "0", ".", "−", "✓" } }
 
-local function unitGap(s) return s.unit == "°" and 0 or dp(4) end
+-- between words of one line: a word never touches the next, whatever the padding is
+local WORD = 8
+local function unitGap(s) return s.unit == "°" and 0 or Style.size(4) end
 
 local Panel
 local function class()
@@ -398,7 +400,7 @@ local function class()
 
     function Panel:setWidth(width, max_height)
         self.width, self.max_height = width, max_height or self.max_height
-        local side, gap = dp(12), dp(10)
+        local side, gap = dp(12), Style.size(WORD)
         local room = width - 2 * side
         local boxes = {}
         for i, c in ipairs(self.items) do
@@ -530,7 +532,7 @@ local function class()
                     p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = SIZE, middle = c.line })
                 end
                 if c.kind ~= "switch" and c.kind ~= "loop" then
-                    local x = c.left + c.name_w + dp(10)
+                    local x = c.left + c.name_w + Style.size(WORD)
                     local text = c.edit or Values.fmt(self:value(c))
                     local tw = p:measure(text, { size = SIZE, bold = true })
                     p:text(text, x, y, c.value_w + c.w, col.text, { size = SIZE, bold = true, middle = c.line })

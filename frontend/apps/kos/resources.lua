@@ -83,7 +83,7 @@ end
 --- Changes whenever something other than a window's own size asks for building its content again.
 function Resources.key()
     local Screen = require("device").screen
-    return table.concat({ Screen:getDPI(), Screen:scaleBySize(100), language() }, "/")
+    return table.concat({ Screen:getDPI(), Screen:scaleBySize(100), require("apps/kos/ui/quantum").padding(), language() }, "/")
 end
 
 return Resources

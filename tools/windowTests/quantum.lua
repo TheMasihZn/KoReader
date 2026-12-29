@@ -79,6 +79,8 @@ local steps = {
     end,
     function()
         whole("standard again")
+        local panel = find(win, "specs", 0)
+        check(panel and panel.state.padding == 1 and panel.state.zoom == Style.q(1), "the window follows what was changed elsewhere")
         check(list().rows == rows_before, "back as before")
         dialog = require("ui/widget/buttondialog"):new{ title = "Home", buttons = {
             {{ text = "Open windows", align = "left", callback = function() end }}, {{ text = "Default", align = "left", callback = function() end }} } }

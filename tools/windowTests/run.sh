@@ -36,6 +36,7 @@ DIR, OUT, TAG = "$DIR", "$OUT", "$tag"
 local UIManager = require("ui/uimanager")
 G_reader_settings:saveSetting("kos_update_checked", os.time()) -- no dialog about a new version during the test
 if "$test" ~= "record" then local G = require("apps/kos/filegate") G.verdict = function() return "allow" end G.mayRun = G.verdict end -- no question in the middle of a test
+if os.getenv("PADDING") then G_reader_settings:saveSetting("kos_padding", tonumber(os.getenv("PADDING"))) end -- the global padding, 0 to 3
 UIManager:scheduleIn(4, function()
     local ok, err = xpcall(function() dofile(DIR .. "/$test.lua") end, debug.traceback)
     if not ok then io.stderr:write("DRIVE FAIL ", tostring(err), "\n") UIManager:quit(1) end
