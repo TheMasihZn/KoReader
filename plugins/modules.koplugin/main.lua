@@ -154,7 +154,7 @@ function App:connect()
     local Drive, Net = require("apps/kos/drive"), require("apps/kos/telegramnet")
     local key = key()
     if not key then
-        UIManager:show(InfoMessage:new{ text = _("This UniOS does not have its key from Google yet. The next full version brings it.") })
+        UIManager:show(InfoMessage:new{ text = _("This UniOS does not have its key from Google yet. It comes in a full version once the key exists. Until then, put new files in the folder UniOS.") })
         return
     end
     Net.trusted(require("datastorage"):getDataDir() .. "/cache")
