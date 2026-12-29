@@ -343,6 +343,39 @@ FileWatch.settle()
 check(#m.memory == lines, "a file whose line is right gets no second one")
 check(FileWatch.owner("Music/DJAI/Song/bass.wav") == "djai" and FileWatch.owner("lockScreen/face.json") == "lockscreen" and FileWatch.owner("music/a") == nil, "folders of Android screens")
 check(select("#", FileGate.as("sync", function() return nil, "why" end)) == 2, "nil and a reason both come back")
+-- a plugin stays on the stack: no tail calls in its source
+local KeepCaller = require("apps/kos/keepcaller")
+for from, to in pairs{
+    ["return f(x)"] = "return KEEP_CALLER( f(x))", ["return x"] = "return x", ["return"] = "return", ["return {f(x)}"] = "return {f(x)}",
+    ["if a then return f(x) -- end\nelse return g'(' end"] = "if a then return KEEP_CALLER( f(x)) -- end\nelse return KEEP_CALLER( g'(') end",
+    ["return function() return f(x); end"] = "return function() return KEEP_CALLER( f(x)); end",
+    ["return f(function() return g(1) end)"] = "return KEEP_CALLER( f(function() return KEEP_CALLER( g(1)) end))",
+    ["repeat return f{a;b} until x"] = "repeat return KEEP_CALLER( f{a;b}) until x",
+    ["local s = [==[ return f(x) ]==] --[[ return ]] return f [[end]]"] = "local s = [==[ return f(x) ]==] --[[ return ]] return KEEP_CALLER( f [[end]])",
+    ["return a, 'it\\'s end', f(x)"] = "return KEEP_CALLER( a, 'it\\'s end', f(x))",
+} do check(KeepCaller.rewrite(from) == to, "rewritten: " .. from .. " / " .. KeepCaller.rewrite(from)) end
+FileGate.raw.mkdir(top .. "/app/tail.koplugin")
+raw(top .. "/app/tail.koplugin/main.lua", "local o = require('tailopen') return { save = function(p) return io.open(p, 'wb') end, deep = function(p) return o(p) end, three = function() return (function(...) return ... end)(1, nil, nil) end }")
+raw(top .. "/app/tail.koplugin/tailopen.lua", "return function(p) return os.remove(p) end")
+package.path = top .. "/app/tail.koplugin/?.lua;" .. package.path
+KeepCaller.install()
+local tail = KeepCaller.dofile(top .. "/app/tail.koplugin/main.lua")
+tail.save(top .. "/Q/fromTail"):close()
+check(not FileGate.raw.attributes(top .. "/Q/fromTail", "mode") and FileGate.waiting()[1].program == "tail", "a tail call doesn't hide the program")
+tail.deep(top .. "/Q/pic.png")
+check(FileGate.raw.attributes(top .. "/Q/pic.png", "mode") == "file", "neither in a file it requires")
+check(select("#", tail.three()) == 3, "every value comes back")
+FileGate.refuse("tail", "/", "")
+-- the error inbox stands around every painting
+local around = program("errorinbox", "return function(f, ...) local r = f(...) return r end")
+FileWatch.settle()
+around(function() local f = io.open(top .. "/Q/drawn", "wb") f:write("x") f:close() return true end)
+check(FileGate.dirty[top .. "/Q/drawn"].program == "UniOS", "what is drawn is the system's, not the error inbox's")
+around(music, "/data/settings/around", "x")
+check(FileGate.dirty[top .. "/data/settings/around"].program == "music", "or the program's inside")
+FileGate.raw.mkdir(top .. "/data/cache")
+music("/data/cache/icon", "x")
+check(FileGate.raw.attributes(top .. "/data/cache/icon", "size") == 1 and not FileGate.dirty[top .. "/data/cache/icon"], "UniOS's cache is written, but not recorded")
 check(not FileGate.failed, "the gate had no error: " .. tostring(FileGate.failed))
 
 FileGate.uninstall(lfs)

@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (207)
+## kos modules (208)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -191,6 +191,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **jsonpretty**: [frontend/apps/kos/jsonpretty.lua](frontend/apps/kos/jsonpretty.lua) — JsonPretty: pure-Lua RFC 8259 JSON & JSONL/NDJSON parser, lossless pretty-printer, minifier, stats counter, and search helper for UniOS.
 - **kbdplace**: [frontend/apps/kos/kbdplace.lua](frontend/apps/kos/kbdplace.lua) — Where UniOS's keyboard sits: docked, floating or split (like Samsung Keyboard), or in a slot that the window layout manager gives it (like an IntelliJ tool window).
 - **kbdstick**: [frontend/apps/kos/kbdstick.lua](frontend/apps/kos/kbdstick.lua) — The red pointing stick of the split keyboard (masih 2026-12-26: one red stick, at the right or left side where the index finger rests easily). It sits at the outer side of one hal…
+- **keepcaller**: [frontend/apps/kos/keepcaller.lua](frontend/apps/kos/keepcaller.lua) — Plugins stay on the call stack, so that filegate.lua knows who writes.
 - **keptstate**: [frontend/apps/kos/keptstate.lua](frontend/apps/kos/keptstate.lua) — What a program was left as: plain data out of a running simulation and back into a fresh one.
 - **keyboardmodel**: [frontend/apps/kos/keyboardmodel.lua](frontend/apps/kos/keyboardmodel.lua) — How far a finger travels over a keyboard, and where it should wait.
 - **keyboardtoolbar**: [frontend/apps/kos/keyboardtoolbar.lua](frontend/apps/kos/keyboardtoolbar.lua) — The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds.

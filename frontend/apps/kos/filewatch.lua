@@ -93,6 +93,7 @@ function FileWatch.install()
     FileGate.install{ lfs = lfs, cwd = cwd, data = data, q = q,
         same = storage and storage ~= "/sdcard" and { { "/sdcard", storage } } or nil }
     FileWatch.root = FileGate.path(q)
+    require("apps/kos/keepcaller").install()
 end
 
 local function instance()
