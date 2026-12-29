@@ -29,6 +29,7 @@ Where Android's camera strip shows these buttons for a window (apps/kos/androidb
 It has the same few methods AppWindow used from KOReader's TitleBar, so nothing else changes.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -64,16 +65,14 @@ local WinTitleBar = WidgetContainer:extend{
     show_parent = nil,
 }
 
-local BAR_DP = 40     -- height of the bar
-local BOTTOM_DP = 46  -- its height at the bottom, where it is also held to drag the window
-local BUTTON_DP = 46  -- width of one caption button (the tap area)
+local BUTTON_DP = 48  -- width of one caption button (the tap area)
 local ICON_DP = 16    -- caption glyphs are small in Windows 11; the tap area is not
 
 function WinTitleBar.atBottom()
     return G_reader_settings:readSetting("kos_win_controls") ~= "top"
 end
 
-local function barHeight() return Screen:scaleBySize(WinTitleBar.atBottom() and BOTTOM_DP or BAR_DP) end
+local function barHeight() return Quantum.rows(1) end
 
 --- The height any of these bars has now, for layouts that need it before the bar exists.
 function WinTitleBar.heightFor() return barHeight() + Size.line.medium end
@@ -85,8 +84,8 @@ function WinTitleBar:init()
 end
 
 function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
-    local size = Screen:scaleBySize(size_dp or ICON_DP)
-    local w = Screen:scaleBySize(width_dp or BUTTON_DP)
+    local size = Quantum.size(size_dp or ICON_DP)
+    local w = Quantum.scale(width_dp or BUTTON_DP)
     local opts = {
         icon = icon,
         width = size,
@@ -107,7 +106,7 @@ function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
 end
 
 function WinTitleBar:_build()
-    local button_w = Screen:scaleBySize(BUTTON_DP)
+    local button_w = Quantum.scale(BUTTON_DP)
     local pad = Size.padding.large
     local row = HorizontalGroup:new{ align = "center" }
     local left_w = 0
@@ -141,7 +140,7 @@ function WinTitleBar:_build()
     end
     self.buttons = { self.left_button }
     for _, b in ipairs(right) do self.buttons[#self.buttons + 1] = b end
-    local right_w = #right * Screen:scaleBySize(cell_dp)
+    local right_w = #right * Quantum.scale(cell_dp)
 
     -- a window learns its app just after its first layout; until then it is the one being launched
     local parent = self.show_parent
@@ -210,7 +209,7 @@ function WinTitleBar:_build()
     -- the grip: a short bar in the free part, which says that the window can be dragged by it
     local used = left_w + pad + app_w + lines:getSize().w + pad
     local free = self.width - right_w - used
-    local grip = Screen:scaleBySize(36)
+    local grip = Quantum.scale(36)
     self.grip = self.bottom and not self.fixed and free >= grip + 2 * pad and { x = used + math.floor((free - grip) / 2), w = grip } or nil
     if self.grip and require("ui/bidi").mirroredUILayout() then self.grip.x = self.width - self.grip.x - grip end
     self.dimen = Geom:new{ w = self.width, h = self.bar_h + Size.line.medium }
@@ -220,7 +219,7 @@ function WinTitleBar:paintTo(bb, x, y)
     WidgetContainer.paintTo(self, bb, x, y)
     local g = self.grip
     if g then
-        local h = Screen:scaleBySize(4)
+        local h = Quantum.scale(4)
         require("apps/kos/material").paintRoundedRect(bb, x + g.x, y + math.floor((self.dimen.h - h) / 2), g.w, h,
             math.floor(h / 2), Style.color(Style.palette(Style.dark()).pill))
     end

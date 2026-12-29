@@ -178,7 +178,7 @@ local function stripClass()
             local tw = math.min(p:measure(types, { size = 13 }) + dp(34), math.floor(w * 0.34))
             p:card(right - tw, y, tw, h, dp(4), c.field, c.stroke)
             p:text(types, right - tw + dp(8), y, tw - dp(28), c.text, { size = 13, middle = h })
-            p:icon("sort_down", right - dp(18), y + math.floor((h - dp(10)) / 2), dp(10))
+            p:icon("sort_down", right - dp(18), y + math.floor((h - Style.size(10)) / 2), Style.size(10))
             p:hit(right - tw, y, tw, h, function() job:toggleAll() end)
             right = right - tw - pad
         end
@@ -190,7 +190,7 @@ local function stripClass()
             left = left + dp(42) + pad
         end
         p:card(left, y, right - left, h, dp(4), c.field, c.stroke)
-        p:text(shown or r.mode == "save" and _("File name") or _("Name or path"), left + dp(10), y, right - left - dp(20), shown and c.text or c.text2, { size = 14, middle = h })
+        p:text(shown or r.mode == "save" and _("File name") or _("Name or path"), left + Style.size(10), y, right - left - dp(20), shown and c.text or c.text2, { size = 14, middle = h })
         p:hit(left, y, right - left, h, function() job:typeName() end)
     end
     return Strip

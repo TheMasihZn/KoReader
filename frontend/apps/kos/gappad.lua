@@ -345,7 +345,7 @@ local function padClass()
         if require("apps/kos/lensview").active() then -- else two pictures would mix between the keys
             bb:paintRect(x, y + (self.strip_y or 0), self.w, self:stripH(), require("ffi/blitbuffer").COLOR_LIGHT_GRAY)
         end
-        local radius, icon = Style.dp(8), Style.dp(20)
+        local radius, icon = Style.size(8), Style.dp(20)
         for i, r in ipairs(self.rects) do
             local key = self.keys[i]
             p:card(r.x, r.y, r.w, r.h, radius, i == self.pressed and p.c.pressed or p.c.button, p.c.stroke)

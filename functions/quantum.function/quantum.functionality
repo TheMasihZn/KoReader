@@ -1,0 +1,31 @@
+# Function: quantum.function
+
+## Input Contract
+
+`step`: a whole number of pixels, at least 1 (the zoom; setting kos_ui_scale). `padding`: 1, 2, 3 or 0 steps (setting kos_padding; the first is the default).
+Pixels are those of the surface UniOS draws on. A surface that is enlarged on its way to the screen is not counted a second time.
+
+## Output Contract
+
+The examples: `per` (padding) = steps in a quantum; `steps` (n) = whole steps nearest to n dp; `dp` (n, step, padding) = pixels of n dp;
+`fit` (length, step, padding) = [whole quanta that fit, pixels left].
+
+## Execution Behavior
+
+1. A quantum is one row of a menu with its padding: 8 steps for what is in it, and the padding above and below. At 100 % a step is 4 dp, so a quantum is 40 dp.
+2. A part takes n quanta: a row 1, Search 2, a program with its name 2, any other whole n. Rows are stacked with nothing between them.
+3. A length up to 3 dp is the thickness of a line and stays. Up to 16 dp it is a distance between two parts: whole steps times the padding. Above that it is a size: whole steps.
+4. A list holds as many rows as fit; a number of rows asked for beforehand is not kept, so a smaller zoom shows more rows and not more emptiness.
+5. A dialog, a menu and a question are as wide as their longest line and as high as their rows.
+6. A program in Lua writes Style.q(n), Style.pad(), Style.dp(n), and Style.size(n) for the size of a small thing; a web page takes --q, --g and --s; an Android screen Quantum.dp and Quantum.rows.
+7. Zoom and padding stand side by side in the program Size. They are used when the finger rests, open windows are measured anew, and settings/theme.json tells web pages and Android.
+
+## Rules
+
+- No length in pixels in a program, and no scaleBySize in frontend/apps/kos: quantum_test.lua finds them.
+- Never write how many steps a quantum has: it changes with the padding.
+- Parts of a drawing (a dial, a ruler) are exact, Style.fine(n): the padding must not bend them.
+
+## Translate
+
+The examples first. steps: floor(|n| / 4 + 0.5), at least 1 unless n is 0, with the sign of n. dp: |n| up to 3: max(1, floor(|n| step / 4 + 0.5)). per: 8 + 2 padding.

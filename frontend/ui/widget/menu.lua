@@ -679,7 +679,8 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
     -- and items per page is whatever fits. A menu that fixes its own items_per_page in code,
     -- or layoutMode = "fixed", keeps the old "divide the screen by N" behaviour.
     local perpage, font_size
-    self.perceptual = not self.items_per_page and not self.items_max_lines and PerceptualLayout.isEnabled()
+    -- UniOS: a row is a quantum, also in a list that asks for a number of rows; a smaller zoom shows more of them.
+    self.perceptual = not self.items_max_lines and PerceptualLayout.isEnabled() and (WinStyle.enabled() or not self.items_per_page)
     if self.perceptual then
         font_size = self.items_font_size or PerceptualLayout.fontSize()
         perpage = PerceptualLayout.itemsPerPage(available_height, font_size)
@@ -702,7 +703,8 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
         x = 0, y = 0,
         w = self.inner_dimen.w,
         -- A window squeezed by docks and the keyboard can leave no room at all: a row still needs a height to be built.
-        h = math.max(math.floor(self.available_height / perpage), Screen:scaleBySize(16)),
+        h = self.perceptual and PerceptualLayout.itemHeight(font_size)
+            or math.max(math.floor(self.available_height / perpage), Screen:scaleBySize(16)),
     }
 
     if self.items_max_lines then

@@ -7,16 +7,17 @@ The right-click of a touch screen: hold something and a small menu opens right t
 Every item is one wide row; the menu closes before the callback runs. Used by Settings (hold a setting) and Home (hold an app).
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
 local UIManager = require("ui/uimanager")
 
 local C = {}
-local SIZES = { small = 44, medium = 60, large = 80 }
+local SIZES = { small = 1, medium = 1.5, large = 2 }
 
 function C.size()
     local name = G_reader_settings and G_reader_settings:readSetting("kos_context_size") or "large"
-    return Device.screen:scaleBySize(SIZES[name] or SIZES.large)
+    return Quantum.rows(SIZES[name] or SIZES.large)
 end
 
 function C.show(o)

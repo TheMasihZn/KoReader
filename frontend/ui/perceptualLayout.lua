@@ -7,7 +7,7 @@ Formulas (Masih notation):
     Scale          = Viewing_distance · (1 / Reference_distance)
     Font_size      = Base_font_size · Scale
     Line_height    = 1.3 · Pixels(Font_size)
-    Item_height    = max( Line_height + 2 · Item_padding , Touch_minimum )
+    Item_height    = the whole number of quanta in which Line_height and the padding have room (apps/kos/ui/quantum.lua)
     Items_per_page = floor( Available_height · (1 / Item_height) )
     Required_width = Text_width(name) + Gap + Text_width(mandatory) + 2 · Item_padding
                      (the width at which name and mandatory just touch, before they cross)
@@ -23,13 +23,13 @@ local Device = require("device")
 local Font = require("ui/font")
 local LuaSettings = require("luasettings")
 local RenderText = require("ui/rendertext")
+local Quantum = require("apps/kos/ui/quantum")
 local Size = require("ui/size")
 local Screen = Device.screen
 
 local PerceptualLayout = {
     referenceDistanceCm = 30, -- a phone held in the hand
     baseFontSize = 20,        -- item font size on that phone at that distance
-    touchMinimumMm = 7,       -- smallest comfortable finger target
     maxItemsMeasured = 1000,  -- cap so huge folders stay fast
     gridColumns = 50,
     gridRows = 20,
@@ -67,9 +67,7 @@ function PerceptualLayout.itemPadding()
 end
 
 function PerceptualLayout.itemHeight(font_size)
-    local line_height = math.floor(1.3 * Screen:scaleBySize(font_size) + 0.5)
-    return math.max(line_height + 2 * PerceptualLayout.itemPadding(),
-                    PerceptualLayout.mmToPx(PerceptualLayout.touchMinimumMm))
+    return Quantum.around(math.floor(1.3 * Screen:scaleBySize(font_size) + 0.5))
 end
 
 function PerceptualLayout.itemsPerPage(available_height, font_size)

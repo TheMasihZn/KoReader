@@ -133,7 +133,7 @@ local function class()
         end
         local f = P.field
         picture(p, f.x, f.y, f.w, f.h, GRID, GRID, function(u, v) return Values.fromHsv(self.h, u, 1 - v) end)
-        local r = dp(11)
+        local r = Style.size(11)
         local hue = P.hue
         picture(p, hue.x, hue.y, hue.w, hue.h, 73, 1, function(u) return Values.fromHsv(u * 360, 1, 1) end)
         mark(p, hue.x + math.floor(self.h / 360 * (hue.w - 1)), hue.y + math.floor(hue.h / 2), r, Values.fromHsv(self.h, 1, 1))

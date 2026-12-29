@@ -10,6 +10,7 @@ A screen is recognised by the shorter side of the physical display, which
 doesn't change with rotation, notches or split-screen.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Event = require("ui/event")
 local logger = require("logger")
 local _ = require("gettext")
@@ -74,7 +75,7 @@ function DisplayProfiles.refreshSizes()
     local Screen = ok_dev and Device and Device.screen
     local Flat = package.loaded["apps/kos/flatstyle"]
     if Flat and Flat.enabled and Flat.enabled() and Screen then
-        rawset(Size.radius, "window", Screen:scaleBySize(Flat.RADIUS_DP[Flat.radius()] or 10))
+        rawset(Size.radius, "window", Quantum.scale(Flat.RADIUS_DP[Flat.radius()] or 10))
     end
     -- Refresh class-level cached defaults that KOReader widgets evaluated once at require() time
     local Font = package.loaded["ui/font"]
@@ -82,8 +83,8 @@ function DisplayProfiles.refreshSizes()
     local TitleBar = package.loaded["ui/widget/titlebar"]
     if TitleBar and Screen then
         TitleBar.title_h_padding = Size.padding.large
-        TitleBar.title_subtitle_v_padding = Screen:scaleBySize(3)
-        TitleBar.button_padding = Screen:scaleBySize(11)
+        TitleBar.title_subtitle_v_padding = Quantum.scale(4)
+        TitleBar.button_padding = Quantum.scale(11)
         if Font then
             TitleBar.title_face_fullscreen = Font:getFace("smalltfont", 17)
             TitleBar.title_face_not_fullscreen = Font:getFace("x_smalltfont", 17)
@@ -100,14 +101,14 @@ function DisplayProfiles.refreshSizes()
     end
     local TextWidget = package.loaded["ui/widget/textwidget"]
     if TextWidget then
-        TextWidget.padding = Size.padding.small
+        TextWidget.padding = Quantum.scale(2)
     end
     local Button = package.loaded["ui/widget/button"]
     if Button and Screen then
         Button.bordersize = Size.border.button
         Button.padding = Size.padding.button
-        Button.icon_width = Screen:scaleBySize(icon_dp)
-        Button.icon_height = Screen:scaleBySize(icon_dp)
+        Button.icon_width = Quantum.scale(icon_dp)
+        Button.icon_height = Quantum.scale(icon_dp)
     end
     local ButtonTable = package.loaded["ui/widget/buttontable"]
     if ButtonTable and Screen then
@@ -122,8 +123,8 @@ function DisplayProfiles.refreshSizes()
     end
     local IconWidget = package.loaded["ui/widget/iconwidget"]
     if IconWidget and Screen then
-        IconWidget.width = Screen:scaleBySize(icon_dp)
-        IconWidget.height = Screen:scaleBySize(icon_dp)
+        IconWidget.width = Quantum.scale(icon_dp)
+        IconWidget.height = Quantum.scale(icon_dp)
     end
     return changed
 end

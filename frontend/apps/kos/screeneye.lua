@@ -17,6 +17,7 @@ It may point at everything, but it presses, drags and types only after a finger 
 said on the question; whether it happens is the person's decision. It sees UniOS's own windows, not other Android apps.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local _ = require("gettext")
 local T = require("ffi/util").template
 local ScreenText = require("apps/kos/screentext")
@@ -31,7 +32,7 @@ local ScreenEye = {
 
 local function UI() return require("ui/uimanager") end
 local function Screen() return require("device").screen end
-local function dp(n) return Screen():scaleBySize(n) end
+local function dp(n) return Quantum.scale(n) end
 local function marks() return require("apps/kos/screenmarks") end
 local function normalize(s) return require("apps/kos/voicecommands").normalize(s) end
 local function notify(text) UI():show(require("ui/widget/notification"):new{ text = text, timeout = 3 }) end

@@ -20,6 +20,7 @@ Settings: kos_navbar (on/off), kos_navbar_style ("dark" default, "light" = black
 The shapes are plain functions (NavBar.backSpans, NavBar.homeRects) so they can be tested without a screen.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local NavBar = {}
 
 ---------------------------------------------------------------- shapes (pure)
@@ -107,7 +108,7 @@ function NavBar.height()
     local Taskbar = taskbar()
     if Taskbar then return Taskbar.heightInWindow() end
     local Screen = require("device").screen
-    return Screen:scaleBySize(48)
+    return Quantum.rows(1)
 end
 
 function NavBar:new(o)
@@ -131,7 +132,7 @@ function NavBar:new(o)
         self.dimen.x, self.dimen.y = x, y
         local w = self.dimen.w
         bb:paintRect(x, y, w, h, back_col)
-        if light then bb:paintRect(x, y, w, Screen:scaleBySize(1), fore_col) end
+        if light then bb:paintRect(x, y, w, Quantum.scale(1), fore_col) end
         -- 4.x layout: Back at one third, Home in the middle (the Recents slot stays empty)
         local bx = x + math.floor(w / 4 - icon / 2)
         local hx = x + math.floor(w / 2 - icon / 2)

@@ -136,6 +136,7 @@ function ButtonDialog:init()
     if self.colorful and not (Screen:isColorEnabled() and Device:hasKaleidoWfm()) then
         self.colorful = false
     end
+    if self._own_width == nil then self._own_width = self.width ~= nil or self.width_factor ~= nil end -- what the program asked for
     if not self.width then
         if not self.width_factor then
             self.width_factor = 0.9 -- default if no width specified
@@ -167,6 +168,14 @@ function ButtonDialog:init()
         end
     end
 
+    local WinStyle = require("apps/kos/winstyle")
+    if WinStyle.enabled() and not self._own_width and not self._added_widgets then -- UniOS: no wider than its title and its lines
+        self.shrink_unneeded_width = true
+        local info = self.use_info_style
+        self.shrink_min_width = math.min(self.width - 2*Size.border.window - 2*Size.padding.button, math.max(self.shrink_min_width or 0,
+            self.title and WinStyle.textWidth(self.title, info and self.info_face or self.title_face)
+                + 2 * (info and self.info_padding + self.info_margin or self.title_padding + self.title_margin) or 0))
+    end
     self.buttontable = ButtonTable:new{
         buttons = self.buttons,
         width = self.width - 2*Size.border.window - 2*Size.padding.button,
@@ -259,7 +268,7 @@ function ButtonDialog:init()
             end
         end
         -- (Comment the next line to test ScrollableContainer behaviour when things do not fit)
-        local line = Screen:scaleBySize(36) -- the quiet line below the rows, which says where we are
+        local line = require("apps/kos/ui/quantum").rows(1) -- the quiet line below the rows, which says where we are
         if row_height * fit_rows + line > max_height then fit_rows = math.max(1, math.floor((max_height - line) / row_height)) end
         max_height = row_height * fit_rows + line
         scrollbar_width = ScrollableContainer:getScrollbarWidth()

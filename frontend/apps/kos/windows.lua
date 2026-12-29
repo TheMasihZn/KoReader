@@ -18,6 +18,7 @@ and several windows (instances) of the same app.
 AppWindow and Workspace call add/remove themselves; apps do nothing.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Event = require("ui/event")
 local InfoMessage = require("ui/widget/infomessage")
@@ -487,7 +488,7 @@ end
 function Windows.smallest(app)
     local Screen = require("device").screen
     local w = app and app.window or {}
-    return Screen:scaleBySize(w.minWidth or 320), Screen:scaleBySize(w.minHeight or 480)
+    return Quantum.scale(w.minWidth or 320), Quantum.scale(w.minHeight or 480)
 end
 
 --- Where a new window goes: nil = full screen, or addPane options for the workspace.
@@ -732,7 +733,7 @@ function Windows.threeFinger(phase, x, y, scale)
         if scale > 0.92 then return end
         local Screen = require("device").screen
         ws = require("apps/kos/workspace"):getInstance()
-        local want = require("apps/kos/docklayout").scale(ws:area(), scale, 0, 0, ws.min_size or Screen:scaleBySize(140))
+        local want = require("apps/kos/docklayout").scale(ws:area(), scale, 0, 0, ws.min_size or Quantum.scale(140))
         if win == GuestWindow().book() then GuestWindow().placeBook("float", { want = want }) return end
         Windows.place(win, "float", { want = want })
     end

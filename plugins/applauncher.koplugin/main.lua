@@ -6,6 +6,7 @@ Open it from the menu, from a gesture (Dispatcher action "Home screen"),
 from the Home button of any AppWindow, or automatically at startup.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local AppRegistry = require("apps/kos/appregistry")
 local AppWindow = require("apps/kos/appwindow")
 local Blitbuffer = require("ffi/blitbuffer")
@@ -111,7 +112,7 @@ function ChatRow:init()
     local title_face = Font:getFace("cfont", 20)
     local sub_face = Font:getFace("smallinfofont")
     local pad = Size.padding.large
-    local icon_size = Screen:scaleBySize(36)
+    local icon_size = Quantum.scale(36)
     local gap = select(2, require("apps/kos/winstyle").beside(title_face, true))
     local text_w = self.width - 2 * pad - icon_size - gap
     local first = (self.app.description or ""):match("^([^%.%\n]+)") or ""
@@ -733,7 +734,7 @@ function AppLauncher:buildChat(window, width, height)
     local ok_s, Scaling = pcall(require, "apps/kos/scaling")
     local dp = function(n)
         if ok_s and Scaling.dpToPx then return Scaling.dpToPx(n, Screen) end
-        return Screen:scaleBySize(n)
+        return Quantum.scale(n)
     end
     local margin = math.min(Size.padding.fullscreen, math.max(0, math.floor(math.min(width, height) * 0.04)))
     local inner_w = math.max(1, width - 2 * margin)
@@ -970,12 +971,12 @@ function AppLauncher:buildGrid(window, width, height)
     local apps = AppRegistry:getApps()
     local margin = Size.padding.fullscreen
     local inner_w = width - 2 * margin
-    local min_tile_w = Screen:scaleBySize(112) -- room for names
+    local min_tile_w = Quantum.scale(112) -- room for names
     local cols = G_reader_settings:readSetting("kos_home_cols")
     if not cols or cols < 2 then cols = math.max(3, math.floor(inner_w / min_tile_w)) end
     local tile_w = math.floor(inner_w / cols)
     local size_dp = ({ small = 28, medium = 36, large = 48 })[G_reader_settings:readSetting("kos_home_icon") or "medium"] or 36
-    local icon_size = math.min(Screen:scaleBySize(size_dp), math.floor(tile_w / 2))
+    local icon_size = math.min(Quantum.scale(size_dp), math.floor(tile_w / 2))
 
     local make_tile = function(app)
         return AppTile:new{
@@ -988,7 +989,7 @@ function AppLauncher:buildGrid(window, width, height)
     end
 
     -- Measure one tile to know how many rows fit.
-    local nav_h = Screen:scaleBySize(28)
+    local nav_h = Quantum.scale(28)
     local probe = make_tile(apps[1] or { title = "", icon_args = { file = "resources/icons/mdlight/appbar.tools.svg" } })
     local tile_h = probe:getSize().h
     probe:free()

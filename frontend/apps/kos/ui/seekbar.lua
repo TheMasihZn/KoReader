@@ -15,6 +15,7 @@ is nothing to say, so nothing is drawn.
     }
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -59,7 +60,7 @@ function SeekBar.forText(o)
     return bar
 end
 
-local function dp(n) return Screen:scaleBySize(n) end
+local function dp(n) return Quantum.scale(n) end
 
 function SeekBar:init()
     self.height = self.height or dp(40) -- what a finger can hit; the line in it is 2 dp thick

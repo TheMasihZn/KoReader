@@ -122,6 +122,8 @@ function InfoMessage:init()
             image_widget = IconWidget:new{
                 icon = self.icon,
                 alpha = self.alpha == nil and true or self.alpha, -- default to true
+                width = (require("apps/kos/winstyle").beside(self.face)), -- as high as a line of the text
+                height = (require("apps/kos/winstyle").beside(self.face)),
             }
         end
     else
@@ -137,6 +139,10 @@ function InfoMessage:init()
         end
     end
     text_width = text_width or math.max(self.width - image_widget:getSize().w, 0)
+
+    if not self.width and not self.height and not self.lang then -- UniOS: no wider than the text
+        text_width = math.min(text_width, math.max(1, require("apps/kos/winstyle").textWidth(self.text, self.face)))
+    end
 
     local text_widget
     if self.height then

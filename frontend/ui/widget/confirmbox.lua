@@ -60,6 +60,24 @@ local ConfirmBox = InputContainer:extend{
                                   -- some processing, to avoid accidental dismissal
 }
 
+--- UniOS: no wider than the text or the buttons.
+function ConfirmBox:_needed(most)
+    local Style = require("apps/kos/winstyle")
+    if not Style.enabled() then return most end
+    local gap, widest = 2 * require("apps/kos/ui/quantum").scale(8), 0
+    local rows = { { self.cancel_text, not self.no_ok_button and self.ok_text or nil } }
+    for _, row in ipairs(self.other_buttons or {}) do
+        rows[#rows + 1] = {}
+        for _, b in ipairs(row) do table.insert(rows[#rows], b.text) end
+    end
+    local face = require("ui/font"):getFace("cfont", 17)
+    for _, row in ipairs(rows) do
+        for _, text in ipairs(row) do widest = math.max(widest, #row * (Style.textWidth(text, face) + gap)) end
+    end
+    local size, space = Style.beside(self.face)
+    return math.min(most, math.max(Style.textWidth(self.text, self.face), widest - size - space, 1))
+end
+
 function ConfirmBox:init()
     if self.dismissable then
         if Device:isTouchDevice() then
@@ -80,6 +98,7 @@ function ConfirmBox:init()
     end
 
     self.text_widget_width = math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * 2/3)
+    if not self._added_widgets then self.text_widget_width = self:_needed(self.text_widget_width) end
     local text_widget = TextBoxWidget:new{
         text = self.text,
         face = self.face,
@@ -100,6 +119,8 @@ function ConfirmBox:init()
         IconWidget:new{
             icon = self.icon,
             alpha = true,
+            width = (require("apps/kos/winstyle").beside(self.face)),
+            height = (require("apps/kos/winstyle").beside(self.face)),
         },
         HorizontalSpan:new{ width = select(2, require("apps/kos/winstyle").beside(self.face)) },
         self.text_group,

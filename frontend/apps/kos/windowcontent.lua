@@ -11,6 +11,7 @@ Builds what an app shows in a window of a given size, for full-screen windows an
 * Buttons are as wide as what they say, not as wide as the window (ButtonTable.natural).
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Geom = require("ui/geometry")
 local Resources = require("apps/kos/resources")
 local Screen = require("device").screen
@@ -53,7 +54,7 @@ function WindowContent.natural(win, content, height)
     local _, above = WindowContent.margin(win, win.content_width or 0)
     local needs = win.placed and win.placed.needs
     local h = needs and needs + above or heightOf(content)
-    if h <= 0 or h >= height - Screen:scaleBySize(2) then return nil end
+    if h <= 0 or h >= height - Quantum.scale(2) then return nil end
     return h + above -- below it as much as above
 end
 
@@ -61,14 +62,14 @@ end
 function WindowContent.margin(win, width)
     -- An Android screen on the board has the margins it brings; ours would cut it off when it is larger than its place.
     if win.edge or win.blueprint and win.blueprint.native then return 0, 0 end
-    return math.min(Screen:scaleBySize(16), math.floor(width / 16)), Screen:scaleBySize(8)
+    return math.min(2 * Quantum.scale(4), math.floor(width / 16)), 2 * Quantum.scale(4)
 end
 
 --- @return the widget to show in width x height, or nil
 function WindowContent.build(win, full_width, full_height)
     local side, above = WindowContent.margin(win, full_width)
     local width, height = full_width - 2 * side, math.max(0, full_height - above)
-    local content_w = win.max_content_dp and math.min(width, Screen:scaleBySize(win.max_content_dp)) or width
+    local content_w = win.max_content_dp and math.min(width, Quantum.scale(win.max_content_dp)) or width
     win.content_width, win.content_height = content_w, height
     if win._scroller and win.cropping_widget == win._scroller then win.cropping_widget = nil end
     local before = win._scroller
@@ -79,7 +80,7 @@ function WindowContent.build(win, full_width, full_height)
     -- On a blueprint the sheet is as long as the content (apps/kos/blueprint.lua); only beyond that it gets pages.
     local Blueprint = require("apps/kos/blueprint")
     local longest = win.blueprint and height * Blueprint.LONGEST or height
-    if height > 0 and heightOf(content) > longest + Screen:scaleBySize(2) then
+    if height > 0 and heightOf(content) > longest + Quantum.scale(2) then
         local scroller = require("ui/widget/container/scrollablecontainer"):new{
             dimen = Geom:new{ x = 0, y = 0, w = content_w, h = longest },
             show_parent = win,

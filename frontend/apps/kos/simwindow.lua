@@ -31,6 +31,7 @@ that decade's cycle (apps/kos/phase.lua): "zoom 10^2 · φ = 0.40  t₀ ──�
 A frame is one step of the simulation: the picture and the formulas always describe the same frame.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local AppWindow = require("apps/kos/appwindow")
 local Blitbuffer = require("ffi/blitbuffer")
 local ButtonTable = require("ui/widget/buttontable")
@@ -160,7 +161,7 @@ function SimWindow.open(o)
                 end
             end },
         }}
-        if width >= Screen:scaleBySize(700) then -- one row is enough
+        if width >= Quantum.scale(700) then -- one row is enough
             for _i, b in ipairs(table.remove(rows)) do table.insert(rows[1], b) end
         end
         if o.actions then
@@ -187,7 +188,7 @@ function SimWindow.open(o)
             return state.picture
         end } or line(tostring(scene))
         if state.params then -- the picture gets what the controls leave, at least 0.3
-            local below = buttons:getSize().h + Screen:scaleBySize(14)
+            local below = buttons:getSize().h + Quantum.scale(14)
             y[2] = controls(win, width, math.floor(height * 0.7) - below)
             if y[2]:tooLow() then -- a low window: the controls get the place of the picture
                 y[1], y[2], state.picture = controls(win, width, height - below), nil, nil
@@ -204,7 +205,7 @@ function SimWindow.open(o)
         end
         local okf, formulas = pcall(o.formulas, state.sim)
         for i, tex in ipairs(okf and formulas or {}) do y[2 + i] = line(LatexArt.unicode(tex)) end
-        return { y = y, gap = Screen:scaleBySize(3) }
+        return { y = y, gap = Quantum.scale(4) }
     end
 
     window = AppWindow:open{

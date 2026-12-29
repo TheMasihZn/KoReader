@@ -6,6 +6,7 @@ looks like the rest of the shell and any restyle of KOReader restyles it too.
 Long-press is switched off everywhere on this screen.
 --]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Blitbuffer = require("ffi/blitbuffer")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local Device = require("device")
@@ -214,7 +215,7 @@ local OverviewScreen = InputContainer:extend{
 local function dpPx(n)
     local ok, Scaling = pcall(require, "apps/kos/scaling")
     if ok and Scaling.dpToPx then return Scaling.dpToPx(n, Screen) end
-    return Screen:scaleBySize(n)
+    return Quantum.scale(n)
 end
 
 function OverviewScreen:_searchChrome(w)

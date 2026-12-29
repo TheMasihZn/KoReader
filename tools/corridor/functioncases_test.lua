@@ -296,6 +296,11 @@ function STEPS.colorPicker()
     return { toHsv = function(hex) return { V.toHsv(hex) } end, toHex = V.toHex, read = function(text) return V.read({ type = "color" }, text) end }
 end
 
+function STEPS.quantum()
+    local Q = require("apps/kos/ui/quantum")
+    return { per = Q.per, steps = Q.steps, dp = Q.dp, fit = function(...) return { Q.fit(...) } end }
+end
+
 function STEPS.infoSpace()
     local I = require("apps/kos/infospace")
     local function round(x) return math.floor(x * 1000 + 0.5) end

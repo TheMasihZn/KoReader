@@ -16,6 +16,7 @@ always reach the program, and so does a drag that begins with a hold. Three fing
 How it works in words: functions/blueprint.function.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Blueprint = {
     MIN = 0.25, MAX = 8, -- how small and how large
     STEP = 1.5,          -- one tap on a zoom button
@@ -77,7 +78,7 @@ function Blueprint.percent(z) return string.format("%d%%", math.floor(z * 100 + 
 
 ---------------------------------------------------------------- the sheet of a window
 
-local function dp(n) return require("device").screen:scaleBySize(n) end
+local function dp(n) return Quantum.scale(n) end
 
 --- The content area of a window that is shown as a blueprint. `state` outlives it: the window builds its content anew
 -- when it changes, and the sheet stays where it was.

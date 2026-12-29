@@ -36,6 +36,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local Quantum = require("apps/kos/ui/quantum")
 local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextViewer = require("ui/widget/textviewer")
@@ -474,6 +475,10 @@ function KeyValuePage:_build()
         self.items_per_page = #self.kv_pairs
     end
     self.item_height = math.floor(available_height / self.items_per_page)
+    if Fit.enabled() and not self.single_page then -- UniOS: a row is a quantum, and there are as many as fit
+        self.item_height = Quantum.rows(1)
+        self.items_per_page = math.max(1, math.floor(available_height / self.item_height))
+    end
     if self.fit then
         self.items_per_page, self.item_height = self.fit.n, self.fit.item_height
         available_height = self.items_per_page * self.item_height

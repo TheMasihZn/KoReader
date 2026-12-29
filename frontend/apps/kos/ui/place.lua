@@ -21,6 +21,7 @@ The rule for a program made by a person or by an LLM: what is always needed (the
 thumb; what is read is at y[1], y[2], …; exactly one part is the rest. No program calculates a y itself.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Place = {}
 
 --- Pure: the thing at place i of a table that may have gaps, as list[i] in Python. -1 is the last.
@@ -106,7 +107,7 @@ function Place.new(o)
     local SeekBar = require("apps/kos/ui/seekbar")
     local UIManager = require("ui/uimanager")
     local width, height, state = o.width, o.height, o.state or {}
-    local gap, bar_h = o.gap or Screen:scaleBySize(6), Screen:scaleBySize(40)
+    local gap, bar_h = o.gap or 2 * Quantum.scale(4), Quantum.rows(1)
     local displays = {}
     local columns = o.x or { [1] = { y = o.y } }
     local order, bar_y = Place.order(columns), nil

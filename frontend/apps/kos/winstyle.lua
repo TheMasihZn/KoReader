@@ -187,9 +187,12 @@ function Style.dark()
 end
 
 -- One quantum = a row of a menu with its padding; inside it everything is whole steps (apps/kos/ui/quantum.lua).
-function Style.q(n) return n * Quantum.STEPS * Quantum.px() end
-function Style.pad() return Quantum.px() end
-function Style.dp(n) return Quantum.dp(n, Quantum.px()) end
+function Style.q(n) return Quantum.rows(n) end
+function Style.pad() return Quantum.padding() * Quantum.px() end
+function Style.dp(n) return Quantum.scale(n) end
+function Style.size(n) return Quantum.size(n) end
+--- A part of a drawing (a tick, the point of an arrow): no distance, so it is as exact as pixels allow.
+function Style.fine(n) return require("device").screen:scaleBySize(n) end
 
 --- A filled circle in the colours of everything round it. KOReader's circles are painted without C, so on Android in night mode
 -- they alone are inverted twice (ui/widget/container/framecontainer.lua): black on black.
@@ -459,6 +462,17 @@ function Style.fit(args)
     return t
 end
 
+--- How wide a text is when only its own line breaks count: a dialog need not be wider.
+function Style.textWidth(text, face, bold)
+    local TextWidget, most = require("ui/widget/textwidget"), 0
+    for line in ((text or "") .. "\n"):gmatch("(.-)\n") do
+        local t = TextWidget:new{ text = line, face = face, bold = bold, padding = 0 }
+        most = math.max(most, t:getSize().w)
+        t:free()
+    end
+    return most + 2 -- the break of lines counts a little more than the letters
+end
+
 --- The name below an icon: on two lines when one is too short for it.
 function Painter:name(str, x, y, w, rgb, opts)
     local best, first, second = self:measure(str, opts), str, nil
@@ -644,7 +658,7 @@ function Style.buttonFrame(frame, accent)
         if self.dimen then self.dimen.x, self.dimen.y = x, y
         else self.dimen = Geom:new{ x = x, y = y, w = size.w, h = size.h } end
         local c = Style.palette(Style.dark())
-        local m, b, r = self.margin, self.bordersize, Style.dp(4)
+        local m, b, r = self.margin, self.bordersize, Style.size(4)
         local w, h = size.w - 2 * m, size.h - 2 * m
         Material.paintRoundedRect(bb, x + m, y + m, w, h, r, Style.color(accent and c.accent or c.stroke))
         if not accent then
@@ -671,7 +685,7 @@ function Style.textField(frame, input)
         local size = self:getSize()
         local c, one = Style.palette(Style.dark()), math.max(1, Style.dp(1))
         local m = self.margin
-        local fx, fy, fw, fh, r = x + m, y + m, size.w + 2 * border - 2 * m, size.h + 2 * border - 2 * m, Style.dp(4)
+        local fx, fy, fw, fh, r = x + m, y + m, size.w + 2 * border - 2 * m, size.h + 2 * border - 2 * m, Style.size(4)
         local round = require("apps/kos/material").paintRoundedRect
         round(bb, fx, fy, fw, fh, r, Style.color(c.stroke))
         local white = require("ffi/blitbuffer").COLOR_WHITE -- what the text itself is painted on

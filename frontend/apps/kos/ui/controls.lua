@@ -111,6 +111,8 @@ local KIND = {}
 
 local function dp(n) return Style.dp(n) end
 
+local function fine(n) return Style.fine(n) end -- parts of a drawing
+
 local function trackWidth(room) return math.max(dp(110), math.min(dp(180), room)) end
 
 KIND.ruler = {
@@ -127,7 +129,7 @@ KIND.ruler = {
                 local a = math.min(1, (mid - math.abs(dx)) / (w * 0.22)) -- fades out at both ends: there is more
                 local big = i % 10 == 0
                 if a > 0 then
-                    local t = big and math.max(1, dp(2)) or math.max(1, dp(1))
+                    local t = big and math.max(1, fine(2)) or math.max(1, fine(1))
                     p:rect(math.floor(x + mid + dx - t / 2), y + dp(14), t, dp(big and 13 or i % 5 == 0 and 9 or 6), faded(col.pill, col.card, a))
                     if big then
                         local text = Values.fmt(tonumber(("%.10f"):format(Values.inside(s, at))))
@@ -139,7 +141,7 @@ KIND.ruler = {
                 end
             end
         end
-        triangle(p, { x + mid - dp(6), y + dp(2) }, { x + mid + dp(6), y + dp(2) }, { x + mid, y + dp(11) }, col.accent)
+        triangle(p, { x + mid - fine(6), y + fine(2) }, { x + mid + fine(6), y + fine(2) }, { x + mid, y + fine(11) }, col.accent)
         p:rect(math.floor(x + mid - dp(1)), y + dp(9), dp(2), dp(18), col.accent)
     end,
     down = function(panel, c) c.raw, c.past = panel:value(c), 0 end,
@@ -202,11 +204,11 @@ KIND.arrow = {
             for _i, k in ipairs{ 5, 2, 1 } do if k * unit >= r then q = k * unit end end
             for i = math.ceil(from / q), math.floor(to / q) do tick(i * q, ("%.5g"):format(i * q)) end
         end
-        local tip = math.max(dp(2), math.min(len, X(u)))
+        local tip = math.max(fine(2), math.min(len, X(u)))
         p:rect(x, mid, len, math.max(1, dp(1)), col.pill)
-        p:rect(x, mid - dp(1), math.max(0, math.floor(tip - dp(9))), dp(3), col.accent)
-        triangle(p, { x + tip - dp(12), mid - dp(9) }, { x + tip + dp(2), mid }, { x + tip - dp(12), mid + dp(9) }, col.accent)
-        if not s.max then p:text("∞", x + len + dp(3), y, dp(14), col.text2, { size = 14, middle = dp(32) }) end
+        p:rect(x, mid - fine(1), math.max(0, math.floor(tip - fine(9))), fine(3), col.accent)
+        triangle(p, { x + tip - fine(12), mid - fine(9) }, { x + tip + fine(2), mid }, { x + tip - fine(12), mid + fine(9) }, col.accent)
+        if not s.max then p:text("∞", x + len + dp(4), y, dp(14), col.text2, { size = 14, middle = dp(32) }) end
     end,
     down = function(panel, c, x) KIND.arrow.range(panel, c); c.held = true; KIND.arrow.move(panel, c, x) end,
     move = function(panel, c, x)
@@ -225,20 +227,20 @@ KIND.dial = {
     size = function() return dp(76), dp(76) end,
     draw = function(panel, p, c, x, y, w)
         local s, v, col = c.spec, panel:value(c), p.c
-        local zero, dir, r = s.zero or -90, s.dir or 1, w / 2 - dp(2)
+        local zero, dir, r = s.zero or -90, s.dir or 1, w / 2 - fine(2)
         local cx, cy = x + w / 2, y + w / 2
         local one = math.max(1, dp(1))
         ring(p, cx, cy, r, one * 1.4, col.pill)
         for a = 0, 345, 15 do
-            local dx, dy, inner = math.cos(math.rad(a)), math.sin(math.rad(a)), r - dp(a % 45 == 0 and 6 or 3)
+            local dx, dy, inner = math.cos(math.rad(a)), math.sin(math.rad(a)), r - fine(a % 45 == 0 and 6 or 3)
             line(p, cx + dx * r, cy + dy * r, cx + dx * inner, cy + dy * inner, one, col.pill)
         end
         local z, now, half = math.rad(zero), math.rad(zero + dir * v), r * 0.45
         line(p, cx, cy, cx + math.cos(z) * half, cy + math.sin(z) * half, one, col.pill)
         ring(p, cx, cy, half, one * 2, col.accent, zero, dir * Values.turn({ full = s.full }, v))
         local hx, hy = cx + math.cos(now) * r * 0.76, cy + math.sin(now) * r * 0.76
-        line(p, cx, cy, hx, hy, dp(3), col.accent)
-        disc(p, hx, hy, dp(6), col.accent)
+        line(p, cx, cy, hx, hy, fine(3), col.accent)
+        disc(p, hx, hy, fine(6), col.accent)
     end,
     --- The angle of the finger, or nil too close to the middle to have one.
     angle = function(c, x, y)
@@ -265,10 +267,10 @@ KIND.switch = {
     size = function(panel, s) return dp(48) + panel:measure(s.name), dp(44) end,
     draw = function(panel, p, c, x, y, _w, h)
         local on, col = panel:value(c), p.c
-        local top, two = y + math.floor((h - dp(20)) / 2), math.max(1, dp(1.5))
-        p:round(x, top, dp(38), dp(20), dp(10), on and col.accent or col.pill)
-        if not on then p:round(x + two, top + two, dp(38) - 2 * two, dp(20) - 2 * two, dp(10) - two, col.card) end
-        disc(p, x + dp(on and 28 or 10), top + dp(10), dp(6), on and col.card or col.pill)
+        local top, two = y + math.floor((h - fine(20)) / 2), math.max(1, fine(1.5))
+        p:round(x, top, fine(38), fine(20), fine(10), on and col.accent or col.pill)
+        if not on then p:round(x + two, top + two, fine(38) - 2 * two, fine(20) - 2 * two, fine(10) - two, col.card) end
+        disc(p, x + fine(on and 28 or 10), top + fine(10), fine(6), on and col.card or col.pill)
         p:text(c.spec.name, x + dp(46), y, dp(400), col.text, { size = SIZE, middle = h })
     end,
     tap = function(panel, c) panel:set(c, not panel:value(c)) end,
@@ -289,7 +291,7 @@ KIND.loop = {
     size = function(panel, s)
         local w = s.presets and panel:measure(_("My value")) or 0
         for _i, o in ipairs(s.options or s.presets) do w = math.max(w, panel:measure(tostring(s.presets and o[1] or o))) end
-        return w + dp(8), dp(66)
+        return w + dp(8), 3 * dp(22)
     end,
     draw = function(panel, p, c, x, y, w)
         local names, at = entries(panel, c)
@@ -312,7 +314,7 @@ KIND.loop = {
     end,
     up = function(_, c) c.shift = nil end,
     tap = function(panel, c, _x, y)
-        if y < dp(24) then KIND.loop.go(panel, c, -1) elseif y > dp(42) then KIND.loop.go(panel, c, 1) end
+        if y < dp(22) then KIND.loop.go(panel, c, -1) elseif y > 2 * dp(22) then KIND.loop.go(panel, c, 1) end
     end,
     --- Turns the loop. The user's own value is a place in it only as long as it is the value. Returns 1.
     go = function(panel, c, steps)

@@ -4,6 +4,7 @@ local Device = require("device")
 local FocusManager = require("ui/widget/focusmanager")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local LineWidget = require("ui/widget/linewidget")
+local Quantum = require("apps/kos/ui/quantum")
 local Size = require("ui/size")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
@@ -44,7 +45,7 @@ end
 function ButtonTable:_naturalWidth()
     local TextWidget = require("ui/widget/textwidget")
     local Font = require("ui/font")
-    local most, columns = Screen:scaleBySize(72), 1
+    local most, columns = Quantum.scale(72), 1
     for _, row in ipairs(self.buttons) do
         if self:_rowStyle(row, #self.buttons) == "buttons" then
             columns = math.max(columns, #row)
@@ -60,7 +61,7 @@ function ButtonTable:_naturalWidth()
             end
         end
     end
-    most = most + 2 * (Size.padding.button + Size.margin.fine_tune + Size.border.default) + Screen:scaleBySize(16)
+    most = most + 2 * (Size.padding.button + Size.margin.fine_tune + Size.border.default) + 2 * Quantum.scale(8)
     -- they do not fit beside each other at that width: then they share the row, as in a dialog
     return most * columns + self.sep_width * (columns - 1) <= self.width and most or nil
 end
@@ -88,7 +89,7 @@ function ButtonTable:init()
     end
     local table_min_needed_width = -1
     for i = 1, row_cnt do
-        self:addVerticalSpan()
+        self:addVerticalSpan(self.windows_look)
         local buttons_layout_line = {}
         local horizontal_group = HorizontalGroup:new{}
         local row = self.buttons[i]
@@ -110,14 +111,18 @@ function ButtonTable:init()
         for j = 1, column_cnt do
             local btn_entry = row[j]
             local bold, align, border, margin = btn_entry.font_bold, btn_entry.align, 0, 0
+            local font_size, high = btn_entry.font_size or style and 17 or nil, btn_entry.height
             if style then
                 if bold == nil then bold = false end
                 if style == "list" then
                     align = align or "left"
                 elseif not btn_entry.background then
                     border = Size.border.default
-                    margin = column_cnt > 5 and Size.margin.tiny or Size.margin.fine_tune
+                    margin = Size.margin.fine_tune
                 end
+                -- UniOS: with everything around it a button is a whole number of quanta high (apps/kos/ui/quantum.lua)
+                high = Quantum.around(high and high - 2 * margin
+                    or btn_entry.icon and (btn_entry.icon_height or Quantum.size(24)) or 1.3 * Screen:scaleBySize(font_size)) - 2 * (margin + border)
             end
             local button = Button:new{
                 text = btn_entry.text,
@@ -128,8 +133,8 @@ function ButtonTable:init()
                 lang = btn_entry.lang,
                 icon = btn_entry.icon,
                 alpha = btn_entry.alpha,
-                icon_width = btn_entry.icon_width,
-                icon_height = btn_entry.icon_height,
+                icon_width = btn_entry.icon_width or style and Quantum.size(24) or nil,
+                icon_height = btn_entry.icon_height or style and Quantum.size(24) or nil,
                 align = align,
                 line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons
                     or btn_entry.means and btn_entry.text ~= nil and used_icons or nil,
@@ -150,18 +155,18 @@ function ButtonTable:init()
                 allow_hold_when_disabled = btn_entry.allow_hold_when_disabled,
                 vsync = btn_entry.vsync,
                 width = btn_entry.width or default_button_width,
-                height = btn_entry.height,
+                height = high,
                 bordersize = border,
                 margin = margin,
-                radius = border > 0 and Screen:scaleBySize(4) or nil,
+                radius = border > 0 and Quantum.size(4) or nil,
                 windows_look = border > 0,
                 accent = border > 0 and btn_entry.is_enter_default and btn_entry.enabled ~= false and btn_entry.text ~= nil or nil,
-                padding = Size.padding.buttontable, -- a bit taller than standalone buttons, for easier tap
+                padding = style and 0 or Size.padding.buttontable, -- a bit taller than standalone buttons, for easier tap
                 padding_h = align == "left" and Size.padding.large or Size.padding.button,
                     -- allow text to take more of the horizontal space if centered
                 avoid_text_truncation = btn_entry.avoid_text_truncation,
                 text_font_face = btn_entry.font_face,
-                text_font_size = btn_entry.font_size or style and 17 or nil,
+                text_font_size = font_size,
                 text_font_bold = bold,
                 background = btn_entry.background,
                 menu_style = btn_entry.menu_style,
@@ -202,7 +207,7 @@ function ButtonTable:init()
             end
         end -- end for each button
         table.insert(self.container, horizontal_group)
-        self:addVerticalSpan()
+        self:addVerticalSpan(self.windows_look)
         if i < row_cnt then
             -- no lines in the Windows look, except for an empty row, which is there to separate
             self:addVerticalSeparator(false, style ~= nil)
@@ -240,9 +245,9 @@ function ButtonTable:init()
     end
 end
 
-function ButtonTable:addVerticalSpan()
+function ButtonTable:addVerticalSpan(none)
     table.insert(self.container, VerticalSpan:new{
-        width = Size.span.vertical_default,
+        width = none and 0 or Size.span.vertical_default,
     })
 end
 
@@ -252,7 +257,7 @@ function ButtonTable:addVerticalSeparator(black_line, blank)
             or self.windows_look and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_GRAY,
         dimen = Geom:new{
             w = self.width,
-            h = self.sep_width,
+            h = blank and 0 or self.sep_width,
         },
     })
 end

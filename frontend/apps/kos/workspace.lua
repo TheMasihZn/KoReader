@@ -38,6 +38,7 @@ Apps open here through AppRegistry:launch(app, { split = ... }), or
 directly with Workspace:addPane(params, opts).
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Blitbuffer = require("ffi/blitbuffer")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
@@ -123,7 +124,7 @@ function Pane:_fitContent(border)
     local area = self.workspace:area()
     local gap = Size.padding.default
     local fresh = self.fit_fresh
-    local widths = fresh and Fit.widths(area, gap, Screen:scaleBySize(520)) or { math.min(self.rect.w, area.w) }
+    local widths = fresh and Fit.widths(area, gap, Quantum.scale(520)) or { math.min(self.rect.w, area.w) }
     local function build(w)
         local bar = self:_titleBar(w - 2 * border)
         local room = area.h - 2 * border - bar:getHeight()
@@ -134,7 +135,7 @@ function Pane:_fitContent(border)
     end
     for i, w in ipairs(widths) do
         local content, bar, h = build(w)
-        local wanted = h and fresh and self.natural_width and math.max(self.natural_width + 2 * border, Screen:scaleBySize(360))
+        local wanted = h and fresh and self.natural_width and math.max(self.natural_width + 2 * border, Quantum.scale(360))
         if wanted and wanted < widths[#widths] and wanted ~= w then
             content:free()
             w = math.floor(wanted)
@@ -151,12 +152,12 @@ function Pane:_fitContent(border)
             if fresh then
                 h = math.min(h or area.h, area.h - 2 * gap)
                 -- others made room for it there (Workspace:_pushAside): it stays in that place
-                self.float_want = self.pushed and Fit.again(area, self.float_want, { w = w, h = h })
-                    or Fit.place(area, { w = w, h = h }, { gap = gap, any = true, n = fresh - 1, step = Screen:scaleBySize(36) })
+                self.float_want = (self.pushed or self.rescaled) and self.float_want and Fit.again(area, self.float_want, { w = w, h = h })
+                    or Fit.place(area, { w = w, h = h }, { gap = gap, any = true, n = fresh - 1, step = Quantum.scale(36) })
             else
                 self.float_want = Fit.again(area, self.float_want, { w = w, h = h or area.h })
             end
-            self.fit_fresh = nil
+            self.fit_fresh, self.rescaled = nil, nil
             self.rect = Geom:new(DockLayout.fitFloat(area, self.float_want, 1))
             local room = self.rect.h - 2 * border - bar:getHeight()
             if self.placed and self.placed.needs then -- its last rows stand at the bottom: once more, in the height it got
@@ -247,7 +248,7 @@ function Pane:paintTo(bb, x, y)
         return
     end
     -- Windows 11: floating windows have a soft shadow and round corners, the others are square.
-    local r = self.place == "float" and self.workspace.maximized ~= self and Screen:scaleBySize(8) or 0
+    local r = self.place == "float" and self.workspace.maximized ~= self and Quantum.scale(8) or 0
     local line = Blitbuffer.Color8(focused and 0xA8 or 0xD0)
     if r == 0 then
         put(x, y, w, h)
@@ -255,7 +256,7 @@ function Pane:paintTo(bb, x, y)
         return
     end
     if not Device:hasEinkScreen() and opacity == 1 then
-        local s = Screen:scaleBySize(focused and 10 or 5)
+        local s = Quantum.scale(focused and 10 or 5)
         local step = math.max(1, math.floor(s / 5))
         for d = s, step, -step do -- only what is seen beside the window, not the whole of it
             local up, down = math.floor(d / 2), d
@@ -359,16 +360,16 @@ function Workspace:_forget()
 end
 
 function Workspace:init()
-    self.divider_w = Screen:scaleBySize(10)  -- visible gap between windows
-    self.touch_w = Screen:scaleBySize(24)    -- touch zone around a divider (narrow: taps near a window edge stay in the window)
-    self.min_size = Screen:scaleBySize(140)  -- no window gets smaller than this
+    self.divider_w = Quantum.scale(10)  -- visible gap between windows
+    self.touch_w = Quantum.scale(24)    -- touch zone around a divider (narrow: taps near a window edge stay in the window)
+    self.min_size = Quantum.scale(140)  -- no window gets smaller than this
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     self.dividers = {}
     self.floats = {}
     self.hidden = {} -- centre windows taken off the screen (docked and floating ones keep their slot)
     self.docks = {}
     for _, side in ipairs(DockLayout.SIDES) do self.docks[side] = { panes = {}, open = false } end
-    self.stripe_w = Screen:scaleBySize(44)
+    self.stripe_w = Quantum.scale(44)
     self.stripe_buttons = {}
     self:_installDirty()
     if Device:hasKeys() then
@@ -748,7 +749,7 @@ function Workspace:_attach(pane, place, opts)
         self:_attachTile(pane, opts or {})
     elseif place == "float" then
         if not pane.float_want then
-            pane.float_want = DockLayout.cascade(self:area(), #self.floats, Screen:scaleBySize(36),
+            pane.float_want = DockLayout.cascade(self:area(), #self.floats, Quantum.scale(36),
                 require("apps/kos/windows").barAtBottom())
         end
         table.insert(self.floats, pane)
@@ -1467,7 +1468,7 @@ function Workspace:_paintStripes(bb, x, y)
     for _, b in ipairs(self.stripe_buttons) do
         local r, dock = b.rect, self.docks[b.side]
         if dock.open and dock.active == b.pane then
-            local pad = Screen:scaleBySize(4)
+            local pad = Quantum.scale(4)
             bb:paintRoundedRect(x + r.x + pad, y + r.y + pad, r.w - 2 * pad, r.h - 2 * pad, Flat.line_back, Size.radius.default)
         end
         local icon = self:_stripeIcon(b.pane)
@@ -1565,7 +1566,7 @@ end
 
 -- Three short strokes in the right corner away from the title bar: the window can be resized there.
 function Workspace:_paintGrip(bb, x, y, r, low)
-    local step, t = Screen:scaleBySize(4), Size.line.medium
+    local step, t = Quantum.scale(4), Size.line.medium
     local bx, by = x + r.x + r.w - Size.border.thick * 2 - step, y + r.y + r.h - Size.border.thick * 2 - step
     for i = 1, 3 do
         for k = 0, i * step do
@@ -1590,7 +1591,7 @@ end
 function Workspace:_paintDivider(bb, x, y, d)
     -- A small grip in the middle of the gap, so it's clear it can be dragged.
     local r = d.rect
-    local grip_long, grip_short = Screen:scaleBySize(36), Screen:scaleBySize(4)
+    local grip_long, grip_short = Quantum.scale(36), Quantum.scale(4)
     if d.horizontal then
         bb:paintRect(x + r.x + math.floor((r.w - grip_short) / 2), y + r.y + math.floor((r.h - grip_long) / 2),
             grip_short, grip_long, Blitbuffer.COLOR_DARK_GRAY)
@@ -1734,7 +1735,7 @@ function Workspace:isGrip(pos)
     if self.maximized then return false end
     for i = #self, 1, -1 do
         local p = self[i]
-        if p.place == "float" and DockLayout.gripAt(p.rect, pos, Screen:scaleBySize(12), Screen:scaleBySize(28), p.bar_low) then
+        if p.place == "float" and DockLayout.gripAt(p.rect, pos, Quantum.scale(12), Quantum.scale(28), p.bar_low) then
             return true
         end
         if p.dimen:contains(pos) then return false end
@@ -1760,7 +1761,7 @@ function Workspace:beginMove(pane, pos)
 end
 
 function Workspace:_edgeAt(pane, pos)
-    return DockLayout.edgeAt(self:area(), pos, Screen:scaleBySize(24), pane.bar_low)
+    return DockLayout.edgeAt(self:area(), pos, Quantum.scale(24), pane.bar_low)
 end
 
 -- Follows the finger: which edge or window would take the drop. Nothing is laid out or painted here:
@@ -1918,7 +1919,7 @@ function Workspace:_handleResizeGesture(ges)
     local start = kind == "swipe" and ges.pos or ges.start_pos
     if not self.sizing then
         if kind == "pan_release" or not start or self.maximized then return false end
-        local edge, corner = Screen:scaleBySize(12), Screen:scaleBySize(28)
+        local edge, corner = Quantum.scale(12), Quantum.scale(28)
         for i = #self, 1, -1 do
             local p = self[i]
             local grip = p.place == "float" and DockLayout.gripAt(p.rect, start, edge, corner, p.bar_low)
@@ -2092,7 +2093,7 @@ function Workspace:threeFinger(phase, x, y, scale)
     if phase == "move" then self:_showDrag() return true end
     self.sizing = nil
     self:_endShape()
-    local moved = math.abs(x - z.x) + math.abs(y - z.y) > Screen:scaleBySize(40)
+    local moved = math.abs(x - z.x) + math.abs(y - z.y) > Quantum.scale(40)
     if docked then
         for _, d in ipairs(self.dividers) do
             if d.dock == z.pane.place then
@@ -2268,7 +2269,7 @@ end
 function Workspace:spread()
     self.maximized = nil
     local all = self:allPanes()
-    local places = DockLayout.spread(self:area(), #all, self.divider_w, self.min_size * 1.3, Screen:scaleBySize(36),
+    local places = DockLayout.spread(self:area(), #all, self.divider_w, self.min_size * 1.3, Quantum.scale(36),
         require("apps/kos/windows").barAtBottom())
     for i, p in ipairs(all) do
         self:_release(p)

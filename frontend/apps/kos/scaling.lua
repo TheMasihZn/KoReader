@@ -370,7 +370,7 @@ function Scaling.menuItems(Device)
     end
     return {
         {
-            text_func = function() return T(_("Interface size (dp): %1%"), Scaling.uiPercent()) end,
+            text_func = function() return T(_("Interface size (dp): %1%"), math.floor(Scaling.uiPercent() + 0.5)) end,
             help_text = _("Buttons, icons, spacing and text, all together. Sizes follow the screen's real density, so they stay the same physical size when you unfold: you get more room instead of bigger things."),
             keep_menu_open = true,
             callback = function(tmi)

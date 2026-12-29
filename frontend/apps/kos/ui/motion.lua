@@ -349,7 +349,7 @@ local function reveal(o)
     local w, h = o.picture:getWidth(), o.picture:getHeight()
     local d, full = o.rect, { x = 0, y = 0, w = w, h = h }
     local from = o.mask and o.from or Motion.start(o.from, d, w, h)
-    local radius = dp(8)
+    local radius = require("apps/kos/winstyle").size(8)
     local dims = o.dim and full
     local before
     local longest = max(d.w - from.w, d.h - from.h, math.abs(d.x - from.x), math.abs(d.y - from.y), 1)

@@ -22,6 +22,7 @@ Settings: kos_thumb_on, kos_thumb_areas = { last = "904x2316", ["904x2316"] = { 
 outline is also written to keyboard_reach_area for the keyboard that lies in the same place (apps/kos/reachkeys.lua).
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Actions = require("apps/kos/actions")
 local MC = require("apps/kos/magiccharset")
 local Pointer = require("apps/kos/pointer")
@@ -49,7 +50,7 @@ local pointer_only  -- nothing but the pointer has moved since the last repaint
 local function UI() return require("ui/uimanager") end
 local function Dev() return require("device") end
 local function Screen() return Dev().screen end
-local function dp(n) return Screen():scaleBySize(n) end
+local function dp(n) return Quantum.scale(n) end
 local function now() local time = require("ui/time") return time.to_ms(time.monotonic()) end
 local function geom(r) return require("ui/geometry"):new{ x = r.x, y = r.y, w = r.w, h = r.h } end
 
@@ -572,7 +573,7 @@ function ThumbInput.drawn(points) return #points > 1 and read(points) end
 local function where(x, y)
     if not ThumbInput.shown() then return nil end
     local p = layout()
-    local gap = dp(3)
+    local gap = dp(4)
     for i, s in ipairs(p.slots) do
         local r = s.rect
         if x >= r.x - gap and x < r.x + r.w + gap and y >= r.y - gap and y < r.y + r.h + gap then return i end

@@ -3,22 +3,33 @@ The quantum: one length, and everything in UniOS takes a whole number of it (mas
 
     One quantum is the height of a row of a menu WITH its padding. A part of n quanta takes n rows of the page: a row of a list
     1, Search 2, a program with its name 2. It is a pitch, so rows are stacked without anything between them.
-    The interface scale makes the quantum larger or smaller; with a smaller one more of them fit on the page.
 
-    Inside a quantum everything is measured in steps. A quantum has Quantum.STEPS steps, its padding is one step on each side,
-    so two parts are never closer than two steps. A step is a whole number of pixels, at least one: every edge lies exactly
-    on a pixel, and n quanta are exactly n times one quantum.
+The user has two controls, side by side (program Size, plugins/size.koplugin):
 
-    Quantum.STEP, STEPS        a step in dp at 100 %, steps in a quantum: the only two numbers
+    zoom      how many pixels wide and high one quantum is. Letters and pictures follow, so a smaller one shows more rows
+    padding   how much of it lies around a part, the same in the whole system
+
+Inside a quantum everything is measured in steps: Quantum.CONTENT of them for what is in the row, and the padding above and
+below. A step is a whole number of pixels, at least one, so every edge lies exactly on a pixel and n quanta are exactly n
+times one. The pixels are those of the surface UniOS draws on; if that is scaled on its way to the screen, it is not counted here.
+
+    Quantum.STEP, CONTENT      a step in dp at 100 %, steps of a row without its padding
+    Quantum.PADDINGS           what the padding can be, in steps; the first is the default
+    Quantum.LINE, GAP          up to LINE dp a length is the thickness of a line and stays; up to GAP it is a distance between
+                               two parts, and follows the padding; above it is a size
+    Quantum.per(padding)       pure: steps in a quantum
     Quantum.steps(n)           pure: the whole number of steps nearest to n dp; what is there at all never becomes nothing
-    Quantum.dp(n, step)        pure: n dp in pixels as whole steps. Up to 2 dp is the thickness of a line, no distance: it stays
-    Quantum.fit(length, step)  pure: how many whole quanta fit, and the pixels that are left
-    Quantum.px()               a step on this screen now, in pixels
+    Quantum.dp(n, step, padding)        pure: n dp in pixels
+    Quantum.fit(length, step, padding)  pure: how many whole quanta fit, and the pixels that are left
+    Quantum.px(), padding(), scale(n), rows(n), around(px)    on this screen, now
+    Quantum.set{ step = pixels, padding = steps }             another zoom or padding, seen at once
 
 Programs write Style.q(n), Style.pad() and Style.dp(n) (apps/kos/winstyle.lua). Test: tools/corridor/quantum_test.lua
 ]]
 
-local Quantum = { STEP = 4, STEPS = 10, LINE = 2 }
+local Quantum = { STEP = 4, CONTENT = 8, LINE = 3, GAP = 16, PADDINGS = { 1, 2, 3, 0 } }
+
+function Quantum.per(padding) return Quantum.CONTENT + 2 * (padding or Quantum.PADDINGS[1]) end
 
 function Quantum.steps(n)
     local s = math.floor(math.abs(n) / Quantum.STEP + 0.5)
@@ -26,22 +37,61 @@ function Quantum.steps(n)
     return n < 0 and -s or s
 end
 
-function Quantum.dp(n, step)
-    if n ~= 0 and math.abs(n) <= Quantum.LINE then
-        local line = math.max(1, math.floor(math.abs(n) * step / Quantum.STEP + 0.5))
+function Quantum.dp(n, step, padding)
+    local a = math.abs(n)
+    if n ~= 0 and a <= Quantum.LINE then
+        local line = math.max(1, math.floor(a * step / Quantum.STEP + 0.5))
         return n < 0 and -line or line
     end
-    return Quantum.steps(n) * step
+    return Quantum.steps(n) * step * (a <= Quantum.GAP and padding or 1)
 end
 
-function Quantum.fit(length, step)
-    local q = Quantum.STEPS * step
+function Quantum.fit(length, step, padding)
+    local q = Quantum.per(padding) * step
     return math.max(0, math.floor(length / q)), length % q
 end
 
+---------------------------------------------------------------- on this screen
+
+local function setting(name) return G_reader_settings and G_reader_settings:readSetting(name) end
+
+function Quantum.padding()
+    local want = setting("kos_padding")
+    for _i, p in ipairs(Quantum.PADDINGS) do if p == want then return p end end
+    return Quantum.PADDINGS[1]
+end
+
+--- A step in pixels.
 function Quantum.px()
     -- of a large number, because the screen rounds up
     return math.max(1, math.floor(require("device").screen:scaleBySize(100 * Quantum.STEP) / 100 + 0.5))
+end
+
+--- n dp, in whole steps.
+function Quantum.scale(n) return Quantum.dp(n, Quantum.px(), Quantum.padding()) end
+--- The same for the size of a thing (an icon, a round corner), however small: the padding does not change it.
+function Quantum.size(n) return Quantum.steps(n) * Quantum.px() end
+--- n quanta: n rows.
+function Quantum.rows(n) return n * Quantum.per(Quantum.padding()) * Quantum.px() end
+--- The whole number of quanta that has room for so many pixels with their padding, in pixels.
+function Quantum.around(px)
+    return Quantum.rows(math.max(1, math.ceil((px + 2 * Quantum.padding() * Quantum.px()) / Quantum.rows(1) - 0.001)))
+end
+
+--- The zoom is the interface size (kos_ui_scale), said in pixels of a step.
+function Quantum.set(o)
+    if o.step then
+        local Scaling, screen = require("apps/kos/scaling"), require("device").screen
+        local at100 = Scaling.factor(screen) / Scaling.uiPercent() * 100 * Quantum.STEP
+        G_reader_settings:saveSetting("kos_ui_scale", math.max(1, o.step) / at100 * 100)
+    end
+    if o.padding then G_reader_settings:saveSetting("kos_padding", o.padding ~= Quantum.PADDINGS[1] and o.padding or nil) end
+    local Workspace = package.loaded["apps/kos/workspace"]
+    for _i, pane in ipairs(Workspace and Workspace.instance and Workspace.instance.floats or {}) do -- windows are measured anew
+        if pane.fit then pane.fit_fresh, pane.rescaled = 1, true end
+    end
+    require("apps/kos/scaling").apply(require("device"))
+    require("apps/kos/theme").publish() -- web programs and Android's screens follow
 end
 
 return Quantum

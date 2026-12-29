@@ -19,6 +19,7 @@ Every comment is a line of Q/voice/comments.jsonl; in a book it is a highlight w
 Every sentence said while pointing is a line of Q/voice/pointing.jsonl.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local _ = require("gettext")
 local Trail = require("apps/kos/pointertrail")
 
@@ -172,7 +173,7 @@ end
 ---------------------------------------------------------------- where things are written
 
 local function UI() return require("ui/uimanager") end
-local function dp(n) return require("device").screen:scaleBySize(n) end
+local function dp(n) return Quantum.scale(n) end
 local function clock() local time = require("ui/time") return math.floor(time.to_ms(time.realtime())) end
 local function root() return require("apps/kos/qfractal").here() end
 local function reader()

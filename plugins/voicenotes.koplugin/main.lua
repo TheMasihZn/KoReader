@@ -3,6 +3,8 @@ Voice notes: voice messages like Telegram's (apps/kos/voicenotes.lua). Bubbles w
 the time and what was said; at the bottom the microphone: hold to record, let go to keep, slide left to throw away,
 slide up to keep recording without holding (■ ends it).
 ]]
+
+local Quantum = require("apps/kos/ui/quantum")
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -27,7 +29,7 @@ local DARK = Blitbuffer.COLOR_BLACK
 local LIGHT = Blitbuffer.COLOR_LIGHT_GRAY
 local BUBBLE = Blitbuffer.gray and Blitbuffer.gray(0.08) or Blitbuffer.COLOR_WHITE
 
-local function dp(n) return Screen:scaleBySize(n) end
+local function dp(n) return Quantum.scale(n) end
 
 local function text(t, x, y, bb, size, color, bold)
     local face = Font:getFace("cfont", size)

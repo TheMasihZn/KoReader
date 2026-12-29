@@ -242,7 +242,9 @@ function T.json()
         for i, name in ipairs(names) do lines[i] = ('    "%s": "%s"'):format(name, T.hex(flat[name])) end
         parts[#parts + 1] = ('  "%s": {\n%s\n  }'):format(look, table.concat(lines, ",\n"))
     end
-    return ('{\n  "look": "%s",\n%s\n}\n'):format(isNight() and "dark" or "light", table.concat(parts, ",\n"))
+    local Quantum = require("apps/kos/ui/quantum")
+    return ('{\n  "look": "%s",\n  "quantum": { "step": %d, "padding": %d },\n%s\n}\n'):format(isNight() and "dark" or "light",
+        Quantum.px(), Quantum.padding(), table.concat(parts, ",\n"))
 end
 
 function T.publish()

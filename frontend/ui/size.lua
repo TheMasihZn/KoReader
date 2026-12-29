@@ -28,6 +28,10 @@ defaults, please take a second to consider:
 local dbg = require("dbg")
 local Screen = require("device").screen
 
+-- UniOS: distances and sizes are whole steps of the quantum (apps/kos/ui/quantum.lua); lines stay as thin as they are
+local Quantum = require("apps/kos/ui/quantum")
+local function gap(n) return Quantum.size(n) * Quantum.padding() end
+
 local Size = {
     border = {
         default = Screen:scaleBySize(1),
@@ -38,27 +42,27 @@ local Size = {
         inputtext = Screen:scaleBySize(2),
     },
     margin = {
-        default = Screen:scaleBySize(5),
-        tiny = Screen:scaleBySize(1),
-        small = Screen:scaleBySize(2),
-        title = Screen:scaleBySize(2),
-        fine_tune = Screen:scaleBySize(3),
-        fullscreen_popout = Screen:scaleBySize(3), -- Size.border.window * 2
+        default = gap(5),
+        tiny = gap(1),
+        small = gap(2),
+        title = gap(2),
+        fine_tune = gap(3),
+        fullscreen_popout = gap(3), -- Size.border.window * 2
         button = 0,
     },
     padding = {
-        default = Screen:scaleBySize(5),
-        tiny = Screen:scaleBySize(1),
-        small = Screen:scaleBySize(2),
-        large = Screen:scaleBySize(10),
-        button = Screen:scaleBySize(2),
-        buttontable = Screen:scaleBySize(4),
-        fullscreen = Screen:scaleBySize(15),
+        default = gap(5),
+        tiny = gap(1),
+        small = gap(2),
+        large = gap(10),
+        button = gap(2),
+        buttontable = gap(4),
+        fullscreen = gap(15),
     },
     radius = {
-        default = Screen:scaleBySize(2),
-        window = Screen:scaleBySize(7),
-        button = Screen:scaleBySize(7),
+        default = Quantum.size(2),
+        window = Quantum.size(7),
+        button = Quantum.size(7),
     },
     line = {
         thin = Screen:scaleBySize(0.5),
@@ -72,15 +76,15 @@ local Size = {
         progress = Screen:scaleBySize(7),
     },
     item = {
-        height_default = Screen:scaleBySize(30),
-        height_big = Screen:scaleBySize(40),
-        height_large = Screen:scaleBySize(50),
+        height_default = Quantum.scale(30),
+        height_big = Quantum.rows(1),
+        height_large = Quantum.rows(1),
     },
     span = {
-        horizontal_default = Screen:scaleBySize(10),
-        horizontal_small = Screen:scaleBySize(5),
-        vertical_default = Screen:scaleBySize(2),
-        vertical_large = Screen:scaleBySize(5),
+        horizontal_default = gap(10),
+        horizontal_small = gap(5),
+        vertical_default = gap(2),
+        vertical_large = gap(5),
     },
 }
 

@@ -31,7 +31,7 @@ local TextWidget = Widget:extend{
                   -- or bold=Font.FORCE_SYNTHETIZED_BOLD to force using synthesized bold,
                   -- which, with XText, makes a bold string the same width as it non-bolded.
     fgcolor = Blitbuffer.COLOR_BLACK,
-    padding = Size.padding.small, -- vertical padding (should it be function of face.size ?)
+    padding = require("apps/kos/ui/quantum").scale(2), -- vertical padding (should it be function of face.size ?)
                                   -- (no horizontal padding is added)
     max_width = nil,
     truncate_with_ellipsis = true, -- when truncation at max_width needed, add "…"

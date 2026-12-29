@@ -293,8 +293,8 @@ local function headerClass()
         end
         for i = first, #segments do
             local s, sw = segments[i], widths[i]
-            p:icon("right", px + dp(2), y + math.floor((h - dp(12)) / 2), dp(12))
-            p:text(s.text, px + sep + dp(3), y, math.min(sw - sep - dp(4), x + w - px - sep - dp(6)), s.path and c.text or c.text2, { size = 14, middle = h })
+            p:icon("right", px + dp(2), y + math.floor((h - Style.size(12)) / 2), Style.size(12))
+            p:text(s.text, px + sep + dp(4), y, math.min(sw - sep - dp(4), x + w - px - sep - dp(6)), s.path and c.text or c.text2, { size = 14, middle = h })
             if s.path and i < #segments then
                 p:hit(px, top, sw, tall, function() fm:onBreadcrumbTap(s.path) end, function() fm:showGoToPathDialog() end)
             end
@@ -560,7 +560,7 @@ local function headingsClass()
         local function heading(text, x, cw, key, align)
             if cw <= 0 then return end
             p:text(text, x, 0, cw - dp(6), c.text2, { size = 12, middle = h, align = align })
-            if id == key then p:icon(reverse and "sort_down" or "sort_up", x + math.floor(cw / 2) - dp(5), 0, dp(10)) end
+            if id == key then p:icon(reverse and "sort_down" or "sort_up", x + math.floor(cw / 2) - dp(5), 0, Style.size(10)) end
             p:rect(x - dp(6), dp(6), math.max(1, dp(1)), h - dp(12), c.stroke)
             p:hit(x - dp(6), 0, cw, h, function() sortBy(key) end)
         end
@@ -571,7 +571,7 @@ local function headingsClass()
         local name_x = pad + (list.iconRoom and list:iconRoom() or dp(34))
         p:text(_("Name"), name_x, 0, dp(100), c.text2, { size = 12, middle = h })
         if id == "strcoll" or id == "natural" then
-            p:icon(reverse and "sort_down" or "sort_up", name_x + dp(46), 0, dp(10))
+            p:icon(reverse and "sort_down" or "sort_up", name_x + dp(46), 0, Style.size(10))
         end
         p:hit(0, 0, date_x - dp(6), h, function() sortBy(id == "natural" and "natural" or "strcoll") end)
         heading(_("Date modified"), date_x, dp(cols.date), "date")
@@ -650,7 +650,7 @@ local function paneClass()
                 y = y + dp(13)
             else
                 if place.path and place.path == fm.file_chooser.path then
-                    p:round(dp(5), y + dp(2), w - dp(10), row - dp(4), dp(4), c.bar_line)
+                    p:round(dp(5), y + dp(2), w - dp(10), row - dp(4), Style.size(4), c.bar_line)
                     p:round(dp(5), y + dp(10), dp(3), row - dp(20), dp(1), c.accent)
                 end
                 p:labelled(place.icon, place.text, dp(16), y, w - dp(26), row, c.text, { size = 14 }, place.colour)

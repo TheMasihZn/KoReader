@@ -12,6 +12,7 @@ On by default; switch off in Home screen → "Flat design". Turn it off on
 black-and-white e-ink screens, where grey outlines are hard to see.
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
 local Blitbuffer = require("ffi/blitbuffer")
 
 local Flat = {
@@ -78,7 +79,7 @@ function Flat.install()
         if require("apps/kos/winstyle").enabled() and G_reader_settings:hasNot("kos_flat_radius") then
             dp = 8 -- corners of Windows 11 dialogs
         end
-        Size.radius.window = Screen:scaleBySize(dp)
+        Size.radius.window = Quantum.scale(dp)
     end)
 end
 
