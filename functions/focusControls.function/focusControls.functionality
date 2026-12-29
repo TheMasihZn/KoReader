@@ -14,15 +14,15 @@ One place for each control, nearest first, and which controls get these places.
 1. **Hand**: a phone begins with the right hand, a screen of 600 or more with both. The user changes it with one of the
    controls. The hand moves controls only; the language keeps its own direction.
 2. **Centre** (step `centres`): the chosen point, or the lower corner on the hand's side; always so far inside that a whole
-   control (56 with its name) fits. Both hands: this point and its mirror image, each in its own half.
-3. **Places** (step `slots`): the first control on the centre. Ring n has the radius n * (size + gap), gap = 8. Two
-   neighbours on ring n are at least 2 asin(1 / 2n) apart, so that their centres never come closer than size + gap. On the
+   control (2 quanta, 80 at normal scale, with its name and padding) fits. Both hands: this point and its mirror image, each in its own half.
+3. **Places** (step `slots`): the first control on the centre. Ring n has the radius n * size, so the least distance is 2 quanta from middle to middle. Two
+   neighbours on ring n are at least 2 asin(1 / 2n) apart, so that their centres never come closer than size. On the
    arc of a ring that lies inside the area as many as fit, evenly from end to end. A place too near to one on the same
    ring is left out. Both hands: the places are taken by turns.
 4. **Order** (step `rank`): the global order is the start. A control passes the one before it when it was pressed at least 5
    times and more than 1.5 times as often. Only the number of presses is kept, never what was typed. The new order is
    taken at the next start, so nothing moves under the finger.
-5. **How many**: on Home whole rings, at most three, over at most 30 % of the area; over a program at most two, on a card of
+5. **How many**: on Home whole rings, at most three, over at most 40 % of the area; over a program at most two, on a card of
    their own, for as long as the user needs them. The rest is behind "All".
 6. **Keyboard**: open on every page. (step `wanted`) Books and the file manager begin without it. The user puts it away, or
    back, per page, and that is remembered. The page ends above it. While no text field is open, a key starts the search.

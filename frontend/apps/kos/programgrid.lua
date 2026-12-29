@@ -14,7 +14,6 @@ otherwise it is several pages, with the names of the groups in the first row: ta
 ]]
 
 local Grid = {
-    CELL = 68, -- the least width of a column, in dp; the switches on Home stand in the same columns
 }
 
 --- Which group a program belongs to, in the order in which they are shown. Programs that are in no list:
@@ -121,24 +120,26 @@ function Grid.paint(p, x, y, w, h, state, on)
     local dp, c = Style.dp, p.c
     local groups = Grid.groups(state.apps or Style.apps(), require("apps/kos/ui/focus").order("programs", Style.pins("kos_win_desktop")))
     local name, heading = { size = 12, align = "center" }, { size = 13, bold = true }
-    local line = p:lineHeight(name)
+    local q, pad = Style.q, Style.pad()
+    -- whole columns, in the middle of what there is
+    local whole = math.max(1, math.floor(w / q(2))) * q(2)
+    if whole <= w then x, w = x + math.floor((w - whole) / 2), whole end
     local m, pages, cols
     local side = state.side or require("apps/kos/ui/focus").hand()
-    local function try(part, room)
-        m = { cell_w = dp(Grid.CELL * part), head = dp(22), gap = dp(4), icon = dp(38 * part), side = side }
+    local function try(n, room) -- a program is n x n quanta
+        m = { cell_w = q(n), cell_h = q(n), head = q(1), gap = 0, icon = q(n - 1) - pad, side = side }
         m.taken = state.taken and function(cx, cy, cw, ch) return state.taken(x + cx, y + cy, cw, ch) end
-        m.cell_h = dp(6) + m.icon + dp(4) + 2 * line + dp(4)
         pages, cols = Grid.pages(groups, w, room, m)
         return #pages == 1
     end
     local index_h = 0
-    for part = 160, 100, -5 do -- as large as fits on one page
-        if try(part / 100, h) then break end
+    for n = 3, 2, -1 do -- as large as fits on one page
+        if try(n, h) then break end
     end
     if #pages > 1 then
-        index_h = dp(36)
+        index_h = q(1)
         y = y + index_h -- the names of the groups stand at the upper end: the lower one is for what is pressed
-        try(1, h - index_h)
+        try(2, h - index_h)
     end
     state.pages = #pages
     state.page = math.max(1, math.min(state.page or 1, #pages))
@@ -150,7 +151,7 @@ function Grid.paint(p, x, y, w, h, state, on)
         local left = #group.apps - part.last
         if left > 0 and part.w > 2 * cell_w then -- the group goes on on the next page
             p:text("+" .. left, x + part.x + dp(6), y + part.y, part.w - dp(12), c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
-            p:hit(x + (align == "left" and part.x + part.w - dp(60) or part.x), y + part.y - dp(8), dp(60), m.head + dp(14), function()
+            p:hit(x + (align == "left" and part.x + part.w - dp(60) or part.x), y + part.y, dp(60), m.head, function()
                 Grid.turn(state, 1)
                 on.refresh()
             end)
@@ -159,9 +160,9 @@ function Grid.paint(p, x, y, w, h, state, on)
             local app = group.apps[i]
             local cell = part.cells[i - part.first + 1]
             local cx, cy = x + cell.x, y + cell.y
-            local ix, iy = cx + math.floor((cell_w - m.icon) / 2), cy + dp(6)
+            local ix, iy = cx + math.floor((cell_w - m.icon) / 2), cy + pad
             p:app(app, ix, iy, m.icon)
-            p:name(app.title, cx + dp(2), iy + m.icon + dp(4), cell_w - dp(4), c.text, name)
+            p:name(app.title, cx + dp(2), iy + m.icon + dp(1), cell_w - dp(4), c.text, name)
             p:hit(cx, cy, cell_w, m.cell_h, function() on.open(app) end, function() on.hold(app) end).app = app
             p:hit(ix, iy, m.icon, m.icon, function() on.open(app) end, function() -- hold the picture itself: change it
                 require("apps/kos/appicons").editApp(app, function() on.hold(app) end)

@@ -23,7 +23,7 @@ What is drawn, and which touch area does what. Nothing else on the screen change
    field 255,255,255 (31,31,31); active 255,255,255 (58,58,58); pressed 229,229,229 (61,61,61);
    text 27,27,27 (255,255,255); second text 93,93,93 (200,200,200); marks 134,138,145 (150,150,150).
    Corners are 8 round for cards, 4 for controls.
-2. **Bar**: 48 high, along the whole bottom edge, once for the whole screen: below windows, books and the keyboard.
+2. **Bar**: 1 quantum high (40), along the whole bottom edge, once for the whole screen: below windows, books and the keyboard.
    Where the system cannot keep that strip free, each window draws the same bar at its own bottom.
    - Which end: as for the right hand here; for the left hand everything is mirrored. With both hands Home lies at the other end.
    - Right end, from the corner: a round back button in a cell 44 wide, 32 across, in the accent colour with a white arrow (black at

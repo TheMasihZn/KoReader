@@ -20,6 +20,13 @@ for step = 1, 24 do -- a smaller scale has more rows, and what is left is less t
     check(rows <= before and rows * Q.STEPS * step + left == 2000 and left < Q.STEPS * step, "rows at " .. step)
     before = rows
 end
+for width = 240, 2400, 7 do for tenth = 10, 200 do
+    local step = tenth / 10
+    local got = Q.whole(step, width)
+    check(got == math.floor(got) and got >= 1 and (got >= 0.9 * step or got == math.floor(step + 0.5)) and got <= step + 0.5, "at most a tenth smaller: " .. step .. " at " .. width)
+    check(math.floor(width / (20 * got)) >= math.floor(width / (20 * math.floor(step + 0.5))), "never fewer columns: " .. step .. " at " .. width)
+end end
+check(Q.whole(12.08, 904) == 11, "a folded phone: four programs side by side")
 check(Q.fit(2000, 4) == 2 * Q.fit(2000, 8), "half the scale, twice the rows")
 print(n .. " checks, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

@@ -12,29 +12,28 @@ Hold a program for its menu, hold an empty spot for wallpaper and settings. A lo
 the size of the window. The launcher plugin opens this page (event ShowAppLauncher).
 
     Desktop.open(on_close) -> window with close() and refresh(), like an AppWindow
-    Desktop.plan(w, h, windows, dp, hand, find) pure: the parts and their rectangles, tested in tools/corridor/winlook_test.lua
+    Desktop.plan(w, h, windows, q, hand)      pure: the parts and their rectangles, tested in tools/corridor/winlook_test.lua
     Desktop.cards(w, count, least, most, gap)   pure: how many cards, and how wide
 ]]
 
 local Desktop = {}
 
---- Pure: where the parts go on a page of w x h. dp(n) = n units in pixels. Each is { x, y, w, h }; windows is nil without any.
--- A low page (the keyboard is open) gives the windows a lower row. find = the width that the search button needs; search is
--- a list, with both hands one button at each side. The controls stand above it, the programs also beside it.
-function Desktop.plan(w, h, windows, dp, hand, find)
-    local pad, gap, foot = dp(12), dp(8), dp(44)
+--- Pure: where the parts go on a page of w x h, cut into rows and columns of one quantum q from its lower edge up. Each part is
+-- { x, y, w, h }; windows is nil without any. A low page (the keyboard is open) gives the windows a lower row. Search is 2 quanta high and
+-- a list: with both hands there is one at each side. The controls stand above it, the programs also beside it.
+function Desktop.plan(w, h, windows, q, hand)
+    local cols, rows = math.max(2, 2 * math.floor(w / (2 * q))), math.floor(h / q)
+    local x, y, wide = math.floor((w - cols * q) / 2), h - rows * q, cols * q
     local out = { search = {} }
-    find = math.min(find, math.floor((w - 2 * pad - gap) / 2))
-    local y = h - dp(8) - foot
-    if hand ~= "left" then table.insert(out.search, { x = w - pad - find, y = y, w = find, h = foot, side = "right" }) end
-    if hand ~= "right" then table.insert(out.search, { x = pad, y = y, w = find, h = foot, side = "left" }) end
-    local top, bottom = dp(8), h - dp(8)
+    local find, foot = math.min(4, hand == "both" and cols / 2 or cols) * q, 2 * q
+    if hand ~= "left" then table.insert(out.search, { x = x + wide - find, y = h - foot, w = find, h = foot, side = "right" }) end
+    if hand ~= "right" then table.insert(out.search, { x = x, y = h - foot, w = find, h = foot, side = "left" }) end
     if windows > 0 then
-        out.windows = { x = pad, y = top, w = w - 2 * pad, h = math.min(h < dp(640) and dp(62) or dp(154), bottom - top) }
-        top = top + out.windows.h + gap
+        out.windows = { x = x, y = y, w = wide, h = (rows < 16 and 2 or 4) * q }
+        y = y + out.windows.h
     end
-    out.programs = { x = pad, y = top, w = w - 2 * pad, h = math.max(0, bottom - top) }
-    out.controls = { x = pad, y = top, w = w - 2 * pad, h = math.max(0, y - gap - top) }
+    out.programs = { x = x, y = y, w = wide, h = math.max(0, h - y) }
+    out.controls = { x = x, y = y, w = wide, h = math.max(0, h - foot - y) }
     return out
 end
 
@@ -117,13 +116,13 @@ local function windowClass()
         local Windows = require("apps/kos/windows")
         local LastFrame = require("apps/kos/lastframe")
         local dp, c = Style.dp, p.c
-        local head, gap = dp(26), dp(8)
+        local head, gap = Style.q(1), 2 * Style.pad()
         local count = #Windows.list
         p:text(_("Open windows"), r.x + dp(4), r.y, r.w - dp(100), c.text2, { size = 13, bold = true, middle = head })
         p:text(_("Arrange"), r.x, r.y, r.w - dp(4), c.accent, { size = 13, align = "right", middle = head })
-        p:hit(r.x + r.w - dp(90), r.y - dp(6), dp(90), head + dp(8), Windows.showSwitcher)
+        p:hit(r.x + r.w - dp(90), r.y, dp(90), head, Windows.showSwitcher)
         local shown, w, more = Desktop.cards(r.w, count, dp(104), dp(200), gap)
-        local y, h, title_h = r.y + head, r.h - head, dp(34)
+        local y, h, title_h = r.y + head + Style.pad(), r.h - head - 2 * Style.pad(), Style.q(1) - 2 * Style.pad()
         for i = 1, shown do
             local x = r.x + (i - 1) * (w + gap)
             p:card(x, y, w, h, dp(8), c.card, c.stroke)
@@ -172,7 +171,7 @@ local function windowClass()
         end)
         local area = Style.workArea(self.width, self.height) -- beside a bar at the left and docked windows
         area.h = math.max(1, freeHeight(area.y + area.h) - area.y)
-        local plan = Desktop.plan(area.w, area.h, #require("apps/kos/windows").list, Style.dp, Focus.hand(), p:findWidth())
+        local plan = Desktop.plan(area.w, area.h, #require("apps/kos/windows").list, Style.q(1), Focus.hand())
         self.plan = plan
         for _i, r in pairs{ plan.windows or {}, plan.programs, plan.controls, unpack(plan.search) } do
             r.x, r.y = (r.x or 0) + area.x, (r.y or 0) + area.y
@@ -183,14 +182,14 @@ local function windowClass()
         require("apps/kos/claudeprograms").toDesktop(self.programs.apps)
         local r = plan.programs
         -- the controls stand around the focus, and the programs flow round them
-        local size, gap = Style.dp(Focus.SIZE), Style.dp(Focus.GAP)
-        local slots, items = Ring.slots(plan.controls, Focus.hand(), Focus.point(), Style.dp), Ring.items("home")
+        local size = Style.q(Focus.SIZE)
+        local slots, items = Ring.slots(plan.controls, Focus.hand(), Focus.point(), size), Ring.items("home")
         self.controls = slots
         self.programs.taken = function(x, y, w, h_)
             for _i, s in ipairs(plan.search) do
-                if x < s.x + s.w + gap and s.x < x + w + gap and y < s.y + s.h and s.y < y + h_ then return true end
+                if x < s.x + s.w and s.x < x + w and y < s.y + s.h and s.y < y + h_ then return true end
             end
-            return Focus.blocked(slots, size, gap, x, y, w, h_)
+            return Focus.blocked(slots, size - 1, 0, x, y, w, h_)
         end
         Ring.paint(p, slots, items, function() self:refresh() end)
         Grid.paint(p, r.x, r.y, r.w, r.h, self.programs, { open = Style.open, hold = Style.appMenu, refresh = function() self:refresh() end })

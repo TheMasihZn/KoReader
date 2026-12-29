@@ -108,7 +108,7 @@ function Taskbar.enabled() return Style.enabled() end
 --- On Android the bar fills the rows that Android's own taskbar covers when it slides up: nothing else is hidden then.
 function Taskbar.height()
     local covered = require("apps/kos/androidbars").coveredRows()
-    return math.max(Style.dp(48), math.min(covered, Style.dp(96)))
+    return math.max(Style.q(1), math.min(covered, Style.q(2))) -- it lies on the lower edge, which stops the finger
 end
 function Taskbar.heightInWindow() return Taskbar.hosted and 0 or Taskbar.height() end
 

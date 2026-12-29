@@ -13,6 +13,7 @@ The quantum: one length, and everything in UniOS takes a whole number of it (mas
     Quantum.steps(n)           pure: the whole number of steps nearest to n dp; what is there at all never becomes nothing
     Quantum.dp(n, step)        pure: n dp in pixels as whole steps. Up to 2 dp is the thickness of a line, no distance: it stays
     Quantum.fit(length, step)  pure: how many whole quanta fit, and the pixels that are left
+    Quantum.whole(step, width) pure: a little smaller where one more column of programs fits then
     Quantum.px()               a step on this screen now, in pixels
 
 Programs write Style.q(n), Style.pad() and Style.dp(n) (apps/kos/winstyle.lua). Test: tools/corridor/quantum_test.lua
@@ -39,9 +40,20 @@ function Quantum.fit(length, step)
     return math.max(0, math.floor(length / q)), length % q
 end
 
+--- Pure: the step that makes a screen of this width hold two more quanta, a whole column of programs, when only a little is missing.
+-- `step` may be a fraction; the answer is at most a tenth smaller, otherwise the nearest whole one.
+function Quantum.whole(step, width)
+    local columns = math.ceil(width / (2 * Quantum.STEPS * step))
+    local fits = math.floor(width / (2 * Quantum.STEPS * columns))
+    if fits >= 0.9 * step then return math.max(1, math.min(fits, math.floor(step + 0.5))) end
+    return math.max(1, math.floor(step + 0.5))
+end
+
 function Quantum.px()
+    local screen = require("device").screen
+    local bb = screen.full_bb or screen -- the whole screen, also while a keyboard is docked
     -- of a large number, because the screen rounds up
-    return math.max(1, math.floor(require("device").screen:scaleBySize(100 * Quantum.STEP) / 100 + 0.5))
+    return Quantum.whole(screen:scaleBySize(100 * Quantum.STEP) / 100, math.min(bb:getWidth(), bb:getHeight()))
 end
 
 return Quantum
