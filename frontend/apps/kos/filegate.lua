@@ -112,7 +112,7 @@ function FileGate.program()
         -- the place in a book, wherever it was opened from
         if info.source:find("frontend/docsettings.lua", 1, true) then return FileGate.SYSTEM end
         local p = FileGate.programOf(info.source)
-        if p then return p end
+        if p and p ~= "errorinbox" then return p end -- it stands around every painting and event, and only passes them on
     end
     return FileGate.SYSTEM
 end
@@ -719,7 +719,7 @@ function FileGate.install(o)
     place.data, place.q = data, q
     place.list, place.hold = data .. "/settings/filePermissions.tsv", data .. "/held"
     place.seen, place.pid = place.hold .. "/children.tsv", FileGate.pid()
-    place.quiet = { place.hold, place.list, q .. "/.q/state", q .. "/masterRecord", "/dev", "/proc", "/sys" }
+    place.quiet = { data .. "/cache", place.hold, place.list, q .. "/.q/state", q .. "/masterRecord", "/dev", "/proc", "/sys" }
     for _, p in ipairs(o.quiet or {}) do place.quiet[#place.quiet + 1] = FileGate.path(p) end
     place.free = { q .. "/.q", "/tmp", "/dev", "/proc", "/data" }
     for _, p in ipairs(o.free or {}) do place.free[#place.free + 1] = FileGate.path(p) end

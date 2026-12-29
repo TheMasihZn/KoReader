@@ -252,7 +252,7 @@ function PluginLoader:_load(t)
         disabled = v.disabled
         package.path = string.format("%s/?.lua;%s", plugin_root, package_path)
         package.cpath = string.format("%s/lib/?.so;%s", plugin_root, package_cpath)
-        local ok, plugin_module = pcall(dofile, mainfile)
+        local ok, plugin_module = pcall(require("apps/kos/keepcaller").dofile, mainfile) -- the file gate finds a plugin on the call stack
         if not ok or not plugin_module then
             logger.warn("Error when loading", mainfile, plugin_module)
             self.failed[mainfile] = tostring(plugin_module) -- apps/kos/modules.lua: a module that brought it is left out

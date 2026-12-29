@@ -32,6 +32,10 @@ allow, refuse or ask.
 11. A screen of Android asks before it opens. Until there is a yes its files stay inside the app; a yes brings them to their place.
 12. Lua and Android share one list, append-only: program, folder, answer, why, time, with tabs between. The last line counts.
 
+13. The program is the nearest plugin on the call stack, but not the error inbox, which only stands around paintings and events. A tail call
+   (`return open(path)`) would take the plugin off the stack, so a plugin's source is read with `return KEEP_CALLER(open(path))` instead.
+14. The system's cache is free and has no line in the record.
+
 ## Rules
 
 - No program can write the list of answers.
