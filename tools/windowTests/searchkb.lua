@@ -22,6 +22,13 @@ Search.places = function() return { { label = "Home", path = OUT .. "/same-" .. 
 os.execute("mkdir -p '" .. OUT .. "/same-" .. TAG .. "/a/b' && cd '" .. OUT .. "/same-" .. TAG .. "' && touch same.record a/b/same.record only.record")
 local folders = {} for _, it in ipairs(real(true)) do if it.name == "same.record" then folders[#folders + 1] = it.folder end end
 table.sort(folders) check(table.concat(folders, " ") == "Home Home/a/b", "folders of the hits: " .. table.concat(folders, " "))
+do -- UniOS's cache holds only copies
+    local data = require("datastorage"):getDataDir()
+    os.execute("mkdir -p '" .. data .. "/cache/inside' && touch '" .. data .. "/cache/inside/copied.record'")
+    Search.places = function() return { { label = "Data", path = data } } end
+    local copies = 0 for _, it in ipairs(real(true)) do if it.name == "copied.record" then copies = copies + 1 end end
+    check(copies == 0, "copies in the cache are not found: " .. copies)
+end
 do -- the word list comes from the APK on a phone
     local ST, root = require("apps/kos/swipetype"), OUT .. "/q-" .. TAG
     G_reader_settings:saveSetting("q_root", root) os.execute("mkdir -p '" .. root .. "/keyboard'")

@@ -74,6 +74,13 @@ local steps = {
         local wait
         IconFont.later = function(s) wait = s return later(0.1) end
         check(WordIcons.words():typed{ word = "Zebra", lang = "en", aspect = 2.4, path = { { 0.1, 0.8 }, { 0.25, 0.2 }, { 0.6, 0.8 }, { 0.35, 0.2 }, { 0.05, 0.5 } } }, "a new word")
+        local FileGate, who = require("apps/kos/filegate"), nil
+        local W = WordIcons.words()
+        local open = io.open
+        io.open = function(path, ...) if tostring(path):find("words.jsonl", 1, true) then who = FileGate.program() end return open(path, ...) end
+        W:_write{ kind = "note" }
+        io.open = open
+        check(who == FileGate.SYSTEM, "UniOS writes the words, whatever is open: " .. tostring(who))
         check(wait, "the font is asked for by itself")
         IconFont.later = later
     end,

@@ -68,6 +68,9 @@ function Search.places(lfs)
     return places
 end
 
+-- /sdcard and /storage/emulated/0 are the same place
+local function real(path) return require("ffi/util").realpath(path) end
+
 --- Walks one folder (to MAX_DEPTH) and appends { name, lname, path, dir } entries.
 function Search.scan(lfs, root, items, depth)
     depth = depth or 0
@@ -80,7 +83,8 @@ function Search.scan(lfs, root, items, depth)
             local mode = lfs.attributes(path, "mode")
             if mode == "directory" or mode == "file" then
                 items[#items + 1] = { name = name, lname = name:lower(), path = path, dir = mode == "directory" }
-                if mode == "directory" then Search.scan(lfs, path, items, depth + 1) end
+                -- UniOS's cache holds copies of what is found elsewhere
+                if mode == "directory" and not (name == "cache" and Search.CACHE and real(path) == Search.CACHE) then Search.scan(lfs, path, items, depth + 1) end
             end
             if #items >= MAX_ITEMS then break end
         end
@@ -160,6 +164,7 @@ function Search.index(force)
                 app = app, label = "app" }
         end
     end
+    Search.CACHE = real(require("datastorage"):getDataDir() .. "/cache")
     local seen = {}
     for _, place in ipairs(places) do
         local found = Search.scan(lfs, place.path, {}, 0)

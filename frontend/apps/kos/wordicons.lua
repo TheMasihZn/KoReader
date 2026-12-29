@@ -43,8 +43,12 @@ end
 function WordIcons.words()
     if not words then
         local dir = require("apps/kos/home").get() .. "/kosMagic"
-        require("util").makePath(dir)
+        -- what one types is kept by UniOS, whichever program is open: no question about it
+        local FileGate = require("apps/kos/filegate")
+        FileGate.as(FileGate.SYSTEM, function() require("util").makePath(dir) end)
         words = WordSigns.new(dir .. "/words.jsonl", { device = tostring(require("device").model or "device") })
+        local write = words._write
+        words._write = function(self, r) FileGate.as(FileGate.SYSTEM, function() write(self, r) end) end
         words.changed = function() require("apps/kos/iconfont").later(5) end
     end
     return words
