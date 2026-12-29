@@ -1,0 +1,37 @@
+# Function: masterRecord.function
+
+## Input Contract
+
+What happened to files, in order: path, size now (none: the file is gone), what was done, which program did it. A threshold in bytes.
+
+## Output Contract
+
+The state { path: { program that made the file, size, time } } and the lines that lead to it. The examples give
+{ number of files, lines as "did path", number of parts after writing }.
+
+## Execution Behavior
+
+1. A line is one change of the state: { phi: count, by: device, cmd: phi, op: "set", path, old, new, t: clock, did, program }. old is absent
+   for a new file, new for one that is gone. State before = state after minus the line. It is the format of qState.function.
+2. did: create, change, move (from = the old path; the old path gets a line of its own: remove), remove, found (nobody saw who made it).
+3. A change lives in memory first. A change by the same program to a file whose last line is still in memory becomes part of that line.
+4. Memory goes to permanent storage by itself (a minute after a change, over the threshold, when the system goes to the back or ends) or
+   only when the user says so; then the user is asked once when memory passes the threshold.
+5. A part is <device>-<first phi, 12 digits>.record: a ---record header (type, instance, from) and the lines. When the next line would bring a
+   part over the threshold, the next part begins. A line that is larger alone has a part alone.
+6. The threshold can change at any time. A smaller one divides the parts that are there: the later pieces are written first, the first one last.
+7. At the start read all parts of this device in order. The same phi twice counts once. A line that can't be read is counted and left out.
+8. Writes are collected for 3 seconds: a file written beside and renamed is one new file, one made and gone again is none.
+9. What nobody saw being written is found by looking through the shared folder at the start and on coming back, a little at a time; at most
+   3000 files in one folder, larger folders are named to the user.
+
+## Rules
+
+- Only this device writes its parts. The record never records itself.
+- When writing fails, the lines stay in memory and the user is told.
+- The record holds paths, sizes and times, never what is in a file.
+- Nothing runs while nothing happens.
+
+## Translate
+
+Translate steps 1 to 6 and the examples first. Whole files are written beside and renamed.

@@ -1,0 +1,8 @@
+One line for every file that a program makes, changes, moves or deletes, with the program, in record files that divide themselves.
+
+Why: masih, 2026-12-29: also as a guest, there must be a record of every file that any program of the system creates, in master record files that are divided into smaller parts above a threshold, with the option to bring the changes to permanent storage.
+
+- Kind: code
+- Code: frontend/apps/kos/masterrecord.lua, frontend/apps/kos/filewatch.lua, plugins/masterrecord.koplugin/main.lua
+- Translations: none
+- Check: <koreader-linux>/luajit tests/kos/masterrecordtest.lua --lfs=<koreader-linux>/libs/libkoreader-lfs.so, tools/windowTests/run.sh record

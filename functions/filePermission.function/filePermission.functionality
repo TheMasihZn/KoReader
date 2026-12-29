@@ -1,0 +1,33 @@
+# Function: filePermission.function
+
+## Input Contract
+
+A program, a path it wants to write, and the answers the user gave so far: { program, folder, allow or refuse }.
+In the examples the data folder is /s/data and the shared folder is /s/Q.
+
+## Output Contract
+
+allow, refuse or ask.
+
+## Execution Behavior
+
+1. Make the path absolute, without . and .. , before anything else.
+2. The answer for the deepest folder around the path counts, for this program only.
+3. The system's own places (data folder, program folder, Q/.q, temporary files) are free for every program. An answer for a wider folder
+   doesn't take them away.
+4. No answer: the system and its parts may write, every other program is asked about.
+5. ask: the program writes into a held copy and goes on. Reading, listing and renaming show it its copy. The user is asked once for the
+   program and folder: always here, always everywhere, only this time, never, later. Yes puts the copies in place, never throws them away.
+6. Moving or deleting what is really there can't be held. It is refused this time and asked about.
+7. A name picked in "Save as" is allowed by that. A switch such as "automatic updates" gives its permission when the user turns it on.
+8. Held copies and answers stay over a restart. Every answer can be taken back in the program Master record.
+
+## Rules
+
+- No program can write the list of answers.
+- An error in the gate lets the call through: it must never stop the system.
+- It is a guard rail, no sandbox: native code, shell commands and other processes don't pass it. They are only recorded afterwards.
+
+## Translate
+
+Wrap the target's calls for opening, renaming, deleting and making folders in one place. Translate the examples first.

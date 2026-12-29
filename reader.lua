@@ -52,6 +52,9 @@ if device_id == nil or device_id == "" then
     G_reader_settings:saveSetting("device_id", random.uuid())
 end
 
+-- UniOS: every file a program writes passes one gate from here on (apps/kos/filegate.lua)
+pcall(function() require("apps/kos/filewatch").install() end)
+
 -- Apply the JIT opt tweaks ASAP when the C BB is disabled,
 -- because we want to avoid the jit.flush() from bb:enableCBB,
 -- which only makes the mcode allocation issues worse on Android...
@@ -277,6 +280,8 @@ if Device:isAndroid() then
 end
 -- UniOS from modules: after some seconds this start counts as good (see apps/kos/modules.lua)
 pcall(function() require("apps/kos/modules").watch() end)
+-- The master record: one line for every file that programs make, and the questions who may write where (apps/kos/filewatch.lua)
+pcall(function() require("apps/kos/filewatch").start() end)
 
 -- Start app
 if exit_code then -- luacheck: ignore

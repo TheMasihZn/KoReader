@@ -1,0 +1,12 @@
+{"program":"music","path":"/s/Q/music/a.music"}
+{"program":"music","path":"/s/data/settings/music.lua"}
+{"program":"music","path":"/s/Q/.q/state/x"}
+{"program":"UniOS","path":"/s/Q/music/a.music"}
+{"program":"music","path":"/s/Q/music/a.music","answers":[{"program":"music","folder":"/s/Q/music","answer":"allow"}]}
+{"program":"dice","path":"/s/Q/music/a.music","answers":[{"program":"music","folder":"/s/Q/music","answer":"allow"}]}
+{"program":"music","path":"/s/Q/musicOld/a","answers":[{"program":"music","folder":"/s/Q/music","answer":"allow"}]}
+{"program":"music","path":"/s/Q/private/a","answers":[{"program":"music","folder":"/","answer":"allow"},{"program":"music","folder":"/s/Q/private","answer":"refuse"}]}
+{"program":"music","path":"/s/data/settings/music.lua","answers":[{"program":"music","folder":"/","answer":"refuse"}]}
+{"program":"UniOS","path":"/s/Q/a","answers":[{"program":"UniOS","folder":"/","answer":"refuse"}]}
+{"program":"music","path":"/s/Q/music/../other/a","answers":[{"program":"music","folder":"/s/Q/music","answer":"allow"}]}
+{"program":"gestures","path":"/s/Q/gestures.json"}
