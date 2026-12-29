@@ -25,6 +25,7 @@ local function press(where, words)
 end
 check(FileGate.installed and not FileGate.failed, "the gate is there")
 local root = FileWatch.root
+for i = #FileGate.place.free, 1, -1 do if FileGate.place.free[i] == "/tmp" then table.remove(FileGate.place.free, i) end end -- OUT may lie there
 local save = assert(loadstring([[ local p, s = ... local f, e = io.open(p, "wb") if not f then io.stderr:write("SAVE ", tostring(e), "\n") return false end f:write(s) f:close() return true ]], "@plugins/music.koplugin/main.lua"))
 local steps = {}
 local function add(after, f) steps[#steps + 1] = { after, f } end
