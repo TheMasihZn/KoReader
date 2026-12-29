@@ -25,6 +25,9 @@ The first that is true counts:
 - No program writes `/sdcard/Q` by hand: a Kindle has `/mnt/us/Q`.
 - On Android the answer `<storage>/Q` is written `/sdcard/Q`, so the same file has one name in every record.
 
+- KOReader's own data folder: `<storage>/Q/koreader` once that folder exists, otherwise `<storage>/koreader`. Lua asks datastorage.lua,
+  Android's screens ask dataFolder() (DataFolder.kt); both must give the same folder, or a permission given on one side is unknown on the other.
+
 ## Translate
 
 Give each language one function with this name and let everything else call it.
