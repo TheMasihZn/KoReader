@@ -1,0 +1,32 @@
+# Function: executor.function
+
+## Input Contract
+
+- `signals <kinds>`: the signals so far, oldest first. The last one is asked about.
+- `errors <times>`: when errors happened, in seconds.
+
+## Output Contract
+
+- For `signals`, the last line of the chronicle: the count of its kind before and after, and ∂S in bits, three decimals.
+- For `errors`, `restart` or `go on`, after the last one.
+
+## Execution Behavior
+
+1. A signal has a side (`in` or `out`), who it comes from or goes to, and what it is. Together they are its kind, `in.lockButton.long`.
+2. n: how often this kind came before. N: all signals before. K: how many kinds before. ∂S = -log2((n + 1) / (N + K + 1)); for
+   a new kind n is 0.
+3. Add the signal to the log of this month (QState, function qState): its kind, count before and after, time, ∂S. An output names
+   the input it came from. An output that failed says why.
+4. Run what the signal leads to. An error there stays there: note it, tell the user, go on with the next signal.
+5. A window that fails twice in a row while it is painted is closed. The fifth error within ten seconds restarts UniOS.
+
+## Rules
+
+- What was said, typed or drawn is never written, only that a command came out of it. Single touches are not written.
+- The chronicle must never stop what it is about: when it can't be written, go on.
+- Only add to the log. Nothing runs on a timer.
+- ∂S is Shannon's entropy. It stands in for masih's Framal Entropy until that has a definition that can be computed.
+
+## Translate
+
+Write it from this text, run every line of `.input` and compare with the same line of `.output`.

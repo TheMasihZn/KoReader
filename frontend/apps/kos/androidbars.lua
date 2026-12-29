@@ -241,6 +241,11 @@ function AndroidBars.wake(check_size, key_event)
     for key in (call("navTake") or ""):gmatch("%a+") do
         if key == "knock" then -- a finger tapped the back of the phone
             require("ui/uimanager"):nextTick(function() require("apps/kos/thumbinput").knocked() end)
+        elseif key == "restart" then -- the user, by the lock button or the start screen (UiRestart.kt)
+            require("ui/uimanager"):nextTick(function()
+                require("ui/uimanager"):flushSettings()
+                require("ui/uimanager"):quit(85)
+            end)
         elseif key == "back" then
             events = events or {}
             events[#events + 1] = key_event(1)

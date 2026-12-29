@@ -1,0 +1,8 @@
+signals in.a.b
+signals in.a.b, in.a.b
+signals in.a.b, in.a.b, in.a.b, in.a.b
+signals in.a.b, out.c.d
+signals in.a.b, in.a.b, out.c.d, in.a.b
+errors 1, 2, 3, 4
+errors 1, 2, 3, 4, 5
+errors 1, 2, 3, 4, 12
