@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (207)
+## kos modules (209)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -149,6 +149,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **docklayout**: [frontend/apps/kos/docklayout.lua](frontend/apps/kos/docklayout.lua) — Dock layout: where the tool windows, the centre and the floating windows go, the way IntelliJ arranges them. Pure geometry: no widgets, no state, tested on a desktop Lua (tests/ko…
 - **dotpath**: [frontend/apps/kos/dotpath.lua](frontend/apps/kos/dotpath.lua) — Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
 - **dragshape**: [frontend/apps/kos/dragshape.lua](frontend/apps/kos/dragshape.lua) — One shape that follows the finger, for everything that is dragged.
+- **drive**: [frontend/apps/kos/drive.lua](frontend/apps/kos/drive.lua) — Q on Google Drive, from UniOS itself: no Termux and no rclone. Every function here waits for the network, so it runs inside Net.job (apps/kos/telegramnet.lua), beside UniOS. Its T…
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
@@ -229,6 +230,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **phase**: [frontend/apps/kos/phase.lua](frontend/apps/kos/phase.lua) — Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 - **phonemekeys**: [frontend/apps/kos/phonemekeys.lua](frontend/apps/kos/phonemekeys.lua) — PhonemeKeys: keyboards aligned by sound. Every letter key is one phoneme, and every script puts its letter for that sound on the same key: the M key is /m/ (m, م, μ, м, m), the S…
 - **physlab**: [frontend/apps/kos/physlab.lua](frontend/apps/kos/physlab.lua) — Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
+- **pieces**: [frontend/apps/kos/pieces.lua](frontend/apps/kos/pieces.lua) — The pieces of UniOS that wait in Q on Google Drive (folder Q/packages), and the way they come to this device: each one by itself, with pause, resume, another try and skipping, lik…
 - **pipeline**: [frontend/apps/kos/pipeline.lua](frontend/apps/kos/pipeline.lua) — Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last step may send it somewhere (open an app, search, a Telegram bot).
 - **pngtosvg**: [frontend/apps/kos/pngtosvg.lua](frontend/apps/kos/pngtosvg.lua) — PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images following UniOS's central ONE-Theme core SVG rule.
 - **pointer**: [frontend/apps/kos/pointer.lua](frontend/apps/kos/pointer.lua) — The pointer of the thumb area's stick (apps/kos/thumbinput.lua): moves by a push, clicks by a tap on the back of the phone.
@@ -373,7 +375,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (182)
+## Tools and tests (184)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -528,6 +530,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
+- [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
@@ -542,6 +545,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
 - [tools/windowTests/music.lua](tools/windowTests/music.lua)
 - [tools/windowTests/native.lua](tools/windowTests/native.lua)
+- [tools/windowTests/pieces.lua](tools/windowTests/pieces.lua)
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
 - [tools/windowTests/point.lua](tools/windowTests/point.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
