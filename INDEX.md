@@ -104,7 +104,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (211)
+## kos modules (214)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -315,6 +315,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
 - **wordfeed**: [frontend/apps/kos/wordfeed.lua](frontend/apps/kos/wordfeed.lua) — WordFeed: each word finished on a keyboard, with the line a finger would glide along its keys (masih 2026-12-29: every typed word appears in the Characters program, drawn as the s…
 - **wordforms**: [frontend/apps/kos/wordforms.lua](frontend/apps/kos/wordforms.lua) — WordForms: one meaning, several forms (masih 2026-12-27). A word typed on the keyboard may stand as itself or as another form of the same meaning: an emoji first, and any form mas…
+- **wordicons**: [frontend/apps/kos/wordicons.lua](frontend/apps/kos/wordicons.lua) — The words' characters (apps/kos/wordsigns.lua) on this device: every word typed on a UniOS keyboard or on the phone's gets one by itself (apps/kos/wordfeed.lua), and any word has…
+- **wordread**: [frontend/apps/kos/wordread.lua](frontend/apps/kos/wordread.lua) — Reads the characters of words (apps/kos/wordsigns.lua) from the pixels of a picture. The same series that draws a character reads it: every known one is drawn from its terms and l…
+- **wordsigns**: [frontend/apps/kos/wordsigns.lua](frontend/apps/kos/wordsigns.lua) — A character for every word that is typed: the line of a finger gliding over the word's keys, kept as its Fourier series.
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — UniOS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from UniOS on Android and viewing the live computer scre…
 
@@ -377,7 +380,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (188)
+## Tools and tests (189)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -565,6 +568,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
+- [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)
 - [tools/xkb_to_lua.lua](tools/xkb_to_lua.lua)
 
