@@ -48,7 +48,7 @@ end
 --- Everything that wants a place: { { id, text, icon, icon_file, again, callback }, ... }.
 function ThumbRing.items()
     local out = {}
-    for _i, o in ipairs(offers) do out[#out + 1] = { id = o.id, text = o.text, icon = o.icon, callback = o.callback, offered = true } end
+    for _i, o in ipairs(offers) do out[#out + 1] = { id = o.id, text = o.text, icon = o.icon, icon_file = o.icon_file, callback = o.callback, offered = true } end
     local Actions = require("apps/kos/actions")
     for _i, id in ipairs(ThumbRing.functions()) do
         local a = Actions.get(id)
