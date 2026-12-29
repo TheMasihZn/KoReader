@@ -24,7 +24,9 @@ local function targets(root)
         if type(w) ~= "table" or seen[w] or depth > 40 then return end
         seen[w] = true
         for _, h in ipairs(type(w.hits) == "table" and w.hits or {}) do
-            if h.tap then found[#found + 1] = { name = "area", x = h.x, y = h.y, w = h.w, h = h.h } end
+            if h.tap and not h.line then -- the two lines of the fixed line only open something to read
+                found[#found + 1] = { name = "area", x = h.x, y = h.y, w = h.w, h = h.h }
+            end
         end
         for name, ev in pairs(type(w.ges_events) == "table" and w.ges_events or {}) do
             local g = type(ev) == "table" and ev[1]

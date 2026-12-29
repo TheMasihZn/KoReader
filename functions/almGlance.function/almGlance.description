@@ -1,11 +1,11 @@
-Shows one random ALM answer on a playing card that comes and goes by itself, over any window, search or dialog.
+Shows one random ALM answer: in ALM's line above the taskbar, and whole on a playing card when the user opens it.
 
 Why: Masih, 2026-12-23: a long press on any corner must show one row of the ALM table and leave again, as the first ALM
 did, and must not open a dialog. 2026-12-28: asking ALM always answers by itself at once; only ⋯ opens the other window;
 the card looks like a playing card, with the answer in the middle and one symbol of Holy Cart at the bottom as its place in the list.
 
 - Kind: code
-- Code: frontend/apps/kos/almglance.lua, frontend/apps/kos/appicons.lua, plugins/alm.koplugin/main.lua
+- Code: frontend/apps/kos/almglance.lua, frontend/apps/kos/statusline.lua, frontend/apps/kos/appicons.lua, plugins/alm.koplugin/main.lua
 - Used by: cornerAsksAlm.function, gestures alm_ask and alm_glance, the program ALM
 - See also: almAnswer.function (the draw and the table), almChronicle.function (what is kept)
 - Check: luajit tests/kos/almfunctionstest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh alm

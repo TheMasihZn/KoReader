@@ -89,13 +89,13 @@ local steps = {
     end,
     function()
         shot("covered")
-        check(Dock.reserved_bottom == Style.dp(70), "the bar takes the rows that can be covered: " .. tostring(Dock.reserved_bottom))
+        check(Dock.reserved_bottom == Style.dp(70) + Style.q(1), "the bar takes the rows that can be covered: " .. tostring(Dock.reserved_bottom))
         local area = require("apps/kos/windows").workArea()
         check(area.y + area.h <= Screen:getHeight(), "windows end above it")
         require("apps/kos/androidbars").coveredRows = rows
         UIManager:broadcastEvent(Event:new("CoveredRowsChanged"))
     end,
-    function() check(Dock.reserved_bottom == Style.q(1), "and is low again without it: " .. tostring(Dock.reserved_bottom)) end,
+    function() check(Dock.reserved_bottom == 2 * Style.q(1), "and is low again without it: " .. tostring(Dock.reserved_bottom)) end,
 }
 local function run(i)
     if not steps[i] then

@@ -172,6 +172,11 @@ function Captions.update(st)
     if first and st and #(st.lines or {}) == 0 and not st.interim then return end
     local text = Captions.text(st)
     if not text then return Captions.hide() end
+    local StatusLine = require("apps/kos/statusline")
+    if StatusLine.visible() then -- in the fixed line above the taskbar: nothing lies over the page
+        Captions.hide()
+        return StatusLine.say(text, Captions.SHOW_S, "voice")
+    end
     if text ~= shown_text then
         local old = widget
         widget = build(text)

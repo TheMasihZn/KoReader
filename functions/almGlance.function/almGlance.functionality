@@ -13,6 +13,10 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
 
 ## Execution Behavior
 
+0. With a taskbar on the screen the answer goes into ALM's own line there (statusLine.function) and no card opens. The card
+   below opens when the user taps that line or opens the program ALM; it then stays until it is tapped (step 4 falls away,
+   and a tap beside it does not close it). Without a taskbar all of this goes as written here.
+
 1. Draw the answer and show the card at once. Only then write the answer into the chronicle, so nothing delays the card.
 2. On the card, centred: verdict (bold), advice, verse, together in the middle of the room between the upper corner and the
    bottom line. Persian runs from right to left. Letters are full size; while the text is too high they get 10 % smaller,
@@ -37,7 +41,7 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
 ## Rules
 
 - At most one card at a time.
-- Every way of asking ALM without a question shows this card: corners, the program, the gesture, the command.
+- Every way of asking ALM without a question gives such an answer: corners, the program, the gesture, the command.
 - It lies above everything, dialogs and keyboards included, and never takes the focus.
 
 ## Translate

@@ -1,4 +1,4 @@
--- A long press on a corner shows one ALM answer that goes by itself: on the desktop, over an app, over search,
+-- A long press on a corner writes one ALM answer into ALM's line above the taskbar, and nothing opens over the page: on the desktop, over an app, over search,
 -- over dialogs with and without a keyboard.
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- a PC has keys of its own
@@ -24,19 +24,22 @@ local function card()
     for _, w in ipairs(UIManager._window_stack) do if w.widget.name == "alm_glance" then return w.widget end end
 end
 local function shot(name) UIManager:forceRePaint() Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
+local StatusLine = require("apps/kos/statusline")
+local function openCard() local a = StatusLine.lastAnswer() return require("apps/kos/almglance").open(a.answer, a.opts) end
 local CORNERS = { { 6, 6 }, { W - 6, 6 }, { 6, H - 6 }, { W - 6, H - 6 } }
 local function everyCorner(where, corners)
-    local below, last = top(), nil
+    if card() then UIManager:close(card()) end
+    local below, last = top(), StatusLine.lastAnswer()
     for i, c in ipairs(corners or CORNERS) do
         touch("hold", c[1], c[2]) touch("hold_release", c[1], c[2])
-        local now = card()
-        check(now and now ~= last, where .. ": corner " .. i .. " gives an answer")
+        local now = StatusLine.lastAnswer()
+        check(now and now ~= last and not card(), where .. ": corner " .. i .. " gives an answer")
         check(top() == below, where .. ": corner " .. i .. " opens no window")
         last = now
     end
     UIManager:forceRePaint()
     if last then
-        local d = last.dimen
+        local d = openCard().dimen
         check(d.x >= 0 and d.y >= 0 and d.x + d.w <= W and d.y + d.h <= H, where .. ": the card fits")
     end
     shot(where)
@@ -51,6 +54,8 @@ local steps = {
         touch("tap", card().dimen.x + 20, card().dimen.y + 20)
         check(not card(), "a tap puts it away")
         UIManager:broadcastEvent(Event:new("AlmAsk"))
+        check(not card() and StatusLine.lastAnswer(), "asking ALM opens nothing")
+        openCard()
         check(card() and card().number and card().count == 302, "asking ALM answers at once, with its place in the list")
         local m = card().more
         touch("tap", m.x + m.w / 2, m.y + m.h / 2)
@@ -63,7 +68,7 @@ local steps = {
         for i = 1, 603, 2 do local x = all:at(i) if x and (not long or #x.verse > #long.verse) then long = x end end
         for _, night in ipairs{ false, true } do
             if night then Screen:toggleNightMode() UIManager:setDirty("all", "full") end
-            local c = AlmGlance.show(long, { number = all.position[long.index], count = 302 })
+            local c = AlmGlance.open(long, { number = all.position[long.index], count = 302 })
             local low = 0
             for i = 2, #c.parts do
                 local w, x, y = c.parts[i][1], c.parts[i][2], c.parts[i][3]
@@ -78,11 +83,13 @@ local steps = {
         end
         Screen:toggleNightMode() UIManager:setDirty("all", "full")
         AlmGlance.seconds = function() return 1 end
+        G_reader_settings:saveSetting("kos_navbar", false) -- no bar, so no line: the card comes and goes as before
         touch("hold", 6, 6) check(card(), "shown again")
     end,
     function()
         check(not card(), "it goes by itself")
         AlmGlance.seconds = seconds
+        G_reader_settings:delSetting("kos_navbar")
         require("apps/kos/usearch").show()
     end,
     function() everyCorner("search", keyboard() and { CORNERS[1], CORNERS[2] }) end,

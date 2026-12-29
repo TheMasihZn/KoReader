@@ -11,7 +11,8 @@ The example lines are [state, max_chars]; the output lines are the card's text (
 
 ## Output Contract
 
-The card's text: the newest sentence, and on a second line the words being said, or null when there is nothing. The card
+With a taskbar on the screen the text goes into the fixed line above it (statusLine.function) and no card opens. Without one:
+the card's text: the newest sentence, and on a second line the words being said, or null when there is nothing. The card
 is then drawn centred at the bottom, its lower edge one large padding above the lowest free y (screen height less the
 window bar and taskbar, and above an open keyboard: for split or apart above the higher half), at most 86% of the screen
 wide, as wide as its longest line.

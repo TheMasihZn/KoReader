@@ -139,6 +139,7 @@ steps{
         UIManager:close(dialog)
     end },
     { "work after a message", function()
+        G_reader_settings:saveSetting("kos_navbar", false) -- without the fixed line for messages (statusline.lua)
         dialog = InfoMessage:new{ text = "Loading…" }
         UIManager:show(dialog)
         UIManager:forceRePaint()

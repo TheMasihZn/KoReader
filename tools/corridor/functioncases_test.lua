@@ -129,6 +129,20 @@ function STEPS.windowsLook()
     }
 end
 
+function STEPS.statusLine()
+    local Line = require("apps/kos/statusline")
+    return {
+        place = function(...)
+            local out = {}
+            for i, r in ipairs{ Line.place(...) } do out[i] = { r.x, r.y, r.w, r.h } end
+            return out
+        end,
+        oneLine = Line.oneLine,
+        tail = function(text, most) return Line.tail(text, function(t) return select(2, t:gsub("[^\128-\191]", "")) <= most end) end,
+        rtl = Line.rtl,
+    }
+end
+
 function STEPS.focusControls()
     local Focus, Rest = require("apps/kos/ui/focus"), require("apps/kos/restkeyboard")
     local function round(v) return math.floor(v + 0.5) end

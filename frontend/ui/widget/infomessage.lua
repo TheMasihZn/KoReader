@@ -106,6 +106,14 @@ function InfoMessage:init()
         end
     end
 
+    -- UniOS: what goes by itself is written in the fixed line above the taskbar, not over the page (apps/kos/statusline.lua)
+    self.in_line = require("apps/kos/statusline").takes(self)
+    if self.in_line then
+        if self.timeout then self.toast, self.modal = true, nil end -- touches go on to the page
+        self.invisible = self.show_delay ~= nil
+        return
+    end
+
     local image_widget
     if self.show_icon then
         --- @todo remove self.image support, only used in filemanagersearch
@@ -266,6 +274,10 @@ function InfoMessage:onCloseWidget()
         -- Still invisible, no setDirty needed
         return
     end
+    if self.in_line then
+        require("apps/kos/statusline").done(self.text)
+        return
+    end
     if self.no_refresh_on_close then
         return
     end
@@ -288,9 +300,13 @@ function InfoMessage:onShow()
         return true
     end
     -- set our region to be dirty, so UImanager will call our paintTo()
-    UIManager:setDirty(self, function()
-        return "ui", self.movable.dimen
-    end)
+    if self.in_line then
+        require("apps/kos/statusline").say(self.text, self.timeout, self:isWork() and not self.timeout and "work" or nil)
+    else
+        UIManager:setDirty(self, function()
+            return "ui", self.movable.dimen
+        end)
+    end
     if self.flush_events_on_show then
         -- Discard queued and upcoming input events to avoid accidental dismissal
         Input:inhibitInputUntil(true)
@@ -307,13 +323,13 @@ function InfoMessage:onShow()
 end
 
 function InfoMessage:getVisibleArea()
-    if not self.invisible then
+    if not self.invisible and not self.in_line then
         return self.movable.dimen
     end
 end
 
 function InfoMessage:paintTo(bb, x, y)
-    if self.invisible then
+    if self.invisible or self.in_line then
         return
     end
     if self._work_done == nil and not self.alpha and self:isWork() then

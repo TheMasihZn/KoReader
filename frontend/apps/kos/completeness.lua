@@ -199,14 +199,15 @@ function M.run(done)
         if isOpen(Windows, id) then return finish("ok", "it was open already") end
         r.state = "opening"
         save(results) -- on disk before it opens: a crash must leave this line behind
-        local before = open(UIManager, Windows)
+        local before, StatusLine = open(UIManager, Windows), require("apps/kos/statusline")
+        local said = StatusLine.message()
         paint_error = nil
         local ok, err = AppRegistry:launch(app, { force = true, check = true })
         UIManager:scheduleIn(WAIT, function()
             local came = closeNew(UIManager, Windows, before)
             if not ok then finish("fail", err or "it did not start")
             elseif paint_error then finish("fail", paint_error)
-            elseif not came and id ~= "files" then finish("fail", "no window came")
+            elseif not came and StatusLine.message() == said and id ~= "files" then -- a message is an answer too finish("fail", "no window came")
             else finish("ok") end
         end)
     end
