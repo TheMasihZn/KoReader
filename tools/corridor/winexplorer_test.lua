@@ -38,6 +38,7 @@ local function run(check)
         local c = X.columns(w)
         check(w - c.date - c.type - c.size >= 150, "room for the name at " .. w .. " dp")
     end
+    check(X.columns(176).size == 0 and X.columns(300).size == 82, "a tiny window has names only")
     check(X.firstSegment({ 50, 50, 50 }, 200, 20) == 1, "a short path is shown whole")
     check(X.firstSegment({ 50, 50, 50 }, 125, 20) == 2, "a long one loses its start")
     check(X.firstSegment({ 50, 50, 500 }, 100, 20) == 3, "the current folder is always shown")

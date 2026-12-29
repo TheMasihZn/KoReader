@@ -19,7 +19,7 @@ The parts that are drawn around the list and in its rows, and the folder to show
 2. **Left pane** (step `pane`, width and height of the window): 0 = none, when the width is below 540, or
    width / height is below 0.6, or the window is low. Otherwise 26 % of the width, rounded down, kept in 150 to 230.
 3. **Columns** (step `columns`, width of the list): date, type, size. From 540: 120, 56, 82. From 380: 120, 0, 82.
-   Below: 0, 0, 82. 0 = not shown. The name gets the rest. A tap on a heading sorts by it, a second tap turns the
+   Below: 0, 0, 82. Below 220: 0, 0, 0. 0 = not shown. The name gets the rest. A tap on a heading sorts by it, a second tap turns the
    order round.
 4. **Path** (step `first`): the widths of the path's buttons, the room, and the width of the "…" button. When all of
    them fit, all are shown. Otherwise leave out buttons from the start, one by one, until the rest and "…" fit. The

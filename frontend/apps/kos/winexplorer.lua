@@ -81,7 +81,7 @@ end
 function Explorer.columns(w_dp)
     if w_dp >= 540 then return { date = 120, type = 56, size = 82 } end
     if w_dp >= 380 then return { date = 120, type = 0, size = 82 } end
-    return { date = 0, type = 0, size = 82 }
+    return { date = 0, type = 0, size = w_dp >= 220 and 82 or 0 } -- a tiny window is for the names
 end
 
 --- Which path segments fit: drops the first ones. widths = width of each, more = width of the "…" button.
@@ -284,7 +284,7 @@ local function headerClass()
         for i, s in ipairs(segments) do
             widths[i] = math.min(p:measure(s.text, { size = 14 }), math.floor(w * 0.6)) + sep + dp(8)
         end
-        local px, more = x + dp(8) + ic + gap, dp(28)
+        local px, more = x + dp(8) + ic + gap, dp(16)
         local first = Explorer.firstSegment(widths, x + w - dp(6) - px, more)
         if first > 1 then
             p:text("…", px, y, more, c.text, { size = 14, align = "center", middle = h })
@@ -406,7 +406,7 @@ local function headerClass()
             need = need + b.w
         end
         for _i, b in ipairs(left) do
-            if need > room and not self.select_mode then b.label, b.w = nil, icon_w + dp(4) end
+            if need > room and not self.select_mode then b.label, b.w = nil, math.min(icon_w + dp(4), math.floor(room / #left)) end
             b.x, b.y, b.h = x, y, h - dp(1)
             self:button(p, b)
             x = x + b.w
@@ -500,7 +500,7 @@ local function details(item, cols, last)
             if item.is_file then p:text(select(2, Explorer.kind(item.path)), at, 0, dp(cols.type) - dp(4), p.c.text2, o) end
             at = at + dp(cols.type)
         end
-        p:text(last or "", at, 0, w - at, p.c.text2, { size = 13, middle = h, align = "right" })
+        if cols.size > 0 then p:text(last or "", at, 0, w - at, p.c.text2, { size = 13, middle = h, align = "right" }) end
     end
     return widget
 end
