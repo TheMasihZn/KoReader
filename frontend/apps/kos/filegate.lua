@@ -95,15 +95,13 @@ function FileGate.programOf(source)
     return source:match("([^/\\]+)%.koplugin[/\\]")
 end
 
-local getpid
---- The number of this process; nil where it can't be known.
+--- The number of this process, from the system's own file (C belongs to the kernel); nil where it can't be known.
 function FileGate.pid()
-    if getpid == nil then
-        local ok, ffi = pcall(require, "ffi")
-        if ok then pcall(ffi.cdef, "int getpid(void);") end
-        getpid = ok and pcall(function() return ffi.C.getpid() end) and function() return ffi.C.getpid() end or false
-    end
-    return getpid and getpid() or nil
+    local f = (raw.open or io.open)("/proc/self/stat", "rb")
+    if not f then return nil end
+    local pid = f:read("*n")
+    f:close()
+    return pid
 end
 
 function FileGate.program()
