@@ -17,7 +17,7 @@ local function sz(r) return r and (r.x..","..r.y.." "..r.w.."x"..r.h) or "nil" e
 local function overlap(a,b) return a.x<b.x+b.w and b.x<a.x+a.w and a.y<b.y+b.h and b.y<a.y+a.h end
 local SS=require("apps/kos/subscreen")
 local steps={} local function add(x) steps[#steps+1]=x end
-os.execute("mkdir -p /tmp/windowTests/books; for i in $(seq 1 400); do echo \"Line $i of a long book, with enough words that it wraps at the edge of the page and shows its width.\"; done > /tmp/windowTests/books/long.txt")
+os.execute("rm -rf /tmp/windowTests/books/long.sdr; mkdir -p /tmp/windowTests/books; for i in $(seq 1 400); do echo \"Line $i of a long book, with enough words that it wraps at the edge of the page and shows its width.\"; done > /tmp/windowTests/books/long.txt")
 local A,B,C,D,R local OW,OH
 -- a book beside docks
 add(function() FM.instance:openFile("/tmp/windowTests/books/long.txt") end) add(function() end) add(function() end)
