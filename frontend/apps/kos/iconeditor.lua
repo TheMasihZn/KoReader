@@ -107,7 +107,7 @@ local function drawPanel(state, window, w, h)
         UIManager:show(dialog)
         dialog:onShowKeyboard()
     end
-    local seek = require("apps/kos/ui/seekbar"):new{ width = w - 2 * dp(12), height = dp(30), show_parent = window,
+    local seek = require("apps/kos/ui/seekbar"):new{ width = w - 2 * dp(12), height = Style.q(1), show_parent = window,
         get = function() return state.page, state.pages or 1 end, go = function(page) state.page = page redraw() end }
     local function look() return { color = state.color } end
 
@@ -235,7 +235,7 @@ local function drawPanel(state, window, w, h)
         end
 
         -- symbols
-        local nav = dp(30)
+        local nav = Style.q(1)
         local room = h - pad - 2 * dp(36) - 2 * gap - nav - y
         local cell = dp(58)
         local cols = math.max(1, math.floor(inner / cell))

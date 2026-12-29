@@ -19,6 +19,7 @@ end
 require("apps/kos/scaling").install(require("device")) -- as on Android
 Dock.install()
 G_reader_settings:saveSetting("keyboard_use_system_ime", false)
+G_reader_settings:saveSetting("keyboard_mode", "docked") -- split halves are never docked
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
 G_reader_settings:saveSetting("q_root", os.getenv("HOME") .. "/Q")
 local dialog

@@ -584,7 +584,7 @@ function QuickToggles:launchApp()
         end
         local bar = ButtonTable:new{ width = inner_w, show_parent = w, buttons = { row } }
         -- where we are when the tiles fill more than one page; its room is kept, so that nothing jumps in edit mode
-        local place = require("apps/kos/ui/seekbar"):new{ width = inner_w, height = dp(36), show_parent = w,
+        local place = require("apps/kos/ui/seekbar"):new{ width = inner_w, height = require("apps/kos/ui/quantum").rows(1), show_parent = w,
             get = function() return state.page, pages end, go = function(page) go(page - state.page) end }
         local bar_h = bar:getSize().h + place.height
 
