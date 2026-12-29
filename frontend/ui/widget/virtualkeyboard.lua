@@ -983,10 +983,17 @@ function VirtualKeyboard:init()
     local keyboard = require("ui/data/keyboardlayouts/" .. keyboard_layout)
     -- LaTeX and own keys (apps/kos/texkeys.lua): a page of their own, shown while ∑ is on; ⌥⇧ stays as it was
     local ok_tex, TexKeys = pcall(require, "apps/kos/texkeys")
-    self._plain_keys, self._tex_rows = keyboard.keys or {}, nil
+    -- tex_page: nil (letters) or the number of the ∑ page shown; own keys can fill more than one page
+    self._plain_keys, self._tex_rows, self._tex_pages = keyboard.keys or {}, nil, 0
     if ok_tex and TexKeys.on() and (keyboard.max_layer or 0) >= 3 then
-        local ok, with = pcall(TexKeys.apply, keyboard, TexKeys.keys())
-        if ok and with and with._tex_keys then self._tex_rows = with.keys end
+        local all = TexKeys.keys()
+        local ok, with = pcall(TexKeys.apply, keyboard, all, self.tex_page)
+        if ok and with and with._tex_keys then
+            self._tex_rows, self._tex_pages, self._tex_page_of = with.keys, with._tex_pages, function(p)
+                return TexKeys.apply(keyboard, all, p).keys
+            end
+            if self.tex_page then self.tex_page = with._tex_page end
+        end
     end
     self.has_tex_keys = self._tex_rows ~= nil
     if not self.has_tex_keys then self.tex_page = nil end
@@ -1722,7 +1729,8 @@ function VirtualKeyboard:_headerRow(inner_w)
     end, nil, current ~= "slot" and current or nil)
     local modes = { mode_key }
     if self.has_tex_keys then -- ∑: straight to the LaTeX and own keys, and back
-        table.insert(modes, 1, small("∑", function() self:texPage(not self.tex_page) end))
+        table.insert(modes, 1, small((self.tex_page and (self._tex_pages or 1) > 1)
+            and ("∑" .. self.tex_page .. "/" .. self._tex_pages) or "∑", function() self:texPage(not self.tex_page) end))
     end
     local middle_w = inner_w - (1 + #modes) * btn_w
     local middle = self:_systemInputStrip(middle_w)
@@ -1889,8 +1897,11 @@ function VirtualKeyboard:setLayer(key)
     elseif key == "Äéß" then
         self.umlautmode = not self.umlautmode
     end
+    if self.tex_page and key == "Shift" and (self._tex_pages or 1) > 1 then -- ⇧ turns the ∑ page
+        return self:texPage(self.tex_page % self._tex_pages + 1)
+    end
     self:initLayer()
-    if self.tex_page then -- ⇧ or ⌥ leave the LaTeX page for the letters
+    if self.tex_page then -- ⌥ (or ⇧ with one page) leaves the LaTeX page for the letters
         self.tex_page = nil
         self.KEYS = self._plain_keys
         self:initLayer(2)
@@ -1898,9 +1909,11 @@ function VirtualKeyboard:setLayer(key)
     self:_refresh(false)
 end
 
---- ∑ on: the page of LaTeX and own keys; off: the keyboard as it was (letters).
+--- ∑ on (true = page 1, or a page number): the LaTeX and own keys; off: the keyboard as it was (letters).
 function VirtualKeyboard:texPage(on)
-    self.tex_page = (on and self.has_tex_keys) or nil
+    local page = on and self.has_tex_keys and math.max(1, math.min(tonumber(on) or 1, self._tex_pages or 1)) or nil
+    if page and page ~= self.tex_page then self._tex_rows = self._tex_page_of(page) end
+    self.tex_page = page
     self.KEYS = self.tex_page and self._tex_rows or self._plain_keys
     self:initLayer(self.tex_page and 3 or 2)
     self:_refresh(false)

@@ -91,5 +91,28 @@ own = T.edit(own, 1, nil, nil)
 check(#own == 1 and own[1][1] == "sig", "removed")
 check(#T.parse(T.serialize({ { "a\tb", "x" } })) == 1, "a tab in a name does not break the file")
 
+-- own keys never push a sign off: the keys fill as many pages as they need, each with + last
+local many = {}
+for n = 1, 30 do many[#many + 1] = { "k" .. n, "own" .. n } end
+for _, k in ipairs(T.DEFAULT) do many[#many + 1] = k end
+local p1 = T.apply(en, many)
+check(p1._tex_pages >= 2, "more keys than places: more pages (" .. p1._tex_pages .. ")")
+local seen, pluses = {}, 0
+for p = 1, p1._tex_pages do
+    local page = T.apply(en, many, p)
+    check(page._tex_page == p, "page " .. p)
+    for _, row in ipairs(page.keys) do for _, c in ipairs(row) do
+        local k = type(c[3]) == "table" and c[3]
+        if k and k[1] == T.ADD then pluses = pluses + 1 elseif k and k.label then seen[k.label] = true end
+    end end
+end
+local lost = {}
+for _, k in ipairs(many) do if not seen[k[1]] then lost[#lost + 1] = k[1] end end
+check(#lost == 0, "no key lost over the pages (" .. table.concat(lost, " ") .. ")")
+check(seen["Δ"] and seen["⇒"], "Δ and ⇒ still there")
+check(pluses == p1._tex_pages, "+ on every page")
+check(T.apply(en, all)._tex_pages == 2 or T.apply(en, all)._tex_pages == 1, "the default keys: one or two pages")
+check(T.apply(en, many, 99)._tex_page == p1._tex_pages, "a page past the end is the last")
+
 print(string.format("texkeys: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)

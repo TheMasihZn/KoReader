@@ -73,10 +73,10 @@ local function isLetterKey(cell)
     return n == 1 and not c:match("^[%s%p%d]$")
 end
 
---- A copy of a layout whose layer 3 holds `keys` ({label, text}) on the places of its letter (and digit) keys, in
--- reading order. The other layers and keys (shift, ⌥, 🌐, space ...) are left as they are; keys beyond the places
+--- A copy of a layout whose layer 3 holds page `page` (default 1) of `keys` ({label, text}) on the places of its
+-- letter (and digit) keys, in reading order; the last place is +. copy._tex_pages = how many pages the keys fill. The other layers and keys (shift, ⌥, 🌐, space ...) are left as they are; keys beyond the places
 -- are left out. The layout itself is not changed (layouts are shared through require).
-function TexKeys.apply(layout, keys)
+function TexKeys.apply(layout, keys, page)
     if type(layout) ~= "table" or type(layout.keys) ~= "table" then return layout end
     local copy = {}
     for k, v in pairs(layout) do copy[k] = v end
@@ -88,6 +88,10 @@ function TexKeys.apply(layout, keys)
     for r, row in ipairs(layout.keys) do
         for _, cell in ipairs(row) do if isPlace(r, cell) then places = places + 1 end end
     end
+    -- pages: every page has places - 1 keys and + last, so no key is ever pushed off (⇧ on the ∑ page turns it)
+    local per = math.max(1, places - 1)
+    local pages = math.max(1, math.ceil(#keys / per))
+    page = math.max(1, math.min(tonumber(page) or 1, pages))
     local i = 0
     for r, row in ipairs(layout.keys) do
         local new_row = {}
@@ -96,7 +100,7 @@ function TexKeys.apply(layout, keys)
             local new_cell = cell
             if isPlace(r, cell) then
                 i = i + 1
-                local key = keys[i]
+                local key = i < places and keys[(page - 1) * per + i] or nil
                 if i == places then key = { "+", TexKeys.ADD } end -- the last place: a new own key
                 new_cell = {}
                 for k, v in pairs(cell) do new_cell[k] = v end
@@ -107,6 +111,7 @@ function TexKeys.apply(layout, keys)
         copy.keys[r] = new_row
     end
     copy._tex_keys = true
+    copy._tex_pages, copy._tex_page = pages, page
     return copy
 end
 

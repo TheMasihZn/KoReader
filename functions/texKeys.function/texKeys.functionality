@@ -21,7 +21,8 @@ The keys: Q/keyboard/keys.tsv (label<TAB>text, # comments; written once with mas
 \infty}({cursor})" when there is none), then 40 LaTeX keys (x² ^{‸}, xₙ _{‸}, a⁄b \frac{‸}{}, √ \sqrt{‸}, ∑, ∫, lim,
 ∞, →, ∂, Greek letters, ≤ ≥ ≠ ≈ ± × · ∈ ∀ ∃, \left(‸\right), \{‸\}, ∇, Δ, ℝ, \vec, \hat, Σ, Ω, ⇒). They take the places of
 the letter and digit keys of a COPY of layer 3 of the layout, in reading order, and the last place is "+" (a new own
-key). That copy is a page of its own, shown only while ∑ is on (UniOS: a button in the keyboard's top row; phone: the end
+key). When the keys don't fit, they fill as many pages as needed (each with + last; the phone has no +); ⇧ on the ∑
+page turns to the next page and ∑ shows "∑2/3". No key is ever pushed off by an own key. That copy is a page of its own, shown only while ∑ is on (UniOS: a button in the keyboard's top row; phone: the end
 of the suggestion bar); ⇧ or ⌥ there go back to the letters. The keyboard's own ⌥ and ⌥⇧ pages and the shared layout
 stay exactly as they were (they hold signs like √ ∏ ∮ ℕ ~ \ { } that must stay typeable).
 Pressing a key: a word being written ends (without forms), the text is typed, the cursor goes left as many characters as
