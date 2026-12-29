@@ -344,8 +344,15 @@ function FileGate.waiting()
         return by[key]
     end
     for p, h in pairs(FileGate.held) do
-        local g = group(h.program, FileGate.folder(p))
-        if not h.dir then g.files[#g.files + 1] = p end
+        if not h.dir then
+            local g = group(h.program, FileGate.folder(p))
+            g.files[#g.files + 1] = p
+        end
+    end
+    for p, h in pairs(FileGate.held) do -- a new folder is its own question only while nothing in it waits
+        local inside_it
+        for _, g in ipairs(out) do inside_it = inside_it or g.program == h.program and (under(g.folder, p) or under(p, g.folder)) end
+        if h.dir and not inside_it then group(h.program, FileGate.folder(p .. "/.")) end
     end
     for key in pairs(FileGate.wishes) do
         local program, folder = key:match("^(.-)\t(.*)$")
@@ -386,6 +393,9 @@ local function settle(program, folder, keep)
         else
             failed[#failed + 1] = p
         end
+    end
+    if keep then -- folders above it are there now
+        for p, h in pairs(FileGate.held) do if h.dir and attributes(p, "mode") == "directory" then FileGate.held[p] = nil end end
     end
     for key in pairs(FileGate.wishes) do
         local by, f = key:match("^(.-)\t(.*)$")

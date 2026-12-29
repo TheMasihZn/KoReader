@@ -61,6 +61,8 @@ local Dispatcher = {
 }
 
 -- See above for description.
+local ENDS = { suspend = true, restart = true, reboot = true, poweroff = true, exit = true }
+
 local settingsList = {
     -- General
     gesture_overview = {category="none", event="ShowGestureOverview", title=_("Gesture overview"), general=true, condition=Device:isTouchDevice()},
@@ -1653,6 +1655,8 @@ function Dispatcher:execute(settings, exec_props)
             if category == "none" then
                 if arg ~= nil then
                     UIManager:sendEvent(Event:new(event, arg, exec_props))
+                elseif ENDS[k] then -- UniOS: Home or a window on top doesn't pass it on
+                    UIManager:broadcastEvent(Event:new(event))
                 else
                     UIManager:sendEvent(Event:new(event))
                 end

@@ -370,6 +370,7 @@ function FileWatch.ask(after)
     if #g.files > 3 then names[4] = T(_("and %1 more"), #g.files - 3) end
     local text = #g.files > 0
         and T(_("%1 wants to save in %2:\n%3\n\nUntil you answer, it is kept apart."), title, FileWatch.short(g.folder), table.concat(names, "\n"))
+        or not g.wish and T(_("%1 wants to make the folder %2."), title, FileWatch.short(g.folder))
         or T(_("%1 wants to move or delete something in %2. It was stopped. After a yes, do it once more."), title, FileWatch.short(g.folder))
     local dialog
     local function answer(fn)
