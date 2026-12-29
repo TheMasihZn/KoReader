@@ -16,6 +16,8 @@ turned into files by tools/winIcons.py. The wallpaper is drawn here.
 The top part is plain Lua and is tested without KOReader (tools/corridor/winlook_test.lua).
 ]]
 
+local Quantum = require("apps/kos/ui/quantum")
+
 local Style = {}
 
 ---------------------------------------------------------------- pure
@@ -184,7 +186,10 @@ function Style.dark()
     return ok and Screen.night_mode == true or false
 end
 
-function Style.dp(n) return require("device").screen:scaleBySize(n) end
+-- One quantum = a row of a menu with its padding; inside it everything is whole steps (apps/kos/ui/quantum.lua).
+function Style.q(n) return n * Quantum.STEPS * Quantum.px() end
+function Style.pad() return Quantum.px() end
+function Style.dp(n) return Quantum.dp(n, Quantum.px()) end
 
 --- A filled circle in the colours of everything round it. KOReader's circles are painted without C, so on Android in night mode
 -- they alone are inverted twice (ui/widget/container/framecontainer.lua): black on black.
