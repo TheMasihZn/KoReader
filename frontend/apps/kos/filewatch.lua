@@ -389,6 +389,7 @@ function FileWatch.ask(after)
         and T(_("%1 wants to run a command that may change files anywhere:\n%2\n\nIt was stopped. After a yes, do it once more."), title, #command > 200 and command:sub(1, 200) .. "…" or command)
         or #g.files > 0
         and T(_("%1 wants to save in %2:\n%3\n\nUntil you answer, it is kept apart."), title, FileWatch.short(g.folder), table.concat(names, "\n"))
+        or not g.wish and T(_("%1 wants to make the folder %2."), title, FileWatch.short(g.folder))
         or T(_("%1 wants to move or delete something in %2. It was stopped. After a yes, do it once more."), title, FileWatch.short(g.folder))
     local dialog
     local function answer(fn)
