@@ -73,23 +73,24 @@ local function installHooks()
         end
     end
     -- a timer, a painting or a server's answer: the main loop goes on with the next one
+    -- a window that fails twice in a row while it is painted is closed; the lowest one stays
+    local broken
+    local repaint = UIManager._repaint
+    UIManager._repaint = function(self) -- an error goes on to the caller: who forces a painting may expect one (apps/kos/lastframe.lua)
+        self._painting = nil
+        repaint(self)
+        self._painting, broken = nil, nil
+    end
     local handleInput = UIManager.handleInput
     UIManager.handleInput = function(self)
         if not capturing() then return handleInput(self) end
-        local ok, err = xpcall(handleInput, debug.traceback, self)
-        if not ok then report("loop", err) end
-    end
-    -- a window that fails twice in a row while it is painted is closed; the lowest one stays
-    local repaint, broken = UIManager._repaint, nil
-    UIManager._repaint = function(self)
-        if not capturing() then return repaint(self) end
         self._painting = nil
-        local ok, err = xpcall(repaint, debug.traceback, self)
-        if ok then broken = nil return end
+        local ok, err = xpcall(handleInput, debug.traceback, self)
+        if ok then return end
         local widget = self._painting
         local again = widget ~= nil and widget == broken
-        broken = widget
-        report("painting", err)
+        broken, self._painting = widget, nil
+        report(widget and "painting" or "loop", err)
         if again and widget ~= self._window_stack[1].widget then pcall(self.close, self, widget) end
     end
     local ok_dbg, Debugger = pcall(require, "apps/kos/debugger")
