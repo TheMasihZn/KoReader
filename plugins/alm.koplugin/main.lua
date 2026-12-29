@@ -51,7 +51,7 @@ local Alm = WidgetContainer:extend{
         description = _("One of ALM's answers, a question to the language model, or the chronicle of all answers."),
         order = 8,
         no_pair = true, card = true, -- a card, not a window
-        launch = function(self) self:onAlmGlance() end,
+        launch = function(self) self:onAlmGlance(true) end,
     },
 }
 
@@ -212,12 +212,13 @@ function Alm:onAlmWindow(a)
     return true
 end
 
---- One random answer on a card that goes by itself. Shown first and written down after, so nothing delays it.
-function Alm:onAlmGlance()
+--- One random answer in ALM's line above the taskbar; `whole`: on its card too, until it is put away.
+-- Shown first and written down after, so nothing delays it.
+function Alm:onAlmGlance(whole)
     local a = self:drawAnswer()
     if not a then return true end
     AlmGlance.show(a, { number = answers.position[a.index], count = #answers.order,
-        on_more = function() self:onAlmWindow(a) end, on_hold = function() self:onAlmMenu(a) end })
+        on_more = function() self:onAlmWindow(a) end, on_hold = function() self:onAlmMenu(a) end }, whole == true)
     UIManager:nextTick(function() self:recordAnswer(a, "", {}) end)
     return true
 end

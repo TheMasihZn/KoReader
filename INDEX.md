@@ -106,7 +106,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (220)
+## kos modules (221)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (UniOS).
 - **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 - **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
-- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM on a playing card that comes and goes by itself: what ALM shows whenever it is asked.
+- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until it is tap…
 - **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
 - **appdrawer**: [frontend/apps/kos/appdrawer.lua](frontend/apps/kos/appdrawer.lua) — UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
@@ -283,6 +283,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **sound**: [frontend/apps/kos/sound.lua](frontend/apps/kos/sound.lua) — Plays a sound file inside UniOS (no other program opens).
 - **speech**: [frontend/apps/kos/speech.lua](frontend/apps/kos/speech.lua) — Spoken replies for every app (`apps/kos/speech.lua`), at one speed that is always in force.
 - **startpage**: [frontend/apps/kos/startpage.lua](frontend/apps/kos/startpage.lua) — StartPage: one unmistakable Home-return arrow that always brings you back to the start page (Overview when overview_as_home is on, otherwise AppLauncher) from anywhere in UniOS —…
+- **statusline**: [frontend/apps/kos/statusline.lua](frontend/apps/kos/statusline.lua) — The one place for everything that comes and goes (masih 2026-12-29: "we only open what is stable, no temporary popups; one piece is kept for banners and things that change; ALM al…
 - **subscreen**: [frontend/apps/kos/subscreen.lua](frontend/apps/kos/subscreen.lua) — A part of the screen that a widget takes for the whole screen.
 - **swipetype**: [frontend/apps/kos/swipetype.lua](frontend/apps/kos/swipetype.lua) — SwipeType: swipe typing and word suggestions for UniOS's own keyboard, sharing what it learns with the phone keyboard (IntellijCommunityAndroid keyboard/ime: SwipeDecoder, WordMod…
 - **systeminput**: [frontend/apps/kos/systeminput.lua](frontend/apps/kos/systeminput.lua) — The phone's own keyboard for UniOS text fields.
@@ -388,7 +389,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (206)
+## Tools and tests (208)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -467,6 +468,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/shortcuts_test.lua](tools/corridor/shortcuts_test.lua)
 - [tools/corridor/standards_check.lua](tools/corridor/standards_check.lua)
 - [tools/corridor/standards_check_test.lua](tools/corridor/standards_check_test.lua)
+- [tools/corridor/statusline_test.lua](tools/corridor/statusline_test.lua)
 - [tools/corridor/swipetype_test.lua](tools/corridor/swipetype_test.lua)
 - [tools/corridor/systeminput_test.lua](tools/corridor/systeminput_test.lua)
 - [tools/corridor/test.lua](tools/corridor/test.lua)
@@ -584,6 +586,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
 - [tools/windowTests/searchkb.lua](tools/windowTests/searchkb.lua)
 - [tools/windowTests/share.lua](tools/windowTests/share.lua)
+- [tools/windowTests/statusline.lua](tools/windowTests/statusline.lua)
 - [tools/windowTests/swipekb.lua](tools/windowTests/swipekb.lua)
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)

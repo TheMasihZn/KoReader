@@ -1,0 +1,46 @@
+# Function: statusLine.function
+
+## Input Contract
+
+- A message: text, seconds, and its kind: normal, work (until it is over) or voice (spoken words).
+- ALM's last answer: verdict, advice, verse.
+- The bar's width, one quantum (quantum.function) and the hand in use.
+
+## Output Contract
+
+One quantum of height at the upper edge of the taskbar, always there. No page moves or is covered when something is said.
+
+## Execution Behavior
+
+1. **Place** (step `place`): on a screen at least 600 wide messages and ALM stand side by side, ALM on the side of the hand
+   (right also with both hands). On a narrower one they are two lines of half the height, ALM below. The bar is then 2
+   quanta high, and every page and the docked keyboard end above it.
+2. **What goes there**: messages with a time limit, notifications, work going on ("…" at the end), spoken words, ALM's answers.
+   What has to be read or answered stays a window until the user closes it.
+3. **Text** (step `oneLine`): on one line, spaces and line breaks become one space. Too long: cut at its end with "…". Spoken words are cut
+   at the front instead (step `tail`), whole words, because the newest count. A text whose first letter is written from
+   right to left stands at the right (step `rtl`).
+4. **Time**: a message is bright while it is new, for its own time, at least 4 seconds. Then it turns grey and stays until the
+   next one. Work leaves the line when it is over. Touches always go to the page.
+5. **Tap** on a message: a window with all messages of this session, newest first, at most 50, each with its time. Spoken words and
+   work are not kept there. **ALM's line**: a tap opens the whole answer as a card, which stays until it is tapped; before the
+   first answer it asks for one. A long press asks for a new answer.
+6. Without a bar (full screen, or the bar switched off) messages open as they did before, so that none is lost.
+
+## Rules
+
+- Nothing opens over a page unless the user opened it or has to answer it.
+- The line is never away and never changes its height.
+
+## Cases
+
+| Step | Answer |
+|---|---|
+| ["place", w, h, wide, left hand] | [x, y, w, h] of the messages and of ALM |
+| ["oneLine", text] | the text on one line |
+| ["tail", text, most characters] | its end |
+| ["rtl", text] | true or false |
+
+## Translate
+
+Write the four steps first and compare them with statusLine.output. Then send every passing message of the target system here.

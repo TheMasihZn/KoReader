@@ -86,6 +86,8 @@ local Notification = InputContainer:extend{
 }
 
 function Notification:init()
+    self.in_line = require("apps/kos/statusline").visible() -- UniOS: in the fixed line above the taskbar, not over the page
+    if self.in_line then return end
     if not self.toast then
         -- If not toast, closing is handled in here
         if Device:hasKeys() then
@@ -203,9 +205,11 @@ end
 function Notification:onCloseWidget()
     self:_cleanShownStack()
     self._shown_idx = nil -- Don't do something stupid if this same instance gets closed multiple times
-    UIManager:setDirty(nil, function()
-        return "ui", self.frame.dimen
-    end)
+    if not self.in_line then
+        UIManager:setDirty(nil, function()
+            return "ui", self.frame.dimen
+        end)
+    end
     -- If we were closed early, drop the scheduled timeout
     if self._timeout_func then
         UIManager:unschedule(self._timeout_func)
@@ -214,6 +218,11 @@ function Notification:onCloseWidget()
 end
 
 function Notification:onShow()
+    if self.in_line then
+        UIManager:nextTick(function() UIManager:close(self) end)
+        require("apps/kos/statusline").say(self.text, self.timeout)
+        return true
+    end
     local Motion = package.loaded["apps/kos/ui/motion"]
     if Motion then Motion.pulse(function() return self.frame.dimen end) end -- UniOS: "done" glows once
     UIManager:setDirty(self, function()

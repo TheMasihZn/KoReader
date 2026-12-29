@@ -1,5 +1,6 @@
 --[[--
-One answer of the first ALM on a playing card that comes and goes by itself: what ALM shows whenever it is asked.
+One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or
+the program ALM is opened. The card stays until it is tapped; only without a taskbar does it come and go by itself.
 
 The answer stands in the middle. At the bottom, once, is the card's place in the list: each of the 302 answers has its
 own one of the 302 symbols of Holy Cart, and its number beside it. ⋯ in the upper corner opens the window of ALM.
@@ -157,6 +158,7 @@ local function cardClass()
 
     function Card:onShow()
         UIManager:setDirty(self, function() return "ui", self.dimen end)
+        if self.stays then return true end
         self.leave = function() UIManager:close(self) end
         local a = self.answer
         UIManager:scheduleIn(AlmGlance.seconds(characters(a.verse .. a.verdict .. a.advice)), self.leave)
@@ -175,7 +177,7 @@ local function cardClass()
     function Card:onGesture(ges)
         local inside = ges.pos and ges.pos:intersectWith(self.dimen)
         self.owns_touch = false
-        if ges.ges == "tap" then
+        if ges.ges == "tap" and (inside or not self.stays) then
             self.owns_touch = inside
             UIManager:close(self)
             if self.on_more and ges.pos:intersectWith(self.more) then self.on_more() end
@@ -195,10 +197,21 @@ local function cardClass()
     return Card
 end
 
-function AlmGlance.show(answer, opts)
+--- An answer goes into ALM's own line above the taskbar (apps/kos/statusline.lua); the card opens when that is tapped,
+-- and stays until it is tapped. Without such a line the card comes and goes by itself.
+function AlmGlance.show(answer, opts, whole)
+    local StatusLine = require("apps/kos/statusline")
+    if StatusLine.visible() then
+        StatusLine.answer(answer, opts)
+        return whole and AlmGlance.open(answer, opts) or nil
+    end
+    return AlmGlance.open(answer, opts, false)
+end
+
+function AlmGlance.open(answer, opts, stays)
     local UIManager = require("ui/uimanager")
     if current then UIManager:close(current) end
-    current = cardClass():new{ answer = answer, number = opts.number, count = opts.count, on_more = opts.on_more, on_hold = opts.on_hold }
+    current = cardClass():new{ answer = answer, number = opts.number, count = opts.count, on_more = opts.on_more, on_hold = opts.on_hold, stays = stays ~= false }
     UIManager:show(current)
     return current
 end

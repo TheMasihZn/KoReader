@@ -59,6 +59,11 @@ function TrapWidget:init()
             },
         }
     end
+    local StatusLine = require("apps/kos/statusline")
+    if self.text and StatusLine.visible() then -- UniOS: in the fixed line, not over the page
+        self.in_line, self.text = self.text, nil
+        StatusLine.say(self.in_line, nil, "work")
+    end
     if self.text then
         local textw = TextWidget:new{
             text = self.text,
@@ -156,6 +161,7 @@ function TrapWidget:onShow()
 end
 
 function TrapWidget:onCloseWidget()
+    if self.in_line then require("apps/kos/statusline").done(self.in_line) end
     if self.frame then
         UIManager:setDirty(nil, function()
             return "ui", self.frame.dimen

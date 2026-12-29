@@ -1,0 +1,10 @@
+One fixed line above the taskbar for all that comes and goes: messages, spoken words, and always one line for ALM.
+
+Why: masih, 2026-12-29: "we only open what is stable, we open no temporary popups for nothing; one piece is kept only for
+these banners and things that change, for example ALM always has a line". Before, about 150 places in the code opened a
+small window over the page that left again by itself.
+
+- Kind: code
+- Code: frontend/apps/kos/statusline.lua, frontend/apps/kos/wintaskbar.lua, frontend/ui/widget/notification.lua, frontend/ui/widget/infomessage.lua, frontend/ui/widget/trapwidget.lua, frontend/apps/kos/captions.lua, frontend/apps/kos/almglance.lua
+- Used by: every message with a time limit, "Loading…", notifications, voiceCaptions.function, almGlance.function
+- Check: luajit tools/corridor/statusline_test.lua; tools/windowTests/run.sh statusline

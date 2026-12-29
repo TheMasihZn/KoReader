@@ -88,18 +88,10 @@ add(0.5, function()
     Captions.update{ lines = { { text = "هر صفحه‌ای که می‌روم باید متن حرفم را داشته باشد." } }, interim = "and now the next words" }
 end)
 add(0.5, function()
-    local card, at
-    for i, w in ipairs(UIManager._window_stack) do if w.widget.name == "voice_captions" then card, at = w.widget, i end end
-    check(card and at == #UIManager._window_stack, "the words lie over every window")
-    if card then
-        check(card.dimen.x >= 0 and card.dimen.x + card.dimen.w <= Screen:getWidth() and card.dimen.y >= 0, "on the screen")
-        local area = W.workArea()
-        check(card.dimen.y + card.dimen.h <= area.y + area.h, "above the taskbar")
-        check(card.dimen.h < Screen:getHeight() / 4, "only as large as its words")
-    end
+    for _i, w in ipairs(UIManager._window_stack) do check(w.widget.name ~= "voice_captions", "no card over the page") end
+    local m = require("apps/kos/statusline").message()
+    check(m and m.kind == "voice" and m.text:find("and now the next words", 1, true), "the words stand in the fixed line")
     shot("captions")
-    Captions.hide()
-    check(not card or not UIManager:isWidgetShown(card), "and go away")
 end)
 -- more notes than fit: a swipe through UniOS's own way for touches shows the older ones
 local function swipe(direction)

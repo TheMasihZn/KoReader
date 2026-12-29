@@ -12,11 +12,14 @@ A short line under an icon = the app has a window; a longer blue one = that wind
 The clock area opens Quick settings; the narrow end beside it shows the desktop. The four dots move with your voice
 (tap: dictate). The controls open around the finger (apps/kos/focusring.lua).
 
+Above these buttons, one quantum high and part of the same bar: the fixed line for messages and ALM (apps/kos/statusline.lua).
+
 One bar for the whole screen: where ui/dock.lua can keep rows free at the bottom (Android), the voice wave plugin
 hosts the bar there, under every window, books included. Taskbar.hosted is then true and no window has its own bar.
 Elsewhere every window draws the bar itself.
 
     Taskbar.enabled(); Taskbar.height(); Taskbar:new{ width = w }
+    Taskbar.repaint()               draws the bar again; Taskbar.onScreen(): is there one?
     Taskbar.heightInWindow()        0 while the bar is hosted at the bottom of the screen
     Taskbar.voice = { shown = fn, paint = fn(bb, rect, background), tap = fn }     set by the voice wave plugin
     Taskbar.entries(pins, windows, apps), Taskbar.layout(…), Taskbar.plan(…)     pure, tested in tools/corridor/winlook_test.lua
@@ -103,12 +106,13 @@ end
 ---------------------------------------------------------------- on the device
 
 local Style = require("apps/kos/winstyle")
+local StatusLine = require("apps/kos/statusline")
 
 function Taskbar.enabled() return Style.enabled() end
 --- On Android the bar fills the rows that Android's own taskbar covers when it slides up: nothing else is hidden then.
 function Taskbar.height()
     local covered = require("apps/kos/androidbars").coveredRows()
-    return math.max(Style.q(1), math.min(covered, Style.q(2))) -- it lies on the lower edge, which stops the finger
+    return StatusLine.height() + math.max(Style.q(1), math.min(covered, Style.q(2))) -- it lies on the lower edge, which stops the finger
 end
 function Taskbar.heightInWindow() return Taskbar.hosted and 0 or Taskbar.height() end
 
@@ -189,7 +193,12 @@ end
 
 -- One timer for all bars: at each full minute the bar on screen is redrawn, so the clock stays right.
 local current, ticking
-local function tick()
+function Taskbar.onScreen()
+    if Taskbar.hosted then return (require("ui/dock").reserved_bottom or 0) > 0 end
+    return current ~= nil and G_reader_settings:nilOrTrue("kos_navbar")
+end
+
+function Taskbar.repaint()
     local UIManager = require("ui/uimanager")
     local stack = UIManager._window_stack or {}
     if current and current.host then current.host:refresh() end
@@ -209,7 +218,11 @@ local function tick()
             break
         end
     end
-    UIManager:scheduleIn(60 - tonumber(os.date("%S")), tick)
+end
+
+local function tick()
+    Taskbar.repaint()
+    require("ui/uimanager"):scheduleIn(60 - tonumber(os.date("%S")), tick)
 end
 
 local Bar
@@ -223,8 +236,11 @@ local function barClass()
             require("ui/uimanager"):scheduleIn(60 - tonumber(os.date("%S")), tick)
         end
         local dp, c = Style.dp, p.c
-        local w, h = self.width, self.height
-        p:rect(0, 0, w, h, c.bar)
+        local w, line_h = self.width, StatusLine.height()
+        p:rect(0, 0, w, self.height, c.bar)
+        StatusLine.paint(p, w)
+        p = Style.painter(p.bb, p.x, p.y + line_h, self) -- the buttons below it
+        local h = self.height - line_h
 
         local Windows = require("apps/kos/windows")
         local StartPage = require("apps/kos/startpage")
