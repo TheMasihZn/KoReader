@@ -1,0 +1,9 @@
+One Home page: open windows, all programs in fixed groups, quick switches and search, laid out so that nothing is empty.
+
+Why: masih, 2026-12-28: "that control panel should be the main UI", an empty page must become the menu page, and every
+part of the system needs one consistent place. Before, the same things were spread over an almost empty desktop, a Start
+menu, a search button, a window list in text and a separate page of switches.
+
+- Kind: code
+- Code: frontend/apps/kos/windesktop.lua, frontend/apps/kos/programgrid.lua, frontend/apps/kos/startpage.lua, plugins/quicktoggles.koplugin/main.lua (switches)
+- Check: luajit tools/corridor/functioncases_test.lua; luajit tools/corridor/winlook_test.lua; tools/windowTests/run.sh desktop

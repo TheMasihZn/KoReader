@@ -25,6 +25,13 @@ local function open(id) UIManager:broadcastEvent(Event:new("KosOpenApp", id)) en
 local function shot(what) Screen:shot(OUT .. "/" .. TAG .. "-" .. what .. ".png") end
 -- The release these tests run in can be older than our sources: without this a text book can't be closed there.
 require("document/credocument").getEPubCFIFromXPointer = function() end
+local function tap(h)
+    local pos = require("ui/geometry"):new{ x = h.x + math.floor(h.w / 2), y = h.y + math.floor(h.h / 2), w = 0, h = 0 }
+    UIManager:sendEvent(Event:new("Gesture", { ges = "tap", pos = pos, time = require("ui/time").now() }))
+end
+if os.getenv("NARROW") then -- a folded phone: only about 300 units wide
+    Screen.scaleBySize = function(_, n) return math.ceil(n * 3.02) end
+end
 local data = require("datastorage"):getDataDir()
 local opened = "settings" -- the program named Settings
 local book = OUT .. "/desktop-" .. TAG .. ".txt"
@@ -70,41 +77,66 @@ local steps = {
         check(found ~= nil, "the smooth wallpaper is kept as a file")
         check(lfs.attributes(data .. "/cache/lastframe/" .. opened .. ".png", "size") > 1000, "the picture is a file")
         os.remove(book)
-        -- a name on two lines: the row below starts under it
-        local Style = require("apps/kos/winstyle")
-        local real = Style.apps
-        Style.apps = function() local a = real() for _, app in ipairs(a) do if app.id == "files" then app.title = "Terminal emulator window" end end return a end
-        UIManager:setDirty("all", "ui")
-        UIManager:scheduleIn(0.3, function()
-            Style.apps = real
-            local cells = {}
-            for _, h in ipairs(top().hits) do if h.hold and h.w == Style.dp(112) then cells[#cells + 1] = h end end
-            check(#cells > 1 and cells[2].y - cells[1].y > Style.dp(136), "a name on two lines gets a higher cell")
-            shot("twolines")
-            -- as many icons as pinned, also with names on two lines
-            local pins, some = Style.pins("kos_win_desktop"), {}
-            for i, app in ipairs(Style.unique(real())) do if i <= 9 then some[i] = app.id end end
-            G_reader_settings:saveSetting("kos_win_desktop", some)
-            UIManager:setDirty("all", "ui") UIManager:forceRePaint()
-            local names = {}
-            local bar = top()[1]
-            for _, h in ipairs(top().hits) do if h.hold and h.h > Style.dp(60) and h.y + h.h <= Screen:getHeight() - (bar and bar.height or 0) then names[h.x .. "," .. h.y] = true end end
-            local count = 0
-            for _ in pairs(names) do count = count + 1 end
-            check(count >= #some + 1, "every pinned icon is on the desktop: " .. count - 1 .. " of " .. #some)
-            shot("nine")
-            -- a phone after the first start: UniOS's own programs and all built-in pages
-            some = {}
-            for i, app in ipairs(Style.unique(real())) do if i <= 17 then some[i] = app.id end end
-            G_reader_settings:saveSetting("kos_win_desktop", some)
-            UIManager:setDirty("all", "ui") UIManager:forceRePaint()
-            count = 0
-            for _, h in ipairs(top().hits) do if h.hold and h.w == h.h and h.w < Style.dp(60) and h.y + h.h <= Screen:getHeight() - (bar and bar.height or 0) then count = count + 1 end end
-            check(#some == 17 and count == 17, "seventeen icons on the desktop: " .. count .. " of " .. #some)
-            shot("seventeen")
-            G_reader_settings:saveSetting("kos_win_desktop", pins)
-        end)
     end,
+    -- Home as the one main page: every program, the open windows, their cross, and the Home button
+    function()
+        local home, Grid, Style = top(), require("apps/kos/programgrid"), require("apps/kos/winstyle")
+        check(not home.plan.windows, "no row for windows while none is open")
+        local seen, count = {}, 0
+        for page = 1, home.programs.pages do
+            home.programs.page = page
+            UIManager:setDirty(home, "ui") UIManager:forceRePaint()
+            for _, h in ipairs(home.hits) do
+                check(h.x >= 0 and h.y >= 0 and h.x + h.w <= Screen:getWidth() and h.y + h.h <= Screen:getHeight(), "a touch area is on the screen")
+                if h.app and not seen[h.app.id] then seen[h.app.id] = true count = count + 1 end
+            end
+            shot("page" .. page)
+        end
+        check(count == #Style.apps(), "every program is on Home: " .. count .. " of " .. #Style.apps())
+        check(not Grid.turn(home.programs, 1), "the last page is the last")
+        home.programs.page = 1
+        open("settings")
+    end,
+    function() open("dice") end,
+    function() end,
+    function() check(#Windows.list == 2, "two programs are open: " .. #Windows.list) StartPage.toggle() end,
+    function() end,
+    function()
+        check(onDesktop() and top().plan.windows ~= nil, "the Home button: Home, with the open windows")
+        check(#Windows.list == 2, "both are still open")
+        shot("windows")
+        StartPage.toggle()
+    end,
+    function() end,
+    function()
+        check(Windows.isActive(StartPage.last) and StartPage.last.kos_app.id == "dice", "and back to the window that was in front")
+        StartPage.toggle()
+    end,
+    function() end,
+    function()
+        for _, h in ipairs(top().hits) do if h.closes then tap(h) break end end
+    end,
+    function() end,
+    function()
+        check(onDesktop() and #Windows.list == 1, "the cross closes one window and Home stays: " .. #Windows.list .. " " .. name())
+        for _, h in ipairs(top().hits) do if h.opens then tap(h) break end end
+    end,
+    function() end,
+    function()
+        check(not onDesktop() and #Windows.list == 1 and Windows.isActive(Windows.list[1]), "a card opens its window: " .. name())
+        StartPage.go()
+    end,
+    function() end,
+    function()
+        for _, h in ipairs(top().hits) do if h.closes then tap(h) break end end
+    end,
+    function() end,
+    function()
+        check(onDesktop() and #Windows.list == 0 and not top().plan.windows, "the last one closed: its row is gone")
+        for _, h in ipairs(top().hits) do if h.app and h.app.id == "files" then tap(h) break end end
+    end,
+    function() end,
+    function() check(not onDesktop(), "a program opens from Home: " .. name()) StartPage.go() end,
     function() end,
     function() check(onDesktop(), "the desktop before ALM") open("alm") end,
     function() end,

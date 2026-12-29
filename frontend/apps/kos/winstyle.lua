@@ -27,13 +27,13 @@ function Style.enabled(settings)
 end
 
 local LIGHT = {
-    accent = { 0, 95, 184 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
+    accent = { 0, 95, 184 }, on = { 158, 202, 245 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
     footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 }, pressed = { 229, 229, 229 },
     text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
     opposite = { 217, 113, 28 }, -- of the accent: loading bubbles, the second curve of a plot
 }
 local DARK = {
-    accent = { 96, 205, 255 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
+    accent = { 96, 205, 255 }, on = { 0, 95, 184 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
     footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 }, pressed = { 61, 61, 61 },
     text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 }, opposite = { 255, 157, 92 },
 }
@@ -395,7 +395,9 @@ end
 
 function Painter:hit(x, y, w, h, tap, hold)
     local hits = self.panel.hits
-    hits[#hits + 1] = { x = self.x + x, y = self.y + y, w = w, h = h, tap = tap, hold = hold }
+    local area = { x = self.x + x, y = self.y + y, w = w, h = h, tap = tap, hold = hold }
+    hits[#hits + 1] = area
+    return area
 end
 
 local CaptionButton
@@ -648,7 +650,7 @@ function Style.appMenu(app, after)
         buttons = {
             button(_("Open"), function() if after then after("open") end Style.open(app) end),
             pin("kos_win_taskbar", _("Pin to taskbar"), _("Unpin from taskbar")),
-            pin("kos_win_desktop", _("Add to desktop"), _("Remove from desktop")),
+            pin("kos_win_desktop", _("Pin on Home"), _("Unpin from Home")),
             button(_("Change icon"), function()
                 if after then after("open") end
                 require("apps/kos/appicons").editApp(app)

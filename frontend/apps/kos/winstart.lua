@@ -25,7 +25,7 @@ function Start.close()
     if instance then require("ui/uimanager"):close(instance) end
 end
 
-local function powerMenu()
+function Start.powerMenu()
     local Device = require("device")
     local Dispatcher = require("dispatcher")
     local UIManager = require("ui/uimanager")
@@ -199,7 +199,7 @@ local function menuClass()
         p:text("UniOS", x + pad + dp(34), fy, inner / 2, c.text, { size = 14, middle = foot })
         local px = x + w - pad - ic
         p:icon("power", px, fy + math.floor((foot - ic) / 2), ic)
-        p:hit(px - dp(12), fy, ic + dp(24), foot, function() Start.close(); powerMenu() end)
+        p:hit(px - dp(12), fy, ic + dp(24), foot, function() Start.close(); Start.powerMenu() end)
         px = px - dp(44)
         p:icon("settings", px, fy + math.floor((foot - ic) / 2), ic)
         p:hit(px - dp(12), fy, ic + dp(24), foot, function()

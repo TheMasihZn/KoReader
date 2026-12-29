@@ -1,0 +1,51 @@
+# Function: homePage.function
+
+## Input Contract
+
+- The free area of the screen (above the taskbar, beside docked windows), in dp (density independent pixels).
+- The open windows, newest first, each with title, program and last picture; the programs (id, title, icon, whether it is
+  a page of the user's own); the ids pinned by the user; the switches in the user's order.
+
+## Output Contract
+
+One page that fills the area, and what each touch does.
+
+## Execution Behavior
+
+1. **Order**, from top to bottom: open windows, programs, switches, search. What is used most by the thumb is lowest.
+   (step `plan`) Padding 12, gap 10. Search is the last row, 44 high. Without open windows their part is not there. Switches
+   are 68 high and are left out when the programs would keep less than 150. When w > 1.2 h and w >= 560, the left
+   36 % holds windows and switches (as many rows as fit) and the right the programs and search.
+2. **Open windows**: a heading with "Arrange" at its right end (the full window list: side by side, desktops), then cards with the
+   last picture, icon, title and a cross. Tap: go there. Cross: close. Hold: the window's menu.
+   (step `cards`) As many as fit with a least width; when there are more, the last card says "+n" and opens the list.
+3. **Programs** (step `groups`): the pinned ones first, then Read, Talk, Make, Explore, System; each program always
+   has the same place, and a pinned one also stays in its group. The user's own pages that are in no list go to
+   Explore, all others to System. Empty groups are not shown.
+   (step `pages`) Columns = floor(w / cell width), at least 1. Groups follow each other; one that doesn't fit goes on
+   on the next page as soon as not even one row of it fits. If all fit on one page, the icons grow, up to 1.6 times, as
+   long as they still do. Room that is left on a page goes between its rows, at most 18 each. A cell is at least 68 wide. With several pages the last row holds the names of the groups: those on this page are
+   marked, a tap goes to the group. A swipe turns the page; at the end the list gives way a little.
+4. **Switches**: round buttons, blue when on, in the same columns as the programs; the last one, "All", opens the whole page of switches.
+   Tap: switch. Hold: the full settings of that feature.
+5. **Search** over everything, then settings, then power.
+6. **The Home button** opens this page from anywhere; on this page it goes back to the window that was in front.
+
+## Rules
+
+- There is one way to each thing on the bar: no separate buttons for search, windows and programs beside Home.
+- No empty area larger than the last page's rest.
+- Hold on an empty spot: wallpaper and settings of this page.
+
+## Cases
+
+| Step | Answer |
+|---|---|
+| ["groups", program ids ("own:" before a page of the user), pinned ids] | [title, id, id, …] for each group |
+| ["pages", programs in each group, w, h, cell w, cell h, heading, gap] | [columns, pages: [group, y, first, last] …] |
+| ["plan", w, h, open windows] | [x, y, w, h] of windows, programs, switches, search; false = not shown |
+| ["cards", w, count, least, most, gap] | [cards, width, whether the last one stands for the rest] |
+
+## Translate
+
+Write the four steps first and compare them with homePage.output. Then draw with the target system's own means.
