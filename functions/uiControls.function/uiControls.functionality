@@ -13,11 +13,13 @@ perhaps `unit`, and what kind it is:
 | `type: "angle"`, perhaps `full`, `max`, `zero`, `dir` | dial |
 | `open: true, from, to`, perhaps `min`, `max` | arrow on a logarithmic line |
 | `min, max, step`, perhaps `loop: true` | ruler |
+| `type: "color"`, perhaps `standard` | a patch of the colour; a tap opens the picker (colorPicker.function) |
 
 ## Output Contract
 
 A panel with one control for each value. The examples are single steps, each with its arguments: `kind` (which
-control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial), `read` (typed text; false = no number).
+control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial), `read` (typed text; false = no value of this kind),
+`toHsv` and `toHex` (colour to hue 0 to 360, saturation, brightness 0 to 1, and back).
 
 ## Execution Behavior
 
@@ -37,7 +39,7 @@ control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial)
 
 ## Rules
 
-- Colours come only from tokens.json, which is made from winstyle.lua.
+- Colours come only from the theme (themeColors.function); tokens.json has the built-in ones.
 - `fmt`: four digits that count; powers of ten from 100000 and below 0.001.
 - `changed` is called while the finger moves. On e-ink the panel is drawn at most four times a second.
 - A touch is at least 44 units high. Text never decides the size of a drawn control, but no button is smaller than its text.

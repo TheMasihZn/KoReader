@@ -1,6 +1,7 @@
 //! The look of UniOS on its way to the screen: paper is a gradient, not white (functions/skyTheme.function).
 //! Programs paint black on white as always; here white becomes the gradient, so nothing on the screen can stay white.
-//! Pixels are four bytes, red, green, blue, and "light": 255, or 144 … 254 for what lies in the shade behind a question.
+//! Pixels are four bytes, red, green, blue, and "light": 255, or 144 … 254 for what lies in the shade behind a question,
+//! or PURE for a colour that is shown exactly as it is (a colour picker).
 
 /// The gradient, from `a` at the top to `b` at the bottom, brighter around a point at the upper right.
 /// The noise of half a step hides the steps between 256 colours.
@@ -23,6 +24,9 @@ pub fn sky(out: &mut [u8], w: usize, h: usize, a: [f32; 3], b: [f32; 3]) {
     }
 }
 
+/// The fourth byte of a pixel that the gradient does not touch.
+pub const PURE: u8 = 1;
+
 #[inline(always)]
 fn div255(x: u16) -> u16 { (x + 128 + ((x + 128) >> 8)) >> 8 } // 255 * 255 + 383 still fits
 
@@ -40,14 +44,14 @@ pub enum Mode {
 /// One row.
 pub fn row(out: &mut [u8], page: &[u8], sky: &[u8], mode: Mode) {
     match mode { // three loops without a question inside, which the compiler turns into vector code
-        Mode::Day => mixed(out, page, sky, |p, s| div255(p * s)),
-        Mode::Night => mixed(out, page, sky, |p, s| s + div255((255 - p) * (255 - s))),
-        Mode::Turned => mixed(out, page, sky, |p, s| s + div255(p * (255 - s))),
+        Mode::Day => mixed(out, page, sky, |p, s| div255(p * s), 0),
+        Mode::Night => mixed(out, page, sky, |p, s| s + div255((255 - p) * (255 - s)), 255),
+        Mode::Turned => mixed(out, page, sky, |p, s| s + div255(p * (255 - s)), 0),
     }
 }
 
 #[inline(always)]
-fn mixed(out: &mut [u8], page: &[u8], sky: &[u8], f: impl Fn(u16, u16) -> u16) {
+fn mixed(out: &mut [u8], page: &[u8], sky: &[u8], f: impl Fn(u16, u16) -> u16, turn: u8) {
     let mix = |p: u8, s: u8, l: u16| -> u8 {
         div255(f(p as u16, s as u16) * l) as u8
     };
@@ -57,6 +61,12 @@ fn mixed(out: &mut [u8], page: &[u8], sky: &[u8], f: impl Fn(u16, u16) -> u16) {
         o[1] = mix(p[1], s[1], l);
         o[2] = mix(p[2], s[2], l);
         o[3] = 255;
+    }
+    // apart from the loop above, which stays without a question; few rows have such a pixel
+    if page.chunks_exact(4).fold(false, |any, p| any | (p[3] == PURE)) {
+        for (o, p) in out.chunks_exact_mut(4).zip(page.chunks_exact(4)).filter(|(_, p)| p[3] == PURE) {
+            for i in 0..3 { o[i] = p[i] ^ turn }
+        }
     }
 }
 
@@ -77,6 +87,18 @@ mod tests {
             let (a, b) = (s[((y - 1) * w + 5) * 4 + 2] as i32, s[(y * w + 5) * 4 + 2] as i32);
             assert!((a - b).abs() <= 2, "row {y}: {a} {b}");
         }
+    }
+
+    #[test]
+    fn a_pure_colour_stays() {
+        let mut o = [0; 8];
+        let sky = [12, 20, 50, 255, 12, 20, 50, 255];
+        row(&mut o, &[0, 0, 0, PURE, 200, 100, 7, PURE], &sky, Mode::Day);
+        assert_eq!(o, [0, 0, 0, 255, 200, 100, 7, 255]);
+        row(&mut o, &[0, 0, 0, PURE, 200, 100, 7, PURE], &sky, Mode::Turned);
+        assert_eq!(o, [0, 0, 0, 255, 200, 100, 7, 255]);
+        row(&mut o, &[255, 255, 255, PURE, 55, 155, 248, PURE], &sky, Mode::Night);
+        assert_eq!(o, [0, 0, 0, 255, 200, 100, 7, 255]);
     }
 
     #[test]

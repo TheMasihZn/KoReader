@@ -185,12 +185,24 @@ local function drawPanel(state, window, w, h)
             button(names[tile], pad + (i - 1) * (bw + gap), y, bw, function() state.tile = tile; redraw() end, state.tile == tile)
         end
         y = y + dp(36) + gap
-        local dot = math.min(dp(30), math.floor(inner / #COLOURS) - gap)
+        local dot = math.min(dp(30), math.floor(inner / (#COLOURS + 1)) - gap)
         for i, hex in ipairs(COLOURS) do
-            local x = pad + (i - 1) * math.floor(inner / #COLOURS)
+            local x = pad + (i - 1) * math.floor(inner / (#COLOURS + 1))
             if state.color == hex then p:round(x - dp(3), y - dp(3), dot + dp(6), dot + dp(6), math.floor(dot / 2) + dp(3), c.accent) end
-            p:round(x, y, dot, dot, math.floor(dot / 2), hexRGB(hex))
+            p:pure(x, y, dot, dot, math.floor(dot / 2), hexRGB(hex))
             p:hit(x - dp(4), y - dp(4), dot + dp(10), dot + dp(8), function() state.color = hex; redraw() end)
+        end
+        do -- any other colour
+            local x = pad + #COLOURS * math.floor(inner / (#COLOURS + 1))
+            local own = state.own_color
+            if own and state.color == own then p:round(x - dp(3), y - dp(3), dot + dp(6), dot + dp(6), math.floor(dot / 2) + dp(3), c.accent) end
+            if own then p:pure(x, y, dot, dot, math.floor(dot / 2), hexRGB(own))
+            else p:card(x, y, dot, dot, math.floor(dot / 2), c.card, c.pill) end
+            if not own then p:text("+", x, y, dot, c.text, { size = 18, align = "center", middle = dot }) end
+            p:hit(x - dp(4), y - dp(4), dot + dp(10), dot + dp(8), function()
+                require("apps/kos/ui/colorpicker").open{ title = _("Colour"), value = own or state.color,
+                    changed = function(hex) state.own_color, state.color = hex, hex redraw() end }
+            end)
         end
         y = y + dot + gap + dp(4)
 

@@ -159,7 +159,7 @@ pub unsafe extern "C" fn qcore_present(out: *mut u8, out_stride: usize, page: *c
     }
 }
 
-/// Puts w x h pixels into the shade behind a question: light = 144 … 255 of 255.
+/// Puts w x h pixels into the shade behind a question: light = 144 … 255 of 255, or 1: these colours stay as they are.
 /// # Safety
 /// `page` has h rows of `stride` bytes, at least 4 * w each.
 #[no_mangle]

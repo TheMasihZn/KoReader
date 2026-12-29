@@ -1,0 +1,10 @@
+The one colour picker of the system: a field, a line of hues and the colours of the theme, worked with one finger, changing at once.
+
+Why: masih, 2026-12-29: the colours of a theme are adjustable by the user through a colour picker; a default mode of picking a colour, for all controls.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/colorpicker.lua, frontend/apps/kos/ui/values.lua, frontend/apps/kos/ui/controls.lua, tools/windowTests/themes.lua
+- Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js, U.pick
+- Used by: uiControls.function (a value of type "color"), the program Themes, the icon window
+- Uses: themeColors.function
+- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh themes

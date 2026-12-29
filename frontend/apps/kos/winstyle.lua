@@ -26,18 +26,34 @@ function Style.enabled(settings)
     return s:nilOrTrue("kos_win_look")
 end
 
+-- What is grey, as it is painted: the gradient of ui/sky.lua gives it the tone of the background. The colours are in apps/kos/theme.lua.
 local LIGHT = {
-    accent = { 0, 95, 184 }, on = { 158, 202, 245 }, off = { 208, 211, 218 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
+    off = { 208, 211, 218 }, bar = { 238, 243, 250 }, bar_line = { 211, 217, 226 }, card = { 249, 249, 251 },
     footer = { 238, 240, 245 }, stroke = { 208, 211, 218 }, field = { 255, 255, 255 }, button = { 255, 255, 255 }, active = { 255, 255, 255 }, pressed = { 229, 229, 229 },
     text = { 27, 27, 27 }, text2 = { 93, 93, 93 }, pill = { 134, 138, 145 }, shadow = { 60, 70, 90 },
-    opposite = { 217, 113, 28 }, -- of the accent: loading bubbles, the second curve of a plot
 }
 local DARK = {
-    accent = { 96, 205, 255 }, on = { 0, 95, 184 }, off = { 45, 45, 45 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
+    off = { 45, 45, 45 }, bar = { 32, 32, 32 }, bar_line = { 56, 56, 56 }, card = { 44, 44, 44 },
     footer = { 36, 36, 36 }, stroke = { 66, 66, 66 }, field = { 31, 31, 31 }, button = { 45, 45, 45 }, active = { 58, 58, 58 }, pressed = { 61, 61, 61 },
-    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 }, opposite = { 255, 157, 92 },
+    text = { 255, 255, 255 }, text2 = { 200, 200, 200 }, pill = { 150, 150, 150 }, shadow = { 0, 0, 0 },
 }
-function Style.palette(dark) return dark and DARK or LIGHT end
+function Style.greys(dark) return dark and DARK or LIGHT end
+
+local palettes = {}
+--- The colours to paint with. From the theme: accent = its primary colour, opposite = secondary (loading bubbles, the second curve
+-- of a plot), on = tertiary (the ground of what is switched on).
+function Style.palette(dark)
+    local Theme = require("apps/kos/theme")
+    local sky = package.loaded["apps/kos/ui/sky"]
+    sky = sky ~= nil and sky.active()
+    local theme, had = Theme.shown(dark == true), palettes[dark == true]
+    if had and had.theme == theme and had.sky == sky then return had.colors end
+    local function paint(rgb) return sky and Theme.paint(rgb, theme.middle, dark) or rgb end
+    local c = { accent = paint(theme.primary), opposite = paint(theme.secondary), on = paint(theme.tertiary) }
+    for name, rgb in pairs(Style.greys(dark)) do c[name] = rgb end
+    palettes[dark == true] = { theme = theme, sky = sky, colors = c }
+    return c
+end
 
 --- Window buttons from left to right, and the order in which a narrow window leaves them out (first goes first;
 -- close always stays). What is left out is still in the window's menu.
@@ -298,6 +314,19 @@ end
 
 function Painter:round(x, y, w, h, r, rgb)
     require("apps/kos/material").paintRoundedRect(self.bb, self.x + x, self.y + y, w, h, r, Style.color(rgb))
+end
+
+--- A round shape in exactly this colour: the gradient does not shine through (colours to choose from).
+function Painter:pure(x, y, w, h, r, rgb)
+    self:round(x, y, w, h, r, rgb)
+    local Sky, inset = require("apps/kos/ui/sky"), require("apps/kos/material").cornerInset
+    r = math.floor(math.min(r, w / 2, h / 2))
+    for row = 0, r - 1 do
+        local i = inset(row, h, r)
+        Sky.pure(self.bb, self.x + x + i, self.y + y + row, w - 2 * i, 1)
+        Sky.pure(self.bb, self.x + x + i, self.y + y + h - 1 - row, w - 2 * i, 1)
+    end
+    Sky.pure(self.bb, self.x + x, self.y + y + r, w, h - 2 * r)
 end
 
 --- A card: soft shadow (over whatever is behind), hairline, fill.

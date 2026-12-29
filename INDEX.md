@@ -93,7 +93,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Telegram** (app): [plugins/telegram.koplugin](plugins/telegram.koplugin) — Your own Telegram bots as a way into UniOS: a bot can be the phone's clipboard, or take sentences and commands. A bot obeys only your Telegram account. Steps that can't be undone…
 - **Terminal emulator** (app): [plugins/terminal.koplugin](plugins/terminal.koplugin) — KOReader's terminal emulator. In UniOS it is also an app on Home; the title bar has minimize (the shell keeps running) and close.
 - **Text editor**: [plugins/texteditor.koplugin](plugins/texteditor.koplugin) — A basic text editor for making small changes to plain text files.
-- **Themes** (app): [plugins/themes.koplugin](plugins/themes.koplugin) — One default look for every app, and any app can have its own. Font size, line strength, corner roundness, spacing, icon size. Save a look under a name and switch to it later.
+- **Themes** (app): [plugins/themes.koplugin](plugins/themes.koplugin) — A theme is a list of colours: background, primary, secondary, tertiary. Choose one, change any colour with the colour picker, or add your own theme. The whole system follows at on…
 - **Thumb input** (app): [plugins/thumbinput.koplugin](plugins/thumbinput.koplugin) — Draw once around the place your thumb reaches without effort. In that area you draw characters of your own for letters, commands and any action; resting there turns it into a poin…
 - **Updates** (app): [plugins/updates.koplugin](plugins/updates.koplugin) — Install updates for KOReader's own apps from a .zip, and keep your own edited copies of built-in app files. Each replacement can be switched on and off. If KOReader stops starting…
 - **File versions** (app): [plugins/versions.koplugin](plugins/versions.koplugin) — Keep every change of a file: a folder named after the file holds the file, a change log (who changed it, when, why, and only the part that changed) and a script that rebuilds any…
@@ -279,7 +279,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **tasks**: [frontend/apps/kos/tasks.lua](frontend/apps/kos/tasks.lua) — What runs in UniOS, how much of the phone's processing it uses, and how much it may use (functions/taskLimits.function).
 - **telegrambot**: [frontend/apps/kos/telegrambot.lua](frontend/apps/kos/telegrambot.lua) — One Telegram bot as a way into UniOS: what a message means, who may send it, what is asked first. Pure Lua, no network and no screen: updates go in, calls for Telegram come out in…
 - **telegramnet**: [frontend/apps/kos/telegramnet.lua](frontend/apps/kos/telegramnet.lua) — The way to Telegram: calls in a process of their own, so the screen never waits, over TLS that is checked.
-- **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — Themes. One default theme for everything, and any app may override parts of it.
+- **theme**: [frontend/apps/kos/theme.lua](frontend/apps/kos/theme.lua) — A theme is a list of colours and nothing else (masih, 2026-12-29; functions/themeColors.function): one for the background and one for primary, secondary, tertiary. Every control a…
 - **threefinger**: [frontend/apps/kos/threefinger.lua](frontend/apps/kos/threefinger.lua) — Three fingers on a window: pull them together or apart to resize it, move them to move it.
 - **thumbinput**: [frontend/apps/kos/thumbinput.lua](frontend/apps/kos/thumbinput.lua) — The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be done there. Asked for by masih, 2026-12-23. In words: fu…
 - **thumbkbd**: [frontend/apps/kos/thumbkbd.lua](frontend/apps/kos/thumbkbd.lua) — Ergonomic 3-Row Jagged Thumb-Arc Keyboard Geometry & Q-Script Writing System (UniOS).
@@ -373,7 +373,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (182)
+## Tools and tests (183)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -552,6 +552,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
 - [tools/windowTests/telegramStandIn.py](tools/windowTests/telegramStandIn.py)
+- [tools/windowTests/themes.lua](tools/windowTests/themes.lua)
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)

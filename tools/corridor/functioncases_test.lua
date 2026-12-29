@@ -152,7 +152,10 @@ function STEPS.homePage()
     }
 end
 
-function STEPS.uiControls() return require("apps/kos/ui/values") end
+function STEPS.uiControls()
+    local Values = require("apps/kos/ui/values")
+    return setmetatable({ toHsv = function(hex) return { Values.toHsv(hex) } end }, { __index = Values })
+end
 
 function STEPS.motionRules()
     local Motion, steps = require("apps/kos/ui/motion"), {}
@@ -245,6 +248,23 @@ function STEPS.sharedIcons()
             return out
         end,
     }
+end
+
+function STEPS.themeColors()
+    local T = require("apps/kos/theme")
+    return {
+        solve = function(background, primary, secondary, tertiary)
+            local c = T.solve{ background = background, primary = primary, secondary = secondary, tertiary = tertiary }
+            return { c.dark, T.hex(c.top), T.hex(c.middle), T.hex(c.primary), T.hex(c.secondary), T.hex(c.tertiary) }
+        end,
+        paint = function(hex, middle, dark) return T.hex(T.paint(T.rgb(hex), T.rgb(middle), dark)) end,
+        seen = function(hex, middle, dark) return T.hex(T.seen(T.rgb(hex), T.rgb(middle), dark)) end,
+    }
+end
+
+function STEPS.colorPicker()
+    local V = require("apps/kos/ui/values")
+    return { toHsv = function(hex) return { V.toHsv(hex) } end, toHex = V.toHex, read = function(text) return V.read({ type = "color" }, text) end }
 end
 
 function STEPS.infoSpace()

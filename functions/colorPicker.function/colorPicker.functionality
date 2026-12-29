@@ -1,0 +1,30 @@
+# Function: colorPicker.function
+
+## Input Contract
+
+`title`, `value` as `#rrggbb`, `changed(hex)`, perhaps `standard` (a colour to go back to) and `closed(hex)`.
+A program with controls writes only `{ key, name, type: "color" }`.
+
+## Output Contract
+
+`changed` is called with every new colour, also while the finger moves. The examples: `toHsv` (hex) = [hue 0 to 360, saturation 0 to 1, brightness 0 to 1];
+`toHex` (hue, saturation, brightness); `read` (typed text) = hex, or false.
+
+## Execution Behavior
+
+1. From top to bottom: the colour now, its number in bold, the colour before (once they differ; a tap goes back to it); the field, saturation to the right
+   and brightness upwards; the line of hues; the colours of the theme, black, grey, white; the buttons.
+2. A finger that began on the field or the line keeps it, also outside, where the nearest place counts.
+3. A grey has no hue: the hue from before stays, so the field does not jump.
+4. A tap on the number types it: six or three digits, with or without #. Anything else changes nothing.
+5. The mark is a ring, black outside and white inside, so it is seen on every colour.
+6. It shows the colours themselves. Where a gradient shines through everything, these pixels are marked and left as they are (sky.rs, PURE).
+
+## Rules
+
+- Nothing has to be confirmed: the colour is used at once, "Before" and "Standard colour" lead back.
+- Every place that asks for a colour uses this picker.
+
+## Translate
+
+The three examples first. toHex: k = (n + hue / 60) mod 6 for n = 5, 3, 1; channel = v - v s max(0, min(k, 4 - k, 1)), times 255, rounded.
