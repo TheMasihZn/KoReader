@@ -3,6 +3,6 @@ Lets a program change permanent storage only where the user allowed it, asked on
 Why: masih, 2026-12-29: whatever wants to change permanent storage needs the user's direct permission. One question for every small write would be no use.
 
 - Kind: code
-- Code: frontend/apps/kos/filegate.lua, frontend/apps/kos/filewatch.lua; IntellijCommunityAndroid: modules/src/main/java/zn/masih/modules/FileGate.kt
-- Translations: none
+- Code: frontend/apps/kos/filegate.lua, frontend/apps/kos/filewatch.lua, frontend/apps/kos/shellguard.lua
+- Translations: Kotlin, for Android screens and Linux programs: IntellijCommunityAndroid, modules/src/main/java/zn/masih/modules/FileGate.kt
 - Check: <koreader-linux>/luajit tests/kos/masterrecordtest.lua --lfs=<koreader-linux>/libs/libkoreader-lfs.so, tools/windowTests/run.sh record; IntellijCommunityAndroid: gradlew :modules:testDebugUnitTest
