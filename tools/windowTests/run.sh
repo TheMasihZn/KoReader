@@ -1,7 +1,7 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
 # leave (every program closed in every way) is long and not in the list below: LIMIT=400 LEAVE_PART=1/4 … 4/4, each with its own OUT.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|dock]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -24,7 +24,7 @@ if [ -z "${DISPLAY:-}" ]; then
 fi
 export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
-for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks lock voice alm audit kept drawer inside executor record ask pieces themes share loads words exit texkeys}; do
+for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks lock voice alm audit kept drawer inside executor record ask pieces themes share loads words exit texkeys dock}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
         case "${SIZE:-$size}" in "$size") ;; *) continue ;; esac
         read -r w h dpi <<<"$size"

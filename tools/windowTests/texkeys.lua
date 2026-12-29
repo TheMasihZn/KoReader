@@ -7,6 +7,7 @@ local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\
 local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
 local function shot(name) UIManager:forceRePaint() Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
 G_reader_settings:saveSetting("q_root", os.getenv("HOME") .. "/Q")
+G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
 local dialog, kb
 local function key(label)
     local function look(w, depth)

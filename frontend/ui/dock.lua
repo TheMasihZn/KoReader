@@ -126,19 +126,18 @@ function Dock.attach(keyboard)
 
     local w, h = Screen:getWidth(), Screen:getHeight()
     local dialog = keyboard.inputbox and keyboard.inputbox.parent
-    if not (dialog and dialog.dialog_frame and dialog[1] and not dialog.fullscreen) then
+    if not (dialog and dialog.dialog_frame and dialog[1] and not dialog.in_window) then
         dialog = nil
     end
-    local dialog_h = dialog and dialog.dialog_frame:getSize().h or 0
+    local dialog_h = dialog and not dialog.fullscreen and dialog.dialog_frame:getSize().h or 0
     local plan = Dock.plan(w, h, keyboard.dimen.h, dialog_h)
     if plan.content.h <= 0 then -- a keyboard as tall as the screen: keep the classic overlay
         logger.info("Dock: keyboard", keyboard.dimen.h, "leaves no space on a screen of", h)
         return
     end
     local title = dialog and dialog.title or "?"
-    if dialog and plan.dialog.h == 0 then
+    if dialog and not dialog.fullscreen and plan.dialog.h == 0 then
         logger.info("Dock: dialog", title, dialog_h, "px is too tall for a strip: it stays in the area above the keyboard")
-        dialog = nil
     end
 
     state = { keyboard = keyboard, dialog = dialog, plan = plan, w = w, h = h }
@@ -150,7 +149,12 @@ function Dock.attach(keyboard)
     keyboard.paintTo = function(self, _, x, y)
         return keyboard_paint(self, Screen.full_bb, x, y)
     end
-    if dialog then
+    if dialog and plan.dialog.h == 0 then
+        -- It is laid out above the keyboard already. Telling it of the new size would make it close this
+        -- keyboard and open another, and the one that is seen would type into a field that is gone.
+        state.dialog_dimen = dialog[1].dimen
+        dialog[1].dimen = Geom:new{ w = w, h = plan.content.h }
+    elseif dialog then
         state.dialog_dimen = dialog[1].dimen
         dialog[1].dimen = Geom:new{ w = w, h = plan.dialog.h }
         local dialog_paint = dialog.paintTo
@@ -159,7 +163,7 @@ function Dock.attach(keyboard)
         end
     end
     logger.info(string.format("Dock: keyboard %d px, dialog %d px%s, content %dx%d",
-        plan.keyboard.h, plan.dialog.h, dialog and "" or " (none or fullscreen)", w, plan.content.h))
+        plan.keyboard.h, plan.dialog.h, plan.dialog.h > 0 and "" or " (none, too tall or fullscreen)", w, plan.content.h))
     relayoutOthers(Screen:getSize(), state)
 end
 

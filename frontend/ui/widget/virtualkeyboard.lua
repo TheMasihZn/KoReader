@@ -228,15 +228,26 @@ function VirtualKey:init()
         }
         -- Make long labels fit by decreasing font size
         local max_width = self.width - 2*self.bordersize - 2*Size.padding.small
+        local first, rest = self.label:match("^(%S+)%s+(.+)$")
         while label_widget:getWidth() > max_width do
             local new_size = label_widget.face.orig_size - 1
+            if new_size < 8 or first and new_size < 14 then break end -- don't go too small
             label_widget:free()
-            if new_size < 8 then break end -- don't go too small
             label_widget = TextWidget:new{
                 text = self.label,
                 face = Font:getFace(self.face.orig_font, new_size),
                 bold = self.bold or false,
             }
+        end
+        if first and label_widget:getWidth() > max_width then -- an own key's name: two lines instead
+            label_widget:free()
+            label_widget = require("ui/widget/verticalgroup"):new{}
+            for _, line in ipairs{ first, rest } do
+                table.insert(label_widget, TextWidget:new{
+                    text = line, face = Font:getFace(self.face.orig_font, 13), bold = self.bold or false,
+                    padding = 0, max_width = max_width,
+                })
+            end
         end
     end
 
