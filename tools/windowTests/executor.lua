@@ -30,6 +30,13 @@ local steps = {
         check(require("apps/kos/actions").run("system.home") ~= false, "an action")
         check(require("apps/kos/actions").run("system.nothing") == false, "an unknown action says no")
         Executor.assistant()
+        -- from Home: the menu's own event goes to every window, not only to the one on top
+        local before = restarts
+        local top = Widget:new{ covers_fullscreen = true }
+        UIManager:show(top)
+        require("dispatcher"):execute({ restart = true })
+        check(restarts > before, "Restart reaches UniOS under another window")
+        UIManager:close(top)
     end,
     function()
         local text = Executor.report()
