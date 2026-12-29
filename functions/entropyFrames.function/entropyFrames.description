@@ -1,0 +1,8 @@
+Turns a chain of states into pages, one entropy frame each, and shows them one by one in KOReader's page browser.
+
+Why: masih, 2026-12-29: we should use the page browser to show the entropy frames one by one inside KOReader.
+
+- Kind: code
+- Code: frontend/apps/kos/entropyframes.lua, frontend/apps/kos/entropycalc.lua, plugins/entropy.koplugin/main.lua, plugins/lightlab.koplugin/main.lua, plugins/frames.koplugin/main.lua, tests/kos/entropyframestest.lua, tools/windowTests/entropyFrames.lua
+- Used by: the button "Entropy frames, one by one" in the programs Entropy, Light lab and Frames
+- Check: luajit tests/kos/entropyframestest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh entropyFrames

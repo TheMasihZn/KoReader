@@ -50,6 +50,10 @@ function Plugin:launchApp()
                 UIManager:show(d); d:onShowKeyboard()
             end }}
         end
+        rows[#rows + 1] = {{ text = _("Entropy frames, one by one"), callback = function()
+            local EntropyFrames = require("apps/kos/entropyframes")
+            EntropyFrames.show(EntropyFrames.chain(EntropyFrames.spread(33, 60)), "spreading", "a sharp state spreads (Markov chain)", win)
+        end }}
         table.insert(group, ButtonTable:new{ buttons = rows, width = width, show_parent = w })
         return group
     end

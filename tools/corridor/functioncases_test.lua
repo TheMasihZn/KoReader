@@ -26,6 +26,19 @@ function STEPS.appDrawer()
     return { plan = function(w, h, empty) return Drawer.plan(w, h, function(v) return v end, empty) or false end }
 end
 
+function STEPS.entropyFrames()
+    local Frames = require("apps/kos/entropyframes")
+    local function round(v) return v and math.floor(v * 10000 + 0.5) or false end
+    return {
+        chain = function(states)
+            local chain, out = Frames.chain(states), {}
+            for i, f in ipairs(chain) do out[i] = { round(f.H), round(f.dS), round(f.dTheta and math.deg(f.dTheta)) } end
+            return { out, round(chain.max), chain.left_out }
+        end,
+        spread = function(n, steps) return Frames.spread(n, steps) end,
+    }
+end
+
 function STEPS.fitWindows()
     local Fit = require("apps/kos/ui/fit")
     local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
