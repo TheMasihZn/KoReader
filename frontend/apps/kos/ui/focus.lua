@@ -177,6 +177,8 @@ function Focus.setHand(hand)
         G_reader_settings:saveSetting(key("kos_focus"), { 1 - p[1], p[2] })
     end
     G_reader_settings:saveSetting(key("kos_hand"), hand)
+    -- programs in the sandbox read it from the file, to lay themselves out for this hand (LayoutHand.kt in the Android repository)
+    if G_reader_settings.flush then G_reader_settings:flush() end
     -- the keys follow: divided between two hands, together for one
     local mode = G_reader_settings:readSetting("keyboard_mode")
     if mode == "docked" or mode == "split" then G_reader_settings:delSetting("keyboard_mode") end
