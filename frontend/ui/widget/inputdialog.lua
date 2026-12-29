@@ -424,8 +424,8 @@ function InputDialog:init(reinit)
             local pad_after = pad_height - pad_before
             vspan_before_input_text.width = vspan_before_input_text.width + pad_before
             vspan_after_input_text.width = vspan_after_input_text.width + pad_after
-            if text_height > available_height then
-                self.cursor_at_end = false -- stay at start if overflowed
+            if text_height > math.max(available_height, line_height) then
+                self.cursor_at_end = false -- stay at start if overflowed (one line never is: typing goes on at its end)
             end
         else
             -- Don't leave unusable space in the text widget

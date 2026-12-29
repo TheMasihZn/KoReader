@@ -194,6 +194,8 @@ Search.openItem = openItem
 
 local dialog, pending_query
 
+local fitting = {} -- the height of the screen -> how many hits fit
+
 function Search.show(query)
     local UIManager = require("ui/uimanager")
     local InputDialog = require("ui/widget/inputdialog")
@@ -203,9 +205,8 @@ function Search.show(query)
     local rows = {}
     local Device = require("device")
     local Screen = Device.screen
-    local full_h = (Screen.full_bb and Screen.full_bb:getHeight()) or Screen:getHeight()
-    local win_h_dp = full_h / math.max(1, (Screen:getDPI() or 160) / 160)
-    local max_hits = win_h_dp < 520 and 3 or 6
+    local screen_h = Screen:getHeight()
+    local max_hits = fitting[screen_h] or 6
     if Search.shouldRun(query) then
         for _i, it in ipairs(Search.match(Search.index(), query, max_hits)) do
             rows[#rows + 1] = {{
@@ -220,6 +221,7 @@ function Search.show(query)
     else
         rows[1] = {{ text = string.format(_("Type %d or more characters"), Search.minChars()), enabled = false }}
     end
+    local hits = #rows
     rows[#rows + 1] = {{ text = _("Close"), callback = function() UIManager:close(dialog); dialog = nil end }}
     local this
     this = InputDialog:new{
@@ -235,6 +237,14 @@ function Search.show(query)
             if Search.shouldRun(text) then UIManager:scheduleIn(0.4, Search._rebuild) end
         end,
     }
+    -- as many hits as there is room for above the keyboard
+    local over = this.dialog_frame:getSize().h - this[1].dimen.h
+    if over > 0 and hits > 1 then
+        fitting[screen_h] = math.max(1, hits - math.ceil(over * #this.button_table.buttons / this.button_table:getSize().h))
+        this._input_widget:onCloseWidget()
+        this:free()
+        return Search.show(query)
+    end
     dialog = this
     UIManager:show(this)
     this:onShowKeyboard()
