@@ -10,3 +10,10 @@
 {"program":"UniOS","path":"/s/Q/a","answers":[{"program":"UniOS","folder":"/","answer":"refuse"}]}
 {"program":"music","path":"/s/Q/music/../other/a","answers":[{"program":"music","folder":"/s/Q/music","answer":"allow"}]}
 {"program":"gestures","path":"/s/Q/gestures.json"}
+{"program":"music","command":"ls -la /sdcard | sort"}
+{"program":"music","command":"cp -r /s/a /s/Q/b"}
+{"program":"music","command":"am start -n a/.B >/dev/null 2>&1"}
+{"program":"music","command":"cat a > b","answers":[{"program":"music","folder":"/s/Q","answer":"allow"}]}
+{"program":"music","command":"cat a > b","answers":[{"program":"music","folder":"/","answer":"allow"}]}
+{"program":"music","command":"cat a > b","answers":[{"program":"music","folder":"/shell","answer":"refuse"}]}
+{"program":"UniOS","command":"mkdir -p /s/Q/x"}

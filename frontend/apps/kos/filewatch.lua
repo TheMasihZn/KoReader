@@ -130,6 +130,7 @@ function FileWatch.start()
     FileGate.on_change = function()
         if not loading then later("settle", FileWatch.SETTLE, FileWatch.settle) end
     end
+    FileGate.on_run = FileWatch.after
     FileGate.on_ask = function() later("ask", 1, FileWatch.ask) end
     later("read", 5, read)
     if #FileGate.waiting() > 0 then later("ask", 8, FileWatch.ask) end
@@ -147,6 +148,7 @@ function FileWatch.leave()
 end
 
 function FileWatch.back()
+    later("settle", 1, FileWatch.settle) -- a Linux program that ended left notes
     if not loading and os.time() - (FileWatch.looked or 0) > FileWatch.LOOK_EVERY then later("look", 5, FileWatch.look) end
 end
 
@@ -220,19 +222,32 @@ end
 
 ---------------------------------------------------------------- a look through Q
 
---- Pure: whose file is it when nobody saw who wrote it? Programs with a folder of their own in Q/Apps are known by it.
+-- Folders of Q that one screen of Android fills.
+local PLACES = { ["Music/DJAI"] = "djai", models = "models", lockScreen = "lockscreen", gaze = "gaze", voice = FileGate.SYSTEM, rec = FileGate.SYSTEM,
+    keyboard = FileGate.SYSTEM }
+
+--- Pure: whose file is it when nobody saw who wrote it? Programs with a folder of their own are known by it.
 function FileWatch.owner(rel)
-    return rel:match("^[Aa]pps/([^/]+)/") or nil
+    return rel:match("^[Aa]pps/([^/]+)/") or PLACES[rel:match("^([^/]+)/")] or PLACES[rel:match("^([^/]+/[^/]+)/")]
 end
 
 local function skipped(rel, name)
     return name:match("%.qpart$") or name:match("%.new$") or rel == ".q" or rel == "masterRecord" or rel == "Q" or rel == "held"
 end
 
---- Looks through Q a little at a time; done(number of files that were new, changed or gone).
-function FileWatch.look(done)
+--- A command of this program has run: what it changed in Q gets the program's name.
+function FileWatch.after(program)
+    later("after", 2, function()
+        if scanning then return FileWatch.after(program) end
+        FileWatch.look(nil, program)
+    end)
+end
+
+--- Looks through Q a little at a time; done(number of files that were new, changed or gone). program: who did what nobody saw.
+function FileWatch.look(done, program)
     local r = FileWatch.record()
     if not r or scanning then return end
+    program = program or "unknown"
     scanning = true
     FileWatch.looked = os.time()
     FileWatch.settle()
@@ -267,7 +282,7 @@ function FileWatch.look(done)
                     if (not old or old.size ~= now.size or old.at ~= now.at) and not FileGate.dirty[full] then
                         local v = kept(full, now)
                         v.program = v.program or FileWatch.owner(inner)
-                        r:note(full, v, old and "change" or "found", FileWatch.owner(inner) or "unknown")
+                        r:note(full, v, old and "change" or "found", FileWatch.owner(inner) or program)
                         news[#news + 1] = full
                     end
                 end
@@ -287,7 +302,7 @@ function FileWatch.look(done)
         end
         for i, p in ipairs(gone) do
             if not raw.attributes(p, "mode") then
-                r:note(p, nil, "remove", "unknown")
+                r:note(p, nil, "remove", program)
                 news[#news + 1] = p
             end
             if i % FileWatch.AT_ONCE == 0 then coroutine.yield() end
@@ -339,6 +354,7 @@ function FileWatch.title(program)
 end
 
 function FileWatch.short(path)
+    if path == FileGate.SHELL then return require("gettext")("commands") end
     local root = FileWatch.root
     if root and path:sub(1, #root + 1) == root .. "/" then return "Q/" .. path:sub(#root + 2) end
     return path == root and "Q" or path
@@ -368,7 +384,10 @@ function FileWatch.ask(after)
     local names = {}
     for i = 1, math.min(3, #g.files) do names[i] = g.files[i]:match("[^/]*$") end
     if #g.files > 3 then names[4] = T(_("and %1 more"), #g.files - 3) end
-    local text = #g.files > 0
+    local command = type(g.wish) == "string" and g.wish
+    local text = command
+        and T(_("%1 wants to run a command that may change files anywhere:\n%2\n\nIt was stopped. After a yes, do it once more."), title, #command > 200 and command:sub(1, 200) .. "…" or command)
+        or #g.files > 0
         and T(_("%1 wants to save in %2:\n%3\n\nUntil you answer, it is kept apart."), title, FileWatch.short(g.folder), table.concat(names, "\n"))
         or not g.wish and T(_("%1 wants to make the folder %2."), title, FileWatch.short(g.folder))
         or T(_("%1 wants to move or delete something in %2. It was stopped. After a yes, do it once more."), title, FileWatch.short(g.folder))
@@ -397,7 +416,8 @@ function FileWatch.ask(after)
             return failed
         end) } },
     }
-    if #g.files > 0 then
+    if command then rows = { { { text = _("Always run its commands"), callback = answer(function() FileGate.allow(g.program, g.folder, "asked") end) } } } end
+    if #g.files > 0 or command then
         rows[#rows + 1] = { { text = _("Only this time"), callback = answer(function()
             local _n, failed = FileGate.once(g.program, g.folder)
             return failed

@@ -64,6 +64,9 @@ $CommonFlags = @(
     "--exclude", "/koreader/history/**", "--exclude", "/koreader/history.lua*", "--exclude", "/koreader/docsettings/**",
     "--exclude", "/koreader/ota/**", "--exclude", "/koreader/clipboard/**", "--exclude", "/koreader/crash*.log",
     "--exclude", "/koreader/unified.lua",
+    # UniOS Connect's layout and run log, packages (apps/kos/pieces.lua) and half files stay out
+    "--exclude", "/.q/state/layout/**", "--exclude", "/.q/state/run/**",
+    "--exclude", "/packages/**", "--exclude", "/.q/settings/*.new", "--exclude", "/masterRecord/*.new",
     # secrets never leave the device (same list as QSecrets.kt)
     "--ignore-case",
     "--exclude", "*.key", "--exclude", "*.token", "--exclude", "*.secret", "--exclude", "*.pem",

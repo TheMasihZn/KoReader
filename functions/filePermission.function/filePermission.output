@@ -10,3 +10,10 @@ allow
 refuse
 ask
 allow
+allow
+ask
+allow
+ask
+allow
+refuse
+allow

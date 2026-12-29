@@ -346,6 +346,7 @@ function Q:syncAsap()
 end
 
 function Q:triggerAsapTransport()
+    if require("apps/kos/drive").guest() then return false end -- a guest syncs nothing
     local now = os.time()
     if now - (self._last_sync_ts or 0) < SYNC_COOLDOWN then return false end
     self._last_sync_ts = now

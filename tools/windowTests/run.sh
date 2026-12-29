@@ -1,7 +1,7 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
 # leave (every program closed in every way) is long and not in the list below: LIMIT=400 LEAVE_PART=1/4 … 4/4, each with its own OUT.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|pieces|fit|blueprint|iconFont|characters|tasks|lock|voice|alm|audit|kept|drawer|record|inside|leave|executor|ask]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -24,7 +24,7 @@ if [ -z "${DISPLAY:-}" ]; then
 fi
 export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
-for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks lock voice alm audit kept drawer inside executor record ask}; do
+for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules pieces fit blueprint iconFont characters tasks lock voice alm audit kept drawer record inside executor ask}; do
     for size in "1812 2000 320" "720 1700 320" "1400 900 200"; do
         case "${SIZE:-$size}" in "$size") ;; *) continue ;; esac
         read -r w h dpi <<<"$size"
@@ -35,7 +35,7 @@ for test in ${1:-bookAndEditor input windows bar native room closed lists choose
 DIR, OUT, TAG = "$DIR", "$OUT", "$tag"
 local UIManager = require("ui/uimanager")
 G_reader_settings:saveSetting("kos_update_checked", os.time()) -- no dialog about a new version during the test
-if "$test" ~= "record" then require("apps/kos/filegate").verdict = function() return "allow" end end -- no question in the middle of a test
+if "$test" ~= "record" then local G = require("apps/kos/filegate") G.verdict = function() return "allow" end G.mayRun = G.verdict end -- no question in the middle of a test
 UIManager:scheduleIn(4, function()
     local ok, err = xpcall(function() dofile(DIR .. "/$test.lua") end, debug.traceback)
     if not ok then io.stderr:write("DRIVE FAIL ", tostring(err), "\n") UIManager:quit(1) end
@@ -47,6 +47,12 @@ LUA
             python3 "$DIR/telegramStandIn.py" "$port" 2>"$OUT/$tag-standin.log" &
             standin=$!
             export UNIOS_TELEGRAM_STANDIN="http://127.0.0.1:$port"
+            sleep 1
+        elif [ "$test" = pieces ]; then
+            port=$((20000 + RANDOM % 20000))
+            python3 "$DIR/driveStandIn.py" "$port" 2>"$OUT/$tag-standin.log" &
+            standin=$!
+            export UNIOS_DRIVE_STANDIN="http://127.0.0.1:$port"
             sleep 1
         fi
         (cd "$RUN" && HOME="$home" KO_MULTIUSER=1 EMULATE_READER_W=$w EMULATE_READER_H=$h EMULATE_READER_DPI=$dpi \
