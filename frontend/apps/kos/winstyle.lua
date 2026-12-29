@@ -443,7 +443,6 @@ function Painter:find(x, y, w, h, side, tap)
     need = math.min(w, need)
     if side == "right" then x = x + w - need end
     w = need
-    self:card(x, y, w, h, math.floor(h / 2), self.c.field, self.c.stroke)
     self:labelled("search", require("gettext")("Search"), x + pad, y, w - 2 * pad, h, self.c.text2, { size = opts.size, align = side })
     self:hit(x, y, w, h, tap or function() require("apps/kos/usearch").show() end).search = side
 end

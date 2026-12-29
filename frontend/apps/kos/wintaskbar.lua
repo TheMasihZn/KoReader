@@ -278,8 +278,7 @@ local function barClass()
             -- a round button in the accent colour; it gives way a little while it is pressed
             local size = math.min(dp(32), l.arrow - dp(6)) - (self.back_pressed and dp(4) or 0)
             local bx, by, arrow = at(math.floor((l.arrow - size) / 2) + dp(1), size), math.floor((h - size) / 2), math.floor(size * 0.6)
-            p:round(bx, by, size, size, math.floor(size / 2), c.accent)
-            p:icon("back", bx + math.floor((size - arrow) / 2), by + math.floor((size - arrow) / 2), arrow, Style.dark() and { 0, 0, 0 } or { 255, 255, 255 })
+            p:icon("back", bx + math.floor((size - arrow) / 2), by + math.floor((size - arrow) / 2), arrow, c.accent)
             p:hit(at(0, l.arrow), 0, l.arrow, h, function() Focus.press("back") self:pressBack(StartPage.back) end, function() self:pressBack(StartPage.go) end)
         end
 
