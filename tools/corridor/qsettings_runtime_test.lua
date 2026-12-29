@@ -135,5 +135,19 @@ G_reader_settings = A.gs
 A.gs:saveSetting("q_settings_sync", false); A.gs:saveSetting("theme", "dark"); A.gs:flush()
 check(not has(journal(root, "SM-F946B-koreader-aaaaaa"), "theme"), "switched off: nothing journaled")
 
+-- a journal from before keys stayed at home: the next start takes them out and leaves the rest
+local own = root .. "/.q/settings/SM-F946B-koreader-aaaaaa.qset"
+local before = journal(root, "SM-F946B-koreader-aaaaaa")
+local f = io.open(own, "ab")
+f:write(A.Q.line{ t = 1, seq = 1, instance = "SM-F946B-koreader-aaaaaa", file = "settings.reader.lua", key = "colab_ai_token", op = "set", value = "secret-one" }, "\n")
+f:close()
+A.gs:saveSetting("colab_ai_token", "secret-one"); A.gs:flush()
+local A2 = phone("A", root .. "/apps/koreader")
+G_reader_settings = A2.gs
+A2.Q.start(root, "SM-F946B-koreader-aaaaaa")
+local after = journal(root, "SM-F946B-koreader-aaaaaa")
+check(not has(after, "colab_ai_token") and #after == #before and table.concat(after) == table.concat(before), "the key left the journal, everything else stayed")
+check(A2.gs.data.colab_ai_token == "secret-one", "the setting itself stays")
+
 print(string.format("qsettings_runtime_test: %d checks, %d failures (%s)", pass + fail, fail, tmp))
 if fail > 0 then os.exit(1) end
