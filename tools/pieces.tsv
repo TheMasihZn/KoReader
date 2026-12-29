@@ -17,6 +17,6 @@ music	Music	frontend/apps/kos/music* plugins/music.koplugin/ plugins/djai.koplug
 telegram	Telegram	frontend/apps/kos/telegrambot* plugins/telegram.koplugin/
 connect	Connect	frontend/apps/kos/{zorinremote,linkproto,mesh}* plugins/connect.koplugin/ plugins/zorinremote.koplugin/
 lockscreen	Lock screen	frontend/apps/kos/lockface* plugins/lockscreen.koplugin/
-maths	Mathematics and simulations	frontend/apps/kos/{archimedes,arabicroot,azarnava,dice,dioderectifier,entropycalc,fourierseed,infocore,infospace,latex,livestate,mathc,nbody,phase,physlab,voxelroom}* plugins/{bodies,dice,dioderectifier,entropy,experiments,formulas,latexsymbols,latexview,lightlab,livestate,pendulums,phase,viewer3d,voxelroom}.koplugin/
+maths	Mathematics and simulations	frontend/apps/kos/{archimedes,arabicroot,azarnava,dice,dioderectifier,entropycalc,entropyframes,fourierseed,infocore,infospace,latex,livestate,mathc,nbody,phase,physlab,voxelroom}* plugins/{bodies,dice,dioderectifier,entropy,experiments,formulas,latexsymbols,latexview,lightlab,livestate,pendulums,phase,viewer3d,voxelroom}.koplugin/
 reader	Reading books	frontend/apps/reader/ frontend/document/ frontend/docsettings.lua frontend/readhistory.lua plugins/coverbrowser.koplugin/ plugins/japanese.koplugin/ plugins/kosync.koplugin/
 system	System	

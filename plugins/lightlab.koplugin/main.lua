@@ -70,7 +70,8 @@ local function changed(_s, key)
 end
 
 function LightLab:launchApp()
-    SimWindow.open{
+    local win
+    win = SimWindow.open{
         id = "lightlab",
         title = _("Light lab"),
         make = make,
@@ -80,6 +81,16 @@ function LightLab:launchApp()
         params = params, values = cfg, changed = changed,
         export = function(s) return LatexArt.tikz(scene(s)) end,
         fps = 3,
+        actions = { { text = _("Entropy frames, one by one"), callback = function(_s, _set, stop)
+            stop()
+            local EntropyFrames = require("apps/kos/entropyframes")
+            local s, states = make(), {}
+            for k = 1, 60 do -- the same experiment from its first photons on
+                advance(s)
+                states[k] = { unpack(s.counts) }
+            end
+            EntropyFrames.show(EntropyFrames.chain(states), "lightlab", ("light through %d slit%s"):format(cfg.slits, cfg.slits == 1 and "" or "s"), win)
+        end } },
     }
 end
 

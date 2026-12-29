@@ -1,0 +1,31 @@
+# Function: entropyFrames.function
+
+## Input Contract
+
+`chain`: a list of states, oldest first; a state is a list of weights, 0 or more, that need not add up to 1. `spread`: a number of places and of steps.
+
+## Output Contract
+
+`chain` = [[H, dS, dTheta] of each frame, highest possible H, how many states were left out]; bits and degrees times 10000, rounded; false where frame 0 has none.
+`spread` = the states of the example, the first one certain in the middle.
+
+## Execution Behavior
+
+1. p = weights / their sum. A shorter state counts as 0 at the places it lacks. Empty states and states with a negative number are left out.
+2. H(k) = -sum p log2 p. dS(k) = H(k) - H(k-1). dTheta(k) = arccos(p(k)·p(k-1) / (|p(k)| |p(k-1)|)). The highest possible H is log2 of the number of places.
+3. One page for each frame, in a PDF with vector graphics: S with the number, the state as bars (pale: stayed, strong: came, outline: went), the numbers, and the
+   curve of H over all frames, strong up to this one. In the outline ten frames are one entry, so the ribbon of the page browser can be read.
+4. The file is written to <home>/entropyFrames/<name>.pdf, only when it is another one than before, and opened by KOReader's reader. Then the page browser opens with
+   one page at a time. How many the reader shows later is kept with the file.
+5. The program's window makes room and waits in the taskbar.
+
+## Rules
+
+- H is Shannon's entropy in bits: the only part of Framal Entropy that is computed. Nothing here stands for a physical entropy or for a time.
+- Frame 0 is the whole state, every later one says what changed.
+- KOReader's page browser is used as it is; it is not copied.
+- At most 1000 frames.
+
+## Translate
+
+Translate `chain` and `spread` first and run the examples, then the pages.

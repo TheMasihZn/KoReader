@@ -112,6 +112,11 @@ function FramesApp:launchApp()
                 saveAll(frames)
                 win:refresh()
             end)
+        end } }, { { text = _("Entropy frames, one by one"), enabled = #frames > 0, callback = function()
+            local EntropyFrames = require("apps/kos/entropyframes")
+            local states, labels = {}, {}
+            for i, f in ipairs(frames) do states[i], labels[i] = f.values, os.date("%d %b %H:%M", f.t) end
+            EntropyFrames.show(EntropyFrames.chain(states, labels), "frames", "my frames", win)
         end } }}
         for i = #frames, math.max(1, #frames - 12), -1 do
             local f = frames[i]
