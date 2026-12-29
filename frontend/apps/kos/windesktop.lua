@@ -188,7 +188,7 @@ local function windowClass()
             local on = tile and QuickTiles.state(tile, ctx).active
             local x, y = r.x + (i - 1) % cols * w, r.y + math.floor((i - 1) / cols) * row
             local bx = x + math.floor((w - round) / 2)
-            p:round(bx, y, round, round, math.floor(round / 2), on and c.on or c.card)
+            p:round(bx, y, round, round, math.floor(round / 2), on and c.on or c.off)
             local file = tile and (tile.icon_file or "resources/icons/mdlight/" .. (tile.icon or "kos.qs.plugin") .. ".svg")
             local ix, iy = bx + math.floor((round - icon) / 2), y + math.floor((round - icon) / 2)
             if file then Style.paintIcon(p.bb, file, p.x + ix, p.y + iy, icon) else p:icon("more", ix, iy, icon) end

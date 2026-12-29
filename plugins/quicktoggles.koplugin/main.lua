@@ -99,9 +99,9 @@ function Tile:init()
     -- on = a deep blue that keeps the text readable, off = a quiet panel; both from the one palette (apps/kos/winstyle.lua)
     local Style = require("apps/kos/winstyle")
     local palette = Style.palette(Style.dark())
-    local bg = Style.color(active and palette.on or palette.button)
+    local bg = Style.color(active and palette.on or palette.off)
     local fg = Blitbuffer.COLOR_BLACK
-    local sub_fg = active and fg or Blitbuffer.COLOR_DARK_GRAY
+    local sub_fg = active and fg or Style.color(palette.text2)
     local border = self.selected and dp(3) or 0
     local border_color = Blitbuffer.COLOR_BLACK
     local pad_x = dp(14)
@@ -404,6 +404,14 @@ function QuickToggles:openSettings(tile, win)
     end)
 end
 
+--- Switched from elsewhere (Home, a gesture): the open panel gets the new colours too.
+function QuickToggles:onToggleNightMode()
+    UIManager:nextTick(function()
+        for _i, w in ipairs(require("apps/kos/windows").list) do if w == self.panel then w:refresh() end end
+    end)
+end
+QuickToggles.onSetNightMode = QuickToggles.onToggleNightMode
+
 --- The same switches for Home (apps/kos/windesktop.lua): the tiles in the user's order, a tap and a long press.
 function QuickToggles:switches()
     local ctx = self:context()
@@ -488,6 +496,7 @@ function QuickToggles:launchApp()
 
     local function build(w, width, height)
         win = w
+        self.panel = w
         local ppd = pxPerDp()
         local dp = function(v) return math.floor(v * ppd + 0.5) end
         local D = QuickTiles.DP
