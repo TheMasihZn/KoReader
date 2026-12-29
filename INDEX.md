@@ -375,7 +375,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (184)
+## Tools and tests (185)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -502,6 +502,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/phonemePipeline/liveIpa.py](tools/phonemePipeline/liveIpa.py)
 - [tools/phonemePipeline/phonetics.py](tools/phonemePipeline/phonetics.py)
 - [tools/phonemePipeline/test_phonemePipeline.py](tools/phonemePipeline/test_phonemePipeline.py)
+- [tools/pieces.py](tools/pieces.py)
 - [tools/q/qsink.lua](tools/q/qsink.lua)
 - [tools/touchChannels/gazeCalibration.py](tools/touchChannels/gazeCalibration.py)
 - [tools/touchChannels/gazeTrack.py](tools/touchChannels/gazeTrack.py)
