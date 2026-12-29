@@ -45,6 +45,7 @@ local function report(source, err)
     local text = tostring(err)
     local n = ErrorInbox.add{ source = source, text = text, device = deviceName() }
     logger.err("ErrorInbox #" .. tostring(n), source, text)
+    if require("apps/kos/executor").failed(source, text) then return end
     if showing_error then return end
     showing_error = true
     UIManager:nextTick(function()
@@ -70,6 +71,27 @@ local function installHooks()
             report("event:" .. tostring(event and event.handler or "?"), res)
             return true
         end
+    end
+    -- a timer, a painting or a server's answer: the main loop goes on with the next one
+    -- a window that fails twice in a row while it is painted is closed; the lowest one stays
+    local broken
+    local repaint = UIManager._repaint
+    UIManager._repaint = function(self) -- an error goes on to the caller: who forces a painting may expect one (apps/kos/lastframe.lua)
+        self._painting = nil
+        repaint(self)
+        self._painting, broken = nil, nil
+    end
+    local handleInput = UIManager.handleInput
+    UIManager.handleInput = function(self)
+        if not capturing() then return handleInput(self) end
+        self._painting = nil
+        local ok, err = xpcall(handleInput, debug.traceback, self)
+        if ok then return end
+        local widget = self._painting
+        local again = widget ~= nil and widget == broken
+        broken, self._painting = widget, nil
+        report(widget and "painting" or "loop", err)
+        if again and widget ~= self._window_stack[1].widget then pcall(self.close, self, widget) end
     end
     local ok_dbg, Debugger = pcall(require, "apps/kos/debugger")
     if ok_dbg and Debugger.failed and not Debugger._kos_errorinbox_hooked then
@@ -183,6 +205,9 @@ function Plugin:launchApp()
         buttons = {{
             { text = _("Copy and mark handed over"), callback = function() self:onErrorInboxPrompt() again() end },
             { text = _("Add…"), callback = function() self:onErrorInboxAdd() end },
+            { text = _("Chronicle"), callback = function()
+                UIManager:show(TextViewer:new{ title = _("Chronicle of signals"), text = require("apps/kos/executor").report() })
+            end },
             { text = _("Refresh"), callback = function() importAll() again() end },
         }},
     }

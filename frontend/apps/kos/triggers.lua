@@ -283,7 +283,9 @@ end
 
 --- What adapters call: Triggers.emit("camera", "blink").
 function Triggers.emit(modality, symbol, t)
-    return Triggers.stream():emit(modality, symbol, t)
+    return require("apps/kos/executor").input(modality, symbol, nil, nil, function()
+        return Triggers.stream():emit(modality, symbol, t)
+    end)
 end
 
 --- Runs triggers whose pause is over (call from any periodic loop; cheap when nothing waits).

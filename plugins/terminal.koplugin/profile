@@ -48,6 +48,9 @@ if [ -f "${ALIASES}" ]; then
     . "${ALIASES}"
 fi
 
+# The Linux inside UniOS; a function, because Android runs no program files from here
+linux() { sh "${TERMINAL_HOME}/plugins/terminal.koplugin/linux" "$@"; }
+
 if [ -z "${ANDROID}" ]; then
     echo "You can use shfm as a filemanager, ? shows help in shfm."
 fi

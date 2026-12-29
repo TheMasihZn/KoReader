@@ -1,0 +1,8 @@
+One executor for everything that comes into and goes out of UniOS: each is one signal, with its delta of entropy in a chronicle.
+
+Why: masih, 2026-12-29: for every input and output one execution system that takes single signals; a signal is a delta event, a delta
+entropy, a chronicle of deltas of entropy.
+
+- Kind: code
+- Code: frontend/apps/kos/executor.lua, plugins/errorinbox.koplugin/main.lua, frontend/apps/kos/actions.lua, frontend/apps/kos/triggers.lua, frontend/apps/kos/voicecommands.lua
+- Check: luajit tests/kos/executortest.lua, tools/windowTests/run.sh executor

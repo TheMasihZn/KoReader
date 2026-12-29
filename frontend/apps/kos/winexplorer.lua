@@ -62,7 +62,7 @@ function Explorer.kind(name)
     local kind = ext and KINDS[ext:lower()]
     if not kind and ext then -- a type from the shared list looks like the one it is like
         local ok, entry = pcall(function() return require("apps/kos/filetypes").find(name:match("[^/]*$")) end)
-        kind = ok and entry and (KINDS[entry.like] or #entry.open > 0 and entry.open[#entry.open] == "inside" and "archive")
+        kind = ok and entry and (KINDS[entry.like] or (" " .. table.concat(entry.open, " ") .. " "):find(" inside ", 1, true) and "archive")
     end
     return kind or "other", ext and ext:upper() or ""
 end
@@ -105,6 +105,7 @@ local function ui() return require("ui/uimanager") end
 local function event(...) ui():broadcastEvent(require("ui/event"):new(...)) end
 local function redraw(fm) ui():setDirty(fm.show_parent or fm, "ui") end
 
+local function Packages() return require("apps/kos/packages") end
 local function widthDp(px) return math.floor(px / Style.dp(100) * 100) end
 
 function Explorer.enabled() return Style.enabled() end
@@ -266,7 +267,7 @@ local function headerClass()
         p:hit(x, top, w, tall, function() fm:showGoToPathDialog() end)
         local ic, sep = dp(18), dp(16)
         p:icon("file.folder", x + dp(8), y + math.floor((h - ic) / 2), ic, true)
-        local segments = fm:getPathSegments(self.path or "/")
+        local segments = Packages().segments(self.path or "/", function(path) return fm:getPathSegments(path) end)
         local widths = {}
         for i, s in ipairs(segments) do
             widths[i] = math.min(p:measure(s.text, { size = 14 }), math.floor(w * 0.6)) + sep + dp(8)
@@ -368,6 +369,7 @@ local function headerClass()
         p:rect(0, y, w, h, c.card)
         p:rect(0, y + h - math.max(1, dp(1)), w, math.max(1, dp(1)), c.stroke)
         local function all() fm:onShowPlusMenu() end
+        local inside = Packages().origin(self.path) ~= nil
         local left
         if self.select_mode then
             local n = fm.selected_files and require("util").tableSize(fm.selected_files) or 0
@@ -378,8 +380,8 @@ local function headerClass()
             }
         else
             left = {
-                { icon = "new", label = _("New folder"), tap = function() fm:createFolder() end },
-                { icon = "paste", label = _("Paste"), off = not fm.clipboard, tap = function() fm:pasteFileFromClipboard() end },
+                { icon = "new", label = _("New folder"), off = inside, tap = function() fm:createFolder() end },
+                { icon = "paste", label = _("Paste"), off = inside or not fm.clipboard, tap = function() fm:pasteFileFromClipboard() end },
                 { icon = "select", label = _("Select"), tap = function() fm:onToggleSelectMode() end },
                 { icon = "sort", label = _("Sort"), tap = function() Explorer.sortMenu(fm) end },
                 { icon = "view", label = _("View"), tap = function() Explorer.viewMenu(fm) end },

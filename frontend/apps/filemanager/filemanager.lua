@@ -435,6 +435,13 @@ function FileManager:addFileActions(file_chooser)
                 },
                 filemanagerutil.genBookInformationButton(doc_settings_or_file, book_props, close_dialog_callback),
             })
+            local look = require("apps/kos/openfile").choice("inside", file, file_manager)
+            if look then
+                table.insert(buttons, {{ text = look.title, callback = function()
+                    UIManager:close(self.file_dialog)
+                    look.open()
+                end }})
+            end
             if has_provider then
                 table.insert(buttons, {
                     filemanagerutil.genBookCoverButton(file, book_props, close_dialog_callback),
@@ -1072,11 +1079,13 @@ function FileManager:copyFile(file)
 end
 
 function FileManager:cutFile(file)
+    if require("apps/kos/packages").refuse(file) then return end
     self.cutfile = true
     self.clipboard = file
 end
 
 function FileManager:pasteFileFromClipboard(file)
+    if require("apps/kos/packages").refuse(file or self.file_chooser.path) then return end
     local orig_file = ffiUtil.realpath(self.clipboard)
     local orig_name = ffiUtil.basename(orig_file)
     local dest_path = ffiUtil.realpath(file or self.file_chooser.path)
@@ -1173,7 +1182,9 @@ function FileManager:showCopyMoveSelectedFilesDialog(close_callback, folder)
 end
 
 function FileManager:pasteSelectedFiles(overwrite, folder)
+    if require("apps/kos/packages").refuse(folder or self.file_chooser.path) then return end
     local dest_path = ffiUtil.realpath(folder or self.file_chooser.path)
+    if require("apps/kos/packages").origin((next(self.selected_files))) then self.cutfile = false end -- out of a package: a copy
     local ok_files = {}
     for orig_file in pairs(self.selected_files) do
         local orig_name = ffiUtil.basename(orig_file)
@@ -1220,6 +1231,7 @@ function FileManager:pasteSelectedFiles(overwrite, folder)
 end
 
 function FileManager:createFolder()
+    if require("apps/kos/packages").refuse(self.file_chooser.path) then return end
     local input_dialog, check_button_enter_folder
     input_dialog = InputDialog:new{
         title = _("New folder"),
@@ -1268,6 +1280,7 @@ function FileManager:createFolder()
 end
 
 function FileManager:showDeleteFileDialog(filepath, post_delete_callback, pre_delete_callback)
+    if require("apps/kos/packages").refuse(filepath) then return end
     local file = ffiUtil.realpath(filepath)
     if file == nil then
         UIManager:show(InfoMessage:new{
@@ -1341,6 +1354,7 @@ function FileManager:deleteFile(file, is_file)
 end
 
 function FileManager:deleteSelectedFiles()
+    if require("apps/kos/packages").refuse(next(self.selected_files)) then return end
     local ok_files = {}
     for orig_file in pairs(self.selected_files) do
         local file_abs_path = ffiUtil.realpath(orig_file)
@@ -1371,6 +1385,7 @@ function FileManager:deleteSelectedFiles()
 end
 
 function FileManager:showRenameFileDialog(file, is_file)
+    if require("apps/kos/packages").refuse(file) then return end
     local dialog
     dialog = InputDialog:new{
         title = is_file and _("Rename file") or _("Rename folder"),

@@ -76,6 +76,8 @@ local T = ffiUtil.template
 
 local CHUNK_SIZE = 80 * 40 -- max. nb of read bytes (reduce this, if taps are not detected)
 
+local shared_asker -- the file browser and the reader each have a copy of this plugin
+
 local Terminal = WidgetContainer:extend{
     name = "terminal",
     history = "",
@@ -131,6 +133,12 @@ function Terminal:init()
     self.terminal_data = DataStorage:getDataDir()
     lfs.mkdir(self.terminal_data .. "/scripts")
     os.remove("terminal.pid") -- clean leftover from last run
+    shared_asker = self
+    if Device:isAndroid() then -- for the script "linux"
+        local android = require("android")
+        C.setenv("UNIOS_LIB", android.nativeLibraryDir, 1)
+        C.setenv("UNIOS_LINUX", (android.dir:gsub("/files/?$", "")) .. "/app_apkintellij", 1)
+    end
 end
 
 function Terminal:spawnShell(cols, rows)
@@ -233,6 +241,8 @@ function Terminal:spawnShell(cols, rows)
         if Device:isAndroid() then
             C.setenv("ANDROID", "ANDROID", 1)
         end
+        C.setenv("TERMINAL_HOME", lfs.currentdir(), 1)
+        C.setenv("UNIOS_ASK", require("ask").folder(self), 1)
 
         -- Here we attempt to use an existing readline wrapper
         if (rlw and C.execlp(rlw, rlw, shell, unpack(args)) ~= 0)
@@ -310,6 +320,29 @@ function Terminal:transmit(chars)
     end)
 end
 
+--- Is the shell waiting for a command, or does a program run in it? True also when the system does not say.
+function Terminal:atPrompt()
+    local TIOCGPGRP = 0x540F -- Linux on ARM and x86
+    local front, pid = ffi.new("int[1]"), self:killShell(true)
+    if not self.is_shell_open or C.ioctl(self.ptmx, TIOCGPGRP, front) ~= 0 then return self.is_shell_open end
+    return front[0] == pid
+end
+
+--- Writes a line into the window that does not come from the shell, and lets the shell show its prompt again.
+function Terminal:tell(text)
+    if not self.input_widget then return end
+    self.input_widget:interpretAnsiSeq("\r\27[K" .. text:gsub("\27", "") .. "\r\n")
+    if self:atPrompt() then self:transmit("\r") end
+end
+
+--- A sentence for the model, which works in this terminal (ask.lua). Without one it is asked for.
+function Terminal:onTerminalAsk(sentence)
+    if shared_asker ~= self then return end -- one copy answers
+    if not self.input_dialog then self:launchApp() end
+    if self.shell_attached then require("ask").sentence(self, sentence) end
+    return true
+end
+
 --- kills a running shell
 -- @param ask if true ask if a shell is running, don't kill
 -- @return pid if shell is running, -1 otherwise
@@ -358,6 +391,7 @@ end
 --- The buttons under the text; built again for every window size.
 function Terminal:buttonRows()
     local rows = {{
+        { text = _("Ask"), callback = function() self:onTerminalAsk() end },
         { text = "↹", callback = function() self:transmit("\009") end }, -- tabulator
         { text = "/", callback = function() self:transmit("/") end },
         -- @translators This is the ESC-key on the keyboard.
@@ -463,7 +497,8 @@ local function hiddenByKeyboard(window)
     if ok_d and Dock.isDocked(KbdPlace.keyboard) then return 0 end
     local r = window.rect
     local bar = window.workspace and 0 or window.nav_bar and window.nav_bar:getSize().h or 0
-    local bottom = r and r.y + r.h or Device.screen:getHeight()
+    local all = r or window.dimen -- the screen itself may be smaller now, beside docked parts
+    local bottom = all and all.y + all.h or Device.screen:getHeight()
     local hidden = bottom - bar - info.rect.y
     return hidden > 0 and hidden + Size.padding.default or 0
 end

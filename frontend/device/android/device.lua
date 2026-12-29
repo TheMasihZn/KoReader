@@ -83,7 +83,7 @@ local Device = Generic:extend{
     hasColorScreen = android.isColorScreen() and yes or no,
     hasFrontlight = android.hasLights,
     hasNaturalLight = android.isWarmthDevice,
-    canRestart = no,
+    canRestart = yes, -- the launcher's main process starts it again (UiRestart.kt)
     canSuspend = no,
     firmware_rev = android.app.activity.sdkVersion,
     home_dir = android.getExternalStoragePath(),
@@ -304,6 +304,7 @@ end
 
 function Device:init()
     AndroidBars.attach(callLauncher)
+    self.restartLauncher = function(why) callLauncher("restartUi", why) end
     require("apps/kos/nativewindow").attach(callLauncher)
     require("apps/kos/closedwindows").attach(callLauncher)
     require("apps/kos/dragshape").attach(callLauncher)
@@ -388,6 +389,8 @@ function Device:init()
                     external.when_back_callback = nil
                 end
 
+                -- what happened on Android's side meanwhile
+                UIManager:nextTick(function() require("apps/kos/executor").drain() end)
                 if android.ota.isPending then
                     UIManager:scheduleIn(0.1, self.install)
                 else
@@ -397,6 +400,8 @@ function Device:init()
                         UIManager:scheduleIn(0.1, function()
                             UIManager:broadcastEvent(Event:new(require("apps/kos/winstyle").enabled() and "ShowAppLauncher" or "ShowQuickToggles"))
                         end)
+                    elseif new_file == "kos:assistant" then
+                        UIManager:scheduleIn(0.1, function() require("apps/kos/executor").assistant() end)
                     elseif new_file ~= nil and new_file:match("^kos:gaze\n") then
                         -- what the eyes ask for
                         UIManager:scheduleIn(0.1, function() require("apps/kos/gaze").order(new_file) end)

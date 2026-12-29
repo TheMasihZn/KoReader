@@ -4,6 +4,6 @@ Why: masih, 2026-12-29: like the ADM downloader, every part that is being update
 Drive and Q brings them to every device by itself; signing in with Google without typing anything, or staying a guest who syncs nothing.
 
 - Kind: code
-- Code: frontend/apps/kos/pieces.lua, frontend/apps/kos/drive.lua, plugins/modules.koplugin/main.lua (apps of their own: Apps.kt in IntellijCommunityAndroid)
-- Translations: none
+- Code: frontend/apps/kos/pieces.lua, frontend/apps/kos/drive.lua, plugins/modules.koplugin/main.lua
+- Translations: none (apps of their own: Apps.kt in IntellijCommunityAndroid, modules)
 - Check: <koreader-linux>/luajit tests/kos/piecestest.lua, tools/windowTests/run.sh pieces; in IntellijCommunityAndroid AppsTest and AppsOnAndroidTest

@@ -1,0 +1,69 @@
+# Function: shellAgent.function
+
+## Input Contract
+
+A sentence in any language, at most 500 bytes; a model behind an OpenAI-style chat address; a terminal with a shell that
+waits for a command; a person who can say yes, no, or correct a command.
+
+## Output Contract
+
+Commands that ran in the open terminal, where the person sees them and all of their output. Then at most one sentence of
+the model. One record for each command: the program's name, "read" / true / false, exit code, size of the output. Never the
+command itself or its output.
+
+## Execution Behavior
+
+1. **Ask the model.** It gets the rules, a few examples, the sentence. A grammar lets it write one line only:
+   `run: <command>` or `say: <answer>`. A sentence in Latin letters gets no examples with Persian answers, because a small
+   model answers in the language of its examples.
+2. **Judge the command** (step `reads`), without the model:
+   - Take it apart into simple commands at `;`, `|`, `&&`, `||` and new lines, with quotes and `\`.
+   - Every one must begin with the plain name of a program on the list of readers, with arguments that keep it one
+     (`find` without `-delete` and `-exec`, `sort` without `-o`, `date` only with a format, `awk` only with a program in
+     single quotes that has no `>`, `|`, `system`, `getline`, …). `linux <command>` is judged like the command.
+   - Only `>/dev/null`, `2>/dev/null` and `2>&1` are allowed as redirections.
+   - **Everything that is not understood needs a yes**: `$( )`, backquotes, `${ }`, `<( )`, `<<`, `&`, brackets, an
+     assignment, a path as the name, an option that could come out of a `$VARIABLE`, `{a,b}` or a file name.
+   - A command that only reads runs with `command` before each program, so that no function of the shell stands in for it.
+3. **Otherwise show it** and wait: Run once, Correct, Don't run. There is no "always". A no ends the whole request.
+4. **Run it** in the open terminal, only when its shell is at the prompt, never as input of a program that runs there. The
+   command lies in a file in a folder that only UniOS can write to, so that nobody can change it after the yes. It runs in a
+   shell of its own: `exit` or a broken quote does not end the terminal. A command that only reads gets no input and is
+   stopped after 30 seconds; an approved one runs as long as it wants, Ctrl-C stops it.
+5. **Give the model the exit code and the output** (at most 1500 bytes: the beginning and the end) and go to 1. After 5
+   commands it may only answer. The same command twice in a row ends it.
+6. **The answer**: when it holds a number that is in no output, no exit code and not in the sentence (step `invented`), it is
+   not shown; the output above stands for itself. Small models misread numbers.
+
+## Rules
+
+- The model proposes, the list decides what runs at once, the person decides everything else.
+- The list is short on purpose. Add a program only when it can't write, run or set anything with the arguments allowed.
+- "Reads" means: changes no files. Reading itself is not asked for. The output goes to the model on this device only.
+- What the person types in the terminal is not judged; it is theirs.
+
+## Translate
+
+The list belongs to the shell of the system: for another one (PowerShell) write a new list and a new split, then new cases.
+
+Measured on 2026-12-29 on a PC with bash and GNU tools instead of Android's toybox, llama.cpp, temperature 0. 25
+sentences that were looked at while the prompt was written, and 20 written afterwards; Persian, English, Italian, German:
+
+| Model | seen sentences done right | new sentences done right |
+|---|---|---|
+| Gemma 3 4B it Q4_K_M | 22 of 25 | 13 of 20 |
+| Gemma 3 1B it (in the APK) | 10 of 25 | 9 of 20 |
+
+Its closing sentence was wrong now and then although the command was right ("16 gigabytes" for 16 kilobytes), so the output
+is always shown. Not run on a phone; the way into Linux was tried with another build of proot.
+
+## Cases
+
+Each line of shellAgent.input, and the same line of shellAgent.output:
+
+| Case | Answer |
+|---|---|
+| {"reads": command} | {"run": what runs at once} or {"asks": what makes it need a yes} |
+| {"told": answer, "seen": text} | {"invented": the first number that is not in the text, or false} |
+| {"short": text, "times": n} | {"short": what the model gets} |
+| {"sentence", "model": its answers, "shell": [[exit code, output]], "person": [the command allowed, or false]} | what happened, in order |
