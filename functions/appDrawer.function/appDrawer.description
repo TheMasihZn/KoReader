@@ -1,4 +1,4 @@
-Fills every empty place on the screen with the system's own list of programs, or with a button that opens it, and brings the program that is chosen beside the one in front.
+Fills every empty place on the screen with the system's own list of programs, or a button for it; the program chosen opens beside the one in front.
 
 Why: masih, 2026-12-28: every empty page has to be filled with the menu page, or have a button like an app drawer; wherever
 several windows can be, another program must be able to come in by it. Not the phone's drawer: the list inside UniOS.
