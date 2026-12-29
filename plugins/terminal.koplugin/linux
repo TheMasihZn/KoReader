@@ -1,0 +1,29 @@
+#!/bin/sh
+# linux: the Linux inside UniOS (the one IntelliJ runs in), from the terminal.
+#   linux                     a shell in it
+#   linux <command> [...]     one command in it, for example: linux python3 -c 'print(2**10)'
+# The phone's storage is /sdcard in it. Same way in as Linux.kt (IntellijCommunityAndroid).
+root="${UNIOS_LINUX}/rootfs"
+if [ -z "${UNIOS_LINUX}" ] || [ ! -d "${root}/usr/bin" ]; then
+    echo "linux: not installed yet. Open UniOS Code (IntelliJ) once, it brings Linux with it." >&2
+    exit 127
+fi
+work=/root
+case "${PWD}" in
+    /sdcard*) work="${PWD}" ;;
+    /storage/emulated/0*) work="/sdcard${PWD#/storage/emulated/0}" ;;
+esac
+[ $# -gt 0 ] || set -- /bin/bash -l
+set -- -w "${work}" /usr/bin/env -i HOME=/root USER=root LANG=C.UTF-8 TERM="${TERM:-vt52}" TMPDIR=/tmp \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"
+# Android hides these from programs; IntelliJ's side wrote stand-ins
+for name in loadavg stat uptime version vmstat; do
+    if [ ! -r "/proc/${name}" ] && [ -f "${UNIOS_LINUX}/fake-proc/${name}" ]; then
+        set -- -b "${UNIOS_LINUX}/fake-proc/${name}:/proc/${name}" "$@"
+    fi
+done
+[ -r /storage/emulated/0 ] && set -- -b /storage/emulated/0:/sdcard "$@"
+mkdir -p "${UNIOS_LINUX}/proot-tmp" "${root}/sdcard"
+export LD_LIBRARY_PATH="${UNIOS_LIB}" PROOT_LOADER="${UNIOS_LIB}/libproot-loader.so" PROOT_TMP_DIR="${UNIOS_LINUX}/proot-tmp"
+exec "${UNIOS_PROOT:-${UNIOS_LIB}/libproot.so}" --kill-on-exit --link2symlink --sysvipc -L -0 -r "${root}" \
+    --kernel-release=6.2.1-PRoot-UniOS -b /dev -b /proc -b /sys -b /dev/urandom:/dev/random "$@"

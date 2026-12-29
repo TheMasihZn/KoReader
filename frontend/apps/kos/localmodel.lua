@@ -88,6 +88,27 @@ local function addCalls(model, name)
     end
 end
 
+--- Asks the model's server; runs in a subprocess, so it returns text only: "+" and the answer, or "-" and why not.
+function LocalModel.ask(endpoint, body)
+    local JSON = require("json")
+    local http = require("socket.http")
+    local ltn12 = require("ltn12")
+    local socketutil = require("socketutil")
+    local sink = {}
+    socketutil:set_timeout(180, 180) -- a phone reads the question for a while before its first word
+    local ok, code = http.request{
+        url = endpoint, method = "POST",
+        headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body) },
+        source = ltn12.source.string(body), sink = ltn12.sink.table(sink),
+    }
+    socketutil:reset_timeout()
+    if not ok or code ~= 200 then return "-" .. tostring(code) end
+    local fine, data = pcall(JSON.decode, table.concat(sink))
+    local answer = fine and type(data) == "table" and data.choices and data.choices[1]
+        and data.choices[1].message and data.choices[1].message.content
+    return type(answer) == "string" and "+" .. answer or "-" .. _("could not read the answer")
+end
+
 addCalls(LocalModel, "localModel")
 addCalls(LocalModel.commands, "commandModel")
 
