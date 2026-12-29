@@ -295,7 +295,7 @@ function VoiceCommands.listApps()
 end
 
 function VoiceCommands.openApp(pkg)
-    return jniString("launchPackage", pkg) == 1
+    return require("apps/kos/androidapps").open(pkg)
 end
 
 local function notify(text)
