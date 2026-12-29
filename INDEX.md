@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (82)
+## Plugins and apps (83)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -62,6 +62,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Live state** (app): [plugins/livestate.koplugin](plugins/livestate.koplugin) — Watch what you say become one state. Every sentence is added to an append-only stream; "go back three words and replace it with…" changes the state without changing the stream. Se…
 - **Lock screen** (app): [plugins/lockscreen.koplugin](plugins/lockscreen.koplugin) — Your own lock screen, down to the pixel: time, charge, notifications, widgets, live pages, pictures and drawings. On the phone you make it; on a Kindle and other paper screens it…
 - **Logcat** (app): [plugins/logcat.koplugin](plugins/logcat.koplugin) — A colour-coded log viewer like Android Studio's Logcat: errors red, warnings orange, debug grey. Reads the Android log, forkPreview.log and crash.log, filters by level and text, a…
+- **Master record** (app): [plugins/masterrecord.koplugin](plugins/masterrecord.koplugin) — Every file that a program of UniOS makes, changes, moves or deletes, with the program and the time. Here you also say which program may write where, and when the record goes from…
 - **Models** (app): [plugins/models.koplugin](plugins/models.koplugin) — Finds models on Hugging Face, brings them to the phone, and makes each one an ability of the whole system: on selected text in every app, and as a microphone without noise.
 - **Modules** (app): [plugins/modules.koplugin](plugins/modules.koplugin) — UniOS is made of the files in the phone's folder UniOS. Shows every module and its version, which one is used, which was left out and why, and which file is still missing.
 - **Music** (app): [plugins/music.koplugin](plugins/music.koplugin) — Reads music written in the system's language, shows it, plays it, and translates MIDI files into it.
@@ -102,7 +103,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (202)
+## kos modules (205)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -152,11 +153,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
 - **executor**: [frontend/apps/kos/executor.lua](frontend/apps/kos/executor.lua) — The one executor of UniOS: everything that comes in and everything that goes out passes here as a single signal.
 - **face**: [frontend/apps/kos/face.lua](frontend/apps/kos/face.lua) — The rules of UniOS's lock screen, the same as the phone's (IntellijCommunityAndroid, lockscreen/…/core; in words and with examples: functions/lockFace.function there). Nothing her…
+- **filegate**: [frontend/apps/kos/filegate.lua](frontend/apps/kos/filegate.lua) — Who may change permanent storage, and who did (functions/filePermission.function).
 - **filehandlers**: [frontend/apps/kos/filehandlers.lua](frontend/apps/kos/filehandlers.lua) — UniOS "Open with": apps claim file types.
 - **filepicker**: [frontend/apps/kos/filepicker.lua](frontend/apps/kos/filepicker.lua) — Choose files of any type: in Files (apps/kos/choosefile.lua), or with Android's own file picker from any app that offers files (Drive included).
 - **filesview**: [frontend/apps/kos/filesview.lua](frontend/apps/kos/filesview.lua) — One more instance of Files, inside a window: the whole Explorer (address and command row, left pane, columns, menus, search, selection, cut and paste) with a folder, a history and…
 - **fileswindow**: [frontend/apps/kos/fileswindow.lua](frontend/apps/kos/fileswindow.lua) — Files in an ordinary app window, so it docks, floats and tiles like the others.
 - **filetypes**: [frontend/apps/kos/filetypes.lua](frontend/apps/kos/filetypes.lua) — Which program opens which type of file: ONE list for the whole system, read by UniOS (apps/kos/filehandlers.lua), by "All apps" on Android and by the plugin in IntelliJ. A new typ…
+- **filewatch**: [frontend/apps/kos/filewatch.lua](frontend/apps/kos/filewatch.lua) — The master record of a running UniOS: takes what apps/kos/filegate.lua saw into apps/kos/masterrecord.lua, finds the files that came past it (C code, shell commands, Linux program…
 - **flatstyle**: [frontend/apps/kos/flatstyle.lua](frontend/apps/kos/flatstyle.lua) — Flat, Material-style look for UniOS: calm "paper" tones, soft lines, nothing that shouts. Meant for e-paper-like reading and developer tools.
 - **flowaround**: [frontend/apps/kos/flowaround.lua](frontend/apps/kos/flowaround.lua) — FlowAround: text and items make room for a keyboard, like text around a picture in a document (masih 2026-12-23). For screens that UniOS lays out itself; what it doesn't lay out i…
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
@@ -205,6 +208,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **localmodel**: [frontend/apps/kos/localmodel.lua](frontend/apps/kos/localmodel.lua) — The language model inside this APK (`apps/kos/localmodel.lua`).
 - **lockface**: [frontend/apps/kos/lockface.lua](frontend/apps/kos/lockface.lua) — UniOS's lock screen on a Kindle and other paper screens: the face the user made on the phone (Q/lockScreen, see apps/kos/face.lua) is the sleep picture and stays on the panel whil…
 - **magiccharset**: [frontend/apps/kos/magiccharset.lua](frontend/apps/kos/magiccharset.lua) — magicCharset in Lua: the same personal stroke alphabet as TheMasihZn/magicCharset (Python), line for line, so both read and write one alphabet file (magic.jsonl) and compute the s…
+- **masterrecord**: [frontend/apps/kos/masterrecord.lua](frontend/apps/kos/masterrecord.lua) — The master record: one line for every file that a program of UniOS makes, changes, moves or deletes (functions/masterRecord.function). Pure Lua; the file system is passed in. Who…
 - **mat**: [frontend/apps/kos/mat.lua](frontend/apps/kos/mat.lua) — MATLAB's own arithmetic for programs translated from MATLAB (functions/translateProgram.function). Stored once; every translated program uses this file instead of its own copy. On…
 - **material**: [frontend/apps/kos/material.lua](frontend/apps/kos/material.lua) — Material + Institutional Gray + Background-Invariant Dynamic Contrast engine for UniOS.
 - **mathc**: [frontend/apps/kos/mathc.lua](frontend/apps/kos/mathc.lua) — Math compiler for UniOS (.formulas files).
@@ -366,7 +370,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (180)
+## Tools and tests (181)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -537,6 +541,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
 - [tools/windowTests/point.lua](tools/windowTests/point.lua)
 - [tools/windowTests/pre.lua](tools/windowTests/pre.lua)
+- [tools/windowTests/record.lua](tools/windowTests/record.lua)
 - [tools/windowTests/rescale.lua](tools/windowTests/rescale.lua)
 - [tools/windowTests/room.lua](tools/windowTests/room.lua)
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
