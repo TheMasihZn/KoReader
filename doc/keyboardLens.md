@@ -10,7 +10,7 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | split, `place.smooth` | not used by UniOS since 2026-12-26: the picture narrows above the keyboard and runs into the gap without a break (mapping 1) |
 | transparent (`place.see_through`) | nothing is bent or squeezed; what is under the keyboard is seen through it |
 | two halves moved apart (`mode = "apart"`, `halves`) | each row they cover stands beside them, straight and narrower, in the same row (`Lens.rows`); every other row stays as it is. In their first places: as in split. With `place.smooth`: mapping 4 |
-| floating, reach | the content bends around the keyboard, like light around a black hole |
+| floating, reach | what is covered stands small and straight beside the keyboard, each row in its own row (`Lens.beside`); with the setting keyboard_lens_bent the content bends around it, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
 The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, on by default).
@@ -124,7 +124,7 @@ masih, 2026-12-26: a standard for every wasted piece of screen, used at the righ
 3. What comes next in endless content: `Lens.strip` with "next".
 4. Nothing: leave it empty and transparent.
 
-Text stays straight (gap, strip, rows). The bending lenses (hole, bridge, pair) are kept for pictures and for a floating keyboard; they are chosen with `smooth`.
+Text stays straight (gap, strip, rows). The bending lenses (hole, bridge, pair) are kept for pictures; they are chosen with `smooth`.
 A transparent keyboard needs none of this.
 
 ## The pointer's speed

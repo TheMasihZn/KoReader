@@ -292,9 +292,16 @@ do
                 modeItem("floating", _("Floating")),
                 {
                     text = _("Show what the keyboard covers"),
-                    help_text = _("Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it is bent around the keyboard. You can touch it there as usual."),
+                    help_text = _("Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
                     checked_func = function() return require("apps/kos/lensview").enabled() end,
                     callback = function() require("apps/kos/lensview").setEnabled(not require("apps/kos/lensview").enabled()) end,
+                },
+                {
+                    text = _("Bend it around a floating keyboard"),
+                    help_text = _("What a floating keyboard covers bends around it, like light around a black hole, instead of standing straight beside it. Letters become slanted."),
+                    enabled_func = function() return require("apps/kos/lensview").enabled() end,
+                    checked_func = function() return require("apps/kos/lensview").bends() end,
+                    callback = function() require("apps/kos/lensview").setBends(not require("apps/kos/lensview").bends()) end,
                 },
                 {
                     text = _("Show the handle on the keyboard"),

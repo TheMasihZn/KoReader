@@ -63,7 +63,7 @@ place; "screen" is where it is seen. Coordinates are continuous: pixel i covers 
    The pole itself is seen all around K (the Einstein ring). A pointer that crosses it changes sides:
    Lens.glide carries it over there with its speed kept.
 
-4. Lens.rows: two halves that were moved apart; what they cover stands beside them, each row in its own row.
+4. Lens.rows: two halves that were moved apart, or a floating keyboard (Lens.beside); what they cover stands beside them, each row in its own row.
 6. Lens.strip: 1 to 1 as Lens.gap, joined to the page by a strip of n pixels (place.seam), and with what comes next.
 5. Lens.pair: the same, bent as in 3 (place.smooth). Two halves that were moved apart, each with a lens as in 3 on its own side of the line half way.
 
@@ -208,6 +208,21 @@ function Lens.rows(shapes, screen)
         if l < band.w / 10 then return nil end
     end
     return Lens.gap(band, rows, true)
+end
+
+--- One shape that floats, as Lens.rows. keep: rectangles that must stay as they are (the dialog one types into): the rows end
+-- where one begins that stands beside the shape. shape is kept in the map.
+function Lens.beside(shape, screen, keep)
+    local x0, x1 = screen.x, screen.x + screen.w
+    for _, k in ipairs(keep or {}) do
+        if k.y < shape.y + shape.h and k.y + k.h > shape.y then
+            if k.x + k.w <= shape.x then x0 = max(x0, math.ceil(k.x + k.w))
+            elseif k.x >= shape.x + shape.w then x1 = min(x1, floor(k.x)) end
+        end
+    end
+    local map = Lens.rows({ shape }, { x = x0, y = screen.y, w = x1 - x0, h = screen.h })
+    if map then map.shape = shape end
+    return map
 end
 
 ---------------------------------------------------------------- 2. into a gap that is open at the top
@@ -777,7 +792,9 @@ function Lens.forKeyboard(place, screen, covered, keep, reach)
         end
         return Lens.gap(r, Lens.freeRows(r, taken))
     elseif place.mode == "floating" or place.mode == "reach" then
-        return Lens.hole(r, Lens.reachRect(r, screen, reach, keep))
+        -- Straight here too: what it covers stands small beside it, each row in its own row. The hole with place.smooth, and
+        -- when hardly any room is left beside the keyboard.
+        return not place.smooth and Lens.beside(r, screen, keep) or Lens.hole(r, Lens.reachRect(r, screen, reach, keep))
     end
     return nil
 end
