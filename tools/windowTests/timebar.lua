@@ -115,7 +115,17 @@ local list = {
         send("tap", r.x + r.w / 2, r.y + r.h / 2)
         check(math.abs(b.now() / b.length() - 0.5) < 0.05, "the middle of the piece")
         shot("music")
+        local wide = Screen:getWidth()
+        r = where()
+        send("hold", r.x + r.w / 2, r.y + r.h / 2)
+        send("hold_pan", 10, r.y + r.h / 2)
+        send("hold_release", 10, r.y + r.h / 2)
+        r = where()
+        check(r.x < wide / 4, "it stands at the left")
+        check(look(window, function(w) return w[1] and w[1].width == r.w and w[2] and w[2].text and w[2].text:find("Ode to Joy") end, 0), "the words begin beside it")
+        shot("music-left")
         window:close()
+        G_reader_settings:delSetting("kos_time_place")
     end,
 }
 local i = 0
