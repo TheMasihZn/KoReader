@@ -349,7 +349,7 @@ function Device:init()
         handleMiscEv = function(this, ev)
             logger.dbg("Android application event", ev.code)
             if ev.code == C.APP_CMD_SAVE_STATE then
-                UIManager:broadcastEvent(Event:new("FlushSettings"))
+                if not this.device.own_page then UIManager:broadcastEvent(Event:new("FlushSettings")) end
             elseif ev.code == C.APP_CMD_DESTROY then
                 UIManager:quit()
             elseif ev.code == C.APP_CMD_GAINED_FOCUS
@@ -381,7 +381,9 @@ function Device:init()
                 end
                 -- to-do: keyboard connected, disconnected
             elseif ev.code == C.APP_CMD_RESUME then
-                if not android.prop.brokenLifecycle then
+                if this.device.own_page then
+                    this.device.own_page = nil -- it was away for a moment only, and nothing was put to rest
+                elseif not android.prop.brokenLifecycle then
                     UIManager:broadcastEvent(Event:new("Resume"))
                 end
                 if external.when_back_callback then
@@ -441,6 +443,7 @@ function Device:init()
                     end
                 end
             elseif ev.code == C.APP_CMD_PAUSE then
+                if this.device:pausedByOwnPage() then return end
                 if not android.prop.brokenLifecycle then
                     UIManager:broadcastEvent(Event:new("RequestSuspend"))
                 end
@@ -834,6 +837,23 @@ function Device:download(link, name, ok_text)
             ok_callback = function() self:openLink(link) end,
         })
     end
+end
+
+--- A closed window's entry for the recents (apps/kos/closedwindows.lua) opens a page of ours, which goes to the back at once.
+-- Android pauses UniOS for that. It is no reason to save everything and to put all to rest; when UniOS does not come back, it is.
+function Device:pausedByOwnPage()
+    local at = self.own_page_at
+    self.own_page_at = nil
+    if not at or os.time() - at > 5 then return false end
+    local mark = {}
+    self.own_page = mark
+    UIManager:scheduleIn(3, function()
+        if self.own_page ~= mark then return end
+        self.own_page = nil
+        UIManager:broadcastEvent(Event:new("RequestSuspend"))
+        UIManager:broadcastEvent(Event:new("FlushSettings"))
+    end)
+    return true
 end
 
 function Device:install()

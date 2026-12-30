@@ -164,12 +164,17 @@ function WinTitleBar:_build()
     if self.subtitle and self.subtitle ~= "" then need(self.subtitle, Font:getFace("cfont", 11)) end
 
     local lines = VerticalGroup:new{ align = "left" }
-    table.insert(lines, Style.fit{
+    local name = Style.fit{
         text = self.title or "",
         face = title_face,
         max_width = text_w,
         padding = 0,
-    })
+    }
+    if app and text_w < 3 * app_size and name:isTruncated() then -- a letter and dots say less than the icon alone
+        name:free()
+        name = TextWidget:new{ text = "", face = title_face, padding = 0 }
+    end
+    table.insert(lines, name)
     if self.subtitle and self.subtitle ~= "" then
         -- "a · b · c" loses whole parts at its end, never half a word
         local text, face = self.subtitle, Font:getFace("cfont", 11)

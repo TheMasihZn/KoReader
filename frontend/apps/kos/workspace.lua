@@ -158,6 +158,7 @@ function Pane:_fitContent(border)
                 self.float_want = Fit.again(area, self.float_want, { w = w, h = h or area.h })
             end
             self.fit_fresh, self.rescaled = nil, nil
+            self.filled = (h or area.h) > area.h * Fit.SHARE and { h = area.h, want = self.float_want } or nil
             self.rect = Geom:new(DockLayout.fitFloat(area, self.float_want, 1))
             local room = self.rect.h - 2 * border - bar:getHeight()
             if self.placed and self.placed.needs then -- its last rows stand at the bottom: once more, in the height it got
@@ -170,6 +171,7 @@ function Pane:_fitContent(border)
         if content then content:free() end
     end
     self.fit, self.fit_fresh = nil, nil -- it fills any space: an ordinary floating window
+    self.filled = { h = area.h, want = self.float_want } -- in more space it may not (Workspace:relayout)
 end
 
 function Pane:_layout()
@@ -1320,6 +1322,8 @@ function Workspace:relayout()
         self:_layoutStripes()
         for _, p in ipairs(self.floats) do
             if not p.off then
+                local f = p.filled -- opened in little space, as above the keyboard, and nobody gave it a size since: measured anew
+                if f and area.h > f.h and p.float_want == f.want then p.filled, p.fit, p.fit_fresh, p._laid_key = nil, true, 1, nil end
                 p:setRect(DockLayout.fitFloat(area, p.float_want, p.fit and 1 or self.min_size))
                 table.insert(self, p)
             end

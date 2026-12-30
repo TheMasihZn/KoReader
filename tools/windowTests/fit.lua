@@ -157,6 +157,32 @@ local steps = {
         end
         UIManager:close(box) win:close()
     end,
+    ------------------------------------------------ opened above the keyboard
+    function()
+        local ws = Workspace:getInstance()
+        ws.real_area = ws.area
+        ws.area = function(self) local a = ws.real_area(self) return Geom:new{ x = a.x, y = a.y, w = a.w, h = math.floor(a.h * 0.45) } end
+        local Reg = require("apps/kos/appregistry")
+        Reg:launch(Reg.app("handwriting"), { force = true })
+    end,
+    function()
+        local ws = Workspace:getInstance()
+        win = ws.focused
+        if not (win and win.title == "Handwriting") then win = nil end -- on a wide screen it fills all
+        count = win and win.rect.h or 0
+        shot("little-room")
+        ws.area = nil
+        ws:relayout()
+        if win then
+            log("height", count, "then", win.rect.h, "of", H)
+            check(win.rect.h > count * 1.3, "with the keyboard gone it is as large as its content: " .. count .. " then " .. win.rect.h)
+            shot("more-room")
+            local h = win.rect.h
+            ws:relayout()
+            check(win.rect.h == h, "and stays so")
+            win:close()
+        end
+    end,
 }
 local i = 0
 local function nxt()
