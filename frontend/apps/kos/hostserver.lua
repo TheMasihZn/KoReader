@@ -13,7 +13,7 @@ From the viewer, JSON, `id` = the window:
     { t = "down"|"move"|"up", id, x, y }  { t = "wheel", id, x, y, steps }  { t = "text", id, text }  { t = "key", id, key, held = {} }
 To the viewer, JSON { t = "apps", apps, name, density = pixels here for one there } { t = "window", id, app, title, w, h, main } { t = "gone", id } { t = "copied", text }
 { t = "refused", app, why }, and pictures as bytes, numbers little endian:
-    1 (u8)  id (u32)  x y w h (u16 each)  then w*h pixels RGBA, deflated (zlib)
+    1 (u8)  id (u32)  x y w h (u16 each)  then w*h pixels RGBA, packed as one Zstandard frame
 A window's next picture waits until the last one was acknowledged, so a slow line gets fewer pictures and not later ones.
 ]]
 

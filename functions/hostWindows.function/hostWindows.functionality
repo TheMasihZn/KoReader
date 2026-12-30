@@ -18,7 +18,8 @@ Or one window with the device's whole screen. The cases give the answer to the W
    a timer, a drawing), these take the place of the real ones, and afterwards the real ones come back, after a fault too. So programs,
    dialogs and menus are not changed and don't know it. What a program schedules runs in the screen it was scheduled in.
 3. A program without a window bar: title, close and size belong to the other system. A program opened from inside one gets a window of its own.
-4. After a drawing, compare with the last picture sent. Send only the rectangle that changed, coloured as on the real screen, deflated.
+4. After a drawing, compare with the last picture sent. Send only the rectangle that changed, coloured as on the real screen, packed with Zstandard, level 1:
+   six times faster than zlib at its fastest, and half the size.
 5. The next picture of a window waits until the viewer said that it has the last one. A slow line gets fewer pictures, not late ones.
 6. The viewer goes away: programs go on. It comes back: all windows are shown again. Another viewer comes: it takes over.
    Switched off: the windows come back to the device, nothing is lost.
@@ -34,5 +35,5 @@ Or one window with the device's whole screen. The cases give the answer to the W
 
 ## Translate
 
-The messages stand at the head of hostserver.lua. A new viewer needs a WebSocket, zlib, and one window per id. A new device side needs
+The messages stand at the head of hostserver.lua. A new viewer needs a WebSocket, Zstandard, and one window per id. A new device side needs
 rule 2: find all places that hold "the screen" and "the window stack", and exchange them together.

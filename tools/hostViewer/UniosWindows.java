@@ -13,7 +13,6 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
-import java.util.zip.Inflater;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
@@ -228,11 +227,7 @@ public final class UniosWindows {
         if (b.get() != 1) return;
         int id = b.getInt(), x = b.getShort() & 65535, y = b.getShort() & 65535, w = b.getShort() & 65535, h = b.getShort() & 65535;
         byte[] raw = new byte[w * h * 4];
-        Inflater z = new Inflater();
-        try {
-            z.setInput(all, 13, all.length - 13);
-            for (int n = 0, got; n < raw.length && (got = z.inflate(raw, n, raw.length - n)) > 0; ) n += got;
-        } catch (java.util.zip.DataFormatException e) { return; } finally { z.end(); }
+        Zstd.unpack(all, 13, raw);
         SwingUtilities.invokeLater(() -> {
             Window win = windows.get(id);
             if (win != null) win.draw(raw, x, y, w, h);
