@@ -4,6 +4,6 @@ Why: masih, 2026-12-30: like X11 forwarding, whoever looks chooses between one m
 UniOS's windows are to be poured into it, from every Q of the cluster.
 
 - Kind: code
-- Code: frontend/apps/kos/hostscreen.lua, frontend/apps/kos/hostserver.lua, plugins/hostwindows.koplugin/main.lua, plugins/hostwindows.koplugin/web/index.html, tools/hostViewer/UniosWindows.java
+- Code: frontend/apps/kos/hostscreen.lua, frontend/apps/kos/hostserver.lua, plugins/hostwindows.koplugin/main.lua, plugins/hostwindows.koplugin/web/index.html, tools/hostViewer/UniosWindows.java, tools/hostViewer/Zstd.java
 - Translations: viewers in JavaScript (a browser's windows) and Java (windows of the system)
 - Check: KO_RUN=<koreader-linux> tools/windowTests/run.sh hostwindows
