@@ -42,11 +42,12 @@ function Actions.android(what)
 end
 
 --- Tells the phone's one-hand mode (OneHand.kt) where UniOS's keys begin: its touch area is the strip above them.
+-- high: UniOS's area, which ends above its own lines at the bottom; whole: the window, which Android measures by
 local told = 0
-function Actions.keys(place, high)
+function Actions.keys(place, high, whole)
     local r = place.visible and place.rect
     -- a floating keyboard leaves the corner to the touch area
-    local top = r and r.y > 0 and r.y + r.h >= high * 0.95 and math.floor(r.y * 1000 / high) or 0
+    local top = r and r.y > 0 and r.y + r.h >= high * 0.95 and math.floor(r.y * 1000 / whole) or 0
     if not launcher or top == told then return end
     told = top
     launcher("thumbDo", "keys:" .. top)
