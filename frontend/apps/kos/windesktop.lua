@@ -168,7 +168,9 @@ local function windowClass()
         return area
     end
 
-    function Window:draw(p)
+    function Window:draw(p) Style.withApps(function() self:drawAll(p) end) end
+
+    function Window:drawAll(p)
         local bar_h = self[1] and self[1].height or 0
         local h = self.height - bar_h
         p.bb:blitFrom(Style.wallpaper(self.width, h), p.x, p.y, 0, 0, self.width, h)
