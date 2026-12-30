@@ -16,7 +16,7 @@ So programs, dialogs and menus need to know nothing about it: they show themselv
     screen:pointer(kind, x, y)       "down" | "move" | "up" | "wheel" (then x, y, steps)
     screen:text(s), screen:key(name, modifiers)
     screen:close()                   as the window's ✕; a program with unsaved work may ask first
-    screen:frame()                   what changed since the last frame: x, y, w, h, RGBA (deflated), or nil
+    screen:frame()                   what changed since the last frame: x, y, w, h, RGBA (Zstandard), or nil
 
 apps/kos/hostserver.lua carries them over. Nothing here changes anything until install() was called.
 ]]
@@ -31,9 +31,6 @@ local logger = require("logger")
 local time = require("ui/time")
 local Screen = Device.screen
 
-pcall(ffi.cdef, "int memcmp(const void *, const void *, size_t);")
-require("ffi/zlib_h")
-local libz = ffi.loadlib("z", 1)
 
 local HostScreen = { current = nil, HOLD = 0.5, SWIPE = 0.5, LEAST = 120, MOST = 8192 }
 HostScreen.__index = HostScreen
@@ -337,14 +334,10 @@ function HostScreen:damaged(x, y, w, h)
     self.damage = { x = x, y = y, x2 = x2, y2 = y2 }
 end
 
-local packed, room -- one buffer for all: 32 bits a pixel, and what zlib makes of it
-local function space(raw)
-    if not room or room.raw < raw then
-        local bound = tonumber(libz.compressBound(raw))
-        room = { raw = raw, bound = bound }
-        packed = { raw = ffi.new("uint8_t[?]", raw), out = ffi.new("uint8_t[?]", bound), len = ffi.new("unsigned long[1]") }
-    end
-    return packed
+local room, raw = 0, nil -- one buffer for all, 32 bits a pixel
+local function space(size)
+    if room < size then room, raw = size, ffi.new("uint8_t[?]", size) end
+    return raw
 end
 
 local function row(bb, x, y) return ffi.cast("uint8_t*", bb.data) + y * tonumber(bb.stride) + x * 4 end
@@ -373,7 +366,7 @@ function HostScreen:frame()
         if bb:getInverse() == 1 and self.copy:canUseCbbTogether(bb) then self.copy:invertRect(x, y, w, h) end -- the C code copies without turning
     end
     if not all then -- a program often draws more anew than what changed
-        local function same(line) return ffi.C.memcmp(row(self.copy, x, line), row(self.last, x, line), w * 4) == 0 end
+        local function same(line) return ffi.string(row(self.copy, x, line), w * 4) == ffi.string(row(self.last, x, line), w * 4) end
         while h > 0 and same(y) do y, h = y + 1, h - 1 end
         while h > 0 and same(y + h - 1) do h = h - 1 end
         if h == 0 then return end
@@ -382,12 +375,16 @@ function HostScreen:frame()
     local p = space(size)
     for line = 0, h - 1 do
         local from = row(self.copy, x, y + line)
-        ffi.copy(p.raw + line * w * 4, from, w * 4)
+        ffi.copy(p + line * w * 4, from, w * 4)
         ffi.copy(row(self.last, x, y + line), from, w * 4)
     end
-    p.len[0] = room.bound
-    if libz.compress2(p.out, p.len, p.raw, size, 1) ~= 0 then return end
-    return x, y, w, h, ffi.string(p.out, p.len[0])
+    local bytes, n = require("ffi/zstd").zstd_compress(p, size, 1)
+    n = tonumber(n)
+    local owner = BB.new(n, 1, BB.TYPE_BB8, bytes) -- the memory came from C; a buffer that owns it gives it back
+    owner:setAllocated(1)
+    local out = ffi.string(bytes, n)
+    owner:free()
+    return x, y, w, h, out
 end
 
 --- After every round of the main loop: paints what is dirty in the screens, and forgets the ones with nothing left in them.
