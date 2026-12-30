@@ -69,6 +69,8 @@ A picture of Home: 15.6, now 12.7 (middle of three, keyboard open). The list of 
 (Style.withApps); a text is laid out once and kept until the fonts are loaded again (`word` in winstyle.lua), for every page that uses the
 painter. The nine pictures compared are the same in every pixel, touch areas too. What is left, by share: the colours of the theme 4.1,
 copying the ground 1.6, the programs 2.3, the keyboard, taskbar and controls most of the rest. No part is painted twice any more.
+From here on work.lua answers at once that Android's module is missing; before, the computer searched its folders for it each time, which a
+phone never does. The same version that needed 94 for opening and closing a program needs 72 this way. Compare only numbers of one kind.
 
 Still done twice or for nothing (open):
 - Android colours the whole window for each letter: 11.0 instead of 1.54. Taking the refreshed part only (as on a computer) left old pixels on the screen
