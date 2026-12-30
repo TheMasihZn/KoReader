@@ -1797,16 +1797,25 @@ function VirtualKeyboard:_headerRow(inner_w)
     table.insert(row, middle or HorizontalSpan:new{ width = middle_w })
     for _, b in ipairs(modes) do table.insert(row, b) end
     local handle = InputContainer:new{ keyboard = self, row }
-    local function range()
-        if self.drag then return Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } end
-        return handle.dimen
-    end
+    -- A pan is seen only after 35 dp, and by then the finger has left this low strip: what counts is where it began.
+    -- A quick one ends as a swipe.
+    local function range() return Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } end
     handle.ges_events = {
         PanHandle = { GestureRange:new{ ges = "pan", range = range } },
         PanReleaseHandle = { GestureRange:new{ ges = "pan_release", range = range } },
+        SwipeHandle = { GestureRange:new{ ges = "swipe", range = range } },
     }
-    handle.onPanHandle = function(_, _, ges) return self:_dragTo(ges) end
-    handle.onPanReleaseHandle = function() return self:_dragEnd() end
+    handle.onPanHandle = function(_, _, ges)
+        local from, grip = ges.start_pos or ges.pos, self.grip
+        if not grip or grip.x ~= from.x or grip.y ~= from.y then
+            self.grip, self.drag = handle.dimen and handle.dimen:contains(from) and from or nil, nil
+        end
+        return self.grip and self:_dragTo(ges)
+    end
+    handle.onPanReleaseHandle = function()
+        if self.grip then self.grip = nil return self:_dragEnd() end
+    end
+    handle.onSwipeHandle = handle.onPanReleaseHandle
     return handle
 end
 
