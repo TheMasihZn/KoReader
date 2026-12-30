@@ -8,7 +8,7 @@ letters, so the letters themselves can always be read. Kept are only the changes
     local fire = Animator.fire(n, heat, formula)   all frames, as changes; heat 1 to 9; formula: apps/kos/animations.lua, the first when left out
     fire[k]                                 the change that makes frame k out of frame k - 1 (frame 0 is dark), see `pack`
     fire.from, fire.back                    after the last frame comes frame `from` again, by the change `back`: no seam is seen
-    Animator.play(fire)                     a player: .k, .level[1 .. n*n] (0 = no fire … 3), :step()
+    Animator.play(fire)                     a player: .k, .level[1 .. n*n] (0 = no fire … 3), :step(), :go(k)
     Animator.show(player, w, h, size, put)  the mask over w by h pixels: put(x, y, width, height, heat 0 … 12) for each piece
     Animator.add(record, fire, text, kind)  what has to be written at the end of a .record so that it shows `text` in `fire`
     Animator.read(record)                   fire, text, kind: the newest in it
@@ -134,6 +134,16 @@ function Player:step()
     end
     self.change = change
     Animator.apply(self.level, change)
+end
+
+--- To frame k (0 = dark), forward or back: a change laid once more takes itself back.
+function Player:go(k)
+    k = max(0, math.min(#self.fire, k))
+    while self.k < k do self:step() end
+    while self.k > k do
+        Animator.apply(self.level, self.fire[self.k])
+        self.k = self.k - 1
+    end
 end
 
 --- How many cells have each of the four levels: the state whose entropy is the frame's.

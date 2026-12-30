@@ -14,10 +14,10 @@ local doc = assert(L.read(motto))
 assert(names(doc, L.group(doc, 1, "letter")) == "l")
 local all = {}
 for i = 1, #doc do all[i] = true end
-assert(names(doc, all) == "limt→∞t=t∴t=∞∴∞=t=0∴∞=0", names(doc, all))
+assert(names(doc, all) == "limt=tt→∞∴t=∞∴∞=t=0∴∞=0", names(doc, all))
 -- groups: the row in its size, the index is another size, everything of a size, what stands below each other
 assert(names(doc, L.group(doc, 1, "row")) == "limt=t")
-assert(names(doc, L.group(doc, 4, "row")) == "t→∞" and names(doc, L.group(doc, 4, "size")) == "t→∞")
+assert(names(doc, L.group(doc, 7, "row")) == "t→∞" and names(doc, L.group(doc, 7, "size")) == "t→∞")
 assert(names(doc, L.group(doc, 1, "size")) == "limt=tt=∞∞=t=0∞=0")
 assert(names(doc, L.group(doc, 10, "size")) == "∴∴∴" and names(doc, L.group(doc, 10, "column")):find("∴.*∴.*∴"))
 -- a finger beside a letter finds it, far from all nothing
@@ -39,8 +39,8 @@ assert(math.abs((sx - rx) - 2 * (qx - px)) < 4 * pen and math.abs((sy - ry) - (q
 assert(near(doc[1][1].pen, pen) and near(doc[1].size, pen)) -- 2 · ½ = 1
 local nx0, ny0, nx1 = L.box(doc, { [10] = true })
 assert(nx0 == ox0 and ny0 == oy0 and nx1 == ox1)
-L.stretch(doc, L.group(doc, 4, "row"), 0, 0, 1.5, 1.5)
-assert(names(doc, L.group(doc, 4, "size")) == "t→∞" and near(doc[4].size, 3.84 * 1.5))
+L.stretch(doc, L.group(doc, 7, "row"), 0, 0, 1.5, 1.5)
+assert(names(doc, L.group(doc, 7, "size")) == "t→∞" and near(doc[7].size, 3.84 * 1.5))
 -- there and back; the letters stay apart by their numbers, also two of one name side by side
 doc.outline = 4
 local text = L.write(doc)

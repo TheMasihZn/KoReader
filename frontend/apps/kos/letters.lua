@@ -6,7 +6,7 @@ a lasso makes any other. The lasso goes by the edges of what is drawn, never by 
 
     local doc = Letters.read(text)          the format of motto.txt (tools/motto.py in IntellijCommunityAndroid), one stroke a line, between tabs:
                                             name, width of the pen (0: a filled shape), how much of the ink, path with M C L Z
-                                            and, when this wrote it: number of the letter, size. Without them strokes of one name in a row are a letter.
+                                            and, when this wrote it: number of the letter, size. Without them strokes of one name and pen in a row are a letter.
                                             "outline <px> 0" = how wide the burning line around the letters is. nil: the text is damaged
     Letters.write(doc)                      back to that text
     Letters.set(text, glyph, plain)         typed text as letters, line below line, each in the middle; _{} and ^{} are smaller, below a \lim they stand
@@ -55,7 +55,7 @@ function Letters.read(text)
             local path, id, size = rest:match("^([^\t]*)\t(%d+)\t([%d.]+)$")
             local s = stroke(pen, ink, path or rest)
             if not s then return nil end
-            if not one or one.name ~= name or id ~= number then
+            if not one or one.name ~= name or id ~= number or (not id and one.size ~= pen) then
                 one = { name = name, size = tonumber(size) or pen }
                 doc[#doc + 1] = one
             end
