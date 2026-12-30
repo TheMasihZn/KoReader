@@ -15,6 +15,7 @@ list, not for time.
         go = function(t, last) end,                       -- while the finger moves, and once with last = true when it leaves
         whole = true,                                     -- optional: only whole numbers, such as frames
         say = function(t, length) return text end,        -- optional: what is said beside the finger
+        put = function() end,                             -- optional: it was put somewhere else
         room = { x =, y =, w =, h = },                    -- optional: the part of the page where it may stand
     }
 
@@ -180,6 +181,7 @@ function TimeBar:onGesture(ges)
             G_reader_settings:saveSetting("kos_time_place", self.moving)
             require("apps/kos/theme").publish() -- films and web pages follow
             self.moving = nil
+            if self.put then self.put() end
         end
         self:redraw()
         return true

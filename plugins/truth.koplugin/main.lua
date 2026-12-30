@@ -324,7 +324,7 @@ function App.headline(t, told, kind, wrong)
     if t.role == "truth" then return _("This phone is حق. It does not take files now.") end
     if not r then return _("One phone, named حق, keeps the files of all your phones. Choose what this phone is.") end
     if r.none then return _("Do not reset this phone. UniOS saw no file on it at all, so nothing is proven.") end
-    if not r.whole then return T(_("Do not reset this phone. %1 files are not on حق."), r.missing.n + r.unread.n + r.closed.n) end
+    if not r.whole then return T(_("Do not reset this phone. Files that are not on حق: %1."), r.missing.n + r.unread.n + r.closed.n) end
     local open = 0
     for _i, s in ipairs(STEPS) do if not (t.done or {})[s[1]] then open = open + 1 end end
     local line = T(_("All %1 files (%2) that UniOS can see are on حق, read back on %3."), r.files, amount(r.bytes), day(r.at))

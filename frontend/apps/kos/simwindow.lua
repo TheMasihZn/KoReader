@@ -159,7 +159,7 @@ function SimWindow.open(o)
             if not bar then
                 local T = o.time
                 bar = TimeBar:new{
-                    width = width, height = height, whole = not T or T.whole, say = T and T.say,
+                    width = width, height = height, put = function() window:refresh() end, whole = not T or T.whole, say = T and T.say,
                     now = function() if T then return T.now(state.sim) end return state.past.k end,
                     length = function() if T then return T.length(state.sim) end return state.past.last end,
                     go = function(t, last)
@@ -287,9 +287,13 @@ function SimWindow.open(o)
         local wide = width - Quantum.rows(1) -- beside the control for time
         local function line(text) -- a long one goes on below instead of being cut
             local t = TextWidget:new{ text = text, face = face, max_width = wide }
-            if not t:isTruncated() then return t end
-            t:free()
-            return require("ui/widget/textboxwidget"):new{ text = text, face = face, width = wide }
+            if t:isTruncated() then
+                t:free()
+                t = require("ui/widget/textboxwidget"):new{ text = text, face = face, width = wide }
+            end
+            if TimeBar.place()[1] >= 0.5 then return t end
+            -- the control for time stands at the left: the words begin beside it
+            return require("ui/widget/horizontalgroup"):new{ require("ui/widget/horizontalspan"):new{ width = width - wide }, t }
         end
         local y = { [-1] = buttons }
         local ok, scene = pcall(o.scene, state.sim)
