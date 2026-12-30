@@ -1,0 +1,39 @@
+# Function: sourceOfTruth.function
+
+## Input Contract
+
+- حق: a device with a folder Truth, a code of 80 random bits written as 16 letters and digits (without 0, 1, I, O), a TCP port (7305).
+- Another device: its storage, an id of its own, a name, the code (typed once).
+- The cases: { code: what was typed }, { path: a path that another device names }, { private: a path }.
+
+## Output Contract
+
+- On حق: Truth/<device>/<path> and Truth/<device>.files, one line for each file: sha256, size, time, path, where it lies.
+- On the other device: how many files are on حق and were read back; each file that is not; what no program can copy.
+- The cases: the code as it is kept, or null; true when the path is taken; true when Android closes it to everyone.
+
+## Execution Behavior
+
+1. The device finds حق by asking all addresses of its network for the port. An address typed after the code does as well.
+2. The connection is TLS with fresh keys and no certificate. Both sides send HMAC-SHA256(code, side + the two Finished messages of this
+   connection). Whoever stands between has other Finished messages, so the proof fails. A wrong code gets nothing.
+3. The device walks its storage and sums each file. حق answers "there" when it has equal content of any device, else from which byte to send.
+4. حق writes into a half file, compares the sum, and only then gives it its name. An older file of that name stays; the new one lies beside it.
+5. The device walks again and sends what changed meanwhile, at most three times.
+6. حق reads every file of the device back from its storage. A wrong one is struck off and sent again.
+7. The device fetches the list of حق and compares it with its own sums. Only when nothing is missing, unread or closed is it "whole".
+8. Before a reset the person ticks off what is no file: chats, login codes, contacts and messages, bank and eSIM, the sandbox, the
+   account's password, a second copy of حق. Only then does the window say that the phone can be reset. A copy older than an hour is made again.
+9. Back: a missing file is fetched. A different file of that name stays, and the fetched one goes to Truth-back/<device>/.
+10. A broken connection is tried again and goes on at the same byte. حق talks with one device at a time; the others wait.
+
+## Rules
+
+- Nothing is deleted or replaced, on either side.
+- 1 GB stays free on حق.
+- A path that leads outside its folder is refused.
+- Keys (.ssh, .git-credentials and the like) inside UniOS's private folder stay on their device. The code is not in the synced settings.
+
+## Translate
+
+Steps 6 and 7 are the heart: say "copied" only after reading back. Any TLS library with the tls-unique value of RFC 5929 will do.

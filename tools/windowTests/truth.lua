@@ -1,0 +1,116 @@
+-- The program Truth: a phone is copied to حق (a process of its own), a file that can't be copied is said, the steps before a reset,
+-- the files come back, and the window of حق itself.
+dofile(DIR .. "/pre.lua")
+local UIManager = require("ui/uimanager")
+local Device = require("device")
+local Registry = require("apps/kos/appregistry")
+local W = require("apps/kos/windows")
+local Truth, util = require("apps/kos/truth"), require("ffi/util")
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local function shot(name) UIManager:forceRePaint() Device.screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
+local dir = OUT .. "/truth-" .. TAG
+os.execute("rm -rf '" .. dir .. "' && mkdir -p '" .. dir .. "/phone/DCIM' '" .. dir .. "/haqq'")
+local function put(name, text) local f = io.open(dir .. "/" .. name, "wb") f:write(text) f:close() end
+local function get(name) local f = io.open(dir .. "/" .. name, "rb") if not f then return end local s = f:read("*a") f:close() return s end
+put("phone/DCIM/holiday.jpg", ("x"):rep(3000000)) put("phone/notes.txt", "notes")
+Device.home_dir = dir .. "/phone"
+local App = dofile("plugins/truth.koplugin/main.lua")
+App._port = 21000 + (os.time() + #TAG * 77 + Device.screen:getWidth()) % 9000
+local code, server = Truth.newCode("0123456789"), nil
+local function find(widget, words, depth)
+    if type(widget) ~= "table" or (depth or 0) > 14 then return end
+    if type(widget.text) == "string" and widget.text:find(words, 1, true) then return widget end
+    for i = 1, #widget do local hit = find(widget[i], words, (depth or 0) + 1) if hit then return hit end end
+end
+local function top() return UIManager:getTopmostVisibleWidget() end
+local app = App:new{ ui = { menu = { registerToMainMenu = function() end } } }
+local function says(words) return function() return app.head and app.head.text:find(words, 1, true) end end
+local function now() return true end
+local steps = {}
+local function add(what, ready, f) steps[#steps + 1] = { what, ready, f } end
+
+add("start", now, function()
+    local there
+    for _, a in ipairs(Registry:getApps()) do there = there or a.id == "truth" end
+    check(there, "it is among the programs")
+    server = util.runInSubProcess(function() Truth.SPARE = 0 Truth.serve{ root = dir .. "/haqq/Truth", code = code, name = "حق", port = App._port } end)
+    app:launchApp()
+end)
+add("the choice", says("Choose what this phone is"), function()
+    shot("choice")
+    find(app.window, "Copy this phone").callback()
+    local d = top()
+    check(find(d, "The code that") ~= nil, "it asks for the code")
+    d:setInputText("ABC")
+    find(d, "Connect").callback()
+    check(G_reader_settings:readSetting("kos_truth_secret") == nil, "half a code is not taken")
+    UIManager:close(top())
+    d:setInputText(code:lower() .. " 127.0.0.1")
+    find(d, "Connect").callback()
+end)
+add("copied, steps open", says("steps are open"), function()
+    check(get("haqq/Truth/" .. Truth.folderName(Device.model) .. "/notes.txt") == "notes", "it lies on حق")
+    shot("steps")
+    local t = G_reader_settings:readSetting("kos_truth_secret")
+    check(t.result.whole and t.result.files == 2 and require("apps/kos/qsettings").isLocalKey("kos_truth_secret"), "the code stays on this device")
+    check(not app.head.text:find("can be reset", 1, true), "no yes before the steps are done")
+    t.done = { chats = true, codes = true, people = true, bank = true, sandbox = true, account = true, second = true }
+    check(App.headline(t):find("can be reset", 1, true), "all done")
+    t.result.at = os.time() - 7200
+    check(not App.headline(t):find("can be reset", 1, true) and App.headline(t):find("once more", 1, true), "an old copy is not enough")
+    t.result.whole = false
+    check(App.headline(t):find("Do not reset", 1, true), "not whole")
+    t.result.whole, t.result.at, t.done = true, os.time(), nil
+    os.remove(dir .. "/phone/DCIM/holiday.jpg") -- the reset
+    find(app.window, "Bring files back").callback()
+end)
+add("which phone", function() return find(top(), "of which phone") end, function()
+    shot("which")
+    find(top(), Truth.folderName(Device.model) .. " ·").callback()
+end)
+add("back", function() return find(top(), "are here again") end, function()
+    check(#(get("phone/DCIM/holiday.jpg") or "") == 3000000, "the picture is back")
+    UIManager:close(top())
+    util.terminateSubProcess(server)
+    app:forget()
+    local d = top()
+    check(find(d, "No file is deleted"), "asked first")
+    d.ok_callback()
+    UIManager:close(d)
+end)
+add("chosen anew", says("Choose what this phone is"), function()
+    find(app.window, "This phone is").callback()
+    check(find(top(), "are free") ~= nil, "it says how much room there is")
+    local d = top()
+    UIManager:close(d)
+    d.ok_callback()
+end)
+add("حق waits", says("Waiting for a phone"), function()
+    check(app.head.text:find("%w%w%w%w%-%w%w%w%w%-%w%w%w%w%-%w%w%w%w"), "the code is shown")
+    shot("haqq")
+    find(app.window, "Stop").callback()
+    check(app.head.text:find("does not take files", 1, true), "stopped")
+    log(n .. " checks, " .. failed .. " failed")
+    UIManager:quit(failed == 0 and 0 or 1)
+end)
+
+local at, since = 1, os.time()
+local function go()
+    local s = steps[at]
+    if not s then return end
+    local ok, ready = xpcall(s[2], debug.traceback)
+    if not ok then log("FAIL", ready) UIManager:quit(1) return end
+    if ready then
+        at, since = at + 1, os.time()
+        local fine, err = xpcall(s[3], debug.traceback)
+        if not fine then log("FAIL", s[1], err) UIManager:quit(1) return end
+    elseif os.time() - since > 40 then
+        log("FAIL", "never: " .. s[1], app.head and app.head.text or "")
+        UIManager:quit(1)
+        return
+    end
+    UIManager:scheduleIn(0.3, go)
+end
+go()

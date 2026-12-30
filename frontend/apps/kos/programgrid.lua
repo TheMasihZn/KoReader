@@ -27,7 +27,7 @@ Grid.GROUPS = {
       "formulas", "latexsymbols", "characters", "alphabet", "qrclipboard", "snapshot", "versions" },
     { title = "Explore", other_pages = true, "experiments", "pendulums", "bodies", "dice", "lightlab", "dioderectifier",
       "entropy", "phase", "voxelroom", "gaze", "frames" },
-    { title = "System", other = true, "settings", "quicktoggles", "windows", "tasks", "modules", "masterrecord", "updates", "themes", "size",
+    { title = "System", other = true, "settings", "quicktoggles", "windows", "tasks", "modules", "truth", "masterrecord", "updates", "themes", "size",
       "lockscreen", "keyboardlayout", "thumbinput", "laptop", "connect", "share" },
 }
 

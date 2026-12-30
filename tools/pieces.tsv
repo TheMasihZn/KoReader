@@ -12,6 +12,7 @@ voice	Voice	frontend/apps/kos/{voice,vocalize,speech,captions,sound,audiopipelin
 files	Files	frontend/apps/kos/{actionfile,choosefile,filehandlers,filepicker,filesview,filetypes,fileTypes,folderfile,openfile,winexplorer,recordheader,contextmenu,gdriveui,snapshot,versions,usearch}* frontend/apps/filemanager/ plugins/folderfile.koplugin/ plugins/preview.koplugin/ plugins/snapshot.koplugin/ plugins/versions.koplugin/ plugins/gdrive.koplugin/
 q	Q and the record	frontend/apps/kos/{qcentral,qfile,qfractal,qpixels,qsettings,qshare,qsink,qstate,qtsv,filegate,filewatch,keepcaller,masterrecord,settingsmap}* plugins/q.koplugin/ plugins/qe.koplugin/ plugins/qsettings.koplugin/ plugins/masterrecord.koplugin/
 modules	Modules and updates	frontend/apps/kos/{modules,pieces,drive,packages,onlineupdate,pasteinstall,telegramnet,completeness}* plugins/modules.koplugin/ plugins/updates.koplugin/ plugins/completeness.koplugin/ plugins/appinstaller.koplugin/
+truth	Source of truth	frontend/apps/kos/truth.lua plugins/truth.koplugin/
 ai	ALM and the models	frontend/apps/kos/{alm,colabai,localmodel,gemma,aicluster,shellagent,shellguard,quisentence,quiwords,qui,actions,executor,dotpath}* plugins/alm.koplugin/ plugins/gemma.koplugin/ plugins/colabai.koplugin/ plugins/models.koplugin/ plugins/qui.koplugin/ plugins/terminal.koplugin/
 music	Music	frontend/apps/kos/music* plugins/music.koplugin/ plugins/djai.koplugin/
 telegram	Telegram	frontend/apps/kos/telegrambot* plugins/telegram.koplugin/
