@@ -56,6 +56,12 @@ add("copied, steps open", says("steps are open"), function()
     local t = G_reader_settings:readSetting("kos_truth_secret")
     check(t.result.whole and t.result.files == 2 and require("apps/kos/qsettings").isLocalKey("kos_truth_secret"), "the code stays on this device")
     check(not app.head.text:find("can be reset", 1, true), "no yes before the steps are done")
+    os.execute("mkdir -p '" .. dir .. "/phone/Download/SandboxMemory'")
+    put("phone/Download/SandboxMemory/org.x-2026-12-30-1200.memory", "sealed") put("phone/Download/SandboxMemory/note.txt", "x")
+    check(App.memory(dir .. "/phone") == 1 and App.memory(dir .. "/haqq") == 0, "the sealed files of the sandbox")
+    for _, row in ipairs(app:rows(t)) do if row.text:find("sandbox") then row.callback() end end
+    check(find(top(), "1 saved files are here"), "with their date")
+    UIManager:close(top())
     t.done = { chats = true, codes = true, people = true, bank = true, sandbox = true, account = true, second = true }
     check(App.headline(t):find("can be reset", 1, true), "all done")
     t.result.at = os.time() - 7200

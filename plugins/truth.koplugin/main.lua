@@ -28,10 +28,24 @@ local STEPS = {
     { "codes", _("Login codes are on another phone"), _("Google Authenticator, Samsung Pass, passkeys and the like: move or export them, and log in once on another phone before you reset this one. Without them you can lock yourself out.") },
     { "people", _("Contacts, messages, calls, calendar are saved"), _("They are not files. Google's backup (Settings, Google, Backup) or Samsung Smart Switch saves them.") },
     { "bank", _("Bank apps and eSIM are looked after"), _("Bank apps must be set up again, some only from an old phone. Ask your provider how the eSIM moves before you delete it.") },
-    { "sandbox", _("Apps in the UniOS sandbox are saved"), _("What the apps in the sandbox know is erased with the phone. If you use none there, tick this.") },
+    { "sandbox", _("Apps in the UniOS sandbox are saved"), _("What the apps in the sandbox know is erased with the phone. In the sandbox: Settings, Save the memory of all programs. Then copy this phone once more, so that حق has these files too. If you use none there, tick this.") },
     { "account", _("I know the Google password of this phone"), _("After a reset, Android asks for the account that was on it. Without its password the phone stays locked.") },
     { "second", _("There is a second copy of حق"), _("When all phones are reset, حق has the only copy. If it breaks or is lost, everything is lost. Copy its folder Truth to a computer or a disk first.") },
 }
+
+--- The sandbox saves what its apps know in sealed files. Whether they are newer than the apps nobody can see from outside, so the date is shown.
+function App.memory(folder)
+    local lfs = require("libs/libkoreader-lfs")
+    local ok, iter, state = pcall(lfs.dir, folder .. "/Download/SandboxMemory")
+    local n, newest = 0, nil
+    if ok then
+        for name in iter, state do
+            local t = name:find("%.memory$") and lfs.attributes(folder .. "/Download/SandboxMemory/" .. name, "modification")
+            if t then n, newest = n + 1, math.max(newest or 0, t) end
+        end
+    end
+    return n, newest
+end
 
 local function home() return require("device").home_dir or os.getenv("HOME") end
 local function data() return require("datastorage"):getDataDir() end
@@ -290,8 +304,13 @@ function App:rows(t, kind)
     end
     for _i, s in ipairs(STEPS) do
         local done = (t.done or {})[s[1]]
+        local more = ""
+        if s[1] == "sandbox" then
+            local n, newest = App.memory(home())
+            more = "\n\n" .. (n > 0 and T(_("%1 saved files are here, the newest of %2."), n, day(newest)) or _("No saved file is here."))
+        end
         out[#out + 1] = { text = s[2], mandatory = done and "✓" or _("open"), callback = function()
-            UIManager:show(ConfirmBox:new{ text = s[2] .. "\n\n" .. s[3], ok_text = done and _("Not done yet") or _("Done"), ok_callback = function()
+            UIManager:show(ConfirmBox:new{ text = s[2] .. "\n\n" .. s[3] .. more, ok_text = done and _("Not done yet") or _("Done"), ok_callback = function()
                 t = read()
                 t.done = t.done or {}
                 t.done[s[1]] = not done or nil
