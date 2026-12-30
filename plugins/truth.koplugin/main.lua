@@ -378,19 +378,28 @@ function App:buttons(t, kind)
     return { { button(_("This phone is حق"), App.beTruth) }, { button(_("Copy this phone to حق"), App.send) }, { button(_("Bring files back from حق"), App.back) } }
 end
 
---- Once a second while something runs: only the text on top changes.
+--- Shows a new text on top. A copy takes hours, so nothing is painted for the same text or a window out of sight, and else only these lines.
+function App:say(text)
+    local win, head = self.window.moved_to or self.window, self.head
+    if win._minimized or text == head.text then return end
+    local before = head:getSize().h
+    head:setText(text)
+    if head:getSize().h ~= before then return self:again() end -- the list below moves
+    UIManager:setDirty(win, "ui", head.dimen:copy())
+end
+
+--- Every two seconds while something runs.
 function App:look()
     if not run then return end
     local mine = run
-    UIManager:scheduleIn(1, function()
+    UIManager:scheduleIn(2, function()
         if run ~= mine then return end
         local told = Truth.told(mine.state)
         local fresh = told and told.checked and not (self.told or {}).checked
         self.told = told
         if fresh then self:again()
         elseif self.window and self.head then
-            self.head:setText(App.headline(self:facts(), told, mine.kind))
-            UIManager:setDirty(self.window.moved_to or self.window, "ui")
+            self:say(App.headline(self:facts(), told, mine.kind))
         end
         self:look()
     end)
