@@ -13,6 +13,7 @@ local zooms, pads = { "small", "normal", "large", "huge" }, { 0, 1, 3 }
 local normal = Quantum.px()
 local step = { small = math.max(2, math.floor(normal * 0.6)), normal = normal, large = math.floor(normal * 1.4), huge = math.floor(math.min(Screen:getWidth() / 6, Screen:getHeight() / 12) / Quantum.per(1)) } -- the largest of the program Size
 local sizes = {}
+require("apps/kos/systeminput").available = function() return true end
 local function look(name)
     local d = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
     U:show(d) d:onShowKeyboard() U:forceRePaint()
@@ -30,6 +31,8 @@ local function look(name)
         end
         if Place.mode() == "docked" then check(wide <= kb.dimen.w, name .. ": row " .. i .. " is " .. wide .. " of " .. kb.dimen.w) end
     end
+    local narrow, wide = kb:_systemInputStrip(q), kb:_systemInputStrip(W)
+    check(narrow.text == "⌨" and #wide.text > 3, name .. ": the phone keyboard's sign alone, or all its words")
     log(name, "q", q, "key", kb.layout[2][1].width .. "x" .. kb.layout[2][1].height, "keyboard", kb.dimen.w .. "x" .. kb.dimen.h, "screen", W .. "x" .. H)
     if Place.mode() == "docked" then sizes[#sizes + 1] = kb.layout[2][1].width * 1 end
     Screen:shot(OUT .. "/" .. TAG .. "-" .. name:gsub(" ", "-") .. ".png")

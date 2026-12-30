@@ -1725,6 +1725,7 @@ end
 --- The handle on top of the keys (apps/kos/kbdplace): ⠿ drag it to move or float the keyboard,
 -- the phone-keyboard field, and the mode buttons ▁ docked, ⫼ split, ⧉ floating.
 -- G_reader_settings "keyboard_handle" = false hides the handle (the phone strip stays).
+local PHONE = "⌨"
 function VirtualKeyboard:_headerRow(inner_w)
     local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
     if not ok_kp or G_reader_settings:isFalse("keyboard_handle") then
@@ -1781,7 +1782,10 @@ function VirtualKeyboard:_headerRow(inner_w)
     local middle = self:_systemInputStrip(middle_w)
     if self:_swipeOn() then -- word suggestions (apps/kos/swipetype.lua) next to the phone-keyboard strip
         local strip_w = middle and math.floor(middle_w * 0.35) or 0
-        if middle then middle = self:_systemInputStrip(strip_w) end
+        if middle then
+            middle = self:_systemInputStrip(strip_w)
+            if middle.text == PHONE then strip_w = btn_w middle = self:_systemInputStrip(strip_w) end -- the rest is for the words
+        end
         local group = HorizontalGroup:new{ allow_mirroring = false, align = "center" }
         self._sugg = { group = group, width = middle_w - strip_w, height = grip:getSize().h, btn_fs = fs }
         self:_fillSuggestions(self._sugg_words or {})
@@ -1866,18 +1870,23 @@ function VirtualKeyboard:_systemInputStrip(width)
     if not (ok and SystemInput.showStrip() and SystemInput.available()) then return nil end
     local Button = require("ui/widget/button")
     local _ = require("gettext")
-    return Button:new{
-        text = "⌨  " .. _("Phone keyboard…"),
-        align = "left",
+    local function strip(text) return Button:new{
+        text = text,
+        align = text == PHONE and "center" or "left",
         width = width,
-        bordersize = Size.border.thin,
+        bordersize = text == PHONE and 0 or Size.border.thin,
         radius = Size.radius.button,
         padding = Size.padding.small,
         text_font_size = math.max(12, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * 0.7)),
+        avoid_text_truncation = false,
         text_font_bold = false,
         show_parent = self,
         callback = function() self:openSystemInput() end,
-    }
+    } end
+    local whole = strip(PHONE .. "  " .. _("Phone keyboard…"))
+    if not whole.label_widget:isTruncated() then return whole end
+    whole:free()
+    return strip(PHONE) -- the sign alone where the words have no room
 end
 
 function VirtualKeyboard:activateInlineAlternates(origin_key)
