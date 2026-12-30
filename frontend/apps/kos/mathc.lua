@@ -64,7 +64,13 @@ local FUNCTIONS = {
     sin   = { arity = 1, fn = math.sin },
     cos   = { arity = 1, fn = math.cos },
     tan   = { arity = 1, fn = math.tan },
+    tanh  = { arity = 1, fn = function(x) return 1 - 2 / (math.exp(2 * x) + 1) end },
+    atan2 = { arity = 2, fn = math.atan2 or math.atan },
+    sign  = { arity = 1, fn = function(x) return x > 0 and 1 or x < 0 and -1 or 0 end },
+    mod   = { arity = 2, fn = function(a, b) return a % b end },
+    ["if"] = { arity = 3, fn = function(yes, a, b) if yes ~= 0 then return a end return b end }, -- if(a < b, this, otherwise)
 }
+Mathc.FUNCTIONS = FUNCTIONS -- a name here is a function in every formula (apps/kos/formulafield.lua uses them too)
 
 -- Operators parsed into the AST that explicitly report "not yet" on evaluation.
 local UNIMPLEMENTED_OPS = {
@@ -210,6 +216,9 @@ local function tokenize(src)
             i = next_i
         elseif ch == "/" or ch == "÷" then
             tokens[#tokens + 1] = { type = "OP", op = "/", raw = ch }
+            i = next_i
+        elseif ch == "<" or ch == ">" then
+            tokens[#tokens + 1] = { type = "OP", op = ch, raw = ch }
             i = next_i
         elseif ch == "^" then
             tokens[#tokens + 1] = { type = "OP", op = "^", raw = "^" }
@@ -388,7 +397,20 @@ function Mathc.parseExpr(src)
         return left
     end
 
-    parseAdd = function()
+    local parseSum
+    parseAdd = function() -- a < b and a > b are 1 or 0
+        local left, e = parseSum()
+        if not left then return nil, e end
+        if peek().type == "OP" and (peek().op == "<" or peek().op == ">") then
+            local tok = consume()
+            local right, e2 = parseSum()
+            if not right then return nil, e2 end
+            left = { kind = "binop", op = tok.op, raw_op = tok.raw, left = left, right = right }
+        end
+        return left
+    end
+
+    parseSum = function()
         local left, e = parseMul()
         if not left then return nil, e end
         while peek().type == "OP" and (peek().op == "+" or peek().op == "-") do
@@ -437,7 +459,7 @@ function Mathc.deps(ast)
         elseif node.kind == "binop" then
             walk(node.left)
             walk(node.right)
-        elseif node.kind == "call" then
+        elseif node.kind == "call" and node.name ~= "last" then -- last(u) is u of the frame before: no circle
             for _, arg in ipairs(node.args) do walk(arg) end
         end
     end
@@ -737,6 +759,8 @@ local function compileNode(node)
                 res = a / b
             elseif op == "^" then
                 res = a ^ b
+            elseif op == "<" then res = a < b and 1 or 0
+            elseif op == ">" then res = a > b and 1 or 0
             else
                 return nil, "unknown operator '" .. tostring(op) .. "'"
             end
@@ -993,6 +1017,8 @@ function Mathc.latex(ast)
             return Mathc.latex(ast.left) .. " + " .. Mathc.latex(ast.right)
         elseif ast.op == "-" then
             return Mathc.latex(ast.left) .. " - " .. Mathc.latex(ast.right)
+        elseif ast.op == "<" or ast.op == ">" then
+            return Mathc.latex(ast.left) .. " " .. ast.op .. " " .. Mathc.latex(ast.right)
         end
     elseif k == "call" then
         local name = ast.name
@@ -1004,6 +1030,10 @@ function Mathc.latex(ast)
             return "\\lfloor " .. Mathc.latex(ast.args[1]) .. " \\rfloor"
         elseif name == "ceil" then
             return "\\lceil " .. Mathc.latex(ast.args[1]) .. " \\rceil"
+        elseif name == "last" and #ast.args == 1 then
+            return Mathc.latex(ast.args[1]) .. "_{k-1}"
+        elseif name == "laplace" and #ast.args == 1 then
+            return "\\nabla^{2} " .. Mathc.latex(ast.args[1])
         end
         local rendered = {}
         for i, a in ipairs(ast.args) do rendered[i] = Mathc.latex(a) end
@@ -1045,6 +1075,8 @@ function Mathc.unicode(ast)
             return Mathc.unicode(ast.left) .. " + " .. Mathc.unicode(ast.right)
         elseif ast.op == "-" then
             return Mathc.unicode(ast.left) .. " − " .. Mathc.unicode(ast.right)
+        elseif ast.op == "<" or ast.op == ">" then
+            return Mathc.unicode(ast.left) .. " " .. ast.op .. " " .. Mathc.unicode(ast.right)
         elseif ast.op == "*" then
             local sym = ast.raw_op == "×" and "×" or "·"
             return Mathc.unicode(ast.left) .. sym .. Mathc.unicode(ast.right)

@@ -30,6 +30,7 @@ local function different(bb, r) -- how many of the pixels of r on the screen are
 end
 os.execute("mkdir -p " .. OUT .. "/books; for i in $(seq 1 400); do echo \"Line $i of a long book, with enough words that it wraps at the edge of the page and shows its width.\"; done > " .. OUT .. "/books/lens.txt")
 G_reader_settings:saveSetting("keyboard_mode", "split")
+G_reader_settings:saveSetting("keyboard_lens", true) -- the blur is what comes with UniOS: keyboardBlur.lua
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
 
 local whole, before, dialog, keyboard, got, home

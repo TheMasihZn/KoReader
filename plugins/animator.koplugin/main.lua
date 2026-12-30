@@ -2,9 +2,12 @@
 Animator: a text in a fire (apps/kos/animator.lua). The letters can be chosen and stretched (apps/kos/letters.lua); the fire is only on the line
 around them. The screen is the one of all simulations (apps/kos/simwindow.lua). It opens with the formula of the start of UniOS (motto.txt, a copy of
 the one that tools/motto.py in IntellijCommunityAndroid writes). File: <home>/animator/animator.record; lines are only added to it.
+Fire is the animation of UniOS and the first choice. Others are .formulas files in <Q>/formulas (apps/kos/formulafield.lua), made in IntelliJ or
+anywhere; they are seen only when they are chosen here.
 ]]
 local Animator = require("apps/kos/animator")
 local Blitbuffer = require("ffi/blitbuffer")
+local Field = require("apps/kos/formulafield")
 local Entropy = require("apps/kos/entropycalc")
 local Home = require("apps/kos/home")
 local LatexArt = require("apps/kos/latexart")
@@ -17,14 +20,79 @@ local _ = require("gettext")
 
 local App = WidgetContainer:extend{ name = "animator", is_doc_only = false }
 
-local cfg = { outline = 3, n = 32, heat = 5 }
+local FIRE = _("Fire")
+local cfg = { outline = 3, n = 32, heat = 5, formula = FIRE }
+local HEAT = { key = "heat", name = _("Heat"), min = 1, max = 9, step = 1 }
 local params = {
     { key = "outline", name = _("Line around the letters"), unit = "px", min = 1, max = 20, step = 1 },
     { key = "n", name = _("Tensor, n × n"), options = { 32, 48, 16 } },
-    { key = "heat", name = _("Heat"), min = 1, max = 9, step = 1 },
 }
-local formula = {} -- which entry of apps/kos/animations.lua each id is
+local COMMON = #params
+local CHOICE = { key = "formula", name = _("Animation"), options = { FIRE } } -- to be seen only when there is something to choose
+local formula = {} -- which formula each id is
 for _i, f in ipairs(require("apps/kos/animations")) do formula[f.id] = f end
+local own = {} -- the formulas from files, by the name of the file
+
+--- Every animation in <Q>/formulas, and the one in `file`, wherever it is. Gives back the name of that one, or what is wrong with it.
+local function library(file)
+    local lfs, folder = require("libs/libkoreader-lfs"), require("apps/kos/qfractal").here() .. "/formulas"
+    local options, name, wrong = {}, nil, nil
+    own = {}
+    local function take(path)
+        local f, errors = Field.read(util.readFromFile(path, "rb") or "")
+        if not f then return nil, errors[1] end
+        local called = path:match("([^/]*)%.[^.]*$")
+        while own[called] or called == FIRE do called = called .. " 2" end
+        own[called], options[#options + 1] = f, called
+        return called
+    end
+    if file then name, wrong = take(file) end
+    if lfs.attributes(folder, "mode") == "directory" then
+        for entry in lfs.dir(folder) do
+            local path = folder .. "/" .. entry
+            if entry:find("%.formulas$") and entry:sub(1, 1) ~= "." and path ~= file then take(path) end
+        end
+    end
+    table.sort(options)
+    table.insert(options, 1, FIRE)
+    CHOICE.options = options
+    return name, wrong
+end
+
+local function inputKey(input) return "in " .. cfg.formula .. " " .. input.name end
+
+--- The controls of the chosen animation: its inputs.
+local function controls()
+    for i = #params, COMMON + 1, -1 do params[i] = nil end
+    local f = own[cfg.formula]
+    if not f then cfg.formula = FIRE end
+    if #CHOICE.options > 1 then params[COMMON + 1] = CHOICE end
+    if not f or f.usesHeat then params[#params + 1] = HEAT end
+    for _i, input in ipairs(f and f.inputs or {}) do
+        local key = inputKey(input)
+        cfg[key] = cfg[key] or input.default
+        params[#params + 1] = { key = key, name = input.name, min = input.min, max = input.max, step = input.step }
+    end
+end
+
+--- The chosen animation, computed. One that can't be computed says why, and the fire is there again.
+local function burn()
+    local f = own[cfg.formula]
+    if f then
+        local values = {}
+        for _i, input in ipairs(f.inputs) do values[input.name] = cfg[inputKey(input)] end
+        f = f:with(values)
+        local ok, fire = pcall(Animator.fire, cfg.n, cfg.heat, f)
+        if ok then
+            formula[f.id] = f
+            return fire
+        end
+        UIManager:show(require("ui/widget/infomessage"):new{ text = cfg.formula .. ": " .. (type(fire) == "table" and fire.text or tostring(fire)) })
+        cfg.formula = FIRE
+        controls()
+    end
+    return Animator.fire(cfg.n, cfg.heat)
+end
 
 --- A letter, or an Arabic word, as shapes with 100 to the em. The ones of a text are often the same.
 local glyphs = {}
@@ -70,7 +138,7 @@ local function start(fire, text, kind)
     return s
 end
 
-local function make(text, kind) return start(Animator.fire(cfg.n, cfg.heat, formula.fire), text, kind) end
+local function make(text, kind) return start(burn(), text, kind) end
 
 local function advance(s)
     s.player:step()
@@ -226,9 +294,10 @@ end
 local function formulas(s)
     local moved = 0
     for count, sign in s.player.change:gmatch("(%d*)(%D)") do if sign ~= "." then moved = moved + (tonumber(count) or 1) end end
+    local f = formula[s.player.fire.id]
     return {
         ("S_{%d}: H = %.3f bits%s"):format(s.player.k, s.H, s.dS and (", \\Delta S = %+.3f"):format(s.dS) or ""),
-        formula[s.player.fire.id].formula,
+        f and (f.tex and f.tex[#f.tex] or f.formula) or cfg.formula,
         _("Changes in this frame:") .. (" %d / %d"):format(moved, s.player.fire.n ^ 2),
         _("Tap a letter: its row, column, size or itself. Draw around letters to choose them; pull a side to stretch them."),
     }
@@ -292,25 +361,45 @@ end
 
 function App:open(file)
     local fire, text, kind
-    if file then
+    local formulas_file = file and file:find("%.formulas$")
+    local name, wrong = library(formulas_file and file)
+    if formulas_file then
+        if not name then
+            return UIManager:show(require("ui/widget/infomessage"):new{ text = wrong and _("Line") .. " " .. wrong.line .. ": " .. wrong.text
+                or _("There is no animation in this file.") })
+        end
+        cfg.formula = name
+    elseif file then
         fire, text, kind = Animator.read(util.readFromFile(file, "rb") or "")
         if not fire then
             return UIManager:show(require("ui/widget/infomessage"):new{ text = _("There is no animation in this file.") })
         end
-        cfg.n, cfg.heat = fire.n, fire.heat
+        cfg.n, cfg.heat, cfg.formula = fire.n, fire.heat, FIRE
+        if fire.id == "fire" then fire = nil end
     end
+    controls()
     local win
     win = SimWindow.open{
         id = "animator", fresh = file ~= nil,
         title = _("Animator"),
-        make = function() return make(text, kind) end,
+        before = function(record)
+            local f = record.values and record.values.formula
+            if own[f] then cfg.formula = f controls() end
+        end,
+        make = function() -- a formula that this device doesn't have is played as it is in the file
+            local s = fire and start(fire, text, kind) or make(text, kind)
+            fire = nil
+            return s
+        end,
         advance = advance, scene = scene, formulas = formulas, touch = touch,
         params = params, values = cfg,
         changed = function(s, name)
             if name == "outline" then return end
-            local new = start(Animator.fire(cfg.n, cfg.heat, formula.fire), s.text, s.kind)
+            local was = cfg.formula
+            if name == "formula" then controls() end
+            local new = start(burn(), s.text, s.kind)
             new.picked = s.picked
-            return new
+            return new, name == "formula" or was ~= cfg.formula
         end,
         keep = function(s)
             save(s)

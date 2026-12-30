@@ -69,10 +69,20 @@ local function appOf(widget)
 end
 
 local pending = {} -- id -> picture that still has to be written
+local written = {} -- id -> the pixels of the file, as a short number: most programs close as they were opened
+
+local function sum(bb)
+    local ffi, bit = require("ffi"), require("bit")
+    local data, h = ffi.cast("const uint32_t *", bb.data), 5381
+    for i = 0, tonumber(bb.stride) * bb:getHeight() / 4 - 1 do h = bit.bxor(bit.rol(h, 5), data[i]) * 1664525 % 4294967296 end
+    return bb:getWidth() .. "x" .. bb:getHeight() .. ":" .. h
+end
 local function store()
     if next(pending) then require("util").makePath(folder()) end
     for id, bb in pairs(pending) do
-        local ok, err = pcall(bb.writePNG, bb, pathOf(id))
+        local now = sum(bb)
+        local ok, err = true, nil
+        if written[id] ~= now or not require("libs/libkoreader-lfs").touch(pathOf(id)) then ok, err = pcall(bb.writePNG, bb, pathOf(id)) written[id] = ok and now or nil end
         if not ok then require("logger").warn("LastFrame: not written", id, err) end
         bb:free()
         pending[id] = nil

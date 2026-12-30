@@ -218,11 +218,18 @@ end
 
 FileManager.onPathChanged = FileManager.updateTitleBarPath
 
+-- The room the Windows look is built for.
+local function roomKey()
+    local a = require("apps/kos/winstyle").workArea(Screen:getWidth(), Screen:getHeight())
+    return table.concat({ a.x, a.y, a.w, a.h }, ",")
+end
+
 function FileManager:setupLayout()
     self.show_parent = self.show_parent or self
     local Explorer = require("apps/kos/winexplorer")
     local windows_look = Explorer.enabled()
     self.windows_look = windows_look
+    self.built_for = windows_look and roomKey()
     self.title_bar = windows_look and Explorer.header(self) or TitleBar:new{
         show_parent = self.show_parent,
         fullscreen = "true",
@@ -965,8 +972,23 @@ function FileManager:onScreenResize()
 end
 
 --- A bar at the side or a docked window took or gave back space (apps/kos/windows.lua).
+-- Under another page nothing of it is seen, and mostly the space is back before it is: it waits until it is painted.
 function FileManager:onWorkAreaChanged()
-    if self.windows_look then self:onScreenResize() end
+    if not self.windows_look then return end
+    local stack = UIManager._window_stack
+    for i = #stack, 1, -1 do
+        if stack[i].widget == self then break end
+        if stack[i].widget.covers_fullscreen then self.room_changed = true return end
+    end
+    self:onScreenResize()
+end
+
+function FileManager:paintTo(...)
+    if self.room_changed then
+        self.room_changed = nil
+        if self.windows_look and self.built_for ~= roomKey() then self:reinit() end
+    end
+    return InputContainer.paintTo(self, ...)
 end
 
 -- So that the key navigation shortcuts apply right away.

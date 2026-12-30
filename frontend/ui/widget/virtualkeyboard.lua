@@ -285,7 +285,7 @@ function VirtualKey:init()
     self[1] = FrameContainer:new{
         margin = 0,
         bordersize = self.bordersize,
-        background = Blitbuffer.COLOR_WHITE,
+        background = not self.keyboard.glass and Blitbuffer.COLOR_WHITE or nil, -- glass: what is behind is blurred (apps/kos/keyblur.lua)
         radius = 0,
         padding = 0,
         allow_mirroring = false,
@@ -343,6 +343,7 @@ function VirtualKey:init()
 end
 
 function VirtualKey:paintTo(...)
+    self.lit = self[1].inner_bordersize > 0
     InputContainer.paintTo(self, ...)
 
     -- Fudge self.dimen to include the padding, to make sure said padding is covered by our ges_events range...
@@ -403,6 +404,15 @@ function VirtualKey:update_keyboard(want_flash, want_a2)
         local refresh_type = "ui"
         if want_a2 then
             refresh_type = "a2"
+        end
+        if self.keyboard.glass and not self[1].background then -- no paper to paint over the highlight: turned round and back again
+            local lit = self[1].inner_bordersize > 0
+            if lit ~= (self.lit or false) then
+                require("apps/kos/keyblur").frame(Screen.bb, self[1].dimen, self.focused_bordersize)
+                self.lit = lit
+                UIManager:setDirty(nil, refresh_type, self[1].dimen)
+            end
+            return
         end
         -- Only repaint the key itself, not the full board...
         -- NOTE: We use self[1] (i.e., FrameContainer),
@@ -1199,6 +1209,7 @@ end
 function VirtualKeyboard:addKeys()
     self:free() -- free previous keys' TextWidgets
     self.layout = {}
+    self.glass = require("apps/kos/keyblur").on()
     self.gap_rect = nil -- set again by a split layout
     self.halves_rect = nil
     self.width, self.label_size = self.room_w or self.width, nil
@@ -1256,6 +1267,7 @@ function VirtualKeyboard:addKeys()
     local strip = self:_headerRow((halves and math.floor(cols * per_key / 2) * q + (self.stick_side == "left" and self.stick_w or 0)
         or thumb_plan and self.width - 2 * self.edge or keys_w) - 2 * self.key_padding)
     local strip_h = strip and math.ceil((strip:getSize().h + self.key_padding) / q) * q or 0
+    if strip and self.glass then require("apps/kos/keyblur").clear(strip) end
     if strip then
         strip = CenterContainer:new{ dimen = Geom:new{ w = strip:getSize().w, h = strip_h - self.key_padding }, strip }
     end
@@ -1381,7 +1393,7 @@ function VirtualKeyboard:addKeys()
         bordersize = self.edge - self.padding,
         -- no line round the keyboard either, except when it floats
         color = self:_paper() == Blitbuffer.COLOR_WHITE and not (KbdPlace and KbdPlace.mode() == "floating") and Blitbuffer.COLOR_WHITE or nil,
-        background = self:_paper(),
+        background = not self.glass and self:_paper() or nil,
         radius = 0,
         padding = self.padding,
         allow_mirroring = false,
@@ -1531,7 +1543,7 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     local function frame(group)
         local gs = group:getSize()
         return FrameContainer:new{
-            margin = 0, bordersize = self.edge - self.padding, background = bg, color = bg, radius = 0,
+            margin = 0, bordersize = self.edge - self.padding, background = not self.glass and bg or nil, color = bg, radius = 0,
             padding = self.padding, allow_mirroring = false,
             CenterContainer:new{ dimen = Geom:new{ w = gs.w, h = inner_h }, group },
         }
