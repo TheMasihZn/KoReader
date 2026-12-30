@@ -31,6 +31,7 @@ void qcore_present(uint8_t *out, size_t out_stride, const uint8_t *page, size_t 
 void qcore_shade(uint8_t *page, size_t stride, size_t w, size_t h, uint8_t light);
 void qcore_grow(uint8_t *out, size_t out_stride, const uint8_t *picture, size_t picture_stride, int32_t w, int32_t h,
                 const int32_t *from, const int32_t *to, int32_t radius, uint32_t seen);
+void qcore_blur(uint8_t *out, size_t stride, size_t w, size_t h, float sigma, const int32_t *spans);
 ]]
 
 local ffi, lib
@@ -80,6 +81,17 @@ function QCore.grow()
         b[0], b[1], b[2], b[3] = to.x, to.y, to.w, to.h
         grow(ffi.cast("uint8_t *", out.data), out.stride, ffi.cast("uint8_t *", picture.data), picture.stride, out.w, out.h,
             a, b, radius, math.floor(seen * 256 + 0.5))
+    end
+end
+
+--- blur(bb, x, y, w, h, sigma, spans) in place, for a Blitbuffer of four bytes a pixel, or nil. spans: nil, or an int32_t array
+-- with x0, x1 for each row, counted from x.
+function QCore.blur()
+    if not QCore.load(os.getenv("QCORE_LIB")) then return end
+    local ok, blur = pcall(function() return lib.qcore_blur end)
+    if not ok then return end
+    return function(bb, x, y, w, h, sigma, spans)
+        blur(ffi.cast("uint8_t *", bb.data) + tonumber(bb.stride) * y + 4 * x, bb.stride, w, h, sigma, spans)
     end
 end
 

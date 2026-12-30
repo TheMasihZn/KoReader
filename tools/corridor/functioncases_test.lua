@@ -598,6 +598,14 @@ end
 local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
 local function rects(list) local o = {}; for i, r in ipairs(list or {}) do o[i] = rect(r) end; return o end
 
+function STEPS.keyboardBlur()
+    local KeyBlur = require("apps/kos/keyblur")
+    return {
+        number = function(text) return KeyBlur.number(text) or false end,
+        sigma = function(n, dp) return math.floor(KeyBlur.sigma(n, dp) * 1000 + 0.5) / 1000 end,
+    }
+end
+
 function STEPS.keyboardLens()
     local Lens = require("apps/kos/lens")
     local map

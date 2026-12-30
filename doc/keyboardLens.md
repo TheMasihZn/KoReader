@@ -13,7 +13,8 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | floating, reach | what is covered stands small and straight beside the keyboard, each row in its own row (`Lens.beside`); with the setting keyboard_lens_bent the content bends around it, like light around a black hole |
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
-The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, on by default).
+The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, off by default since 2026-12-30:
+masih wants only a blur behind the keys for now, functions/keyboardBlur.function). The two are never used together.
 
 ## Mapping 1: a bridge into the gap (option `smooth`)
 

@@ -1,0 +1,42 @@
+# Function: keyboardBlur.function
+
+## Input Contract
+
+Each example line is a list of steps `[name, arguments …]`.
+
+- `["number", text]`: a strength as typed or as stored in the file.
+- `["sigma", n, dp]`: a strength, and how many pixels one dp has.
+
+## Output Contract
+
+- `number`: the strength, 0 … 100, or false when the text is no number.
+- `sigma`: the standard deviation of the Gaussian blur in pixels.
+
+## Execution Behavior
+
+1. `number`: a comma is a decimal point; spaces and % are left out; less than 0 is 0, more than 100 is 100.
+2. `sigma` = 24 dp · (n / 100)². The square gives fine steps at the weak end, where letters are just about to become unreadable.
+3. The program below draws as always. Then the picture under the keys is blurred in place, in the screen's own memory, and the
+   keys are drawn on it without paper. Edges are mirrored, so nothing outside the area bleeds in and nothing gets dark.
+4. A wide blur is worked out on squares of 2, 4 or 8 pixels put together and drawn smoothly back: three running means with
+   fractional width. The cost hardly depends on the strength. A narrow one (under 2.5 pixels) uses the weights directly.
+5. Halves are blurred each on its own; a round touch area gives the first and last pixel of every row.
+6. A pressed key turns light and dark round and gets a thin line. What is below is not drawn again for that.
+7. When only the text beside the keyboard changes, the keyboard stays as it is. When something under it changes, all is drawn
+   again from below: a blur is never blurred a second time.
+8. Over another app, only the system may see its pixels: ask the system to blur behind the window (Android 12 and later:
+   Window.setBackgroundBlurRadius, radius = (sigma - 0.5) / 0.57735, at most 150). If it says it cannot, use the maker's own way
+   (Samsung: View.semSetBlurInfo). If there is none, paper with opacity 0.85 · n / 100.
+
+## Rules
+
+- No picture of the screen is kept, in memory or in a file, after the frame is drawn.
+- A docked keyboard has nothing behind it and keeps its paper.
+- The strength lies as plain text in settings/keyboard_blur; every window uses the same one and follows a change at once.
+- Never together with keyboardLens (bending or a small copy of what is covered).
+- At 0 % nothing is blurred and the keys stand on the clear picture; they are hard to read over text then.
+
+## Translate
+
+Keep `number` and `sigma` as they are and prove them with the example lines. For the blur itself use what the platform has
+(CSS backdrop-filter, a shader, the compositor); its result may differ by a few grey levels, not in width.
