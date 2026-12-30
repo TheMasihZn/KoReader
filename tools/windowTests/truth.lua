@@ -54,6 +54,10 @@ add("copied, steps open", says("steps are open"), function()
     check(get("haqq/Truth/" .. Truth.folderName(Device.model) .. "/notes.txt") == "notes", "it lies on حق")
     shot("steps")
     local t = G_reader_settings:readSetting("kos_truth_secret")
+    check(t.code == nil, "the code is not in the settings")
+    t.result.no_apps = true
+    check(App.headline(t):find("named no apps", 1, true), "no list of apps is said")
+    t.result.no_apps = nil
     check(t.result.whole and t.result.files == 2 and require("apps/kos/qsettings").isLocalKey("kos_truth_secret"), "the code stays on this device")
     check(not app.head.text:find("can be reset", 1, true), "no yes before the steps are done")
     os.execute("mkdir -p '" .. dir .. "/phone/Download/SandboxMemory'")
@@ -62,7 +66,7 @@ add("copied, steps open", says("steps are open"), function()
     for _, row in ipairs(app:rows(t)) do if row.text:find("sandbox") then row.callback() end end
     check(find(top(), "1 saved files are here"), "with their date")
     UIManager:close(top())
-    t.done = { chats = true, codes = true, people = true, bank = true, sandbox = true, account = true, second = true }
+    t.done = { chats = true, codes = true, people = true, bank = true, sandbox = true, account = true, second = true, walled = true, notes = true, folders = true, card = true }
     check(App.headline(t):find("can be reset", 1, true), "all done")
     t.result.at = os.time() - 7200
     check(not App.headline(t):find("can be reset", 1, true) and App.headline(t):find("once more", 1, true), "an old copy is not enough")
