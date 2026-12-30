@@ -347,7 +347,7 @@ function UIManager:close(widget, refreshtype, refreshregion, refreshdither)
         Input.allow_concurrent_taps = top_widget.allow_concurrent_taps == true
         Input.tap_interval_override = top_widget.tap_interval_override
     end
-    if dirty and not widget.invisible then
+    if dirty and not widget.invisible and not widget.in_line then -- UniOS: in_line = nothing lay over the page (apps/kos/statusline.lua)
         -- schedule the remaining visible (i.e., uncovered) widgets to be painted
         for i = start_idx, #self._window_stack do
             self:setDirty(self._window_stack[i].widget)

@@ -51,7 +51,12 @@ add(5, function()
         local work = InfoMessage:new{ text = "Loading…" }
         UIManager:show(work)
         check(page() == before and StatusLine.message().text == "Loading…", "work is told in the line")
+        UIManager:forceRePaint()
+        local real, others = UIManager.setDirty, 0
+        UIManager.setDirty = function(self, w, ...) if w == base and select("#", ...) == 0 then others = others + 1 end return real(self, w, ...) end -- the bar names its own part
         UIManager:close(work)
+        UIManager.setDirty = real
+        check(others == 0, "its end paints no page again")
         check(StatusLine.message() == nil, "and goes with the work")
         local keep = InfoMessage:new{ text = "This has to be read." }
         UIManager:show(keep)
