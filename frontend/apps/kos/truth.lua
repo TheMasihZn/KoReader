@@ -227,39 +227,47 @@ function Truth.safe(path)
     end))
 end
 
-local function inLua(path, tick)
+local function inLua(path, size, tick)
     local f = io.open(path, "rb")
     if not f then return nil end
     local h = sha2().sha256()
     while true do
-        local b, wrong = f:read(Truth.CHUNK)
+        local b, wrong
+        if size > 0 then b, wrong = f:read(math.min(Truth.CHUNK, size)) end
         if not b then
             f:close()
             return not wrong and h() or nil
         end
         h(b)
+        size = size - #b
         tick(0)
     end
 end
 
 --- The system's own program does it: Lua is up to a hundred times slower where LuaJIT may not compile.
-local function outside(path)
+local function outside(path, size)
     if path:find("[%c'\"\\$`]") then return nil end
-    local p = io.popen("sha256sum '" .. path .. "' 2>/dev/null")
-    local answer = p and p:read("*l")
-    if p then p:close() end
-    local sha = answer and answer:match("^(%x+)%s")
-    return sha and #sha == 64 and sha or nil
+    local function ask(command)
+        local p = io.popen(command)
+        local answer = p and p:read("*l")
+        if p then p:close() end
+        local sha = answer and answer:match("^(%x+)%s")
+        return sha and #sha == 64 and sha or nil
+    end
+    local sha = ask("sha256sum '" .. path .. "' 2>/dev/null")
+    if not sha or lfs.attributes(path, "size") == size then return sha end
+    -- it grew meanwhile. When head fails, the word behind it makes a sum that no file has.
+    return ask(("{ head -c %d '%s' || echo failed; } 2>/dev/null | sha256sum"):format(size, path))
 end
 
---- The sum of a file, and its size; nil when it can't be read. tick(0) comes while it takes long, tick(size) at the end.
+--- The sum of a file as long as it is now, also when it grows meanwhile, and its size; nil when it can't be read. tick(0) comes while it takes long, tick(size) at the end.
 function Truth.sum(path, tick)
     tick = tick or function() end
     local size, sha = lfs.attributes(path, "size"), nil
     if not size then return nil end
     if size > Truth.LONG then -- beside this process, so that the other side hears something meanwhile
         local util = require("ffi/util")
-        local pid, fd = util.runInSubProcess(function(_pid, out) util.writeToFD(out, outside(path) or "-", true) end, true)
+        local pid, fd = util.runInSubProcess(function(_pid, out) util.writeToFD(out, outside(path, size) or "-", true) end, true)
         if pid then
             while util.getNonBlockingReadSize(fd) == 0 and not util.isSubProcessDone(pid) do
                 util.usleep(200000)
@@ -270,8 +278,8 @@ function Truth.sum(path, tick)
             util.isSubProcessDone(pid, true)
             sha = sha and sha:match("^%x+$")
         end
-    elseif size > Truth.CHUNK then sha = outside(path) end
-    sha = sha or inLua(path, tick)
+    elseif size > Truth.CHUNK then sha = outside(path, size) end
+    sha = sha or inLua(path, size, tick)
     if sha then tick(size) end
     return sha, size
 end
@@ -824,7 +832,7 @@ function Truth.send(o)
             return false
         end
         -- what this work itself writes all the time
-        local own = { [tostring(o.state)] = true, [tostring(o.state) .. ".new"] = true, [tostring(o.secret)] = true }
+        local own = { [tostring(o.gate)] = true, [tostring(o.gate) .. ".read"] = true, [tostring(o.state)] = true, [tostring(o.state) .. ".new"] = true, [tostring(o.secret)] = true }
         local function round()
             local again = {}
             local extra = o.extra and o.extra() or {}
@@ -844,7 +852,9 @@ function Truth.send(o)
             -- equal files need no room, so more may fit than it seems; when it really does not, F says so
             for _, e in ipairs(list) do
                 if not e.known then
+                    local before = done + e.size
                     local ok, new = one(e)
+                    done = before -- also one that needed no sending, or more than one
                     if ok == nil then r.unread[#r.unread + 1] = e.path
                     elseif new or not ok then again[#again + 1] = e.path end
                     if ok == false then r.moving[#r.moving + 1] = e.path end
