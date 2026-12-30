@@ -319,6 +319,29 @@ local function glyphData(rings)
     return data .. ("\0"):rep(-#data % 4), count, x0, y0, x1, y1, #rings
 end
 
+IconFont.glyphData = glyphData
+
+--- A TrueType file of its tables, { [tag] = data }: the places, the sums, and the sum of all in head.
+function IconFont.file(tables)
+    local order = {}
+    for tag in pairs(tables) do order[#order + 1] = tag end
+    table.sort(order)
+    local n, power, steps = #order, 1, 0
+    while power * 2 <= n do power, steps = power * 2, steps + 1 end
+    local head, body, offset = { u32(0x10000), u16(n), u16(power * 16), u16(steps), u16((n - power) * 16) }, {}, 12 + 16 * n
+    local headAt
+    for _, tag in ipairs(order) do
+        local data = tables[tag]
+        if tag == "head" then headAt = offset end
+        head[#head + 1] = tag .. u32(sum32(data)) .. u32(offset) .. u32(#data)
+        data = data .. ("\0"):rep(-#data % 4)
+        body[#body + 1], offset = data, offset + #data
+    end
+    local file = concat(head) .. concat(body)
+    local fix = (0xB1B0AFBA - sum32(file)) % 4294967296
+    return file:sub(1, headAt + 8) .. u32(fix) .. file:sub(headAt + 13)
+end
+
 --- A TrueType file. glyphs: { { code =, name =, rings = }, … }; family: its name; version: a number such as 1.2
 function IconFont.ttf(glyphs, family, version)
     local EM = IconFont.EM
@@ -389,23 +412,7 @@ function IconFont.ttf(glyphs, family, version)
             .. ("\0"):rep(8) .. u16(0) .. u16(#list),
         maxp = u32(0x10000) .. u16(#list) .. u16(points) .. u16(contours) .. u16(0) .. u16(0) .. u16(2) .. ("\0"):rep(16),
     }
-    local order = {}
-    for tag in pairs(tables) do order[#order + 1] = tag end
-    table.sort(order)
-    local n, power, steps = #order, 1, 0
-    while power * 2 <= n do power, steps = power * 2, steps + 1 end
-    local head, body, offset = { u32(0x10000), u16(n), u16(power * 16), u16(steps), u16((n - power) * 16) }, {}, 12 + 16 * n
-    local headAt
-    for _, tag in ipairs(order) do
-        local data = tables[tag]
-        if tag == "head" then headAt = offset end
-        head[#head + 1] = tag .. u32(sum32(data)) .. u32(offset) .. u32(#data)
-        data = data .. ("\0"):rep(-#data % 4)
-        body[#body + 1], offset = data, offset + #data
-    end
-    local file = concat(head) .. concat(body)
-    local fix = (0xB1B0AFBA - sum32(file)) % 4294967296
-    return file:sub(1, headAt + 8) .. u32(fix) .. file:sub(headAt + 13)
+    return IconFont.file(tables)
 end
 
 ---------------------------------------------------------------- on the device
@@ -513,7 +520,7 @@ function IconFont.newIcons(shared)
     return out
 end
 
--- The words of the user as glyphs. What was made is kept, so a new word costs only its own time.
+-- The words of the user as glyphs, and the letters in the user's own hand: a letter is a word too (apps/kos/handletters.lua). What was made is kept, so a new word costs only its own time.
 local wordGlyphs, wordsBuilt = {}, nil
 local function wordList()
     local ok, words = pcall(function() return require("apps/kos/wordicons").words().words end)
@@ -521,6 +528,8 @@ local function wordList()
     for key, r in pairs(ok and words or {}) do
         if not r.retired and r.series then list[#list + 1] = { name = "word." .. key, form = r.form, series = r.series } end
     end
+    local fine, letters = pcall(function() return require("apps/kos/handletters").icons(IconFont.EM, LOW) end)
+    for _, l in ipairs(fine and letters or {}) do list[#list + 1] = l end
     table.sort(list, function(a, b) return a.name < b.name end)
     local mark = {}
     for i, w in ipairs(list) do mark[i] = w.name .. "\t" .. w.form end
@@ -530,7 +539,7 @@ end
 local function wordGlyph(w)
     local had = wordGlyphs[w.name]
     if not had or had.form ~= w.form then
-        had = { form = w.form, name = w.name, data = { glyphData(require("apps/kos/wordsigns").rings(w.series, IconFont.EM, LOW)) } }
+        had = { form = w.form, name = w.name, data = { glyphData(w.rings and w.rings() or require("apps/kos/wordsigns").rings(w.series, IconFont.EM, LOW)) } }
         wordGlyphs[w.name] = had
         return had, true
     end

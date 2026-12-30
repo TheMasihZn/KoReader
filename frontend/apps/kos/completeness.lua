@@ -26,7 +26,7 @@ M.PROGRAMS = {
     -- made for UniOS
     { "alm" }, { "alphabet" }, { "animator" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "connect", "it is an app of its own, opened by Android" }, { "debugger" }, { "dice" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "energy" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gaze", "it is a screen of Android, looked up there" }, { "gdrive" },
-    { "gemma" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "laptop", "it is a screen of Android, looked up there" }, { "latexsymbols" }, { "latexview" },
+    { "gemma" }, { "handwriting" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "laptop", "it is a screen of Android, looked up there" }, { "latexsymbols" }, { "latexview" },
     { "lightlab" }, { "livestate" }, { "lockscreen", "it is a screen of Android, looked up there" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "masterrecord" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
     { "quicktoggles" }, { "readingcomfort" }, { "reminders" }, { "restbot" }, { "servicecenter" }, { "share" },
     { "sandbox", "it is an app of its own, opened by Android" }, { "sheets" }, { "snapshot" }, { "studio" }, { "tasks" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "truth" }, { "updates" }, { "versions" },
