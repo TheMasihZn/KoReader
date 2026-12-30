@@ -63,12 +63,17 @@ The test for it: tools/windowTests/run.sh once.
 
 What each feature costs in the repaired version (SET= switches it off): movement 130 for opening and closing; the last pictures 29;
 the always-open keyboard 10; the colours of the theme 5, and 6 of the 14 of turning a page (8.4 without, as much as KOReader alone).
-The rest against UniOS 74 is mostly Home, 17 for each picture instead of 4.
+The rest against UniOS 74 is mostly Home, 15.6 for each picture instead of 4.
+
+A picture of Home: 15.6, now 12.7 (middle of three, keyboard open). The list of programs was made three times for one picture and is made once
+(Style.withApps); a text is laid out once and kept until the fonts are loaded again (`word` in winstyle.lua), for every page that uses the
+painter. The nine pictures compared are the same in every pixel, touch areas too. What is left, by share: the colours of the theme 4.1,
+copying the ground 1.6, the programs 2.3, the keyboard, taskbar and controls most of the rest. No part is painted twice any more.
 
 Still done twice or for nothing (open):
 - Android colours the whole window for each letter: 11.0 instead of 1.54. Taking the refreshed part only (as on a computer) left old pixels on the screen
   in 6 of 7 window tests, because some windows paint outside the part they announce. First every program must announce what it paints.
-- Home makes its list of programs anew for each picture (13 % of it). In 40 seconds of rest 8 of 9 frames were the same as the one before.
+- In 40 seconds of rest 8 of 9 frames of Home were the same as the one before.
 
 ## Translate
 

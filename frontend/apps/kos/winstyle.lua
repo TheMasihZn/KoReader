@@ -493,28 +493,41 @@ function Painter:name(str, x, y, w, rgb, opts)
     return second and h + self:text(second, x, y + h, w, rgb, opts) or h
 end
 
+-- Texts already laid out: the same names stand on a page each time it is painted. Kept until the fonts are loaded again.
+local words = { n = 0, by = {} }
+local WORDS = 600
+local function word(str, face, bold, w)
+    local faces = require("ui/font").faces
+    if words.faces ~= faces or words.n >= WORDS then
+        for _, t in pairs(words.by) do t:free() end
+        words = { faces = faces, n = 0, by = {} }
+    end
+    local key = table.concat({ face.hash, bold and "b" or "", w or "", str }, "\0")
+    local t = words.by[key]
+    if not t then
+        t = Style.fit{ text = str, face = face, bold = bold, max_width = w, padding = 0 }
+        words.by[key], words.n = t, words.n + 1
+    end
+    return t
+end
+
 --- One line of text. opts: size, bold, align ("left" | "center" | "right" within w). Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
     if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
     local face = require("ui/font"):getFace("cfont", opts.size or 14)
-    local t = Style.fit{ text = str or "", face = face, bold = opts.bold, max_width = w, fgcolor = Style.color(rgb), padding = 0 }
+    local t = word(tostring(str or ""), face, opts.bold, w)
+    t.fgcolor = Style.color(rgb)
     local s = t:getSize()
     local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
     if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end
     t:paintTo(self.bb, self.x + x + dx, self.y + y)
-    t:free()
     return s.h
 end
 
 --- Width of a text drawn with these opts.
 function Painter:measure(str, opts)
-    local TextWidget = require("ui/widget/textwidget")
-    local face = require("ui/font"):getFace("cfont", opts and opts.size or 14)
-    local t = TextWidget:new{ text = str or "", face = face, bold = opts and opts.bold, padding = 0 }
-    local w = t:getSize().w
-    t:free()
-    return w
+    return word(tostring(str or ""), require("ui/font"):getFace("cfont", opts and opts.size or 14), opts and opts.bold):getSize().w
 end
 
 --- How high one line of such text is.
@@ -706,8 +719,17 @@ end
 
 ---------------------------------------------------------------- opening apps
 
+local shared
 function Style.apps()
-    return Style.unique(require("apps/kos/appregistry"):getApps())
+    return shared or Style.unique(require("apps/kos/appregistry"):getApps())
+end
+
+--- Runs draw(); until it is done, all that asks for the programs gets the same list.
+function Style.withApps(draw)
+    shared = Style.apps()
+    local ok, err = pcall(draw)
+    shared = nil
+    if not ok then error(err, 0) end
 end
 
 --- Opens an app through the launcher plugin, which closes the desktop first.
