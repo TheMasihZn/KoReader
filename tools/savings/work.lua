@@ -6,6 +6,8 @@ local function cpu() ffi.C.clock_gettime(2, ffi.cast("void *", ts)) return tonum
 local function mem(k) for l in io.lines("/proc/self/status") do local v = l:match("^" .. k .. ":%s+(%d+)") if v then return tonumber(v) / 1024 end end end
 local U, Event, Dev = require("ui/uimanager"), require("ui/event"), require("device")
 local Screen = Dev.screen
+-- a computer searches all folders for Android's module at each question; on a phone it is there
+package.preload.android = package.preload.android or function() error("module 'android' not found") end
 local function out(...) io.stderr:write("BENCH ", table.concat({ ... }, " "), "\n") end
 require("document/credocument").getEPubCFIFromXPointer = function() end
 local function has(m) local ok, r = pcall(require, m) return ok and r or nil end
