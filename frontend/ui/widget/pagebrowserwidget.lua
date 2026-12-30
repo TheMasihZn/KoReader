@@ -193,6 +193,14 @@ function PageBrowserWidget:init()
     self:updateLayout()
 end
 
+--- UniOS: the keyboard has gone, the phone was unfolded, another zoom: laid out again, on the same page.
+function PageBrowserWidget:onScreenResize()
+    local edited = self.editable_stuff_edited
+    self:init()
+    self.editable_stuff_edited = edited
+    UIManager:setDirty(self, "ui")
+end
+
 function PageBrowserWidget:registerKeyEvents()
     if Device:hasKeys() then
         if Device:hasDPad() and not Device:useDPadAsActionKeys() then

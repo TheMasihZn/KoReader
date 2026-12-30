@@ -880,6 +880,14 @@ function BookMapWidget:init()
     self:update()
 end
 
+--- UniOS: as in PageBrowserWidget.
+function BookMapWidget:onScreenResize()
+    local edited = self.editable_stuff_edited
+    self:init()
+    self.editable_stuff_edited = edited
+    UIManager:setDirty(self, "ui")
+end
+
 function BookMapWidget:registerKeyEvents()
     if Device:hasKeys() then
         if Device:hasDPad() and not Device:useDPadAsActionKeys() then

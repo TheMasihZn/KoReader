@@ -63,6 +63,26 @@ local steps = {
     function() open("entropy") end,
     function() shown("entropy", 61) swipe("west") swipe("west") end,
     function() check(top().focus_page == 3 and thumbnails() == 1, "two further: " .. tostring(top().focus_page)) shot("third") swipe("east") end,
+    function() -- the keyboard comes and goes: another height
+        local w, height, all = top(), Screen.getHeight, Screen:getHeight()
+        local page = w.focus_page
+        local function room(h)
+            Screen.getHeight = function(self) return math.min(h, height(self)) end
+            w:handleEvent(require("ui/event"):new("ScreenResize"))
+            Screen.getHeight = height
+            check(w.dimen.h == h and w[1].height == h and w.focus_page == page, "the page browser takes the height there is, on the same page: " .. w.dimen.h .. " of " .. h)
+        end
+        room(math.floor(all * 0.7))
+        room(all)
+        w:openBookMap(page)
+        w = top()
+        page = w.focus_page
+        room(math.floor(all * 0.7))
+        room(all)
+        w:onClose()
+        check(top().nb_grid_items, "back in the page browser")
+    end,
+    function() check(thumbnails() == 1, "its picture is there again") shot("resized") end,
     function() check(top().focus_page == 2, "one back") top():onPinch(nil, { direction = "diagonal" }) end,
     function() check(top().nb_grid_items == 4 and thumbnails() == 4, "two fingers show more") shot("more") end,
     function()
