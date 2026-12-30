@@ -21,6 +21,7 @@ local WHY = {
     network = _("The connection broke off. Is حق on the same Wi-Fi, with this program open?"),
     find = _("حق was not found in this Wi-Fi. Open this program there and leave it open. Or type its address after the code."),
     code = _("This is not the code that حق shows."), busy = _("حق is busy with another phone. This one goes on by itself afterwards."),
+    right = _("Android hides the files of other apps from UniOS, without saying so. Give UniOS the right \"All files access\" (Android's settings, Apps, UniOS, Permissions), then start again."),
     full = _("There is no room left. Everything copied so far stays."), process = _("The work was ended by Android. Start it again, it goes on where it stopped."),
 }
 -- What no program can copy without root. All of them are to be ticked by hand.
@@ -119,8 +120,8 @@ end
 local function extra()
     local base = private()
     if not base then return {} end
-    local out, closed = Truth.inside(base)
-    out.closed = closed
+    local out, closed, odd = Truth.inside(base)
+    out.closed, out.odd = closed, odd
     if not parts then
         parts = {}
         for _i, a in ipairs(Truth.apps(ask("pm list packages -3 -f 2>/dev/null"))) do
@@ -135,10 +136,26 @@ local function extra()
 end
 App._extra = extra
 
+--- May UniOS see all files? Without "All files access" Android 11 and newer leave the files of other apps out of a folder, with no error.
+-- Asked here and not in the process beside UniOS: there is no Java there. When Android gives no answer, the answer is no.
+function App.sees()
+    local ok, android = pcall(require, "android")
+    if not ok or type(android) ~= "table" or not android.jni then return true end
+    if android.app.activity.sdkVersion < 30 then return true end -- a folder without the right says so itself
+    local fine, yes = pcall(function()
+        return android.jni:context(android.app.activity.vm, function(jni) return jni:callStaticBooleanMethod("android/os/Environment", "isExternalStorageManager", "()Z") end)
+    end)
+    return fine and yes == true
+end
+
 local run -- { job, state, kind }: one work at a time
 
 function App:start(kind, work, done)
     if run then return end
+    if not App.sees() then
+        self.wrong = WHY.right
+        return self:again()
+    end
     local state = data() .. "/truth-" .. kind .. ".state"
     os.remove(state)
     awake(true)
@@ -164,7 +181,7 @@ function App:stop()
 end
 
 local function options(t, state)
-    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, seen = data() .. "/truth-seen.files", secret = secret(), extra = extra, port = App._port, own = App._own }
+    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, secret = secret(), extra = extra, port = App._port, own = App._own }
 end
 
 ---------------------------------------------------------------- what the user chooses
@@ -234,7 +251,7 @@ function App:send()
             if not r then return self:failed(why) end
             t = read()
             local function some(list) return { n = #list, unpack(list, 1, 50) } end
-            t.result = { at = r.at, files = r.files, bytes = r.bytes, whole = Truth.whole(r), no_apps = r.no_apps, unread = some(r.unread), missing = some(r.missing), closed = some(r.closed), moving = some(r.moving) }
+            t.result = { at = r.at, files = r.files, bytes = r.bytes, whole = Truth.whole(r), no_apps = r.no_apps, none = r.here == 0, odd = #r.odd, unread = some(r.unread), missing = some(r.missing), closed = some(r.closed), moving = some(r.moving) }
             save(t)
         end)
     end)
@@ -300,11 +317,13 @@ function App.headline(t, told, kind, wrong)
     local r = t.result
     if t.role == "truth" then return _("This phone is حق. It does not take files now.") end
     if not r then return _("One phone, named حق, keeps the files of all your phones. Choose what this phone is.") end
+    if r.none then return _("Do not reset this phone. UniOS saw no file on it at all, so nothing is proven.") end
     if not r.whole then return T(_("Do not reset this phone. %1 files are not on حق."), r.missing.n + r.unread.n + r.closed.n) end
     local open = 0
     for _i, s in ipairs(STEPS) do if not (t.done or {})[s[1]] then open = open + 1 end end
     local line = T(_("All %1 files (%2) that UniOS can see are on حق, read back on %3."), r.files, amount(r.bytes), day(r.at))
     if r.no_apps then line = line .. "\n" .. _("Android named no apps, so the apps themselves are not among them. Install them anew.") end
+    if (r.odd or 0) > 0 then line = line .. "\n" .. T(_("%1 links, pipes and the like are no files and were left out."), r.odd) end
     if open > 0 then return line .. "\n" .. T(_("Do not reset this phone yet: %1 steps are open."), open) end
     if os.time() - r.at > 3600 then return line .. "\n" .. _("Copy it once more just before the reset, for what is new since then.") end
     return line .. "\n" .. _("All steps are done. This phone can be reset.")

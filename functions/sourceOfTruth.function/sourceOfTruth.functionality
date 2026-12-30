@@ -37,6 +37,9 @@
 - A path that leads outside its folder is refused.
 - A folder Truth on the device itself is copied too: it was حق once and may hold the only files of others.
 - A name that the storage of حق can't take is changed there; the list keeps the real one. No file is left out because of its name.
+- The sums before "whole" are made in this run; same size and time prove nothing.
+- No file seen in the storage is never "whole". Without Android's right to all files nothing starts, because Android hides files silently.
+- Only "no such file" counts as deleted; any other error is "not read". Links and pipes are left out, and their number is said.
 - A folder that can't be read, also inside UniOS, means "not whole".
 - An app is all of its apk files (pm path), not base.apk alone.
 - Keys (.ssh, .git-credentials and the like) inside UniOS's private folder stay on their device. The code lies in the private folder, not in the settings.

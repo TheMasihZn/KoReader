@@ -76,7 +76,7 @@ local pid = server()
 util.sleep(1)
 local idA, idB = ("a1"):rep(16), ("b2"):rep(16)
 local function o(home, id, name, more)
-    local t = { home = home, id = id, name = name, code = code, address = "127.0.0.1", port = PORT, tries = 3, state = OUT .. "/" .. name .. ".state", seen = OUT .. "/" .. name .. ".seen" }
+    local t = { home = home, id = id, name = name, code = code, address = "127.0.0.1", port = PORT, tries = 3, state = OUT .. "/" .. name .. ".state" }
     for k, v in pairs(more or {}) do t[k] = v end
     return t
 end
@@ -119,6 +119,41 @@ util.terminateSubProcess(pid)
 util.isSubProcessDone(pid, true)
 pid = server()
 util.sleep(1)
+-- other content, same size, same second: the bytes decide
+put(A .. "/twin.txt", "one", 1600000000)
+r = T.send(o(A, idA, "A"))
+put(A .. "/twin.txt", "two", 1600000000)
+r = T.send(o(A, idA, "A"))
+check(r and T.whole(r) and get(H .. "/" .. T.store(H).phones[idA].files["twin.txt"].at) == "two", "same size and time, other content")
+os.remove(A .. "/twin.txt")
+-- nothing seen is nothing proven
+require("util").makePath(OUT .. "/void/folder")
+r = T.send(o(OUT .. "/void", ("c3"):rep(16), "V"))
+check(r and r.here == 0 and not T.whole(r), "no file at all is not whole")
+r = T.send(o(OUT .. "/void", ("c3"):rep(16), "V", { extra = function() return { { path = "Apps of this phone/x/base.apk", real = A .. "/new.txt" } } end }))
+check(r and r.files == 1 and not T.whole(r), "nor when only something from elsewhere came")
+-- links and pipes are counted
+require("util").makePath(OUT .. "/links")
+put(OUT .. "/links/f", "f")
+os.execute("cd '" .. OUT .. "/links' && ln -s f l && ln -s /nowhere d && mkfifo p")
+r = T.send(o(OUT .. "/links", ("d4"):rep(16), "L"))
+check(r and T.whole(r) and r.files == 1 and #r.odd == 3, "links and pipes are left out and counted")
+-- an error other than "no such file" is not a deleted file
+do
+    local attributes, look = lfs.attributes, lfs.symlinkattributes
+    local when
+    lfs.attributes = function(path, ...) if when and path == OUT .. "/links/f" then return nil, "Input/output error", 5 end return attributes(path, ...) end
+    when = true
+    r = T.send(o(OUT .. "/links", ("d4"):rep(16), "L"))
+    check(r and not T.whole(r) and r.unread[1] == "f", "a file with unreadable attributes is unread")
+    r = T.send(o(A, idA, "A", { extra = function() return { { path = "x", real = OUT .. "/links/f" } } end }))
+    check(r and not T.whole(r) and r.closed[1] == "x", "also one from elsewhere")
+    lfs.attributes, when = attributes, nil
+    lfs.symlinkattributes = function(path, ...) if path == OUT .. "/links/f" then return nil, "Input/output error", 5 end return look(path, ...) end
+    r = T.send(o(OUT .. "/links", ("d4"):rep(16), "L"))
+    check(r and not T.whole(r) and r.closed[1] == "f", "also in the walk")
+    lfs.symlinkattributes = look
+end
 -- a file here that can't be read (root reads everything, so a folder in its place)
 r = T.send(o(A, idA, "A", { extra = function() return { { path = "Apps of this phone/x/base.apk", real = A .. "/new.txt" }, { path = "gone", real = A .. "/none" } } end }))
 check(r and T.whole(r) and r.files == 7, "files from elsewhere come too")
@@ -150,10 +185,10 @@ check(r and T.whole(r) and get(H .. "/A/big3.bin") == more .. "3", "a wrong half
 
 -- a phone after its reset
 local list = T.phones(o(N, idA, "new"))
-check(#list == 2 and list[1].name == "A" and list[1].files == 9 and list[2].name == "A 2", "the phones on حق")
+check(#list == 4 and list[1].name == "A" and list[1].files == 10 and list[2].name == "A 2", "the phones on حق")
 put(N .. "/new.txt", "made after the reset")
 r = T.back(o(N, idA, "new", { from = list[1] }))
-check(r and #r.failed == 0 and r.beside == 1 and r.files == 9, "everything came back")
+check(r and #r.failed == 0 and r.beside == 1 and r.files == 10, "everything came back")
 check(get(N .. "/DCIM/فیلم ۱.jpg") == "picture, edited" and get(N .. "/DCIM/film.mp4") == big and lfs.attributes(N .. "/DCIM/film.mp4", "modification") == 1600000000, "the newest, with its time")
 check(get(N .. "/new.txt") == "made after the reset" and get(N .. "/Truth-back/A/new.txt") == "new", "what is there stays")
 r = T.back(o(N, idA, "new", { from = list[1] }))

@@ -40,6 +40,16 @@ add("start", now, function()
 end)
 add("the choice", says("Choose what this phone is"), function()
     shot("choice")
+    package.loaded.android = { app = { activity = { sdkVersion = 34 } }, jni = { context = function(_, _, f) return f({ callStaticBooleanMethod = function() return false end }) end } }
+    check(not App.sees(), "Android says no")
+    app:start("phone", function() end)
+    check(app.head.text:find("All files access", 1, true), "nothing starts without the right to all files")
+    package.loaded.android.jni.context = function() error("x") end
+    check(not App.sees(), "no answer is no")
+    package.loaded.android.jni.context = function(_, _, f) return f({ callStaticBooleanMethod = function() return true end }) end
+    check(App.sees(), "Android says yes")
+    package.loaded.android, app.wrong = nil, nil
+    app:again()
     find(app.window, "Copy this phone").callback()
     local d = top()
     check(find(d, "The code that") ~= nil, "it asks for the code")
@@ -57,7 +67,11 @@ add("copied, steps open", says("steps are open"), function()
     check(t.code == nil, "the code is not in the settings")
     t.result.no_apps = true
     check(App.headline(t):find("named no apps", 1, true), "no list of apps is said")
-    t.result.no_apps = nil
+    t.result.no_apps, t.result.odd = nil, 3
+    check(App.headline(t):find("3 links", 1, true), "links are counted")
+    t.result.odd, t.result.none = nil, true
+    check(App.headline(t):find("saw no file", 1, true), "no file at all")
+    t.result.none = nil
     check(t.result.whole and t.result.files == 2 and require("apps/kos/qsettings").isLocalKey("kos_truth_secret"), "the code stays on this device")
     check(not app.head.text:find("can be reset", 1, true), "no yes before the steps are done")
     os.execute("mkdir -p '" .. dir .. "/phone/Download/SandboxMemory'")
