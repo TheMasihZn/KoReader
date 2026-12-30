@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (86)
+## Plugins and apps (87)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -36,6 +36,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Dice** (app): [plugins/dice.koplugin](plugins/dice.koplugin) — Rolls without an end: how far the last 2 to 30,000 are from pure chance, what that says about the next one, and whether that forecast is any better than always saying 1/6. Fair, l…
 - **Diode rectifier** (app): [plugins/dioderectifier.koplugin](plugins/dioderectifier.koplugin) — A half-wave rectifier with a smoothing capacitor: voltages and diode current over time. Translated from a MATLAB program.
 - **DJAI** (app): [plugins/djai.koplugin](plugins/djai.koplugin) — Takes a song apart into vocals, drums, bass, guitar, piano and the rest, shows them, and plays the ones you want, so you can play along.
+- **Energy** (app): [plugins/energy.koplugin](plugins/energy.koplugin) — Where the energy of a charger goes: into the battery, into work, and as heat into the room and outside, in joules and euros. Chargers that only wait are counted too, and on a phon…
 - **Entropy** (app): [plugins/entropy.koplugin](plugins/entropy.koplugin) — Type the weights of events, positions and frames. The formula appears in LaTeX with your numbers put in, with the lowest and highest possible value. Labelled Shannon entropy until…
 - **Error inbox** (app): [plugins/errorinbox.koplugin](plugins/errorinbox.koplugin) — Collects every error in one place (Q/errors/inbox.jsonl): errors caught while you tap, KOReader's crash.log, and anything you share to Q/errors/shared. "Give me the errors" copies…
 - **Experiments** (app): [plugins/experiments.koplugin](plugins/experiments.koplugin) — Physical experiments you can run at home, with a control for every input and the results recalculated live. First one: the volume and density of an object with Archimedes' princip…
@@ -106,7 +107,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (221)
+## kos modules (222)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -153,6 +154,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **dotpath**: [frontend/apps/kos/dotpath.lua](frontend/apps/kos/dotpath.lua) — Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
 - **dragshape**: [frontend/apps/kos/dragshape.lua](frontend/apps/kos/dragshape.lua) — One shape that follows the finger, for everything that is dragged.
 - **drive**: [frontend/apps/kos/drive.lua](frontend/apps/kos/drive.lua) — Q on Google Drive, from UniOS itself: no Termux and no rclone. Every function here waits for the network, so it runs inside Net.job (apps/kos/telegramnet.lua), beside UniOS. Its T…
+- **energy**: [frontend/apps/kos/energy.lua](frontend/apps/kos/energy.lua) — Energy: one account in joules for charging, work, chargers that only wait, and what optimizations save (functions/energyAccount.function). Pure, tested by tests/kos/energytest.lua…
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **entropyframes**: [frontend/apps/kos/entropyframes.lua](frontend/apps/kos/entropyframes.lua) — Entropy frames: a chain of states, one page for each, turned over in KOReader's own page browser (functions/entropyFrames.function).
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
@@ -389,7 +391,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (210)
+## Tools and tests (215)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -524,6 +526,10 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/phonemePipeline/test_phonemePipeline.py](tools/phonemePipeline/test_phonemePipeline.py)
 - [tools/pieces.py](tools/pieces.py)
 - [tools/q/qsink.lua](tools/q/qsink.lua)
+- [tools/savings/pair.lua](tools/savings/pair.lua)
+- [tools/savings/prof.lua](tools/savings/prof.lua)
+- [tools/savings/run.sh](tools/savings/run.sh)
+- [tools/savings/work.lua](tools/savings/work.lua)
 - [tools/touchChannels/gazeCalibration.py](tools/touchChannels/gazeCalibration.py)
 - [tools/touchChannels/gazeTrack.py](tools/touchChannels/gazeTrack.py)
 - [tools/touchChannels/handTrack.py](tools/touchChannels/handTrack.py)
@@ -555,6 +561,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
 - [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
+- [tools/windowTests/energy.lua](tools/windowTests/energy.lua)
 - [tools/windowTests/entropyFrames.lua](tools/windowTests/entropyFrames.lua)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)

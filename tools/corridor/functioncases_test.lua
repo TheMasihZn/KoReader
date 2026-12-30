@@ -353,6 +353,21 @@ function STEPS.diceForecast()
     }
 end
 
+function STEPS.energyAccount()
+    local Energy = require("apps/kos/energy")
+    local function round(x, by) return math.floor(x * by + 0.5) end
+    return {
+        charge = function(o, minutes)
+            local e = Energy.new(o)
+            for _ = 1, minutes do e:advance(60) end
+            local a = e:account()
+            return { round(a.wall / 3600, 100), round(a.stored / 3600, 100), round(a.lost / 3600, 100), round(a.work / 3600, 100), round(a.waiting / 3600, 100), round(a.loss, 1000), round(a.by_time, 1000) }
+        end,
+        sum = function(jobs, price) local s = Energy.sum(jobs, price) return { round(s.joules, 1), round(s.measured, 1), s.unknown, round(100 * s.euros, 1000) } end,
+        left = function(parts) return round(Energy.left(parts), 10000) end,
+    }
+end
+
 function STEPS.qFolder()
     return {
         root = function(folders, koreader, storage, chosen)

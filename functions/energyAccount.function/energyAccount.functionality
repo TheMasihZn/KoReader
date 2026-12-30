@@ -1,0 +1,34 @@
+# Function: energyAccount.function
+
+## Input Contract
+
+`charge`: watts from the wall, the share of them that reaches the battery, battery (mAh, V, share at the start), watts of work done meanwhile, chargers that only wait and what each takes; then minutes.
+`sum`: jobs of any device, each with joules, or watts and seconds, and whether it was measured; price of a kWh.
+`left`: parts of the old consumption, each with its share and what each optimization leaves of it.
+
+## Output Contract
+
+The examples: `charge` = [wall, into the battery, lost in charging, work, waiting chargers] in hundredths of a Wh, then the loss and the loss judged by time, in thousandths. `sum` = [joules, measured joules, jobs without a value, thousandths of a cent]. `left` in ten-thousandths.
+
+## Execution Behavior
+
+1. Up to 80 % full the charger gives its full power, then less and less down to a tenth; full, only what the work needs.
+2. Of what the wall gives, `share` arrives. The work is fed first, the rest goes into the battery; when it is too little, the battery gives the rest.
+3. All that isn't in the battery is heat, that of the work too. It is first in the room and passes through its walls (a part e^(-t/3 h) stays).
+4. wall = battery + room + outside at every moment. The difference is shown; it is 0.
+5. The loss is the loss in charging divided by what the charger took. Work is not a loss.
+6. Judged by time: 1 - used / (full power x time to fill). It is too high, because a charger slows down at the end.
+7. Optimizations of the same piece of work multiply, separate pieces add up by their share.
+8. On a phone two looks at Android's charge counter times the voltage give the joules between them.
+
+## Rules
+
+- Lost energy is heat; it goes nowhere else. Information in a leak can be measured, but is no source of energy: reading it takes energy, and erasing a bit costs at least k T ln 2 = 2.8e-21 J at 20 °C.
+- The phone does not know what the wall gives. That number comes from a power meter in the socket; until then every setting is an assumption, and the program says so.
+- The shares of the three chargers are iFixit's measurements of 2024 with an iPhone (12.7 Wh from 18.25, 23.33 and 33.93 Wh), not of masih's phone.
+- A job without a value is counted as unknown, never guessed.
+- `left` is wrong where optimizations change each other's effect. Measure those together.
+
+## Translate
+
+`new`, `advance` and `account` first, with the examples; then `sum` and `left`. `battery` is different on each system.

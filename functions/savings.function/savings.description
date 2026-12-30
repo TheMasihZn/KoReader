@@ -1,0 +1,8 @@
+Measures what UniOS uses for the same work in different versions, and with each optimization switched off, alone and together.
+
+Why: masih, 2026-12-30: one unit for all optimizations, multiplied, added or however their effects combine, against what the phone used before.
+
+- Kind: work
+- Code: tools/savings/run.sh, tools/savings/work.lua, tools/savings/pair.lua, tools/savings/prof.lua, kernel/qcore/src/sky.rs
+- Uses: energyAccount.function (`left` combines the measured factors)
+- Check: cargo test --release --manifest-path kernel/qcore/Cargo.toml

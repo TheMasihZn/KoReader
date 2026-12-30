@@ -1,0 +1,6 @@
+[["charge",{"from":0,"idle":0},600]]
+[["charge",{"from":0.2,"work_w":2,"idle":3},90]]
+[["charge",{"from":0.2,"work_w":9,"idle":0},240]]
+[["sum",[{"device":"phone","joules":1800000,"measured":true},{"device":"laptop","watts":500,"seconds":3600},{"device":"kindle"}],0.3]]
+[["left",[{"share":1,"left":[0.7,0.8]}]]]
+[["left",[{"share":0.6,"left":[0.5]},{"share":0.2,"left":[0]}]]]

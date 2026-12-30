@@ -1,0 +1,52 @@
+# Function: savings.function
+
+## Input Contract
+
+Versions of UniOS, each in a folder of its own over the same KOReader release (tools/savings/run.sh says how), and the work to compare.
+
+## Output Contract
+
+Milliseconds of processor time (user + system, not the clock) for each piece of work, memory in MB. The examples hold the measured medians.
+
+## Execution Behavior
+
+1. Every version does the same: start, rest, show Files and Home, open and close a program, type a letter, open the keyboard, turn a page of the same book.
+2. The computer's own window is left out: a phone has none. The page is not turned round for the night, as on Android.
+3. Each piece is done 30 to 60 times and the middle value taken; each version three times, the middle again.
+4. Combinations of switches run in turns in one process (PAIR=1), so that a slow moment of the computer hits all alike.
+5. Look at the picture (SHOT=) and count the open windows before believing a number. A first round was thrown away: eight programs had stayed open.
+
+## Rules
+
+- Processor time on a computer is not energy on a phone. Joules come from the phone's battery (energyAccount.function).
+- Say so when a version uses more than the one before.
+- Don't multiply factors that were measured one by one unless a run with all of them agrees.
+
+Measured 2026-12-30, 1080 x 2340, processor milliseconds; "now" is 0eb3ee7f4, "new" is it with equal blocks copied in sky.rs:
+
+| work | KOReader alone | UniOS 74 | now | new |
+|---|---|---|---|---|
+| turn a page | 8.6 | 9.6 | 18.7 | 13.9 |
+| type a letter | 0.65 | 0.92 | 1.80 | 1.26 |
+| show Files anew | 3.9 | 6.8 | 16.2 | 10.0 |
+| show Home anew | - | 4.0 | 22.7 | 16.2 |
+| open the keyboard and close it | 8.5 | 17 | 87 | 49 |
+| open a program and close it | - | 21 | 276 | 263 |
+| start | 740 | 900 | 1270 | 1180 |
+| memory at the end, MB | 214 | 244 | 301 | 300 |
+
+UniOS 74 is without its bar here, which it shows on a phone only, so it did a little less than on a phone.
+
+Switches, from the quietest of three runs (the other two show the same): K equal blocks are copied, D only changed windows are painted, P only the changed part gets its colours (a computer; Android does the whole window).
+Page: none 27.9, K 23.6, D 16.3, all 12.5; the product of the single factors says 13.8, the sum of the single savings 12.1.
+Letter: none 28.4, K 24.2, D 19.9, P 28.2, all 1.54; the product says 16.8, ten times too much: P saves only once D is there.
+
+Still done twice or for nothing (open):
+- Android colours the whole window for each letter: 11.0 instead of 1.54. Taking the refreshed part only (as on a computer) left old pixels on the screen
+  in 6 of 7 window tests, because some windows paint outside the part they announce. First every program must announce what it paints.
+- Opening a program: 28 % is the growing picture, 30 % the colours of each of its frames, 5 % the saved picture. 16 of 115 frames were the same as the one before.
+- Home makes its list of programs anew for each picture (13 % of it). In 40 seconds of rest 8 of 9 frames were the same as the one before.
+
+## Translate
+
+The measuring is for this system; the rule in `row` of sky.rs is for any: a pixel that depends only on its input is copied when the input is the same.
