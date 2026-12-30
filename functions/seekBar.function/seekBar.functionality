@@ -22,6 +22,7 @@ A line below the content. The examples: `pageAt` (place of the finger along the 
 
 - No buttons for first, back, next and last. A long press on the line may offer to type a page.
 - Nothing stands at the right edge: the content has the full width.
+- For time there is another control, upright: timeBar.
 
 ## Translate
 

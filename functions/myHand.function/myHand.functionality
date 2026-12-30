@@ -1,0 +1,39 @@
+# Function: myHand.function
+
+## Input Contract
+
+Strokes of a finger or pen, lists of points, for one slot: a Latin or Greek letter, a figure, a sign, or a Persian letter without
+its dots. Units: the line is y = 0, y grows downwards, small letters are 50 high, capitals and figures 76. Width, height and
+softness in percent. The font that is there already, with the names of its glyphs. The examples are straight strokes
+(x y x y, off = how far the line may be from them) and their terms.
+
+## Output Contract
+
+The terms of each stroke, a0 b0 a1 b1 …, and the font, Regular and Bold, in which every written character is the user's own.
+What was not written stays as it was.
+
+## Execution Behavior
+
+1. Multiply the points by width and height. Take 256 points at the parts (1 - cos θ) / 2 of the way, θ = 0 … π: never the time.
+2. x(θ) = Σ a_k cos(k θ), y(θ) = Σ b_k cos(k θ). Add terms until the line is nowhere further than off = 0.35 + 4 (softness / 100)^1.5 from the
+   points, at most 48. A stroke shorter than 3 is a dot: only a0 and b0.
+3. Keep one line for each change in letters.jsonl, append only: the terms, and the points as they were written. The newest counts.
+4. Where a Persian letter joins the next one, lead the pen's end to the height -4 at the edge. A form that joins to the right and
+   was not written is made from the one that was: a stroke from the nearest place of the line to the right edge.
+5. Set the dots and signs: outside the letter as far from it as they were, inside at the same part of it; then move them away
+   until they are 11 from the line. é is the user's e with a sign.
+6. Follow the line with a round pen, 8.2 wide (Bold 12.4), and put the outline in the place of the old glyph. Rules, addresses and
+   all other glyphs of the font stay.
+7. Write the font under a new name and use it from then on. What is on the screen keeps the file it was drawn with.
+8. Every written letter is a word of the icon table (letter.پ) with an address, and its glyph is its icon.
+
+## Rules
+
+- Ask for as little as possible: 37 bodies are enough for all Persian letters, because dots and most joined forms are made.
+- Figures stay equally wide.
+- The points are kept as written: stretching and softness start from them, so nothing is lost by changing them.
+- The list of slots comes from tools/handSlots.py alone, for UniOS and for the web page.
+
+## Translate
+
+A cosine sum, a pen that widens a line, and a writer of TrueType's tables glyf, loca and hmtx. Check with HarfBuzz.

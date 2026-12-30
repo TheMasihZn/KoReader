@@ -1,0 +1,12 @@
+The one control for time in UniOS: an upright line, before is above, after is below; it stands near the thumb and can be put anywhere.
+
+Why: masih, 2026-12-30: time has only one direction, from top to bottom, as a formula is read; everything in the system where time is set or
+changed (films, animations, simulations) gets one control for it, upright, near the right corner where the fingers reach, and the user can
+put it at any place, because not everybody reaches that one.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/timebar.lua, frontend/apps/kos/simwindow.lua, frontend/apps/kos/ui/place.lua
+- Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js (U.time, U.past); Kotlin for Android screens, there too: motion/ (TimeBar.kt)
+- Used by: every program made with SimWindow (Animator, Music, Pendulums, Bodies, Light lab, Dice, Diode rectifier), the film player, the web program Simulations
+- Uses: quantum, themeColors (theme.json carries the place)
+- Check: luajit tests/kos/timebartest.lua, luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh timebar; there: :motion:testDebugUnitTest, npm test in apps/web-runtime

@@ -247,6 +247,16 @@ local function window(fresh)
         end,
         title = _("Music"), make = make, advance = advance, step = step, scene = scene, formulas = formulas,
         params = list, values = cfg, changed = changed, fps = 5,
+        time = {
+            now = function(sim) return sim.t end, length = function(sim) return sim.piece.seconds end,
+            say = function(t, length) return ("%d:%02d / %d:%02d"):format(math.floor(t / 60), t % 60, math.floor(length / 60), length % 60) end,
+            go = function(sim, t, last)
+                sim.playing = sim.playing or sim.since or sim.waiting -- quiet while the finger looks for the place
+                if sim.since or sim.waiting then silence(sim) end
+                sim.t = t
+                if last and sim.playing then sim.playing = nil start(sim) end
+            end,
+        },
         played = function(sim, on) if on then start(sim) else silence(sim) end end,
         export = function(sim) return LatexArt.tikz(scene(sim)) end,
         actions = {

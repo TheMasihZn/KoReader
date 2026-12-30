@@ -300,17 +300,24 @@ function WordSigns.rings(series, em, low)
     local p = WordSigns.draw(series, 24 + 6 * #series)
     local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
     for _, q in ipairs(p) do x0, x1, y0, y1 = math.min(x0, q[1]), math.max(x1, q[1]), math.min(y0, q[2]), math.max(y1, q[2]) end
-    local k, half, d = em * 20 / 24 / math.max(x1 - x0, y1 - y0, 1e-6), em * 0.6 / 24, {}
+    local k = em * 20 / 24 / math.max(x1 - x0, y1 - y0, 1e-6)
     local way = {}
     for i, q in ipairs(p) do way[i] = { em / 2 + k * (q[1] - (x0 + x1) / 2), em - low - em / 2 - k * (q[2] - (y0 + y1) / 2) } end
-    -- only the points that a straight line would miss by a 400th
+    return WordSigns.pen(way, em * 0.6 / 24, em / 400)
+end
+
+--- What a round pen leaves on its way, as rings: way = { {x, y}, … }, half = half the pen's width, off = how far the straight
+-- pieces may miss the way.
+function WordSigns.pen(way, half, off, sides)
+    local d = {}
+    -- only the points that a straight line would miss by more
     local function keep(a, b)
-        local dx, dy, worst, where = way[b][1] - way[a][1], way[b][2] - way[a][2], em / 400, nil
+        local dx, dy, worst, where = way[b][1] - way[a][1], way[b][2] - way[a][2], off, nil
         local len = math.sqrt(dx * dx + dy * dy)
         for i = a + 1, b - 1 do
             local x, y = way[i][1] - way[a][1], way[i][2] - way[a][2]
-            local off = len > 1 and math.abs(x * dy - y * dx) / len or math.sqrt(x * x + y * y)
-            if off > worst then worst, where = off, i end
+            local miss = len > 1 and math.abs(x * dy - y * dx) / len or math.sqrt(x * x + y * y)
+            if miss > worst then worst, where = miss, i end
         end
         if where then keep(a, where) keep(where, b) else d[#d + 1] = way[b] end
     end
@@ -330,8 +337,8 @@ function WordSigns.rings(series, em, low)
         out[#out + 1] = r
     end
     local function dot(q)
-        local t = {}
-        for i = 0, 7 do t[i + 1] = { q[1] + half * math.cos(i * math.pi / 4), q[2] + half * math.sin(i * math.pi / 4) } end
+        local t, n = {}, sides or 8
+        for i = 0, n - 1 do t[i + 1] = { q[1] + half * math.cos(i * 2 * math.pi / n), q[2] + half * math.sin(i * 2 * math.pi / n) } end
         add(t)
     end
     local at = 1

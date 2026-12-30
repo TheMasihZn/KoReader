@@ -33,7 +33,7 @@ local function run(win, width, height)
         if not Place.is(result) then return result end
         win.place_state = win.place_state or {}
         local placed, widget = pcall(SubScreen.run, width, height, Place.new, {
-            x = result.x, y = result.y, gap = result.gap, width = width, height = height, state = win.place_state, show_parent = win })
+            x = result.x, y = result.y, gap = result.gap, over = result.over, width = width, height = height, state = win.place_state, show_parent = win })
         if placed then
             win.placed = widget
             return widget

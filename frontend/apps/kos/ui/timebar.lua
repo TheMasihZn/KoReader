@@ -1,0 +1,219 @@
+--[[--
+The one control for time: before is above, after is below, as a formula is read (functions/timeBar.function).
+
+masih, 2026-12-30: "from top to bottom, this is the only direction"; wherever time is set or changed in UniOS there is one control for
+it, upright, near the lower right corner where the fingers reach, and the user can put it at any other place.
+
+A drag along it goes through time; the further beside the line the finger is, the finer. A tap goes to that moment. Held still first, it comes
+along with the finger and stays where it is left (setting kos_time_place, for every program). The seek bar (ui/seekbar.lua) is for places in a
+list, not for time.
+
+    TimeBar:new{
+        width = w, height = h,                            -- of the page it lies on
+        now = function() return t end,
+        length = function() return seconds or frames end, -- asked at every painting; 0: nothing to go through, nothing is drawn
+        go = function(t, last) end,                       -- while the finger moves, and once with last = true when it leaves
+        whole = true,                                     -- optional: only whole numbers, such as frames
+        say = function(t, length) return text end,        -- optional: what is said beside the finger
+        room = { x =, y =, w =, h = },                    -- optional: the part of the page where it may stand
+    }
+
+TimeBar.History goes back in what can only go forward, such as a simulation.
+]]
+
+local Quantum = require("apps/kos/ui/quantum")
+local Blitbuffer = require("ffi/blitbuffer")
+local Device = require("device")
+local Font = require("ui/font")
+local Geom = require("ui/geometry")
+local InputContainer = require("ui/widget/container/inputcontainer")
+local TextWidget = require("ui/widget/textwidget")
+local UIManager = require("ui/uimanager")
+
+local TimeBar = InputContainer:extend{
+    ROWS = 6, -- quanta it is high, where there is room
+}
+
+local function dp(n) return Quantum.scale(n) end
+local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
+---------------------------------------------------------------- pure
+
+--- Where it stands: place = shares of the free room, { 1, 1 } is the lower right end. All of it is whole quanta high.
+function TimeBar.rect(room, place, q, rows)
+    local h = math.min(rows, math.floor(room.h / q)) * q
+    return { x = math.floor(room.x + clamp(place[1], 0, 1) * (room.w - q) + 0.5),
+        y = math.floor(room.y + clamp(place[2], 0, 1) * (room.h - h) + 0.5), w = q, h = h }
+end
+
+--- The place of a bar whose left upper corner is at x, y.
+function TimeBar.placeAt(room, x, y, w, h)
+    return { room.w > w and clamp((x - room.x) / (room.w - w), 0, 1) or 0, room.h > h and clamp((y - room.y) / (room.h - h), 0, 1) or 0 }
+end
+
+--- The time after the finger went `dy` down on a line of `long`; beside = how far it is from the line, in units of 60 dp.
+function TimeBar.move(t, dy, long, length, beside)
+    return clamp(t + dy / long * length / (beside > 1 and 1 + 3 * beside or 1), 0, length)
+end
+
+---------------------------------------------------------------- the past of a simulation
+
+local History = {}
+History.__index = History
+TimeBar.History = History
+
+local MOST, VALUES = 240, 400000 -- states that are kept, and numbers in all of them
+
+--- o.keep(sim) → data (nil: can't be kept), o.back(data) → a simulation in that state, o.advance(sim).
+-- The whole past fits: when it gets too much, every second state is dropped, and what lies between two is computed again.
+function History.new(o, sim)
+    return setmetatable({ o = o, k = 0, last = 0, every = 1, states = { [0] = o.keep(sim) } }, History)
+end
+
+local function size(v)
+    if type(v) ~= "table" then return 1 end
+    local n = 0
+    for _k, x in pairs(v) do n = n + size(x) end
+    return n
+end
+
+--- After each frame. What came after this moment before is another future now.
+function History:seen(sim)
+    if not self.states[0] then return end
+    self.k = self.k + 1
+    for k = self.last, self.k, -1 do self.states[k] = nil end
+    self.last = self.k
+    if self.k % self.every ~= 0 then return end
+    self.states[self.k] = self.o.keep(sim)
+    self.most = self.most or clamp(math.floor(VALUES / size(self.states[self.k])), 8, MOST)
+    if self.k / self.every >= self.most then
+        self.every = self.every * 2
+        for k in pairs(self.states) do if k % self.every ~= 0 then self.states[k] = nil end end
+    end
+end
+
+--- The simulation as it was in frame k.
+function History:at(k)
+    k = clamp(math.floor(k + 0.5), 0, self.last)
+    local from = math.floor(k / self.every) * self.every
+    while from > 0 and not self.states[from] do from = from - self.every end
+    local sim = self.o.back(self.states[from])
+    for _i = from + 1, k do self.o.advance(sim) end
+    self.k = k
+    return sim
+end
+
+---------------------------------------------------------------- the control
+
+function TimeBar.place()
+    local kept = G_reader_settings and G_reader_settings:readSetting("kos_time_place")
+    if type(kept) == "table" and tonumber(kept[1]) and tonumber(kept[2]) then return kept end
+    return { require("apps/kos/ui/focus").hand() == "left" and 0 or 1, 1 }
+end
+
+function TimeBar:init()
+    self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
+end
+
+function TimeBar:getSize() return Geom:new{ w = self.width, h = self.height } end
+function TimeBar:resetLayout() end
+
+--- On the page: where the finger can hit it, or nil when there is nothing to go through or no room.
+function TimeBar:rectNow()
+    local q = Quantum.rows(1)
+    local room = self.room or { x = 0, y = 0, w = self.width, h = self.height }
+    if (self.length() or 0) <= 0 or room.h < 2 * q or room.w < 2 * q then return end
+    return TimeBar.rect(room, self.moving or TimeBar.place(), q, TimeBar.ROWS), room, q
+end
+
+local function line(r, q) return r.y + math.floor(q / 4), r.h - 2 * math.floor(q / 4) end
+
+function TimeBar:paintTo(bb, x, y)
+    self.dimen.x, self.dimen.y = x, y
+    local r, room, q = self:rectNow()
+    if not r then return end
+    local length = self.length()
+    local t = self.at or self.now()
+    local top, long = line(r, q)
+    local mid, at = x + r.x + math.floor(q / 2), y + top + math.floor(long * clamp(t / length, 0, 1) + 0.5)
+    local function bar(from, to, thick, color)
+        if to > from then bb:paintRoundedRect(mid - math.floor(thick / 2), from, thick, to - from, color, math.floor(thick / 2)) end
+    end
+    local held = self.at ~= nil or self.moving ~= nil
+    bar(y + top, y + top + long, dp(held and 3 or 2), Blitbuffer.gray(self.moving and 0.75 or 0.25))
+    bar(y + top, at, dp(held and 5 or 3), Blitbuffer.gray(held and 0.75 or 0.5))
+    bb:paintCircle(mid, at, dp(held and 7 or 5), Blitbuffer.gray(held and 1 or 0.75))
+    if self.at then -- the moment, on the side where the finger is not
+        local text = self.say and self.say(t, length) or ("%d / %d"):format(t, length)
+        local label = TextWidget:new{ text = text, face = Font:getFace("infofont", 16), bold = true }
+        local s = label:getSize()
+        local lx = r.x + q / 2 > room.x + room.w / 2 and x + r.x - s.w - dp(8) or x + r.x + q + dp(8)
+        local ly = clamp(at - math.floor(s.h / 2), y, y + self.height - s.h)
+        bb:paintRect(math.floor(lx) - dp(4), ly, s.w + dp(8), s.h, Blitbuffer.COLOR_WHITE) -- the words of the page don't shine through
+        label:paintTo(bb, math.floor(lx), ly)
+        label:free()
+    end
+end
+
+function TimeBar:redraw()
+    UIManager:setDirty(self.show_parent or "all", function() return "fast", self.dimen end)
+end
+
+function TimeBar:set(t, last)
+    if self.whole then t = math.floor(t + 0.5) end
+    self.at = not last and t or nil
+    if last or not Device:hasEinkScreen() and t ~= self.told then self.go(t, last) end -- e-ink: once, when the finger leaves
+    self.told = not last and t or nil
+    self:redraw()
+end
+
+function TimeBar:onGesture(ges)
+    local r, room, q = self:rectNow()
+    if not r or not ges.pos then return end
+    local px, py = ges.pos.x - self.dimen.x, ges.pos.y - self.dimen.y
+    local top, long = line(r, q)
+    local length, kind = self.length(), ges.ges
+    if self.moving then
+        if kind == "hold_pan" or kind == "pan" then
+            self.moving = TimeBar.placeAt(room, px - self.grip.x, py - self.grip.y, r.w, r.h)
+        elseif kind == "hold_release" or kind == "pan_release" or kind == "swipe" then
+            G_reader_settings:saveSetting("kos_time_place", self.moving)
+            require("apps/kos/theme").publish() -- films and web pages follow
+            self.moving = nil
+        end
+        self:redraw()
+        return true
+    end
+    if self.at then
+        if kind == "pan" or kind == "hold_pan" then
+            self.raw = TimeBar.move(self.raw, py - self.y, long, length, math.abs(px - r.x - q / 2) / dp(60))
+            self.y = py
+            self:set(self.raw)
+        elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
+            self:set(self.raw, true)
+        end
+        return true
+    end
+    local from = ges.start_pos and { x = ges.start_pos.x - self.dimen.x, y = ges.start_pos.y - self.dimen.y } or { x = px, y = py }
+    if from.x < r.x or from.x >= r.x + r.w or from.y < r.y or from.y >= r.y + r.h then return end
+    local function moment(at) return clamp((at - top) / long, 0, 1) * length end
+    if kind == "touch" then
+        return true
+    elseif kind == "tap" then
+        self:set(moment(py), true)
+        return true
+    elseif kind == "pan" then -- the moment under the finger, and from there on with it
+        self.raw, self.y = TimeBar.move(moment(from.y), py - from.y, long, length, math.abs(px - r.x - q / 2) / dp(60)), py
+        self:set(self.raw)
+        return true
+    elseif kind == "swipe" then -- a drag that was too quick to be followed
+        self:set(moment(from.y + (ges.end_pos or ges.pos).y - self.dimen.y - from.y), true)
+        return true
+    elseif kind == "hold" then
+        self.moving, self.grip = TimeBar.placeAt(room, r.x, r.y, r.w, r.h), { x = px - r.x, y = py - r.y }
+        self:redraw()
+        return true
+    end
+end
+
+return TimeBar
