@@ -11,7 +11,7 @@ local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log(
 local W, H = Screen:getWidth(), Screen:getHeight()
 local zooms, pads = { "small", "normal", "large", "huge" }, { 0, 1, 3 }
 local normal = Quantum.px()
-local step = { small = math.max(2, math.floor(normal * 0.6)), normal = normal, large = math.floor(normal * 1.4), huge = normal * 3 }
+local step = { small = math.max(2, math.floor(normal * 0.6)), normal = normal, large = math.floor(normal * 1.4), huge = math.floor(math.min(Screen:getWidth() / 6, Screen:getHeight() / 12) / Quantum.per(1)) } -- the largest of the program Size
 local sizes = {}
 local function look(name)
     local d = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
@@ -38,7 +38,7 @@ end
 local steps = {}
 for _i, z in ipairs(zooms) do steps[#steps + 1] = function() Quantum.set{ step = step[z], padding = 1 } Place.setMode("docked") look("docked " .. z) end end
 for _i, p in ipairs(pads) do steps[#steps + 1] = function() Quantum.set{ step = normal, padding = p } Place.setMode("docked") look("padding " .. p) end end
-steps[#steps + 1] = function() for i = 2, 4 do check(sizes[i] >= sizes[i - 1], "a larger q never gives a smaller key: " .. sizes[i - 1] .. ", " .. sizes[i]) end Quantum.set{ step = normal, padding = 1 } end
+steps[#steps + 1] = function() for i = 2, 4 do check(sizes[i] >= sizes[i - 1] or sizes[i] >= 0.9 * W / 10, "a larger q gives a larger key until the row is full: " .. sizes[i - 1] .. ", " .. sizes[i]) end Quantum.set{ step = normal, padding = 1 } end
 for _i, m in ipairs{ "split", "apart", "floating" } do steps[#steps + 1] = function() Place.setMode(m) look(m) end end
 steps[#steps + 1] = function() Place.setMode("reach")
     local d = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }

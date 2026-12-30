@@ -10,7 +10,7 @@ local _ = require("gettext")
 
 local Plugin = WidgetContainer:extend{ name = "kosSize", is_doc_only = false }
 
-local LEAST = 6 -- quanta that a page is wide at least: with larger ones this window itself would have no room
+local LEAST, HIGH = 6, 12 -- quanta that a page is wide and high at least: larger ones leave no room for this window, or for a question above the keyboard
 
 function Plugin:launchApp()
     local win
@@ -34,7 +34,7 @@ function Plugin:launchApp()
         win = window
         if not chosen.waiting then read() end -- something else may have changed them
         local per, screen = Quantum.per(chosen.padding), require("device").screen
-        local most = math.max(1, math.floor(math.min(screen:getWidth(), screen:getHeight()) / LEAST / per))
+        local most = math.max(Quantum.px(), math.floor(math.min(screen:getWidth() / LEAST, screen:getHeight() / HIGH) / per))
         local panel = Controls.new{ width = width, height = height, state = chosen, show_parent = window, specs = {
             { key = "zoom", name = _("Zoom"), min = per, max = most * per, step = per, unit = _("pixels") },
             { key = "padding", name = _("Padding"), min = 0, max = 3, step = 1 },
