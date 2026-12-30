@@ -1,0 +1,38 @@
+# Function: hostWindows.function
+
+## Input Contract
+
+- A device that runs UniOS, with "Windows elsewhere" switched on. It is off at first.
+- A viewer on another system: a browser, or the Java program. It knows the address and the key of this start.
+- The cases are the parts without a device: ["accept", WebSocket key] and ["same", key typed, key shown].
+
+## Output Contract
+
+One window of the viewer's system for each window of a program: with its title, icon and size, moved and resized by that system.
+Or one window with the device's whole screen. The cases give the answer to the WebSocket's key, and whether two keys are the same.
+
+## Execution Behavior
+
+1. The program runs on the device. Only pictures go to the viewer, only touches, keys and sizes come back.
+2. Each program gets a virtual screen: its own pixels, its own window stack, its own list of windows. While something of it runs (a touch,
+   a timer, a drawing), these take the place of the real ones, and afterwards the real ones come back, after a fault too. So programs,
+   dialogs and menus are not changed and don't know it. What a program schedules runs in the screen it was scheduled in.
+3. A program without a window bar: title, close and size belong to the other system. A program opened from inside one gets a window of its own.
+4. After a drawing, compare with the last picture sent. Send only the rectangle that changed, coloured as on the real screen, deflated.
+5. The next picture of a window waits until the viewer said that it has the last one. A slow line gets fewer pictures, not late ones.
+6. The viewer goes away: programs go on. It comes back: all windows are shown again. Another viewer comes: it takes over.
+   Switched off: the windows come back to the device, nothing is lost.
+7. A program that opens no window, or that Android draws itself, is refused with the reason.
+
+## Rules
+
+- Listen on 127.0.0.1 only. Whatever carries it further (SSH, adb, the cluster's tunnel) has to know who is there.
+- A new key at every start; after five wrong ones wait 30 seconds; a page of another origin is refused.
+- The key stays behind # in the address, so it does not get into logs of a server.
+- Copied text goes to the viewer's clipboard, the viewer's text comes in as typed.
+- Only one book can be open. In "one monitor" everything the real screen shows is seen.
+
+## Translate
+
+The messages stand at the head of hostserver.lua. A new viewer needs a WebSocket, zlib, and one window per id. A new device side needs
+rule 2: find all places that hold "the screen" and "the window stack", and exchange them together.
