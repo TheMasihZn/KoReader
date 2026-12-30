@@ -11,7 +11,8 @@ How things move in UniOS, for every window, menu, dialog and button at once (fun
 Every movement is a written formula of the time that passed, smooth in place and speed. A late frame is left out, never
 made up for. The windows themselves are painted once, before the first frame: moving is copying pixels. A touch ends a
 movement at once, and work that is waiting starts after it, so nothing ever stands still half open. Nothing moves on
-e-ink, or with the setting kos_motion = false. No movement is longer than Motion.LONGEST.
+e-ink, nor without the setting kos_motion = true: masih (2026-12-30) wants the fire at the start to be the only
+animation, so everything else changes at once. No movement is longer than Motion.LONGEST.
 
     Motion.open(rect | function)  the next repaint shows something new there (a window inside the Workspace)
     Motion.shut(rect)             the next repaint takes away what is there now
@@ -140,7 +141,7 @@ local function dp(n) return require("apps/kos/winstyle").dp(n) end
 
 function Motion.enabled()
     if Motion.off then return false end
-    if G_reader_settings and G_reader_settings:isFalse("kos_motion") then return false end
+    if not (G_reader_settings and G_reader_settings:isTrue("kos_motion")) then return false end
     return not Dev():hasEinkScreen()
 end
 
