@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دست‌خط من</title>
+<meta name="claude:search" content="A handwriting pad that turns one's own hand into a font. It shows one character after another, Persian, Latin, Greek and mathematics; the person writes it with a finger or pen, stretches it, and sees it in the formula of the start screen. Dark blue writing board with a grid of all characters below.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e1e42;--board:#15295a;--ink:#dce9fb;--dim:#8fa9d6;--line:#34508c;--own:#60cdff;--warm:#ff9d5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Vazirmatn,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:10px 12px 90px}
+header{display:flex;align-items:center;gap:12px;min-height:84px}
+header svg{height:52px;width:56px;flex:none}
+h1{font-size:22px;line-height:1.2;margin:0}
+header div{flex:1}
+header p{margin:0;color:var(--dim);font-size:14px}
+#count{margin-inline-start:auto;color:var(--dim);font-size:14px;white-space:nowrap}
+#pad{display:block;width:100%;aspect-ratio:150/140;background:var(--board);touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#words{display:block;width:100%;height:auto;margin:10px 0}
+label{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--own);height:36px;margin:0}
+nav{position:fixed;inset:auto 0 0 0;background:var(--bg)}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;padding:8px 12px}
+button{font:inherit;color:var(--ink);background:none;border:0;min-height:52px;cursor:pointer;padding:0}
+nav button{background:var(--board);display:flex;align-items:center;justify-content:center;gap:6px}
+#next{background:var(--own);color:#06122c;font-weight:700}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+h2{font-size:18px;margin:22px 0 6px;display:flex;justify-content:space-between}
+h2 span{color:var(--dim);font-weight:400;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+.grid button{min-height:58px}
+.grid svg{width:100%;height:56px;display:block}
+.grid [aria-current=true]{outline:2px solid var(--warm);outline-offset:-3px}
+path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.base{color:var(--line)}.mine{color:var(--own)}
+#words .base{color:var(--dim)}
+#state{font-size:14px;color:var(--dim);margin:6px 0;min-height:21px}
+</style>
+</head>
+<body>
+<main>
+<header><svg id="ref" viewBox="-10 -100 130 140" aria-hidden="true"></svg><div><h1 id="name"></h1><p id="hint"></p></div><span id="count"></span></header>
+<svg id="pad" viewBox="-15 -100 150 140" role="img" aria-label="تخته‌ی نوشتن"></svg>
+<div id="state" role="status"></div>
+<label>پهنا<input type="range" id="wide" min="50" max="200" step="1" value="100"></label>
+<label>بلندی<input type="range" id="high" min="50" max="200" step="1" value="100"></label>
+<label>نرمی<input type="range" id="soft" min="0" max="100" step="1" value="20"></label>
+<svg id="words" viewBox="0 0 10 10" role="img" aria-label="فرمول بوت با دست‌خط شما"></svg>
+<div id="all"></div>
+</main>
+<nav><div><button id="next">بعدی</button><button id="undo">خط قبل</button><button id="clear">از نو</button><button id="back">قبلی</button></div></nav>
+<script type="application/json" id="slots">@@SLOTS@@</script>
+<script>
+{
+// A line is kept as x(θ) = Σ a_k cos(k θ), y(θ) = Σ b_k cos(k θ), θ = 0 … π at the part (1 - cos θ) / 2 of the way, never the time.
+// Units: the line of writing is y = 0, y grows downwards, small letters are 50 high (tools/handFont.py).
+const {groups, slots} = JSON.parse(document.getElementById("slots").textContent);
+const $ = id => document.getElementById(id), byKey = new Map(slots.map((s, i) => [s.k, i]));
+const NS = "http://www.w3.org/2000/svg", KEY = "uniosHand", MOST = 48, SAMPLES = 256;
+const mine = new Map();     // slot → {k, raw, wide, high, soft, f, t}
+let at = 0, db = null, live = null, penSeen = false;
+
+const length = p => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+function walk(p, n) {
+  const all = length(p), out = [p[0]];
+  let done = 0, i = 1;
+  for (let k = 1; k < n; k++) {
+    const want = all * (1 - Math.cos(Math.PI * k / (n - 1))) / 2;   // slow at both ends, so the series needs few terms
+    while (i < p.length - 1 && done + Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]) < want) { done += Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]); i++; }
+    const d = Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]) || 1, u = Math.min(1, (want - done) / d);
+    out.push([p[i-1][0] + u * (p[i][0] - p[i-1][0]), p[i-1][1] + u * (p[i][1] - p[i-1][1])]);
+  }
+  return out;
+}
+function terms(raw, off) {
+  if (raw.length < 2 || length(raw) < 3) {   // a dot
+    const n = raw.length;
+    return [raw.reduce((s, q) => s + q[0], 0) / n, raw.reduce((s, q) => s + q[1], 0) / n].map(v => +v.toFixed(2));
+  }
+  const p = walk(raw, SAMPLES), f = [], left = p.map(() => [0, 0]);
+  for (let k = 0; k <= MOST; k++) {
+    let a = 0, b = 0;
+    p.forEach((q, i) => { const c = Math.cos(Math.PI * k * i / (SAMPLES - 1)) * (i % (SAMPLES - 1) ? 1 : .5); a += q[0] * c; b += q[1] * c; });
+    const m = (k ? 2 : 1) / (SAMPLES - 1); a *= m; b *= m;
+    f.push(+a.toFixed(2), +b.toFixed(2));
+    let worst = 0;
+    p.forEach((q, i) => { const c = Math.cos(Math.PI * k * i / (SAMPLES - 1)), l = left[i]; l[0] += a * c; l[1] += b * c; worst = Math.max(worst, Math.hypot(q[0] - l[0], q[1] - l[1])); });
+    if (k && worst < off) break;
+  }
+  return f;
+}
+function points(f) {
+  if (f.length === 2) return [[f[0], f[1]], [f[0] + .1, f[1]]];
+  const n = 24 + 3 * f.length, out = [];
+  for (let i = 0; i <= n; i++) {
+    let x = 0, y = 0;
+    for (let k = 0; k * 2 < f.length; k++) { const c = Math.cos(Math.PI * k * i / n); x += f[2*k] * c; y += f[2*k+1] * c; }
+    out.push([x, y]);
+  }
+  return out;
+}
+const d = p => "M" + p.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L");
+function recount(r) {
+  const off = .35 + 4 * (r.soft / 100) ** 1.5;
+  r.f = r.raw.map(s => terms(s.map(q => [q[0] * r.wide / 100, q[1] * r.high / 100]), off));
+}
+const written = k => mine.get(k)?.f.length ? mine.get(k) : null;
+
+function path(parent, way, cls, width) {
+  const e = document.createElementNS(NS, "path");
+  e.setAttribute("d", way); e.setAttribute("stroke-width", width); if (cls) e.setAttribute("class", cls);
+  parent.append(e); return e;
+}
+/** The user's own sign, or today's, in a <g>; returns its place [x0, x1]. */
+function sign(parent, s, width = 8.2) {
+  const g = document.createElementNS(NS, "g"), own = written(s.k);
+  parent.append(g);
+  if (own) {
+    const all = own.f.map(points);
+    all.forEach(p => path(g, d(p), "mine", width));
+    const xs = all.flat().map(q => q[0]);
+    return [Math.min(...xs), Math.max(...xs), g];
+  }
+  s.d.forEach(w => path(g, w, "base", width));
+  return [0, s.w, g];
+}
+
+function board() {
+  const pad = $("pad"), s = slots[at], r = mine.get(s.k);
+  pad.replaceChildren();
+  for (const [y, strong] of [[-76, 0], [-50, 0], [0, 1], [29, 0]]) path(pad, `M-15 ${y}H135`, "", strong ? 1 : .5).style.color = "var(--line)";
+  if (!r?.raw.length && !live) {
+    const g = document.createElementNS(NS, "g"); g.setAttribute("transform", `translate(${60 - s.w / 2})`); pad.append(g);
+    s.d.forEach(w => path(g, w, "base", 8.2));
+  }
+  // the height at which a letter reaches the next one
+  for (const [side, x] of [["l", -15], ["r", 135]]) if (s.j.includes(side)) path(pad, `M${x} -4h${side === "l" ? 60 : -60}`, "", 1.5).style.color = "var(--warm)";
+  if (r) r.f.forEach(f => path(pad, d(points(f)), "", 8.2));
+  if (live) live.path = path(pad, d(live.p.length > 1 ? live.p : [live.p[0], live.p[0]]), "", 8.2);
+}
+function head() {
+  const s = slots[at], n = slots.filter(x => written(x.k)).length;
+  $("ref").replaceChildren(); s.d.forEach(w => path($("ref"), w, "", 8.2)); $("ref").setAttribute("viewBox", `${s.w / 2 - 65} -100 130 140`);
+  $("name").textContent = s.n;
+  $("hint").textContent = s.c === "⇒" ? "هر شکلی که خودت می‌خواهی" : s.g === "persian" && s.u ? (s.u.includes(" ") ? "بدون نقطه، برای " + s.u : "") + (s.j ? (s.u.includes(" ") ? "؛ " : "") + "روی خط نارنجی به حرف کناری وصل می‌شود" : "") : "";
+  $("count").textContent = n.toLocaleString("fa") + " از " + slots.length.toLocaleString("fa");
+  const r = mine.get(s.k);
+  $("wide").value = r?.wide ?? 100; $("high").value = r?.high ?? 100; $("soft").value = r?.soft ?? 20;
+  for (const id of ["wide", "high", "soft", "undo", "clear"]) $(id).disabled = !r?.raw.length;
+}
+const LINES = ["⇒t=∞", "⇒∞=t=0", "⇒∞=0"], ofChar = new Map(slots.map(s => [s.c, s]));
+function words() {
+  const v = $("words"); v.replaceChildren();
+  const row = (chars, x, y, size) => {
+    const g = document.createElementNS(NS, "g"); v.append(g); let w = 0;
+    for (const c of chars) {
+      if (c === " ") { w += 24; continue; }
+      const [a, b, e] = sign(g, ofChar.get(c)); e.setAttribute("transform", `translate(${w - a})`); w += b - a + 18;
+    }
+    g.setAttribute("transform", `translate(${x},${y}) scale(${size})`); return x + w * size;
+  };
+  const lim = row("lim", 0, 80, 1); row("t→∞", 0, 145, .6);
+  const one = row(" t=t " + LINES[0], lim, 80, 1);
+  const two = row(LINES[1] + " " + LINES[2], 0, 260, 1);
+  v.setAttribute("viewBox", `-8 -10 ${Math.max(one, two) + 10} 310`);
+}
+const cells = new Map();
+function cell(k) {
+  const b = cells.get(k), s = slots[byKey.get(k)], v = b.firstChild; v.replaceChildren();
+  const [a, z] = sign(v, s);
+  v.setAttribute("viewBox", `${(a + z) / 2 - 65} -100 130 140`);
+}
+for (const g of groups) {
+  const h = document.createElement("h2"), n = document.createElement("span"), box = document.createElement("div");
+  h.textContent = g.n; n.id = "n-" + g.id; h.append(n); box.className = "grid"; $("all").append(h, box);
+  for (const s of slots) if (s.g === g.id) {
+    const b = document.createElement("button"); b.setAttribute("aria-label", s.n); b.append(document.createElementNS(NS, "svg"));
+    b.onclick = () => { go(byKey.get(s.k)); scrollTo({top: 0}); };
+    box.append(b); cells.set(s.k, b); cell(s.k);
+  }
+}
+function counts() { for (const g of groups) { const of = slots.filter(s => s.g === g.id); $("n-" + g.id).textContent = `${of.filter(s => written(s.k)).length.toLocaleString("fa")} از ${of.length.toLocaleString("fa")}`; } }
+function go(i) {
+  cells.get(slots[at].k).removeAttribute("aria-current");
+  at = (i + slots.length) % slots.length; live = null;
+  cells.get(slots[at].k).setAttribute("aria-current", "true");
+  try { localStorage.setItem(KEY + "At", slots[at].k); } catch {}
+  head(); board();
+}
+
+// ---- keeping: this browser first, then the store that Claude reads
+const waiting = new Set(); let busy = false, timer, wrong = "";
+function say() { $("state").textContent = wrong || (waiting.size ? (db ? "در حال ذخیره" : "فعلا فقط در این مرورگر ذخیره شد") : mine.size ? "ذخیره شد" : ""); }
+function keep(r) {
+  r.t = Date.now(); waiting.add(r.k);
+  try { localStorage.setItem(KEY, JSON.stringify([...mine.values()])); } catch {}
+  cell(r.k); counts(); words(); say(); clearTimeout(timer); timer = setTimeout(send, 500);
+}
+async function send() {
+  if (!db || busy) return;
+  busy = true;
+  while (waiting.size) {
+    const k = waiting.values().next().value, r = mine.get(k), t = r.t;
+    try {
+      // points of points can't be kept as they are: each stroke is one flat list
+      await db.doc("letters/" + k).set({k, c: slots[byKey.get(k)].c, t, wide: r.wide, high: r.high, soft: r.soft,
+        raw: r.raw.map(s => s.flat().join(" ")), f: r.f.map(s => s.join(" "))});
+      wrong = ""; if (r.t === t) waiting.delete(k);
+    } catch (e) { wrong = "ذخیره نشد: " + (e?.message ?? e); timer = setTimeout(send, 8000); break; }
+  }
+  busy = false; say();
+}
+const nums = t => t.split(" ").map(Number);
+function take(docs, sure) {
+  const there = new Map(docs.map(x => [x.k, x]));
+  for (const [k, x] of there) {
+    if (!byKey.has(k) || (mine.get(k)?.t ?? 0) >= x.t) continue;
+    const r = {k, t: x.t, wide: x.wide, high: x.high, soft: x.soft, f: x.f.map(nums), raw: x.raw.map(s => { const v = nums(s), p = []; for (let i = 0; i < v.length; i += 2) p.push([v[i], v[i+1]]); return p; })};
+    mine.set(k, r); cell(k); if (k === slots[at].k && !live) { head(); board(); }
+  }
+  if (sure) { for (const r of mine.values()) if (r.t > (there.get(r.k)?.t ?? 0)) waiting.add(r.k); send(); }
+  counts(); words(); say();
+}
+
+// ---- writing
+const place = e => { const b = $("pad").getBoundingClientRect(); return [+((e.clientX - b.left) * 150 / b.width - 15).toFixed(1), +((e.clientY - b.top) * 140 / b.height - 100).toFixed(1)]; };
+$("pad").addEventListener("pointerdown", e => {
+  if (e.pointerType === "pen") penSeen = true;
+  if (live || (penSeen && e.pointerType === "touch") || e.button > 0) return;  // the hand that lies on the screen while the pen writes
+  e.preventDefault(); $("pad").setPointerCapture(e.pointerId);
+  live = {id: e.pointerId, p: [place(e)]}; board();
+});
+$("pad").addEventListener("pointermove", e => {
+  if (live?.id !== e.pointerId) return;
+  const more = e.getCoalescedEvents?.() ?? [];
+  for (const m of more.length ? more : [e]) { const q = place(m), l = live.p.at(-1); if (Math.hypot(q[0] - l[0], q[1] - l[1]) > .4) live.p.push(q); }
+  live.path.setAttribute("d", d(live.p.length > 1 ? live.p : [live.p[0], live.p[0]]));
+});
+const up = e => {
+  if (live?.id !== e.pointerId) return;
+  const p = live.p, k = slots[at].k; live = null;
+  const r = mine.get(k) ?? {k, raw: [], f: [], wide: 100, high: 100, soft: 20};
+  // a sign that was stretched is written on as it is seen
+  r.raw = [...r.raw, p.map(q => [+(q[0] * 100 / r.wide).toFixed(1), +(q[1] * 100 / r.high).toFixed(1)])];
+  recount(r); mine.set(k, r); keep(r); head(); board();
+};
+$("pad").addEventListener("pointerup", up); $("pad").addEventListener("pointercancel", up);
+const change = fn => () => { const r = mine.get(slots[at].k); if (!r) return; fn(r); recount(r); keep(r); head(); board(); };
+for (const id of ["wide", "high", "soft"]) $(id).oninput = change(r => { r[id] = +$(id).value; });
+$("undo").onclick = change(r => { r.raw = r.raw.slice(0, -1); });
+$("clear").onclick = change(r => { Object.assign(r, {raw: [], wide: 100, high: 100}); });
+$("next").onclick = () => go(at + 1); $("back").onclick = () => go(at - 1);
+
+try { for (const r of JSON.parse(localStorage.getItem(KEY) ?? "[]")) if (byKey.has(r.k)) { mine.set(r.k, r); cell(r.k); } } catch {}
+let first = 0; try { first = byKey.get(localStorage.getItem(KEY + "At")) ?? 0; } catch {}
+go(first); counts(); words(); say();
+(async () => {
+  db = await window.claude?.use("db") ?? null; say();
+  if (db) db.collection("letters").limit(500).onSnapshot(s => take(s.docs.map(x => x.data()), !s.metadata.fromCache), e => { wrong = "خوانده نشد: " + (e?.message ?? e); say(); });
+})();
+}
+</script>
+</body>
+</html>

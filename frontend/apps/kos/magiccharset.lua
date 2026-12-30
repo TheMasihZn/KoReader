@@ -153,7 +153,7 @@ end
 
 function MC.encodeRecord(r)
     local keys = { "id", "word", "form", "kind", "meaning", "tolerance", "samples", "temp", "replaces", "retired", "base", "how", "own",
-        "lang", "layout", "aspect", "keys", "hidden", "addedAt", "device" }
+        "lang", "layout", "aspect", "keys", "hidden", "letter", "line", "raw", "wide", "high", "soft", "at", "addedAt", "device" }
     local parts = {}
     for _, k in ipairs(keys) do
         local v = r[k]

@@ -23,6 +23,8 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
         zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
         step = function(sim) end,                      -- optional: what "Step" does, when it is not one frame
+        touch = function(sim, what, x, y, x0, y0) end, -- optional: a finger on the picture: "tap", "move" or "up"; pixels from its corner, where it is and
+                                                       -- where it came down. true: the picture is drawn again
         played = function(sim, on) end,                -- optional: Play or Pause was pressed, or the window closed (on = false)
         actions = { { text =, means = "open", callback = function(sim, set, stop) end } }, -- optional: more buttons; means: apps/kos/iconmeanings.lua; set(new_sim) shows another one
     }
@@ -44,12 +46,13 @@ local Blitbuffer = require("ffi/blitbuffer")
 local ButtonTable = require("ui/widget/buttontable")
 local Font = require("ui/font")
 local Geom = require("ui/geometry")
+local GestureRange = require("ui/gesturerange")
+local InputContainer = require("ui/widget/container/inputcontainer")
 local Kept = require("apps/kos/keptstate")
 local LatexArt = require("apps/kos/latexart")
 local TextWidget = require("ui/widget/textwidget")
 local TimeBar = require("apps/kos/ui/timebar")
 local UIManager = require("ui/uimanager")
-local Widget = require("ui/widget/widget")
 local logger = require("logger")
 local _ = require("gettext")
 
@@ -57,7 +60,20 @@ local SimWindow = {}
 
 local Screen = require("device").screen
 
-local SceneWidget = Widget:extend{ scene = nil, formulas_face = nil }
+local SceneWidget = InputContainer:extend{ scene = nil, formulas_face = nil, touch = nil }
+
+-- a quick or winding way of the finger ends as a swipe
+local FINGER = { touch = "down", tap = "tap", pan = "move", hold_pan = "move", pan_release = "up", hold_release = "up", swipe = "up", multiswipe = "up" }
+
+function SceneWidget:init()
+    if not self.touch then return end
+    local everywhere = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() } -- a finger may leave the picture on its way
+    for ges, what in pairs(FINGER) do
+        self.ges_events["Finger" .. ges] = { GestureRange:new{ ges = ges, range = everywhere }, event = "Finger", args = what }
+    end
+end
+
+function SceneWidget:onFinger(what, ges) return self.touch(what, ges.end_pos or ges.pos, self.dimen) end
 
 function SceneWidget:getSize() return self.dimen end
 
@@ -95,6 +111,27 @@ function SimWindow.open(o)
         UIManager:scheduleIn(0.5, keep)
     end
 
+    local bar -- the control for time
+    --- Kept here and not in the picture, which is a new one after each frame. What begins on the control for time is not for the picture.
+    local function finger(what, pos, box)
+        if what == "down" or state.down == nil then
+            local r = bar and bar:rectNow()
+            local free = not (r and pos.x >= bar.dimen.x + r.x and pos.x < bar.dimen.x + r.x + r.w and pos.y >= bar.dimen.y + r.y and pos.y < bar.dimen.y + r.y + r.h)
+            state.down = free and pos:intersectWith(box) and { pos.x, pos.y } or false
+            if what == "down" then return false end
+        end
+        local down = state.down
+        if what ~= "move" then state.down = nil end
+        if not down then return false end
+        local ok, drawn = pcall(o.touch, state.sim, what, pos.x - box.x, pos.y - box.y, down[1] - box.x, down[2] - box.y)
+        if not ok then logger.warn("SimWindow: touch", drawn) end
+        if ok and drawn then
+            UIManager:setDirty(window, "ui", box)
+            keepSoon()
+        end
+        return true
+    end
+
     --- The past begins here: at the opening, after Reset, a changed setting or another file.
     local function begin()
         if o.time then return end
@@ -115,7 +152,6 @@ function SimWindow.open(o)
         if ok and state.past then state.past:seen(state.sim) end
     end
 
-    local bar
     --- The control for time over the picture and the words; beside the parameters only over the picture.
     local function over(width, height)
         return function(rows)
@@ -253,7 +289,7 @@ function SimWindow.open(o)
         local y = { [-1] = buttons }
         local ok, scene = pcall(o.scene, state.sim)
         y[1] = ok and scene and { rest = state.params and 0.3 or 0.4, function(w, h)
-            state.picture = SceneWidget:new{ scene = scene, dimen = Geom:new{ w = w, h = h } }
+            state.picture = SceneWidget:new{ scene = scene, touch = o.touch and finger, dimen = Geom:new{ w = w, h = h } }
             return state.picture
         end } or line(tostring(scene))
         if state.params then -- the picture gets what the controls leave, at least 0.3

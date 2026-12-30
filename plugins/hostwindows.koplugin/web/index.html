@@ -30,6 +30,7 @@ button:hover, button:focus-visible, button[aria-pressed=true] { border-color: va
 <div id="apps"></div>
 <div id="here"></div>
 <p>Windows without the browser around them: <a href="/uniosWindows.jar" download>uniosWindows.jar</a> (needs Java 11 or newer).</p>
+<script src="fzstd.js"></script>
 <script>
 const $ = id => document.getElementById(id), hash = new URLSearchParams(location.hash.slice(1))
 const windows = new Map()
@@ -109,12 +110,12 @@ function gone(id) {
   windows.delete(id)
   if (w.child) w.child.close(); else w.canvas.remove()
 }
-async function paint(data) {
+function paint(data) {
   const v = new DataView(data), id = v.getUint32(1, true), x = v.getUint16(5, true), y = v.getUint16(7, true), cw = v.getUint16(9, true), ch = v.getUint16(11, true)
   const w = windows.get(id)
   if (!w) return
-  const raw = await new Response(new Blob([new Uint8Array(data, 13)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
-  const px = new Uint32Array(raw)
+  const raw = new ArrayBuffer(cw * ch * 4), px = new Uint32Array(raw)
+  fzstd.decompress(new Uint8Array(data, 13), new Uint8Array(raw))
   for (let i = 0; i < px.length; i++) px[i] |= 0xff000000
   w.ctx.putImageData(new ImageData(new Uint8ClampedArray(raw), cw, ch), x, y)
   send({ t: 'ack', id })

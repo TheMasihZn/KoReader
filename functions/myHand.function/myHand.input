@@ -1,0 +1,4 @@
+terms off=0.7 | 0 0 100 0
+terms off=0.7 | 10 -50 10 0
+terms off=0.7 | 5 5 5.5 5
+terms off=3 | 0 0 30 -60 60 0

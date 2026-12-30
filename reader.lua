@@ -275,6 +275,7 @@ end
 
 -- Every icon is a character of any text, new ones by themselves (apps/kos/iconfont.lua)
 pcall(function() require("apps/kos/iconfont").start() end)
+pcall(function() require("apps/kos/handletters").start() end)
 -- The motto over the screen goes as soon as the first screen of UniOS is painted (function motto in IntellijCommunityAndroid)
 if Device:isAndroid() then
     UIManager:tickAfterNext(function()

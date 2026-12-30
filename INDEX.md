@@ -17,11 +17,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (90)
+## Plugins and apps (92)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
-- **Animator** (app): [plugins/animator.koplugin](plugins/animator.koplugin) — Write a text and it burns: a small tensor computes the fire, the fire is laid over the text as a mask, frame by frame, and only the changes between the frames are kept. The boot a…
+- **Animator** (app): [plugins/animator.koplugin](plugins/animator.koplugin) — Write a text and the line around its letters burns: noise that spreads as heat, by Fourier's equation, frame by frame; only the changes are kept. Letters are chosen in groups or w…
 - **App installer** (app): [plugins/appinstaller.koplugin](plugins/appinstaller.koplugin) — Install apps and plugins from .zip files: tap a zip in the file browser. Also lists installed apps so you can remove them.
 - **Home screen**: [plugins/applauncher.koplugin](plugins/applauncher.koplugin) — A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
 - **Auto power save**: [plugins/autosuspend.koplugin](plugins/autosuspend.koplugin) — Puts the device into standby, suspend or power off after specified periods of inactivity.
@@ -29,6 +29,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Canvas** (app): [plugins/canvas.koplugin](plugins/canvas.koplugin) — An endless page. Drag to move over it in every direction, hold an empty spot to put a note or an app there, hold an item to move or remove it.
 - **Characters** (app): [plugins/characters.koplugin](plugins/characters.koplugin) — All characters there are, with the symbols of Holy Cart: find them by a word in Persian, English or Italian, copy them into any text, or draw on from them. Hold any icon of UniOS…
 - **Cloud storage**: [plugins/cloudstorage.koplugin](plugins/cloudstorage.koplugin) — Provides access to cloud storage.
+- **Cluster** (app): [plugins/cluster.koplugin](plugins/cluster.koplugin) — All your devices as one computer: what each can do right now, and your own Lua programs, spread over all of them.
 - **Colab AI** (app): [plugins/colabai.koplugin](plugins/colabai.koplugin) — On-demand Google Colab AI chats directly from the main search bar (colab.research.google.com), append-only Q/colab/chat-log.jsonl history, and embedded 127.0.0.1 HTTP micro-app se…
 - **Is UniOS complete?** (app): [plugins/completeness.koplugin](plugins/completeness.koplugin) — Opens every program made so far, one after the other, and says which work. Afterwards it does the same with the pages, screens and big files of the APK.
 - **UniOS Connect** (app): [plugins/connect.koplugin](plugins/connect.koplugin) — Other phones and computers: files, clipboard, notifications, touchpad and media of all of them, commands that run on them, and every change of their screen, one after the other, i…
@@ -49,6 +50,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Google Drive (Q)** (app): [plugins/gdrive.koplugin](plugins/gdrive.koplugin) — Sidebar-free Google Drive & Q workspace with show-path breadcrumb bar, Get answers from Drive / Ask Gemini, Suggest file moves, filter chips, and async rclone Google Drive sync.
 - **Gemma** (app): [plugins/gemma.koplugin](plugins/gemma.koplugin) — Chat with the Gemma running on your laptop (Ollama). The same conversation on the laptop and the phone. Replies can be read aloud, repeated and replayed from the cache, through Bl…
 - **Gestures**: [plugins/gestures.koplugin](plugins/gestures.koplugin) — This plugin provides gesture support.
+- **Handwriting** (app): [plugins/handwriting.koplugin](plugins/handwriting.koplugin) — The font of UniOS in your own hand. One character after another stands before you, you write it, and from then on every text of UniOS is written with it. What you don't write stay…
 - **Windows elsewhere** (app): [plugins/hostwindows.koplugin](plugins/hostwindows.koplugin) — UniOS's windows on the screen of a computer, each one a window of that system, or this whole screen as one monitor. The programs keep running here.
 - **Hotkeys**: [plugins/hotkeys.koplugin](plugins/hotkeys.koplugin) — This plugin provides custom shortcut support for devices with physical keys.
 - **HTTP KOReader Inspector**: [plugins/httpinspector.koplugin](plugins/httpinspector.koplugin) — Allow browsing KOReader internal objects over HTTP. This is aimed at developers, and may pose some security risks. Only enable this on networks you can trust.
@@ -110,7 +112,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (228)
+## kos modules (233)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -122,6 +124,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until it is tap…
 - **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
+- **animations**: [frontend/apps/kos/animations.lua](frontend/apps/kos/animations.lua) — The animations of UniOS as formulas: plain data, one entry each, the first is the default (masih, 2026-12-30: one kind of animation for everything, made of mathematics; anybody ca…
 - **animator**: [frontend/apps/kos/animator.lua](frontend/apps/kos/animator.lua) — Animator: any text becomes an animation (functions/animator.function).
 - **appdrawer**: [frontend/apps/kos/appdrawer.lua](frontend/apps/kos/appdrawer.lua) — UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
@@ -143,6 +146,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **chronicle**: [frontend/apps/kos/chronicle.lua](frontend/apps/kos/chronicle.lua) — Chronicle: what ALM was asked, what was being said at that moment, and which way it fell.
 - **claudeprograms**: [frontend/apps/kos/claudeprograms.lua](frontend/apps/kos/claudeprograms.lua) — Programs the user made with an AI (Claude Code, Gemini, ChatGPT…; all have ids "project:claude/<name>"), as apps of UniOS (desktop, Start, taskbar, Home and search).
 - **closedwindows**: [frontend/apps/kos/closedwindows.lua](frontend/apps/kos/closedwindows.lua) — What the Close button of a window does: the program leaves the screen and UniOS's window list, but it isn't ended. It waits in Android's recents as an entry of its own, with its n…
+- **cluster**: [frontend/apps/kos/cluster.lua](frontend/apps/kos/cluster.lua) — The cluster: all devices of one person that are paired under Devices, as one computer (functions/cluster.function). The Android app and the program on a computer keep the connecti…
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for UniOS apps (the Lua layer every app can use).
 - **completeness**: [frontend/apps/kos/completeness.lua](frontend/apps/kos/completeness.lua) — Is UniOS complete? Every program made so far is on a list; this looks whether each one is in this build and opens.
@@ -187,6 +191,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **gestureforward**: [frontend/apps/kos/gestureforward.lua](frontend/apps/kos/gestureforward.lua) — Lets your Gestures (Settings › Taps and gestures) work while a UniOS app window is open.
 - **gestureset**: [frontend/apps/kos/gestureset.lua](frontend/apps/kos/gestureset.lua) — One default set of edge gestures (`apps/kos/gestureset.lua`), applied to every surface that is placed on screen: the file browser and reader (through the Gestures plugin's default…
 - **guestwindow**: [frontend/apps/kos/guestwindow.lua](frontend/apps/kos/guestwindow.lua) — Puts something that was written for the whole screen into a window: the open book, and the Text editor.
+- **handletters**: [frontend/apps/kos/handletters.lua](frontend/apps/kos/handletters.lua) — The font of UniOS in the user's own hand (functions/myHand.function).
+- **handslots**: [frontend/apps/kos/handslots.lua](frontend/apps/kos/handslots.lua) — Made by tools/handSlots.py, which says what is what. Do not change it here.
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 - **hostscreen**: [frontend/apps/kos/hostscreen.lua](frontend/apps/kos/hostscreen.lua) — Screens that are not there: each one is a window of its own on the system of whoever looks (functions/hostWindows.function).
 - **hostserver**: [frontend/apps/kos/hostserver.lua](frontend/apps/kos/hostserver.lua) — Carries UniOS's windows to a viewer on another system (functions/hostWindows.function). It listens on this device only (127.0.0.1): others reach it through a tunnel that knows who…
@@ -220,6 +226,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **lens**: [frontend/apps/kos/lens.lua](frontend/apps/kos/lens.lua) — Lens: what a keyboard covers stays visible, bent into the space that is left.
 - **lensview**: [frontend/apps/kos/lensview.lua](frontend/apps/kos/lensview.lua) — LensView: shows what UniOS's own keyboard covers, bent into the free space (apps/kos/lens.lua).
 - **lenswarp**: [frontend/apps/kos/lenswarp.lua](frontend/apps/kos/lenswarp.lua) — The pixel work of apps/kos/lens.lua on the processor, for screens that KOReader draws itself (LuaJIT). Android views and films use the same mapping as a shader on the graphics chi…
+- **letters**: [frontend/apps/kos/letters.lua](frontend/apps/kos/letters.lua) — Letters: a written formula as lines that can be chosen and stretched (functions/letters.function). Plain Lua; test: tests/kos/letterstest.lua.
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
 - **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
@@ -400,7 +407,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (221)
+## Tools and tests (227)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -511,6 +518,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/gemmaBridge/registry.py](tools/gemmaBridge/registry.py)
 - [tools/graph_memory.sh](tools/graph_memory.sh)
 - [tools/handFont.py](tools/handFont.py)
+- [tools/handLetters.lua](tools/handLetters.lua)
+- [tools/handPage/build.py](tools/handPage/build.py)
+- [tools/handSlots.py](tools/handSlots.py)
 - [tools/hostViewer/build.sh](tools/hostViewer/build.sh)
 - [tools/iconFont.lua](tools/iconFont.lua)
 - [tools/iconMeanings.lua](tools/iconMeanings.lua)
@@ -566,6 +576,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
 - [tools/windowTests/closed.lua](tools/windowTests/closed.lua)
 - [tools/windowTests/closekb.lua](tools/windowTests/closekb.lua)
+- [tools/windowTests/cluster.lua](tools/windowTests/cluster.lua)
+- [tools/windowTests/clusterStandIn.py](tools/windowTests/clusterStandIn.py)
 - [tools/windowTests/completeness.lua](tools/windowTests/completeness.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
@@ -579,6 +591,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
+- [tools/windowTests/handwriting.lua](tools/windowTests/handwriting.lua)
 - [tools/windowTests/hostwindows.lua](tools/windowTests/hostwindows.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
