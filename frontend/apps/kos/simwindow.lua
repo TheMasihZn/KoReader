@@ -6,7 +6,7 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         title = "Pendulums",
         make = function() return sim end,              -- a fresh simulation (also on Reset)
         advance = function(sim) end,                   -- one frame
-        scene = function(sim) return LatexArt scene end,
+        scene = function(sim) return LatexArt scene end, -- or { paint = function(bb, x, y, w, h) end }
         formulas = function(sim) return { "tex", ... } end,
         id = "pendulums",                              -- optional: under this name everything is kept, and the next opening goes on from there
         fresh = true,                                  -- optional: this time not (a file was opened)
@@ -56,6 +56,7 @@ function SceneWidget:getSize() return self.dimen end
 function SceneWidget:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
+    if self.scene.paint then return self.scene.paint(bb, x, y, self.dimen.w, self.dimen.h) end
     -- the letters shrink with a low picture, so that they do not lie on the curves
     local size = math.max(11, math.min(22, math.floor(self.dimen.h / Screen:scaleBySize(100) * 8)))
     local face = Font:getFace("smallinfofont", size)

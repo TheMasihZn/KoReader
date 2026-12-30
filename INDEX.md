@@ -17,10 +17,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (88)
+## Plugins and apps (89)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
+- **Animator** (app): [plugins/animator.koplugin](plugins/animator.koplugin) — Write a text and it burns: a small tensor computes the fire, the fire is laid over the text as a mask, frame by frame, and only the changes between the frames are kept. The boot a…
 - **App installer** (app): [plugins/appinstaller.koplugin](plugins/appinstaller.koplugin) — Install apps and plugins from .zip files: tap a zip in the file browser. Also lists installed apps so you can remove them.
 - **Home screen**: [plugins/applauncher.koplugin](plugins/applauncher.koplugin) — A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
 - **Auto power save**: [plugins/autosuspend.koplugin](plugins/autosuspend.koplugin) — Puts the device into standby, suspend or power off after specified periods of inactivity.
@@ -108,7 +109,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (226)
+## kos modules (227)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -120,6 +121,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until it is tap…
 - **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
+- **animator**: [frontend/apps/kos/animator.lua](frontend/apps/kos/animator.lua) — Animator: any text becomes an animation (functions/animator.function).
 - **appdrawer**: [frontend/apps/kos/appdrawer.lua](frontend/apps/kos/appdrawer.lua) — UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
 - **appregistry**: [frontend/apps/kos/appregistry.lua](frontend/apps/kos/appregistry.lua) — Finds the apps shown on the UniOS home screen.
@@ -396,8 +398,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (213)
+## Tools and tests (215)
 
+- [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
 - [tools/bwIcons.py](tools/bwIcons.py)
@@ -546,6 +549,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/update-metadata.lua](tools/update-metadata.lua)
 - [tools/wbuilder.lua](tools/wbuilder.lua)
 - [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
+- [tools/windowTests/animator.lua](tools/windowTests/animator.lua)
 - [tools/windowTests/ask.lua](tools/windowTests/ask.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)

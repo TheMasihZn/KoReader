@@ -28,7 +28,7 @@ end
 local function panel() return look(window, function(w) return w.items and w.specs end, 0) end
 local steps, values = {}, {}
 local function step(f) steps[#steps + 1] = f end
-for _, id in ipairs{ "pendulums", "lightlab", "bodies", "dice", "dioderectifier", "music" } do
+for _, id in ipairs{ "animator", "pendulums", "lightlab", "bodies", "dice", "dioderectifier", "music" } do
     step(function() open(id) end)
     step(function() press("Parameters") end)
     step(function()
