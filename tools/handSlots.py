@@ -25,8 +25,8 @@ FILE = H.ROOT / "frontend/apps/kos/handslots.lua"
 GROUPS = [("formula", "فرمول بوت", "Boot formula"), ("persian", "فارسی", "Persian"), ("persianDigits", "رقم فارسی", "Persian figures"),
           ("small", "لاتین کوچک", "Small letters"), ("digits", "رقم", "Figures"), ("math", "ریاضی", "Mathematics"),
           ("capital", "لاتین بزرگ", "Capitals"), ("greek", "یونانی", "Greek"), ("signs", "نشانه‌ها", "Signs")]
-FORMULA = "⇒∞=→limt0"
-NAMED = {"⇒": ("در نتیجه", "therefore"), "∞": ("بی‌نهایت", "infinity"), "=": ("مساوی", "equals"), "→": ("به سمت", "towards"), "∴": ("بنابراین", "hence"),
+FORMULA = "∴∞=→limt0"
+NAMED = {"∴": ("در نتیجه", "therefore"), "∞": ("بی‌نهایت", "infinity"), "=": ("مساوی", "equals"), "→": ("به سمت", "towards"), "⇒": ("نتیجه می‌دهد", "implies"),
          "∫": ("انتگرال", "integral"), "∂": ("مشتق جزئی", "partial"), "√": ("رادیکال", "root"), "∑": ("جمع", "sum"), "∆": ("دلتا", "delta"), "∇": ("نابلا", "nabla"),
          "≈": ("تقریبا مساوی", "nearly equal"), "≠": ("نامساوی", "not equal"), "∈": ("عضو", "element of"), "∀": ("به ازای هر", "for all"), "∃": ("وجود دارد", "there is")}
 FORM_FA = {"isol": "تنها", "init": "اول کلمه", "medi": "وسط کلمه", "fina": "آخر کلمه"}
