@@ -90,6 +90,28 @@ local steps = {
         check(w == width, "the whole screen as one monitor")
         s:close()
     end,
+    function() -- installed on one Q, installed on all: this one plays both devices
+        local E, util, lfs = require("apps/kos/everywhere"), require("util"), require("libs/libkoreader-lfs")
+        local dir = OUT .. "/everywhere-" .. TAG
+        local plugin = require("datastorage"):getDataDir() .. "/plugins/zztry.koplugin"
+        os.execute("rm -rf '" .. dir .. "'; mkdir -p '" .. dir .. "/zztry.koplugin'")
+        for _, f in ipairs{ "main.lua", "_meta.lua" } do local h = io.open(dir .. "/zztry.koplugin/" .. f, "w") h:write("return {}") h:close() end
+        os.execute("cd '" .. dir .. "' && python3 -m zipfile -c a.zip zztry.koplugin")
+        local told
+        E.announce = function(name, sha) told = { name, sha } end
+        local name = E.keep(dir .. "/a.zip", { "zztry" })
+        check(name and told and told[1] == name and #told[2] == 64, "a program installed here is announced to the others")
+        check(#E.waiting() == 0, "here it is done")
+        G_reader_settings:delSetting("kos_everywhere") -- now the other device
+        check(#E.waiting() == 1 and lfs.attributes(plugin, "mode") == nil, "there it waits, and nothing installs itself")
+        check(not E.arrived(name, ("0"):rep(64)) and not E.arrived("../a-123456789abc.zip", told[2]), "a wrong checksum or name is refused")
+        check(E.arrived(name, told[2]) and lfs.attributes(plugin .. "/main.lua", "mode") == "file", "a paired device vouches for it: installed")
+        check(#E.waiting() == 0, "and it doesn't wait any more")
+        require("ffi/util").purgeDir(plugin)
+        check(E.arrived(name, told[2]) and not lfs.attributes(plugin, "mode"), "removed here, it stays removed")
+        UIManager:close(UIManager:getTopmostVisibleWidget())
+        os.remove(require("apps/kos/qfractal").here() .. "/packages/programs/" .. name)
+    end,
 }
 local i = 0
 local function nextStep()

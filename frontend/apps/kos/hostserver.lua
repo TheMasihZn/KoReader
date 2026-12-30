@@ -163,7 +163,7 @@ local function begin(c, query)
     local before = viewer()
     if before then before.ending = true before.viewer = nil end -- one looks at a time: the newest
     c.out = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " .. HostServer.accept(c.asked) .. "\r\n\r\n"
-    c.viewer, c.seen, c.asked_for = true, {}, {}
+    c.viewer, c.seen, c.asked_for, c.monitor = true, {}, {}, query.mode == "monitor"
     require("ui/uimanager").ZMQ_TIMEOUT = 12 * 1000
     tell(c, { t = "apps", apps = apps(), name = require("device").model, density = require("device").screen:getDPI() / 160 })
     local Host = HostScreen()
@@ -279,7 +279,7 @@ local function pictures()
         end
     end
     for id, s in pairs(all) do
-        if not s.waiting and #c.out < 4 * 1024 * 1024 then
+        if (s.main or not c.monitor) and not s.waiting and #c.out < 4 * 1024 * 1024 then
             local x, y, w, h, bytes = s:frame()
             if not s.told or s.told_w ~= s.w or s.told_h ~= s.h then
                 s.told, s.told_w, s.told_h, c.seen[id] = true, s.w, s.h, true

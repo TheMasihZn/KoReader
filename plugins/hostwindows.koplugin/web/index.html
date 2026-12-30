@@ -3,9 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>UniOS</title>
+<link rel="icon" href="data:,">
 <style>
 :root { --page: #0b1026; --ink: #cfd8f5; --quiet: #8b97c4; --line: #2a3566; --mark: #8fb4ff }
 * { box-sizing: border-box }
+[hidden] { display: none !important }
 body { margin: 0; padding: 16px; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, sans-serif }
 a { color: var(--mark) }
 button, input { font: inherit; color: inherit; background: none; border: 1px solid var(--line); min-height: 40px; padding: 0 16px }
@@ -87,6 +89,7 @@ function show(m) {
       child.addEventListener('pagehide', () => { if (windows.get(w.id) == w) { w.child = null; send({ t: 'close', id: w.id }) } })
       child.focus()
       w.canvas.focus()
+      setTimeout(() => { if (w.child && (w.child.innerWidth != cw || w.child.innerHeight != ch)) fit(w) }, 300) // the browser gave it another size
     } else {
       $('here').append(surface(w, document))
       if (!m.main) say('The browser kept the window from opening. Allow pop-ups for this address; until then it is shown below.')
