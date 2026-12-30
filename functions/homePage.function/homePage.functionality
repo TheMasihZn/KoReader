@@ -17,7 +17,8 @@ One page that fills the area, and what each touch does.
    its padding, 40 at normal scale), counted from the lower edge, and into columns of 2 quanta, in the middle of the
    width. Every part takes whole quanta, with a tenth of a quantum free along its inner side. A smaller scale gives more rows.
    (step `plan`) Search is 2 quanta high and at most 4 wide, no wider than the magnifier and its word need: in the lower corner of the
-   hand, with both hands one in each corner. The controls stand above it, the programs also beside it. Open windows
+   hand, with both hands one in each corner. The controls stand above it, the programs also beside it. The first row of the programs belongs
+   to the names of the groups, so the controls begin below it. A heading takes only the free columns of its row at the hand's end. Open windows
    take 2 quanta, or 4 when the page has 16 rows or more; without any their part is not there.
    The page ends above the keyboard, which is open here (focusControls.function).
 2. **Open windows**: a heading with "Arrange" at its far end (the full window list: side by side, desktops), then cards with the
