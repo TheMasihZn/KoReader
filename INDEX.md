@@ -107,7 +107,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (222)
+## kos modules (223)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -188,6 +188,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **iconmeanings**: [frontend/apps/kos/iconmeanings.lua](frontend/apps/kos/iconmeanings.lua) — Every icon, what it is called in each language, what that means, and its character: apps/kos/icons.data.csv (functions/iconMeanings.function).
 - **iconshare**: [frontend/apps/kos/iconshare.lua](frontend/apps/kos/iconshare.lua) — One set of own icons for all UniOS devices of a person, with the same address everywhere (functions/sharedIcons.function).
 - **idehandoff**: [frontend/apps/kos/idehandoff.lua](frontend/apps/kos/idehandoff.lua) — Open a file in an IDE (IntelliJ, Android Studio, or any app the user names) with an Android intent.
+- **idesync**: [frontend/apps/kos/idesync.lua](frontend/apps/kos/idesync.lua) — IntelliJ's settings on every device of a person (functions/ideSettings.function): how the editor behaves, keymaps, code styles, colours, templates, tools. They become keys of the…
 - **infiniframe**: [frontend/apps/kos/infiniframe.lua](frontend/apps/kos/infiniframe.lua) — InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for UniOS.
 - **infocore**: [frontend/apps/kos/infocore.lua](frontend/apps/kos/infocore.lua) — InfoCore: Biological Core Information Factorizer for D:\Q & UniOS.
 - **infospace**: [frontend/apps/kos/infospace.lua](frontend/apps/kos/infospace.lua) — How much a sign tells, in bits: one measure for icons and for words (functions/infoSpace.function).
