@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>UniOS</title>
+<style>
+:root { --page: #0b1026; --ink: #cfd8f5; --quiet: #8b97c4; --line: #2a3566; --mark: #8fb4ff }
+* { box-sizing: border-box }
+body { margin: 0; padding: 16px; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, sans-serif }
+a { color: var(--mark) }
+button, input { font: inherit; color: inherit; background: none; border: 1px solid var(--line); min-height: 40px; padding: 0 16px }
+button { cursor: pointer }
+button:hover, button:focus-visible, button[aria-pressed=true] { border-color: var(--mark); color: var(--mark) }
+#bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+#say { color: var(--quiet); margin: 12px 0; min-height: 1.5em }
+#apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px }
+#apps button { display: flex; align-items: center; gap: 12px; text-align: start; min-height: 48px; padding: 0 12px; overflow-wrap: anywhere }
+#apps img { width: 24px; height: 24px; filter: invert(1); mix-blend-mode: screen; flex: none }
+#here canvas { display: block; margin-top: 12px; max-width: 100%; outline: none }
+</style>
+<div id="bar">
+  <form id="ask"><input id="key" placeholder="Key" autocomplete="off" aria-label="Key"> <button>Connect</button></form>
+  <button data-mode="windows">Windows of this system</button>
+  <button data-mode="monitor">One monitor</button>
+  <button id="less" aria-label="Smaller">−</button><button id="more" aria-label="Larger">+</button>
+</div>
+<p id="say" role="status"></p>
+<div id="apps"></div>
+<div id="here"></div>
+<p>Windows without the browser around them: <a href="/uniosWindows.jar" download>uniosWindows.jar</a> (needs Java 11 or newer).</p>
+<script>
+const $ = id => document.getElementById(id), hash = new URLSearchParams(location.hash.slice(1))
+const windows = new Map()
+let ws, density = 2, key = hash.get('key') || '', first = hash.get('app')
+let mode = hash.get('mode') || localStorage.mode || 'windows', zoom = +localStorage.zoom || 1
+$('key').value = key
+history.replaceState(null, '', '/') // the key doesn't stay in the address
+const say = text => $('say').textContent = text
+const send = m => ws && ws.readyState == 1 && ws.send(JSON.stringify(m))
+const k = () => density / zoom
+
+const KEYS = { Enter: 'Press', Escape: 'Back', Backspace: 'Backspace', Delete: 'Del', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up',
+  ArrowDown: 'Down', Home: 'KeyHome', End: 'End', PageUp: 'RPgBack', PageDown: 'RPgFwd', Tab: 'Tab' }
+
+function surface(w, doc) { // the picture and what fingers and keys do to it
+  const c = w.canvas = doc.createElement('canvas')
+  c.tabIndex = 0
+  c.style.touchAction = 'none'
+  c.style.display = 'block'
+  w.ctx = c.getContext('2d', { alpha: false })
+  const at = (t, e, more) => {
+    const r = c.getBoundingClientRect()
+    send({ t, id: w.id, x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height, ...more })
+  }
+  c.onpointerdown = e => { if (e.button) return; c.setPointerCapture(e.pointerId); c.focus(); w.held = true; at('down', e) }
+  c.onpointermove = e => { if (!w.held) return; w.move = e; if (!w.soon) w.soon = setTimeout(() => { w.soon = 0; if (w.held) at('move', w.move) }, 12) }
+  c.onpointerup = c.onpointercancel = e => { if (!w.held) return; w.held = false; at('move', e); at('up', e) }
+  c.oncontextmenu = e => e.preventDefault()
+  let wheel = 0
+  c.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) >= 60) { at('wheel', e, { steps: wheel > 0 ? -1 : 1 }); wheel = 0 } }, { passive: false })
+  doc.addEventListener('keydown', e => {
+    if (doc == document && doc.activeElement != c || e.isComposing) return
+    const pasting = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() == 'v'
+    if (pasting) return
+    const name = KEYS[e.key] || (e.ctrlKey || e.altKey) && !e.getModifierState('AltGraph') && e.key.length == 1 && e.key.toUpperCase()
+    if (name) send({ t: 'key', id: w.id, key: name, held: { Ctrl: e.ctrlKey, Alt: e.altKey, Shift: e.shiftKey } })
+    else if (e.key.length == 1 || [...e.key].length == 1) send({ t: 'text', id: w.id, text: e.key })
+    else return
+    e.preventDefault()
+  })
+  doc.addEventListener('paste', e => { const text = e.clipboardData.getData('text'); if (text && (doc != document || doc.activeElement == c)) { e.preventDefault(); send({ t: 'text', id: w.id, text }) } })
+  return c
+}
+
+function show(m) {
+  let w = windows.get(m.id)
+  if (!w) {
+    windows.set(m.id, w = { id: m.id, main: m.main, queue: Promise.resolve() })
+    const cw = Math.round(m.w / k()), ch = Math.round(m.h / k())
+    const child = m.main ? null : open('', '', `popup,width=${cw},height=${ch}`)
+    if (child) {
+      w.child = child
+      child.document.body.style.cssText = 'margin:0;overflow:hidden;background:#0b1026'
+      child.document.body.append(surface(w, child.document))
+      let t
+      child.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => fit(w), 120) })
+      child.addEventListener('pagehide', () => { if (windows.get(w.id) == w) { w.child = null; send({ t: 'close', id: w.id }) } })
+      child.focus()
+      w.canvas.focus()
+    } else {
+      $('here').append(surface(w, document))
+      if (!m.main) say('The browser kept the window from opening. Allow pop-ups for this address; until then it is shown below.')
+    }
+  }
+  w.title = m.title
+  if (w.child) w.child.document.title = m.title
+  if (w.canvas.width != m.w || w.canvas.height != m.h) {
+    w.canvas.width = m.w; w.canvas.height = m.h
+    if (m.main) { w.canvas.style.maxHeight = '92vh' } else { w.canvas.style.width = m.w / k() + 'px'; w.canvas.style.height = m.h / k() + 'px' }
+  }
+}
+function fit(w) { if (w.child) send({ t: 'size', id: w.id, w: Math.round(w.child.innerWidth * k()), h: Math.round(w.child.innerHeight * k()) }) }
+function gone(id) {
+  const w = windows.get(id)
+  if (!w) return
+  windows.delete(id)
+  if (w.child) w.child.close(); else w.canvas.remove()
+}
+async function paint(data) {
+  const v = new DataView(data), id = v.getUint32(1, true), x = v.getUint16(5, true), y = v.getUint16(7, true), cw = v.getUint16(9, true), ch = v.getUint16(11, true)
+  const w = windows.get(id)
+  if (!w) return
+  const raw = await new Response(new Blob([new Uint8Array(data, 13)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
+  const px = new Uint32Array(raw)
+  for (let i = 0; i < px.length; i++) px[i] |= 0xff000000
+  w.ctx.putImageData(new ImageData(new Uint8ClampedArray(raw), cw, ch), x, y)
+  send({ t: 'ack', id })
+}
+
+let turn = 0
+function connect() {
+  if (ws) { ws.onclose = null; ws.close() }
+  for (const id of [...windows.keys()]) gone(id)
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode == mode)
+  if (!key) { say('Type the key that UniOS shows in "Windows elsewhere".'); return }
+  say('Connecting…')
+  let was = false
+  ws = new WebSocket(`ws${location.protocol == 'https:' ? 's' : ''}://${location.host}/windows?mode=${mode}&key=${encodeURIComponent(key)}`)
+  ws.binaryType = 'arraybuffer'
+  ws.onopen = () => { was = true; $('ask').hidden = true }
+  ws.onmessage = e => {
+    if (typeof e.data != 'string') { turn = Promise.resolve(turn).then(() => paint(e.data)).catch(console.error); return }
+    const m = JSON.parse(e.data)
+    if (m.t == 'apps') {
+      density = m.density || 2
+      say(mode == 'monitor' ? `The screen of ${m.name}.` : `Programs of ${m.name}. Each one opens as a window of this system.`)
+      $('apps').hidden = mode == 'monitor'
+      $('apps').replaceChildren(...m.apps.map(a => {
+        const b = document.createElement('button'), i = document.createElement('img')
+        i.src = `/icon/${a.id}.png?key=${encodeURIComponent(key)}`; i.alt = ''; i.loading = 'lazy'
+        b.append(i, a.title)
+        b.onclick = () => launch(a.id)
+        return b
+      }))
+      if (first) { launch(first); first = null }
+    } else if (m.t == 'window') turn = Promise.resolve(turn).then(() => show(m))
+    else if (m.t == 'gone') turn = Promise.resolve(turn).then(() => gone(m.id))
+    else if (m.t == 'copied') { const w = [...windows.values()].find(w => w.child && w.child.document.hasFocus()); (w ? w.child : window).navigator.clipboard?.writeText(m.text).catch(() => {}) }
+    else if (m.t == 'refused') say(`${m.app} could not open: ${m.why}`)
+  }
+  ws.onclose = () => {
+    for (const id of [...windows.keys()]) gone(id)
+    $('apps').replaceChildren()
+    $('ask').hidden = false
+    say(was ? 'The connection ended. The programs are still running on the device.' : 'No connection. Is the key right, and is "Windows elsewhere" on?')
+  }
+}
+const launch = app => send({ t: 'launch', app, w: Math.round(560 * k()), h: Math.round(680 * k()) })
+$('ask').onsubmit = e => { e.preventDefault(); key = $('key').value.trim(); connect() }
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { localStorage.mode = mode = b.dataset.mode; connect() }
+const larger = f => { localStorage.zoom = zoom = Math.min(3, Math.max(0.5, zoom * f)); for (const w of windows.values()) fit(w) }
+$('less').onclick = () => larger(1 / 1.15)
+$('more').onclick = () => larger(1.15)
+connect()
+</script>
+</html>
