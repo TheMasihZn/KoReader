@@ -123,17 +123,6 @@ end
 function App:items()
     local items = {}
     local function head(text) items[#items + 1] = { text = text, bold = true, select_enabled = false } end
-    head(_("Devices"))
-    if self.error then items[#items + 1] = { text = why(self.error), select_enabled = false } end
-    for _i, node in ipairs(self.list or {}) do
-        items[#items + 1] = { text = node.name, mandatory = state(node), dim = node.error ~= nil,
-            callback = function() ListWindow.text{ title = node.name, text = details(node) } end }
-    end
-    items[#items + 1] = { text = _("Pair devices, allow them to compute…"), callback = function()
-        if not require("apps/kos/claudeprograms").screen("zn.masih.mesh.MeshActivity", {}) then
-            UIManager:show(require("ui/widget/infomessage"):new{ text = _("On a computer this is done in the window of the cluster program.") })
-        end
-    end }
     head(_("Programs"))
     for _i, p in ipairs(App.programs()) do
         items[#items + 1] = { text = p.name, mandatory = p.example and _("example") or nil, callback = function() self:run(p) end,
@@ -143,6 +132,18 @@ function App:items()
             end }
     end
     items[#items + 1] = { text = T(_("Your own: Lua files in %1"), folder()), select_enabled = false, dim = true }
+    -- The answers come late: they lie below everything that can be pressed, so that nothing moves away under the finger.
+    head(_("Devices"))
+    items[#items + 1] = { text = _("Pair devices, allow them to compute…"), callback = function()
+        if not require("apps/kos/claudeprograms").screen("zn.masih.mesh.MeshActivity", {}) then
+            UIManager:show(require("ui/widget/infomessage"):new{ text = _("On a computer this is done in the window of the cluster program.") })
+        end
+    end }
+    if self.error then items[#items + 1] = { text = why(self.error), select_enabled = false } end
+    for _i, node in ipairs(self.list or {}) do
+        items[#items + 1] = { text = node.name, mandatory = state(node), dim = node.error ~= nil,
+            callback = function() ListWindow.text{ title = node.name, text = details(node) } end }
+    end
     return items
 end
 
