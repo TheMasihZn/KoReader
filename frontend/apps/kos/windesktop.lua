@@ -33,7 +33,7 @@ function Desktop.plan(w, h, windows, q, hand)
         y = y + out.windows.h
     end
     out.programs = { x = x, y = y, w = wide, h = math.max(0, h - y) }
-    out.controls = { x = x, y = y, w = wide, h = math.max(0, h - foot - y) }
+    out.controls = { x = x, y = y + q, w = wide, h = math.max(0, h - foot - y - q) } -- below the names of the groups
     return out
 end
 
