@@ -860,6 +860,8 @@ function Truth.send(o)
             r.late = round()
             if #r.late == 0 then break end
         end
+        local unread = {}
+        for _, p in ipairs(r.unread) do unread[p] = true end
         -- حق reads everything back
         for _ = 1, 2 do
             send(conn, "V\n")
@@ -876,10 +878,12 @@ function Truth.send(o)
             end
             there = manifest(conn, o.id)
             if bad == 0 then break end
-            for _, e in ipairs(list) do if not there[e.path] and one(e) == nil then r.unread[#r.unread + 1] = e.path end end
+            for _, e in ipairs(list) do
+                if not there[e.path] and not unread[e.path] and one(e) == nil then
+                    r.unread[#r.unread + 1], unread[e.path] = e.path, true
+                end
+            end
         end
-        local unread = {}
-        for _, p in ipairs(r.unread) do unread[p] = true end
         for _, e in ipairs(list) do
             local s = seen[e.path]
             if not unread[e.path] and not (s and there[e.path] and there[e.path].sha == s.sha) and not gone(e.real) then r.missing[#r.missing + 1] = e.path end
