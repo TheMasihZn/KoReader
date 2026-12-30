@@ -142,10 +142,20 @@ check(r and T.whole(r) and r.files == 1 and #r.odd == 3, "links and pipes are le
 do
     local attributes, look = lfs.attributes, lfs.symlinkattributes
     local when
-    lfs.attributes = function(path, ...) if when and path == OUT .. "/links/f" then return nil, "Input/output error", 5 end return attributes(path, ...) end
+    lfs.attributes = function(path, ...) if when and (path == OUT .. "/links/f" or path == OUT .. "/links/h") then return nil, "Input/output error", 5 end return attributes(path, ...) end
     when = true
     r = T.send(o(OUT .. "/links", ("d4"):rep(16), "L"))
     check(r and not T.whole(r) and r.unread[1] == "f", "a file with unreadable attributes is unread")
+    when = nil
+    put(OUT .. "/links/g", "good")
+    T.send(o(OUT .. "/links", ("d4"):rep(16), "L"))
+    local function kept() return H .. "/" .. T.store(H).phones[("d4"):rep(16)].files.g.at end
+    put(kept(), "baad")
+    put(OUT .. "/links/h", "never copied")
+    when = true
+    r = T.send(o(OUT .. "/links", ("d4"):rep(16), "L"))
+    check(r and #r.unread == 2 and #r.missing == 0 and get(kept()) == "good", "a copy is mended, and each unread file is counted once")
+    os.remove(OUT .. "/links/g") os.remove(OUT .. "/links/h")
     r = T.send(o(A, idA, "A", { extra = function() return { { path = "x", real = OUT .. "/links/f" } } end }))
     check(r and not T.whole(r) and r.closed[1] == "x", "also one from elsewhere")
     lfs.attributes, when = attributes, nil
