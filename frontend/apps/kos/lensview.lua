@@ -14,7 +14,7 @@ untouched picture, past the keyboard.
     LensView.toSource(x, y)     the place in the untouched picture under a place on the screen
     LensView.active()           the mapping in use, or nil
 
-Setting keyboard_lens (default on). Setting keyboard_lens_bent (default off): a floating keyboard bends what is
+Setting keyboard_lens (off by default since 2026-12-30: masih tries a blur instead, apps/kos/keyblur.lua; never both). Setting keyboard_lens_bent (default off): a floating keyboard bends what is
 around it, like a lens, instead of showing what it covers straight and small beside it. A window with flows_around = true lays itself out around the
 keyboard and is not bent.
 ]]
@@ -27,12 +27,12 @@ local LensView = { map = nil, plan = nil, clean = nil, bent = false }
 local function uiManager() return require("ui/uimanager") end
 
 function LensView.enabled()
-    return G_reader_settings:nilOrTrue("keyboard_lens")
+    return G_reader_settings:isTrue("keyboard_lens")
 end
 
 function LensView.setEnabled(on)
     G_reader_settings:saveSetting("keyboard_lens", on and true or false)
-    uiManager():setDirty("all", "ui")
+    require("apps/kos/kbdplace").relayout() -- the keys stand on paper or on glass
 end
 
 function LensView.bends()

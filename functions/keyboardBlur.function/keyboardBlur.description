@@ -1,0 +1,10 @@
+Shows what lies behind a keyboard or a touch area blurred, with a strength from 0 to 100 %, live and without storing a picture.
+
+Why: masih, 2026-12-30: for the one-hand mode and the keyboard, what lies behind is a blur of n %, n between 0 and 100 and
+as fine as one likes. For now this is the only mechanism (no bending, no small copy). Nothing is stored, all is real time.
+
+- Kind: code
+- Code: frontend/apps/kos/keyblur.lua, kernel/qcore/src/blur.rs, frontend/ui/widget/virtualkeyboard.lua
+- Translations: Kotlin for Android's own windows over other apps (IntellijCommunityAndroid, motion/src/main/java/zn/masih/motion/Blur.kt)
+- Used by: UniOS keyboard modes split, floating and reach; the touch area of the one-hand mode
+- Check: cargo test --release --manifest-path kernel/qcore/Cargo.toml; luajit tools/corridor/functioncases_test.lua; tools/windowTests/run.sh keyboardBlur

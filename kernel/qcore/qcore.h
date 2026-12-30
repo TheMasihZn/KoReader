@@ -42,6 +42,8 @@ void qcore_shade(uint8_t *page, size_t stride, size_t w, size_t h, uint8_t light
 /* What opens, on its way: the part `from` (x, y, w, h) of a w x h picture, whole, in the place `to`; seen: 0 ... 256. */
 void qcore_grow(uint8_t *out, size_t out_stride, const uint8_t *picture, size_t picture_stride, int32_t w, int32_t h,
                 const int32_t *from, const int32_t *to, int32_t radius, uint32_t seen);
+/* Blurs w x h pixels in place; sigma: its width in pixels. spans: NULL, or x0, x1 for each row: only that part is written. */
+void qcore_blur(uint8_t *out, size_t stride, size_t w, size_t h, float sigma, const int32_t *spans);
 
 #ifdef __cplusplus
 }

@@ -15,5 +15,5 @@ only a band of n pixel rows; endless text shows in the gap what will scroll up, 
 - Kind: code
 - Code: frontend/apps/kos/lens.lua, frontend/apps/kos/lenswarp.lua, frontend/apps/kos/lensview.lua, frontend/apps/kos/kbdplace.lua, doc/keyboardLens.md, doc/keyboardLens/lens.js, doc/keyboardLens/KeyboardLens.kt
 - Translations: JavaScript (doc/keyboardLens/lens.js), Kotlin with an AGSL shader (doc/keyboardLens/KeyboardLens.kt); both without `keep` and `scale`; pair in JavaScript only (Android: two holes)
-- Used by: UniOS keyboard modes split, floating and reach; setting keyboard_lens (default on)
+- Used by: UniOS keyboard modes split, floating and reach; setting keyboard_lens (off by default since 2026-12-30; keyboardBlur.function is what comes with UniOS)
 - Check: luajit tools/corridor/lens_test.lua; luajit tools/corridor/functioncases_test.lua; tools/keyboardLens/check.sh; tools/windowTests/run.sh keyboardLens

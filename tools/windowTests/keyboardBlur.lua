@@ -1,0 +1,115 @@
+-- What lies behind a keyboard over the windows is seen blurred, n % strong, and nothing of it is stored: see functions/keyboardBlur.function.
+-- Measured too: what typing costs. SHOTS=1 draws the pictures of more strengths.
+local UIManager = require("ui/uimanager")
+local Screen = require("device").screen
+local KbdPlace, KeyBlur, LensView = require("apps/kos/kbdplace"), require("apps/kos/keyblur"), require("apps/kos/lensview")
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local function shot(name) Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
+local function ms(f) -- the processor's time, the mean of ten, the first one not counted
+    f() UIManager:forceRePaint()
+    local t = os.clock()
+    for _ = 1, 10 do f() UIManager:forceRePaint() end
+    return (os.clock() - t) * 100
+end
+-- how many of every ninth pixel under the keyboard differ from an earlier picture
+local function changed(before)
+    local count = 0
+    for _, r in ipairs(KeyBlur.rects(KbdPlace.keyboard)) do
+        for y = r.y, r.y + r.h - 1, 3 do for x = r.x, r.x + r.w - 1, 3 do
+            local a, b = before:getPixel(x, y), Screen.bb:getPixel(x, y)
+            if a.r ~= b.r or a.g ~= b.g or a.b ~= b.b then count = count + 1 end
+        end end
+    end
+    before:free()
+    return count
+end
+
+os.execute("mkdir -p '" .. OUT .. "/books'")
+local f = io.open(OUT .. "/books/blur.txt", "w")
+for i = 1, 300 do f:write("Line " .. i .. " of a long book, with enough words that it wraps at the edge of the page and shows its width.\n") end
+f:close()
+G_reader_settings:saveSetting("keyboard_mode", "split")
+G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
+
+local dialog
+local steps = {
+    function() require("apps/filemanager/filemanager").instance:openFile(OUT .. "/books/blur.txt") end,
+    function() end, function() end, function() end,
+    function()
+        local stack = UIManager._window_stack
+        for i = #stack, 1, -1 do -- "Documents will be rendered in color"
+            if not stack[i].widget.covers_fullscreen and stack[i].widget.text then UIManager:close(stack[i].widget) end
+        end
+        dialog = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+        UIManager:show(dialog)
+        dialog:onShowKeyboard()
+    end,
+    function() end,
+    function()
+        check(KeyBlur.on() and KbdPlace.keyboard.glass, "the keyboard is glass")
+        check(not LensView.enabled() and LensView.active() == nil, "nothing is bent or squeezed")
+        check(LensView.clean == nil, "and there is no copy of the page")
+        KeyBlur.set(37.125)
+        KeyBlur.now = nil
+        check(KeyBlur.strength() == 37.125, "any strength in between, and it is still there at the next start")
+        check(KeyBlur.set("nonsense") == nil and KeyBlur.strength() == 37.125, "nonsense changes nothing")
+        KeyBlur.set("250 %")
+        check(KeyBlur.strength() == 100, "not more than 100")
+    end,
+}
+local function look(mode, strength, measure)
+    steps[#steps + 1] = function() KbdPlace.setMode(mode) KeyBlur.set(strength) end
+    steps[#steps + 1] = function()
+        shot(mode .. strength)
+        if not measure then return end
+        local keyboard = KbdPlace.keyboard
+        local key = keyboard.layout[2] and keyboard.layout[2][3] or keyboard.layout[1][3]
+        local before = Screen.bb:copy()
+        local typing = ms(function() dialog:addTextToInput("x") end)
+        local press = ms(function() key:invert(true) UIManager:forceRePaint() key:invert(false) end)
+        check(changed(before) == 0, mode .. " " .. strength .. ": typing and pressing leave no trace behind the keys")
+        before = Screen.bb:copy()
+        key:invert(true)
+        check(changed(before) > 0, mode .. " " .. strength .. ": a pressed key is seen")
+        key:invert(false)
+        before = Screen.bb:copy()
+        local all = ms(function() UIManager:setDirty("all", "ui") end)
+        check(changed(before) == 0, mode .. " " .. strength .. ": painted all again, it is the same picture")
+        local t = os.clock()
+        for _ = 1, 10 do for _, r in ipairs(KeyBlur.rects(keyboard)) do KeyBlur.paint(Screen.bb, r) end end
+        local blur = (os.clock() - t) * 100
+        keyboard.glass = false
+        local paper, paper_all = ms(function() dialog:addTextToInput("x") end), ms(function() UIManager:setDirty("all", "ui") end)
+        keyboard.glass = true
+        UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+        log(string.format("%s %g %%: a letter %.1f ms (without glass %.1f), a key's highlight %.1f ms, everything %.1f ms (%.1f), of that the blur %.1f ms", mode, strength, typing, paper, press, all, paper_all, blur))
+    end
+end
+if os.getenv("SHOTS") then for _, s in ipairs{ 0, 10, 25, 50, 75, 100 } do look("split", s) look("floating", s) end end
+look("split", 12.5, true) look("split", 60, true) look("floating", 60, true) look("reach", 60, true)
+for _, step in ipairs{
+    function() LensView.setEnabled(true) end,
+    function()
+        check(not KbdPlace.keyboard.glass and LensView.active(), "the older way can still be switched on, and then the keys have paper")
+        LensView.setEnabled(false)
+    end,
+    function()
+        check(KbdPlace.keyboard.glass and not LensView.active(), "and off again")
+        KbdPlace.setMode("docked")
+    end,
+    function() check(not KbdPlace.keyboard.glass, "docked: nothing is behind it, so it has paper") KbdPlace.setMode("split") end,
+    function() UIManager:close(dialog) end,
+    function() shot("closed") end,
+} do steps[#steps + 1] = step end
+
+local i = 0
+local function step()
+    i = i + 1
+    if not steps[i] then log(n .. " checks, " .. failed .. " failed") return UIManager:quit(0) end
+    local ok, err = xpcall(steps[i], debug.traceback)
+    if not ok then failed = failed + 1 log("ERROR step " .. i, err) end
+    UIManager:scheduleIn(0.5, step)
+end
+step()
