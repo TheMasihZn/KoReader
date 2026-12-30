@@ -1,4 +1,4 @@
-Turns any text into a burning animation: random noise spreads as heat by Fourier's equation, is a mask over the whole screen, and is seen only on the line around the letters.
+Turns a text into a burning animation: noise that spreads as heat by Fourier's equation, seen only on the line around the letters.
 
 Why: masih, 2026-12-30: what we write is only a text, not an animation; an n by n tensor simulates a burning fire; it is laid as a bitwise mask on the
 frames instead of on x and y or the time (Framal Entropy: the frame takes the place of time); frames are kept as changes, in chronicle delta style; the boot
@@ -6,7 +6,7 @@ animation uses the same Animator, so nothing is there twice. Same day, later: th
 100 % readable; noise that spreads in two dimensions by Fourier's equation of heat; it is the only animation; animations are formulas that anybody can add.
 
 - Kind: code
-- Code: frontend/apps/kos/animator.lua, frontend/apps/kos/animations.lua (the formulas, open data), plugins/animator.koplugin/main.lua, tools/animator.lua, tests/kos/animatortest.lua, tools/windowTests/animator.lua
+- Code: frontend/apps/kos/animator.lua, frontend/apps/kos/animations.lua, plugins/animator.koplugin/main.lua, tools/animator.lua, tests/kos/animatortest.lua, tools/windowTests/animator.lua
 - Uses: functions/letters.function (the letters, their groups, the lasso)
 - Used by: the program Animator; the boot animation of UniOS (IntellijCommunityAndroid, motion/src/main/assets/fire.record, functions/motto.function)
 - Translations: Kotlin, only the player: motion/src/main/java/zn/masih/motion/Fire.kt in IntellijCommunityAndroid
