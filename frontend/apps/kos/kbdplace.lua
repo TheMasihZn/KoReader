@@ -421,7 +421,8 @@ function KbdPlace.announce(keyboard, rect, gap, halves, seam)
     local ok_e, Event = pcall(require, "ui/event")
     if ok and ok_e and UIManager.broadcastEvent then
         UIManager:broadcastEvent(Event:new("KeyboardPlacementChanged", KbdPlace.get()))
-        require("apps/kos/actions").keys(KbdPlace.get(), require("device").screen:getHeight())
+        local screen = require("device").screen
+        require("apps/kos/actions").keys(KbdPlace.get(), screen:getHeight(), (screen.full_bb or screen.bb):getHeight())
     end
 end
 
