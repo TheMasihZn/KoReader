@@ -72,6 +72,10 @@ local list = {
         send("hold_release", 60, y - 200)
         local new = where()
         check(new.x < r.x and new.y < r.y, "it is where it was put")
+        local f = io.open(require("datastorage"):getSettingsDir() .. "/theme.json")
+        local json = f and require("json").decode(f:read("*a"))
+        if f then f:close() end
+        check(json and json.time and math.abs(json.time[1] - TimeBar.place()[1]) < 0.001, "films and web pages are told")
         window:close()
         open("animator")
         check(where().x == new.x and where().y == new.y, "and stays there")

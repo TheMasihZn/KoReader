@@ -178,6 +178,7 @@ function TimeBar:onGesture(ges)
             self.moving = TimeBar.placeAt(room, px - self.grip.x, py - self.grip.y, r.w, r.h)
         elseif kind == "hold_release" or kind == "pan_release" or kind == "swipe" then
             G_reader_settings:saveSetting("kos_time_place", self.moving)
+            require("apps/kos/theme").publish() -- films and web pages follow
             self.moving = nil
         end
         self:redraw()

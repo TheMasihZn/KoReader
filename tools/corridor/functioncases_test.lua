@@ -260,6 +260,19 @@ function STEPS.seekBar()
     return { pageAt = SeekBar.pageAt, mark = function(...) return { SeekBar.mark(...) } end }
 end
 
+function STEPS.timeBar()
+    local stub, was = setmetatable({}, { __index = function() return function() return {} end end }), {}
+    local parts = { device = { screen = stub }, ["ui/widget/container/inputcontainer"] = { extend = function(_, o) return o end } }
+    for _, name in ipairs{ "ffi/blitbuffer", "ui/font", "ui/geometry", "ui/widget/textwidget", "ui/uimanager" } do parts[name] = stub end
+    for name, part in pairs(parts) do was[name], package.loaded[name] = package.loaded[name] or false, part end
+    local TimeBar = require("apps/kos/ui/timebar")
+    package.loaded["apps/kos/ui/timebar"] = nil
+    for name in pairs(parts) do package.loaded[name] = was[name] or nil end
+    local function room(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+    return { move = TimeBar.move, placeAt = function(r, ...) return TimeBar.placeAt(room(r), ...) end,
+        rect = function(r, ...) local b = TimeBar.rect(room(r), ...) return { b.x, b.y, b.w, b.h } end }
+end
+
 function STEPS.fromTheEnd()
     local Place = require("apps/kos/ui/place")
     return { at = Place.at, solve = function(height, rows, gap, bar)
