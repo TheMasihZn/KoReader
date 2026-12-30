@@ -307,16 +307,19 @@ end
 
 local function path() return Home.get() .. "/animator/animator.record" end
 
---- Another text or fire is added to the record.
+--- Another text or fire is added to the record. UniOS keeps it for itself: no question about a place that no other program has.
 local function save(s)
-    local f = util.readFromFile(path(), "rb") or ""
-    local more = Animator.add(f, s.player.fire, s.text, s.kind)
-    if more == "" then return end
-    util.makePath((path():gsub("/[^/]*$", "")))
-    local out = io.open(path(), "ab")
-    if not out then return end
-    out:write(more)
-    out:close()
+    local FileGate = require("apps/kos/filegate")
+    return FileGate.as(FileGate.SYSTEM, function()
+        local f = util.readFromFile(path(), "rb") or ""
+        local more = Animator.add(f, s.player.fire, s.text, s.kind)
+        if more == "" then return end
+        util.makePath((path():gsub("/[^/]*$", "")))
+        local out = io.open(path(), "ab")
+        if not out then return end
+        out:write(more)
+        out:close()
+    end)
 end
 
 --- The start of UniOS takes the letters and the fire from here (motion/…/Motto.kt); without these files it has its own.

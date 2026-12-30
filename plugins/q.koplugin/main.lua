@@ -43,6 +43,7 @@ local EMOJI = QEmoji.parse(EMOJI_TSV)
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
 local PUBLISH_INTERVAL = 30 -- seconds
+local QUIET = 4 -- seconds without a touch before it publishes
 local SYNC_COOLDOWN = 15 -- minimum seconds between automatic async Drive dispatches
 local CHUNK = 64 * 1024
 
@@ -94,6 +95,11 @@ local Q = WidgetContainer:extend{
     is_doc_only = false,
 }
 
+-- Reading what changed takes a moment in which no touch is answered, so it waits until the fingers rest.
+local touched = 0
+UIManager.event_hook:register("InputEvent", function() touched = os.time() end)
+local function touching() return os.time() - touched < QUIET end
+
 function Q:init()
     self.root = self:defaultRoot()
     self._last_sync_ts = 0
@@ -102,6 +108,7 @@ function Q:init()
     self.ui.menu:registerToMainMenu(self)
     if self.ui.addFileDialogButtons then require("apps/kos/qshare").addButton(self.ui) end
     self.publish_task = function()
+        if touching() then return self:schedule(QUIET) end
         local _m, _s, delta = self:publish()
         -- Share and download ASAP: trigger async Drive upload+pull on startup or any file change
         if self:syncAsap() and (delta ~= nil or not self._startup_synced) then

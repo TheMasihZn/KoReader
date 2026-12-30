@@ -115,7 +115,7 @@ local function relayoutOthers(size, skip)
     end
     local FileManager = package.loaded["apps/filemanager/filemanager"]
     if FileManager and FileManager.instance then
-        FileManager.instance:reinit(FileManager.instance.path, FileManager.instance.focused_file)
+        FileManager.instance:relayout()
     end
     UIManager:setDirty("all", "full")
 end

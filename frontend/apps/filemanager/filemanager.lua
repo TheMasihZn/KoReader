@@ -218,10 +218,11 @@ end
 
 FileManager.onPathChanged = FileManager.updateTitleBarPath
 
--- The room the Windows look is built for.
+-- The room and the sizes the Windows look is built for.
 local function roomKey()
-    local a = require("apps/kos/winstyle").workArea(Screen:getWidth(), Screen:getHeight())
-    return table.concat({ a.x, a.y, a.w, a.h }, ",")
+    local Style = require("apps/kos/winstyle")
+    local a = Style.workArea(Screen:getWidth(), Screen:getHeight())
+    return table.concat({ a.x, a.y, a.w, a.h, Screen:getWidth(), Screen:getHeight(), Style.q(1), Style.pad() }, ",")
 end
 
 function FileManager:setupLayout()
@@ -931,10 +932,11 @@ function FileManager:onShowPlusMenu()
     return true
 end
 
-function FileManager:reinit(path, focused_file)
+function FileManager:reinit(path, focused_file, only_layout)
     path = path or self.path
     focused_file = focused_file or self.focused_file
-    UIManager:flushSettings()
+    self.room_changed = nil
+    if not only_layout then UIManager:flushSettings() end
     self.dimen = Screen:getSize()
     -- backup the root path and path items
     self.root_path = ffiUtil.realpath(path or self.file_chooser.path)
@@ -959,13 +961,13 @@ FileManager.rotate = FileManager.reinit
 
 --- The parts of the Windows look (apps/kos/winexplorer.lua) have fixed sizes, so they are built again when
 -- the screen changes (a foldable opens) and when the look is switched on or off, which sends the same event.
-function FileManager:onScreenResize()
+function FileManager:onScreenResize(_size, only_room)
     if self.windows_look or require("apps/kos/winexplorer").enabled() then
         local built = self.times_built
         UIManager:nextTick(function()
             if FileManager.instance ~= self then return end
             -- whoever changed the screen's size mostly builds it anew right after this event: once is enough
-            if self.times_built == built then self:reinit() end
+            if self.times_built == built and not self:waits() and not (only_room and self.built_for == roomKey()) then self:reinit() end
             UIManager:setDirty(self, "ui")
         end)
     end
@@ -974,19 +976,31 @@ end
 --- A bar at the side or a docked window took or gave back space (apps/kos/windows.lua).
 -- Under another page nothing of it is seen, and mostly the space is back before it is: it waits until it is painted.
 function FileManager:onWorkAreaChanged()
-    if not self.windows_look then return end
+    if self.windows_look and not self:waits() then self:onScreenResize(nil, true) end
+end
+
+--- -> true when it lies under another page: then paintTo looks whether its room is another one.
+function FileManager:waits()
+    if not self.windows_look or not require("apps/kos/winexplorer").enabled() then return false end
     local stack = UIManager._window_stack
     for i = #stack, 1, -1 do
-        if stack[i].widget == self then break end
-        if stack[i].widget.covers_fullscreen then self.room_changed = true return end
+        if stack[i].widget == self then return false end
+        if stack[i].widget.covers_fullscreen then self.room_changed = true return true end
     end
-    self:onScreenResize()
+    return false
+end
+
+--- The keyboard took or gave back its strip (ui/dock.lua). In the same room nothing is to do; no setting changed either.
+function FileManager:relayout()
+    if self:waits() then return end
+    if self.windows_look and self.built_for == roomKey() then return end
+    self:reinit(self.path, self.focused_file, true)
 end
 
 function FileManager:paintTo(...)
     if self.room_changed then
         self.room_changed = nil
-        if self.windows_look and self.built_for ~= roomKey() then self:reinit() end
+        if self.windows_look and self.built_for ~= roomKey() then self:reinit(nil, nil, true) end
     end
     return InputContainer.paintTo(self, ...)
 end

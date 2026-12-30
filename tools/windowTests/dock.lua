@@ -120,6 +120,37 @@ zoom("zoomIn", 1.25)
 zoom("zoomOut", 0.8)
 steps[#steps + 1] = function() UIManager:close(dialog) end
 zoom("zoomAlone", 1.25)
+-- a keyboard comes and goes over a program: Files below is not built again for a room that nobody sees
+local built, cover = 0, nil
+steps[#steps + 1] = function()
+    local FileManager = require("apps/filemanager/filemanager")
+    check(FileManager.instance and FileManager.instance.windows_look, "Files is there")
+    local setup = FileManager.setupLayout
+    FileManager.setupLayout = function(...) built = built + 1 return setup(...) end
+    local Reg = require("apps/kos/appregistry")
+    Reg:launch(Reg.app("energy"), { force = true })
+    cover = require("apps/kos/windows").list[1]
+    check(cover.covers_fullscreen, "a program that covers all")
+end
+steps[#steps + 1] = function()
+    built = 0
+    dialog = require("ui/widget/inputdialog"):new{ title = "over", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+steps[#steps + 1] = function() UIManager:close(dialog) end
+steps[#steps + 1] = function() check(built == 0, "Files under a program: built " .. built .. " times") cover:close() end
+steps[#steps + 1] = function()
+    for _, w in ipairs(UIManager._window_stack) do if w.widget.name == "kos_desktop" then UIManager:close(w.widget) break end end
+end
+steps[#steps + 1] = function() check(built == 0, "Files seen again in the same room: built " .. built .. " times") end
+steps[#steps + 1] = function()
+    dialog = require("ui/widget/inputdialog"):new{ title = "seen", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+steps[#steps + 1] = function() check(not docks or built == 1, "Files that is seen: built once, not " .. built) UIManager:close(dialog) end
+steps[#steps + 1] = function() check(not docks or built == 2, "and once when the room comes back, not " .. built) end
 local i = 0
 local function step()
     i = i + 1

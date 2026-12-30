@@ -15,6 +15,7 @@ local HandLetters = require("apps/kos/handletters")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Screen = require("device").screen
+local Style = require("apps/kos/winstyle")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local ThumbInput = require("apps/kos/thumbinput")
 local UIManager = require("ui/uimanager")
@@ -35,11 +36,13 @@ local function dot(bb, x, y, r, color) bb:paintCircle(math.floor(x + 0.5), math.
 --- points in the units of the letters; (ox, oy) is where 0, 0 lies.
 local function draw(bb, points, ox, oy, k, color)
     local r = math.max(1, math.floor(HandLetters.PENS.Regular * k / 2 + 0.5))
-    for i = 2, #points do
-        local a, b = points[i - 1], points[i]
-        local n = math.max(1, math.ceil(k * math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2])) / math.max(1, r / 2)))
-        for j = 0, n do dot(bb, ox + k * (a[1] + (b[1] - a[1]) * j / n), oy + k * (a[2] + (b[2] - a[2]) * j / n), r, color) end
-    end
+    Style.pixels(bb, function() -- a circle is painted pixel by pixel
+        for i = 2, #points do
+            local a, b = points[i - 1], points[i]
+            local n = math.max(1, math.ceil(k * math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2])) / math.max(1, r / 2)))
+            for j = 0, n do dot(bb, ox + k * (a[1] + (b[1] - a[1]) * j / n), oy + k * (a[2] + (b[2] - a[2]) * j / n), r, color) end
+        end
+    end)
 end
 
 --- The strokes of a slot and whether they are the user's own.
@@ -155,15 +158,18 @@ function App:launchApp()
         } } }
         local rest = height - group[1]:getSize().h - bar:getSize().h
         local board
-        local panel = r and Controls.new{ width = width, height = math.floor(rest * 0.4), state = how, show_parent = w, specs = {
+        -- there from the beginning: the board must not move between two strokes of a letter
+        local panel = Controls.new{ width = width, height = math.floor(rest * 0.4), state = how, show_parent = w, specs = {
             { key = "wide", name = _("Width"), unit = "%", min = 50, max = 200, step = 1 },
             { key = "high", name = _("Height"), unit = "%", min = 50, max = 200, step = 1 },
             { key = "soft", name = _("Softness"), unit = "%", min = 0, max = 100, step = 1 },
         }, changed = function()
-            L:write(slot.k, L:raw(slot.k), how)
+            local raw = L:raw(slot.k)
+            if #raw == 0 then return end -- the first stroke takes them along
+            L:write(slot.k, raw, how)
             UIManager:setDirty(win, "ui", board.dimen)
         end }
-        local wide = math.floor(math.min(width, (rest - (panel and panel:getSize().h or 0)) * WIDE / (TOP + LOW)))
+        local wide = math.floor(math.min(width, (rest - panel:getSize().h) * WIDE / (TOP + LOW)))
         board = Board:new{ width = wide, height = math.floor(wide * (TOP + LOW) / WIDE), slot = slot, show_parent = w, on_stroke = function(p)
             local raw = L:raw(slot.k)
             for _i, q in ipairs(p) do q[1], q[2] = q[1] * 100 / how.wide, q[2] * 100 / how.high end -- it is written on as it is seen
@@ -171,7 +177,7 @@ function App:launchApp()
             write(raw)
         end }
         table.insert(group, board)
-        if panel then table.insert(group, panel) end
+        table.insert(group, panel)
         table.insert(group, bar)
         return group
     end
