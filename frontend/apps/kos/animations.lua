@@ -1,6 +1,7 @@
 --[[--
 The animations of UniOS as formulas: plain data, one entry each, the first is the default (masih, 2026-12-30: one kind of animation for
-everything, made of mathematics; anybody can develop another one). A new entry here is a new animation in the program Animator; nothing else is needed.
+everything, made of mathematics; anybody can develop another one). What others develop is a .formulas file (apps/kos/formulafield.lua) in <Q>/formulas,
+not an entry here: it can use every formula, not only this one, and IntelliJ shows it while it is written.
 
     u(k; y, x) = keep · sum W(j, i) · (u + noise)(k - 1; y + up + j, x + i)          all sides joined, whole numbers 0 … 255, rounded down
 

@@ -26,9 +26,9 @@ local HEAT = { key = "heat", name = _("Heat"), min = 1, max = 9, step = 1 }
 local params = {
     { key = "outline", name = _("Line around the letters"), unit = "px", min = 1, max = 20, step = 1 },
     { key = "n", name = _("Tensor, n × n"), options = { 32, 48, 16 } },
-    { key = "formula", name = _("Animation"), options = { FIRE } },
 }
 local COMMON = #params
+local CHOICE = { key = "formula", name = _("Animation"), options = { FIRE } } -- to be seen only when there is something to choose
 local formula = {} -- which formula each id is
 for _i, f in ipairs(require("apps/kos/animations")) do formula[f.id] = f end
 local own = {} -- the formulas from files, by the name of the file
@@ -55,7 +55,7 @@ local function library(file)
     end
     table.sort(options)
     table.insert(options, 1, FIRE)
-    params[COMMON].options = options
+    CHOICE.options = options
     return name, wrong
 end
 
@@ -66,7 +66,8 @@ local function controls()
     for i = #params, COMMON + 1, -1 do params[i] = nil end
     local f = own[cfg.formula]
     if not f then cfg.formula = FIRE end
-    if not f or f.usesHeat then params[COMMON + 1] = HEAT end
+    if #CHOICE.options > 1 then params[COMMON + 1] = CHOICE end
+    if not f or f.usesHeat then params[#params + 1] = HEAT end
     for _i, input in ipairs(f and f.inputs or {}) do
         local key = inputKey(input)
         cfg[key] = cfg[key] or input.default

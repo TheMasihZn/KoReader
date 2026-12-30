@@ -55,6 +55,8 @@ local _, _, f = frames("light = 1", 4)
 assert(f.inputs[1].name == "light" or #f.inputs == 0)
 _, made = frames("u = mod(last(u) + 0.3, 1)\nlight = u", 4)
 assert(made.jump == 16)
+assert(select(2, frames("light = 0.5 + 0.5·sin(2·π·(x + 2·t))", 16)).jump == 0 and select(2, frames("light = noise(1)", 16)).jump == 0)
+assert(select(2, frames("light = 0.5 + 0.5·sin(2·π·(x + 2.5·t))", 16)).jump > 100)
 -- inputs: another value is another fire with another name
 local text = "a = 2\nlight = x·a/4"
 local one, _, f1 = frames(text, 4)

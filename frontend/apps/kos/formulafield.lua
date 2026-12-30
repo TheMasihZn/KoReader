@@ -200,7 +200,7 @@ local function burn(f, n, heat, show)
         if f.stop and f.stop() then fail("stopped") end
         if clock() > till then fail(("too much to compute: more than %d seconds"):format(Field.SECONDS)) end
         for _i, s in ipairs(steps) do before[s.name], now[s.name] = now[s.name], before[s.name] end
-        for _i, s in ipairs(steps) do s.run(now[s.name], k, (k - 1) / period, (k - 1) * all) end
+        for _i, s in ipairs(steps) do s.run(now[s.name], k, (k - 1) / period, (k - 1) % period * all) end
         return now.light
     end
     local function copy(u) local out = {} for c = 1, all do out[c] = u[c] end return out end
@@ -212,7 +212,7 @@ local function burn(f, n, heat, show)
             local same = round > 1
             for _i, s in ipairs(steps) do
                 local a, b = kept[s.name], now[s.name]
-                for c = 1, all do if a[c] ~= b[c] then same = false break end end
+                for c = 1, all do if a[c] ~= b[c] and not (math.abs(a[c] - b[c]) < 1e-6) then same = false break end end
                 if not same then break end
             end
             if same then break end
@@ -225,8 +225,7 @@ local function burn(f, n, heat, show)
         first = first or copy(u)
         show(k, u)
     end
-    if not memory then return 0 end
-    seen(turn(1))
+    seen(turn(memory and 1 or period + 1)) -- without memory: is t = 1 the same as t = 0?
     local jump = 0
     for c = 1, all do if min(3, floor(u[c] / 64)) ~= min(3, floor(first[c] / 64)) then jump = jump + 1 end end
     return jump

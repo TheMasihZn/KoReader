@@ -111,7 +111,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (231)
+## kos modules (232)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -180,6 +180,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **flowaround**: [frontend/apps/kos/flowaround.lua](frontend/apps/kos/flowaround.lua) — FlowAround: text and items make room for a keyboard, like text around a picture in a document (masih 2026-12-23). For screens that UniOS lays out itself; what it doesn't lay out i…
 - **focusring**: [frontend/apps/kos/focusring.lua](frontend/apps/kos/focusring.lua) — The controls of UniOS around the focus (apps/kos/ui/focus.lua): on Home they always stand there, elsewhere the button beside Back on the bar opens them around the finger, over the…
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
+- **formulafield**: [frontend/apps/kos/formulafield.lua](frontend/apps/kos/formulafield.lua) — A .formulas file as an animation: each definition is computed in every cell of an n by n tensor, frame by frame (functions/formulaField.function).
 - **fourierseed**: [frontend/apps/kos/fourierseed.lua](frontend/apps/kos/fourierseed.lua) — FourierSeed: Fourier-domain signal processing used strictly as a generative seed for low-pixel-budget artistic motion in UniOS [KNOWN SIGNAL PROCESSING].
 - **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — [==[--
 - **gappad**: [frontend/apps/kos/gappad.lua](frontend/apps/kos/gappad.lua) — The touchpad with the person's own keys in the free middle of the split keyboard (masih 2026-12-23: the custom keys of IntelliJ's touchpad belong there, so that the keyboards and…

@@ -1,0 +1,12 @@
+Turns a .formulas text into an animation: each definition is computed in every cell of an n by n tensor, frame by frame.
+
+Why: masih, 2026-12-30: animations must be formulas of mathematics, and anybody must be able to develop their own in IntelliJ; the one example, the fire, stands
+for a thousand. The format is the one that was already there for formulas, so whatever else UniOS computes from a formula is written and tried in the same way.
+The fire on the line around the letters stays the only animation that runs by itself; others are seen only when they are chosen.
+
+- Kind: code
+- Code: frontend/apps/kos/formulafield.lua, frontend/apps/kos/mathc.lua, plugins/animator.koplugin/main.lua, tests/kos/formulafieldtest.lua
+- Uses: functions/animator.function (levels, changes, the line around the letters)
+- Used by: the program Animator; the IntelliJ plugin "UniOS Formulas and Cluster" (IntellijCommunityAndroid, ideplugin/cluster), which runs these same Lua files with LuaJ
+- Translations: none
+- Check: luajit tests/kos/formulafieldtest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh animator; ideplugin/cluster/test.sh in IntellijCommunityAndroid
