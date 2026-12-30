@@ -36,7 +36,7 @@ function App.programs()
 end
 
 local function why(text)
-    return text == "off" and _("The connections do not run. Open Devices and switch them on.") or text
+    return text == "off" and _("The connections do not run. Open Devices and switch them on.") or text == "late" and _("No answer yet.") or text
 end
 
 local function state(node)

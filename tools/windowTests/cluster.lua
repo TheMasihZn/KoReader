@@ -60,7 +60,16 @@ local steps = {
         os.remove(Cluster.folder() .. "/door.json")
         Cluster.nodes(function(list, why) got.off = not list and why end)
     end,
-    function() check(live or got.off == "off", "nothing there is said") end,
+    function()
+        check(live or got.off == "off", "nothing there is said")
+        if live then return end
+        got.silent = require("socket").bind("127.0.0.1", 0) -- takes a connection and never answers
+        local f = io.open(Cluster.folder() .. "/door.json", "w")
+        f:write(('{"port": %d, "key": "K"}'):format(select(2, got.silent:getsockname())))
+        f:close()
+        Cluster.ask("GET", "/nodes", nil, function(_, why) got.late = why end, 1)
+    end,
+    function() check(live or got.late == "late", "a late answer is not called off " .. tostring(got.late)) end,
 }
 local function step(i)
     if not steps[i] then

@@ -67,14 +67,14 @@ local function exchange(d, method, path, body, patience)
     while at <= #out do
         local sent, err, part = c:send(out, at)
         at = (sent or part or at - 1) + 1
-        if not sent and (err ~= "timeout" or not wait()) then c:close() return nil, "off" end
+        if not sent and (err ~= "timeout" or not wait()) then c:close() return nil, err == "timeout" and "late" or "off" end
     end
     local parts = {}
     while true do
         local all, err, part = c:receive(65536)
         parts[#parts + 1] = all or part
         if err == "closed" then break end
-        if err and (err ~= "timeout" or not wait()) then c:close() return nil, "off" end
+        if err and (err ~= "timeout" or not wait()) then c:close() return nil, err == "timeout" and "late" or "off" end
     end
     c:close()
     local head, text = table.concat(parts):match("^(.-)\r\n\r\n(.*)$")
@@ -85,7 +85,7 @@ local function exchange(d, method, path, body, patience)
     return t
 end
 
---- done(answer) or done(nil, why); why is "off" when nothing keeps the connections on this device.
+--- done(answer) or done(nil, why); why is "off" when nothing keeps the connections on this device, "late" when there was no answer in time.
 function Cluster.ask(method, path, body, done, patience)
     done = done or function() end
     local d = door()
