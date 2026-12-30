@@ -144,6 +144,7 @@ function Player:go(k)
         Animator.apply(self.level, self.fire[self.k])
         self.k = self.k - 1
     end
+    self.change = self.fire[k] or ""
 end
 
 --- How many cells have each of the four levels: the state whose entropy is the frame's.

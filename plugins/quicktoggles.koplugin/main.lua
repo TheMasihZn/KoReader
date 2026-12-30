@@ -350,6 +350,7 @@ function QuickToggles:context()
             local ok_s, Scaling = pcall(require, "apps/kos/scaling")
             if ok_s then Scaling.apply(Device) end
         end,
+        publishTheme = function() require("apps/kos/theme").publish() end,
         -- slider tiles that act at once
         apply = function(name, v)
             if name == "speech" then

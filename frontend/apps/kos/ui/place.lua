@@ -141,11 +141,18 @@ function Place.new(o)
             rows[k], rows.now[r[1]] = part, { y = r[2], h = r[3], widget = part }
         end
         if rows.bar then rows[#rows + 1] = rows.bar end
+        if o.over then rows[#rows + 1] = o.over(rows.now) end -- one thing that lies over all rows (ui/timebar.lua)
     end
     local function go(page)
         state.page = page
         show()
         UIManager:setDirty(o.show_parent or "all", function() return "ui", rows.dimen end)
+    end
+    if o.over then -- painted last, so touched first
+        function rows.handleEvent(group, event)
+            local top = event.handler == "onGesture" and group[#group]
+            return top and top:handleEvent(event) or OverlapGroup.handleEvent(group, event)
+        end
     end
     local function get() return state.page, #displays end
     if #displays > 1 and bar_y then -- in a very low window only the swipe turns the page

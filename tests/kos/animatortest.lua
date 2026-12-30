@@ -42,7 +42,7 @@ do -- any frame, forward and back
         local q = A.play(fire)
         for _ = 1, k do q:step() end
         p:go(k)
-        assert(p.k == k and table.concat(p.level) == table.concat(q.level))
+        assert(p.k == k and p.change == (fire[k] or "") and table.concat(p.level) == table.concat(q.level))
     end
 end
 -- pack and apply
