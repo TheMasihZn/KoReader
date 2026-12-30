@@ -26,6 +26,19 @@ function STEPS.appDrawer()
     return { plan = function(w, h, empty) return Drawer.plan(w, h, function(v) return v end, empty) or false end }
 end
 
+function STEPS.animator()
+    local Animator = require("apps/kos/animator")
+    return {
+        change = function(n, height, k) return Animator.fire(n, height)[k] end,
+        levels = function(n, height, k)
+            local p = Animator.play(Animator.fire(n, height))
+            for _ = 1, k do p:step() end
+            return p:state()
+        end,
+        pack = function(before, now) return Animator.pack(before, now) end,
+    }
+end
+
 function STEPS.entropyFrames()
     local Frames = require("apps/kos/entropyframes")
     local function round(v) return v and math.floor(v * 10000 + 0.5) or false end

@@ -25,7 +25,7 @@ Grid.GROUPS = {
       "audio", "colabai", "models" },
     { title = "Make", "texteditor", "qtodo", "focus", "reminders", "canvas", "music", "djai", "icons", "studio", "terminal",
       "formulas", "latexsymbols", "characters", "alphabet", "qrclipboard", "snapshot", "versions" },
-    { title = "Explore", other_pages = true, "experiments", "pendulums", "bodies", "dice", "lightlab", "dioderectifier",
+    { title = "Explore", other_pages = true, "experiments", "animator", "pendulums", "bodies", "dice", "lightlab", "dioderectifier",
       "entropy", "phase", "voxelroom", "gaze", "frames" },
     { title = "System", other = true, "settings", "quicktoggles", "windows", "tasks", "modules", "masterrecord", "updates", "themes", "size",
       "lockscreen", "keyboardlayout", "thumbinput", "laptop", "connect", "share" },
