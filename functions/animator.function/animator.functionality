@@ -2,32 +2,36 @@
 
 ## Input Contract
 
-A text of one or more lines (LaTeX symbols allowed), n (a multiple of 16) and the height of the fire, 1 to 9.
+A text of one or more lines (LaTeX symbols allowed) or letters (functions/letters.function), n (a multiple of 16), the heat, 1 to 9, the width of the line in
+pixels, 1 or more, and a formula: an entry of apps/kos/animations.lua, the first when none is named.
 
 ## Output Contract
 
-The fire as changes, one for each frame, and a .record with the fire and the text. The examples: `change` n height k = the change that makes frame k;
-`levels` n height k = how many cells have the levels 0, 1, 2, 3 in frame k, counted on past the last frame; `pack` before now = a change.
+The fire as changes, one for each frame, and a .record with the fire and the text. The examples: `change` n heat k = the change that makes frame k;
+`levels` n heat k = how many cells have the levels 0, 1, 2, 3 in frame k, counted on past the last frame; `pack` before now = a change.
 
 ## Execution Behavior
 
-1. Numbers: s = s * 16807 mod 2147483647, each gives floor(s / 2048) mod 256. Two sheets of soft noise, n wide and 2n high, closed at all edges: `slow` (seed 7919,
-   hills n/8 wide and n/2 high) and `quick` (seed 104729, n/16 and n/8), values in between by straight lines in both directions, rounded down.
-2. Frame 0 is dark. Frame k, row y from the top, column x: cold = max(0, 2 slow(x, y + k) + quick(x, y + 2k) - 330); for k <= n an eighth of it, rounded down; then
-   bias = floor(16 cold / (n height) + 32 / n). Heat = max(0, floor((4 a + 8 b + 4 c) / 16) - bias), with a, b, c the three cells below in frame k - 1, the sides joined.
-   Under the last row all heat is 255. This is one layer of a neural network: weights 4 8 4, a bias, relu.
-3. Heat only rises, so a frame depends on the last n biases. They repeat every 2n frames, so frame k + 2n equals frame k from k = 2n on. Kept are the frames 1 to
-   4n - 1 and `back`, the change from the last one to frame 2n.
-4. The mask has two bits: level = floor(heat / 64). A change is the xor of two frames, row by row, as runs: "12." 12 cells stay, "3a" three cells change by 1, b by 2, c by 3;
-   the number 1 is left out, and so is what stays at the end.
-5. The text is a second mask, as large as it fits. The n by n fire is stretched over it. A pixel is seen when the text covers it and the fire has been in its cell once (all cells
-   from frame 2n on); its colour goes from the ink (level 0) to the theme's secondary colour (level 3), evenly between the middles of the cells.
-6. The .record starts with `---record`, `type: animator`, `---`. Lines are only added: `fire n= height= from=`, `+<change>` for each frame, `back <change>`, `text n= height= <text>`
-   (\n for a new line, \\ for \). The last text whose whole fire is there counts. A fire that is in the file is not written again.
+1. Noise: s = s * 16807 mod 2147483647 from seed 7919, once for each cell (row by row) of each frame of one period; the period is frames · n frames (2n). A cell gets a
+   spark in that frame when floor(s / 2048) mod 1000 < sparks · heat.
+2. A frame: u = min(255, u + spark) where a spark is, then Fourier's equation of heat, du/dt = a (d²u/dx² + d²u/dy²), as one step:
+   u'(y, x) = floor(keep · sum W(j, i) u(y + up + j, x + i) / (256 · sum W)), j and i from -1 to 1, the sides of the square joined.
+   The built-in formula: W = 1 2 1  2 12 2  1 2 1, keep 246, spark 255, sparks 1, up 0.
+3. Heat is lost all the time, so what was before is forgotten. Start with no heat, run whole periods until one ends as it began (at most 12). The next period is kept; after
+   its last frame comes its first, by the change `back`.
+4. The mask has two bits: level = min(3, floor(u · bright / 256)), bright 14. A change is the xor of two frames, row by row, as runs: "12." 12 cells stay, "3a" three cells
+   change by 1, b by 2, c by 3; the number 1 is left out, and so is what stays at the end.
+5. The n by n fire is stretched over the whole picture, evenly between the middles of the cells. Draw first the chosen letters (all, when none is chosen) with a pen that is
+   wider by the line on each side, coloured with the theme's secondary colour, 0.3 + 0.7 · level / 3 of it. Then draw all letters whole on top, in the ink.
+6. The .record starts with `---record`, `type: animator`, `---`. Lines are only added: `fire <formula> n= heat= from=`, `+<change>` for each frame, `back <change>`,
+   `text <formula> n= heat= <text>` or, when letters were stretched, `letters …` with the text of functions/letters.function (\n for a new line, \\ for \).
+   The last one whose whole fire is there counts. A fire that is in the file is not written again.
 
 ## Rules
 
+- Nothing burns on the letters themselves: with the fire and without it, their pixels are the same.
 - The text is never turned into pictures: another text costs one line.
+- Another animation is another entry in apps/kos/animations.lua; no code changes.
 - The frame number is the only clock. How fast frames are shown (24 a second) belongs to the one who shows them.
 - Whole numbers only, so each device and language gets the same fire.
 - Who only shows a fire (the start of UniOS) plays the changes and computes nothing.

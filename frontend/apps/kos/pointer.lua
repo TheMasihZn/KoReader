@@ -70,7 +70,7 @@ local function follow(way, smooth)
     if not (before and smooth) then return end
     local dx, dy = x - before.x, y - before.y
     if Bend and Bend.glide and Lens and math.sqrt(dx * dx + dy * dy) > 4 * way + Screen():scaleBySize(24)
-        and not require("device"):hasEinkScreen() then
+        and require("apps/kos/ui/motion").enabled() then
         shown.x, shown.y, shown.vx, shown.vy, shown.gliding = before.x, before.y, before.vx, before.vy, true
         UI():scheduleIn(0.016, glide)
     else

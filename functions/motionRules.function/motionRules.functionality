@@ -38,7 +38,13 @@ is beside what opens), `rubber` (distance past the end, most).
 - Windows are painted once, before the first picture; moving is copying pixels. The last picture is the painted one, bit for bit.
 - Late pictures are left out, never made up for. One that takes longer than 90 ms ends the movement.
 - E-ink: no movement and no darkness, only rules 7 to 9.
-- Off with the setting kos_motion (Quick settings, Motion); web programs follow the system's wish for less movement.
+- Off from the beginning: masih, 2026-12-30: the fire at the start is the only animation of the system. The user can switch it on with
+  the setting kos_motion (Quick settings, Motion). theme.json then has `"motion": true`; a missing file or key means off. Android's
+  screens (Theme.motion) and web pages (window.uniosMotion) read it. The system's own wish for less movement also counts.
+- Without motion everything is in its last state at once: windows, dialogs, screens of Android, transitions of web programs, the
+  bubbles while waiting (one still picture). What the finger drags still follows it and stops at the end.
+- Without motion a press still shows: the pressed thing is grey from the first picture until the finger leaves or scrolls.
+- What a program shows by moving (a simulation, a film, the animator) is content and goes on.
 
 ## Translate
 
