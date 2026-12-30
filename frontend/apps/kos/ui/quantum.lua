@@ -27,6 +27,7 @@ times one. The pixels are those of the surface UniOS draws on; if that is scaled
     Quantum.edges(units, n)    pure: where the keys of a row begin and end, in whole q
     Quantum.px(), padding(), scale(n), rows(n), around(px)    on this screen, now
     Quantum.set{ step = pixels, padding = steps }             another zoom or padding, seen at once
+    Quantum.least()                                           the smallest step that program Size offers
 
 Programs write Style.q(n), Style.pad() and Style.dp(n) (apps/kos/winstyle.lua). Test: tools/corridor/quantum_test.lua
 ]]
@@ -121,12 +122,21 @@ function Quantum.around(px)
     return Quantum.rows(math.max(1, math.ceil((px + 2 * Quantum.padding() * Quantum.px()) / Quantum.rows(1) - 0.001)))
 end
 
+--- A step in pixels, a fraction, at the size that the system itself has.
+local function at100()
+    local Scaling = require("apps/kos/scaling")
+    return Scaling.factor(require("device").screen) / Scaling.uiPercent() * 100 * Quantum.STEP
+end
+
+--- The smallest step a user may choose, in pixels (Scaling.LEAST).
+function Quantum.least()
+    return math.max(1, math.ceil(at100() * require("apps/kos/scaling").leastPercent() / 100 - 0.001))
+end
+
 --- The zoom is the interface size (kos_ui_scale), said in pixels of a step.
 function Quantum.set(o)
     if o.step then
-        local Scaling, screen = require("apps/kos/scaling"), require("device").screen
-        local at100 = Scaling.factor(screen) / Scaling.uiPercent() * 100 * Quantum.STEP
-        G_reader_settings:saveSetting("kos_ui_scale", math.max(1, o.step) / at100 * 100)
+        G_reader_settings:saveSetting("kos_ui_scale", math.max(Quantum.least(), o.step) / at100() * 100)
     end
     if o.padding then G_reader_settings:saveSetting("kos_padding", o.padding ~= Quantum.PADDINGS[1] and o.padding or nil) end
     local Workspace = package.loaded["apps/kos/workspace"]

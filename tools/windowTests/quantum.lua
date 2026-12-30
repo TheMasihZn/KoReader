@@ -43,7 +43,7 @@ local function whole(when)
     d:free()
     check(require("apps/kos/navbar").height() == 2 * q, when .. ": the bar is two quanta: messages and ALM, the buttons")
 end
-local rows_before
+local rows_before, half
 local STEP = Quantum.px()
 local steps = {
     function()
@@ -60,12 +60,13 @@ local steps = {
         local panel = find(win, "specs", 0)
         check(panel and panel.specs[1].key == "zoom" and panel.specs[2].key == "padding", "zoom and padding stand side by side")
         local step = Quantum.px()
-        Quantum.set{ step = math.max(1, math.floor(step / 2)) }
-        check(Quantum.px() == math.max(1, math.floor(step / 2)), "a step has as many pixels as the zoom says: " .. Quantum.px())
+        half = math.max(Quantum.least(), math.floor(step / 2))
+        Quantum.set{ step = half }
+        check(Quantum.px() == half, "a step has as many pixels as the zoom says: " .. Quantum.px())
     end,
     function()
         whole("half")
-        check(list().rows > 1.6 * rows_before, "half the zoom, nearly twice the rows: " .. list().rows .. " after " .. rows_before)
+        check(list().rows > 0.8 * STEP / half * rows_before, "half the zoom, nearly twice the rows (fewer where the smallest zoom is reached): " .. list().rows .. " after " .. rows_before)
         shot("half")
         Quantum.set{ step = math.max(1, Quantum.px()) , padding = 0 }
     end,

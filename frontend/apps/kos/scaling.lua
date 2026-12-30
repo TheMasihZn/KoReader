@@ -31,11 +31,22 @@ local Scaling = {
     POPUP_REF_SHORT_DP = 320,
     POPUP_REF_HEIGHT_DP = 460,
     POPUP_MIN_SCALE = 0.42,
+    -- The smallest interface size: one unit of the interface is at least so many of Android's real dp. At 0.5 a row of a menu is
+    -- 3.2 mm high; below that nobody can read or touch the way back to a larger one.
+    LEAST = 0.5,
 }
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
-function Scaling.uiPercent() return G_reader_settings and G_reader_settings:readSetting("kos_ui_scale") or 100 end
+--- The smallest percentage the user may choose, for the calibration of this device.
+function Scaling.leastPercent()
+    return math.min(100, 100 * Scaling.LEAST / (G_reader_settings and G_reader_settings:readSetting("kos_dp_calibration") or 1))
+end
+--- The interface size in percent. A smaller one than allowed, stored by whoever, counts as the smallest.
+function Scaling.uiPercent()
+    local stored = G_reader_settings and G_reader_settings:readSetting("kos_ui_scale")
+    return stored and math.max(stored, Scaling.leastPercent()) or 100
+end
 function Scaling.textPercent() return G_reader_settings and G_reader_settings:readSetting("kos_text_scale") or 100 end
 function Scaling.popupAutoscaleEnabled()
     return not G_reader_settings or G_reader_settings:nilOrTrue("kos_popup_autoscale")
@@ -354,7 +365,7 @@ function Scaling.menuItems(Device)
             title_text = title,
             info_text = info,
             value = current,
-            value_min = 50,
+            value_min = key == "kos_ui_scale" and math.ceil(Scaling.leastPercent()) or 50,
             value_max = 250,
             value_step = 5,
             value_hold_step = 25,

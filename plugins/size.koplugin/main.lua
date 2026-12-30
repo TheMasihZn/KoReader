@@ -36,7 +36,7 @@ function Plugin:launchApp()
         local per, screen = Quantum.per(chosen.padding), require("device").screen
         local most = math.max(Quantum.px(), math.floor(math.min(screen:getWidth() / LEAST, screen:getHeight() / HIGH) / per))
         local panel = Controls.new{ width = width, height = height, state = chosen, show_parent = window, specs = {
-            { key = "zoom", name = _("Zoom"), min = per, max = most * per, step = per, unit = _("pixels") },
+            { key = "zoom", name = _("Zoom"), min = math.min(Quantum.least(), Quantum.px()) * per, max = most * per, step = per, unit = _("pixels") },
             { key = "padding", name = _("Padding"), min = 0, max = 3, step = 1 },
         }, changed = function(key)
             if key == "padding" then chosen.zoom = Quantum.per(chosen.padding) * Quantum.px() end
