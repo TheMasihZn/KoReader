@@ -1,0 +1,8 @@
+What is installed on one Q is installed on all Qs of the same person.
+
+Why: masih, 2026-12-30: whatever we install inside Q gets installed on all the Qs of our cluster, so it can be called up from each of them.
+
+- Kind: code
+- Code: frontend/apps/kos/everywhere.lua, plugins/appinstaller.koplugin/main.lua
+- Translations: none
+- Check: KO_RUN=<koreader-linux> tools/windowTests/run.sh hostwindows

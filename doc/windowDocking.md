@@ -103,6 +103,20 @@ on a blue board like a blueprint:
 
 Code: `apps/kos/blueprint.lua`, `Windows.fullView(win)`; how it works: `functions/blueprint.function`.
 
+## Windows on another system
+
+Program "Windows elsewhere" (off at first): programs run here, and each window is a real one of the computer that looks, or that
+computer shows this whole screen as one monitor.
+
+- The device listens on 127.0.0.1:7304 only. With a cable: `adb forward tcp:7304 tcp:7304`, then open the address the program shows.
+- The page opens windows of the browser. `uniosWindows.jar` (on the page, needs Java 11) makes windows of the system:
+  `java -jar uniosWindows.jar "<address>" [--app music] [--monitor] [--zoom 1.5]`.
+- Not as windows: a book (one can be open; use one monitor) and what Android draws itself (IntelliJ, QTodo, All apps, web pages).
+
+Code: `apps/kos/hostscreen.lua`, `apps/kos/hostserver.lua`, `tools/hostViewer`; how it works: `functions/hostWindows.function`.
+A program installed from a .zip goes to all Qs: `apps/kos/everywhere.lua`, `functions/installEverywhere.function`.
+Test: `tools/windowTests/run.sh hostwindows`.
+
 ## The window bar
 
 The bar with the title and the buttons lies at the bottom of every window, in reach of the thumb, and is what you drag to

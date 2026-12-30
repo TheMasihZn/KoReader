@@ -41,7 +41,7 @@ APPS = {
     "SSH": "lock_closed", "qrclipboard": "qr_code", "whatsbuilt": "text_bullet_list_square", "completeness": "checkmark", "gdrive": "cloud",
     "assistant": "person_voice", "zorinremote": "desktop", "voxelroom": "cube_multiple", "privbridge": "shield",
     # apps that only the Android start screen has
-    "allapps": "grid", "devices": "phone_laptop", "traffic": "arrow_bidirectional_up_down", "laptop": "laptop", "connect": "phone_link_setup", "latex": "math_format_professional",
+    "allapps": "grid", "devices": "phone_laptop", "traffic": "arrow_bidirectional_up_down", "laptop": "laptop", "connect": "phone_link_setup", "hostwindows": "desktop_arrow_right", "latex": "math_format_professional",
     "q": "brain_circuit", "keyboard": "keyboard_layout_float", "qtodo": "task_list_square_ltr", "screencam": "video",
     "recordplayer": "play_circle", "visualizer": "device_eq", "controlpanel": "table_settings", "koreader": "book_open_globe",
     "intellij": "code", "reader": "book", "claude": "sparkle", "gemini": "star_emphasis", "send": "send",

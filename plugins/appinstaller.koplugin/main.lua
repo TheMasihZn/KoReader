@@ -12,7 +12,7 @@ App installer for UniOS.
   Web apps go to Q/microapps/ (shared to every device) and open at once.
 
 Installing never runs code from the zip: it only extracts files. The new app
-runs after KOReader restarts.
+runs after KOReader restarts. The other devices of the user get it too (apps/kos/everywhere.lua).
 ]]
 
 local Archiver = require("ffi/archiver")
@@ -33,6 +33,9 @@ local T = ffiUtil.template
 local AppInstaller = WidgetContainer:extend{
     name = "appinstaller",
 }
+
+local Everywhere = require("apps/kos/everywhere")
+Everywhere.installer = AppInstaller
 
 local function pluginsDir()
     return DataStorage:getDataDir() .. "/plugins"
@@ -209,6 +212,8 @@ function AppInstaller.offer(zip_file, open_normally)
                 })
             end
             if #installed > 0 then
+                local kept, why = Everywhere.keep(zip_file, installed)
+                if not kept then logger.warn("AppInstaller: not shared with the other devices:", why) end
                 afterInstall(installed)
             end
         end,
@@ -518,6 +523,25 @@ function AppInstaller:items()
             end,
         },
     }
+    for i, item in ipairs(Everywhere.waiting()) do
+        table.insert(item_table, i, {
+            text = T(_("From your other devices: %1"), item.program),
+            mandatory = _("Install"),
+            callback = function()
+                UIManager:show(ConfirmBox:new{
+                    text = T(_("%1 was installed on another device of yours.\n\nInstall it here too? Apps can do anything KOReader can."), item.program),
+                    ok_text = _("Install"),
+                    ok_callback = function()
+                        local ok, why = Everywhere.install(item)
+                        if ok then return afterInstall({ item.program }) end
+                        UIManager:show(InfoMessage:new{ text = T(_("Install failed:\n%1"), tostring(why)), icon = "notice-warning" })
+                    end,
+                    cancel_text = _("Not here"),
+                    cancel_callback = function() Everywhere.refuse(item) end,
+                })
+            end,
+        })
+    end
     for _, name in ipairs(PasteInstall.microApps(qRoot() .. "/microapps", lfs)) do
         table.insert(item_table, {
             text = T(_("Web app: %1"), name),
