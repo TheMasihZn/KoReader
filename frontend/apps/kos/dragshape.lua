@@ -487,7 +487,7 @@ local function trail(detector, tevs)
         local was_on = pen and pen.on
         pen = nil
         -- a drag of a window ends by itself
-        if was_on and s and not s.want then UI():nextTick(function() if s and not s.want then DragShape.finish() end end) end
+        if was_on and s and not s.want then s.ended = true UI():nextTick(function() if s and not s.want then DragShape.finish() end end) end
         return
     end
     if not (t.x and t.y) or is_pen == false and not asked then return end
@@ -498,6 +498,11 @@ local function trail(detector, tevs)
         pen.points[#pen.points + 1] = { pos.x, pos.y }
         if math.abs(pos.x - pen.start.x) + math.abs(pos.y - pen.start.y) < px(8) then return end
         pen.on = true
+        if s and s.ended then -- the next stroke comes before the last one was cleared: no line between them
+            local view = s.view
+            DragShape.finish()
+            if view then launcher("dragShape", "end;;") end
+        end
         if not s then begin() showLayer() end
         for _, p in ipairs(pen.points) do s.points[#s.points + 1] = p end
     elseif s then

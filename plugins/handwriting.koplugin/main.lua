@@ -158,15 +158,18 @@ function App:launchApp()
         } } }
         local rest = height - group[1]:getSize().h - bar:getSize().h
         local board
-        local panel = r and Controls.new{ width = width, height = math.floor(rest * 0.4), state = how, show_parent = w, specs = {
+        -- there from the beginning: the board must not move between two strokes of a letter
+        local panel = Controls.new{ width = width, height = math.floor(rest * 0.4), state = how, show_parent = w, specs = {
             { key = "wide", name = _("Width"), unit = "%", min = 50, max = 200, step = 1 },
             { key = "high", name = _("Height"), unit = "%", min = 50, max = 200, step = 1 },
             { key = "soft", name = _("Softness"), unit = "%", min = 0, max = 100, step = 1 },
         }, changed = function()
-            L:write(slot.k, L:raw(slot.k), how)
+            local raw = L:raw(slot.k)
+            if #raw == 0 then return end -- the first stroke takes them along
+            L:write(slot.k, raw, how)
             UIManager:setDirty(win, "ui", board.dimen)
         end }
-        local wide = math.floor(math.min(width, (rest - (panel and panel:getSize().h or 0)) * WIDE / (TOP + LOW)))
+        local wide = math.floor(math.min(width, (rest - panel:getSize().h) * WIDE / (TOP + LOW)))
         board = Board:new{ width = wide, height = math.floor(wide * (TOP + LOW) / WIDE), slot = slot, show_parent = w, on_stroke = function(p)
             local raw = L:raw(slot.k)
             for _i, q in ipairs(p) do q[1], q[2] = q[1] * 100 / how.wide, q[2] * 100 / how.high end -- it is written on as it is seen
@@ -174,7 +177,7 @@ function App:launchApp()
             write(raw)
         end }
         table.insert(group, board)
-        if panel then table.insert(group, panel) end
+        table.insert(group, panel)
         table.insert(group, bar)
         return group
     end

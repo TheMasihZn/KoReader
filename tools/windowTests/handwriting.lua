@@ -29,7 +29,7 @@ local function stroke(points)
     local b = board()
     for i, q in ipairs(points) do touch(b.dimen.x + (q[1] + 15) * b.k, b.dimen.y + (q[2] + 100) * b.k) if i == #points then touch(b.dimen.x + (q[1] + 15) * b.k, b.dimen.y + (q[2] + 100) * b.k, true) end end
 end
-local first
+local first, height
 local steps = {
     function()
         local Reg = require("apps/kos/appregistry")
@@ -38,12 +38,14 @@ local steps = {
         check(board() and board().slot.k == Slots[1].k, "it begins with the first character")
         first = Font.fontmap.cfont
         shot("empty")
+        height = board().dimen.y + board().dimen.h
     end,
     function() stroke{ { 30, -60 }, { 45, -48 }, { 60, -34 }, { 45, -20 }, { 30, -8 } } end,
     function() stroke{ { 60, -60 }, { 75, -48 }, { 90, -34 }, { 75, -20 }, { 60, -8 } } end,
     function()
         local L = H.letters()
         check(#L:raw("u2234") == 2, "two strokes are kept: " .. #L:raw("u2234"))
+        check(board().dimen.y + board().dimen.h == height, "the board stands still between two strokes")
         shot("written")
         press("Next")
         check(board().slot.k == Slots[2].k, "the next one")

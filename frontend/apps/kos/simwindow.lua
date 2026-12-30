@@ -274,13 +274,15 @@ function SimWindow.open(o)
             for _i, b in ipairs(table.remove(rows)) do table.insert(rows[1], b) end
         end
         if o.actions then
-            local more = {}
+            local more, each = {}, #rows == 1 and #o.actions or #o.actions > 3 and 2 or 3 -- so many fit side by side with their words whole
             for i, a in ipairs(o.actions) do
-                more[i] = { text = a.text, means = a.means == nil or a.means, callback = function()
+                local k = math.floor((i - 1) / each) + 1
+                more[k] = more[k] or {}
+                more[k][(i - 1) % each + 1] = { text = a.text, means = a.means == nil or a.means, callback = function()
                     a.callback(state.sim, function(sim) if sim ~= state.sim then state.sim = sim begin() end window:refresh() keepSoon() end, function() setPlaying(false) end)
                 end }
             end
-            table.insert(rows, more)
+            for _i, row in ipairs(more) do table.insert(rows, row) end
         end
         local buttons = ButtonTable:new{ buttons = rows, width = width, show_parent = win }
         local face = Font:getFace("infont", 15)
