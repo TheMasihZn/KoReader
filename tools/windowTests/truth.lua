@@ -38,6 +38,23 @@ add("start", now, function()
     server = util.runInSubProcess(function() Truth.SPARE = 0 Truth.serve{ root = dir .. "/haqq/Truth", code = code, name = "حق", port = App._port } end)
     app:launchApp()
 end)
+add("painting", says("Choose what this phone is"), function()
+    UIManager:forceRePaint()
+    local seen, dirty = {}, UIManager.setDirty
+    UIManager.setDirty = function(_, w, mode, region) seen[#seen + 1] = region or false end
+    local first = app.head.text
+    app:say(first)
+    check(#seen == 0, "the same text paints nothing")
+    app:say((first:gsub("^One", "Two")))
+    check(#seen == 1 and seen[1] and seen[1].h == app.head:getSize().h and seen[1].h < app.window.dimen.h / 2, "a new text paints its own lines only")
+    app.window._minimized = true
+    app:say("unseen")
+    app.window._minimized = nil
+    check(#seen == 1, "nor a window out of sight")
+    UIManager.setDirty = dirty
+    app:say(("many words "):rep(200))
+    check(#app.head.text < 200, "more lines arrange the window anew")
+end)
 add("the choice", says("Choose what this phone is"), function()
     shot("choice")
     package.loaded.android = { app = { activity = { sdkVersion = 34 } }, jni = { context = function(_, _, f) return f({ callStaticBooleanMethod = function() return false end }) end } }
