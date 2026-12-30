@@ -9,7 +9,7 @@ Elsewhere:   Truth.back(…) fetches a device's files again. A file that is ther
              it, under <home>/Truth-back/<device>/.
 
     Truth.serve(o)   -- o: { root, code, name, port, state }; runs until it is stopped
-    Truth.send(o)    -- o: { home, code, address, port, id, name, state, seen, extra } -> { files, bytes, unread, moving, missing, … }
+    Truth.send(o)    -- o: { home, code, address, port, id, name, state, extra } -> { files, bytes, unread, moving, missing, … }
     Truth.back(o)    -- o: { home, code, address, port, id, name, state, from } -> { files, bytes, beside, … }
     Truth.phones(o)  -- -> { { id, name, files, bytes }, … }
     Truth.find(o)    -- -> address of حق in this network
@@ -92,7 +92,7 @@ function Truth.read(l)
 end
 
 --- What a person has to know before a reset. r: the answer of Truth.send. -> are all files on حق that UniOS can see?
-function Truth.whole(r) return r ~= nil and r.checked == true and #r.unread == 0 and #r.missing == 0 and #r.closed == 0 end
+function Truth.whole(r) return r ~= nil and r.checked == true and (r.here or 0) > 0 and #r.unread == 0 and #r.missing == 0 and #r.closed == 0 end
 
 --- Android shows nobody the private folders of the apps: that is known and said, and no fault of this copy.
 function Truth.private(path) return path:find("^Android/data") ~= nil or path:find("^Android/obb") ~= nil end
@@ -123,38 +123,47 @@ function Truth.told(path)
     return ok and type(t) == "table" and t or nil
 end
 
---- All files below home. -> list of { path, size, time, real }, list of folders that can't be read
+--- Is it really not there? Only then may a file count as deleted; any other error means that it can't be read. -> gone, attributes
+local function gone(path, look)
+    local a, _, errno = (look or lfs.attributes)(path)
+    return not a and (errno == 2 or errno == 20), a -- no such file; a part of its path is no folder any more
+end
+
+--- All files below home. -> list of { path, size, time, real }, list of folders that can't be read, list of links, pipes and the like
 function Truth.walk(home, extra, tick)
-    local list, closed = {}, {}
+    local list, closed, odd = {}, {}, {}
     local function shut(path) if not Truth.private(path) then closed[#closed + 1] = path ~= "" and path or home end end
     local own = extra and extra.own or {}
     local todo = { "" }
     while #todo > 0 do
         local dir = table.remove(todo)
         local ok, iter, state = pcall(lfs.dir, dir == "" and home or home .. "/" .. dir)
-        if not ok then shut(dir) else
+        if not ok then if dir == "" or not gone(home .. "/" .. dir) then shut(dir) end else
             for name in iter, state do
                 if name ~= "." and name ~= ".." then
                     local path = dir == "" and name or dir .. "/" .. name
-                    local a = lfs.symlinkattributes(home .. "/" .. path)
-                    if not a then shut(path)
+                    local missing, a = gone(home .. "/" .. path, lfs.symlinkattributes)
+                    if not a then if not missing then shut(path) end
                     elseif a.mode == "directory" then
                         todo[#todo + 1] = path -- a folder Truth too: this phone was حق once and may hold the only copy of others
                     elseif a.mode == "file" and not own[home .. "/" .. path] and not path:find("^" .. Truth.FOLDER .. "/%.part%-") then
                         list[#list + 1] = { path = path, size = a.size, time = a.modification, real = home .. "/" .. path }
                         if tick then tick(#list) end
-                    end
+                    elseif a.mode ~= "file" then odd[#odd + 1] = path end
                 end
             end
         end
     end
     for _, path in ipairs(extra and extra.closed or {}) do closed[#closed + 1] = path end
+    for _, path in ipairs(extra and extra.odd or {}) do odd[#odd + 1] = path end
+    local here = #list
     for _, e in ipairs(extra or {}) do
-        local a = lfs.attributes(e.real)
+        local missing, a = gone(e.real)
+        if not a and not missing then closed[#closed + 1] = e.path end
         if a and a.mode == "file" then list[#list + 1] = { path = e.path, size = a.size, time = a.modification, real = e.real } end
     end
     table.sort(list, function(a, b) return a.path < b.path end)
-    return list, closed
+    return list, closed, odd, here
 end
 
 -- What lies inside UniOS itself and goes with it when the phone is reset. Programs, caches and downloaded models are not data of a person.
@@ -171,7 +180,7 @@ end
 
 --- base: Android's private folder of UniOS. -> files for the walk, as { path, real }
 function Truth.inside(base)
-    local out, closed = {}, {}
+    local out, closed, odd = {}, {}, {}
     for _, part in ipairs(Truth.INSIDE) do
         local dir = base .. "/" .. part[1]
         local list = {}
@@ -179,17 +188,18 @@ function Truth.inside(base)
             local ok, iter, state = pcall(lfs.dir, dir)
             if ok then for name in iter, state do list[#list + 1] = { path = name } end else closed[#closed + 1] = dir end
         elseif lfs.attributes(dir, "mode") == "directory" then
-            local shut
-            list, shut = Truth.walk(dir)
+            local shut, others
+            list, shut, others = Truth.walk(dir)
+            for _, p in ipairs(others) do if not Truth.key(p) and (not part[2] or part[2](p)) then odd[#odd + 1] = Truth.WITHIN .. "/" .. part[1] .. "/" .. p end end
             for _, p in ipairs(shut) do if not Truth.key(p .. "/") and (not part[2] or part[2](p .. "/")) then closed[#closed + 1] = Truth.WITHIN .. "/" .. part[1] .. "/" .. p end end
         end
         for _, e in ipairs(list) do
-            if (not part[2] or part[2](e.path)) and not Truth.key(e.path) and lfs.attributes(dir .. "/" .. e.path, "mode") == "file" then
+            if (not part[2] or part[2](e.path)) and not Truth.key(e.path) then -- a folder among them is left out by the walk
                 out[#out + 1] = { path = Truth.WITHIN .. "/" .. part[1] .. "/" .. e.path, real = dir .. "/" .. e.path }
             end
         end
     end
-    return out, closed
+    return out, closed, odd
 end
 
 --- What "pm list packages -3 -f" says -> { { id, dir, apk }, … }
@@ -745,41 +755,38 @@ end
 
 function Truth.send(o)
     local tell = teller(o.state)
-    local seen = {} -- [path] = { size, time, sha }: sums of an earlier try
-    local f = o.seen and io.open(o.seen, "rb")
-    if f then
-        for l in f:lines() do local e = Truth.read(l) if e then seen[e.path] = e end end
-        f:close()
-    end
+    -- [path] = { size, time, sha, sure }: sums made in this run. Never those of an earlier one: other content can have the same size and time.
+    local seen = {}
     return steady(o, tell, function(conn, name, step)
         local r = { name = name, unread = {}, moving = {}, missing = {}, closed = {}, files = 0, bytes = 0 }
         local quiet = clock()
         local function alive()
             if clock() - quiet > Truth.QUIET then quiet = clock() send(conn, "N\n") end
         end
-        local memo = o.seen and io.open(o.seen, "ab")
         local function sum(e, tick)
             local s = seen[e.path]
-            if s and s.size == e.size and s.time == e.time then return s.sha end
+            if s and s.sure and s.size == e.size and s.time == e.time then return s.sha end
+            local begun = os.time()
             local sha, size = Truth.sum(e.real, function(n) alive() tick(n) end)
             if not sha then return nil end
             e.size = size
             s = { sha = sha, size = size, time = e.time, path = e.path }
+            s.sure = e.time < begun - 1 -- one written in this very second may change once more without a new time
             seen[e.path] = s
-            if memo then memo:write(Truth.line(s), "\n") end
             return sha
         end
-        local there, sent = manifest(conn, o.id), {}
+        local there = manifest(conn, o.id)
         local total, done, list
         local function tick(path) return function(n)
             done = done + n
             tell{ name = name, path = path, bytes = done, total = total, files = r.files, of = #list }
         end end
-        --- One file. -> true, or nil when it could not be read, or false when it changed under our hands
+        --- One file. -> true, or nil when it could not be read, or false when it changed under our hands; and whether it was sent
         local function one(e)
             for _ = 1, Truth.ROUNDS do
-                local a = lfs.attributes(e.real)
-                if not a then return true end -- gone meanwhile: it was deleted here
+                local missing, a = gone(e.real)
+                if missing then return true end -- it was deleted here
+                if not a then return nil end
                 e.size, e.time = a.size, a.modification
                 local sha = sum(e, function() tell{ name = name, path = e.path, bytes = done, total = total, files = r.files, of = #list } end)
                 if not sha then return nil end
@@ -808,7 +815,7 @@ function Truth.send(o)
                 if answer == "D" then
                     there[e.path] = { sha = sha, size = e.size }
                     step()
-                    return true
+                    return true, true
                 elseif answer == "E full" then error("full", 0)
                 elseif answer == "E name" then return nil end
                 seen[e.path] = nil
@@ -816,19 +823,19 @@ function Truth.send(o)
             return false
         end
         -- what this work itself writes all the time
-        local own = { [tostring(o.seen)] = true, [tostring(o.state)] = true, [tostring(o.state) .. ".new"] = true, [tostring(o.secret)] = true }
+        local own = { [tostring(o.state)] = true, [tostring(o.state) .. ".new"] = true, [tostring(o.secret)] = true }
         local function round()
             local again = {}
             local extra = o.extra and o.extra() or {}
             extra.own, r.no_apps = own, extra.no_apps
             tell({ name = name, looking = 0 }, true)
-            list, r.closed = Truth.walk(o.home, extra, function(n) alive() tell{ name = name, looking = n } end)
+            list, r.closed, r.odd, r.here = Truth.walk(o.home, extra, function(n) alive() tell{ name = name, looking = n } end)
             total, done = 0, 0
             r.unread, r.files, r.bytes = {}, 0, 0
             for _, e in ipairs(list) do
                 r.bytes = r.bytes + e.size
                 local s, t = seen[e.path], there[e.path]
-                e.known = s and t and s.size == e.size and s.time == e.time and s.sha == t.sha
+                e.known = s and s.sure and t and s.size == e.size and s.time == e.time and s.sha == t.sha
                 if not e.known then total = total + e.size end
             end
             send(conn, ("T %d\n"):format(total))
@@ -836,12 +843,9 @@ function Truth.send(o)
             -- equal files need no room, so more may fit than it seems; when it really does not, F says so
             for _, e in ipairs(list) do
                 if not e.known then
-                    local ok = one(e)
+                    local ok, new = one(e)
                     if ok == nil then r.unread[#r.unread + 1] = e.path
-                    else
-                        sent[e.path] = (sent[e.path] or 0) + 1
-                        again[#again + 1] = e.path
-                    end
+                    elseif new or not ok then again[#again + 1] = e.path end
                     if ok == false then r.moving[#r.moving + 1] = e.path end
                 end
                 r.files = r.files + 1
@@ -855,7 +859,6 @@ function Truth.send(o)
             r.late = round()
             if #r.late == 0 then break end
         end
-        if memo then memo:close() end
         -- حق reads everything back
         for _ = 1, 2 do
             send(conn, "V\n")
@@ -872,13 +875,13 @@ function Truth.send(o)
             end
             there = manifest(conn, o.id)
             if bad == 0 then break end
-            for _, e in ipairs(list) do if not there[e.path] and lfs.attributes(e.real) then one(e) end end
+            for _, e in ipairs(list) do if not there[e.path] and one(e) == nil then r.unread[#r.unread + 1] = e.path end end
         end
         local unread = {}
         for _, p in ipairs(r.unread) do unread[p] = true end
         for _, e in ipairs(list) do
             local s = seen[e.path]
-            if not unread[e.path] and not (s and there[e.path] and there[e.path].sha == s.sha) and lfs.attributes(e.real) then r.missing[#r.missing + 1] = e.path end
+            if not unread[e.path] and not (s and there[e.path] and there[e.path].sha == s.sha) and not gone(e.real) then r.missing[#r.missing + 1] = e.path end
         end
         r.checked, r.at = #r.missing == 0, os.time()
         tell({ name = name, result = r }, true)
