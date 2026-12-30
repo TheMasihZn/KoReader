@@ -490,7 +490,7 @@ function Button:_doFeedbackHighlight()
         logger.dbg("Button:", tostring(self), "attempted a feedback highlight in an unpainted frame!")
         return
     end
-    if self.text then
+    if self.text and not self.glass then -- glass: nothing opaque is painted (apps/kos/keyblur.lua)
         -- We only want the button's *highlight* to have rounded corners (otherwise they're redundant, same color as the bg).
         -- The nil check is to discriminate the default from callers that explicitly request a specific radius.
         -- The frame may have no background: fall back to the invert flag.
@@ -521,7 +521,7 @@ function Button:_undoFeedbackHighlight(is_translucent)
         logger.dbg("Button:", tostring(self), "attempted a feedback unhighlight in an unpainted frame!")
         return
     end
-    if self.text then
+    if self.text and not self.glass then
         -- Only invert back what was inverted.
         if self[1].radius == Size.radius.button and self[1].background then
             self[1].radius = nil

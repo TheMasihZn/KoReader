@@ -98,6 +98,7 @@ function Formulas:openFile(path)
         })
         return
     end
+    if self.ui.animator and require("apps/kos/formulafield").read(src) then return self.ui.animator:open(path) end -- an animation
     local doc = Mathc.parse(src)
     local sections = doc.sections or { doc }
     self:openSystem(sections[1], {

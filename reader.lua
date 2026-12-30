@@ -201,6 +201,7 @@ local UIManager = require("ui/uimanager")
 pcall(function() require("apps/kos/framelog").install(UIManager, require("device").screen) end)
 -- KOReader OS: what the split or floating keyboard covers is bent into the free space (apps/kos/lensview.lua)
 pcall(function() require("apps/kos/lensview").install() end)
+pcall(function() require("apps/kos/keyblur").install() end)
 -- Marks over the windows: selections made by pointing and speaking, and what reads the screen along (apps/kos/screeneye.lua).
 -- Before the thumb area, which lies above them.
 pcall(function()

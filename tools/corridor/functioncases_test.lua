@@ -29,13 +29,51 @@ end
 function STEPS.animator()
     local Animator = require("apps/kos/animator")
     return {
-        change = function(n, height, k) return Animator.fire(n, height)[k] end,
-        levels = function(n, height, k)
-            local p = Animator.play(Animator.fire(n, height))
+        change = function(n, heat, k) return Animator.fire(n, heat)[k] end,
+        levels = function(n, heat, k)
+            local p = Animator.play(Animator.fire(n, heat))
             for _ = 1, k do p:step() end
             return p:state()
         end,
         pack = function(before, now) return Animator.pack(before, now) end,
+    }
+end
+
+function STEPS.formulaField()
+    local Animator, Field = require("apps/kos/animator"), require("apps/kos/formulafield")
+    return {
+        frame = function(text, n, heat, k)
+            local p = Animator.play(Animator.fire(n, heat, (Field.read(text))))
+            for _ = 1, k do p:step() end
+            return table.concat(p.level)
+        end,
+        made = function(text, n, heat)
+            local fire = Animator.fire(n, heat, (Field.read(text)))
+            return { #fire, fire.jump }
+        end,
+        wrong = function(text)
+            local _f, errors = Field.read(text)
+            return errors[1] and { errors[1].line, errors[1].text } or false
+        end,
+    }
+end
+
+function STEPS.letters()
+    local Letters = require("apps/kos/letters")
+    local function names(doc, set)
+        local out = {}
+        for i, l in ipairs(doc) do if set[i] then out[#out + 1] = l.name end end
+        return out
+    end
+    return {
+        read = function(text) local doc = Letters.read(text) return doc and Letters.write(doc) or false end,
+        group = function(text, i, kind) local doc = Letters.read(text) return names(doc, Letters.group(doc, i, kind)) end,
+        lasso = function(text, points) local doc = Letters.read(text) return names(doc, Letters.lasso(doc, points)) end,
+        stretch = function(text, i, kind, x, y, fx, fy)
+            local doc = Letters.read(text)
+            Letters.stretch(doc, Letters.group(doc, i, kind), x, y, fx, fy)
+            return Letters.write(doc)
+        end,
     }
 end
 
@@ -239,6 +277,19 @@ function STEPS.seekBar()
     package.loaded["apps/kos/ui/seekbar"] = nil
     for name in pairs(parts) do package.loaded[name] = was[name] or nil end
     return { pageAt = SeekBar.pageAt, mark = function(...) return { SeekBar.mark(...) } end }
+end
+
+function STEPS.timeBar()
+    local stub, was = setmetatable({}, { __index = function() return function() return {} end end }), {}
+    local parts = { device = { screen = stub }, ["ui/widget/container/inputcontainer"] = { extend = function(_, o) return o end } }
+    for _, name in ipairs{ "ffi/blitbuffer", "ui/font", "ui/geometry", "ui/widget/textwidget", "ui/uimanager" } do parts[name] = stub end
+    for name, part in pairs(parts) do was[name], package.loaded[name] = package.loaded[name] or false, part end
+    local TimeBar = require("apps/kos/ui/timebar")
+    package.loaded["apps/kos/ui/timebar"] = nil
+    for name in pairs(parts) do package.loaded[name] = was[name] or nil end
+    local function room(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+    return { move = TimeBar.move, placeAt = function(r, ...) return TimeBar.placeAt(room(r), ...) end,
+        rect = function(r, ...) local b = TimeBar.rect(room(r), ...) return { b.x, b.y, b.w, b.h } end }
 end
 
 function STEPS.fromTheEnd()
@@ -546,6 +597,14 @@ end
 
 local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
 local function rects(list) local o = {}; for i, r in ipairs(list or {}) do o[i] = rect(r) end; return o end
+
+function STEPS.keyboardBlur()
+    local KeyBlur = require("apps/kos/keyblur")
+    return {
+        number = function(text) return KeyBlur.number(text) or false end,
+        sigma = function(n, dp) return math.floor(KeyBlur.sigma(n, dp) * 1000 + 0.5) / 1000 end,
+    }
+end
 
 function STEPS.keyboardLens()
     local Lens = require("apps/kos/lens")

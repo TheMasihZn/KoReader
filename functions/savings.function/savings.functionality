@@ -12,9 +12,11 @@ Milliseconds of processor time (user + system, not the clock) for each piece of 
 
 1. Every version does the same: start, rest, show Files and Home, open and close a program, type a letter, open the keyboard, turn a page of the same book.
 2. The computer's own window is left out: a phone has none. The page is not turned round for the night, as on Android.
-3. Each piece is done 30 to 60 times and the middle value taken; each version three times, the middle again.
-4. Combinations of switches run in turns in one process (PAIR=1), so that a slow moment of the computer hits all alike.
-5. Look at the picture (SHOT=) and count the open windows before believing a number. A first round was thrown away: eight programs had stayed open.
+3. Set virtual_keyboard_enabled = true (SET=) or the always-open keyboard, which a phone has, is missing.
+4. Each piece is done 30 to 60 times and the middle value taken; each version three times, the middle again.
+5. Combinations of switches run in turns in one process (PAIR=1), so that a slow moment of the computer hits all alike.
+6. Look at the picture (SHOT=) and count the open windows before believing a number. A first round was thrown away: eight programs had stayed open. A program that an old version does not have
+   (Dice in 74) made it look twice as fast.
 
 ## Rules
 
@@ -31,7 +33,7 @@ Measured 2026-12-30, 1080 x 2340, processor milliseconds; "now" is 0eb3ee7f4, "n
 | show Files anew | 3.9 | 6.8 | 16.2 | 10.0 |
 | show Home anew | - | 4.0 | 22.7 | 16.2 |
 | open the keyboard and close it | 8.5 | 17 | 87 | 49 |
-| open a program and close it | - | 21 | 276 | 263 |
+| open a program and close it (keyboard put away) | - | 35 | 276 | 263 |
 | start | 740 | 900 | 1270 | 1180 |
 | memory at the end, MB | 214 | 244 | 301 | 300 |
 
@@ -41,11 +43,39 @@ Switches, from the quietest of three runs (the other two show the same): K equal
 Page: none 27.9, K 23.6, D 16.3, all 12.5; the product of the single factors says 13.8, the sum of the single savings 12.1.
 Letter: none 28.4, K 24.2, D 19.9, P 28.2, all 1.54; the product says 16.8, ten times too much: P saves only once D is there.
 
+Opening a program and closing it, again on 2026-12-30, with the keyboard always open as on a phone (middle of three runs):
+
+| UniOS | milliseconds |
+|---|---|
+| 74 (no movement, no pictures, a plain Home) | 35 |
+| before the repair, with movement | 370 |
+| repaired, with movement | 225 |
+| repaired, movement off (off from the beginning since 8177d4b8) | 94 |
+
+What was done twice and is not any more:
+- With the keyboard open the room for windows changed at each opening and closing, and Home was painted a second time although it
+  always ends above the keyboard. It now looks whether its own room is new (windesktop.lua, onWorkAreaChanged).
+- Files was built anew each time, unseen behind Home. It waits until it is painted, and mostly nothing is left to do (filemanager.lua).
+- Frames of a movement in the same place as the frame before are not drawn; the others refresh only what they changed (ui/motion.lua).
+- Equal rows and equal neighbouring pixels of the growing picture are copied (grow.rs, needs a base).
+- The last picture of a program is written only when it is another one (lastframe.lua).
+The test for it: tools/windowTests/run.sh once.
+
+What each feature costs in the repaired version (SET= switches it off): movement 130 for opening and closing; the last pictures 29;
+the always-open keyboard 10; the colours of the theme 5, and 6 of the 14 of turning a page (8.4 without, as much as KOReader alone).
+The rest against UniOS 74 is mostly Home, 15.6 for each picture instead of 4.
+
+A picture of Home: 15.6, now 12.7 (middle of three, keyboard open). The list of programs was made three times for one picture and is made once
+(Style.withApps); a text is laid out once and kept until the fonts are loaded again (`word` in winstyle.lua), for every page that uses the
+painter. The nine pictures compared are the same in every pixel, touch areas too. What is left, by share: the colours of the theme 4.1,
+copying the ground 1.6, the programs 2.3, the keyboard, taskbar and controls most of the rest. No part is painted twice any more.
+From here on work.lua answers at once that Android's module is missing; before, the computer searched its folders for it each time, which a
+phone never does. The same version that needed 94 for opening and closing a program needs 72 this way. Compare only numbers of one kind.
+
 Still done twice or for nothing (open):
 - Android colours the whole window for each letter: 11.0 instead of 1.54. Taking the refreshed part only (as on a computer) left old pixels on the screen
   in 6 of 7 window tests, because some windows paint outside the part they announce. First every program must announce what it paints.
-- Opening a program: 28 % is the growing picture, 30 % the colours of each of its frames, 5 % the saved picture. 16 of 115 frames were the same as the one before.
-- Home makes its list of programs anew for each picture (13 % of it). In 40 seconds of rest 8 of 9 frames were the same as the one before.
+- In 40 seconds of rest 8 of 9 frames of Home were the same as the one before.
 
 ## Translate
 

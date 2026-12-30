@@ -1,0 +1,9 @@
+Chooses and stretches the letters of a formula: by tapping (row, column, size, one letter) or with a lasso that goes by the edges of the letters.
+
+Why: masih, 2026-12-30: a size of the font is a group, so changing one changes the others; what has the same height or the same width is a group; a lasso that snaps to
+the edges of what is drawn, without the background, makes any other; what is chosen shows a line around the letters and not a blue area; the letters can be stretched.
+
+- Kind: code
+- Code: frontend/apps/kos/letters.lua, tests/kos/letterstest.lua
+- Used by: the program Animator (plugins/animator.koplugin); its file is read at the start of UniOS (IntellijCommunityAndroid, motion/…/Motto.kt)
+- Check: luajit tests/kos/letterstest.lua

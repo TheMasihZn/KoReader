@@ -3,6 +3,7 @@
 //! own: the caller reads and appends files, the kernel says what they mean and what to write.
 //! Interface: qcore.h.
 
+mod blur;
 pub mod grow;
 pub mod json;
 pub mod sky;
@@ -182,4 +183,14 @@ pub unsafe extern "C" fn qcore_grow(out: *mut u8, out_stride: usize, picture: *c
     let picture = grow::Pixels { data: std::slice::from_raw_parts(picture, size(picture_stride)), stride: picture_stride };
     grow::grow(std::slice::from_raw_parts_mut(out, size(out_stride)), out_stride, w, h, &picture, rect(from), rect(to), radius,
                seen.min(256));
+}
+
+/// Blurs w x h pixels in place. sigma: the width of the blur in pixels. spans: null, or 2 * h numbers, the part of each row that is written.
+/// # Safety
+/// `out` has h rows of `stride` bytes, at least 4 * w each.
+#[no_mangle]
+pub unsafe extern "C" fn qcore_blur(out: *mut u8, stride: usize, w: usize, h: usize, sigma: f32, spans: *const i32) {
+    if out.is_null() || w == 0 || h == 0 || stride < 4 * w { return }
+    let spans = if spans.is_null() { &[][..] } else { std::slice::from_raw_parts(spans, 2 * h) };
+    blur::blur(std::slice::from_raw_parts_mut(out, stride * (h - 1) + 4 * w), stride, w, h, sigma, spans);
 }

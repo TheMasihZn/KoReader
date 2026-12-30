@@ -628,11 +628,11 @@ end
 -- it moves once, when the finger leaves.
 function ScrollableContainer:_followFinger(dx, dy)
     local Motion = package.loaded["apps/kos/ui/motion"]
-    if not (Motion and Motion.enabled()) or BD.mirroredUILayout() then return end
+    if not Motion or require("device"):hasEinkScreen() or BD.mirroredUILayout() then return end
     self._live = self._live or { x = self._scroll_offset_x, y = self._scroll_offset_y }
     local function along(from, by, most, room)
         if most <= 0 then return from end
-        return Math.round(Motion.stretch(from - by, 0, most, room / 3))
+        return Math.round(Motion.stretch(from - by, 0, most, Motion.enabled() and room / 3 or 0)) -- without motion it stops at the end
     end
     self._scroll_offset_x = along(self._live.x, dx, self._max_scroll_offset_x, self._crop_w)
     self._scroll_offset_y = along(self._live.y, dy, self._max_scroll_offset_y, self._crop_h)

@@ -22,7 +22,7 @@ One place for each control, nearest first, and which controls get these places.
 4. **Order** (step `rank`): the global order is the start. A control passes the one before it when it was pressed at least 5
    times and more than 1.5 times as often. Only the number of presses is kept, never what was typed. The new order is
    taken at the next start, so nothing moves under the finger.
-5. **How many**: on Home whole rings, at most three, over at most 40 % of the area; over a program at most two, on a card of
+5. **How many**: on Home whole rings, at most three, over at most 40 % of the area (an area three times as wide as high: in a row); over a program at most two, on a card of
    their own, for as long as the user needs them. The rest is behind "All".
 6. **Keyboard**: open on every page. (step `wanted`) Books and the file manager begin without it. The user puts it away, or
    back, per page, and that is remembered. The page ends above it. While no text field is open, a key starts the search.

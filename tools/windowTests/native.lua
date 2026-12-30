@@ -132,7 +132,7 @@ local function offKeys(where) -- nothing of the Android screen lies on the keys
     end
     check(not bad, "off the keys, " .. where .. ": " .. tostring(bad))
 end
-add(function() G_reader_settings:saveSetting("keyboard_mode", "split") G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+add(function() G_reader_settings:saveSetting("keyboard_lens", true) G_reader_settings:saveSetting("keyboard_mode", "split") G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
     Reg:launch(app("intellij"), { force = true, split = { place = "tile", max = true } }) end)
 add(function() end)
 add(function()

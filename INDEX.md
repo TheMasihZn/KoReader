@@ -21,7 +21,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
-- **Animator** (app): [plugins/animator.koplugin](plugins/animator.koplugin) — Write a text and it burns: a small tensor computes the fire, the fire is laid over the text as a mask, frame by frame, and only the changes between the frames are kept. The boot a…
+- **Animator** (app): [plugins/animator.koplugin](plugins/animator.koplugin) — Write a text and the line around its letters burns: noise that spreads as heat, by Fourier's equation, frame by frame; only the changes are kept. Letters are chosen in groups or w…
 - **App installer** (app): [plugins/appinstaller.koplugin](plugins/appinstaller.koplugin) — Install apps and plugins from .zip files: tap a zip in the file browser. Also lists installed apps so you can remove them.
 - **Home screen**: [plugins/applauncher.koplugin](plugins/applauncher.koplugin) — A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
 - **Auto power save**: [plugins/autosuspend.koplugin](plugins/autosuspend.koplugin) — Puts the device into standby, suspend or power off after specified periods of inactivity.
@@ -112,7 +112,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (231)
+## kos modules (235)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -124,6 +124,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until it is tap…
 - **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
+- **animations**: [frontend/apps/kos/animations.lua](frontend/apps/kos/animations.lua) — The animations of UniOS as formulas: plain data, one entry each, the first is the default (masih, 2026-12-30: one kind of animation for everything, made of mathematics; anybody ca…
 - **animator**: [frontend/apps/kos/animator.lua](frontend/apps/kos/animator.lua) — Animator: any text becomes an animation (functions/animator.function).
 - **appdrawer**: [frontend/apps/kos/appdrawer.lua](frontend/apps/kos/appdrawer.lua) — UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
@@ -180,6 +181,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **flowaround**: [frontend/apps/kos/flowaround.lua](frontend/apps/kos/flowaround.lua) — FlowAround: text and items make room for a keyboard, like text around a picture in a document (masih 2026-12-23). For screens that UniOS lays out itself; what it doesn't lay out i…
 - **focusring**: [frontend/apps/kos/focusring.lua](frontend/apps/kos/focusring.lua) — The controls of UniOS around the focus (apps/kos/ui/focus.lua): on Home they always stand there, elsewhere the button beside Back on the bar opens them around the finger, over the…
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
+- **formulafield**: [frontend/apps/kos/formulafield.lua](frontend/apps/kos/formulafield.lua) — A .formulas file as an animation: each definition is computed in every cell of an n by n tensor, frame by frame (functions/formulaField.function).
 - **fourierseed**: [frontend/apps/kos/fourierseed.lua](frontend/apps/kos/fourierseed.lua) — FourierSeed: Fourier-domain signal processing used strictly as a generative seed for low-pixel-budget artistic motion in UniOS [KNOWN SIGNAL PROCESSING].
 - **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — [==[--
 - **gappad**: [frontend/apps/kos/gappad.lua](frontend/apps/kos/gappad.lua) — The touchpad with the person's own keys in the free middle of the split keyboard (masih 2026-12-23: the custom keys of IntelliJ's touchpad belong there, so that the keyboards and…
@@ -214,6 +216,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **kbdstick**: [frontend/apps/kos/kbdstick.lua](frontend/apps/kos/kbdstick.lua) — The red pointing stick of the split keyboard (masih 2026-12-26: one red stick, at the right or left side where the index finger rests easily). It sits at the outer side of one hal…
 - **keepcaller**: [frontend/apps/kos/keepcaller.lua](frontend/apps/kos/keepcaller.lua) — Plugins stay on the call stack, so that filegate.lua knows who writes.
 - **keptstate**: [frontend/apps/kos/keptstate.lua](frontend/apps/kos/keptstate.lua) — What a program was left as: plain data out of a running simulation and back into a fresh one.
+- **keyblur**: [frontend/apps/kos/keyblur.lua](frontend/apps/kos/keyblur.lua) — KeyBlur: what lies behind a keyboard that stands over the windows is seen blurred, as through frosted glass.
 - **keyboardmodel**: [frontend/apps/kos/keyboardmodel.lua](frontend/apps/kos/keyboardmodel.lua) — How far a finger travels over a keyboard, and where it should wait.
 - **keyboardtoolbar**: [frontend/apps/kos/keyboardtoolbar.lua](frontend/apps/kos/keyboardtoolbar.lua) — The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds.
 - **keyjump**: [frontend/apps/kos/keyjump.lua](frontend/apps/kos/keyjump.lua) — Key jump: a key press is a way to press what you are looking at.
@@ -225,6 +228,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **lens**: [frontend/apps/kos/lens.lua](frontend/apps/kos/lens.lua) — Lens: what a keyboard covers stays visible, bent into the space that is left.
 - **lensview**: [frontend/apps/kos/lensview.lua](frontend/apps/kos/lensview.lua) — LensView: shows what UniOS's own keyboard covers, bent into the free space (apps/kos/lens.lua).
 - **lenswarp**: [frontend/apps/kos/lenswarp.lua](frontend/apps/kos/lenswarp.lua) — The pixel work of apps/kos/lens.lua on the processor, for screens that KOReader draws itself (LuaJIT). Android views and films use the same mapping as a shader on the graphics chi…
+- **letters**: [frontend/apps/kos/letters.lua](frontend/apps/kos/letters.lua) — Letters: a written formula as lines that can be chosen and stretched (functions/letters.function). Plain Lua; test: tests/kos/letterstest.lua.
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
 - **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
@@ -405,7 +409,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (226)
+## Tools and tests (229)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -595,6 +599,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
 - [tools/windowTests/inside.lua](tools/windowTests/inside.lua)
 - [tools/windowTests/kept.lua](tools/windowTests/kept.lua)
+- [tools/windowTests/keyboardBlur.lua](tools/windowTests/keyboardBlur.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/keys.lua](tools/windowTests/keys.lua)
 - [tools/windowTests/leave.lua](tools/windowTests/leave.lua)
@@ -606,6 +611,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/music.lua](tools/windowTests/music.lua)
 - [tools/windowTests/native.lua](tools/windowTests/native.lua)
 - [tools/windowTests/newkey.lua](tools/windowTests/newkey.lua)
+- [tools/windowTests/once.lua](tools/windowTests/once.lua)
 - [tools/windowTests/overkb.lua](tools/windowTests/overkb.lua)
 - [tools/windowTests/pieces.lua](tools/windowTests/pieces.lua)
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
@@ -627,6 +633,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/texkeys.lua](tools/windowTests/texkeys.lua)
 - [tools/windowTests/themes.lua](tools/windowTests/themes.lua)
 - [tools/windowTests/thumb.lua](tools/windowTests/thumb.lua)
+- [tools/windowTests/timebar.lua](tools/windowTests/timebar.lua)
 - [tools/windowTests/truth.lua](tools/windowTests/truth.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)

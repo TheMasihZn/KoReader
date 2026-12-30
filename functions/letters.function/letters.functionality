@@ -1,0 +1,36 @@
+# Function: letters.function
+
+## Input Contract
+
+Letters as text, one stroke a line, between tabs: name, width of the pen (0: a filled shape), how much of the ink (0 to 1), path (M, C, L, Z, absolute, y downwards),
+and optional the number of the letter and its size. Without a number, strokes of one name and one pen in a row are one letter; without a size it is the width of the pen.
+`outline <px> 0` = how wide the burning line around the letters is. Or typed text with LaTeX symbols, and a way to get the shape of a character.
+
+## Output Contract
+
+A set of letters, or the letters stretched. The examples: `group` text i kind and `lasso` text points give the names of the chosen letters, `stretch` text i kind x y fx fy the
+new text, `read` the text as it is written back, or false when it is damaged.
+
+## Execution Behavior
+
+1. Points of a letter: its line, 8 for each curve, 4 for each straight piece. Its box holds them and half of the pen.
+2. A tap takes the letter whose line is nearest, when it is near enough. Each further tap on it takes the next group that is another one: row, column, size, letter. A tap on
+   empty ground chooses nothing.
+   - row: letters of the same size (2 % apart at most) whose boxes are beside each other, from one to the next
+   - column: letters whose width covers at least half of the narrower of the two
+   - size: all letters of the same size
+3. The lasso is a closed line. A letter is chosen when at least half of its points lie inside. Empty ground is never chosen.
+4. Stretching: the finger comes down in an outer third of the box of what is chosen, left or right and above or below; that side goes with it and the other side stays.
+   Points go away from the side that stays by fx and fy; pen and size grow by the root of fx · fy, so a group keeps one size.
+5. Typed text: 100 units to the em, one line below the other, each in the middle. `_{}` and `^{}` are 0.6 as large; below `\lim` it stands under it, in the middle. Every character is a
+   letter, but Arabic words, whose letters join, are one each and run from right to left.
+
+## Rules
+
+- What is chosen is shown by the line around the letters, never by a filled area.
+- A damaged file gives nothing at all, never half of it.
+- Letters that are not chosen don't move.
+
+## Translate
+
+Draw a stroke with a round pen; the rings of one filled letter together, so that its holes stay open.

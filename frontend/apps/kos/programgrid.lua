@@ -107,6 +107,20 @@ function Grid.pages(groups, w, h, m)
     return pages, cols
 end
 
+--- Pure: the part of a heading's row that nothing else stands on: from the hand's end the first free columns side by side.
+-- taken(x) says whether the column at x is. Returns x and width; all of it when no column is free.
+function Grid.free(x, w, cell_w, side, taken)
+    local n, from, to = math.floor(w / cell_w), nil, nil
+    for i = 0, n - 1 do
+        local cx = side == "left" and x + i * cell_w or x + w - (i + 1) * cell_w
+        if not (taken and taken(cx)) then
+            from, to = from and math.min(from, cx) or cx, math.max(to or cx, cx)
+        elseif from then break end
+    end
+    if not from then return x, w end
+    return from, to - from + cell_w
+end
+
 function Grid.turn(state, by)
     local page = math.max(1, math.min(state.pages or 1, (state.page or 1) + by))
     if page == state.page then return false end
@@ -147,11 +161,12 @@ function Grid.paint(p, x, y, w, h, state, on)
     for _i, part in ipairs(pages[state.page]) do
         local group = groups[part.group]
         local align = side == "left" and "left" or "right"
-        p:text(_(group.title), x + part.x + dp(6), y + part.y, part.w - dp(12), c.text2, { size = heading.size, bold = true, align = align, middle = m.head })
+        local hx, hw = Grid.free(part.x, part.w, cell_w, side, m.taken and function(cx) return m.taken(cx, part.y, cell_w, m.head) end)
+        p:text(_(group.title), x + hx + dp(6), y + part.y, hw - dp(12), c.text2, { size = heading.size, bold = true, align = align, middle = m.head })
         local left = #group.apps - part.last
-        if left > 0 and part.w > 2 * cell_w then -- the group goes on on the next page
-            p:text("+" .. left, x + part.x + dp(6), y + part.y, part.w - dp(12), c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
-            p:hit(x + (align == "left" and part.x + part.w - dp(60) or part.x), y + part.y, dp(60), m.head, function()
+        if left > 0 and hw >= 2 * cell_w then -- the group goes on on the next page
+            p:text("+" .. left, x + hx + dp(6), y + part.y, hw - dp(12), c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
+            p:hit(x + (align == "left" and hx + hw - dp(60) or hx), y + part.y, dp(60), m.head, function()
                 Grid.turn(state, 1)
                 on.refresh()
             end)

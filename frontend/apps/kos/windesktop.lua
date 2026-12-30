@@ -33,7 +33,7 @@ function Desktop.plan(w, h, windows, q, hand)
         y = y + out.windows.h
     end
     out.programs = { x = x, y = y, w = wide, h = math.max(0, h - y) }
-    out.controls = { x = x, y = y, w = wide, h = math.max(0, h - foot - y) }
+    out.controls = { x = x, y = y + q, w = wide, h = math.max(0, h - foot - y - q) } -- below the names of the groups
     return out
 end
 
@@ -161,7 +161,16 @@ local function windowClass()
         return math.max(math.floor(h / 4), math.min(h, place.rect.y))
     end
 
-    function Window:draw(p)
+    --- The room for everything: beside a bar at the left and docked windows, above the keyboard.
+    function Window:room()
+        local area = Style.workArea(self.width, self.height)
+        area.h = math.max(1, freeHeight(area.y + area.h) - area.y)
+        return area
+    end
+
+    function Window:draw(p) Style.withApps(function() self:drawAll(p) end) end
+
+    function Window:drawAll(p)
         local bar_h = self[1] and self[1].height or 0
         local h = self.height - bar_h
         p.bb:blitFrom(Style.wallpaper(self.width, h), p.x, p.y, 0, 0, self.width, h)
@@ -169,8 +178,8 @@ local function windowClass()
             local r, at = self.plan.controls, self.held or { x = 0, y = 0 }
             desktopMenu((at.x - p.x - r.x) / r.w, (at.y - p.y - r.y) / math.max(1, r.h))
         end)
-        local area = Style.workArea(self.width, self.height) -- beside a bar at the left and docked windows
-        area.h = math.max(1, freeHeight(area.y + area.h) - area.y)
+        local area = self:room()
+        self.drawn_for = area
         local plan = Desktop.plan(area.w, area.h, #require("apps/kos/windows").list, Style.q(1), Focus.hand())
         self.plan = plan
         for _i, r in pairs{ plan.windows or {}, plan.programs, plan.controls, unpack(plan.search) } do
@@ -230,7 +239,11 @@ local function windowClass()
     end
     Window.onSetDimensions = Window.onScreenResize
     function Window:onWallpaperReady() UIManager:setDirty(self, "ui") end
-    function Window:onWorkAreaChanged() UIManager:setDirty(self, "ui") end
+    -- Windows end above the keyboard and the plain page does not, but this page always does: mostly nothing is new for it.
+    function Window:onWorkAreaChanged()
+        local a, b = self.drawn_for, self:room()
+        if not a or a.x ~= b.x or a.y ~= b.y or a.w ~= b.w or a.h ~= b.h then UIManager:setDirty(self, "ui") end
+    end
     function Window:onKeyboardPlacementChanged() UIManager:setDirty(self, "ui") end
     return Window
 end

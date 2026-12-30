@@ -140,6 +140,7 @@ local steps = {
         local json = f and require("json").decode(f:read("*a"))
         if f then f:close() end
         check(json and json.look == "dark" and json.dark.sky2 == "#123b2a", "written for the web programs and Android")
+        check(json and json.motion == false, "they are told that nothing moves")
         UIManager:setDirty("all", "ui")
         shot("mine")
         local Info = require("ui/widget/infomessage"):new{ text = "The circle has the primary colour." }

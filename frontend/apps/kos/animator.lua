@@ -1,39 +1,26 @@
 --[[--
 Animator: any text becomes an animation (functions/animator.function).
 
-masih, 2026-12-30: what is written stays only a text; a small tensor, n by n, computes a burning fire; the fire is laid over the text
-as a mask, bit by bit, on the frames instead of on the time; kept are only the changes from frame to frame.
+masih, 2026-12-30: what is written stays only a text; a small tensor, n by n, computes the fire: random noise that spreads in two dimensions by
+Fourier's equation of heat. It is a mask over everything, bit by bit, on the frames instead of on the time, and is seen only on the line around the
+letters, so the letters themselves can always be read. Kept are only the changes from frame to frame. It is the only animation there is.
 
-    local fire = Animator.fire(n, height)   all frames of a fire, as changes; n = 16, 32, 48 …, height = how high it burns, 1 to 9
+    local fire = Animator.fire(n, heat, formula)   all frames, as changes; heat 1 to 9; formula: apps/kos/animations.lua, the first when left out
     fire[k]                                 the change that makes frame k out of frame k - 1 (frame 0 is dark), see `pack`
+    fire.jump                               of a formula from a file: so many cells don't go on by themselves from the last frame to the first
     fire.from, fire.back                    after the last frame comes frame `from` again, by the change `back`: no seam is seen
-    Animator.play(fire)                     a player: .k, .level[1 .. n*n] (0 = no fire … 3), .seen (where the fire has been), :step()
-    Animator.show(player, w, h, size, put)  the mask over w by h pixels: put(x, y, width, height, heat 0 … 12) for each piece of the text that is seen
-    Animator.add(record, fire, text)        what has to be written at the end of a .record so that it shows `text` in `fire`
-    Animator.read(record)                   the newest text and fire in it
+    Animator.play(fire)                     a player: .k, .level[1 .. n*n] (0 = no fire … 3), :step(), :go(k)
+    Animator.show(player, w, h, size, put)  the mask over w by h pixels: put(x, y, width, height, heat 0 … 12) for each piece
+    Animator.add(record, fire, text, kind)  what has to be written at the end of a .record so that it shows `text` in `fire`
+    Animator.read(record)                   fire, text, kind: the newest in it
 
-The network has one layer. Cell x of row y in frame k; rows count downwards, the sides are joined, below the last row are the embers (255):
-
-    F(k; y, x) = relu( ( 4 F(k-1; y+1, x-1) + 8 F(k-1; y+1, x) + 4 F(k-1; y+1, x+1) ) / 16 - b(k; y, x) )
-
-Heat only rises, so a frame depends on the biases b of the last n frames and on nothing older. The biases repeat every 2n frames.
-Therefore the fire repeats too, exactly, from frame 2n on. Whole numbers only: every language and device gets the same fire.
-Plain Lua; test: tests/kos/animatortest.lua. The boot animation of UniOS (Fire.kt) plays a file that this writes.
+Whole numbers only: every language and device gets the same fire. Plain Lua; test: tests/kos/animatortest.lua.
+The start of UniOS (Fire.kt) plays a file that this writes.
 ]]
 
-local Animator = { SHADES = 12, HEAD = "---record\ntype: animator\n---\n" }
+local Animator = { SHADES = 12, ROUNDS = 12, HEAD = "---record\ntype: animator\n---\n" }
 
 local floor, max = math.floor, math.max
-
---- `count` numbers from 0 to 255, the same on every device.
-local function noise(seed, count)
-    local out, s = {}, seed
-    for i = 1, count do
-        s = s * 16807 % 2147483647 -- below 2^46: exact in a double
-        out[i] = floor(s / 2048) % 256
-    end
-    return out
-end
 
 local function xor(a, b) -- of two numbers from 0 to 3
     return (a + b) % 2 + 2 * ((floor(a / 2) + floor(b / 2)) % 2)
@@ -69,61 +56,65 @@ function Animator.apply(level, change)
     end
 end
 
---- Soft noise, 0 to 255, on a sheet of w by h that is closed at all four edges; a hill is about dx wide and dy high.
-local function sheet(seed, w, h, dx, dy)
-    local across, down = w / dx, h / dy
-    local dot, out = noise(seed, across * down), {}
-    for y = 0, h - 1 do
-        local r, v = floor(y / dy), y % dy
-        for x = 0, w - 1 do
-            local c, u = floor(x / dx), x % dx
-            local function at(i, j) return dot[(j % down) * across + i % across + 1] end
-            out[y * w + x + 1] = floor(((at(c, r) * (dx - u) + at(c + 1, r) * u) * (dy - v) + (at(c, r + 1) * (dx - u) + at(c + 1, r + 1) * u) * v) / (dx * dy))
-        end
-    end
-    return out
-end
-
---- The frames themselves: heat 0 to 255. `show(k, F)` is called for each, F[(y - 1) * n + x]. n is a multiple of 16.
-function Animator.burn(n, height, show)
-    local P = 2 * n
-    local slow, quick = sheet(7919, n, P, n / 8, n / 2), sheet(104729, n, P, n / 16, n / 8) -- clouds of cold air, which rise with the heat and faster
-    local F, last = {}, 2 * n + P - 1
-    for i = 1, n * n do F[i] = 0 end
-    for k = 1, last do
-        local G = {}
-        for y = 1, n do
-            local a, b = (y + k) % P * n, (y + 2 * k) % P * n
-            for x = 1, n do
-                local heat = 255 -- the embers
-                if y < n then
-                    local below = y * n
-                    heat = floor((4 * F[below + (x - 2) % n + 1] + 8 * F[below + x] + 4 * F[below + x % n + 1]) / 16)
-                end
-                -- between the clouds the heat rises freely: these are the tongues
-                local cold = max(0, slow[a + x] * 2 + quick[b + x] - 330)
-                if k <= n then cold = floor(cold / 8) end -- while it catches fire, the first flame reaches the top
-                cold = floor(cold * 16 / (n * height) + 32 / n)
-                G[(y - 1) * n + x] = max(0, heat - cold)
+--- A formula from a file (apps/kos/formulafield.lua) computes its frames itself: formula.burn(n, heat, show), the same u.
+--- The frames themselves, heat 0 to 255: `show(k, u)` for frame 1 .. the last one, u[(y - 1) * n + x]; u is only good until show returns.
+-- The sparks repeat after `frames` * n frames. Heat is lost all the time, so what was before is forgotten and the fire repeats with them.
+function Animator.burn(n, heat, formula, show)
+    local all, W, period = n * n, formula.weights, formula.frames * n
+    local sum, near = 0, {} -- for each cell: the cells the heat comes from
+    for j = 1, 9 do sum = sum + W[j] end
+    for y = 0, n - 1 do
+        for x = 0, n - 1 do
+            for j = -1, 1 do
+                for i = -1, 1 do near[#near + 1] = (y + formula.up + j) % n * n + (x + i) % n + 1 end
             end
         end
-        F = G
-        show(k, F)
+    end
+    local sparks, s, few = {}, 7919, formula.sparks * heat
+    for i = 1, all * period do
+        s = s * 16807 % 2147483647 -- below 2^46: exact in a double
+        if floor(s / 2048) % 1000 < few then sparks[i] = formula.spark end
+    end
+    local u, under = {}, sum * 256
+    for i = 1, all do u[i] = 0 end
+    local function turn(k)
+        local v, at = {}, (k - 1) % period * all
+        for i = 1, all do if sparks[at + i] then u[i] = math.min(255, u[i] + sparks[at + i]) end end
+        for i = 1, all do
+            local c, h = (i - 1) * 9, 0
+            for j = 1, 9 do if W[j] ~= 0 then h = h + W[j] * u[near[c + j]] end end
+            v[i] = floor(h * formula.keep / under)
+        end
+        u = v
+    end
+    for round = 1, Animator.ROUNDS do -- until it goes in a circle
+        local before = {}
+        for i = 1, all do before[i] = u[i] end
+        for k = 1, period do turn(k) end
+        local same = round > 1
+        for i = 1, all do if before[i] ~= u[i] then same = false break end end
+        if same then break end
+    end
+    for k = 1, period do
+        turn(k)
+        show(k, u)
     end
 end
 
-function Animator.fire(n, height)
-    local fire, before = { n = n, height = height, from = 2 * n }, {}
-    for i = 1, n * n do before[i] = 0 end
-    local start
-    Animator.burn(n, height, function(k, F)
+function Animator.fire(n, heat, formula)
+    formula = formula or require("apps/kos/animations")[1]
+    local fire, dark = { n = n, heat = heat, id = formula.id, from = 1 }, {}
+    for i = 1, n * n do dark[i] = 0 end
+    local before, start = dark, nil
+    local function show(k, u)
         local now = {}
-        for i = 1, #F do now[i] = floor(F[i] / 64) end
+        for i = 1, #u do now[i] = math.min(3, floor(u[i] * formula.bright / 256)) end
         fire[k] = Animator.pack(before, now)
-        if k == fire.from then start = now end
+        start = start or now
         before = now
-    end)
-    fire.back = Animator.pack(before, start) -- from the last frame to frame `from`
+    end
+    if formula.burn then fire.jump = formula.burn(n, heat, show) else Animator.burn(n, heat, formula, show) end
+    fire.back = Animator.pack(before, start) -- from the last frame to the first
     return fire
 end
 
@@ -131,8 +122,8 @@ local Player = {}
 Player.__index = Player
 
 function Animator.play(fire)
-    local p = setmetatable({ fire = fire, k = 0, level = {}, seen = {} }, Player)
-    for i = 1, fire.n * fire.n do p.level[i], p.seen[i] = 0, false end
+    local p = setmetatable({ fire = fire, k = 0, level = {} }, Player)
+    for i = 1, fire.n * fire.n do p.level[i] = 0 end
     return p
 end
 
@@ -146,7 +137,17 @@ function Player:step()
     end
     self.change = change
     Animator.apply(self.level, change)
-    for i, v in ipairs(self.level) do self.seen[i] = self.seen[i] or v > 0 or self.k >= self.fire.from end -- when it goes round, all of the text is there
+end
+
+--- To frame k (0 = dark), forward or back: a change laid once more takes itself back.
+function Player:go(k)
+    k = max(0, math.min(#self.fire, k))
+    while self.k < k do self:step() end
+    while self.k > k do
+        Animator.apply(self.level, self.fire[self.k])
+        self.k = self.k - 1
+    end
+    self.change = self.fire[k] or ""
 end
 
 --- How many cells have each of the four levels: the state whose entropy is the frame's.
@@ -158,42 +159,37 @@ end
 
 --- Between the middles of the cells the heat goes over evenly. Pieces are `size` pixels high; neighbours of the same heat are one piece.
 function Animator.show(player, w, h, size, put)
-    local n, level, seen = player.fire.n, player.level, player.seen
+    local n, level = player.fire.n, player.level
     local shades = Animator.SHADES / 3
     for y = 0, h - 1, size do
-        local v = (y + size / 2) / h * n
-        local row = math.min(n - 1, floor(v)) * n
-        v = math.min(n - 1, max(0, v - 0.5))
+        local v = math.min(n - 1, max(0, (y + size / 2) / h * n - 0.5))
         local up = floor(v)
         local down = math.min(n - 1, up + 1)
         v, up, down = v - up, up * n, down * n
         local from, heat = 0, nil
         for x = 0, w - 1, size do
-            local u = (x + size / 2) / w * n
-            local now
-            if seen[row + math.min(n - 1, floor(u)) + 1] then
-                u = math.min(n - 1, max(0, u - 0.5))
-                local left = floor(u)
-                local right = math.min(n - 1, left + 1)
-                u = u - left
-                now = floor(((level[up + left + 1] * (1 - u) + level[up + right + 1] * u) * (1 - v)
-                    + (level[down + left + 1] * (1 - u) + level[down + right + 1] * u) * v) * shades + 0.5)
-            end
+            local u = math.min(n - 1, max(0, (x + size / 2) / w * n - 0.5))
+            local left = floor(u)
+            local right = math.min(n - 1, left + 1)
+            u = u - left
+            local now = floor(((level[up + left + 1] * (1 - u) + level[up + right + 1] * u) * (1 - v)
+                + (level[down + left + 1] * (1 - u) + level[down + right + 1] * u) * v) * shades + 0.5)
             if now ~= heat then
                 if heat then put(from, y, x - from, math.min(size, h - y), heat) end
                 from, heat = x, now
             end
         end
-        if heat then put(from, y, w - from, math.min(size, h - y), heat) end
+        put(from, y, w - from, math.min(size, h - y), heat)
     end
 end
 
 ---------------------------------------------------------------- the .record, to which lines are only added
 
-local function name(fire) return ("n=%d height=%d"):format(fire.n, fire.height) end
+local function name(fire) return ("%s n=%d heat=%d"):format(fire.id, fire.n, fire.heat) end
 
 --- "" when the record already ends with this text in this fire. A fire that is in it is not written again: another text costs one line.
-function Animator.add(record, fire, text)
+-- kind "letters": text is not typed text but what apps/kos/letters.lua writes, because letters were stretched.
+function Animator.add(record, fire, text, kind)
     local out = {}
     if record == "" then out[1] = Animator.HEAD end
     if not record:find("\nfire " .. name(fire) .. " ", 1, true) then
@@ -201,34 +197,34 @@ function Animator.add(record, fire, text)
         for k = 1, #fire do out[#out + 1] = "+" .. fire[k] .. "\n" end
         out[#out + 1] = "back " .. fire.back .. "\n"
     end
-    local line = ("text %s %s\n"):format(name(fire), (text:gsub("\\", "\\\\"):gsub("\n", "\\n")))
+    local line = ("%s %s %s\n"):format(kind or "text", name(fire), (text:gsub("\\", "\\\\"):gsub("\n", "\\n")))
     if #out == 0 and record:sub(-#line - 1) == "\n" .. line then return "" end
     out[#out + 1] = line
     return table.concat(out)
 end
 
---- fire, text; nil when there is none.
+--- fire, text, kind; nil when there is none.
 function Animator.read(record)
-    local fires, fire, text = {}, nil, nil
+    local fires, fire, text, kind = {}, nil, nil, nil
     local making
     for line in record:gmatch("[^\r\n]+") do
-        local key, n, height, rest = line:match("^(%l+) n=(%d+) height=(%d+) ?(.*)$")
+        local key, id, n, heat, rest = line:match("^(%l+) (%w+) n=(%d+) heat=(%d+) ?(.*)$")
         if key == "fire" then
-            making = { n = tonumber(n), height = tonumber(height), from = tonumber(rest:match("from=(%d+)")) }
-        elseif key == "text" then
-            local known = fires[n .. " " .. height]
+            making = { id = id, n = tonumber(n), heat = tonumber(heat), from = tonumber(rest:match("from=(%d+)")) }
+        elseif key == "text" or key == "letters" then
+            local known = fires[("%s n=%d heat=%d"):format(id, n, heat)]
             if known then
-                fire = known
+                fire, kind = known, key
                 text = rest:gsub("\\(.)", function(c) return c == "n" and "\n" or c end)
             end
         elseif making and line:sub(1, 1) == "+" then making[#making + 1] = line:sub(2)
         elseif making and line:sub(1, 4) == "back" then -- only a whole fire counts
             making.back = line:sub(6)
-            fires[making.n .. " " .. making.height] = making
+            fires[name(making)] = making
             making = nil
         end
     end
-    return fire, text
+    return fire, text, kind
 end
 
 return Animator

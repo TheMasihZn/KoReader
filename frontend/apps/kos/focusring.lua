@@ -13,9 +13,10 @@ local Focus = require("apps/kos/ui/focus")
 local Ring = {}
 
 --- Pure: the places on a part of a page: whole rings, at most three, that take at most three quarters of the shorter
--- side and 40 % of the room, so that the programs keep the most.
+-- side (on a low, wide page they stand in a row instead) and 40 % of the room, so that the programs keep the most.
 function Ring.slots(area, hand, point, size)
     local rings = math.max(0, math.min(3, math.floor((0.75 * math.min(area.w, area.h) - size) / size)))
+    if area.w >= 3 * area.h then rings = 3 end -- a low page: they stand in a row
     local all = Focus.place(area, hand, point, size, 0, 60)
     for most = rings, 0, -1 do
         local out = {}

@@ -239,8 +239,10 @@ function T.json()
         parts[#parts + 1] = ('  "%s": {\n%s\n  }'):format(look, table.concat(lines, ",\n"))
     end
     local Quantum = require("apps/kos/ui/quantum")
-    return ('{\n  "look": "%s",\n  "quantum": { "step": %d, "padding": %d },\n%s\n}\n'):format(isNight() and "dark" or "light",
-        Quantum.px(), Quantum.padding(), table.concat(parts, ",\n"))
+    local place = G_reader_settings:readSetting("kos_time_place") -- the control for time (ui/timebar.lua)
+    return ('{\n  "look": "%s",\n  "quantum": { "step": %d, "padding": %d },\n  "motion": %s,%s\n%s\n}\n'):format(isNight() and "dark" or "light",
+        Quantum.px(), Quantum.padding(), tostring(G_reader_settings:isTrue("kos_motion")),
+        place and ('\n  "time": [%.3f, %.3f],'):format(place[1], place[2]) or "", table.concat(parts, ",\n"))
 end
 
 function T.publish()

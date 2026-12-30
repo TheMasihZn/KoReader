@@ -1118,12 +1118,13 @@ function Workspace:area()
     return Geom:new{ x = 0, y = 0, w = w, h = math.min(h - bar_h, self:_keyboardTop() or h) }
 end
 
---- Does the free room of a split keyboard show what the keyboard covers (apps/kos/lensview.lua)? Then no
+--- Does the free room of a split keyboard show what the keyboard covers (apps/kos/lensview.lua), or is it seen blurred behind
+-- the keys (apps/kos/keyblur.lua)? Then no
 -- window has to move for it. Only while one types into a dialog of its own over the windows: the window one
 -- types into, and one that makes room by itself, still end above the keyboard.
 function Workspace:_seenInGap(info)
     if info.mode ~= "split" and info.mode ~= "apart" or info.see_through then return false end
-    if not require("apps/kos/lensview").enabled() then return false end
+    if not require("apps/kos/lensview").enabled() and not require("apps/kos/keyblur").on() then return false end
     if self.focused and self.focused.flows_around then return false end
     local keyboard = require("apps/kos/kbdplace").keyboard
     local dialog = keyboard and keyboard.inputbox and keyboard.inputbox.parent

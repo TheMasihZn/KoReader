@@ -291,8 +291,26 @@ do
                 modeItem("split", _("Split")),
                 modeItem("floating", _("Floating")),
                 {
+                    text_func = function() return T(_("Blur behind the keys: %1 %"), string.format("%.4g", require("apps/kos/keyblur").strength())) end,
+                    help_text = _("A keyboard that stands over the windows is like frosted glass: 0 % is clear, 100 % is the strongest blur. Any number in between works, also 12.5."),
+                    enabled_func = function() return require("apps/kos/keyblur").on() end,
+                    keep_menu_open = true,
+                    callback = function(touchmenu_instance)
+                        local KeyBlur, SpinWidget = require("apps/kos/keyblur"), require("ui/widget/spinwidget")
+                        UIManager:show(SpinWidget:new{
+                            title_text = _("Blur behind the keys"), unit = "%", precision = "%.4g",
+                            value = KeyBlur.strength(), value_min = 0, value_max = 100, value_step = 1, value_hold_step = 10,
+                            default_value = KeyBlur.DEFAULT,
+                            callback = function(spin)
+                                KeyBlur.set(spin.value)
+                                if touchmenu_instance then touchmenu_instance:updateItems() end
+                            end,
+                        })
+                    end,
+                },
+                {
                     text = _("Show what the keyboard covers"),
-                    help_text = _("Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
+                    help_text = _("Instead of the blur. Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
                     checked_func = function() return require("apps/kos/lensview").enabled() end,
                     callback = function() require("apps/kos/lensview").setEnabled(not require("apps/kos/lensview").enabled()) end,
                 },

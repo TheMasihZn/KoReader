@@ -71,7 +71,7 @@ add(function(k) Dev.hasEinkScreen=function() return true end ws():relayout() loc
 -- with the split and the floating keyboard open: what they cover is bent beside them (apps/kos/lensview.lua)
 for _,mode in ipairs{"split","floating"} do
 local I
-add(function(k) G_reader_settings:saveSetting("keyboard_mode",mode) G_reader_settings:makeTrue("virtual_keyboard_enabled")
+add(function(k) G_reader_settings:saveSetting("keyboard_lens",true) G_reader_settings:saveSetting("keyboard_mode",mode) G_reader_settings:makeTrue("virtual_keyboard_enabled")
   I=require("ui/widget/inputdialog"):new{title="Note",input="",buttons={{{text="OK",callback=function() end}}}} U:show(I) I:onShowKeyboard() U:scheduleIn(1,k) end)
 add(function(k) shot("kbd-"..mode) local K=require("apps/kos/kbdplace") local Lens=require("apps/kos/lensview") check(K.keyboard and K.keyboard.visible,mode..": keyboard open") check(Lens.active(),mode..": bent")
   local bent=Lens.bent clean=copy() local from=B.rect:copy() L("kbd",mode,sz(from),sz(K.keyboard.placement_rect),tostring(bent))
