@@ -61,6 +61,11 @@ local function private()
     return ok and type(android) == "table" and android.dir and android.dir:gsub("/files/?$", "") or nil
 end
 local function secret() return (private() and private() .. "/no_backup" or data()) .. "/truth.code" end
+--- Where UniOS notes what its own processes write, this copy among them: it changes with every file read.
+local function gate()
+    local place = require("apps/kos/filegate").place
+    return place and place.seen and data() .. place.seen:sub(#place.data + 1)
+end
 local function read()
     local t = {}
     for k, v in pairs(G_reader_settings:readSetting(KEY) or {}) do t[k] = v end
@@ -182,7 +187,7 @@ function App:stop()
 end
 
 local function options(t, state)
-    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, secret = secret(), extra = extra, port = App._port, own = App._own }
+    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, secret = secret(), gate = gate(), extra = extra, port = App._port, own = App._own }
 end
 
 ---------------------------------------------------------------- what the user chooses

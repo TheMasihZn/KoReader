@@ -208,9 +208,33 @@ r = T.back(o(N, idA, "new", { from = list[2] }))
 check(r and get(N .. "/Other/same film.mp4") == big, "the film that lies there once comes for the other phone too")
 
 -- a file that is written all the time
+do
+    local grows = OUT .. "/grows"
+    put(grows, ("1234567\n"):rep(200000))
+    local first = T.sum(grows)
+    local open, ask, attributes = io.open, io.popen, lfs.attributes
+    local function more() local f = open(grows, "ab") f:write("more") f:close() end
+    io.popen = function(c, ...) if c:find("^sha256sum") then more() end return ask(c, ...) end
+    lfs.attributes = function(p, what) local a = attributes(p, what) if p == grows then more() end return a end
+    local sum, size = T.sum(grows)
+    lfs.attributes = attributes
+    check(sum == first and size == 1600000, "a big file that grows: the sum of its beginning")
+    io.popen = function() end
+    lfs.attributes = function(p, what) local a = attributes(p, what) if p == grows then more() end return a end
+    sum, size = T.sum(grows)
+    io.popen, lfs.attributes = ask, attributes
+    local f = open(grows, "rb") local start = f:read(size) f:close()
+    put(OUT .. "/start", start)
+    check(sum == T.sum(OUT .. "/start"), "the same in Lua")
+end
+-- what UniOS itself writes for every file read is no file of the user
+put(A .. "/held/children.tsv", "x")
+r = T.send(o(A, idA, "A", { gate = A .. "/held/children.tsv" }))
+check(r and T.whole(r) and not T.store(H).phones[idA].files["held/children.tsv"], "UniOS's own notes are left out")
+os.remove(A .. "/held/children.tsv")
 local writer = util.runInSubProcess(function() for i = 1, 400 do local f = io.open(A .. "/log", "ab") f:write(i, "\n") f:close() util.usleep(50000) end end)
 r = T.send(o(A, idA, "A"))
-check(r and #r.unread == 0, "a log that grows does not stop it")
+check(r and T.whole(r), "a log that grows does not stop it")
 util.terminateSubProcess(writer)
 util.isSubProcessDone(writer, true)
 -- no room on حق
