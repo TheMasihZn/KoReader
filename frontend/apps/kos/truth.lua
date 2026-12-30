@@ -180,7 +180,7 @@ end
 
 --- base: Android's private folder of UniOS. -> files for the walk, as { path, real }
 function Truth.inside(base)
-    local out, closed, odd = {}, {}, {}
+    local out, closed, odd, keys = {}, {}, {}, 0
     for _, part in ipairs(Truth.INSIDE) do
         local dir = base .. "/" .. part[1]
         local list = {}
@@ -194,12 +194,13 @@ function Truth.inside(base)
             for _, p in ipairs(shut) do if not Truth.key(p .. "/") and (not part[2] or part[2](p .. "/")) then closed[#closed + 1] = Truth.WITHIN .. "/" .. part[1] .. "/" .. p end end
         end
         for _, e in ipairs(list) do
-            if (not part[2] or part[2](e.path)) and not Truth.key(e.path) then -- a folder among them is left out by the walk
+            if Truth.key(e.path) then keys = keys + 1
+            elseif not part[2] or part[2](e.path) then -- a folder among them is left out by the walk
                 out[#out + 1] = { path = Truth.WITHIN .. "/" .. part[1] .. "/" .. e.path, real = dir .. "/" .. e.path }
             end
         end
     end
-    return out, closed, odd
+    return out, closed, odd, keys
 end
 
 --- What "pm list packages -3 -f" says -> { { id, dir, apk }, … }
@@ -827,7 +828,7 @@ function Truth.send(o)
         local function round()
             local again = {}
             local extra = o.extra and o.extra() or {}
-            extra.own, r.no_apps = own, extra.no_apps
+            extra.own, r.no_apps, r.keys = own, extra.no_apps, extra.keys
             tell({ name = name, looking = 0 }, true)
             list, r.closed, r.odd, r.here = Truth.walk(o.home, extra, function(n) alive() tell{ name = name, looking = n } end)
             total, done = 0, 0
