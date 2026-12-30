@@ -49,4 +49,16 @@ check(K.effectiveMode(nil, 904, 360, "both") == "split" and K.effectiveMode(nil,
 check(K.effectiveMode("reach", 904, 360, "both") == "reach", "a chosen shape stays")
 check(K.handWidth(1812, 360, "right") == 990 and K.handWidth(904, 360, "right") == 904 and K.handWidth(1812, 360, "both") == 1812, "one hand on a wide screen: 440 dp")
 check(K.splitGap(904, 360) == 90, "a phone keeps its width for the keys")
+
+    -- a heading on the program page keeps clear of the controls
+    local Grid = require("apps/kos/programgrid")
+    local function beyond(limit) return function(x) return x >= limit end end
+    local x, w = Grid.free(0, 800, 80, "right", beyond(560))
+    check(x == 0 and w == 560, "a heading ends where the controls begin: " .. x .. "," .. w)
+    x, w = Grid.free(0, 800, 80, "left", function(cx) return cx < 160 or cx == 400 end)
+    check(x == 160 and w == 240, "for the left hand it begins after them: " .. x .. "," .. w)
+    x, w = Grid.free(40, 800, 80, "right", nil)
+    check(x == 40 and w == 800, "nothing in the way: the whole row")
+    local Ring = require("apps/kos/focusring")
+    check(#Ring.slots({ x = 0, y = 0, w = 1400, h = 120 }, "right", nil, 120) >= 3, "on a low page the controls stand in a row")
 end
