@@ -53,6 +53,7 @@ function QSettingsPlugin:init()
         local ok, err = pcall(QSettings.start, qRoot(), instanceId(), logger)
         if not ok then logger.warn("QSettings: start failed", err) end
         self:finishUnify()
+        UIManager:scheduleIn(30, function() self:pull(false) end)
     end
     self:schedule()
 end
@@ -82,7 +83,13 @@ function QSettingsPlugin:onDispatcherRegisterActions()
 end
 
 function QSettingsPlugin:pull(verbose)
+    local function ide() -- IntelliJ's settings are a settings file too (apps/kos/idesync.lua)
+        local fine, err = pcall(function() return require("apps/kos/idesync").run() end)
+        if not fine then logger.warn("QSettings: IntelliJ", err) end
+    end
+    ide()
     local ok, n = pcall(QSettings.applyRemote)
+    ide()
     n = ok and n or 0
     if not ok then logger.warn("QSettings: pull failed", n) end
     if verbose or n > 0 then
@@ -130,6 +137,16 @@ function QSettingsPlugin:addToMainMenu(menu_items)
             {
                 text = _("Get changes from other Qs now"),
                 callback = function() self:pull(true) end,
+            },
+            {
+                text_func = function() return require("apps/kos/idesync").shared() and _("IntelliJ's settings are shared") or _("Share the IntelliJ settings of this device") end,
+                enabled_func = function() local Ide = require("apps/kos/idesync") return Ide.folder() ~= nil and not Ide.shared() end,
+                callback = function()
+                    UIManager:show(require("ui/widget/confirmbox"):new{
+                        text = _("Give the IntelliJ settings of this device to all your devices? Choose the device where IntelliJ is as you like it. Passwords, accounts and window places stay here."),
+                        ok_text = _("Share"), ok_callback = function() require("apps/kos/idesync").run(true) self:pull(false) end,
+                    })
+                end,
             },
         },
     }

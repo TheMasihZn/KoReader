@@ -1,0 +1,30 @@
+# Function: ideSettings.function
+
+## Input Contract
+
+- IntelliJ's settings folder on this device, the settings that travel between devices, and what both sides last agreed on.
+- The cases: a path in IntelliJ's settings folder.
+
+## Output Contract
+
+The same files on both sides. The cases: true when the file travels.
+
+## Execution Behavior
+
+0. Nothing travels until the person chooses the device whose settings count. A device that joins later takes, and gives only what changes from then on.
+1. Take the files that belong to the person: options/*.xml, keymaps, code styles, colours, templates, inspections, tools, disabled plugins. Not
+   what belongs to the device or is secret: windows, recent projects, JDKs, statistics, proxies, accounts, tokens, passwords.
+2. Leave out a file over 200 KB, one with a zero byte, and one whose text names a password, token or secret.
+3. Changed here only: give it to the others. Changed elsewhere, or on both sides, or this device is new: take theirs; ours goes into the journal first.
+4. A file that one side lacks comes from the other. Nothing is deleted.
+5. Write for IntelliJ only while it does not run, because it writes its own settings when it ends.
+
+## Rules
+
+- No password, token, account or key travels.
+- What is replaced stays readable in the journal.
+- A journal of another device can only name files of the settings.
+
+## Translate
+
+The settings travel as one more settings file of the system, each file a key. Any store where the newest value of a key wins will do.

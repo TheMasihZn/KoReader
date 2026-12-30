@@ -26,6 +26,19 @@ function STEPS.appDrawer()
     return { plan = function(w, h, empty) return Drawer.plan(w, h, function(v) return v end, empty) or false end }
 end
 
+function STEPS.animator()
+    local Animator = require("apps/kos/animator")
+    return {
+        change = function(n, height, k) return Animator.fire(n, height)[k] end,
+        levels = function(n, height, k)
+            local p = Animator.play(Animator.fire(n, height))
+            for _ = 1, k do p:step() end
+            return p:state()
+        end,
+        pack = function(before, now) return Animator.pack(before, now) end,
+    }
+end
+
 function STEPS.entropyFrames()
     local Frames = require("apps/kos/entropyframes")
     local function round(v) return v and math.floor(v * 10000 + 0.5) or false end
@@ -350,6 +363,21 @@ function STEPS.diceForecast()
             for i = 1, 6 do p[i] = round(100 * p[i]) end
             return { p, best, round(100 * odd) }
         end,
+    }
+end
+
+function STEPS.energyAccount()
+    local Energy = require("apps/kos/energy")
+    local function round(x, by) return math.floor(x * by + 0.5) end
+    return {
+        charge = function(o, minutes)
+            local e = Energy.new(o)
+            for _ = 1, minutes do e:advance(60) end
+            local a = e:account()
+            return { round(a.wall / 3600, 100), round(a.stored / 3600, 100), round(a.lost / 3600, 100), round(a.work / 3600, 100), round(a.waiting / 3600, 100), round(a.loss, 1000), round(a.by_time, 1000) }
+        end,
+        sum = function(jobs, price) local s = Energy.sum(jobs, price) return { round(s.joules, 1), round(s.measured, 1), s.unknown, round(100 * s.euros, 1000) } end,
+        left = function(parts) return round(Energy.left(parts), 10000) end,
     }
 end
 

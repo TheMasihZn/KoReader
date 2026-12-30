@@ -86,6 +86,14 @@ local function used(s)
         out[#out + 1] = T(_("%1 parts, %2 s of computing: %3"), u.inputs, ("%.1f"):format(u.cpu or 0), name)
     end
     table.sort(out)
+    local ok, Energy = pcall(require, "apps/kos/energy")
+    if ok and #out > 0 then
+        local jobs = {}
+        for name, u in pairs(s.used) do jobs[#jobs + 1] = { device = name, watts = u.watts, seconds = u.cpu } end
+        local e = Energy.sum(jobs)
+        if e.unknown < #jobs then out[#out + 1] = T(_("Energy, reckoned: %1 J, %2 euros"), ("%.3g"):format(e.joules), ("%.2g"):format(e.euros)) end
+        if e.unknown > 0 then out[#out + 1] = T(_("Energy not known on %1 devices; say in Devices what a busy core draws."), e.unknown) end
+    end
     for name, reason in pairs(s.lost or {}) do out[#out + 1] = name .. ": " .. reason end
     return table.concat(out, "\n")
 end

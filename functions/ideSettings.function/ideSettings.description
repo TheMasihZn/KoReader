@@ -1,0 +1,8 @@
+IntelliJ's settings are the same on every device of a person: editor, keymaps, code styles, colours, templates, tools.
+
+Why: masih, 2026-12-30: sync all devices and their IntelliJ through Q on the shared Google Drive, to go on writing the same simulations on any of them.
+
+- Kind: code
+- Code: frontend/apps/kos/idesync.lua, frontend/apps/kos/qsettings.lua, plugins/qsettings.koplugin/main.lua
+- Translations: none
+- Check: tests/kos/idesynctest.lua

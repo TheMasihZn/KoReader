@@ -1,0 +1,9 @@
+Accounts for every joule a charger takes from the wall, sums the jobs of all devices in euros, and combines optimizations into one number.
+
+Why: masih, 2026-12-30: energy must be countable for each device (first the Galaxy phone on a wireless charger), leaks and other
+chargers included, everything in one unit with its price; and the many optimizations need one common measure.
+
+- Kind: code
+- Code: frontend/apps/kos/energy.lua, plugins/energy.koplugin/main.lua, plugins/energy.koplugin/_meta.lua, tests/kos/energytest.lua, tools/windowTests/energy.lua
+- Uses: savings.function (measured values for `left`)
+- Check: luajit tests/kos/energytest.lua, luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh energy

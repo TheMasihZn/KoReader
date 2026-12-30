@@ -2,7 +2,7 @@
 import http.server, json, os, sys
 
 folder, looks = sys.argv[1], [0]
-USED = {"حق": {"inputs": 60, "seconds": 1.5, "cpu": 1.4}, "گوشی گلکسی": {"inputs": 40, "seconds": 1.2, "cpu": 1.1}}
+USED = {"حق": {"inputs": 60, "seconds": 1.5, "cpu": 1.4, "watts": 2}, "گوشی دوم": {"inputs": 40, "seconds": 1.2, "cpu": 1.1}}
 
 
 class Door(http.server.BaseHTTPRequestHandler):
@@ -17,7 +17,7 @@ class Door(http.server.BaseHTTPRequestHandler):
         if path == "/nodes":
             self.say(200, [
                 {"id": "a", "name": "حق", "self": True, "truth": True, "computes": True, "cores": 8, "room": 7, "memory": 12e9, "free": 6e9, "charging": "mains", "battery": 80},
-                {"id": "b", "name": "گوشی گلکسی", "computes": True, "cores": 8, "room": 0, "charging": "wireless", "resources": ["GPS"], "may": ["work"]},
+                {"id": "b", "name": "گوشی دوم", "computes": True, "cores": 8, "room": 0, "charging": "wireless", "resources": ["GPS"], "may": ["work"]},
                 {"id": "c", "name": "laptop", "error": "not near"}])
         elif path == "/map":
             looks[0] = 0

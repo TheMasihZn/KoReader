@@ -41,8 +41,25 @@ pub enum Mode {
     Turned,
 }
 
-/// One row.
+/// Bytes looked at in one go: 16 pixels.
+const BLOCK: usize = 64;
+
+/// One row. A pixel depends only on its page and its sky, so a block like the one before it is copied, not worked out again:
+/// most of a page is paper (functions/savings.function has the measured times).
 pub fn row(out: &mut [u8], page: &[u8], sky: &[u8], mode: Mode) {
+    let (len, mut from) = (page.len(), 0); // from: the first byte not yet worked out
+    for at in (BLOCK..len / BLOCK * BLOCK).step_by(BLOCK) {
+        let b = at - BLOCK;
+        if page[b..at] == page[at..at + BLOCK] && sky[b..at] == sky[at..at + BLOCK] {
+            if from < at { worked_out(&mut out[from..at], &page[from..at], &sky[from..at], mode) }
+            out.copy_within(b..at, at);
+            from = at + BLOCK;
+        }
+    }
+    worked_out(&mut out[from..len], &page[from..], &sky[from..len], mode);
+}
+
+fn worked_out(out: &mut [u8], page: &[u8], sky: &[u8], mode: Mode) {
     match mode { // three loops without a question inside, which the compiler turns into vector code
         Mode::Day => mixed(out, page, sky, |p, s| div255(p * s), 0),
         Mode::Night => mixed(out, page, sky, |p, s| s + div255((255 - p) * (255 - s)), 255),
@@ -86,6 +103,25 @@ mod tests {
         for y in 1..h { // smooth: no step bigger than the noise
             let (a, b) = (s[((y - 1) * w + 5) * 4 + 2] as i32, s[(y * w + 5) * 4 + 2] as i32);
             assert!((a - b).abs() <= 2, "row {y}: {a} {b}");
+        }
+    }
+
+    #[test]
+    fn a_copied_block_is_the_same_as_one_worked_out() {
+        let mut seed = 7_u32;
+        let mut next = || { seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345); (seed >> 16) as u8 };
+        for w in [1, 15, 16, 17, 64, 1080, 1083] {
+            for mode in [Mode::Day, Mode::Night, Mode::Turned] {
+                for flat in [true, false] {
+                    let sky: Vec<u8> = (0..w).flat_map(|_| if flat { [12, 20, 50, 255] } else { [12 + next() % 2, 20, 50, 255] }).collect();
+                    let mut page = Vec::new(); // paper, with a coloured, shaded or pure pixel now and then
+                    for _ in 0..w { page.extend(if next() % 40 == 0 { [next(), next(), next(), [255, 173, PURE, 0][next() as usize % 4]] } else { [255; 4] }) }
+                    let (mut fast, mut slow) = (vec![9; w * 4], vec![9; w * 4]);
+                    row(&mut fast, &page, &sky, mode);
+                    worked_out(&mut slow, &page, &sky, mode);
+                    assert!(fast == slow, "{w} pixels, flat {flat}");
+                }
+            }
         }
     }
 

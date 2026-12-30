@@ -1,0 +1,11 @@
+Turns any text into a burning animation: a small tensor computes a fire, the fire is a mask over the text, and only the changes between frames are kept.
+
+Why: masih, 2026-12-30: what we write is only a text, not an animation; an n by n tensor simulates a burning fire; it is laid as a bitwise mask on the
+frames instead of on x and y or the time (Framal Entropy: the frame takes the place of time); frames are kept as changes, in chronicle delta style; the boot
+animation uses the same Animator, so nothing is there twice.
+
+- Kind: code
+- Code: frontend/apps/kos/animator.lua, plugins/animator.koplugin/main.lua, tools/animator.lua, tests/kos/animatortest.lua, tools/windowTests/animator.lua
+- Used by: the program Animator; the boot animation of UniOS (IntellijCommunityAndroid, motion/src/main/assets/fire.record, functions/motto.function)
+- Translations: Kotlin, only the player: motion/src/main/java/zn/masih/motion/Fire.kt in IntellijCommunityAndroid
+- Check: luajit tests/kos/animatortest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh animator

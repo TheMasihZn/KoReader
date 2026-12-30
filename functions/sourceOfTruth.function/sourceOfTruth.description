@@ -1,0 +1,8 @@
+One device, named حق, keeps the files of all the others, reads them back, and says when a phone is copied before it is reset.
+
+Why: masih, 2026-12-30: all phones but one are reset; that one is named حق and is the source of truth, because all angles of a story were gathered there.
+
+- Kind: code
+- Code: frontend/apps/kos/truth.lua, plugins/truth.koplugin/main.lua
+- Translations: none
+- Check: tests/kos/truthtest.lua, tools/windowTests/run.sh truth
