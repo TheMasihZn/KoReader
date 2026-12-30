@@ -11,7 +11,7 @@ plan(area, keys, opts) -> { size, keys = [ [id, x, y, w, h] ], dropped = [id] }
 symbols, the mode key), `letter`, or `other` (digits, punctuation, globe, arrows). rank: lower is more important
 (UniOS: space 1, backspace 2, enter 3, shift 4, symbols 5, mode 6, globe 7, others 8, arrows 9).
 
-**opts**: min_px (smallest key side; UniOS uses 7 mm at the screen's dpi), max_px (largest; default the smaller side
+**opts**: q (optional; the side of a square is then a whole multiple of q pixels), min_px (smallest key side; UniOS uses 7 mm at the screen's dpi), max_px (largest; default the smaller side
 of the area's box), gap (px between keys, default 0), anchor {x, y} (where the thumb rests; default the area's centre:
 the circle's centre, the mean of the polygon's points, the box's centre), count (room for at least this many keys:
 all pages of a keyboard then have the same squares, and a key that is on several pages stays where it is).

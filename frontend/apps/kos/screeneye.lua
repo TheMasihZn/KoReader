@@ -229,6 +229,7 @@ end
 ---------------------------------------------------------------- reading
 
 local before, attended, going, model_at = {}, {}, nil, 0
+local unread -- `before` of a reading that is not at its end yet
 local question -- what it asks the person now
 
 function ScreenEye.isOn() return G_reader_settings:isTrue("kos_eye_on") end
@@ -236,6 +237,7 @@ function ScreenEye.watchWords() return G_reader_settings:readSetting("kos_eye_wa
 
 local function rest()
     if going then UI():unschedule(going) going = nil end
+    if unread then before, unread = unread, nil end -- disturbed while reading: what it had not come to is still new
     if question then return end
     for _i, id in ipairs{ "eye.frame", "eye.arrow", "eye.need", "eye.note" } do marks().clear(id) end
 end
@@ -309,8 +311,9 @@ local function look()
     if not ScreenEye.isOn() or question then return end
     local list = ScreenText.scan()
     local new
+    unread = before
     new, before = ScreenEye.news(list, before)
-    if #new == 0 then return end
+    if #new == 0 then unread = nil return end
     local home
     for n, entry in ipairs(UI()._window_stack) do if entry.widget.name == "kos_desktop" then home = n end end
     local steps = ScreenEye.steps(ScreenEye.front(new, home))
@@ -326,6 +329,7 @@ local function look()
             UI():scheduleIn(s.seconds, step)
             return
         end
+        unread = nil
         marks().clear("eye.frame")
         marks().clear("eye.arrow")
         local e, why = ScreenEye.attention(new, ScreenEye.watchWords(), attended)

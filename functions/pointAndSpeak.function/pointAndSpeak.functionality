@@ -36,6 +36,7 @@
 
 ## Rules
 
+- The reader that is disturbed while it reads begins again with all it had not come to; nothing that needs the person is lost because something else changed.
 - Only changes of the pointer are kept, at most 2000, in memory. Places are written down only for sentences said while pointing.
 - Nothing listens unless the person switched on the writing of sounds; nothing polls while that is off.
 - The sentence with its places goes to the model the person asks, together with the question, for two minutes. If that
