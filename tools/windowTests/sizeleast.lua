@@ -15,7 +15,7 @@ local function find(w, depth)
     for i = 1, #w do local hit = find(w[i], depth + 1) if hit then return hit end end
 end
 local function panel() return find(UIManager:getTopmostVisibleWidget(), 0) end
-local first
+local first, height
 local steps = {
     function()
         first = Quantum.rows(1)
@@ -33,6 +33,17 @@ local steps = {
         local mm = Quantum.rows(1) / Screen:getDPI() * 25.4
         log("least row", tostring(Quantum.rows(1)), "pixels", ("%.1f mm"):format(mm))
         check(mm >= 3, "a row can still be read and touched: " .. ("%.1f mm"):format(mm))
+        check(Quantum.standard() * Quantum.per(Quantum.padding()) == first, "the standard size is known at every zoom")
+        -- with the keyboard open there is less room: the old size is offered all the same
+        height = Screen.getHeight
+        Screen.full_bb = Screen.bb -- as ui/dock.lua does: the scale is that of the whole screen
+        Screen.getHeight = function(self) return math.min(height(self), 6 * first) end
+        p:set(p.items[1], p.specs[1].min + p.specs[1].step) -- the window is built again
+    end,
+    function()
+        local p = panel()
+        check(p.specs[1].max >= first, "the old size is offered in little room too: " .. p.specs[1].max .. " of " .. first)
+        Screen.getHeight, Screen.full_bb = height, nil
         p:set(p.items[1], first)
     end,
     function()

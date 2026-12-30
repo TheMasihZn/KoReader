@@ -27,7 +27,7 @@ times one. The pixels are those of the surface UniOS draws on; if that is scaled
     Quantum.edges(units, n)    pure: where the keys of a row begin and end, in whole q
     Quantum.px(), padding(), scale(n), rows(n), around(px)    on this screen, now
     Quantum.set{ step = pixels, padding = steps }             another zoom or padding, seen at once
-    Quantum.least()                                           the smallest step that program Size offers
+    Quantum.least(), standard()                               the smallest step that program Size offers, the step without a chosen zoom
 
 Programs write Style.q(n), Style.pad() and Style.dp(n) (apps/kos/winstyle.lua). Test: tools/corridor/quantum_test.lua
 ]]
@@ -126,6 +126,13 @@ end
 local function at100()
     local Scaling = require("apps/kos/scaling")
     return Scaling.factor(require("device").screen) / Scaling.uiPercent() * 100 * Quantum.STEP
+end
+
+--- The step in pixels as long as the user has chosen no zoom: the way back to it always stays open.
+function Quantum.standard()
+    local screen = require("device").screen
+    local bb = screen.full_bb or screen.bb or screen
+    return Quantum.whole(at100(), math.min(bb:getWidth(), bb:getHeight()), Quantum.padding())
 end
 
 --- The smallest step a user may choose, in pixels (Scaling.LEAST).
