@@ -51,12 +51,11 @@ end
 function Loading.start(widget, o)
     o = o or {}
     local Blitbuffer = require("ffi/blitbuffer")
-    local Device = require("device")
     local UIManager = require("ui/uimanager")
     local d = widget.dimen and widget.dimen.w > 0 and widget.dimen or widget:getSize()
     local window, seen = o.parent or widget.show_parent or widget, o.old or OLD
     if not (d and d.w > 0 and d.h > 0) or widget._loading then return widget._loading or function() end end
-    local paint, old, still, frame = widget.paintTo, nil, Device:hasEinkScreen(), Blitbuffer.new(d.w, d.h, Blitbuffer.TYPE_BBRGB32)
+    local paint, old, still, frame = widget.paintTo, nil, not require("apps/kos/ui/motion").enabled(), Blitbuffer.new(d.w, d.h, Blitbuffer.TYPE_BBRGB32)
     local over = false
     local t = 0
     function widget.paintTo(self, bb, x, y)
