@@ -27,6 +27,9 @@ Each example line is a list of steps `[name, arguments …]`.
 8. Over another app, only the system may see its pixels: ask the system to blur behind the window (Android 12 and later:
    Window.setBackgroundBlurRadius, radius = (sigma - 0.5) / 0.57735, at most 150). If it says it cannot, use the maker's own way
    (Samsung: View.semSetBlurInfo). If there is none, paper with opacity 0.85 · n / 100.
+   Ask the maker's way again at the moment the blurred view itself enters the window; before that it fails.
+9. A window larger than its keys (the phone keyboard) is blurred only behind the keys. White signs over another app get a dark
+   rim, a fifth of the letter size wide, because the page behind may be white.
 
 ## Rules
 

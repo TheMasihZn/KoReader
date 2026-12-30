@@ -6,5 +6,5 @@ as fine as one likes. For now this is the only mechanism (no bending, no small c
 - Kind: code
 - Code: frontend/apps/kos/keyblur.lua, kernel/qcore/src/blur.rs, frontend/ui/widget/virtualkeyboard.lua
 - Translations: Kotlin for Android's own windows over other apps (IntellijCommunityAndroid, motion/src/main/java/zn/masih/motion/Blur.kt)
-- Used by: UniOS keyboard modes split, floating and reach; the touch area of the one-hand mode
+- Used by: UniOS keyboard modes split, floating and reach; the touch area of the one-hand mode; the phone keyboard, split and floating (ImeFrame.kt there)
 - Check: cargo test --release --manifest-path kernel/qcore/Cargo.toml; luajit tools/corridor/functioncases_test.lua; tools/windowTests/run.sh keyboardBlur
