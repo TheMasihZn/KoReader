@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (90)
+## Plugins and apps (91)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -29,6 +29,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Canvas** (app): [plugins/canvas.koplugin](plugins/canvas.koplugin) — An endless page. Drag to move over it in every direction, hold an empty spot to put a note or an app there, hold an item to move or remove it.
 - **Characters** (app): [plugins/characters.koplugin](plugins/characters.koplugin) — All characters there are, with the symbols of Holy Cart: find them by a word in Persian, English or Italian, copy them into any text, or draw on from them. Hold any icon of UniOS…
 - **Cloud storage**: [plugins/cloudstorage.koplugin](plugins/cloudstorage.koplugin) — Provides access to cloud storage.
+- **Cluster** (app): [plugins/cluster.koplugin](plugins/cluster.koplugin) — All your devices as one computer: what each can do right now, and your own Lua programs, spread over all of them.
 - **Colab AI** (app): [plugins/colabai.koplugin](plugins/colabai.koplugin) — On-demand Google Colab AI chats directly from the main search bar (colab.research.google.com), append-only Q/colab/chat-log.jsonl history, and embedded 127.0.0.1 HTTP micro-app se…
 - **Is UniOS complete?** (app): [plugins/completeness.koplugin](plugins/completeness.koplugin) — Opens every program made so far, one after the other, and says which work. Afterwards it does the same with the pages, screens and big files of the APK.
 - **UniOS Connect** (app): [plugins/connect.koplugin](plugins/connect.koplugin) — Other phones and computers: files, clipboard, notifications, touchpad and media of all of them, commands that run on them, and every change of their screen, one after the other, i…
@@ -110,7 +111,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (228)
+## kos modules (229)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -143,6 +144,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **chronicle**: [frontend/apps/kos/chronicle.lua](frontend/apps/kos/chronicle.lua) — Chronicle: what ALM was asked, what was being said at that moment, and which way it fell.
 - **claudeprograms**: [frontend/apps/kos/claudeprograms.lua](frontend/apps/kos/claudeprograms.lua) — Programs the user made with an AI (Claude Code, Gemini, ChatGPT…; all have ids "project:claude/<name>"), as apps of UniOS (desktop, Start, taskbar, Home and search).
 - **closedwindows**: [frontend/apps/kos/closedwindows.lua](frontend/apps/kos/closedwindows.lua) — What the Close button of a window does: the program leaves the screen and UniOS's window list, but it isn't ended. It waits in Android's recents as an entry of its own, with its n…
+- **cluster**: [frontend/apps/kos/cluster.lua](frontend/apps/kos/cluster.lua) — The cluster: all devices of one person that are paired under Devices, as one computer (functions/cluster.function). The Android app and the program on a computer keep the connecti…
 - **colabai**: [frontend/apps/kos/colabai.lua](frontend/apps/kos/colabai.lua) — ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main Overview search bar, plus a lightweight embedded local HTTP micro-app router (127.0.0.1) and appe…
 - **common**: [frontend/apps/kos/common.lua](frontend/apps/kos/common.lua) — Common library for UniOS apps (the Lua layer every app can use).
 - **completeness**: [frontend/apps/kos/completeness.lua](frontend/apps/kos/completeness.lua) — Is UniOS complete? Every program made so far is on a list; this looks whether each one is in this build and opens.
@@ -400,7 +402,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (220)
+## Tools and tests (222)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -566,6 +568,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/chooser.lua](tools/windowTests/chooser.lua)
 - [tools/windowTests/closed.lua](tools/windowTests/closed.lua)
 - [tools/windowTests/closekb.lua](tools/windowTests/closekb.lua)
+- [tools/windowTests/cluster.lua](tools/windowTests/cluster.lua)
+- [tools/windowTests/clusterStandIn.py](tools/windowTests/clusterStandIn.py)
 - [tools/windowTests/completeness.lua](tools/windowTests/completeness.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
