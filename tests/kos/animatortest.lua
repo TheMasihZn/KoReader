@@ -35,6 +35,16 @@ for _, n in ipairs{ 16, 32, 48 } do
         assert(seen == w * h)
     end
 end
+do -- any frame, forward and back
+    local fire = A.fire(16, 9)
+    local p = A.play(fire)
+    for _, k in ipairs{ 20, 3, 32, 31, 0, 7 } do
+        local q = A.play(fire)
+        for _ = 1, k do q:step() end
+        p:go(k)
+        assert(p.k == k and table.concat(p.level) == table.concat(q.level))
+    end
+end
 -- pack and apply
 assert(A.pack({ 0, 0, 0, 0, 3 }, { 0, 1, 1, 0, 0 }) == ".2a.c")
 assert(A.pack({ 1, 2 }, { 1, 2 }) == "" and A.pack({ 0, 0, 0 }, { 3, 0, 0 }) == "c")
