@@ -143,7 +143,9 @@ function TimeBar:paintTo(bb, x, y)
     local held = self.at ~= nil or self.moving ~= nil
     bar(y + top, y + top + long, dp(held and 3 or 2), Blitbuffer.gray(self.moving and 0.75 or 0.25))
     bar(y + top, at, dp(held and 5 or 3), Blitbuffer.gray(held and 0.75 or 0.5))
-    bb:paintCircle(mid, at, dp(held and 7 or 5), Blitbuffer.gray(held and 1 or 0.75))
+    require("apps/kos/winstyle").pixels(bb, function() -- a circle is painted pixel by pixel
+        bb:paintCircle(mid, at, dp(held and 7 or 5), Blitbuffer.gray(held and 1 or 0.75))
+    end)
     if self.at then -- the moment, on the side where the finger is not
         local text = self.say and self.say(t, length) or ("%d / %d"):format(t, length)
         local label = TextWidget:new{ text = text, face = Font:getFace("infofont", 16), bold = true }

@@ -32,8 +32,9 @@ local function scene(e)
         local high = math.max(0, bar[2]) / top
         S:rect(i - 0.36, 0, 0.72, high, { fill = true, gray = bar[3] })
         S:text(i, -0.1, bar[1])
-        S:text(i, high + 0.07, wh(bar[2]))
+        S:text(i, high + 0.07, ("%.2f"):format(bar[2] / Energy.WH)) -- without the unit: a narrow page has no room for it four times
     end
+    S:text(0.25, 1.15, "Wh")
     S:line(0.4, 0, 4.6, 0, { gray = 0.35 })
     return S
 end
@@ -62,7 +63,8 @@ local function formulas(e)
         T(_("erasing 1 GB costs at least %1 J (Landauer)"), ("%.0e"):format(8e9 * Energy.BIT)),
         _("The settings are assumed until you enter measured ones."),
     }
-    lines[#lines + 1] = measured()
+    local answer = measured()
+    if answer then table.insert(lines, 1, answer) end -- what was asked for last comes first: a low window ends before the last line
     return lines
 end
 

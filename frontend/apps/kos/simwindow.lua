@@ -277,7 +277,7 @@ function SimWindow.open(o)
             local more = {}
             for i, a in ipairs(o.actions) do
                 more[i] = { text = a.text, means = a.means == nil or a.means, callback = function()
-                    a.callback(state.sim, function(sim) state.sim = sim begin() window:refresh() keepSoon() end, function() setPlaying(false) end)
+                    a.callback(state.sim, function(sim) if sim ~= state.sim then state.sim = sim begin() end window:refresh() keepSoon() end, function() setPlaying(false) end)
                 end }
             end
             table.insert(rows, more)

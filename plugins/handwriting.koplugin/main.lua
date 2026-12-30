@@ -15,6 +15,7 @@ local HandLetters = require("apps/kos/handletters")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Screen = require("device").screen
+local Style = require("apps/kos/winstyle")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local ThumbInput = require("apps/kos/thumbinput")
 local UIManager = require("ui/uimanager")
@@ -35,11 +36,13 @@ local function dot(bb, x, y, r, color) bb:paintCircle(math.floor(x + 0.5), math.
 --- points in the units of the letters; (ox, oy) is where 0, 0 lies.
 local function draw(bb, points, ox, oy, k, color)
     local r = math.max(1, math.floor(HandLetters.PENS.Regular * k / 2 + 0.5))
-    for i = 2, #points do
-        local a, b = points[i - 1], points[i]
-        local n = math.max(1, math.ceil(k * math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2])) / math.max(1, r / 2)))
-        for j = 0, n do dot(bb, ox + k * (a[1] + (b[1] - a[1]) * j / n), oy + k * (a[2] + (b[2] - a[2]) * j / n), r, color) end
-    end
+    Style.pixels(bb, function() -- a circle is painted pixel by pixel
+        for i = 2, #points do
+            local a, b = points[i - 1], points[i]
+            local n = math.max(1, math.ceil(k * math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2])) / math.max(1, r / 2)))
+            for j = 0, n do dot(bb, ox + k * (a[1] + (b[1] - a[1]) * j / n), oy + k * (a[2] + (b[2] - a[2]) * j / n), r, color) end
+        end
+    end)
 end
 
 --- The strokes of a slot and whether they are the user's own.

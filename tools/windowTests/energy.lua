@@ -34,6 +34,8 @@ local steps = {
     function()
         local kept = G_reader_settings:readSetting("energy_measure")
         check(kept.last and not kept.first and math.abs(kept.last.watts - 6.24) < 0.05, "measured: " .. tostring(kept.last and kept.last.watts))
+        local later = 0
+        for _ = 1, 3 do press("Step") later = e.t press("Measure") check(e.t == later, "Measure leaves the time as it was") end
         shot("measured")
     end,
 }
