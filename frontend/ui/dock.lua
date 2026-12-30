@@ -100,7 +100,9 @@ end
 
 -- Tell every window except the docked ones that the screen now has `size`
 -- (the same events Android's window resize sends).
+local held -- while Dock.once settles the strips: the caller lays everything out itself, one time
 local function relayoutOthers(size, skip)
+    if held then return end
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
     for _, window in ipairs(UIManager._window_stack) do
@@ -250,6 +252,28 @@ function Dock.replan()
     local keyboard = state.keyboard
     Dock.release()
     Dock.attach(keyboard)
+end
+
+--- Other sizes for everything (zoom, padding, density): the strip at the bottom, the docked keyboard and its dialog take their
+-- new heights at once, and the caller then lays out the rest one time (all but Dock.isDocked), not once for each of them.
+-- Dock.strip, when there is one, measures the strip at the bottom anew (the voice wave's, with the taskbar).
+function Dock.once()
+    local keyboard = state and state.keyboard
+    held = true
+    local ok, err = pcall(function()
+        if keyboard then Dock.release() end
+        if Dock.strip then Dock.strip() end
+        if not keyboard then return end
+        local Event = require("ui/event")
+        local size = require("device").screen:getSize()
+        for _i, widget in ipairs{ keyboard.inputbox and keyboard.inputbox.parent or keyboard, keyboard } do
+            widget:handleEvent(Event:new("SetDimensions", size))
+            widget:handleEvent(Event:new("ScreenResize", size))
+        end
+        Dock.attachVisible() -- the dialog may have opened another keyboard
+    end)
+    held = nil
+    if not ok then logger.warn("Dock: once", err) end
 end
 
 --- Hooks the keyboard, the input dialog and screen resizes. Call once the UI is up.

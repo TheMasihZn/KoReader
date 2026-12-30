@@ -24,6 +24,7 @@ The examples: `per` (padding) = steps in a quantum; `steps` (n) = whole steps ne
 8. As long as the user has chosen no zoom, the step may be up to a tenth smaller when one more column of 2 quanta then fits (`whole`). A chosen zoom is kept exactly.
    No zoom makes a unit smaller than half of Android's real dp (Scaling.LEAST, the one place): a row is then 3.2 mm. A smaller value that is stored counts as this one, so nobody loses the way back.
 9. The step is measured on the whole screen, also inside a window: one quantum is equally large everywhere.
+   After a change the bar, the docked keyboard and its dialog take their new heights first, and the rest is laid out once (ui/dock.lua, Dock.once).
 10. Every key of a keyboard and every button is a whole number of q wide and high; q is the step. A key is a square of up to 2 quanta (`square`): the larger q, the larger the square, until the row is full.
 11. The keys of a row have their edges on whole q (`edges`), so a row is as long as the one above it. A key is lower than wide only where the keyboard would take more than 36 % of the screen's height. The same holds for the phone keyboard (Quantum.square and ImePlacement.Grid in Kotlin) and for web buttons.
 

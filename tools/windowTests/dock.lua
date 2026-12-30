@@ -85,6 +85,41 @@ steps[#steps + 1] = function()
     check(#keyboards() == 0 and Device.screen:getHeight() == Device.screen.full_bb:getHeight() - 96, "many: the space comes back, the bar's strip stays")
     UIManager:close(dialog)
 end
+-- another zoom while a keyboard is docked: everything is laid out once, not once for each part that changes
+local laid, probe = 0, nil
+local function zoom(name, factor)
+    steps[#steps + 1] = function()
+        laid = 0
+        local Quantum = require("apps/kos/ui/quantum")
+        Quantum.set{ step = math.floor(Quantum.px() * factor + 0.5) }
+    end
+    steps[#steps + 1] = function() end
+    steps[#steps + 1] = function()
+        shot(name)
+        check(laid == 1, name .. ": laid out once, not " .. laid)
+        local bar = Dock.reserved_bottom or 0
+        check(bar == 0 or not require("apps/kos/wintaskbar").height or bar == require("apps/kos/wintaskbar").height(), name .. ": the bar has its new height, " .. bar)
+        local k = keyboards()
+        if #k > 0 and docks then
+            check(Dock.isDocked(k[1]), name .. ": the keyboard is docked again")
+            check(k[1].dimen.y + k[1].dimen.h == Device.screen.full_bb:getHeight() - bar, name .. ": right above the bar")
+        end
+    end
+end
+steps[#steps + 1] = function()
+    Dock.strip = function() Dock.setReserve(require("apps/kos/wintaskbar").height()) end -- as plugins/voicewave does on Android
+    Dock.strip()
+    probe = require("ui/widget/widget"):new{ invisible = true, dimen = require("ui/geometry"):new{ x = 0, y = 0, w = 1, h = 1 }, paintTo = function() end, onScreenResize = function() laid = laid + 1 end }
+    UIManager:show(probe)
+    dialog = require("ui/widget/inputdialog"):new{ title = "zoom", input = "", buttons = { { { text = "OK", callback = function() end } } } }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+steps[#steps + 1] = function() end
+zoom("zoomIn", 1.25)
+zoom("zoomOut", 0.8)
+steps[#steps + 1] = function() UIManager:close(dialog) end
+zoom("zoomAlone", 1.25)
 local i = 0
 local function step()
     i = i + 1

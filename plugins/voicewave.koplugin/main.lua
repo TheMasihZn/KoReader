@@ -709,6 +709,12 @@ end
 --- UniOS is closed: nothing listens any more. Otherwise Android starts the service again by itself.
 function VoiceWave:onExit() callVoid("voiceStop") end
 
+--- All sizes change at once (ui/dock.lua, Dock.once): the strip first.
+function VoiceWave.newSizes()
+    if Runtime.strip and require("ui/dock").reserved_bottom ~= wantedHeight() then Runtime.updateStrip() end
+end
+require("ui/dock").strip = VoiceWave.newSizes
+
 --- The Windows look or the navigation bar was switched, or the screen changed.
 function VoiceWave:onScreenResize()
     if not Runtime.strip or Runtime.update_pending then return end

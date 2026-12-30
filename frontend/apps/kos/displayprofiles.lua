@@ -174,9 +174,16 @@ end
 --- After a DPI change: rebuild the UI, and resize book text (it's in pixels).
 function DisplayProfiles.relayout(Device)
     local UIManager = require("ui/uimanager")
+    local Dock = require("ui/dock")
+    Dock.once()
+    local function tell(...)
+        for _i, window in ipairs({ unpack(UIManager._window_stack) }) do
+            if not Dock.isDocked(window.widget) then window.widget:handleEvent(Event:new(...)) end
+        end
+    end
     local new_size = Device.screen:getSize()
-    UIManager:broadcastEvent(Event:new("SetDimensions", new_size))
-    UIManager:broadcastEvent(Event:new("ScreenResize", new_size))
+    tell("SetDimensions", new_size)
+    tell("ScreenResize", new_size)
     local ReaderUI = package.loaded["apps/reader/readerui"]
     local reader = ReaderUI and ReaderUI.instance
     if reader and reader.font and reader.document and reader.font.configurable then
@@ -185,7 +192,7 @@ function DisplayProfiles.relayout(Device)
             reader:handleEvent(Event:new("UpdatePos"))
         end)
     end
-    UIManager:broadcastEvent(Event:new("RedrawCurrentPage"))
+    tell("RedrawCurrentPage")
     local FileManager = package.loaded["apps/filemanager/filemanager"]
     if FileManager and FileManager.instance then
         FileManager.instance:reinit(FileManager.instance.path, FileManager.instance.focused_file)
