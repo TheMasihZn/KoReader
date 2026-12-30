@@ -24,7 +24,9 @@ local buffer = require("string.buffer")
 
 local Truth = { PORT = 7305, FOLDER = "Truth", BACK = "Truth-back", NAME = "حق", APPS = "Apps of this phone", WITHIN = "Inside UniOS", CHUNK = 256 * 1024,
     SPARE = 1024 * 1024 * 1024, -- so much stays free on حق, or Android itself stops working
-    ROUNDS = 3 }
+    ROUNDS = 3,
+    QUIET = 10, -- seconds without a word on the line
+    LONG = 200 * 1024 * 1024 } -- a file whose sum takes a while
 
 local function sha2() return require("ffi/sha2") end
 local function clock() return require("socket").gettime() end
@@ -125,6 +127,7 @@ end
 function Truth.walk(home, extra, tick)
     local list, closed = {}, {}
     local function shut(path) if not Truth.private(path) then closed[#closed + 1] = path ~= "" and path or home end end
+    local own = extra and extra.own or {}
     local todo = { "" }
     while #todo > 0 do
         local dir = table.remove(todo)
@@ -136,8 +139,8 @@ function Truth.walk(home, extra, tick)
                     local a = lfs.symlinkattributes(home .. "/" .. path)
                     if not a then shut(path)
                     elseif a.mode == "directory" then
-                        if path ~= Truth.FOLDER then todo[#todo + 1] = path end
-                    elseif a.mode == "file" then
+                        todo[#todo + 1] = path -- a folder Truth too: this phone was حق once and may hold the only copy of others
+                    elseif a.mode == "file" and not own[home .. "/" .. path] and not path:find("^" .. Truth.FOLDER .. "/%.part%-") then
                         list[#list + 1] = { path = path, size = a.size, time = a.modification, real = home .. "/" .. path }
                         if tick then tick(#list) end
                     end
@@ -145,6 +148,7 @@ function Truth.walk(home, extra, tick)
             end
         end
     end
+    for _, path in ipairs(extra and extra.closed or {}) do closed[#closed + 1] = path end
     for _, e in ipairs(extra or {}) do
         local a = lfs.attributes(e.real)
         if a and a.mode == "file" then list[#list + 1] = { path = e.path, size = a.size, time = a.modification, real = e.real } end
@@ -167,21 +171,25 @@ end
 
 --- base: Android's private folder of UniOS. -> files for the walk, as { path, real }
 function Truth.inside(base)
-    local out = {}
+    local out, closed = {}, {}
     for _, part in ipairs(Truth.INSIDE) do
         local dir = base .. "/" .. part[1]
         local list = {}
         if part.flat then
             local ok, iter, state = pcall(lfs.dir, dir)
-            if ok then for name in iter, state do list[#list + 1] = { path = name } end end
-        elseif lfs.attributes(dir, "mode") == "directory" then list = Truth.walk(dir) end
+            if ok then for name in iter, state do list[#list + 1] = { path = name } end else closed[#closed + 1] = dir end
+        elseif lfs.attributes(dir, "mode") == "directory" then
+            local shut
+            list, shut = Truth.walk(dir)
+            for _, p in ipairs(shut) do if not Truth.key(p .. "/") and (not part[2] or part[2](p .. "/")) then closed[#closed + 1] = Truth.WITHIN .. "/" .. part[1] .. "/" .. p end end
+        end
         for _, e in ipairs(list) do
             if (not part[2] or part[2](e.path)) and not Truth.key(e.path) and lfs.attributes(dir .. "/" .. e.path, "mode") == "file" then
                 out[#out + 1] = { path = Truth.WITHIN .. "/" .. part[1] .. "/" .. e.path, real = dir .. "/" .. e.path }
             end
         end
     end
-    return out
+    return out, closed
 end
 
 --- What "pm list packages -3 -f" says -> { { id, dir, apk }, … }
@@ -189,27 +197,72 @@ function Truth.apps(text)
     local out = {}
     for l in text:gmatch("[^\r\n]+") do
         local path, id = l:match("^package:(/.+%.apk)=([%w_%.]+)$")
-        if id then out[#out + 1] = { id = id, apk = path, dir = path:match("^(.*)/") } end
+        if id then out[#out + 1] = { id = id, apk = path } end
     end
     return out
 end
 
---- The sum of a file, and how many bytes it really had; nil when it can't be read.
-function Truth.sum(path, tick)
+--- What "pm path <id>" says -> { path, … }: the app and its parts for this screen and language. Without all of them it can't be installed.
+function Truth.parts(text)
+    local out = {}
+    for l in text:gmatch("[^\r\n]+") do out[#out + 1] = l:match("^package:(/.+%.apk)$") end
+    return out
+end
+
+--- A path as the shared storage of Android takes it: : ? * " < > | \\ and control characters are not possible there.
+function Truth.safe(path)
+    return (path:gsub("[^/]+", function(part)
+        return (part:gsub('[%c:?*"<>|\\]', "_"))
+    end))
+end
+
+local function inLua(path, tick)
     local f = io.open(path, "rb")
     if not f then return nil end
-    local h, n = sha2().sha256(), 0
+    local h = sha2().sha256()
     while true do
-        local s, wrong = f:read(Truth.CHUNK)
-        if not s then
+        local b, wrong = f:read(Truth.CHUNK)
+        if not b then
             f:close()
-            if wrong then return nil end
-            return h(), n
+            return not wrong and h() or nil
         end
-        h(s)
-        n = n + #s
-        if tick then tick(#s) end
+        h(b)
+        tick(0)
     end
+end
+
+--- The system's own program does it: Lua is up to a hundred times slower where LuaJIT may not compile.
+local function outside(path)
+    if path:find("[%c'\"\\$`]") then return nil end
+    local p = io.popen("sha256sum '" .. path .. "' 2>/dev/null")
+    local answer = p and p:read("*l")
+    if p then p:close() end
+    local sha = answer and answer:match("^(%x+)%s")
+    return sha and #sha == 64 and sha or nil
+end
+
+--- The sum of a file, and its size; nil when it can't be read. tick(0) comes while it takes long, tick(size) at the end.
+function Truth.sum(path, tick)
+    tick = tick or function() end
+    local size, sha = lfs.attributes(path, "size"), nil
+    if not size then return nil end
+    if size > Truth.LONG then -- beside this process, so that the other side hears something meanwhile
+        local util = require("ffi/util")
+        local pid, fd = util.runInSubProcess(function(_pid, out) util.writeToFD(out, outside(path) or "-", true) end, true)
+        if pid then
+            while util.getNonBlockingReadSize(fd) == 0 and not util.isSubProcessDone(pid) do
+                util.usleep(200000)
+                local ok, why = pcall(tick, 0)
+                if not ok then util.terminateSubProcess(pid) util.readAllFromFD(fd) util.isSubProcessDone(pid, true) error(why, 0) end
+            end
+            sha = util.readAllFromFD(fd)
+            util.isSubProcessDone(pid, true)
+            sha = sha and sha:match("^%x+$")
+        end
+    elseif size > Truth.CHUNK then sha = outside(path) end
+    sha = sha or inLua(path, tick)
+    if sha then tick(size) end
+    return sha, size
 end
 
 --- Bytes that are free where path lies; huge when nobody can tell.
@@ -260,18 +313,34 @@ local function line(conn)
     return l
 end
 
---- Reads size bytes into f. -> sum of them
-local function take(conn, f, size, h, tick)
+--- Reads size bytes into f.
+local function take(conn, f, size, tick)
     while size > 0 do
         local want = math.min(size, 65536)
         local s = conn:receive(want)
         if not s then error("network", 0) end
         if not f:write(s) then error("full", 0) end
-        h(s)
         size = size - #s
-        if tick then tick(#s) end
+        tick(#s)
     end
-    return h()
+end
+
+--- While something takes long here: tells the other side now and then that this one is still there.
+local function awake(conn)
+    local told = clock()
+    return function()
+        if clock() - told > Truth.QUIET then
+            told = clock()
+            send(conn, "N\n")
+        end
+    end
+end
+
+--- The next answer; "N" only says that the other side is still there.
+local function answered(conn)
+    local l
+    repeat l = line(conn) until l ~= "N"
+    return l
 end
 
 ---------------------------------------------------------------- حق
@@ -287,9 +356,11 @@ function Truth.store(root)
             local f = io.open(root .. "/" .. name, "rb")
             local id = f and (f:read("*l") or ""):match("^#unios%-truth 1\t(%x+)")
             if id then
-                local p = { id = id, name = name:gsub("%.files$", ""), files = {} }
+                local p = { id = id, name = name:gsub("%.files$", ""), files = {}, broken = {} }
                 for l in f:lines() do
                     local e = Truth.read(l)
+                    local what, sum = l:match("^#(%a+)\t(%x+)$")
+                    if what == "damaged" then p.broken[sum] = true elseif what == "mended" then p.broken[sum] = nil end
                     local at, n, b = l:match("^#checked\t(%d+)\t(%d+)\t(%d+)$")
                     if at then p.checked = { at = tonumber(at), files = tonumber(n), bytes = tonumber(b) }
                     elseif e and e.sha == "-" then p.files[e.path], p.checked = nil, nil
@@ -303,6 +374,7 @@ function Truth.store(root)
             if f then f:close() end
         end
     end
+    for _, p in pairs(s.phones) do for sum in pairs(p.broken) do s.sums[sum] = nil end end -- it has to come again
     return s
 end
 
@@ -315,7 +387,7 @@ function Store:phone(id, name)
         n = n + 1
         try = name .. " " .. n
     end
-    p = { id = id, name = try, files = {} }
+    p = { id = id, name = try, files = {}, broken = {} }
     local f = io.open(self.root .. "/" .. try .. ".files", "wb")
     if not f then error("full", 0) end
     f:write("#unios-truth 1\t", id, "\n")
@@ -333,10 +405,40 @@ function Store:note(p, e)
     if e.at then self.sums[e.sha] = e.at end
 end
 
+--- The copy at `at` is damaged. It may stand for files of other devices too: they are not read back any more, until it comes again.
+function Store:damaged(sha, at)
+    if self.sums[sha] == at then self.sums[sha] = nil end
+    for _, p in pairs(self.phones) do
+        local hit = false
+        for _, e in pairs(p.files) do hit = hit or e.sha == sha and e.at == at end
+        if hit and not p.broken[sha] then
+            p.broken[sha] = true
+            local f = io.open(self.root .. "/" .. p.name .. ".files", "ab")
+            if f then f:write("#damaged\t", sha, "\n") f:close() end
+        end
+    end
+end
+
+--- A new copy came: every device that has this content points to it.
+function Store:mend(new)
+    for _, p in pairs(self.phones) do
+        for path, e in pairs(p.files) do
+            if e.sha == new.sha and e.at ~= new.at then self:note(p, { sha = e.sha, size = e.size, time = e.time, path = path, at = new.at }) end
+        end
+        if p.broken[new.sha] then
+            p.broken[new.sha] = nil
+            local f = io.open(self.root .. "/" .. p.name .. ".files", "ab")
+            if f then f:write("#mended\t", new.sha, "\n") f:close() end
+        end
+    end
+end
+
 --- The window of حق shows when a device was last read back whole.
 function Store:checked(p, files, bytes)
     local f = io.open(self.root .. "/" .. p.name .. ".files", "ab")
     if not f then return end
+    for sum in pairs(p.broken) do f:write("#mended\t", sum, "\n") end -- the device has no such file any more
+    p.broken = {}
     p.checked = { at = os.time(), files = files, bytes = bytes }
     f:write(("#checked\t%d\t%d\t%d\n"):format(p.checked.at, files, bytes))
     f:close()
@@ -350,10 +452,11 @@ end
 
 --- Where a new file goes: under its own name, or beside an older one of that name.
 function Store:place(p, e)
-    local at = p.name .. "/" .. e.path
+    local path = Truth.safe(e.path)
+    local at = p.name .. "/" .. path
     if not lfs.attributes(self.root .. "/" .. at, "mode") then return at end
-    local stem, ending = e.path:match("^(.*[^/])(%.[^%./]+)$")
-    if not stem then stem, ending = e.path, "" end
+    local stem, ending = path:match("^(.*[^/])(%.[^%./]+)$")
+    if not stem then stem, ending = path, "" end
     at = p.name .. "/" .. stem .. "~" .. e.sha:sub(1, 12) .. ending
     local n = 1
     while lfs.attributes(self.root .. "/" .. at, "mode") do -- damaged and sent again
@@ -384,36 +487,31 @@ function Commands.F(c, rest)
         send(c.conn, "E full\n")
         error("full", 0)
     end
-    local h = sha2().sha256()
-    if from > 0 then
-        local f = io.open(part, "rb")
-        while f do
-            local b = f:read(Truth.CHUNK)
-            if not b then f:close() break end
-            h(b)
-        end
-    end
     local f = io.open(part, from > 0 and "ab" or "wb")
     if not f then send(c.conn, "E full\n") error("full", 0) end
     send(c.conn, ("S %d\n"):format(from))
-    local ok, got = pcall(take, c.conn, f, e.size - from, h, function(n)
+    local ok, wrong = pcall(take, c.conn, f, e.size - from, function(n)
         c.bytes = c.bytes + n
         c.tell{ phone = c.phone.name, path = e.path, files = c.files, bytes = c.bytes }
     end)
     if ok then require("ffi/util").fsyncOpenedFile(f) end
     local closed = f:close()
-    if not ok then error(got, 0) end
+    if not ok then error(wrong, 0) end
     if not closed then error("full", 0) end
-    if got ~= e.sha then
+    if Truth.sum(part, awake(c.conn)) ~= e.sha then
         os.remove(part) -- our own half file, not one of the user's
         return send(c.conn, "E changed\n")
     end
     local at = s:place(c.phone, e)
-    local made = require("util").makePath(folderOf(s.root .. "/" .. at))
-    if not made or not os.rename(part, s.root .. "/" .. at) then send(c.conn, "E name\n") return end
+    local function move() return require("util").makePath(folderOf(s.root .. "/" .. at)) and os.rename(part, s.root .. "/" .. at) end
+    if not move() then -- a name this storage does not take (too long, say): it lies under its sum, the list knows its real name
+        at = c.phone.name .. "/.names/" .. e.sha
+        if not move() then send(c.conn, "E name\n") return end
+    end
     lfs.touch(s.root .. "/" .. at, e.time)
     e.at = at
     s:note(c.phone, e)
+    s:mend(e)
     c.files = c.files + 1
     send(c.conn, "D\n")
 end
@@ -445,7 +543,7 @@ function Commands.V(c)
         end)
         for _, e in ipairs(all) do
             if sum ~= e.sha then
-                if s.sums[e.sha] == at then s.sums[e.sha] = nil end
+                s:damaged(e.sha, at)
                 s:note(c.phone, { sha = "-", size = 0, time = 0, path = e.path })
                 files, bad = files - 1, bad + 1
                 send(c.conn, "B " .. Truth.esc(e.path) .. "\n")
@@ -470,7 +568,7 @@ end
 --- M id: the files of a device, one a line, then an empty one.
 function Commands.M(c, id)
     local out = {}
-    for _, e in pairs((c.store.phones[id] or { files = {} }).files) do
+    for _, e in pairs((c.store.phones[id] or { files = {} }).files) do -- damaged ones too: a phone after its reset must hear of them
         out[#out + 1] = Truth.line{ sha = e.sha, size = e.size, time = e.time, path = e.path } .. "\n"
         if #out > 500 then send(c.conn, table.concat(out)) out = {} end
     end
@@ -518,7 +616,7 @@ function Truth.talk(sock, o, store, tell)
                 return p
             end
         end })
-        conn:settimeout(90)
+        conn:settimeout(180)
         while true do
             local l = line(conn)
             local command = Commands[l:sub(1, 1)]
@@ -568,7 +666,7 @@ local function connect(o, address)
     conn:send(hello .. (" "):rep(512 - #hello))
     local proof, its = tostring(conn:receive("*l")):match("^(%x+) (.*)$")
     if not proof or not same(proof, Truth.proof(o.code, "truth", binding)) then conn:close() return nil, "code" end
-    conn:settimeout(90)
+    conn:settimeout(180)
     return conn, Truth.unesc(its)
 end
 
@@ -657,7 +755,7 @@ function Truth.send(o)
         local r = { name = name, unread = {}, moving = {}, missing = {}, closed = {}, files = 0, bytes = 0 }
         local quiet = clock()
         local function alive()
-            if clock() - quiet > 10 then quiet = clock() send(conn, "N\n") end
+            if clock() - quiet > Truth.QUIET then quiet = clock() send(conn, "N\n") end
         end
         local memo = o.seen and io.open(o.seen, "ab")
         local function sum(e, tick)
@@ -688,7 +786,7 @@ function Truth.send(o)
                 local t = there[e.path]
                 if t and t.sha == sha then return true end
                 send(conn, "F " .. Truth.line{ sha = sha, size = e.size, time = e.time, path = e.path } .. "\n")
-                local answer = line(conn)
+                local answer = answered(conn)
                 if answer:sub(1, 1) == "S" then
                     local file = io.open(e.real, "rb")
                     if not file then error("network", 0) end
@@ -705,7 +803,7 @@ function Truth.send(o)
                     end
                     file:close()
                     quiet = clock()
-                    answer = line(conn)
+                    answer = answered(conn)
                 end
                 if answer == "D" then
                     there[e.path] = { sha = sha, size = e.size }
@@ -717,10 +815,14 @@ function Truth.send(o)
             end
             return false
         end
+        -- what this work itself writes all the time
+        local own = { [tostring(o.seen)] = true, [tostring(o.state)] = true, [tostring(o.state) .. ".new"] = true, [tostring(o.secret)] = true }
         local function round()
             local again = {}
+            local extra = o.extra and o.extra() or {}
+            extra.own, r.no_apps = own, extra.no_apps
             tell({ name = name, looking = 0 }, true)
-            list, r.closed = Truth.walk(o.home, o.extra and o.extra() or nil, function(n) alive() tell{ name = name, looking = n } end)
+            list, r.closed = Truth.walk(o.home, extra, function(n) alive() tell{ name = name, looking = n } end)
             total, done = 0, 0
             r.unread, r.files, r.bytes = {}, 0, 0
             for _, e in ipairs(list) do
@@ -811,32 +913,36 @@ function Truth.back(o)
         for path, e in pairs(files) do
             local function show() tell{ name = name, path = path, bytes = done, total = total, files = r.files, of = all, back = true } end
             show()
-            local to, there = o.home .. "/" .. path, false
-            for _, at in ipairs{ to, o.home .. "/" .. Truth.BACK .. "/" .. o.from.name .. "/" .. path } do
+            local to, there = nil, false
+            local beside = o.home .. "/" .. Truth.BACK .. "/" .. o.from.name .. "/"
+            for _, at in ipairs{ o.home .. "/" .. Truth.safe(path), beside .. Truth.safe(path), beside .. e.sha:sub(1, 12) .. "/" .. Truth.safe(path) } do
                 to = at
                 local a = lfs.attributes(at)
                 if not a then break end
                 send(conn, "N\n")
-                local told = clock()
-                there = a.mode == "file" and a.size == e.size and Truth.sum(at, function() if clock() - told > 10 then told = clock() send(conn, "N\n") end end) == e.sha
+                there = a.mode == "file" and a.size == e.size and Truth.sum(at, awake(conn)) == e.sha
                 if there then break end
                 to = nil
             end
             if there then done = done + e.size
-            elseif not to then r.failed[#r.failed + 1] = path -- two other files of that name are here
+            elseif not to then r.failed[#r.failed + 1] = path -- other files of that name are here
             else
-                if free < e.size + Truth.SPARE / 4 then error("full", 0) end
-                send(conn, "G " .. o.from.id .. "\t" .. Truth.esc(path) .. "\n")
-                local size = tonumber(line(conn))
-                if size ~= e.size then r.failed[#r.failed + 1] = path else
-                    if not require("util").makePath(folderOf(to)) then error("full", 0) end
-                    local f = io.open(to .. ".truthpart", "wb")
-                    if not f then error("full", 0) end
-                    local ok, got = pcall(take, conn, f, size, sha2().sha256(), function(n) done = done + n show() end)
+                local f = require("util").makePath(folderOf(to)) and io.open(to .. ".truthpart", "wb")
+                if free < e.size + Truth.SPARE / 4 then
+                    if f then f:close() os.remove(to .. ".truthpart") end
+                    error("full", 0)
+                end
+                if f then send(conn, "G " .. o.from.id .. "\t" .. Truth.esc(path) .. "\n") end
+                local size = f and tonumber(line(conn))
+                if size ~= e.size then
+                    if f then f:close() os.remove(to .. ".truthpart") end
+                    r.failed[#r.failed + 1] = path
+                else
+                    local ok, wrong = pcall(take, conn, f, size, function(n) done = done + n show() end)
                     local closed = f:close()
-                    if not ok or not closed or got ~= e.sha then
+                    if not ok or not closed or Truth.sum(to .. ".truthpart", awake(conn)) ~= e.sha then
                         os.remove(to .. ".truthpart")
-                        if not ok then error(got, 0) end
+                        if not ok then error(wrong, 0) end
                         r.failed[#r.failed + 1] = path
                     elseif os.rename(to .. ".truthpart", to) then
                         lfs.touch(to, e.time)

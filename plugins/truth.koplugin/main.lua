@@ -13,8 +13,9 @@ local T = require("ffi/util").template
 
 local App = WidgetContainer:extend{ name = "truth", is_doc_only = false }
 
--- { role = "truth" or "phone", code, address, id, name, result, done = { [step] = true } }. "secret" in the name: the settings of a device go
+-- { role = "truth" or "phone", address, id, name, result, done = { [step] = true } }. "secret" in the name: the settings of a device go
 -- to the others, this one never does (apps/kos/qsettings.lua).
+-- The code lies apart, in the folder that Android shows to no other app: the settings lie in the shared storage.
 local KEY = "kos_truth_secret"
 local WHY = {
     network = _("The connection broke off. Is حق on the same Wi-Fi, with this program open?"),
@@ -29,6 +30,10 @@ local STEPS = {
     { "people", _("Contacts, messages, calls, calendar are saved"), _("They are not files. Google's backup (Settings, Google, Backup) or Samsung Smart Switch saves them.") },
     { "bank", _("Bank apps and eSIM are looked after"), _("Bank apps must be set up again, some only from an old phone. Ask your provider how the eSIM moves before you delete it.") },
     { "sandbox", _("Apps in the UniOS sandbox are saved"), _("What the apps in the sandbox know is erased with the phone. In the sandbox: Settings, Save the memory of all programs. Then copy this phone once more, so that حق has these files too. If you use none there, tick this.") },
+    { "walled", _("Secure Folder and work profile are looked after"), _("UniOS can't see into Samsung's Secure Folder, a work profile or a second user, and doesn't notice that something is missing there. Open the Secure Folder, choose the files, and move them out of it before you copy. If you have none, tick this.") },
+    { "notes", _("Samsung Notes are saved"), _("Its notes lie in its private folder. In Samsung Notes: choose all, Share or Save as file, to a folder of this phone. Or switch on its sync with Samsung Cloud. Then copy this phone once more. The same goes for every app that keeps its work to itself. If you use none, tick this.") },
+    { "folders", _("I looked for what games and apps keep themselves"), _("Android lets nobody read the folders Android/data and Android/obb, so they are not on حق: downloads inside apps, offline maps, saved games. What you need from there, export from the app itself.") },
+    { "card", _("The SD card is taken out"), _("An SD card is not copied. Take it out before the reset, or copy it to a computer. If there is none, tick this.") },
     { "account", _("I know the Google password of this phone"), _("After a reset, Android asks for the account that was on it. Without its password the phone stays locked.") },
     { "second", _("There is a second copy of حق"), _("When all phones are reset, حق has the only copy. If it breaks or is lost, everything is lost. Copy its folder Truth to a computer or a disk first.") },
 }
@@ -49,9 +54,30 @@ end
 
 local function home() return require("device").home_dir or os.getenv("HOME") end
 local function data() return require("datastorage"):getDataDir() end
-local function read() return G_reader_settings:readSetting(KEY) or {} end
+local function private()
+    local ok, android = pcall(require, "android")
+    return ok and type(android) == "table" and android.dir and android.dir:gsub("/files/?$", "") or nil
+end
+local function secret() return (private() and private() .. "/no_backup" or data()) .. "/truth.code" end
+local function read()
+    local t = {}
+    for k, v in pairs(G_reader_settings:readSetting(KEY) or {}) do t[k] = v end
+    local f = io.open(secret(), "rb")
+    if f then
+        t.code = Truth.readCode(f:read("*a"))
+        f:close()
+    end
+    return t
+end
 local function save(t)
-    G_reader_settings:saveSetting(KEY, t)
+    local open = {}
+    for k, v in pairs(t) do if k ~= "code" then open[k] = v end end
+    if t.code then
+        if private() then require("libs/libkoreader-lfs").mkdir(private() .. "/no_backup") end
+        local f = io.open(secret(), "wb")
+        if f then f:write(t.code) f:close() end
+    else os.remove(secret()) end
+    G_reader_settings:saveSetting(KEY, open)
     G_reader_settings:flush()
 end
 
@@ -81,30 +107,30 @@ local function awake(on)
 end
 
 --- The apps themselves (not what they know), and what lies inside UniOS. Runs beside UniOS.
-local function extra()
-    local out = {}
-    local ok, android = pcall(require, "android")
-    if not ok or type(android) ~= "table" or not android.dir then return out end
-    for _i, e in ipairs(Truth.inside((android.dir:gsub("/files/?$", "")))) do out[#out + 1] = e end
-    local lfs = require("libs/libkoreader-lfs")
+local parts -- asked once for each copy: this runs in a process of its own
+local function ask(command)
     local text = ""
     require("apps/kos/filegate").as("UniOS", function()
-        local p = io.popen("pm list packages -3 -f 2>/dev/null")
+        local p = io.popen(command)
         if p then text = p:read("*a") p:close() end
     end)
-    for _i, a in ipairs(Truth.apps(text)) do
-        local found = false
-        local fine, iter, state = pcall(lfs.dir, a.dir)
-        if fine then
-            for name in iter, state do
-                if name:find("%.apk$") then
-                    found = true
-                    out[#out + 1] = { path = Truth.APPS .. "/" .. a.id .. "/" .. name, real = a.dir .. "/" .. name }
-                end
-            end
+    return text
+end
+local function extra()
+    local base = private()
+    if not base then return {} end
+    local out, closed = Truth.inside(base)
+    out.closed = closed
+    if not parts then
+        parts = {}
+        for _i, a in ipairs(Truth.apps(ask("pm list packages -3 -f 2>/dev/null"))) do
+            local all = Truth.parts(ask("pm path " .. a.id .. " 2>/dev/null"))
+            if #all == 0 then all = { a.apk } end
+            for _j, apk in ipairs(all) do parts[#parts + 1] = { path = Truth.APPS .. "/" .. a.id .. "/" .. apk:match("[^/]*$"), real = apk } end
         end
-        if not found then out[#out + 1] = { path = Truth.APPS .. "/" .. a.id .. "/base.apk", real = a.apk } end
     end
+    for _i, e in ipairs(parts) do out[#out + 1] = e end
+    out.no_apps = #parts == 0
     return out
 end
 App._extra = extra
@@ -138,7 +164,7 @@ function App:stop()
 end
 
 local function options(t, state)
-    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, seen = data() .. "/truth-seen.files", extra = extra, port = App._port, own = App._own }
+    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, seen = data() .. "/truth-seen.files", secret = secret(), extra = extra, port = App._port, own = App._own }
 end
 
 ---------------------------------------------------------------- what the user chooses
@@ -194,7 +220,7 @@ function App:failed(why)
     self.wrong = WHY[why] or tostring(why)
     if why == "code" then
         local t = read()
-        t.role, t.code, t.address = nil, nil, nil
+        t.role, t.code, t.address, t.result = nil, nil, nil, nil -- the result was about another حق
         save(t)
     end
 end
@@ -202,11 +228,13 @@ end
 function App:send()
     self:code(function(t)
         self.wrong = nil
+        t.result = nil -- until this one is through, nobody knows
+        save(t)
         self:start("phone", function(state) return Truth.send(options(t, state)) end, function(r, why)
             if not r then return self:failed(why) end
             t = read()
             local function some(list) return { n = #list, unpack(list, 1, 50) } end
-            t.result = { at = r.at, files = r.files, bytes = r.bytes, whole = Truth.whole(r), unread = some(r.unread), missing = some(r.missing), closed = some(r.closed), moving = some(r.moving) }
+            t.result = { at = r.at, files = r.files, bytes = r.bytes, whole = Truth.whole(r), no_apps = r.no_apps, unread = some(r.unread), missing = some(r.missing), closed = some(r.closed), moving = some(r.moving) }
             save(t)
         end)
     end)
@@ -260,7 +288,7 @@ function App.headline(t, told, kind, wrong)
         if told.checking then return line .. "\n" .. T(_("%1: reading everything back, %2 of %3"), told.phone, amount(told.bytes), amount(told.total)) end
         if told.checked then return line .. "\n" .. T(_("%1: %2 files are here and were read back."), told.phone, told.files) end
         if told.phone then return line .. "\n" .. T(_("%1: %2 came, now %3"), told.phone, amount(told.bytes), told.path:match("[^/]*$")) end
-        return line .. "\n" .. _("Waiting for a phone. Leave this open and the phone on its charger.")
+        return line .. "\n" .. _("Waiting for a phone. Leave this open and the phone on its charger. Delete nothing in the folder Truth: phones share files there.")
     elseif kind then
         if told.again then return told.again == "busy" and WHY.busy or _("The connection broke off. Trying again.") end
         if told.looking then return T(_("Looking for files: %1"), told.looking) end
@@ -276,6 +304,7 @@ function App.headline(t, told, kind, wrong)
     local open = 0
     for _i, s in ipairs(STEPS) do if not (t.done or {})[s[1]] then open = open + 1 end end
     local line = T(_("All %1 files (%2) that UniOS can see are on حق, read back on %3."), r.files, amount(r.bytes), day(r.at))
+    if r.no_apps then line = line .. "\n" .. _("Android named no apps, so the apps themselves are not among them. Install them anew.") end
     if open > 0 then return line .. "\n" .. T(_("Do not reset this phone yet: %1 steps are open."), open) end
     if os.time() - r.at > 3600 then return line .. "\n" .. _("Copy it once more just before the reset, for what is new since then.") end
     return line .. "\n" .. _("All steps are done. This phone can be reset.")
@@ -289,8 +318,8 @@ function App:rows(t, kind)
             local n, b = 0, 0
             for _j, e in pairs(p.files) do n, b = n + 1, b + e.size end
             if n > 0 then
-                out[#out + 1] = { text = p.name, mandatory = p.checked and T(_("%1 · read back %2"), amount(b), day(p.checked.at)) or T(_("%1 · not complete"), amount(b)), callback = function()
-                    UIManager:show(InfoMessage:new{ text = T(_("%1 files of %2 lie in the folder %3."), n, p.name, Truth.FOLDER .. "/" .. p.name) })
+                out[#out + 1] = { text = p.name, mandatory = p.checked and not next(p.broken) and T(_("%1 · read back %2"), amount(b), day(p.checked.at)) or T(_("%1 · not complete"), amount(b)), callback = function()
+                    UIManager:show(InfoMessage:new{ text = T(_("%1 files of %2 lie in the folder %3. Delete nothing in the folder %4: a file that several phones have lies there only once."), n, p.name, Truth.FOLDER .. "/" .. p.name, Truth.FOLDER) .. (next(p.broken) and "\n\n" .. _("Some copies are damaged. Copy that phone once more.") or "") })
                 end }
             end
         end

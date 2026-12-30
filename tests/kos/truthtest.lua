@@ -25,6 +25,19 @@ check(e and e.path == "a\tb\n%41.txt" and e.size == 5e9 and e.at == "p/x", "a li
 check(not T.read(("a"):rep(64) .. "\t1\t1\t../x\t"), "a line that leads outside")
 check(T.folderName("../My: Fold/7 ") == "My Fold 7", "name of a folder")
 
+local LONG = T.LONG
+for _, long in ipairs{ LONG, 1 } do -- through the shell, and beside this process
+    T.LONG = long
+    for _, name in ipairs{ "plain", "it's (1) $x `a`", "فیلم ۱", "-n" } do
+        local p, text = OUT .. "/" .. name, ("abc"):rep(100000)
+        local f = io.open(p, "wb") f:write(text) f:close()
+        local sha, size = T.sum(p)
+        check(sha == require("ffi/sha2").sha256(text) and size == #text, "sum of " .. name)
+        os.remove(p)
+    end
+end
+T.LONG = 5000000 -- the films below take the long way
+check(T.sum(OUT .. "/none") == nil, "no sum of nothing")
 local F = arg[0]:gsub("tests/kos/[^/]*$", "") .. "functions/sourceOfTruth.function/sourceOfTruth."
 local wants = io.lines(F .. "output")
 for l in io.lines(F .. "input") do
@@ -34,9 +47,12 @@ for l in io.lines(F .. "input") do
     check(got == wants(), "case " .. l)
 end
 local apps = T.apps("package:/data/app/~~a==/org.x-b==/base.apk=org.x\npackage:/data/app/y/base.apk=y\nerror\n")
-check(#apps == 2 and apps[1].id == "org.x" and apps[1].dir == "/data/app/~~a==/org.x-b==", "the list of apps")
+check(#apps == 2 and apps[1].id == "org.x" and apps[1].apk == "/data/app/~~a==/org.x-b==/base.apk", "the list of apps")
 check(T.private("Android/data") and T.private("Android/obb/x") and not T.private("Android/media/com.whatsapp"), "private folders")
 check(T.key("IntelliJ/Home/.ssh/id") and T.key("Home/.git-credentials") and not T.key("Home/.sshx/id"), "keys stay")
+local split = T.parts("package:/data/app/~~a==/org.x-b==/base.apk\npackage:/data/app/~~a==/org.x-b==/split_config.fa.apk\n")
+check(#split == 2 and split[2]:find("split_config.fa.apk", 1, true), "an app in parts")
+check(T.safe('a:b/c?*"<>|\\d. /فیلم ۱.jpg') == "a_b/c_______d. /فیلم ۱.jpg", "names the shared storage takes: " .. T.safe('a:b/c?*"<>|\\d. /فیلم ۱.jpg'))
 local function put(p, text, time) util.makePath = nil require("util").makePath(p:match("^(.*)/")) local f = assert(io.open(p, "wb")) f:write(text) f:close() if time then lfs.touch(p, time) end end
 local function get(p) local f = io.open(p, "rb") if not f then return end local s = f:read("*a") f:close() return s end
 local A, B, H, N = OUT .. "/a", OUT .. "/b", OUT .. "/truth/Truth", OUT .. "/new"
@@ -49,7 +65,7 @@ put(A .. "/DCIM/film.mp4", big, 1600000000)
 put(A .. "/DCIM/فیلم ۱.jpg", "picture")
 put(A .. "/empty.txt", "")
 put(A .. "/tab\tand%name", "odd")
-put(A .. "/Truth/old/x", "not this")
+put(A .. "/Truth/old/x", "the only copy") put(A .. "/Truth/.part-1", "half")
 put(B .. "/Other/same film.mp4", big)
 put(B .. "/DCIM/فیلم ۱.jpg", "another picture")
 local PORT = 20000 + (os.time() % 20000)
@@ -72,10 +88,10 @@ check(r == nil and why == "code" and not lfs.attributes(H .. "/A.files"), "a wro
 local s = require("socket").connect("127.0.0.1", PORT) s:send("GET / HTTP/1.1\r\n\r\n") s:close()
 
 r, why = T.send(o(A, idA, "A"))
-check(r and T.whole(r) and r.files == 4 and #r.late == 0, "the first phone is whole: " .. tostring(why))
-check(get(H .. "/A/DCIM/film.mp4") == big and get(H .. "/A/tab\tand%name") == "odd" and get(H .. "/A/empty.txt") == "", "its bytes")
+check(r and T.whole(r) and r.files == 5 and #r.late == 0, "the first phone is whole: " .. tostring(why))
+check(get(H .. "/A/DCIM/film.mp4") == big and get(H .. "/A/tab_and%name") == "odd" and get(H .. "/A/empty.txt") == "", "its bytes")
 check(lfs.attributes(H .. "/A/DCIM/film.mp4", "modification") == 1600000000, "its time")
-check(not lfs.attributes(H .. "/A/Truth"), "the store of another حق is left out")
+check(get(H .. "/A/Truth/old/x") == "the only copy" and not lfs.attributes(H .. "/A/Truth/.part-1"), "this phone was حق once: what it holds comes too")
 r = T.send(o(B, idB, "A"))
 check(r and T.whole(r) and get(H .. "/A 2/DCIM/فیلم ۱.jpg") == "another picture", "a second phone with the same name gets its own folder")
 check(not lfs.attributes(H .. "/A 2/Other/same film.mp4"), "an equal film lies there once")
@@ -84,15 +100,28 @@ check(not lfs.attributes(H .. "/A 2/Other/same film.mp4"), "an equal film lies t
 put(A .. "/DCIM/فیلم ۱.jpg", "picture, edited")
 put(A .. "/new.txt", "new")
 r = T.send(o(A, idA, "A"))
-check(r and T.whole(r) and r.files == 5, "sent again")
+check(r and T.whole(r) and r.files == 6, "sent again")
 check(get(H .. "/A/DCIM/فیلم ۱.jpg") == "picture", "the old one stays")
 -- a file that rots on حق is noticed and sent anew
 put(H .. "/A/new.txt", "nEw")
 r = T.send(o(A, idA, "A"))
 check(r and T.whole(r), "whole again after damage on حق")
+-- the film stands for both phones; it rots, A sends it again, and B points to the new one
+put(H .. "/A/DCIM/film.mp4", ("y"):rep(#big))
+r = T.send(o(A, idA, "A", { extra = function() return { closed = { "x" } } end }))
+check(r and r.checked and not T.whole(r), "a closed folder inside UniOS is said")
+local st = T.store(H)
+check(st.phones[idB].files["Other/same film.mp4"].at == st.phones[idA].files["DCIM/film.mp4"].at and get(H .. "/" .. st.phones[idB].files["Other/same film.mp4"].at) == big and not next(st.phones[idB].broken), "every phone points to the good copy")
+st:damaged(st.phones[idB].files["Other/same film.mp4"].sha, st.phones[idB].files["Other/same film.mp4"].at)
+st = T.store(H)
+check(next(st.phones[idB].broken) and not st.sums[(next(st.phones[idB].broken))], "damage is remembered for the phone that is away")
+util.terminateSubProcess(pid)
+util.isSubProcessDone(pid, true)
+pid = server()
+util.sleep(1)
 -- a file here that can't be read (root reads everything, so a folder in its place)
 r = T.send(o(A, idA, "A", { extra = function() return { { path = "Apps of this phone/x/base.apk", real = A .. "/new.txt" }, { path = "gone", real = A .. "/none" } } end }))
-check(r and T.whole(r) and r.files == 6, "files from elsewhere come too")
+check(r and T.whole(r) and r.files == 7, "files from elsewhere come too")
 
 local P = OUT .. "/private"
 put(P .. "/app_apps/IntelliJ/Projects/x/main.kt", "k") put(P .. "/app_apps/IntelliJ/Caches/big", "c") put(P .. "/app_apps/IntelliJ/Home/.ssh/id", "secret")
@@ -121,10 +150,10 @@ check(r and T.whole(r) and get(H .. "/A/big3.bin") == more .. "3", "a wrong half
 
 -- a phone after its reset
 local list = T.phones(o(N, idA, "new"))
-check(#list == 2 and list[1].name == "A" and list[1].files == 8 and list[2].name == "A 2", "the phones on حق")
+check(#list == 2 and list[1].name == "A" and list[1].files == 9 and list[2].name == "A 2", "the phones on حق")
 put(N .. "/new.txt", "made after the reset")
 r = T.back(o(N, idA, "new", { from = list[1] }))
-check(r and #r.failed == 0 and r.beside == 1 and r.files == 8, "everything came back")
+check(r and #r.failed == 0 and r.beside == 1 and r.files == 9, "everything came back")
 check(get(N .. "/DCIM/فیلم ۱.jpg") == "picture, edited" and get(N .. "/DCIM/film.mp4") == big and lfs.attributes(N .. "/DCIM/film.mp4", "modification") == 1600000000, "the newest, with its time")
 check(get(N .. "/new.txt") == "made after the reset" and get(N .. "/Truth-back/A/new.txt") == "new", "what is there stays")
 r = T.back(o(N, idA, "new", { from = list[1] }))
