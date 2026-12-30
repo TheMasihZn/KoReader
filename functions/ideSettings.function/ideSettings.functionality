@@ -19,6 +19,12 @@ The same files on both sides. The cases: true when the file travels.
 4. A file that one side lacks comes from the other. Nothing is deleted.
 5. Write for IntelliJ only while it does not run, because it writes its own settings when it ends.
 
+## Rules
+
+- No password, token, account or key travels.
+- What is replaced stays readable in the journal.
+- A journal of another device can only name files of the settings.
+
 ## Translate
 
 The settings travel as one more settings file of the system, each file a key. Any store where the newest value of a key wins will do.
