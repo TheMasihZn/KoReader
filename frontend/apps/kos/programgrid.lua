@@ -28,7 +28,7 @@ Grid.GROUPS = {
     { title = "Explore", other_pages = true, "experiments", "animator", "pendulums", "bodies", "dice", "lightlab", "dioderectifier",
       "energy", "entropy", "phase", "voxelroom", "gaze", "frames" },
     { title = "System", other = true, "settings", "quicktoggles", "windows", "tasks", "modules", "truth", "masterrecord", "updates", "themes", "size",
-      "lockscreen", "keyboardlayout", "thumbinput", "laptop", "connect", "hostwindows", "share" },
+      "lockscreen", "keyboardlayout", "thumbinput", "laptop", "connect", "cluster", "hostwindows", "share" },
 }
 
 --- Pure: the programs in their groups. pins = ids shown first, under "Pinned".

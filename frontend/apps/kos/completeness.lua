@@ -21,7 +21,7 @@ M.PROGRAMS = {
     { "files" }, { "history" }, { "favorites" }, { "collections" }, { "dictionary" }, { "wikipedia" }, { "audio" },
     { "windows" }, { "assistant" }, { "settings" }, { "texteditor" },
     { "terminal", "opening it would start a shell" },
-    { "hostwindows" },
+    { "hostwindows" }, { "cluster" },
     { "httpinspector", SWITCH }, -- KOReader's SSH server is not in its Android version, so it is not on this list
     -- made for UniOS
     { "alm" }, { "alphabet" }, { "animator" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "connect", "it is an app of its own, opened by Android" }, { "debugger" }, { "dice" },
