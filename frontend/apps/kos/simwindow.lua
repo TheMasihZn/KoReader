@@ -17,6 +17,10 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         changed = function(sim, key) return new_sim, other end, -- after each change; returns a new sim to start again with; other = true: `params`
                                                        -- holds other controls now
         fps = 4,                                       -- e-ink friendly
+        time = {                                       -- optional: a time of its own, for the control for time (apps/kos/ui/timebar.lua)
+            now = function(sim) return t end, length = function(sim) return seconds end,
+            go = function(sim, t, last) return sim or nil end, -- nil: the same one; last: the finger has left
+            say = function(t, length) return text end, whole = true },
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
         zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
         step = function(sim) end,                      -- optional: what "Step" does, when it is not one frame
@@ -25,6 +29,9 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         played = function(sim, on) end,                -- optional: Play or Pause was pressed, or the window closed (on = false)
         actions = { { text =, means = "open", callback = function(sim, set, stop) end } }, -- optional: more buttons; means: apps/kos/iconmeanings.lua; set(new_sim) shows another one
     }
+
+The control for time lies on the page at the right: up is before, down is after. Without `time` it counts the frames since the start,
+and a frame that was seen can be seen again: SimWindow keeps the states (TimeBar.History).
 
 "Parameters" shows the controls in place of the formulas; the picture goes on and follows every change.
 
@@ -45,6 +52,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local Kept = require("apps/kos/keptstate")
 local LatexArt = require("apps/kos/latexart")
 local TextWidget = require("ui/widget/textwidget")
+local TimeBar = require("apps/kos/ui/timebar")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
@@ -104,10 +112,13 @@ function SimWindow.open(o)
         UIManager:scheduleIn(0.5, keep)
     end
 
-    --- Kept here and not in the picture, which is a new one after each frame.
+    local bar -- the control for time
+    --- Kept here and not in the picture, which is a new one after each frame. What begins on the control for time is not for the picture.
     local function finger(what, pos, box)
-        if what == "down" or not state.down then
-            state.down = pos:intersectWith(box) and { pos.x, pos.y } or nil
+        if what == "down" or state.down == nil then
+            local r = bar and bar:rectNow()
+            local free = not (r and pos.x >= bar.dimen.x + r.x and pos.x < bar.dimen.x + r.x + r.w and pos.y >= bar.dimen.y + r.y and pos.y < bar.dimen.y + r.y + r.h)
+            state.down = free and pos:intersectWith(box) and { pos.x, pos.y } or false
             if what == "down" then return false end
         end
         local down = state.down
@@ -122,6 +133,57 @@ function SimWindow.open(o)
         return true
     end
 
+    --- The past begins here: at the opening, after Reset, a changed setting or another file.
+    local function begin()
+        if o.time then return end
+        state.past = TimeBar.History.new({
+            keep = o.keep or Kept.pack,
+            back = function(data)
+                local sim = o.make()
+                local copy = Kept.pack(data) -- the simulation goes on writing into what it gets
+                if o.again then o.again(sim, copy) else Kept.unpack(sim, copy) end
+                return sim
+            end,
+            advance = o.advance,
+        }, state.sim)
+    end
+    begin()
+    local function forward(f)
+        local ok = pcall(f, state.sim)
+        if ok and state.past then state.past:seen(state.sim) end
+    end
+
+    --- The control for time over the picture and the words; beside the parameters only over the picture.
+    local function over(width, height)
+        return function(rows)
+            if not bar then
+                local T = o.time
+                bar = TimeBar:new{
+                    width = width, height = height, whole = not T or T.whole, say = T and T.say,
+                    now = function() if T then return T.now(state.sim) end return state.past.k end,
+                    length = function() if T then return T.length(state.sim) end return state.past.last end,
+                    go = function(t, last)
+                        if T then
+                            state.sim = T.go(state.sim, t, last) or state.sim
+                        else
+                            local ok, sim = pcall(state.past.at, state.past, t)
+                            if ok then state.sim = sim end
+                        end
+                        window:refresh()
+                        if last then keepSoon() end
+                    end,
+                }
+            end
+            bar.width, bar.height, bar.show_parent = width, height, window
+            bar.dimen.w, bar.dimen.h = width, height
+            local low = rows[-1] and rows[-1].y or height
+            if state.params and rows[1] then low = math.min(low, rows[1].y + rows[1].h) end
+            bar.room = { x = 0, y = 0, w = width, h = low }
+            bar.overlap_offset = { 0, 0 }
+            return bar
+        end
+    end
+
     local function showParams(on)
         state.params = on
         window:refresh()
@@ -130,8 +192,10 @@ function SimWindow.open(o)
 
     local function tick()
         if not state.playing or not window or window.closed then return end
-        pcall(o.advance, state.sim)
-        window:refresh()
+        if not (bar and bar.at) then -- while a finger is on the time, it stands
+            forward(o.advance)
+            window:refresh()
+        end
         if os.time() - (state.kept or 0) >= 10 then keep() end
         UIManager:scheduleIn(1 / (o.fps or 4), tick)
     end
@@ -160,6 +224,7 @@ function SimWindow.open(o)
                         state.panel = nil
                         if not window.closed then window:refresh() end
                     end) end
+                    begin()
                     keepSoon()
                     local okp, new_scene = pcall(o.scene, state.sim)
                     if okp and state.picture then
@@ -178,10 +243,15 @@ function SimWindow.open(o)
         local rows = {{
             { text = state.playing and _("Pause") or _("Play"), means = state.playing and "pause" or "play",
                 callback = function() setPlaying(not state.playing) end },
-            { text = _("Step"), means = "step", callback = function() pcall(o.step or o.advance, state.sim) win:refresh() keepSoon() end },
+            { text = _("Step"), means = "step", callback = function()
+                forward(o.step or o.advance)
+                win:refresh()
+                keepSoon()
+            end },
             { text = _("Reset"), means = "reset", callback = function()
                 if o.played then setPlaying(false) end
                 state.sim = o.make()
+                begin()
                 win:refresh()
                 keepSoon()
             end },
@@ -207,18 +277,19 @@ function SimWindow.open(o)
             local more = {}
             for i, a in ipairs(o.actions) do
                 more[i] = { text = a.text, means = a.means == nil or a.means, callback = function()
-                    a.callback(state.sim, function(sim) state.sim = sim window:refresh() keepSoon() end, function() setPlaying(false) end)
+                    a.callback(state.sim, function(sim) state.sim = sim begin() window:refresh() keepSoon() end, function() setPlaying(false) end)
                 end }
             end
             table.insert(rows, more)
         end
         local buttons = ButtonTable:new{ buttons = rows, width = width, show_parent = win }
         local face = Font:getFace("infont", 15)
+        local wide = width - Quantum.rows(1) -- beside the control for time
         local function line(text) -- a long one goes on below instead of being cut
-            local t = TextWidget:new{ text = text, face = face, max_width = width }
+            local t = TextWidget:new{ text = text, face = face, max_width = wide }
             if not t:isTruncated() then return t end
             t:free()
-            return require("ui/widget/textboxwidget"):new{ text = text, face = face, width = width }
+            return require("ui/widget/textboxwidget"):new{ text = text, face = face, width = wide }
         end
         local y = { [-1] = buttons }
         local ok, scene = pcall(o.scene, state.sim)
@@ -232,7 +303,7 @@ function SimWindow.open(o)
             if y[2]:tooLow() then -- a low window: the controls get the place of the picture
                 y[1], y[2], state.picture = controls(win, width, height - below), nil, nil
             end
-            return { y = y }
+            return { y = y, over = y[2] and over(width, height) or nil }
         end
         if o.zoom then
             local okz, scale = pcall(o.zoom, state.sim)
@@ -244,7 +315,7 @@ function SimWindow.open(o)
         end
         local okf, formulas = pcall(o.formulas, state.sim)
         for i, tex in ipairs(okf and formulas or {}) do y[2 + i] = line(LatexArt.unicode(tex)) end
-        return { y = y, gap = Quantum.scale(4) }
+        return { y = y, gap = Quantum.scale(4), over = over(width, height) }
     end
 
     window = AppWindow:open{

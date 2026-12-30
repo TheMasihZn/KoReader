@@ -82,7 +82,7 @@ local steps = {
         tap(x, y) check(picked() == "l", "letter " .. picked())
         tap(x, y) check(picked() == "limt=t", "round again " .. picked())
         tap(3, 3) check(picked() == "", "nothing " .. picked())
-        x, y = to(middle(doc, { [4] = true }))
+        x, y = to(middle(doc, { [7] = true }))
         tap(x, y) check(picked() == "t→∞", "the index " .. picked())
     end,
     function() -- the lasso, slowly and as a quick swipe
@@ -96,13 +96,13 @@ local steps = {
             drag({ a, b, c, b, c, d, a, d }, last)
         end
         round({ [1] = true, [2] = true, [3] = true }) check(picked() == "lim", "lasso " .. picked()) shot("lasso")
-        round({ [7] = true, [8] = true }, "swipe") check(picked() == "t=", "quick lasso " .. picked())
+        round({ [4] = true, [5] = true }, "swipe") check(picked() == "t=", "quick lasso " .. picked())
         tap(3, 3)
         drag({ 2, 2, 40, 2, 40, 30, 2, 30 }) check(picked() == "", "empty ground is nothing")
         -- pull the lower right corner of the index
-        local x, y = to(middle(doc, { [4] = true }))
+        local x, y = to(middle(doc, { [7] = true }))
         tap(x, y)
-        local set = { [4] = true, [5] = true, [6] = true }
+        local set = { [7] = true, [8] = true, [9] = true }
         local _, _, x0, y0, x1, y1 = middle(doc, set)
         local ax, ay = to(x1, y1)
         local bx, by = to(x1 + (x1 - x0) * 0.5, y1 + (y1 - y0) * 0.5)
@@ -111,7 +111,7 @@ local steps = {
         local _, _, u0, v0, u1, v1 = middle(new, set)
         check(math.abs((u1 - u0) / (x1 - x0) - 1.5) < 0.06 and math.abs((v1 - v0) / (y1 - y0) - 1.5) < 0.06 and math.abs(u0 - x0) < 2 and math.abs(v0 - y0) < 2,
             ("stretched: %.2f %.2f"):format((u1 - u0) / (x1 - x0), (v1 - v0) / (y1 - y0)))
-        check(math.abs(new[4].size / doc[4].size - 1.5) < 0.05 and new[1].size == doc[1].size, "the group has a new size, the others not")
+        check(math.abs(new[7].size / doc[7].size - 1.5) < 0.05 and new[1].size == doc[1].size, "the group has a new size, the others not")
         shot("stretched")
         press("Use at start")
     end,
@@ -119,7 +119,7 @@ local steps = {
         local folder = require("datastorage"):getDataDir() .. "/settings/"
         local text = require("util").readFromFile(folder .. "motto.txt", "rb")
         local doc = text and Letters.read(text)
-        check(doc and #doc == 23 and doc.outline == 3 and doc[4].size == now()[4].size, "the start has the letters")
+        check(doc and #doc == 23 and doc.outline == 3 and doc[7].size == now()[7].size, "the start has the letters")
         check(require("apps/kos/animator").read(require("util").readFromFile(folder .. "fire.record", "rb")), "and the fire")
         shot("message")
         local d = UIManager:getTopmostVisibleWidget()

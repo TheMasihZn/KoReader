@@ -3,7 +3,7 @@
 ## Input Contract
 
 Letters as text, one stroke a line, between tabs: name, width of the pen (0: a filled shape), how much of the ink (0 to 1), path (M, C, L, Z, absolute, y downwards),
-and optional the number of the letter and its size. Without a number, strokes of one name in a row are one letter; without a size it is the width of the pen.
+and optional the number of the letter and its size. Without a number, strokes of one name and one pen in a row are one letter; without a size it is the width of the pen.
 `outline <px> 0` = how wide the burning line around the letters is. Or typed text with LaTeX symbols, and a way to get the shape of a character.
 
 ## Output Contract

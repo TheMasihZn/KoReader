@@ -10,6 +10,8 @@ local Screen = require("device").screen
 local Motion = require("apps/kos/ui/motion")
 local time = require("ui/time")
 local n, failed = 0, 0
+local offAtFirst = not Motion.enabled() -- masih, 2026-12-30: the fire at the start is the only animation
+G_reader_settings:saveSetting("kos_motion", true) -- what follows tries the movements for whoever switches them on
 local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
 local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
 local Sky = require("apps/kos/ui/sky")
@@ -236,6 +238,7 @@ steps{
     { "closed", function() dialog:close(true) end },
     { "off", function()
         G_reader_settings:saveSetting("kos_motion", false)
+        check(offAtFirst, "without the setting nothing moves")
         check(not Motion.enabled(), "the setting is read")
         local runs = Motion.stats.runs
         dialog = ConfirmBox:new{ text = "Off?" }
@@ -244,7 +247,7 @@ steps{
         UIManager:_repaint()
         check(Motion.stats.runs == runs, "with the setting off nothing moves")
         UIManager:close(dialog)
-        G_reader_settings:delSetting("kos_motion")
+        G_reader_settings:saveSetting("kos_motion", true)
     end },
     { "eink", function()
         local Device = require("device")

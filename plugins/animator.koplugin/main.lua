@@ -419,6 +419,13 @@ function App:open(file)
             { text = _("Entropy frames, one by one"), callback = function(s, _set, stop) stop() frames(s, win) end },
         },
         fps = 24,
+        time = {
+            whole = true, now = function(s) return s.player.k end, length = function(s) return #s.player.fire end,
+            go = function(s, k)
+                s.player:go(k)
+                s.H, s.dS = Entropy.shannon(s.player:state()), nil
+            end,
+        },
     }
 end
 

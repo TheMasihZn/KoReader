@@ -13,6 +13,7 @@ ctx (all optional):
   wifiOn() -> bool  frontlight() -> percent|nil  boundsOn() toggleBounds()
   pluginEnabled(name) pluginLoaded(name) setPluginEnabled(name, on)
   applyScaling()                                        after interface / text size changed
+  publishTheme()                                        after a setting that Android's screens and web pages follow
   apply(name, value) -> value                           slider tiles: e.g. "speech" sets the reply speed
 
 Tile descriptor:
@@ -118,8 +119,8 @@ QuickTiles.TILES = {
       help = "Soft outlines and tonal depth (turn off on e-ink)." },
     { id = "keyjump", title = "Key jump", icon = "kos.qs.keyjump", kind = "bool", key = "kos_keyjump", default = true,
       help = "On a hardware keyboard, a letter presses the matching visible button." },
-    { id = "motion", title = "Motion", icon = "kos.qs.motion", kind = "bool", key = "kos_motion", default = true,
-      help = "Windows grow out of what you touched, lists give way at their end, and what you set glows once. Off: everything changes at once. E-ink never moves." },
+    { id = "motion", title = "Motion", icon = "kos.qs.motion", kind = "bool", key = "kos_motion", default = false, after = "theme",
+      help = "Windows grow out of what you touched, lists give way at their end, and what you set glows once. Off, as in the beginning: everything changes at once, and the fire at the start is the only animation. E-ink never moves." },
     { id = "hand_font", title = "Handwriting", icon = "kos.qs.latex", kind = "bool", key = "kos_hand_font", default = true,
       help = "All of UniOS in its own handwriting. Off: the plain letters from before (after a restart)." },
     { id = "latex_all", title = "LaTeX text", icon = "kos.qs.latex", kind = "bool", key = "latex_everywhere",
@@ -342,6 +343,7 @@ function QuickTiles.toggle(tile, ctx)
         end
     end
     if tile.after == "scaling" and ctx.applyScaling then ctx.applyScaling() end
+    if tile.after == "theme" and ctx.publishTheme then ctx.publishTheme() end -- Android's screens and web pages follow
     return QuickTiles.state(tile, ctx), effect
 end
 
