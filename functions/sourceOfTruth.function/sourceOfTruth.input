@@ -1,0 +1,7 @@
+{"code":" abcd efgh-jklm npqr "}
+{"code":"ABCD-EFGH-JKLM-NPQ0"}
+{"path":"DCIM/a.jpg"}
+{"path":"a/../../x"}
+{"path":"/etc/x"}
+{"private":"Android/data/org.x/files"}
+{"private":"Android/media/com.whatsapp"}

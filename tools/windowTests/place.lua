@@ -45,7 +45,7 @@ end
 local steps = {}
 local function add(after, f) steps[#steps + 1] = { after, f } end
 local FIVE = { "Play", "Step", "Reset", "Parameters", "LaTeX source" }
-for _, id in ipairs{ "bodies", "dice", "pendulums", "lightlab", "dioderectifier", "music" } do
+for _, id in ipairs{ "animator", "bodies", "dice", "pendulums", "lightlab", "dioderectifier", "music" } do
     add(1, function() open(id) end)
     add(1, function()
         whole(id, FIVE)

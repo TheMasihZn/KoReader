@@ -10,7 +10,7 @@ So also a program that is written later cannot have a white background.
     Sky.active()         is the look on? Not on e-ink, where paper is the best background there is
     Sky.shade(bb, x, y, w, h, dim)   darkens a part, 0 … 0.43, in the light and in the dark look alike
     Sky.pure(bb, x, y, w, h)         what is painted there is shown as it is, without the background: colours to choose from
-    Sky.present(page)    a new buffer with what the screen shows of `page`
+    Sky.present(page)    a new buffer with what the screen shows of `page`; Sky.into(out, page, x, y, w, h): a part of it
 ]]
 
 local Sky = {}
@@ -84,6 +84,9 @@ function Sky.present(page)
     put(out, page, 0, 0, page.w, page.h)
     return out
 end
+
+--- The same for a part of `page`, into `out`: 32 bits, as large as the page, not turned.
+function Sky.into(out, page, x, y, w, h) put(out, page, x, y, w, h) end
 
 function Sky.shade(bb, x, y, w, h, dim)
     x, y, w, h = bb:getBoundedRect(math.floor(x), math.floor(y), math.ceil(w), math.ceil(h))

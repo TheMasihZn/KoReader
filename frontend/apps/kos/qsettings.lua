@@ -367,6 +367,7 @@ end
 
 local function applyOne(e)
     local path = state.data_dir .. "/" .. e.file
+    if QSettings.relFile(path, state.data_dir) ~= e.file or e.file:find("..", 1, true) then return end -- never outside the settings
     local obj = state.open[path]
     if not obj then
         obj = state.LuaSettings:open(path)

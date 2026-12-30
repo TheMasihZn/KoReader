@@ -1,0 +1,9 @@
+Shows windows of UniOS on another system, each as a real window of that system, or the whole screen as one monitor.
+
+Why: masih, 2026-12-30: like X11 forwarding, whoever looks chooses between one monitor and windows poured straight into their own system;
+UniOS's windows are to be poured into it, from every Q of the cluster.
+
+- Kind: code
+- Code: frontend/apps/kos/hostscreen.lua, frontend/apps/kos/hostserver.lua, plugins/hostwindows.koplugin/main.lua, plugins/hostwindows.koplugin/web/index.html, tools/hostViewer/UniosWindows.java
+- Translations: viewers in JavaScript (a browser's windows) and Java (windows of the system)
+- Check: KO_RUN=<koreader-linux> tools/windowTests/run.sh hostwindows
