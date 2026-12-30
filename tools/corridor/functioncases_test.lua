@@ -39,6 +39,25 @@ function STEPS.animator()
     }
 end
 
+function STEPS.formulaField()
+    local Animator, Field = require("apps/kos/animator"), require("apps/kos/formulafield")
+    return {
+        frame = function(text, n, heat, k)
+            local p = Animator.play(Animator.fire(n, heat, (Field.read(text))))
+            for _ = 1, k do p:step() end
+            return table.concat(p.level)
+        end,
+        made = function(text, n, heat)
+            local fire = Animator.fire(n, heat, (Field.read(text)))
+            return { #fire, fire.jump }
+        end,
+        wrong = function(text)
+            local _f, errors = Field.read(text)
+            return errors[1] and { errors[1].line, errors[1].text } or false
+        end,
+    }
+end
+
 function STEPS.letters()
     local Letters = require("apps/kos/letters")
     local function names(doc, set)

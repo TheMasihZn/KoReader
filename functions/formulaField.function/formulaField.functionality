@@ -1,0 +1,41 @@
+# Function: formulaField.function
+
+## Input Contract
+
+A text, one definition in each line: `name = expression`. `%` begins a comment, `# title` a section, `[LABEL]` may stand at the end. n, the heat (1 to 9), and
+other values for the inputs, which are the definitions that are only a number. The first section with a definition `light` is the animation; a text without one
+is a system of numbers for the program Formulas.
+
+## Output Contract
+
+The frames as levels 0 to 3, and how many cells jump from the last frame to the first. Or a mistake with its line. The examples: `frame` text n heat k = the
+levels of frame k, row by row; `made` text n heat = [number of frames, cells that jump]; `wrong` text = [line, what is wrong], or false when it is no animation.
+
+## Execution Behavior
+
+1. An expression has + - * / ^ (also · × ÷ − ² √), brackets, a < b and a > b (1 or 0), the constants and functions of apps/kos/mathc.lua, among them
+   if(condition, this, otherwise), mod, sign, atan2, tanh.
+2. In each cell: x and y, the middle of the cell from 0 to 1, from the left and from the top; n; k, the frame from 1; t = (k - 1) / frames; heat.
+3. A name of another definition is its value in the same cell and frame; last(u) is u one frame earlier (0 before the first); near(u, a, b) is u in the cell
+   a to the right and b below, near(last(u), a, b) the same one frame earlier. All sides are joined.
+4. laplace(u) = (corners + 2 · sides - 12 · middle) / 4, the second derivative of u in both directions.
+5. noise(i), i from 1 to 9: s = s * 16807 mod 2147483647 from seed 7919 · i, once for each cell of each frame; floor(s / 2048) mod 1000 / 1000.
+   grain(i): the same from seed 7919 · (i + 9), once for each cell.
+6. `frames` is the length, 2 to 600; 2n when it is not defined.
+7. In each frame the definitions that `light` needs are computed for the whole tensor, one after the other, each after those it uses. A circle that does not go
+   through last(…) is a mistake. A value that is no number counts as 0.
+8. When last(…) is used, whole rounds are computed until one ends as it began (to 0.000001), at most 12; the next round is kept.
+9. level = min(3, floor(4 · light)), light held between 0 and 1.
+10. The jump: frame 1 is computed once more after the last one (without last(…): with t = 1), and the cells with another level are counted.
+
+## Rules
+
+- A text reaches nothing: no files, no system, no loops. So a formula from anybody can be opened. More than 8 seconds of computing ends with a message.
+- The fire of UniOS, written in this language, is bit by bit the fire of functions/animator.function. The first example is this fire.
+- Animations of others lie in <Q>/formulas. They are only offered in the Animator, never started by themselves.
+- In a .record an animation has a name made of its text and its inputs, so another formula never plays under an old name; a device without the formula plays the record.
+- The editor changes the numbers in the text itself; there is no second place for them.
+
+## Translate
+
+Translate the language first (step 1), then steps 2 to 9, and run the examples. sin and the like may differ in the last digit between languages; the examples avoid the edges.

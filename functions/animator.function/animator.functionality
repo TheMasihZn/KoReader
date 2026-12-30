@@ -31,7 +31,7 @@ The fire as changes, one for each frame, and a .record with the fire and the tex
 
 - Nothing burns on the letters themselves: with the fire and without it, their pixels are the same.
 - The text is never turned into pictures: another text costs one line.
-- Another animation is another entry in apps/kos/animations.lua; no code changes.
+- Another animation is a .formulas file (functions/formulaField.function); no code changes.
 - The frame number is the only clock. How fast frames are shown (24 a second) belongs to the one who shows them.
 - Whole numbers only, so each device and language gets the same fire.
 - Who only shows a fire (the start of UniOS) plays the changes and computes nothing.
