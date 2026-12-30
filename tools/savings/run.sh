@@ -2,12 +2,13 @@
 # The same work in one version of UniOS, measured in processor time (functions/savings.function).
 #   tools/savings/run.sh <unpacked koreader-linux release with the version's frontend, plugins and kernel in it> <name>
 #   PAIR=1 every combination of the switches (OLD_QCORE=<libqcore.so before the change>), PROF=1 where the time goes,
+#   SET='["kos_motion"] = false' one setting more, for the price of a feature
 #   SAME=1 how many frames are the same as the one before, TIMERS=1 what wakes UniOS while it rests, SHOT=<png> the page
 # A folder for each version: git archive <commit> frontend plugins reader.lua defaults.lua setupkoenv.lua datastorage.lua resources kernel,
 # put over a copy of the release without its own frontend and plugins, then cargo build --release in kernel/qcore.
 v=$(cd "$1" && pwd) tag=$2 DIR=$(cd "$(dirname "$0")" && pwd); export BENCH_DIR=$DIR
 o=${OUT:-/tmp/savings}; h=$o/home-$tag; rm -rf "$h"; mkdir -p "$h/.config/koreader/patches" "$h/books"
-echo 'return { ["night_mode"] = false, ["kos_sky"] = "on" }' >"$h/.config/koreader/settings.reader.lua" # the page isn't turned round, as on Android
+echo 'return { ["night_mode"] = false, ["kos_sky"] = "on" }' | sed "s/ }$/, $SET }/" >"$h/.config/koreader/settings.reader.lua" # the page isn't turned round, as on Android
 cat >"$h/.config/koreader/patches/2-bench.lua" <<L
 local U=require("ui/uimanager")
 G_reader_settings:saveSetting("kos_update_checked", os.time())

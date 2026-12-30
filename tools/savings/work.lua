@@ -67,11 +67,11 @@ add(REST, function() out("home_idle_ms_per_s", ("%.4f"):format((cpu() - t0) / RE
 local pt, opened, left
 for i = 1, os.getenv("QUICK") and 0 or 6 do
     add(0.3, function() if not has("apps/kos/windows") then return end if i == 3 then collectgarbage() collectgarbage() if Prof then Prof.start() end count.frames, count.same = 0, 0 pt, opened = cpu(), 0 end -- the first two load the programs
-        U:broadcastEvent(Event:new("KosOpenApp", i % 2 == 0 and "settings" or "dice")) end)
+        U:broadcastEvent(Event:new("KosOpenApp", i % 2 == 0 and "settings" or "pendulums")) end)
     add(1, function() if not has("apps/kos/windows") then return end local W = require("apps/kos/windows") if opened then opened = opened + #W.list end
         for j = #W.list, 1, -1 do local w = W.list[j] if w.close then w:close() else U:close(w) end end end)
 end
-add(0.7, function() if not pt then return end left = #require("apps/kos/windows").list out("program_open_close", ("%.3f"):format((cpu() - pt) / 4), "opened", opened, "left", left, "frames", count.frames, "same", count.same) if Prof then Prof.stop("program") end end)
+add(0.7, function() if not pt then return end left = #require("apps/kos/windows").list out("program_open_close", ("%.3f"):format((cpu() - pt) / 4), "opened", opened, "left", left, "movement frames", (has("apps/kos/ui/motion") or { stats = { frames = 0 } }).stats.frames, "frames", count.frames, "same", count.same) if Prof then Prof.stop("program") end end)
 add(1, function()
     local d = require("ui/widget/inputdialog"):new{ title = "Note", input = "", buttons = { { { text = "OK", callback = function() end } } } }
     U:show(d) d:onShowKeyboard() U:forceRePaint()

@@ -317,12 +317,14 @@ local function frame()
     local began = t
     for i = #effects, 1, -1 do
         local e = effects[i]
-        local going = t - e.start < Motion.LONGEST * 2 and e.draw(bb, t - e.start)
+        local going, part = false, nil
+        if t - e.start < Motion.LONGEST * 2 then going, part = e.draw(bb, t - e.start) end
         if not going then
             e.finish(bb)
             table.remove(effects, i)
         end
-        all = union(all, e.rect)
+        -- part: all that this frame changed; false when it is the same as the one before
+        if not going or part ~= false then all = union(all, going and part or e.rect) end
     end
     if all then refresh(all) end
     local took = now() - began
@@ -351,18 +353,21 @@ local function reveal(o)
     local from = o.mask and o.from or Motion.start(o.from, d, w, h)
     local radius = require("apps/kos/winstyle").size(8)
     local dims = o.dim and full
-    local before
+    local before, last
     local longest = max(d.w - from.w, d.h - from.h, math.abs(d.x - from.x), math.abs(d.y - from.y), 1)
     local function paint(bb, p)
         local r = whole(Motion.between(from, d, p))
+        -- the finished picture, whole at any size; at the start the old thing shines through
+        local seen, old = min(1, 0.25 + p * 3), before
+        -- in whole pixels the end of the movement stands still for some frames: nothing to do again
+        if last and not dims and seen == last.seen and r.x == last.x and r.y == last.y and r.w == last.w and r.h == last.h then return false end
+        last = { x = r.x, y = r.y, w = r.w, h = r.h, seen = seen }
         if dims then
             blit(bb, o.ground, full)
             require("apps/kos/ui/sky").shade(bb, 0, 0, w, h, Motion.DIM * p)
         elseif before then
             blit(bb, o.ground, before)
         end
-        -- the finished picture, whole at any size; at the start the old thing shines through
-        local seen = min(1, 0.25 + p * 3)
         if o.mask then -- the same thing with more in it unrolls from its upper left corner; its words keep their size
             local dx, dy = d.x - r.x, d.y - r.y
             rounded(r, radius, function(x, y, pw, ph)
@@ -378,14 +383,14 @@ local function reveal(o)
             grown(bb, o.picture, d, r, radius, seen)
         end
         before = clip(r, w, h)
+        return not dims and union(old, before) or nil
     end
     return {
         rect = dims or clip(union(d, from), w, h),
         draw = function(bb, t)
             local p = Motion.ease(t)
             if t > 0 and ((1 - p) * longest < 0.7 or t >= Motion.LONGEST) then return false end
-            paint(bb, o.closing and 1 - p or p)
-            return true
+            return true, paint(bb, o.closing and 1 - p or p)
         end,
         finish = function(bb) blit(bb, o.closing and o.ground or o.picture, dims or clip(union(d, from), w, h)) end,
     }
