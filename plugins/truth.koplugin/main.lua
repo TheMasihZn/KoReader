@@ -24,19 +24,20 @@ local WHY = {
     right = _("Android hides the files of other apps from UniOS, without saying so. Give UniOS the right \"All files access\" (Android's settings, Apps, UniOS, Permissions), then start again."),
     full = _("There is no room left. Everything copied so far stays."), process = _("The work was ended by Android. Start it again, it goes on where it stopped."),
 }
--- What no program can copy without root. All of them are to be ticked by hand.
+-- What no program can copy without root. All of them are to be ticked by hand. The names are short: a phone has room for 18 letters.
 local STEPS = {
-    { "chats", _("WhatsApp and other chats are saved"), _("Android shows nobody the private data of an app. In WhatsApp: Settings, Chats, Chat backup, or Transfer chats. Signal and others have a transfer of their own. Telegram keeps its chats on its servers, except secret chats.") },
-    { "codes", _("Login codes are on another phone"), _("Google Authenticator, Samsung Pass, passkeys and the like: move or export them, and log in once on another phone before you reset this one. Without them you can lock yourself out.") },
-    { "people", _("Contacts, messages, calls, calendar are saved"), _("They are not files. Google's backup (Settings, Google, Backup) or Samsung Smart Switch saves them.") },
-    { "bank", _("Bank apps and eSIM are looked after"), _("Bank apps must be set up again, some only from an old phone. Ask your provider how the eSIM moves before you delete it.") },
-    { "sandbox", _("Apps in the UniOS sandbox are saved"), _("What the apps in the sandbox know is erased with the phone. In the sandbox (version 4 or newer): Settings, Save the memory of all programs. Keep its password somewhere else than on this phone; without it the files can't be opened. Then copy this phone once more, so that حق has them too. Some apps may ask you to sign in again.\n\nAfter the reset: install the sandbox, add the app, press long on it, Load its memory from a file. If you use no apps there, tick this.") },
-    { "walled", _("Secure Folder and work profile are looked after"), _("UniOS can't see into Samsung's Secure Folder, a work profile or a second user, and doesn't notice that something is missing there. Open the Secure Folder, choose the files, and move them out of it before you copy. If you have none, tick this.") },
-    { "notes", _("Samsung Notes are saved"), _("Its notes lie in its private folder. In Samsung Notes: choose all, Share or Save as file, to a folder of this phone. Or switch on its sync with Samsung Cloud. Then copy this phone once more. The same goes for every app that keeps its work to itself. If you use none, tick this.") },
-    { "folders", _("I looked for what games and apps keep themselves"), _("Android lets nobody read the folders Android/data and Android/obb, so they are not on حق: downloads inside apps, offline maps, saved games. What you need from there, export from the app itself.") },
-    { "card", _("The SD card is taken out"), _("An SD card is not copied. Take it out before the reset, or copy it to a computer. If there is none, tick this.") },
-    { "account", _("I know the Google password of this phone"), _("After a reset, Android asks for the account that was on it. Without its password the phone stays locked.") },
-    { "second", _("There is a second copy of حق"), _("When all phones are reset, حق has the only copy. If it breaks or is lost, everything is lost. Copy its folder Truth to a computer or a disk first.") },
+    { "chats", _("Chats are saved"), _("Android shows nobody the private data of an app. In WhatsApp: Settings, Chats, Chat backup, or Transfer chats. Signal and others have a transfer of their own. Telegram keeps its chats on its servers, except secret chats.") },
+    { "codes", _("Login codes moved"), _("Google Authenticator, Samsung Pass, passkeys and the like: move or export them, and log in once on another phone before you reset this one. Without them you can lock yourself out.") },
+    { "keys", _("SSH keys are saved"), _("Keys and passwords inside UniOS (.ssh, .gnupg, .git-credentials and the like, for IntelliJ, git and servers) are not copied to حق, because other apps can read its storage. The reset erases them. Move them to another device yourself, or make new ones afterwards and register them anew, for example at GitHub. If you use none, tick this.") },
+    { "people", _("Contacts are saved"), _("Contacts, messages, the list of calls and the calendar are not files. Google's backup (Settings, Google, Backup) or Samsung Smart Switch saves them.") },
+    { "bank", _("Bank apps, eSIM"), _("Bank apps must be set up again, some only from an old phone. Ask your provider how the eSIM moves before you delete it.") },
+    { "sandbox", _("Sandbox is saved"), _("What the apps in the sandbox know is erased with the phone. In the sandbox (version 4 or newer): Settings, Save the memory of all programs. Keep its password somewhere else than on this phone; without it the files can't be opened. Then copy this phone once more, so that حق has them too. Some apps may ask you to sign in again.\n\nAfter the reset: install the sandbox, add the app, press long on it, Load its memory from a file. If you use no apps there, tick this.") },
+    { "walled", _("Secure Folder"), _("UniOS can't see into Samsung's Secure Folder, a work profile or a second user, and doesn't notice that something is missing there. Open the Secure Folder, choose the files, and move them out of it before you copy. If you have none, tick this.") },
+    { "notes", _("Notes are saved"), _("Samsung Notes keeps its notes in its private folder. In the app: choose all, Share or Save as file, to a folder of this phone. Or switch on its sync with Samsung Cloud. Then copy this phone once more. The same goes for every app that keeps its work to itself. If you use none, tick this.") },
+    { "folders", _("Games, app files"), _("Android lets nobody read the folders Android/data and Android/obb, so they are not on حق: downloads inside apps, offline maps, saved games. What you need from there, export from the app itself.") },
+    { "card", _("SD card is out"), _("An SD card is not copied. Take it out before the reset, or copy it to a computer. If there is none, tick this.") },
+    { "account", _("Google password"), _("Do you know the Google password of this phone? After a reset, Android asks for the account that was on it. Without its password the phone stays locked.") },
+    { "second", _("Second copy of حق"), _("When all phones are reset, حق has the only copy. If it breaks or is lost, everything is lost. Copy its folder Truth to a computer or a disk first.") },
 }
 
 --- The sandbox saves what its apps know in sealed files. Whether they are newer than the apps nobody can see from outside, so the date is shown.
@@ -120,8 +121,8 @@ end
 local function extra()
     local base = private()
     if not base then return {} end
-    local out, closed, odd = Truth.inside(base)
-    out.closed, out.odd = closed, odd
+    local out, closed, odd, keys = Truth.inside(base)
+    out.closed, out.odd, out.keys = closed, odd, keys
     if not parts then
         parts = {}
         for _i, a in ipairs(Truth.apps(ask("pm list packages -3 -f 2>/dev/null"))) do
@@ -251,7 +252,7 @@ function App:send()
             if not r then return self:failed(why) end
             t = read()
             local function some(list) return { n = #list, unpack(list, 1, 50) } end
-            t.result = { at = r.at, files = r.files, bytes = r.bytes, whole = Truth.whole(r), no_apps = r.no_apps, none = r.here == 0, odd = #r.odd, unread = some(r.unread), missing = some(r.missing), closed = some(r.closed), moving = some(r.moving) }
+            t.result = { at = r.at, files = r.files, bytes = r.bytes, whole = Truth.whole(r), no_apps = r.no_apps, none = r.here == 0, odd = #r.odd, keys = r.keys, unread = some(r.unread), missing = some(r.missing), closed = some(r.closed), moving = some(r.moving) }
             save(t)
         end)
     end)
@@ -347,8 +348,8 @@ function App:rows(t, kind)
     end
     local r = t.result
     if kind or not r then return out end
-    for _i, what in ipairs{ { "unread", _("could not be read") }, { "closed", _("folder is closed") }, { "missing", _("is not on حق") } } do
-        for _j, path in ipairs(r[what[1]]) do out[#out + 1] = { text = path, mandatory = what[2], callback = function() UIManager:show(InfoMessage:new{ text = path }) end } end
+    for _i, what in ipairs{ { "unread", _("not read") }, { "closed", _("closed") }, { "missing", _("missing") } } do
+        for _j, path in ipairs(r[what[1]]) do out[#out + 1] = { text = path:match("[^/]*$"), mandatory = what[2], callback = function() UIManager:show(InfoMessage:new{ text = path .. "\n\n" .. what[2] }) end } end
     end
     for _i, s in ipairs(STEPS) do
         local done = (t.done or {})[s[1]]
@@ -357,6 +358,7 @@ function App:rows(t, kind)
             local n, newest = App.memory(home())
             more = "\n\n" .. (n > 0 and T(_("%1 saved files are here, the newest of %2."), n, day(newest)) or _("No saved file is here."))
         end
+        if s[1] == "keys" and r.keys then more = "\n\n" .. T(_("Such files on this phone: %1."), r.keys) end
         out[#out + 1] = { text = s[2], mandatory = done and "✓" or _("open"), callback = function()
             UIManager:show(ConfirmBox:new{ text = s[2] .. "\n\n" .. s[3] .. more, ok_text = done and _("Not done yet") or _("Done"), ok_callback = function()
                 t = read()
@@ -378,19 +380,28 @@ function App:buttons(t, kind)
     return { { button(_("This phone is حق"), App.beTruth) }, { button(_("Copy this phone to حق"), App.send) }, { button(_("Bring files back from حق"), App.back) } }
 end
 
---- Once a second while something runs: only the text on top changes.
+--- Shows a new text on top. A copy takes hours, so nothing is painted for the same text or a window out of sight, and else only these lines.
+function App:say(text)
+    local win, head = self.window.moved_to or self.window, self.head
+    if win._minimized or text == head.text then return end
+    local before = head:getSize().h
+    head:setText(text)
+    if head:getSize().h ~= before then return self:again() end -- the list below moves
+    UIManager:setDirty(win, "ui", head.dimen:copy())
+end
+
+--- Every two seconds while something runs.
 function App:look()
     if not run then return end
     local mine = run
-    UIManager:scheduleIn(1, function()
+    UIManager:scheduleIn(2, function()
         if run ~= mine then return end
         local told = Truth.told(mine.state)
         local fresh = told and told.checked and not (self.told or {}).checked
         self.told = told
         if fresh then self:again()
         elseif self.window and self.head then
-            self.head:setText(App.headline(self:facts(), told, mine.kind))
-            UIManager:setDirty(self.window.moved_to or self.window, "ui")
+            self:say(App.headline(self:facts(), told, mine.kind))
         end
         self:look()
     end)

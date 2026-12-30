@@ -164,6 +164,7 @@ put(P .. "/files/songs/a.wav", "s") put(P .. "/files/matrix.csv", "m") put(P .. 
 local inside = {}
 for _, x in ipairs(T.inside(P)) do inside[#inside + 1] = x.path end
 check(table.concat(inside, " ") == "Inside UniOS/app_apps/IntelliJ/Projects/x/main.kt Inside UniOS/files/songs/a.wav Inside UniOS/files/matrix.csv", "what lies inside UniOS: " .. table.concat(inside, " "))
+check(select(4, T.inside(P)) == 1, "a key that stays is counted")
 check(T.store(H).phones[idA].checked, "حق knows when it was read back")
 
 -- the line breaks in the middle: حق is stopped, half a file lies there, and it goes on from it

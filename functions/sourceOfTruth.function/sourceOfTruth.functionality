@@ -42,7 +42,7 @@
 - Only "no such file" counts as deleted; any other error is "not read". Links and pipes are left out, and their number is said.
 - A folder that can't be read, also inside UniOS, means "not whole".
 - An app is all of its apk files (pm path), not base.apk alone.
-- Keys (.ssh, .git-credentials and the like) inside UniOS's private folder stay on their device. The code lies in the private folder, not in the settings.
+- Keys (.ssh, .git-credentials and the like) inside UniOS's private folder stay on their device; the person is told so before a reset, with their number. The code lies in the private folder, not in the settings.
 - A wrong code, or a new copy that is not through yet, takes the earlier result away.
 
 ## Translate

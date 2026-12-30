@@ -38,6 +38,23 @@ add("start", now, function()
     server = util.runInSubProcess(function() Truth.SPARE = 0 Truth.serve{ root = dir .. "/haqq/Truth", code = code, name = "حق", port = App._port } end)
     app:launchApp()
 end)
+add("painting", says("Choose what this phone is"), function()
+    UIManager:forceRePaint()
+    local seen, dirty = {}, UIManager.setDirty
+    UIManager.setDirty = function(_, w, mode, region) seen[#seen + 1] = region or false end
+    local first = app.head.text
+    app:say(first)
+    check(#seen == 0, "the same text paints nothing")
+    app:say((first:gsub("^One", "Two")))
+    check(#seen == 1 and seen[1] and seen[1].h == app.head:getSize().h and seen[1].h < app.window.dimen.h / 2, "a new text paints its own lines only")
+    app.window._minimized = true
+    app:say("unseen")
+    app.window._minimized = nil
+    check(#seen == 1, "nor a window out of sight")
+    UIManager.setDirty = dirty
+    app:say(("many words "):rep(200))
+    check(#app.head.text < 200, "more lines arrange the window anew")
+end)
 add("the choice", says("Choose what this phone is"), function()
     shot("choice")
     package.loaded.android = { app = { activity = { sdkVersion = 34 } }, jni = { context = function(_, _, f) return f({ callStaticBooleanMethod = function() return false end }) end } }
@@ -77,10 +94,17 @@ add("copied, steps open", says("steps are open"), function()
     os.execute("mkdir -p '" .. dir .. "/phone/Download/SandboxMemory'")
     put("phone/Download/SandboxMemory/org.x-2026-12-30-1200.memory", "sealed") put("phone/Download/SandboxMemory/note.txt", "x")
     check(App.memory(dir .. "/phone") == 1 and App.memory(dir .. "/haqq") == 0, "the sealed files of the sandbox")
-    for _, row in ipairs(app:rows(t)) do if row.text:find("sandbox") then row.callback() end end
+    t.result.keys = 2
+    for _, row in ipairs(app:rows(t)) do
+        check(util.utf8len and util.utf8len(row.text) <= 18 or #row.text <= 19, "a phone has room for " .. row.text)
+        if row.text:find("SSH") then row.callback() end
+    end
+    check(find(top(), "on this phone: 2"), "keys that stay are said")
+    UIManager:close(top())
+    for _, row in ipairs(app:rows(t)) do if row.text:find("Sandbox") then row.callback() end end
     check(find(top(), "1 saved files are here"), "with their date")
     UIManager:close(top())
-    t.done = { chats = true, codes = true, people = true, bank = true, sandbox = true, account = true, second = true, walled = true, notes = true, folders = true, card = true }
+    t.done = { chats = true, codes = true, people = true, bank = true, sandbox = true, account = true, second = true, walled = true, notes = true, folders = true, card = true, keys = true }
     check(App.headline(t):find("can be reset", 1, true), "all done")
     t.result.at = os.time() - 7200
     check(not App.headline(t):find("can be reset", 1, true) and App.headline(t):find("once more", 1, true), "an old copy is not enough")
