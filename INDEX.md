@@ -110,7 +110,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (228)
+## kos modules (230)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -122,6 +122,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until it is tap…
 - **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
+- **animations**: [frontend/apps/kos/animations.lua](frontend/apps/kos/animations.lua) — The animations of UniOS as formulas: plain data, one entry each, the first is the default (masih, 2026-12-30: one kind of animation for everything, made of mathematics; anybody ca…
 - **animator**: [frontend/apps/kos/animator.lua](frontend/apps/kos/animator.lua) — Animator: any text becomes an animation (functions/animator.function).
 - **appdrawer**: [frontend/apps/kos/appdrawer.lua](frontend/apps/kos/appdrawer.lua) — UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
 - **appicons**: [frontend/apps/kos/appicons.lua](frontend/apps/kos/appicons.lua) — One black-and-white vector icon for every app and every menu line of UniOS.
@@ -220,6 +221,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **lens**: [frontend/apps/kos/lens.lua](frontend/apps/kos/lens.lua) — Lens: what a keyboard covers stays visible, bent into the space that is left.
 - **lensview**: [frontend/apps/kos/lensview.lua](frontend/apps/kos/lensview.lua) — LensView: shows what UniOS's own keyboard covers, bent into the free space (apps/kos/lens.lua).
 - **lenswarp**: [frontend/apps/kos/lenswarp.lua](frontend/apps/kos/lenswarp.lua) — The pixel work of apps/kos/lens.lua on the processor, for screens that KOReader draws itself (LuaJIT). Android views and films use the same mapping as a shader on the graphics chi…
+- **letters**: [frontend/apps/kos/letters.lua](frontend/apps/kos/letters.lua) — Letters: a written formula as lines that can be chosen and stretched (functions/letters.function). Plain Lua; test: tests/kos/letterstest.lua.
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
 - **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
