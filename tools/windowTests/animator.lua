@@ -97,6 +97,10 @@ local steps = {
         end
         round({ [1] = true, [2] = true, [3] = true }) check(picked() == "lim", "lasso " .. picked()) shot("lasso")
         round({ [4] = true, [5] = true }, "swipe") check(picked() == "t=", "quick lasso " .. picked())
+        local function memory() for l in io.lines("/proc/self/status") do local k = l:match("^VmRSS:%s+(%d+)") if k then return tonumber(k) / 1024 end end end
+        local before
+        for i = 1, 20 do round({ [1] = true, [2] = true, [3] = true }) if i == 5 then before = memory() end end
+        check(memory() - before < 40, ("fifteen lassos keep no memory: %.0f MB"):format(memory() - before))
         tap(3, 3)
         drag({ 2, 2, 40, 2, 40, 30, 2, 30 }) check(picked() == "", "empty ground is nothing")
         -- pull the lower right corner of the index
