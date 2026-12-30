@@ -41,6 +41,17 @@ function Actions.android(what)
     return Actions.state().done == "1"
 end
 
+--- Tells the phone's one-hand mode (OneHand.kt) where UniOS's keys begin: its touch area is the strip above them.
+local told = 0
+function Actions.keys(place, high)
+    local r = place.visible and place.rect
+    -- a floating keyboard leaves the corner to the touch area
+    local top = r and r.y > 0 and r.y + r.h >= high * 0.95 and math.floor(r.y * 1000 / high) or 0
+    if not launcher or top == told then return end
+    told = top
+    launcher("thumbDo", "keys:" .. top)
+end
+
 local function UI() return require("ui/uimanager") end
 local function broadcast(name) UI():broadcastEvent(require("ui/event"):new(name)) return true end
 local function pointer() return require("apps/kos/pointer") end
@@ -109,6 +120,8 @@ local SYSTEM = {
     { "recents", _("Android apps"), "kos.menu.windows", _("Shows Android's own list of open apps."), needsPermission("recents") },
     { "androidHome", _("Android home"), "kos.menu.device", _("Goes to the phone's home screen."), needsPermission("home") },
     { "androidBack", _("Android back"), "kos.menu.android_back_button", _("Presses Android's back button, in any app."), needsPermission("back") },
+    { "oneHand", _("One hand"), "kos.menu.press", _("Opens or closes the touch area for the thumb, with a mouse pointer over every app."),
+        needsPermission("oneHand") },
     { "click", _("Click"), "kos.menu.press", _("Clicks where the pointer is."), function() return pointer().click(1) end },
     { "hold", _("Long press"), "kos.menu.long_press", _("A long press where the pointer is: menus and more choices."),
         function() return pointer().hold() end },
