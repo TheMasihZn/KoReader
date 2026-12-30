@@ -15,7 +15,7 @@ modules	Modules and updates	frontend/apps/kos/{modules,pieces,drive,packages,onl
 ai	ALM and the models	frontend/apps/kos/{alm,colabai,localmodel,gemma,aicluster,shellagent,shellguard,quisentence,quiwords,qui,actions,executor,dotpath}* plugins/alm.koplugin/ plugins/gemma.koplugin/ plugins/colabai.koplugin/ plugins/models.koplugin/ plugins/qui.koplugin/ plugins/terminal.koplugin/
 music	Music	frontend/apps/kos/music* plugins/music.koplugin/ plugins/djai.koplugin/
 telegram	Telegram	frontend/apps/kos/telegrambot* plugins/telegram.koplugin/
-connect	Connect	frontend/apps/kos/{zorinremote,linkproto,mesh,hostscreen,hostserver,everywhere}* plugins/connect.koplugin/ plugins/hostwindows.koplugin/ plugins/zorinremote.koplugin/
+connect	Connect	frontend/apps/kos/{zorinremote,linkproto,mesh,hostscreen,hostserver,everywhere,cluster}* plugins/connect.koplugin/ plugins/cluster.koplugin/ plugins/hostwindows.koplugin/ plugins/zorinremote.koplugin/
 lockscreen	Lock screen	frontend/apps/kos/lockface* plugins/lockscreen.koplugin/
 maths	Mathematics and simulations	frontend/apps/kos/{archimedes,arabicroot,azarnava,dice,dioderectifier,entropycalc,entropyframes,fourierseed,infocore,infospace,latex,livestate,mathc,nbody,phase,physlab,voxelroom}* plugins/{bodies,dice,dioderectifier,entropy,experiments,formulas,latexsymbols,latexview,lightlab,livestate,pendulums,phase,viewer3d,voxelroom}.koplugin/
 reader	Reading books	frontend/apps/reader/ frontend/document/ frontend/docsettings.lua frontend/readhistory.lua plugins/coverbrowser.koplugin/ plugins/japanese.koplugin/ plugins/kosync.koplugin/
