@@ -1,0 +1,30 @@
+# Function: installEverywhere.function
+
+## Input Contract
+
+- A package (.zip with a program) that the user installed on one device. At most 50 MB.
+- Q's folder, which all devices of the user share, and if there is one, a secured line between paired devices.
+- The cases: ["name", program, sha256] and ["parse", file name].
+
+## Output Contract
+
+The package lies in <Q>/packages/programs, and the program is installed on the other devices, or offered there.
+The cases give the name in the folder, and the program with the first 12 digits of the checksum, or null.
+
+## Execution Behavior
+
+1. After an installation the package is kept as <program>-<first 12 digits of its sha256>.zip, written as .qpart and renamed when whole.
+2. The device tells its paired devices the name and the whole checksum.
+3. A paired device that hears it gets the file, compares the checksum, installs, and says so in one message. No question.
+4. A device that only finds the file in the folder offers it in App installer: "From your other devices".
+5. A program removed or refused on a device does not come back there by itself.
+
+## Rules
+
+- A .zip has no signature and other apps can write into the folder. So nothing is installed only because it lies there.
+- Modules of UniOS (.qap) are signed. They lie in <Q>/packages, are checked by UniOS itself and need nothing of this.
+- The name in the folder comes from outside: letters, digits, _ and . only, never a path.
+
+## Translate
+
+Any language with sha256 and files. The line between the devices is not part of it: it sets `announce` and calls `arrived`.

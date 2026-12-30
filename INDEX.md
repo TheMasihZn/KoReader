@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (87)
+## Plugins and apps (88)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -47,6 +47,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Google Drive (Q)** (app): [plugins/gdrive.koplugin](plugins/gdrive.koplugin) — Sidebar-free Google Drive & Q workspace with show-path breadcrumb bar, Get answers from Drive / Ask Gemini, Suggest file moves, filter chips, and async rclone Google Drive sync.
 - **Gemma** (app): [plugins/gemma.koplugin](plugins/gemma.koplugin) — Chat with the Gemma running on your laptop (Ollama). The same conversation on the laptop and the phone. Replies can be read aloud, repeated and replayed from the cache, through Bl…
 - **Gestures**: [plugins/gestures.koplugin](plugins/gestures.koplugin) — This plugin provides gesture support.
+- **Windows elsewhere** (app): [plugins/hostwindows.koplugin](plugins/hostwindows.koplugin) — UniOS's windows on the screen of a computer, each one a window of that system, or this whole screen as one monitor. The programs keep running here.
 - **Hotkeys**: [plugins/hotkeys.koplugin](plugins/hotkeys.koplugin) — This plugin provides custom shortcut support for devices with physical keys.
 - **HTTP KOReader Inspector**: [plugins/httpinspector.koplugin](plugins/httpinspector.koplugin) — Allow browsing KOReader internal objects over HTTP. This is aimed at developers, and may pose some security risks. Only enable this on networks you can trust.
 - **Icons** (app): [plugins/icons.koplugin](plugins/icons.koplugin) — Draw icons, or correct the ones KOReader uses. Start from a blank page or trace over an existing icon, with lines, shapes and ready-made stamps. Saved icons replace the ones with…
@@ -107,7 +108,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (223)
+## kos modules (226)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -158,6 +159,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **entropyframes**: [frontend/apps/kos/entropyframes.lua](frontend/apps/kos/entropyframes.lua) — Entropy frames: a chain of states, one page for each, turned over in KOReader's own page browser (functions/entropyFrames.function).
 - **errorinbox**: [frontend/apps/kos/errorinbox.lua](frontend/apps/kos/errorinbox.lua) — Error inbox: every error lands in one append-only file, and "give me the errors" turns everything not yet handed over into ONE prompt for an LLM.
 - **eventreminders**: [frontend/apps/kos/eventreminders.lua](frontend/apps/kos/eventreminders.lua) — Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
+- **everywhere**: [frontend/apps/kos/everywhere.lua](frontend/apps/kos/everywhere.lua) — What is installed on one Q is installed on all of them (functions/installEverywhere.function). A program from a .zip is kept in <Q>/packages/programs, which every Q of the user ge…
 - **executor**: [frontend/apps/kos/executor.lua](frontend/apps/kos/executor.lua) — The one executor of UniOS: everything that comes in and everything that goes out passes here as a single signal.
 - **face**: [frontend/apps/kos/face.lua](frontend/apps/kos/face.lua) — The rules of UniOS's lock screen, the same as the phone's (IntellijCommunityAndroid, lockscreen/…/core; in words and with examples: functions/lockFace.function there). Nothing her…
 - **filegate**: [frontend/apps/kos/filegate.lua](frontend/apps/kos/filegate.lua) — Who may change permanent storage, and who did (functions/filePermission.function).
@@ -182,6 +184,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **gestureset**: [frontend/apps/kos/gestureset.lua](frontend/apps/kos/gestureset.lua) — One default set of edge gestures (`apps/kos/gestureset.lua`), applied to every surface that is placed on screen: the file browser and reader (through the Gestures plugin's default…
 - **guestwindow**: [frontend/apps/kos/guestwindow.lua](frontend/apps/kos/guestwindow.lua) — Puts something that was written for the whole screen into a window: the open book, and the Text editor.
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
+- **hostscreen**: [frontend/apps/kos/hostscreen.lua](frontend/apps/kos/hostscreen.lua) — Screens that are not there: each one is a window of its own on the system of whoever looks (functions/hostWindows.function).
+- **hostserver**: [frontend/apps/kos/hostserver.lua](frontend/apps/kos/hostserver.lua) — Carries UniOS's windows to a viewer on another system (functions/hostWindows.function). It listens on this device only (127.0.0.1): others reach it through a tunnel that knows who…
 - **httpadapter**: [frontend/apps/kos/httpadapter.lua](frontend/apps/kos/httpadapter.lua) — Plain HTTP in and out for the REST router: turns the text of one request into a router request, and the router's answer into the text of a response. The socket loop lives in the p…
 - **iconeditor**: [frontend/apps/kos/iconeditor.lua](frontend/apps/kos/iconeditor.lua) — The icon window: hold any icon of UniOS and it opens for that icon.
 - **iconfont**: [frontend/apps/kos/iconfont.lua](frontend/apps/kos/iconfont.lua) — All icons as one font: every icon is a character with an address that never changes (functions/iconFont.function).
@@ -392,7 +396,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (211)
+## Tools and tests (213)
 
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
@@ -502,6 +506,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/gemmaBridge/registry.py](tools/gemmaBridge/registry.py)
 - [tools/graph_memory.sh](tools/graph_memory.sh)
 - [tools/handFont.py](tools/handFont.py)
+- [tools/hostViewer/build.sh](tools/hostViewer/build.sh)
 - [tools/iconFont.lua](tools/iconFont.lua)
 - [tools/iconMeanings.lua](tools/iconMeanings.lua)
 - [tools/ja_keyboard_generate.py](tools/ja_keyboard_generate.py)
@@ -563,6 +568,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
+- [tools/windowTests/hostwindows.lua](tools/windowTests/hostwindows.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
 - [tools/windowTests/inside.lua](tools/windowTests/inside.lua)

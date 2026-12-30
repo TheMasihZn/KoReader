@@ -1121,7 +1121,11 @@ function UIManager:_checkTasks()
             -- NOTE: Said task's action might modify _task_queue.
             --       To avoid race conditions and catch new upcoming tasks during this call,
             --       we repeatedly check the head of the queue (c.f., #1758).
-            task.action(unpack(task.args, 1, task.args.n))
+            if task.action_in then -- UniOS: it belongs to a window on another system (apps/kos/hostscreen.lua)
+                task.action_in:run(task.action, unpack(task.args, 1, task.args.n))
+            else
+                task.action(unpack(task.args, 1, task.args.n))
+            end
         else
             -- As the queue is sorted in descending order, it's safe to assume all items are currently future tasks.
             wait_until = task_time

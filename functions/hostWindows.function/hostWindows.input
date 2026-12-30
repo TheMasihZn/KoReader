@@ -1,0 +1,4 @@
+["accept", "dGhlIHNhbXBsZSBub25jZQ=="]
+["same", "ABCD efgh", "abcd-efgh"]
+["same", "abc", "abd"]
+["same", "", ""]

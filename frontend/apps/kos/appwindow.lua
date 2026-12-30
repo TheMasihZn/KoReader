@@ -35,6 +35,12 @@ local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local Screen = Device.screen
 
+-- The screen on another system that this runs in, or nil (apps/kos/hostscreen.lua): its frame, title and ✕ are over there.
+local function hosted()
+    local HostScreen = package.loaded["apps/kos/hostscreen"]
+    return HostScreen and HostScreen.current
+end
+
 local AppWindow = InputContainer:extend{
     title = "",
     subtitle = nil,
@@ -55,7 +61,7 @@ local AppWindow = InputContainer:extend{
 -- Dragging the title bar pulls the window off the full screen: it floats under the finger
 -- (apps/kos/workspace.lua takes the rest of the drag, so it can be dropped on an edge to dock).
 function AppWindow:_pullOff(ges)
-    if ges.ges ~= "pan" or self.in_switcher == false or not (ges.start_pos and ges.pos and self.title_bar) then return false end
+    if hosted() or ges.ges ~= "pan" or self.in_switcher == false or not (ges.start_pos and ges.pos and self.title_bar) then return false end
     local bar = self.bar_rect
     if (self.ratio and self.ratio > 0) or ges.start_pos.y < bar.y or ges.start_pos.y > bar.y + bar.h
         or ges.start_pos.x < bar.x or ges.start_pos.x > bar.x + bar.w then return false end
@@ -98,6 +104,10 @@ end
 function AppWindow:_open(params)
     require("apps/kos/threefinger").install()
     require("apps/kos/windows").installClose()
+    if hosted() and params.in_switcher ~= false then
+        AppWindow.pending_target = nil
+        return package.loaded["apps/kos/hostscreen"].open(self, params)
+    end
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
     if not target and params.in_switcher ~= false then
@@ -183,7 +193,17 @@ function AppWindow:_layout()
     local show_home = self.home_button and not nav
     local use_win11 = true
     if G_reader_settings and G_reader_settings:readSetting("kos_win11_titlebar") == false then use_win11 = false end
-    if use_win11 then
+    local host = hosted()
+    if host then
+        self.title_bar = require("ui/widget/verticalspan"):new{ width = 0 }
+        self.title_bar.width = width
+        self.title_bar.getHeight = function() return 0 end
+        self.title_bar.getSize = function() return Geom:new{ w = width, h = 0 } end
+        self.title_bar.setTitle = function(_bar, text) host:setTitle(text) end
+        self.title_bar.setSubTitle = function() end
+        self.bar_low = false
+        host:setTitle(Windows.displayTitle(self))
+    elseif use_win11 then
         local ok, bar = pcall(function()
             return require("apps/kos/wintitlebar"):new(Windows.barOptions(self, {
                 width = width,
@@ -239,7 +259,7 @@ function AppWindow:_layout()
         margin = 0,
         bordersize = 0,
         background = Blitbuffer.COLOR_WHITE,
-        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low, not self.fit and self or nil),
+        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low, not self.fit and not host and self or nil),
     }
     self.nav_bar = nav
     if nav then
