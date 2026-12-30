@@ -343,8 +343,9 @@ function App:rows(t, kind)
             local n, b = 0, 0
             for _j, e in pairs(p.files) do n, b = n + 1, b + e.size end
             if n > 0 then
-                out[#out + 1] = { text = p.name, mandatory = p.checked and not next(p.broken) and T(_("%1 · read back %2"), amount(b), day(p.checked.at)) or T(_("%1 · not complete"), amount(b)), callback = function()
-                    UIManager:show(InfoMessage:new{ text = T(_("%1 files of %2 lie in the folder %3. Delete nothing in the folder %4: a file that several phones have lies there only once."), n, p.name, Truth.FOLDER .. "/" .. p.name, Truth.FOLDER) .. (next(p.broken) and "\n\n" .. _("Some copies are damaged. Copy that phone once more.") or "") })
+                local whole = p.checked and not next(p.broken)
+                out[#out + 1] = { text = p.name, mandatory = whole and "✓" or _("open"), callback = function()
+                    UIManager:show(InfoMessage:new{ text = amount(b) .. ", " .. (whole and T(_("read back %1"), day(p.checked.at)) or _("not complete")) .. "\n\n" .. T(_("%1 files of %2 lie in the folder %3. Delete nothing in the folder %4: a file that several phones have lies there only once."), n, p.name, Truth.FOLDER .. "/" .. p.name, Truth.FOLDER) .. (next(p.broken) and "\n\n" .. _("Some copies are damaged. Copy that phone once more.") or "") })
                 end }
             end
         end
