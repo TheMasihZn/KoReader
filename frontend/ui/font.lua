@@ -130,15 +130,27 @@ local Font = {
 
 -- UniOS writes in a hand of its own (tools/handFont.py, functions/handFont.function); what it has no letter for comes from
 -- the fallbacks above. Code and typed text keep letters of one width. Off: setting kos_hand_font = false.
-if G_reader_settings and G_reader_settings:nilOrTrue("kos_hand_font") then
-    local regular, bold = "./resources/icons/UniOSHand-Regular.ttf", "./resources/icons/UniOSHand-Bold.ttf"
+-- What the user wrote by hand is in a font of its own, which takes the place of this one (apps/kos/handletters.lua).
+local hand, moved = { regular = "NotoSans-Regular.ttf", bold = "NotoSans-Bold.ttf" }, {}
+function Font:useHand()
+    if not (G_reader_settings and G_reader_settings:nilOrTrue("kos_hand_font")) then return end
+    local ok, own = pcall(function() return require("apps/kos/handletters").files() end)
+    own = ok and own or {}
+    if not (own.Regular and pcall(Freetype.newFaceSize, own.Regular, 20) and pcall(Freetype.newFaceSize, own.Bold, 20)) then own = {} end -- damaged: UniOS must still start
+    local regular, bold = own.Regular or "./resources/icons/UniOSHand-Regular.ttf", own.Bold or "./resources/icons/UniOSHand-Bold.ttf"
     if util.fileExists(regular) and util.fileExists(bold) then
         _bold_font_variant[regular], _regular_font_variant[bold] = bold, regular
-        for use, file in pairs(Font.fontmap) do
-            Font.fontmap[use] = file == "NotoSans-Regular.ttf" and regular or file == "NotoSans-Bold.ttf" and bold or file
+        for use, file in pairs(self.fontmap) do
+            self.fontmap[use] = file == hand.regular and regular or file == hand.bold and bold or file
         end
+        -- a face made with an earlier file asks for its bold or another size later, when that file is gone
+        if hand.regular ~= regular and hand.regular:match("^[./]") then moved[hand.regular], moved[hand.bold] = regular, bold end
+        moved[regular], moved[bold] = nil, nil
+        for old, new in pairs(moved) do moved[old] = moved[new] or new end
+        hand = { regular = regular, bold = bold }
     end
 end
+Font:useHand()
 
 if G_reader_settings and G_reader_settings:has("font_ui_fallbacks") then
     local additional_fallbacks = G_reader_settings:readSetting("font_ui_fallbacks")
@@ -291,6 +303,7 @@ function Font:getFace(font, size, faceindex)
     if not realname then
         realname = font
     end
+    realname = moved[realname] or realname
 
     -- Avoid emboldening already bold fonts
     local is_real_bold = self:isRealBoldFont(realname)

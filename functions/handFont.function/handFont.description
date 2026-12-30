@@ -5,6 +5,7 @@ system"; as near as possible to writing by hand; ∞ wide, each loop as large as
 
 - Kind: work
 - Code: tools/handFont.py, resources/icons/UniOSHand-Regular.ttf, resources/icons/UniOSHand-Bold.ttf, frontend/ui/font.lua, frontend/apps/kos/quicktiles.lua
+- Changed by: myHand (the user's own handwriting takes the place of these glyphs)
 - Used by: every text of UniOS except code and typed text, which keep letters of one width; setting kos_hand_font (tile Handwriting, after a restart)
 - Translations: Android screens and web programs, in the private repository IntellijCommunityAndroid (motion/src/main/res/font, apps/web-runtime)
 - Check: python3 tests/kos/handfonttest.py

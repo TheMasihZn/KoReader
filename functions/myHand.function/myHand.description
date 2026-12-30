@@ -1,0 +1,11 @@
+The font of UniOS in the user's own hand: write each character once, and every text of the system is written with it.
+
+Why: masih, 2026-12-30: "put the whole font in front of me, ask me to write it by hand, and replace the characters with whatever
+I wrote; every letter is a word too, whose font is its icon, and icons can be made this way, with Fourier"; and to stretch them.
+
+- Kind: work
+- Code: frontend/apps/kos/handletters.lua, frontend/apps/kos/handslots.lua, plugins/handwriting.koplugin/main.lua, tools/handSlots.py, tools/handPage/page.html, tools/handPage/build.py, tools/handLetters.lua, frontend/ui/font.lua, frontend/apps/kos/iconfont.lua
+- Places: tools/handSlots.py is the list of what to write; tools/handPage the same board as a web page; tools/handLetters.lua makes the fonts on a computer
+- Uses: handFont (the font it changes, and its strokes as examples), iconFont and wordCharacter (every letter has an address and an icon)
+- Translations: tools/handPage/page.html writes the terms in JavaScript
+- Check: luajit tests/kos/handletterstest.lua; python3 tools/handSlots.py --check; KO_RUN=<koreader-linux> tools/windowTests/run.sh handwriting

@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (91)
+## Plugins and apps (92)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -50,6 +50,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Google Drive (Q)** (app): [plugins/gdrive.koplugin](plugins/gdrive.koplugin) — Sidebar-free Google Drive & Q workspace with show-path breadcrumb bar, Get answers from Drive / Ask Gemini, Suggest file moves, filter chips, and async rclone Google Drive sync.
 - **Gemma** (app): [plugins/gemma.koplugin](plugins/gemma.koplugin) — Chat with the Gemma running on your laptop (Ollama). The same conversation on the laptop and the phone. Replies can be read aloud, repeated and replayed from the cache, through Bl…
 - **Gestures**: [plugins/gestures.koplugin](plugins/gestures.koplugin) — This plugin provides gesture support.
+- **Handwriting** (app): [plugins/handwriting.koplugin](plugins/handwriting.koplugin) — The font of UniOS in your own hand. One character after another stands before you, you write it, and from then on every text of UniOS is written with it. What you don't write stay…
 - **Windows elsewhere** (app): [plugins/hostwindows.koplugin](plugins/hostwindows.koplugin) — UniOS's windows on the screen of a computer, each one a window of that system, or this whole screen as one monitor. The programs keep running here.
 - **Hotkeys**: [plugins/hotkeys.koplugin](plugins/hotkeys.koplugin) — This plugin provides custom shortcut support for devices with physical keys.
 - **HTTP KOReader Inspector**: [plugins/httpinspector.koplugin](plugins/httpinspector.koplugin) — Allow browsing KOReader internal objects over HTTP. This is aimed at developers, and may pose some security risks. Only enable this on networks you can trust.
@@ -111,7 +112,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (229)
+## kos modules (231)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -189,6 +190,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **gestureforward**: [frontend/apps/kos/gestureforward.lua](frontend/apps/kos/gestureforward.lua) — Lets your Gestures (Settings › Taps and gestures) work while a UniOS app window is open.
 - **gestureset**: [frontend/apps/kos/gestureset.lua](frontend/apps/kos/gestureset.lua) — One default set of edge gestures (`apps/kos/gestureset.lua`), applied to every surface that is placed on screen: the file browser and reader (through the Gestures plugin's default…
 - **guestwindow**: [frontend/apps/kos/guestwindow.lua](frontend/apps/kos/guestwindow.lua) — Puts something that was written for the whole screen into a window: the open book, and the Text editor.
+- **handletters**: [frontend/apps/kos/handletters.lua](frontend/apps/kos/handletters.lua) — The font of UniOS in the user's own hand (functions/myHand.function).
+- **handslots**: [frontend/apps/kos/handslots.lua](frontend/apps/kos/handslots.lua) — Made by tools/handSlots.py, which says what is what. Do not change it here.
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 - **hostscreen**: [frontend/apps/kos/hostscreen.lua](frontend/apps/kos/hostscreen.lua) — Screens that are not there: each one is a window of its own on the system of whoever looks (functions/hostWindows.function).
 - **hostserver**: [frontend/apps/kos/hostserver.lua](frontend/apps/kos/hostserver.lua) — Carries UniOS's windows to a viewer on another system (functions/hostWindows.function). It listens on this device only (127.0.0.1): others reach it through a tunnel that knows who…
@@ -402,7 +405,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (222)
+## Tools and tests (226)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -513,6 +516,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/gemmaBridge/registry.py](tools/gemmaBridge/registry.py)
 - [tools/graph_memory.sh](tools/graph_memory.sh)
 - [tools/handFont.py](tools/handFont.py)
+- [tools/handLetters.lua](tools/handLetters.lua)
+- [tools/handPage/build.py](tools/handPage/build.py)
+- [tools/handSlots.py](tools/handSlots.py)
 - [tools/hostViewer/build.sh](tools/hostViewer/build.sh)
 - [tools/iconFont.lua](tools/iconFont.lua)
 - [tools/iconMeanings.lua](tools/iconMeanings.lua)
@@ -583,6 +589,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
+- [tools/windowTests/handwriting.lua](tools/windowTests/handwriting.lua)
 - [tools/windowTests/hostwindows.lua](tools/windowTests/hostwindows.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
