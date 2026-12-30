@@ -14,7 +14,8 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         again = function(sim, data) end,               -- optional: puts that back into a fresh simulation
         before = function(record) end,                 -- optional: before the kept settings are taken over
         params = specs, values = cfg,                  -- optional: what can be set, for apps/kos/ui/controls.lua
-        changed = function(sim, key) return new_sim end, -- after each change; returns a new sim to start again with
+        changed = function(sim, key) return new_sim, other end, -- after each change; returns a new sim to start again with; other = true: `params`
+                                                       -- holds other controls now
         fps = 4,                                       -- e-ink friendly
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
         zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
@@ -153,8 +154,12 @@ function SimWindow.open(o)
             state.panel = require("apps/kos/ui/controls").new{
                 width = width, height = height, specs = o.params, state = o.values, show_parent = win,
                 changed = function(key)
-                    local ok, new_sim = pcall(o.changed, state.sim, key)
+                    local ok, new_sim, other = pcall(o.changed, state.sim, key)
                     if ok and new_sim then state.sim = new_sim end
+                    if ok and other then UIManager:nextTick(function() -- not while the finger is still on the old ones
+                        state.panel = nil
+                        if not window.closed then window:refresh() end
+                    end) end
                     keepSoon()
                     local okp, new_scene = pcall(o.scene, state.sim)
                     if okp and state.picture then

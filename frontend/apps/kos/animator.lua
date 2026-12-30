@@ -7,6 +7,7 @@ letters, so the letters themselves can always be read. Kept are only the changes
 
     local fire = Animator.fire(n, heat, formula)   all frames, as changes; heat 1 to 9; formula: apps/kos/animations.lua, the first when left out
     fire[k]                                 the change that makes frame k out of frame k - 1 (frame 0 is dark), see `pack`
+    fire.jump                               of a formula from a file: so many cells don't go on by themselves from the last frame to the first
     fire.from, fire.back                    after the last frame comes frame `from` again, by the change `back`: no seam is seen
     Animator.play(fire)                     a player: .k, .level[1 .. n*n] (0 = no fire … 3), :step()
     Animator.show(player, w, h, size, put)  the mask over w by h pixels: put(x, y, width, height, heat 0 … 12) for each piece
@@ -55,6 +56,7 @@ function Animator.apply(level, change)
     end
 end
 
+--- A formula from a file (apps/kos/formulafield.lua) computes its frames itself: formula.burn(n, heat, show), the same u.
 --- The frames themselves, heat 0 to 255: `show(k, u)` for frame 1 .. the last one, u[(y - 1) * n + x]; u is only good until show returns.
 -- The sparks repeat after `frames` * n frames. Heat is lost all the time, so what was before is forgotten and the fire repeats with them.
 function Animator.burn(n, heat, formula, show)
@@ -104,13 +106,14 @@ function Animator.fire(n, heat, formula)
     local fire, dark = { n = n, heat = heat, id = formula.id, from = 1 }, {}
     for i = 1, n * n do dark[i] = 0 end
     local before, start = dark, nil
-    Animator.burn(n, heat, formula, function(k, u)
+    local function show(k, u)
         local now = {}
         for i = 1, #u do now[i] = math.min(3, floor(u[i] * formula.bright / 256)) end
         fire[k] = Animator.pack(before, now)
         start = start or now
         before = now
-    end)
+    end
+    if formula.burn then fire.jump = formula.burn(n, heat, show) else Animator.burn(n, heat, formula, show) end
     fire.back = Animator.pack(before, start) -- from the last frame to the first
     return fire
 end

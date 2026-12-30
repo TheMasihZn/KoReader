@@ -159,6 +159,68 @@ local steps = {
         check(w.nb_pages == 64, "one page for each frame: " .. tostring(w.nb_pages))
         shot("frames")
     end,
+    function() -- animations of one's own (apps/kos/formulafield.lua)
+        local folder = require("apps/kos/qfractal").here() .. "/formulas"
+        require("util").makePath(folder)
+        for name, text in pairs{ waves = "# Waves\nspeed = 2\nlight = 0.5 + 0.5·sin(2·π·(3·x + speed·t))\n", heavy = "light = nothing\n",
+            numbers = "# Numbers\na = 2\nb = a·3\n" } do
+            require("util").writeToFile(text, folder .. "/" .. name .. ".formulas")
+        end
+        for _ = 1, 9 do
+            local d = UIManager:getTopmostVisibleWidget()
+            if d and d.nb_pages then UIManager:close(d) end
+        end
+        window:close()
+        open()
+        check(record():match(".*\n%l+ (%w+)") == "fire", "the fire is the one that is seen by itself")
+        press("Parameters")
+    end,
+    function()
+        local panel = look(window, function(w) return w.specs and w.items end, 0)
+        local c = panel.items[3]
+        check(table.concat(c.spec.options, " ") == "Fire waves", "to choose from: " .. table.concat(c.spec.options, " "))
+        check(#panel.items == 4 and panel.items[4].spec.key == "heat", "the fire has its heat")
+        panel:set(c, "waves")
+    end,
+    function()
+        local panel = look(window, function(w) return w.specs and w.items end, 0)
+        check(#panel.items == 4 and panel.items[4].spec.name == "speed", "the waves have their speed")
+        shot("waves-parameters")
+        panel:set(panel.items[4], 3)
+        press("Formulas")
+        for _ = 1, 5 do press("Step") end
+        shot("waves")
+        window:close()
+        check(record():match(".*\n%l+ (%w+)"):find("^f%d+$"), "the waves are in the record")
+        open()
+        check(kept().values.formula == "waves" and kept().values["in waves speed"] == 3 and kept().data.k == 6, "left with the waves, back with the waves")
+        window:close()
+        require("os").remove(require("apps/kos/qfractal").here() .. "/formulas/waves.formulas")
+        local H = require("apps/kos/filehandlers")
+        H:openWith(H:forFile(file)[1], file)
+    end,
+    function()
+        window = require("apps/kos/windows").list[1]
+        press("Step")
+        check(window.title == "Animator", "a record plays without its formula")
+        shot("without")
+        window:close()
+        local H, path = require("apps/kos/filehandlers"), require("apps/kos/qfractal").here() .. "/waves two.formulas"
+        require("util").writeToFile("light = x·t\n", path)
+        H:openWith(H:forFile(path)[1], path)
+    end,
+    function()
+        window = require("apps/kos/windows").list[1]
+        check(window.title == "Animator" and kept, "an animation opens in the Animator")
+        shot("file-formula")
+        window:close()
+        local H, path = require("apps/kos/filehandlers"), require("apps/kos/qfractal").here() .. "/formulas/numbers.formulas"
+        H:openWith(H:forFile(path)[1], path)
+    end,
+    function()
+        window = require("apps/kos/windows").list[1]
+        check(window.title == "Numbers", "other formulas still open in Formulas: " .. tostring(window.title))
+    end,
 }
 local i = 0
 local function go()
