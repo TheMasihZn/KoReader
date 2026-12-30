@@ -145,13 +145,13 @@ function head() {
   const s = slots[at], n = slots.filter(x => written(x.k)).length;
   $("ref").replaceChildren(); s.d.forEach(w => path($("ref"), w, "", 8.2)); $("ref").setAttribute("viewBox", `${s.w / 2 - 65} -100 130 140`);
   $("name").textContent = s.n;
-  $("hint").textContent = s.c === "⇒" ? "هر شکلی که خودت می‌خواهی" : s.g === "persian" && s.u ? (s.u.includes(" ") ? "بدون نقطه، برای " + s.u : "") + (s.j ? (s.u.includes(" ") ? "؛ " : "") + "روی خط نارنجی به حرف کناری وصل می‌شود" : "") : "";
+  $("hint").textContent = s.c === "∴" ? "هر شکلی که خودت می‌خواهی" : s.g === "persian" && s.u ? (s.u.includes(" ") ? "بدون نقطه، برای " + s.u : "") + (s.j ? (s.u.includes(" ") ? "؛ " : "") + "روی خط نارنجی به حرف کناری وصل می‌شود" : "") : "";
   $("count").textContent = n.toLocaleString("fa") + " از " + slots.length.toLocaleString("fa");
   const r = mine.get(s.k);
   $("wide").value = r?.wide ?? 100; $("high").value = r?.high ?? 100; $("soft").value = r?.soft ?? 20;
   for (const id of ["wide", "high", "soft", "undo", "clear"]) $(id).disabled = !r?.raw.length;
 }
-const LINES = ["⇒t=∞", "⇒∞=t=0", "⇒∞=0"], ofChar = new Map(slots.map(s => [s.c, s]));
+const LINES = ["∴t=∞", "∴∞=t=0", "∴∞=0"], ofChar = new Map(slots.map(s => [s.c, s]));
 function words() {
   const v = $("words"); v.replaceChildren();
   const row = (chars, x, y, size) => {

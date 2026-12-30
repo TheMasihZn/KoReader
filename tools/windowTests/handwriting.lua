@@ -43,13 +43,13 @@ local steps = {
     function() stroke{ { 60, -60 }, { 75, -48 }, { 90, -34 }, { 75, -20 }, { 60, -8 } } end,
     function()
         local L = H.letters()
-        check(#L:raw("u21D2") == 2, "two strokes are kept: " .. #L:raw("u21D2"))
+        check(#L:raw("u2234") == 2, "two strokes are kept: " .. #L:raw("u2234"))
         shot("written")
         press("Next")
         check(board().slot.k == Slots[2].k, "the next one")
         press("Previous")
         press("Undo")
-        check(#L:raw("u21D2") == 1, "one stroke taken back")
+        check(#L:raw("u2234") == 1, "one stroke taken back")
     end,
     function() stroke{ { 60, -60 }, { 75, -48 }, { 90, -34 }, { 75, -20 }, { 60, -8 } } end,
     function() -- the rest by another hand than the font's
@@ -74,8 +74,8 @@ local steps = {
     function() end,
     function()
         local I = require("apps/kos/iconfont")
-        check(I.char("letter.پ") and I.char("letter.⇒") and not I.char("letter.A"), "every written letter has its icon and address")
-        U:show(require("ui/widget/infomessage"):new{ text = "سلام مسیح، پژوهش هیچ چای گرگ ققنوس ۱۲۳\nlim t→∞ t=t ⇒ t=∞ ⇒ ∞=t=0\n" .. (I.char("letter.پ") or "") .. (I.char("letter.⇒") or "") })
+        check(I.char("letter.پ") and I.char("letter.∴") and not I.char("letter.A"), "every written letter has its icon and address")
+        U:show(require("ui/widget/infomessage"):new{ text = "سلام مسیح، پژوهش هیچ چای گرگ ققنوس ۱۲۳\nlim t→∞ t=t ∴ t=∞ ∴ ∞=t=0\n" .. (I.char("letter.پ") or "") .. (I.char("letter.∴") or "") })
         shot("text")
         local L = H.letters()
         for _, s in ipairs(Slots) do if L:get(s.k) then L:clear(s.k) end end
