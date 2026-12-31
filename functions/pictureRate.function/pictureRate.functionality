@@ -23,7 +23,7 @@ Pictures a second, and for each picture how many frames are to be computed. The 
 5. The user's own number ("Pictures per second" under Parameters, the first choice is the screen's) counts for all simulations, setting kos_pictures.
 6. E-ink keeps its own rate, 3 to 12 as the program says, and a frame is as long as one of its pictures.
 7. For a picture only what changed is painted: the picture, the lines whose words are others, and the control for time; and only this part is sent to
-   the screen. When something lies on it, or the number or the height of the lines changes, the whole window is painted.
+   the screen (Sky.only). When something lies on it, or the number or the height of the lines changes, the whole window is painted.
 8. Paused: no timer. A window that nobody sees computes nothing and looks twice a second whether it is seen again. While a finger is on the control for
    time it stands. The time of standing is not made up for.
 
