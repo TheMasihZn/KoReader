@@ -336,7 +336,9 @@ local function padClass()
     -- touches there reach it. A drag that starts on the strip still moves the text cursor.
     function Pad:covers()
         local d, h = self.dimen, self:stripH()
-        return d and h > 0 and { { x = d.x, y = d.y + self.strip_y, w = self.w, h = h } } or {}
+        local out = d and h > 0 and { { x = d.x, y = d.y + self.strip_y, w = self.w, h = h } } or {}
+        if self.above and GapPad.above then out[#out + 1] = self.above end
+        return out
     end
 
     function Pad:paintTo(bb, x, y)
@@ -344,6 +346,10 @@ local function padClass()
         local p = Style.painter(bb, x, y)
         if require("apps/kos/lensview").active() then -- else two pictures would mix between the keys
             bb:paintRect(x, y + (self.strip_y or 0), self.w, self:stripH(), require("ffi/blitbuffer").COLOR_WHITE)
+        end
+        self.above = nil
+        if GapPad.above then -- something else shares the room (the small picture of the endless table): { paint(bb, x, y, w, h) -> its place, touch(ges) }
+            self.above = GapPad.above:paint(bb, x, y, self.w, self.strip_y - Style.size(GapPad.KEY_GAP))
         end
         local radius, icon = Style.size(8), Style.dp(20)
         for i, r in ipairs(self.rects) do
@@ -401,6 +407,11 @@ local function padClass()
         if event.handler ~= "onGesture" or not self.on or not self.field then return false end
         local ges = event.args[1]
         local kind = ges.ges
+        local at, m = ges.start_pos or ges.pos, self.above
+        if m and GapPad.above and (self.on_above or at.x >= m.x and at.x < m.x + m.w and at.y >= m.y and at.y < m.y + m.h) then
+            self.on_above = kind == "pan" or kind == "hold_pan" or kind == "inward_pan" or kind == "outward_pan" or nil
+            return GapPad.above:touch(ges)
+        end
         if kind == "pan" then
             self:drag(ges)
         elseif kind == "pan_release" or kind == "swipe" then

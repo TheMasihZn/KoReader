@@ -12,9 +12,9 @@ with at least three derivatives for p >= 4. edge = the part of the width that is
 
     WallMap.lens(S, W, edge, p)          { x(s), s(x), slope(s) }
     WallMap.wrap(t, n)                   t as the shortest way round n
-    WallMap.wall(o)                      what stands where: o = { count, cw, ch, W, H, sheets = { { id, col, t, w, h }, … } }: `count` icons in
-                                         cells of cw x ch, columns filled from the lower end up; sheets in lanes of their own beside column
-                                         `col`, their middle at height t; two that would overlap get a lane each
+    WallMap.wall(o)                      what stands where: o = { count, cw, ch, W, H, sheets = { { id, c, r, w, h }, … }, hide, rows, cols, need }:
+                                         sheets on whole cells of cw x ch, their upper left one at column c, row r, or the nearest place that
+                                         is free; the `count` icons in the cells that are left; hide[i]: that one is open as a sheet
         wall.S, T, cols, rows, sheets    each sheet with s, t: its middle
         wall:place(i), wall:at(s, t)     the middle of a cell; what stands at a place: { sheet, dx, dy } from its middle, or { i }, or {}
     WallMap.near(wall, s, t)             1 where a sheet stands straight ahead, 0 far from every one, smooth between
@@ -74,49 +74,55 @@ end
 local Wall = {}
 Wall.__index = Wall
 
+-- masih, 2026-12-31, 13:30: a program opens in the place of its icon. The icons around it are not deformed, they move to other cells and make
+-- room; when it closes they close up again. So a sheet covers whole cells, and the icons go on around it like words around a picture: columns
+-- from the lower end up, in their order.
 function WallMap.wall(o)
-    local cw, ch, W, H, count = o.cw, o.ch, o.W, o.H, o.count
-    local need = o.need or 0
-    for _i, p in ipairs(o.sheets) do need = max(need, p.h) end
-    local rows = max(ceil(1.1 * H / ch), ceil(1.3 * need / ch), floor(math.sqrt(count * cw * H / ch / W)), 1)
+    local cw, ch, W, H, hide = o.cw, o.ch, o.W, o.H, o.hide or {}
+    local tall, wide, covered, count = 0, 0, 0, 0
+    for _i, p in ipairs(o.sheets) do
+        p.n, p.m = ceil(p.w / cw), ceil(p.h / ch)
+        tall, wide, covered = max(tall, p.m), max(wide, p.n), covered + p.n * p.m
+    end
+    for i = 1, o.count do if not hide[i] then count = count + 1 end end
+    tall = max(tall, o.need or 0)
+    local rows = max(ceil(1.1 * H / ch), tall + 1, floor(math.sqrt(count * cw * H / ch / W)), 1)
     -- a wall that was once laid out keeps its height as long as it fits: what stands on it stays where it is
     if o.rows and o.rows >= rows then rows = o.rows end
-    local cols = max(ceil(count / rows), ceil(1.1 * W / cw))
-    local wall = setmetatable({ cw = cw, ch = ch, count = count, rows = rows, cols = cols, T = rows * ch, seg = {}, sheets = {} }, Wall)
-    local s = 0
-    for c = 0, cols - 1 do
-        wall.seg[#wall.seg + 1] = { col = c, s = s, w = cw }
-        s = s + cw
-        local lanes = {}
-        for _i, p in ipairs(o.sheets) do
-            if min(p.col, cols - 1) == c then
-                local lane
-                for _j, l in ipairs(lanes) do
-                    local free = true
-                    for _k, q in ipairs(l) do if abs(wrap(q.t - p.t, wall.T)) < (q.h + p.h) / 2 - 1 then free = false break end end
-                    if free then lane = l break end
-                end
-                if not lane then lane = {} lanes[#lanes + 1] = lane end
-                lane[#lane + 1] = p
-            end
-        end
-        for _j, l in ipairs(lanes) do
-            local w = 0
-            for _k, p in ipairs(l) do w = max(w, p.w) end
-            for _k, p in ipairs(l) do
-                wall.sheets[#wall.sheets + 1] = { id = p.id, col = c, s = s + floor(w / 2), t = p.t % wall.T, w = p.w, h = p.h }
-            end
-            wall.seg[#wall.seg + 1] = { after = c, s = s, w = w }
-            s = s + w
-        end
+    local cols = max(ceil((count + covered) / rows), ceil(1.1 * W / cw), wide + 1, o.cols or 0)
+    local wall, taken
+    local function free(c, r, p)
+        for i = 0, p.n - 1 do for j = 0, p.m - 1 do if taken[(c + i) % cols * rows + (r + j) % rows] then return false end end end
+        return true
     end
-    wall.S = s
+    while not wall do
+        wall, taken = setmetatable({ cw = cw, ch = ch, count = o.count, rows = rows, cols = cols, S = cols * cw, T = rows * ch, seg = {}, sheets = {}, cell = {}, icon = {} }, Wall), {}
+        for _i, p in ipairs(o.sheets) do -- where it wants to be, else the nearest free place
+            local best, c0, r0
+            for c = 0, cols - 1 do for r = 0, rows - 1 do
+                local far = (wrap(c - p.c, cols) * cw) ^ 2 + (wrap(r - p.r, rows) * ch) ^ 2
+                if (not best or far < best) and free(c, r, p) then best, c0, r0 = far, c, r end
+            end end
+            if not best then wall = nil break end
+            for i = 0, p.n - 1 do for j = 0, p.m - 1 do taken[(c0 + i) % cols * rows + (r0 + j) % rows] = true end end
+            wall.sheets[#wall.sheets + 1] = { id = p.id, c = c0, r = r0, s = floor((c0 + p.n / 2) * cw) % wall.S, t = floor((r0 + p.m / 2) * ch) % wall.T, w = p.w, h = p.h }
+        end
+        if not wall then cols = cols + 1 end
+    end
+    for c = 0, cols - 1 do wall.seg[c + 1] = { col = c, s = c * cw, w = cw } end
+    local at = 0
+    for i = 1, o.count do if not hide[i] then
+        while taken[floor(at / rows) * rows + rows - 1 - at % rows] do at = at + 1 end
+        local k = floor(at / rows) * rows + rows - 1 - at % rows
+        wall.cell[i], wall.icon[k] = k, i
+        at = at + 1
+    end end
     return wall
 end
 
-function Wall:place(i) -- i from 1
-    local c, r = floor((i - 1) / self.rows), self.rows - 1 - (i - 1) % self.rows
-    for _j, g in ipairs(self.seg) do if g.col == c then return g.s + self.cw / 2, (r + 0.5) * self.ch end end
+function Wall:place(i) -- i from 1; nil for one that is open as a sheet
+    local k = self.cell[i]
+    if k then return (floor(k / self.rows) + 0.5) * self.cw, (k % self.rows + 0.5) * self.ch end
 end
 
 function Wall:segment(s)
@@ -131,10 +137,8 @@ function Wall:at(s, t)
         local dx, dy = wrap(s - p.s, self.S), wrap(t - p.t, self.T)
         if abs(dx) <= p.w / 2 and abs(dy) <= p.h / 2 then return { sheet = p, dx = dx, dy = dy } end
     end
-    local g = self:segment(s)
-    if not g.col then return {} end
-    local i = g.col * self.rows + self.rows - floor((t % self.T) / self.ch)
-    return i <= self.count and { i = i } or {}
+    local i = self.icon[min(self.cols - 1, floor(s % self.S / self.cw)) * self.rows + min(self.rows - 1, floor(t % self.T / self.ch))]
+    return i and { i = i } or {}
 end
 
 function WallMap.near(wall, s, t)
@@ -243,14 +247,17 @@ end
 ---------------------------------------------------------------- the lens of two fingers
 
 --- masih, 2026-12-31: zooming lays a lens on the table; its middle is what lies between the fingers, its length and dioptre come from the gesture.
--- x, y = its middle on the screen, r = how far it reaches, goal = how many times larger the middle is (below 1: the opposite lens). The curve
--- itself is Space:lens (ui/manifold.lua); the edges of the screen stay. `under` = the bend of the pins, which comes after it, or nil.
+-- x, y = its middle on the screen, r = how far it reaches, goal = how many times larger the middle shall be (below 1: the opposite lens); no
+-- range, B.reached = what the screen has room for. The curve itself is Space:lens (ui/manifold.lua); the edges of the screen stay. `under` = the bend of the pins, which comes after it, or nil.
 -- mesh(step) = { [2 k], [2 k + 1] }: the places it comes from, every `step` pixels, for whole pictures.
 function WallMap.magnify(x, y, r, goal, W, H, under)
     local space = require("apps/kos/ui/manifold").space({ x = 0, y = 0, w = W, h = H })
     x, y = max(1, min(W - 1, x)), max(1, min(H - 1, y))
     local steps = space:lens({ { x - r, y }, { x + r, y } }, { { x - r * goal, y }, { x + r * goal, y } })
-    local B = { W = W, H = H, under = under, lens = true }
+    local h, a, b = 0.25, { x, y }, { x, y }
+    a[1], a[2] = space:toScreen(x - h, y - h)
+    b[1], b[2] = space:toScreen(x + h, y + h)
+    local B = { W = W, H = H, under = under, lens = true, reached = math.sqrt(max(1e-9, (b[1] - a[1]) * (b[2] - a[2]))) / 2 / h }
     function B.gain(u, v) return space:enlarged(steps, u, v) end
     function B.forward(u, v)
         if u < 0 or u > W or v < 0 or v > H then return u, v end
@@ -267,11 +274,32 @@ function WallMap.magnify(x, y, r, goal, W, H, under)
         local nx, ny, t = ceil(W / step), ceil(H / step), {}
         for j = 0, ny do for i = 0, nx do
             local k = 2 * (j * (nx + 1) + i)
-            t[k], t[k + 1] = space:toSource(i * step, j * step) -- a little beyond the edge the mirror images go on
+            t[k], t[k + 1] = space:toSource(i * step, j * step, 0.02) -- a little beyond the edge the mirror images go on
         end end
         return t, nx, ny
     end
     return B
+end
+
+--- The nearest place for r = { x, y, w, h } inside W x H where it lies on none of the others, or nil. It touches the edges of what is in its
+-- way, so only those have to be tried.
+function WallMap.free(r, others, W, H)
+    local xs, ys, bx, by, best = { max(0, min(W - r.w, r.x)), 0, W - r.w }, { max(0, min(H - r.h, r.y)), 0, H - r.h }, nil, nil, 1 / 0
+    for _i, o in ipairs(others) do
+        xs[#xs + 1], xs[#xs + 2] = o.x - r.w, o.x + o.w
+        ys[#ys + 1], ys[#ys + 2] = o.y - r.h, o.y + o.h
+    end
+    for _i, x in ipairs(xs) do for _j, y in ipairs(ys) do
+        local far = (x - r.x) ^ 2 + (y - r.y) ^ 2
+        if far < best and x >= 0 and y >= 0 and x + r.w <= W and y + r.h <= H then
+            local clear = true
+            for _k, o in ipairs(others) do
+                if x < o.x + o.w and o.x < x + r.w and y < o.y + o.h and o.y < y + r.h then clear = false break end
+            end
+            if clear then bx, by, best = x, y, far end
+        end
+    end end
+    return bx, by
 end
 
 return WallMap
