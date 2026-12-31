@@ -80,4 +80,16 @@ function M.tell(package, action, extras)
     end)
 end
 
+--- Starts whatever answers an intent: its action, and texts to go with it.
+function M.start(action, extras)
+    return java(function(call, str, activity, new)
+        local intent = new("android/content/Intent", action)
+        if not intent then return end
+        for name, text in pairs(extras or {}) do
+            call(intent, "putExtra", "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;", str(name), str((text:gsub("[\240-\247][\128-\191]*", "")))) -- Java wants characters beyond 16 bits written in another way
+        end
+        return flags(call, intent, FLAG_NEW_TASK) and call(activity, "startActivity", "(Landroid/content/Intent;)V", intent)
+    end)
+end
+
 return M
