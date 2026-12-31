@@ -375,7 +375,7 @@ function Corridor.sheet(o)
     open[#open + 1] = s
     if o.made then o.made(s) end
     if not o.bare then run(s, function()
-        if o.barless then require("apps/kos/wintaskbar").hosted = true end
+        if o.barless then require("apps/kos/wintaskbar").hosted = "alone" end
         home()
         if o.app then require("apps/kos/appregistry"):launch(o.app, { new = true }) end
     end) end

@@ -110,7 +110,47 @@ local steps = {
     function()
         wall:_findVoids()
         check(not wall.voids or #wall.voids == 0, "nowhere on a page to draw on")
+        -- the ways out zoom out: the picture of what was seen shrinks to its place (masih, 2026-12-31 19:07)
+        local function zoom(what, go, name)
+            go()
+            local z = wall.zooming
+            check(z and z.to and z.to.w < z.w and z.to.h <= z.h + 1, what .. " zooms out")
+            if not z then return end
+            UIManager:forceRePaint()
+            check(z.start ~= nil, what .. ": the time starts with the first picture")
+            z.start = z.start - require("ui/time").s(0.09)
+            shot(name)
+            z.start = z.start - require("ui/time").s(0.2)
+            wall:_still()
+            check(not wall.zooming, what .. ": then it rests")
+        end
+        local full = wall:sheet(wall.full)
+        if full then zoom("a program that leaves the whole screen", function() wall:detach() end, "zoomdetach") check(wall.over and not wall.full, "to the overview") else check(false, "nothing is full") end
+        if full then wall:snap(full) wall:detach(true) wall.over = false wall:_changed() UIManager:forceRePaint() end
+        zoom("the way to the overview", function()
+            wall:out()
+            local z = wall.zooming
+            check(z and math.abs(z.to.x + z.to.w / 2 - wall.W / 2) < 0.1 * wall.W, "around where one stands")
+        end, "zoomout")
+        if full then
+            wall:_step() wall.over = false wall:_changed()
+            wall:_go(wall.s + wall.wall.cw * 6, wall.t + wall.wall.ch * 3) UIManager:forceRePaint()
+            zoom("a step back", function() wall:back() end, "zoomback")
+            wall.over = true wall:_changed()
+        end
+        do
+            local extra = wall:show("dice", true)
+            wall:snap(extra) UIManager:forceRePaint()
+            zoom("a program that closes", function() wall:close(extra, true) end, "zoomclose")
+            check(not wall:sheet(extra.id), "it is closed")
+            local eink = Device.hasEinkScreen
+            Device.hasEinkScreen = function() return true end
+            if full then wall:snap(full) wall:detach() check(not wall.zooming and not wall.full, "on e-ink at once") end
+            Device.hasEinkScreen = eink
+        end
+        if full then wall:snap(full) end
         Wall.button()
+        wall:_still()
         -- a keyboard above the table when a program opens
         local p = wall:sheet(wall.last)
         wall:close(p)
