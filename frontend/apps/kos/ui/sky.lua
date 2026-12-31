@@ -65,6 +65,9 @@ local function mode(page)
     return page:getInverse() == 1 and 2 or 1
 end
 
+--- Is the empty page black in memory, not white?
+function Sky.turned(page) return mode(page) == 2 end
+
 -- x, y, w, h as they lie in memory
 local function put(out, page, x, y, w, h)
     local ground = gradient(page.w, page.h, screen().night_mode == true)

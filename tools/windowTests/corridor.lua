@@ -175,6 +175,31 @@ local steps = {
         local s = Corridor.inFront()
         check(s and s.slot == "app.dice" and #windows(s) == 1, "a program opens in a corridor made for it")
         shot("each")
+        -- low ones with large letters: nothing on Home lies on something else, and the lines of the grid are drawn in them
+        local before, dots = G_reader_settings:readSetting("kos_ui_scale"), 0
+        G_reader_settings:saveSetting("kos_ui_scale", 180)
+        for _i, high in ipairs{ 460, 360, 260 } do
+            local low = Corridor.sheet{ w = 540, h = high, slot = "low", window = real(s.window),
+                view = { holds = function() end, front = function() return false end, region = function() end } }
+            low:run(function()
+                launch("dice")
+                Windows.minimize(Windows.list[1])
+                require("apps/kos/startpage").go()
+            end)
+            low:paint()
+            local h, free, parts = home(low), true, {}
+            for _j, t in ipairs(h.hits) do if (t.app or t.search or t.closes or t.control) and t.w < low.w then parts[#parts + 1] = t end end
+            for j, p in ipairs(parts) do for k = j + 1, #parts do
+                local q = parts[k]
+                if p.x < q.x + q.w and q.x < p.x + p.w and p.y < q.y + q.h and q.y < p.y + p.h then free = false end
+            end end
+            check(free and #parts > 0 and (high > 260 or not h.plan.windows), "Home in a window " .. high .. " high: " .. #parts .. " parts")
+            local raw = require("ffi").cast("uint32_t *", low.bb.data)
+            for j = 0, low.w * high - 1 do local v = raw[j] % 0x1000000 if v == 0x3F3F3F or v == 0xC0C0C0 then dots = dots + 1 end end
+            low:finish()
+        end
+        G_reader_settings:saveSetting("kos_ui_scale", before)
+        check(dots > 100 or not require("apps/kos/ui/sky").active(), "the lines of the grid are drawn inside: " .. dots)
         real(s.window):close()
         real(b.window):close()
     end,

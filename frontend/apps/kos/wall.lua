@@ -287,7 +287,8 @@ function Wall:_write(p)
     local n = tonumber(bb.stride) * bb:getHeight()
     local ok, err = pcall(function()
         local bytes, size = require("ffi/zstd").zstd_compress(bb.data, n, 1)
-        bytes = ffi.gc(bytes, ffi.C.free)
+        local owner = BB.new(tonumber(size), 1, BB.TYPE_BB8, bytes) -- the memory came from C; a buffer that owns it gives it back
+        owner:setAllocated(1)
         local lfs = require("libs/libkoreader-lfs")
         lfs.mkdir(require("datastorage"):getSettingsDir() .. "/wall")
         local name = self:_file(p)
@@ -295,6 +296,7 @@ function Wall:_write(p)
         f:write(("%s %d %d %d %d %s\n"):format(p.app or p.kind or "", bb:getWidth(), bb:getHeight(), tonumber(bb:getType()), tonumber(bb.stride), tostring(Style.dark())))
         f:write(ffi.string(bytes, size))
         f:close()
+        owner:free()
         os.rename(name .. ".new", name)
     end)
     if ok then self.fresh[p.id] = nil else logger.warn("Wall: a picture was not kept:", err) end
@@ -311,10 +313,12 @@ function Wall:_read(p)
     if not w or app ~= (p.app or p.kind or "") or w ~= p.w or h ~= p.h or kind ~= tonumber(Screen.bb:getType()) or dark ~= tostring(Style.dark()) then return nil end
     local ok, bb = pcall(function()
         local bytes, size = require("ffi/zstd").zstd_uncompress(data, #data)
-        bytes = ffi.gc(bytes, ffi.C.free)
+        local owner = BB.new(tonumber(size), 1, BB.TYPE_BB8, bytes)
+        owner:setAllocated(1)
         local out = BB.new(w, h, Screen.bb:getType())
-        if tonumber(size) ~= stride * h or tonumber(out.stride) ~= stride then out:free() return nil end
+        if tonumber(size) ~= stride * h or tonumber(out.stride) ~= stride then owner:free() out:free() return nil end
         ffi.copy(out.data, bytes, stride * h)
+        owner:free()
         out:setInverse(Screen.bb:getInverse())
         return out
     end)

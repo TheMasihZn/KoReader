@@ -27,6 +27,10 @@ The cases say where the program runs: "sandbox", or "mother" when it holds somet
 
 ## Rules
 
+- C is called only behind the kernel's one file: QCore.inner makes the second state, QCore.outer is the way back.
+- <data>/corridors holds copies of the mother's settings, so keys too: nothing of it is ever synced, shared or sent.
+- The lines of the grid are drawn inside too: each corridor knows what stands in it, and an outer one draws none over it.
+
 - Writing outside its folder is refused, except for a file the user chose.
 - Our data lies in <storage>/Q/koreader. What was in <storage>/koreader is copied once; nothing there is moved or deleted. That folder
   belongs to the public KOReader.
