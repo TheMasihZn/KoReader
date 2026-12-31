@@ -230,7 +230,7 @@ end
 -- Break reminders while reading -------------------------------------------
 
 function Focus:scheduleBreakReminder()
-    UIManager:unschedule(self.remind)
+    if self.remind then UIManager:unschedule(self.remind) end
     local minutes = settings():readSetting("break_reminder") or 0
     if minutes <= 0 then return end
     self.remind = self.remind or function()
