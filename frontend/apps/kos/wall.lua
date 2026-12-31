@@ -1082,7 +1082,7 @@ function Wall:_paint()
     if on and on ~= self.carried then
         local x, y = self:_spot(on, o.x * on.zoom, o.y * on.zoom)
         local n = Style.dp(14)
-        for i = 0, n do p:rect(floor(x), floor(y) + i, max(1, floor(i * 0.7)), 1, i % 2 == 0 and p.c.text or p.c.accent) end
+        for i = 0, min(n, self.H - 1 - floor(y)) do p:rect(floor(x), floor(y) + i, max(1, floor(i * 0.7)), 1, i % 2 == 0 and p.c.text or p.c.accent) end
     end
     local c = self.carried
     if c then
@@ -1556,6 +1556,14 @@ function Wall:leave()
     self.live = {}
     self:_free()
     if Wall.current == self then Wall.current = nil end
+end
+
+--- The table, when it is what the user is working on.
+function Wall.inFront()
+    local wall = Wall.current
+    local window = wall and not wall.gone and wall.window
+    window = window and (window.moved_to or window)
+    return window and require("apps/kos/windows").isActive(window) and wall or nil
 end
 
 function Wall.open()

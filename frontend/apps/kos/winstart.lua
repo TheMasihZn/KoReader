@@ -126,7 +126,9 @@ local function menuClass()
     end
 
     function Menu:open(app)
-        local pick = self.on_pick or Style.open
+        local wall = package.loaded["apps/kos/wall"]
+        wall = wall and wall.inFront()
+        local pick = self.on_pick or wall and function(a) wall:show(a.id) end or Style.open -- on the endless table: in its place there
         Start.close()
         pick(app)
     end
@@ -166,6 +168,11 @@ local function menuClass()
         p:round(bx + edge, by, bw - 2 * edge, bh, math.floor(bh / 2), c.field)
         p:text(self.all and _("Back") or _("All"), bx + edge, by, bw - 2 * edge, c.text, { size = 14, align = "center", middle = bh })
         p:hit(bx, y, bw, hh, function()
+            local wall = not self.on_pick and require("apps/kos/appregistry").app("wall")
+            if wall then -- all of them, and the program that opens, on one page: the endless table (apps/kos/wall.lua)
+                Start.close()
+                return Style.open(wall)
+            end
             self.all, self.page = not self.all, 1
             UIManager:setDirty(self, "ui")
         end)

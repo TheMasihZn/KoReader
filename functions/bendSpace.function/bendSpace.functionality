@@ -1,0 +1,31 @@
+# Function: bendSpace.function
+
+## Input Contract
+
+A list of `["pull", W, H, R, from, to, places]`: screen in pixels, reach R of the bend, from and to = one or two finger places `[[x, y], ...]`, places = `[[x, y], ...]`.
+
+## Output Contract
+
+For each: where each place lies after the pull, in hundredths of a pixel, rounded.
+
+## Execution Behavior
+
+1. A pull is made of small steps. In one step a place x moves by the sum over the fingers of a * K(x, finger), a in x and in y on its own.
+2. K = product of one factor per direction, G(z) = e^(-z^2 / 2 R^2), with mirrors at the edges of the screen: along the direction of the movement
+   sum over n of G(x - p - 2nL) - G(x + p - 2nL), across it the same with +. So what lies on an edge slides along it and nothing leaves the screen.
+3. a is solved so that every finger keeps exactly the place that it holds.
+4. A step is at most R / 6 (divided by the number of fingers) and a quarter of the distance to the edge: then it can be undone, and so can any number of them.
+   No line breaks, folds or crosses, however far one pulls.
+5. Keep the steps: the last pull is undone by leaving out its steps, no steps = flat. Way back for touch: undo the steps from the last to the first
+   (repeat y = x - movement(y)).
+6. Keys and icons are points: move their centre; size = the smallest stretch in four directions, at most 1; never turned or deformed.
+
+## Rules
+
+- The steps have no limit. Limits belong to drawing and touching: a finger's target is 7.6 mm (48 dp), a line of an icon is told apart from 1.4 mm
+  icon size on, a finger trembles by about 8 dp, a place inside one pixel is one place.
+- Dragging a key bends space; touching it without moving types.
+
+## Translate
+
+Any language; only e^x, sums and a 2 x 2 solution.

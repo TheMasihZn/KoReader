@@ -380,6 +380,18 @@ local steps = {
         local p = wall.sheets[1]
         check(p and p.app == "dice" and wall.still[p.id] and not wall.live[p.id], "and it opens again as a picture only")
         shot("sandboxagain")
+        local Start = require("apps/kos/winstart")
+        local n0 = #wall.sheets
+        Start.open()
+        Start.instance:open(Registry.app("bodies"))
+        check(not Start.isOpen() and #Windows.list == 1 and #wall.sheets == n0 + 1 and wall.sheets[n0 + 1].app == "bodies", "a program from Start opens on the table when that is in front")
+        Windows.list[1]:close()
+        Start.open()
+        UIManager:forceRePaint()
+        for _i, h in ipairs(Start.instance.hits) do if h.w == 2 * Style.q(1) and h.h == h.w then h.tap() break end end
+    end,
+    function()
+        check(require("apps/kos/wall").inFront() and not require("apps/kos/winstart").isOpen(), "All in Start is the table")
         Windows.list[1]:close()
     end,
 }
