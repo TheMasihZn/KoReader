@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (245)
+## kos modules (248)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -157,6 +157,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **completeness**: [frontend/apps/kos/completeness.lua](frontend/apps/kos/completeness.lua) — Is UniOS complete? Every program made so far is on a list; this looks whether each one is in this build and opens.
 - **contextmenu**: [frontend/apps/kos/contextmenu.lua](frontend/apps/kos/contextmenu.lua) — The right-click of a touch screen: hold something and a small menu opens right there (ButtonDialog:_besideFinger), with buttons big enough for a finger.
 - **corridor**: [frontend/apps/kos/corridor.lua](frontend/apps/kos/corridor.lua) — A UniOS inside a window of UniOS (functions/corridors.function).
+- **corridorinner**: [frontend/apps/kos/corridorinner.lua](frontend/apps/kos/corridorinner.lua) — The first file that runs in a corridor of its own (functions/corridorOwn.function). apps/kos/corridorown.lua starts it.
+- **corridorown**: [frontend/apps/kos/corridorown.lua](frontend/apps/kos/corridorown.lua) — A corridor of its own: a sandbox (functions/corridorOwn.function).
 - **cursorframe**: [frontend/apps/kos/cursorframe.lua](frontend/apps/kos/cursorframe.lua) — Cursor frame: where we are, at every moment (stated by Masih, 2026-12-19).
 - **debugger**: [frontend/apps/kos/debugger.lua](frontend/apps/kos/debugger.lua) — Debugger for UniOS apps.
 - **debugsession**: [frontend/apps/kos/debugsession.lua](frontend/apps/kos/debugsession.lua) — Debug session: breakpoints, stepping, inspection, post-mortem snapshots, call profile, session log. Built on Lua's debug library (LuaJIT has it), so it needs nothing outside the a…
@@ -344,6 +346,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (UniOS).
 - **wall**: [frontend/apps/kos/wall.lua](frontend/apps/kos/wall.lua) — The endless table (masih, 2026-12-31): you stand still, the table moves, like a cloth that two people pull. It has no end in either direction and comes back to where it began. On…
 - **wallkeys**: [frontend/apps/kos/wallkeys.lua](frontend/apps/kos/wallkeys.lua) — The keyboard and the touchpad as sheets of the endless table (masih, 2026-12-31: they are programs too, with a layout of their own at the side, and can be attached to a sheet). Th…
+- **wallwidget**: [frontend/apps/kos/wallwidget.lua](frontend/apps/kos/wallwidget.lua) — Widgets of Android's apps as sheets of the endless table (masih, 2026-12-31: also what other programs have as widgets must be loadable beside whole programs). Android draws them a…
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
 - **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
 - **windows**: [frontend/apps/kos/windows.lua](frontend/apps/kos/windows.lua) — Every open app window, full screen or in the split view: a list, a switcher, and several windows (instances) of the same app.
@@ -423,7 +426,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (244)
+## Tools and tests (245)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -605,6 +608,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/completeness.lua](tools/windowTests/completeness.lua)
 - [tools/windowTests/controls.lua](tools/windowTests/controls.lua)
 - [tools/windowTests/corridor.lua](tools/windowTests/corridor.lua)
+- [tools/windowTests/corridorown.lua](tools/windowTests/corridorown.lua)
 - [tools/windowTests/desktop.lua](tools/windowTests/desktop.lua)
 - [tools/windowTests/dock.lua](tools/windowTests/dock.lua)
 - [tools/windowTests/docs.lua](tools/windowTests/docs.lua)
