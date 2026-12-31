@@ -46,6 +46,21 @@ do -- any frame, forward and back
         assert(p.k == k and p.change == (fire[k] or "") and table.concat(p.level) == table.concat(q.level))
     end
 end
+do -- between two frames, also over the seam
+    local fire = A.fire(16, 9)
+    local p, q = A.play(fire), A.play(fire)
+    for _ = 1, #fire + 2 do
+        p:step()
+        q:go(p.k == #fire and 1 or p.k + 1)
+        p:between(0.25)
+        for i, v in ipairs(p.level) do assert(math.abs(p.seen[i] - (0.75 * v + 0.25 * q.level[i])) < 1e-9) end
+        p:between(0)
+        assert(not p.seen)
+        p:between(0.9)
+    end
+    p:step()
+    assert(not p.seen)
+end
 -- pack and apply
 assert(A.pack({ 0, 0, 0, 0, 3 }, { 0, 1, 1, 0, 0 }) == ".2a.c")
 assert(A.pack({ 1, 2 }, { 1, 2 }) == "" and A.pack({ 0, 0, 0 }, { 3, 0, 0 }) == "c")

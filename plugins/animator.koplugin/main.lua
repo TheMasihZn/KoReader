@@ -333,6 +333,7 @@ function App:open(file)
             fire = nil
             return s
         end,
+        between = function(s, part) s.player:between(part) end, -- the fire has 24 frames a second, the screen shows more
         advance = advance, scene = scene, formulas = formulas, touch = touch,
         params = params, values = cfg,
         changed = function(s, name)

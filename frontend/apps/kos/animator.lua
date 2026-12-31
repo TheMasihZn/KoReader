@@ -11,6 +11,7 @@ letters, so the letters themselves can always be read. Kept are only the changes
     fire.jump                               of a formula from a file: so many cells don't go on by themselves from the last frame to the first
     fire.from, fire.back                    after the last frame comes frame `from` again, by the change `back`: no seam is seen
     Animator.play(fire)                     a player: .k, .level[1 .. n*n] (0 = no fire … 3), :step(), :go(k)
+    player:between(part)                    0 … 1: the picture on the way to the next frame, for a screen that shows more pictures than the fire has frames
     Animator.show(player, w, h, size, put)  the mask over w by h pixels: put(x, y, width, height, heat 0 … 12) for each piece
     Animator.add(record, fire, text, kind)  what has to be written at the end of a .record so that it shows `text` in `fire`
     Animator.read(record)                   fire, text, kind: the newest in it
@@ -136,7 +137,7 @@ function Player:step()
         self.k = self.k + 1
         change = self.fire[self.k]
     end
-    self.change = change
+    self.change, self.seen = change, nil
     Animator.apply(self.level, change)
 end
 
@@ -148,7 +149,21 @@ function Player:go(k)
         Animator.apply(self.level, self.fire[self.k])
         self.k = self.k - 1
     end
-    self.change = self.fire[k] or ""
+    self.change, self.seen = self.fire[k] or "", nil
+end
+
+--- The heat of each cell goes over evenly to the next frame. The frame itself stays; a step takes it back.
+function Player:between(part)
+    if part <= 0 then self.seen = nil return end
+    if self.after ~= self.k then
+        local next_one = {}
+        for i, v in ipairs(self.level) do next_one[i] = v end
+        Animator.apply(next_one, self.k == #self.fire and self.fire.back or self.fire[self.k + 1])
+        self.after, self.next = self.k, next_one
+    end
+    local seen = self.seen or {}
+    for i, v in ipairs(self.level) do seen[i] = v + (self.next[i] - v) * part end
+    self.seen = seen
 end
 
 --- How many cells have each of the four levels: the state whose entropy is the frame's.
@@ -160,7 +175,7 @@ end
 
 --- Between the middles of the cells the heat goes over evenly. Pieces are `size` pixels high; neighbours of the same heat are one piece.
 function Animator.show(player, w, h, size, put)
-    local n, level = player.fire.n, player.level
+    local n, level = player.fire.n, player.seen or player.level
     local shades = Animator.SHADES / 3
     for y = 0, h - 1, size do
         local v = math.min(n - 1, max(0, (y + size / 2) / h * n - 0.5))
