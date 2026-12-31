@@ -1,0 +1,4 @@
+{"past": ["two", "three", "four"], "before": "and now I am ", "word": "say", "after": "", "live": true}
+{"past": ["one", "two", "three"], "before": "four", "word": "", "after": "", "live": false}
+{"past": [], "before": "", "word": "hello", "after": "", "live": true}
+{"past": [], "before": "", "word": "", "after": "", "live": false}
