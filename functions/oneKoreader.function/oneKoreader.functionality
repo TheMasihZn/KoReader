@@ -17,13 +17,14 @@
 
 Runs at start-up, before any settings file is opened. For each old folder that `unified.lua` does not list yet, go through
 its files in name order, but at the top level `settings.reader.lua`, `defaults.custom.lua`, `history.lua` and `settings`
-first: what makes this UniOS the user's own is there before anything else. The first line that fits decides:
+first, and `corridors`, `data`, `fonts`, `screenshots`, `source` last: what makes this UniOS the user's own is there before
+anything else. The first line that fits decides:
 
 1. Leave out at the top level: `cache`, `ota`, `clipboard`, `Q`, `unified.lua`, `crash.log`, `kosDebug.log`, `kosTrace.log`.
    Leave out everywhere: names that end in `.old`, `.unifypart`, `.before-unify`.
 2. A folder `*.koplugin` or `*.sdr`, and top-level `overrides` and `packages`, is one piece: copy it whole when the main
    folder has none of that name, otherwise keep the main one. Other folders are gone into. A `*.koplugin` or `*.sdr`
-   inside a folder `source` (the program's own files) waits like a plain file once 6 seconds are over.
+   inside one of those five last folders waits like a plain file once 6 seconds are over.
 3. These hold a Lua table (`return { ... }`) and are merged:
    - `settings.reader.lua`, `defaults.custom.lua`, `settings/<name>.lua`: add each text key that the main table does not
      have. A key that both have keeps the main value, whole. Never bring over `gestures_alm_hold_corners` and
@@ -38,8 +39,9 @@ first: what makes this UniOS the user's own is there before anything else. The f
 4. A file that the main folder has: keep the main one.
 5. A database journal (`-wal`, `-shm`, `-journal`): only together with its own database copied in this same pass.
 6. A file over 8 MiB (8388608 bytes), or one that would take the plain files copied from this folder over 64 MiB, waits,
-   and every plain file once this folder has taken 6 seconds: settings, history and books' sidecars still come at once, also
-   the `settings.reader.lua`, `defaults.custom.lua`, `history.lua` and `settings/<name>.lua` of a corridor inside.
+   and every plain file of the five last folders once this folder has taken 6 seconds. Not of a corridor inside: its
+   `settings.reader.lua`, `defaults.custom.lua`, `history.lua` and all in its `settings` come at once. Any other file comes at
+   once too: KOReader would make a new one at its start (permissions, lists, looks), and that one would win over the user's.
    Databases (`.sqlite`, `.sqlite3`) never wait.
 7. Copy every other file and give the copy the time of the original.
 
