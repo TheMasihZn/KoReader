@@ -113,6 +113,15 @@ local function shown(s)
     return false
 end
 
+--- Where corridors of both kinds are seen on the screen something runs in: rectangles.
+function Corridor.places()
+    local out, Own = {}, package.loaded["apps/kos/corridorown"]
+    local function add(s) if s.window and s.view and s.view.region and shown(s) then out[#out + 1] = s.view:region() end end
+    for _i, s in ipairs(open) do if not s.bare then add(s) end end
+    for _name, s in pairs(Own and Own.open_ones or {}) do add(s) end
+    return out
+end
+
 -- The windows of the screen something runs in: which corridor is the one in front, or lies at pos?
 local function inside(pos)
     local stack = UIManager._window_stack
@@ -172,6 +181,14 @@ function View:front() return self.at ~= nil end
 function View:holds(pos) return self.at and self.at:contains(pos) and Geom:new{ x = pos.x - self.at.x, y = pos.y - self.at.y, w = 0, h = 0 } or nil end
 function View:region(d) return self.at and (d and Geom:new{ x = self.at.x + d.x, y = self.at.y + d.y, w = d.x2 - d.x, h = d.y2 - d.y } or self.at) end
 
+--- The lines of the grid in the part that was painted, on the page of the screen this runs in: the device's gets them in ui/sky.lua.
+function Corridor.lines(d)
+    local bb = Screen.bb
+    if not require("apps/kos/ui/sky").active() or bb:getType() ~= require("ffi/blitbuffer").TYPE_BBRGB32 then return end
+    local ok, err = pcall(require("apps/kos/ui/grid").draw, bb, nil, bb, { x = d.x, y = d.y, w = d.x2 - d.x, h = d.y2 - d.y })
+    if not ok then logger.err("Corridor: no lines:", err) end
+end
+
 local Sheet = {} -- what every corridor understands
 
 function Sheet:pending() return not self.asleep and pending(self) end
@@ -189,6 +206,7 @@ function Sheet:paint()
     s.painting = nil
     if not ok then logger.err("Corridor: painting failed:", err) end
     s.painted, s.damage = s.damage, nil
+    if s.painted and not s.bare then run(s, Corridor.lines, s.painted) end
     return s.painted
 end
 
@@ -251,6 +269,7 @@ local function parts()
         { require("apps/kos/almglance"), "current" }, { require("apps/kos/winstart"), "instance" },
         { require("apps/kos/focusring"), "window" }, { require("apps/kos/usearch"), "dialog" },
         { require("apps/kos/startpage"), "last" }, { require("apps/kos/wall"), "current" },
+        { require("apps/kos/ui/grid"), "now", value = require("apps/kos/ui/grid").fresh() },
     }
 end
 

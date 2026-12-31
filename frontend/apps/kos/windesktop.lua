@@ -19,7 +19,8 @@ the size of the window. The launcher plugin opens this page (event ShowAppLaunch
 local Desktop = {}
 
 --- Pure: where the parts go on a page of w x h, cut into rows and columns of one quantum q from its lower edge up. Each part is
--- { x, y, w, h }; windows is nil without any. A low page (the keyboard is open) gives the windows a lower row. Search is 2 quanta high and
+-- { x, y, w, h }; windows is nil without any. A low page (the keyboard is open) gives the windows a lower row, and none
+-- where the programs with their name need all (below 6 rows); the taskbar has them too. Search is 2 quanta high and
 -- a list: with both hands there is one at each side. The controls stand above it, the programs also beside it.
 function Desktop.plan(w, h, windows, q, hand)
     local cols, rows = math.max(2, 2 * math.floor(w / (2 * q))), math.floor(h / q)
@@ -29,12 +30,12 @@ function Desktop.plan(w, h, windows, q, hand)
     local find, foot = math.min(4, hand == "both" and cols / 2 or cols) * q, 2 * q
     if hand ~= "left" then table.insert(out.search, { x = x + wide - find, y = h - foot, w = find, h = foot, side = "right" }) end
     if hand ~= "right" then table.insert(out.search, { x = x, y = h - foot, w = find, h = foot, side = "left" }) end
-    if windows > 0 then
+    if windows > 0 and rows >= 6 then
         out.windows = { x = x, y = y, w = wide, h = (rows < 16 and 2 or 4) * q }
         y = y + out.windows.h
     end
     out.programs = { x = x, y = y, w = wide, h = math.max(0, h - y) }
-    out.controls = { x = x, y = y + q, w = wide, h = math.max(0, h - foot - y - q) } -- below the names of the groups
+    out.controls = { x = x, y = math.min(y + q, math.max(0, h - foot)), w = wide, h = math.max(0, h - foot - y - q) } -- below the names of the groups
     return out
 end
 

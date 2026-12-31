@@ -29,11 +29,11 @@ Android apps there is the Sandbox with its own APK.
 ]]
 
 local buffer = require("string.buffer")
-local ffi = require("ffi")
 local BB = require("ffi/blitbuffer")
 local DataStorage = require("datastorage")
 local Device = require("device")
 local Geom = require("ui/geometry")
+local QCore = require("apps/kos/qcore")
 local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
 local lfs = require("libs/libkoreader-lfs")
@@ -52,29 +52,8 @@ local Own = {
 }
 Own.__index = Own
 
-pcall(ffi.cdef, "typedef struct lua_State lua_State;")
-ffi.cdef[[
-lua_State *luaL_newstate(void);
-void luaL_openlibs(lua_State *L);
-void lua_close(lua_State *L);
-int luaL_loadbuffer(lua_State *L, const char *s, size_t n, const char *name);
-int lua_pcall(lua_State *L, int nargs, int nresults, int errfunc);
-void lua_getfield(lua_State *L, int index, const char *k);
-const char *lua_tolstring(lua_State *L, int index, size_t *n);
-void lua_pushlstring(lua_State *L, const char *s, size_t n);
-void lua_settop(lua_State *L, int index);
-]]
-local GLOBALS = -10002
-
 local android = os.getenv("IS_ANDROID") and require("android") or nil
 Own.android = android and { libs = android.nativeLibraryDir, dir = android.dir, storage = android.getExternalStoragePath() } or nil
-local C -- the interpreter this runs in
-local function engine()
-    if C then return C end
-    if pcall(function() return ffi.C.luaL_newstate end) then C = ffi.C else C = ffi.load("libluajit.so") end
-    return C
-end
-
 ---------------------------------------------------------------- folders
 
 local function here() return DataStorage:getFullDataDir() end
@@ -137,7 +116,8 @@ local function writeList(folder, list)
     write(folder .. "/" .. LIST, table.concat(lines, "\n") .. "\n")
 end
 
---- Brings the files of `from` that match into `to`: new and changed ones, never over a file that was changed there. `rest`: called between.
+--- Brings the files of `from` that match into `to`: new and changed ones, never over a file that was changed there. `rest`: called between;
+-- without it a file whose size and time are the same as last time is not read again.
 local function mirror(from, to, roots, wanted, rest)
     local list = readList(to)
     local function walk(rel)
@@ -147,6 +127,10 @@ local function mirror(from, to, roots, wanted, rest)
             for n in lfs.dir(from .. "/" .. rel) do if n:sub(1, 1) ~= "." then names[#names + 1] = n end end
             for _i, n in ipairs(names) do walk(rel .. "/" .. n) end
         elseif mode == "file" and wanted(rel) then
+            local seen = "@" .. rel
+            local stamp = not rest and ("%d %d"):format(attr(from .. "/" .. rel, "size"), attr(from .. "/" .. rel, "modification")) or nil
+            if stamp and list[seen] == stamp and attr(to .. "/" .. rel, "mode") then return end
+            list[seen] = stamp
             local s = read(from .. "/" .. rel)
             if s and list[rel] ~= mark(s) or s and not attr(to .. "/" .. rel, "mode") then
                 local there = read(to .. "/" .. rel)
@@ -238,50 +222,32 @@ function Door.keyboard(s, on)
 end
 
 local inside = {} -- the corridors something runs in now, the innermost last
-local answer -- stays alive while the other side reads it
-local door
-local function openDoor()
-    if door then return door end
-    local function serve(p, n, size)
-        local ok, out = pcall(function()
-            local q = buffer.decode(ffi.string(p, n))
-            local s = inside[#inside]
-            local r = { pcall(assert(Door[q.what], "the mother doesn't do that: " .. tostring(q.what)), s, unpack(q, 1, q.n)) }
-            if not r[1] then return buffer.encode{ ok = false, err = tostring(r[2]) } end
-            local o = { ok = true, n = table.maxn(r) - 1 }
-            for i = 2, table.maxn(r) do o[i - 1] = r[i] end
-            return buffer.encode(o)
-        end)
-        answer = ok and out or buffer.encode{ ok = false, err = "the mother could not answer" }
-        size[0] = #answer
-        return answer
-    end
-    door = ffi.cast("const char *(*)(const char *, size_t, size_t *)", serve)
-    return door
+local function serve(text)
+    local ok, out = pcall(function()
+        local q = buffer.decode(text)
+        local r = { pcall(assert(Door[q.what], "the mother doesn't do that: " .. tostring(q.what)), inside[#inside], unpack(q, 1, q.n)) }
+        if not r[1] then return buffer.encode{ ok = false, err = tostring(r[2]) } end
+        local o = { ok = true, n = table.maxn(r) - 1 }
+        for i = 2, table.maxn(r) do o[i - 1] = r[i] end
+        return buffer.encode(o)
+    end)
+    return ok and out or buffer.encode{ ok = false, err = "the mother could not answer" }
 end
 
-local size_out = ffi.new("size_t[1]")
--- Calls what lies on the other stack with n values, and takes the one result as text. Never compiled: the other side calls back.
-local function pcallThere(s, n)
+local function call(s, name, text)
     inside[#inside + 1] = s
     s.busy = true
-    local rc = C.lua_pcall(s.L, n, 1, 0)
+    local ok, out = s.lua:call(name, text)
     s.busy = nil
     inside[#inside] = nil
-    local p = C.lua_tolstring(s.L, -1, size_out)
-    local text = p ~= nil and ffi.string(p, size_out[0]) or ""
-    C.lua_settop(s.L, -2)
-    return rc == 0, text
+    return ok, out
 end
-jit.off(pcallThere)
 
 --- Asks the corridor. Returns what its function returns; nil after an error, which is written down.
 function Own:ask(what, ...)
-    if self.ended or not self.L or self.busy then return end
+    if self.ended or not self.lua or self.busy then return end
     local q = buffer.encode{ what = what, n = select("#", ...), ... }
-    C.lua_getfield(self.L, GLOBALS, "__corridor")
-    C.lua_pushlstring(self.L, q, #q)
-    local ok, text = pcallThere(self, 1)
+    local ok, text = call(self, "__corridor", q)
     local r = ok and buffer.decode(text)
     if r and r.ok then return unpack(r, 1, r.n) end
     self.error = r and r.err or text
@@ -316,15 +282,14 @@ local function mothersPrograms()
 end
 
 local function start(s, source)
-    local L = C.luaL_newstate()
-    if L == nil then return false, "no memory" end
-    C.luaL_openlibs(L)
-    s.L = L
+    local err
+    s.lua, err = QCore.inner(serve)
+    if not s.lua then return false, err end
     local first = ""
     if source then for _i, p in ipairs{ "common", "frontend", "" } do first = first .. source .. "/" .. (p ~= "" and p .. "/" or "") .. "?.lua;" end end
     local set, apps = mothersPrograms()
     local values = buffer.encode{
-        door = ffi.cast("uint64_t", ffi.cast("uintptr_t", openDoor())),
+        door = s.lua.door,
         name = s.name, title = s.title, data = s.data, source = source, first = first, path = (package.path:gsub("[^;]*%.koplugin[^;]*;?", "")), cpath = (package.cpath:gsub("[^;]*%.koplugin[^;]*;?", "")),
         settings = copyable(G_reader_settings.data), w = s.w, h = s.h, dpi = Screen:getDPI(), bb_type = Screen.bb:getType(),
         night = Screen.night_mode == true, cbb = BB:getUseCBB(), scaling = require("apps/kos/scaling").installed, keys = Device:hasKeys(),
@@ -333,17 +298,14 @@ local function start(s, source)
     }
     local file = "frontend/apps/kos/corridorinner.lua"
     local code = read((source and source .. "/" or "") .. file) or read(file)
-    if C.luaL_loadbuffer(L, code, #code, "@" .. file) ~= 0 then
-        local p = C.lua_tolstring(L, -1, size_out)
-        return false, ffi.string(p, size_out[0])
-    end
-    C.lua_pushlstring(L, values, #values)
-    return pcallThere(s, 1)
+    local ok
+    ok, err = s.lua:load(code, file)
+    if not ok then return false, err end
+    return call(s, nil, values)
 end
 
 --- Makes it. Returns nil and why, when it can't start.
 function Own.new(o)
-    engine()
     local s = setmetatable({ own = true, name = Own.clean(o.name), window = o.window, view = o.view,
         w = math.max(120, math.floor(o.w)), h = math.max(120, math.floor(o.h)) }, Own)
     if Own.open_ones[s.name] then return nil, _("It is open already.") end -- two would write the same files
@@ -360,12 +322,12 @@ function Own.new(o)
     if not ok and source then -- a file in it was changed so that nothing starts any more
         logger.warn("Corridor: its stored source does not start:", err)
         s.source_error = err
-        C.lua_close(s.L)
+        s.lua:free()
         ok, err = start(s, nil)
     end
     if not ok then
         logger.err("Corridor", s.name, "did not start:", err)
-        if s.L then C.lua_close(s.L) s.L = nil end
+        if s.lua then s.lua:free() end
         return nil, err
     end
     Own.open_ones[s.name] = s
@@ -378,7 +340,7 @@ end
 
 function Own:_picture(p, stride, w, h, kind, inverse)
     if not p then return end
-    self.bb = BB.new(w, h, kind, ffi.cast("uint8_t*", ffi.cast("uintptr_t", p)), stride)
+    self.bb = QCore.picture(p, stride, w, h, kind)
     self.bb:setInverse(inverse)
     self.w, self.h = w, h
 end
@@ -489,8 +451,8 @@ function Own:finish()
     if self.timer then UIManager:unschedule(self.timer) end
     Own.open_ones[self.name] = nil
     self.bb = nil -- its memory goes with it
-    C.lua_close(self.L)
-    self.L = nil
+    self.lua:free()
+    self.lua = nil
 end
 
 ---------------------------------------------------------------- the mother's keyboard types into it
