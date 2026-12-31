@@ -19,7 +19,7 @@ local Grid = {
 --- Which group a program belongs to, in the order in which they are shown. Programs that are in no list:
 -- pages and programs of the user's own (tap_only) are under Explore, the rest under System.
 Grid.GROUPS = {
-    { title = "Read", "continue", "files", "history", "favorites", "collections", "search", "dictionary", "wikipedia",
+    { title = "Read", "continue", "files", "docs", "history", "favorites", "collections", "search", "dictionary", "wikipedia",
       "latexview", "sheets", "jsonview", "viewer3d", "gdrive", "readingcomfort" },
     { title = "Talk", "alm", "gemma", "assistant", "voicewave", "voicenotes", "livestate", "pointspeak", "telegram",
       "audio", "colabai", "models" },

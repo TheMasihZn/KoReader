@@ -28,7 +28,7 @@ local FileGate = {
     SYSTEM = "UniOS",
     -- plugins that are the system itself: they have no window, or only show what the system does. The record names them,
     -- the permission is that of UniOS.
-    PARTS = { applauncher = true, autosuspend = true, completeness = true, coverbrowser = true, errorinbox = true, folderfile = true, gestures = true, hotkeys = true,
+    PARTS = { applauncher = true, autosuspend = true, completeness = true, coverbrowser = true, docs = true, errorinbox = true, folderfile = true, gestures = true, hotkeys = true,
         kosync = true, masterrecord = true, modules = true, preview = true, profiles = true, q = true, qe = true, qsettings = true, qui = true, settings = true,
         texteditor = true }, -- the text editor writes only when the user taps Save
     dirty = {},      -- [path] = { program =, before = { size, at } or false, from =, labels = }

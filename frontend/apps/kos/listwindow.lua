@@ -64,7 +64,7 @@ function ListWindow.list(o)
                     return true
                 end,
                 onMenuHold = function(_self, item)
-                    if item.hold_callback then item.hold_callback() end
+                    if item.hold_callback then item.hold_callback() else require("apps/kos/docs").openFor(item.callback) end
                     return true
                 end,
             }

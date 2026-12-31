@@ -1500,6 +1500,7 @@ end
 override this function to process the item hold in a different manner
 ]]--
 function Menu:onMenuHold(item)
+    if item.callback then require("apps/kos/docs").openFor(item.callback) end -- UniOS: the page about it
     return true
 end
 

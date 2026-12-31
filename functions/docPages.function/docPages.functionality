@@ -1,0 +1,39 @@
+# Function: docPages.function
+
+## Input Contract
+
+The source folders of the system, its functions (functions/<name>.function), and folders to be copied in as they are (chats, records).
+
+## Output Contract
+
+A folder (or a zip of it) of .md files: UniOS.md, the main document; README.md, the list of all pages; one page for each part; where.tsv, one line for each source
+file: path, tab, page; records/parts.record, one line for each page.
+
+## Execution Behavior
+
+1. A page for each function: its first line, its reason, its contracts, its examples, then every file on its line "- Code:", whole, in a code block with the language
+   of its ending. A file over 200 000 bytes or that is not text is only named. A name that is not found is said to be missing.
+2. A program (plugins/<id>.koplugin) and a file of UniOS that no function names gets its own page: its title, the comment at its head, its source.
+3. `paths`: "a/b/ (X.kt, Y.kt); c.lua" on the line Code means a/b/X.kt, a/b/Y.kt, c.lua.
+4. `head`: the comment a Lua file starts with, without its marks. `fence`: a code block is closed by one more ` than the longest row of them in the code, at least three.
+   `title`: a function's name as words: "docPages" is "Doc pages".
+5. A file belongs to the page that names it earliest; of those, to the page with the fewest files; then by name. A program belongs to the function with its name.
+6. On the device the pages go into <Q>/docs, a few files at a time, once for each edition. UniOS.md is written only when it is missing: it belongs to the person.
+7. A long press asks the pressed function for the file it was written in (Lua: debug.getinfo(f, "S").source), and where.tsv for its page. No page: one is made at that
+   moment from the file. What has a long press of its own keeps it.
+8. The page is drawn block by block, only what is seen. Code longer than 24 lines is folded. Copy takes the whole page as text, up to 300 000 bytes.
+9. A block ```animation heat= outline= n= formula= is not code: its text becomes letters in the system's own font and burns (functions/animator.function), only
+   while it is seen.
+
+## Rules
+
+- Chats, records and private source never go into a public copy.
+- A page holds the source as it is: no part of it is shortened or explained away.
+
+## Translate
+
+Write steps 1 to 5 in the new language and run the examples; for 6 to 9 use that system's own way to ask where a function was written.
+
+## Failure Behavior
+
+No zip: only pages made at that moment. A page that is missing: a message with its name.

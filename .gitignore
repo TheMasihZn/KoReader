@@ -43,3 +43,7 @@ i18n
 .gitignore~
 /dist/
 out/
+
+# the pages of the documentation: made by tools/docs.py. They hold the source of the private Android repository, chats and records: never here
+frontend/apps/kos/docs.zip
+frontend/apps/kos/docsOwn.zip

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
+# docs needs DOCS_ZIP, made by tools/docs.py, and is not in the list either.
 # leave (every program closed in every way) is long and not in the list below: LIMIT=400 LEAVE_PART=1/4 … 4/4, each with its own OUT.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|energy|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|newkey|overkb|searchkb|closekb|dock|entropyFrames|swipekb|keys|quantum|sizeleast|statusline|truth|hostwindows|cluster|animator|handwriting|once|keyboardBlur|grip]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|energy|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|newkey|overkb|searchkb|closekb|dock|entropyFrames|swipekb|keys|quantum|sizeleast|statusline|truth|hostwindows|cluster|animator|handwriting|once|keyboardBlur|grip|docs]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
