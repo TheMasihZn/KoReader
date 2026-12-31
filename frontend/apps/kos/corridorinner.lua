@@ -6,6 +6,8 @@ errors. What reader.lua does for a device, this does for a screen that is only m
 no light, no radio. Those are the mother's. Whatever needs them asks her through `mother(what, …)`.
 
 Input: `...` = the start values, packed (string.buffer). Defines the global function __corridor(packed) -> packed, the only door.
+Starting takes long on a phone, and there is one thread: so it goes in slices. The first call and each __start() work for `slice` seconds and
+return "more", until "ok". A slice can end only between two files or two pieces of text.
 ]]
 
 local start = ...
@@ -14,6 +16,15 @@ if type(start) ~= "string" or start == "apps/kos/corridorinner" then return end 
 local buffer = require("string.buffer")
 local ffi = require("ffi")
 local o = buffer.decode(start)
+if not coroutine.running() then
+    local work = coroutine.create(debug.getinfo(1, "f").func)
+    function __start() -- luacheck: ignore
+        local ok, out = coroutine.resume(work, start)
+        if not ok then error(debug.traceback(work, tostring(out)), 0) end
+        return out
+    end
+    return __start()
+end
 
 -- On Android KOReader reserves the memory for compiled code at one address, for one state: here Lua is interpreted. What takes
 -- time while painting is C there. Elsewhere there is no such reserve.
@@ -29,6 +40,46 @@ local function mother(what, ...)
     return unpack(r, 1, r.n)
 end
 
+---------------------------------------------------------------- in slices
+
+local HUNG, deadline = o.hung or 15, nil
+local starting, clock, began, pausing = coroutine.running(), nil, nil, true
+local function pause()
+    if not (o.slice and starting and clock) or coroutine.running() ~= starting or not pausing then return end
+    if clock() - began < o.slice then return end
+    deadline = nil
+    pcall(coroutine.yield, "more") -- not possible below a function of C: then it goes on
+    deadline, began = os.time() + HUNG, clock()
+end
+
+-- As the one of Lua, which can't be left in the middle.
+local loading = {}
+function require(name) -- luacheck: ignore
+    local there = package.loaded[name]
+    if there ~= nil then return there end
+    if loading[name] then error("loop or previous error loading module '" .. name .. "'", 2) end
+    local tried = {}
+    for _i, find in ipairs(package.loaders) do
+        local fn = find(name)
+        if type(fn) == "function" then
+            loading[name] = true
+            local r = { pcall(fn, name) }
+            loading[name] = nil
+            if not r[1] then error(r[2], 0) end
+            if r[2] ~= nil then package.loaded[name] = r[2] elseif package.loaded[name] == nil then package.loaded[name] = true end
+            pause()
+            return package.loaded[name]
+        end
+        tried[#tried + 1] = type(fn) == "string" and fn or nil
+    end
+    error("module '" .. name .. "' not found:" .. table.concat(tried), 2)
+end
+function dofile(file) -- luacheck: ignore
+    local r = { assert(loadfile(file))() }
+    pause()
+    return unpack(r, 1, table.maxn(r))
+end
+
 ---------------------------------------------------------------- where it lives
 
 local getenv = os.getenv
@@ -40,7 +91,6 @@ end
 os.exit = function() mother("end") error("this corridor was ended", 0) end -- luacheck: ignore
 
 -- A program that never comes back would stop the mother too: after HUNG seconds it gets an error instead.
-local HUNG, deadline = o.hung or 15, nil
 debug.sethook(function()
     if deadline and os.time() > deadline then error("it did not answer for " .. HUNG .. " seconds and was stopped", 2) end
 end, "", 1000000)
@@ -62,6 +112,11 @@ if o.android then -- from here on there is no Android: programs do what they do 
 end
 
 local logger = require("logger")
+clock = (function()
+    local now = require("ffi/util").gettime
+    return function() local s, u = now() return s + u / 1e6 end
+end)()
+began, deadline = clock(), os.time() + HUNG
 
 ---------------------------------------------------------------- the device: a picture in memory
 
@@ -232,7 +287,12 @@ end
 require("apps/reader/readerui").showReader = function(_reader, file) mother("read", file) end
 
 local Corridor = require("apps/kos/corridor") -- its name, on the card of ALM
+local Own = require("apps/kos/corridorown") -- for the ones in it
+Own.stored, Own.android, Own.hung = o.stored, o.android, o.hung
 Corridor.intent = function(i) return mother("intent", i) end
+local Docs = require("apps/kos/docs") -- the mother's pages, not a copy in every corridor
+Docs.folder = function() return o.docs end
+Docs.install = function(done) if done then done() end end
 local path = Corridor.path
 Corridor.path = function(s)
     local below = path(s)
@@ -354,4 +414,13 @@ end
 ---------------------------------------------------------------- its Home
 
 require("apps/filemanager/filemanager"):showFiles(o.home)
+if o.slice then -- the first picture too
+    local TextWidget = require("ui/widget/textwidget")
+    local paint = TextWidget.paintTo
+    TextWidget.paintTo = function(...) paint(...) pause() end
+    UIManager:_checkTasks()
+    UIManager:_repaint()
+    TextWidget.paintTo = paint
+end
+starting, deadline = nil, nil
 return "ok"

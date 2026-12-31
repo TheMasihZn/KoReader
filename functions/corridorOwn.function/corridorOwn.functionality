@@ -15,6 +15,8 @@ The cases say where the program runs: "sandbox", or "mother" when it holds somet
 1. Make a second state of the language in the same process. Load UniOS there from its first file, from <data>/source; if that does not
    start, from the mother's own files. <data>/source is filled in small steps after the first sandbox was opened; a file the user
    changed there is kept.
+   On a phone that takes many seconds, so it goes in slices of 0.05 s, between two files or two pieces of text, while the mother goes on
+   and shows the placeholder.
 2. Its folder is <data>/corridors/<name>/. It begins with the mother's settings; its own file holds only what was changed inside. So a
    change in the mother reaches it at its next start, unless the sandbox has its own value.
 3. One door between the two, for packed plain values only. No object of one is ever seen by the other.
@@ -27,6 +29,8 @@ The cases say where the program runs: "sandbox", or "mother" when it holds somet
 
 ## Rules
 
+- What the mother writes once for everybody (the pages of Docs, the stored source, the list of fonts) is read from her, not made again.
+- Inside there is no Android module; what it needs of it comes with the start values, also for the ones inside it.
 - C is called only behind the kernel's one file: QCore.inner makes the second state, QCore.outer is the way back.
 - <data>/corridors holds copies of the mother's settings, so keys too: nothing of it is ever synced, shared or sent.
 - The lines of the grid are drawn inside too: each corridor knows what stands in it, and an outer one draws none over it.

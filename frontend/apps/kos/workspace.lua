@@ -452,7 +452,9 @@ function Workspace:_installDirty()
                 if board then board.stale = true end -- its picture has to be made anew
                 -- what is refreshed on a sheet lies elsewhere on the screen
                 local rect = board and not board:plain() and board.dimen or SubScreen.rectOf(widget)
-                widget = ws.covers_fullscreen and ws or "all"
+                -- What lies below stays as it is: a window covers its own place. Only a blueprint board can be seen through. (Painting
+                -- all of it made every letter paint Home too, behind the windows above the keyboard.)
+                widget = (ws.covers_fullscreen or not board) and ws or "all"
                 if rect then -- a guest measures from its own corner: refresh its whole part
                     local mode, _region, dither = ...
                     if type(mode) == "function" then
