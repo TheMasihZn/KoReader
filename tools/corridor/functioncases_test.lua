@@ -380,6 +380,11 @@ function STEPS.quantum()
         square = function(...) return { Q.square(...) } end, edges = Q.edges }
 end
 
+function STEPS.oneGrid()
+    local G, M = require("apps/kos/ui/grid"), require("apps/kos/ui/mass")
+    return { near = G.near, down = G.down, up = G.up, row = function(...) return { G.row(...) } end, lines = G.lines, move = function(...) return { M.move(...) } end }
+end
+
 function STEPS.infoSpace()
     local I = require("apps/kos/infospace")
     local function round(x) return math.floor(x * 1000 + 0.5) end

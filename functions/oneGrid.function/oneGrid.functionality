@@ -1,0 +1,33 @@
+# Function: oneGrid.function
+
+## Input Contract
+
+`q`: the quantum in pixels. Pixels count from the upper left corner of the screen, also inside a window. A rectangle is [x, y, width, height].
+
+## Output Contract
+
+The examples: `near`, `down`, `up` (pixel, q) = the line nearest, before and after; `row` (y, height, empty, q) = [where the part is painted, where the next one begins];
+`lines` (points) = the lines on which at least two of them stand, each [direction u or v, place, from, to]; `move` (cx, cy, w, h) = how far an icon goes
+so that its centre of mass (in parts of its box) is where the middle of the box was.
+
+## Execution Behavior
+
+1. Cells are one quantum wide and high. What is left over lies at the right side and in the bar at the lower end.
+2. In a cell everything begins one inset after the line: 1 step and the padding. An icon beside a word is 24 dp, so its middle is the middle of the cell; the word begins in the next cell at the same inset.
+3. Windows, dialogs, cards and their edges stand on lines; a frame lies just outside them. A window dragged by its edge or moved goes to the nearest line when the finger leaves.
+4. A row is as many whole cells high as its content needs. A separating line takes no room. Words of a text stand on half cells.
+5. An icon is one point. Its centre of mass, computed from its ink (white is not ink), stands where the middle of its box stood.
+6. Each painted icon tells its point. A line is drawn through every place where at least two points are in line: one pixel, dashed, only over bare ground, clear of letters, inside the window the points belong to. Not over the page of a book, not on e-ink.
+7. Where the page is bent, the same map that places the things draws the lines (Grid.map, softGrid.function). A thing is there as much smaller as the quantum, never larger than on the flat page (Grid.seat).
+8. `Grid.always` draws a line on which nothing stands yet, such as the arc of a thumb.
+
+## Rules
+
+- A program does nothing for it. Lists, rows of buttons, fields, dialogs and windows place themselves; a web page gets it with uniosUi.js, an Android screen of standard parts with Motion.install.
+- What cannot stand on the grid is counted, not hidden: the audit has a list of numbers per program (keys of the terminal, labels at places a drawing computes). A new fault makes it fail.
+- Things on rings around the hand count as in line with their ring and are not moved.
+- Never a second measure for margins: no padding that is not the inset or whole cells.
+
+## Translate
+
+near: floor(px / q + 0.5) q; down: floor(px / q + 1e-6) q; up: ceil(px / q - 1e-6) q. row: height up to q / 8 is a line and takes nothing; empty room counts only above q / 2, to the nearest cell; else rows = max(1, ceil((h - q / 8) / q)) q and the part stands in the middle of them. move: floor((0.5 - c) size + 0.5) for each direction. lines: group the points by their x (and then by their y) to the nearest pixel, keep groups of two and more whose ends are apart.

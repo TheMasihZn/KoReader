@@ -9,5 +9,5 @@ is the quantum squeezed against normal, and is scaled by as much, at most 1; 11:
 - Kind: code
 - Code: frontend/apps/kos/ui/manifold.lua
 - Translations: none yet
-- Used by: nothing yet; offered to the part that draws the grid
+- Used by: oneGrid.function
 - Check: luajit tools/corridor/manifold_test.lua; luajit tools/corridor/functioncases_test.lua
