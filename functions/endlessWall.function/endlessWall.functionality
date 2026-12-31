@@ -107,6 +107,12 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
 43. Two fingers thrown: v = d ln(distance) / dt in the last tenth of a second. v > 3 e-folds a second: the program (or icon) under them reaches the four
     corners; v < -3: it closes into its icon and leaves processor and memory (what is not saved asks first). Slower: the lens, as before. Also on the
     whole screen. A program that uses two fingers itself keeps them.
+44. One step further out than the overview (close two fingers there once more, or the mark on the ball): the table seen from outside, as the round
+    surface of a black hole, and around it the central timeline as its disk. The square page L x L, L = sqrt(W H), lies on the circle of radius r by the
+    formula of 41, so as much is seen as in the overview, 2 r / L as large; every icon and program stays upright and whole inside the circle. A drag turns
+    the surface below the disk. The disk reaches to R = 1.6 r at most and is as large as it can be without meeting a ball of controls. It stands still.
+    Tap on a knot: its message, in the empty room beside the disk. Tap on a loose strand: it is tied in. Long press: prune, or take out again. Opening
+    two fingers, back, or the mark: the overview. One gesture is one level. What the timeline is made of is another function's business.
 
 ## Rules
 
