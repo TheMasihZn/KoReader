@@ -591,6 +591,14 @@ function QuickToggles:launchApp()
         local bar_h = bar:getSize().h + place.height
 
         local g = QuickTiles.grid(width, height - header_h, ppd, #list, bar_h, cell)
+        -- in a very low window a row of tiles comes first, then the buttons, then the place; a swipe still turns the page
+        local room = height - 2 * pad - header_h - g.tile_h
+        if bar_h > room then
+            place = nil
+            if bar:getSize().h > room then bar = nil end
+            bar_h = bar and bar:getSize().h or 0
+            g = QuickTiles.grid(width, height - header_h, ppd, #list, bar_h, cell)
+        end
         pages = g.pages
         state.page = math.max(1, math.min(state.page, pages))
         local on_page = QuickTiles.page(list, g, state.page)
@@ -634,9 +642,9 @@ function QuickToggles:launchApp()
         end
         body[#body + 1] = grid
         body[#body + 1] = VerticalSpan:new{ width = filler }
-        body[#body + 1] = place
+        if place then body[#body + 1] = place end
         local side = Style.inset() -- the words of the buttons begin where every word begins
-        body[#body + 1] = HorizontalGroup:new{ HorizontalSpan:new{ width = side }, bar }
+        if bar then body[#body + 1] = HorizontalGroup:new{ HorizontalSpan:new{ width = side }, bar } end
 
         return Panel:new{
             width = width,

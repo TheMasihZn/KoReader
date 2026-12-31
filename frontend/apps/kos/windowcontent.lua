@@ -39,6 +39,7 @@ local function run(win, width, height)
             return result
         end
         win.place_state = win.place_state or {}
+        height = math.max(height, result.height or 0) -- a program may ask for more than there is: then it is scrolled
         local placed, widget = pcall(SubScreen.run, width, height, Place.new, {
             x = result.x, y = result.y, gap = result.gap, over = result.over, width = width, height = height, state = win.place_state, show_parent = win })
         Menu.side = side

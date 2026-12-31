@@ -31,6 +31,12 @@ local steps = {
         first = wall and wall.sheets[1]
         check(wall and wall.over and not wall.full and first and first.app == "dice" and wall.live[first.id] and not wall.live[first.id].ended, "the button takes the open program off, it goes on in the overview")
         check(first.w == wall.whole.w, "with the layout it had")
+        local real, flushed = G_reader_settings.flush, nil
+        G_reader_settings.flush = function() flushed = #G_reader_settings:readSetting(wall.key).sheets end
+        check(wall.resting, "it is written without a touch")
+        if wall.resting then wall.resting() end
+        G_reader_settings.flush = real
+        check(flushed == 1, "with the program that was just put there")
         shot("one")
         wall:_tapItem(wall:_item{ app = "bodies" })
         wall:_grown()
