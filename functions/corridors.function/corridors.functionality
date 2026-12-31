@@ -1,0 +1,40 @@
+# Function: corridors.function
+
+## Input Contract
+
+- A running UniOS, the mother. The program "Corridor", or the choice "Open each program in a corridor of its own" in the menu of Home
+  (hold an empty place; setting kos_corridor_windows, off at first).
+- The cases are the part without a screen: ["own", name of a setting].
+
+## Output Contract
+
+A window that holds a UniOS: Home, taskbar, windows, desktops, closed programs, messages and an ALM line of its own.
+The cases say whether a setting is kept for each corridor (true) or is the same everywhere (false).
+
+## Execution Behavior
+
+1. Nothing is started a second time. A corridor is a virtual screen (hostWindows.function): pixels, window stack and window list of its own.
+   While something of it runs, these and the parts listed in parts() take the place of the mother's, and afterwards they change back,
+   after a fault too. What it schedules runs in it.
+2. Its window paints the picture of that screen. A touch in the window is moved to the corridor's corner and given to its window stack. So a
+   corridor in a corridor needs nothing more.
+3. Before each painting, the innermost first: a corridor with something new makes the window round it dirty. One that can't be seen is not painted.
+4. Settings are read from the user's own. Only where windows lie is written for the corridor (kos_corridors, by slot: corridor.1, corridor.2,
+   app.<id>), and until then the mother's place counts.
+5. Holding a corner inside a corridor asks that corridor's ALM. The answer stands in its own ALM line, the card lies in it and has its name:
+   "Corridor", or "Corridor › Corridor 2" for one inside another.
+6. Home and Back of a corridor stay in it. Back at its Home is Back for the window it lies in.
+7. Closing its window puts it away with all it holds, as with every program. Ending it ends what is inside; what is not saved asks first.
+
+## Rules
+
+- In the mother only, whoever asks: the open book, what Android draws itself (IntelliJ, QTodo, All apps, web pages), the keyboard.
+- The keyboard types into the corridor's field through a stand-in, so that what it does to the field happens in the corridor.
+- An event that no window inside takes: Home and programs open inside; lists and menus of the file browser answer inside; all else goes to the mother.
+- One "current" thing kept by a module (an open menu, a bar, a card) belongs into parts(), or one corridor closes what another opened.
+- No second data folder and no second KOReader (oneKoreader.function).
+
+## Translate
+
+Find all places that hold "the screen", "the window stack" and "the open one of its kind", and exchange them together around every call that
+goes into a corridor. The rest is a picture in a window and touches with another corner.

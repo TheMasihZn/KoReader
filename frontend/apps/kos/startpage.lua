@@ -268,7 +268,8 @@ function StartPage.go()
     end
 
     -- 4. If a book is open, save reading state & close reader cleanly first, then show start page
-    if rdr_inst and type(rdr_inst.onHome) == "function" then
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if rdr_inst and type(rdr_inst.onHome) == "function" and not (Corridor and Corridor.current()) then
         logger.info("StartPage: closing active book and returning to start page")
         local closed, err = xpcall(rdr_inst.onHome, debug.traceback, rdr_inst)
         if not closed then logger.err("StartPage: the book did not close:", err) end

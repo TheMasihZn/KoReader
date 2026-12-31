@@ -52,7 +52,8 @@ local function swap(s)
     screen.full_bb, s.full_bb = s.full_bb, screen.full_bb
     screen.screen_size, s.screen_size = s.screen_size, screen.screen_size
     Windows.list, s.list = s.list, Windows.list
-    for _, name in ipairs{ "instance", "desktops", "current" } do Workspace[name], s.space[name] = s.space[name], Workspace[name] end
+    for _, name in ipairs{ "instance", "desktops", "current", "desktop_count" } do Workspace[name], s.space[name] = s.space[name], Workspace[name] end
+    for _, p in ipairs(s.parts or {}) do p[1][p[2]], p.value = p.value, p[1][p[2]] end -- a corridor has more of its own (apps/kos/corridor.lua)
 end
 
 local function finish(s, before, ok, ...)
@@ -104,21 +105,24 @@ end
 local function limit(n) return math.max(HostScreen.LEAST, math.min(HostScreen.MOST, math.floor(tonumber(n) or 0))) end
 
 local function buffer(s)
-    local bb = BB.new(s.w, s.h, BB.TYPE_BBRGB32)
+    local bb = BB.new(s.w, s.h, s.bb_type or BB.TYPE_BBRGB32)
     local night = HostScreen.outside(function() return Screen.bb:getInverse() end)
     bb:fill(night == 1 and BB.COLOR_BLACK or BB.COLOR_WHITE)
     bb:setInverse(night) -- programs prepare their colours for it, as on the real screen
     return bb
 end
 
-function HostScreen.new(w, h)
+--- A screen that no viewer gets: apps/kos/corridor.lua shows it in a window here. bb_type: of the kind of the screen it is copied to.
+function HostScreen.blank(w, h, bb_type)
     HostScreen.install()
-    local s = setmetatable({ w = limit(w), h = limit(h), title = "UniOS", list = {}, space = { desktops = {}, current = 1 }, ui = {} }, HostScreen)
+    local s = setmetatable({ w = limit(w), h = limit(h), title = "UniOS", list = {}, space = { desktops = {}, current = 1, desktop_count = 1 }, ui = {}, bb_type = bb_type }, HostScreen)
     for _, name in ipairs(STACK) do s.ui[name] = {} end
     s.screen_size = Geom:new{ x = 0, y = 0, w = s.w, h = s.h }
     s.bb = buffer(s)
-    return add(s)
+    return s
 end
+
+function HostScreen.new(w, h) return add(HostScreen.blank(w, h)) end
 
 function HostScreen.monitor()
     HostScreen.install()
@@ -476,23 +480,24 @@ function HostScreen.install()
         return send(ui, event)
     end
 
-    -- The system over there has bars, buttons and a keyboard of its own.
-    local function unless(module, name, value)
+    -- The system over there has bars, buttons and a keyboard of its own. `there`: a corridor, which is a window here, keeps the real one.
+    local function unless(module, name, value, there)
         local real = module[name]
         module[name] = function(...)
-            if HostScreen.current then return value end
+            local s = HostScreen.current
+            if s and not (there and s.corridor) then return value end
             return real(...)
         end
     end
-    unless(require("apps/kos/navbar"), "enabled", false)
+    unless(require("apps/kos/navbar"), "enabled", false, true)
     unless(require("apps/kos/ui/motion"), "enabled", false) -- it keeps pictures of one screen
-    unless(require("apps/kos/windows"), "targetFor", nil)
+    unless(require("apps/kos/windows"), "targetFor", nil, true)
     unless(require("apps/kos/restkeyboard"), "wanted", false)
     unless(require("apps/kos/fileswindow"), "wanted", true)
-    unless(require("apps/kos/closedwindows"), "bring", false) -- what was put away waits on the device
+    unless(require("apps/kos/closedwindows"), "bring", false, true) -- what was put away waits on the device
     local VirtualKeyboard = require("ui/widget/virtualkeyboard")
-    unless(VirtualKeyboard, "showKeyboard", nil)
-    unless(VirtualKeyboard, "hideKeyboard", nil)
+    unless(VirtualKeyboard, "showKeyboard", nil, true)
+    unless(VirtualKeyboard, "hideKeyboard", nil, true)
     local InputText = require("ui/widget/inputtext")
     local getKeyboardDimen = InputText.getKeyboardDimen
     InputText.getKeyboardDimen = function(...)
@@ -504,7 +509,7 @@ function HostScreen.install()
     if input and input.setClipboardText then
         local copy = input.setClipboardText
         input.setClipboardText = function(text, ...)
-            if HostScreen.current and HostScreen.copied then HostScreen.copied(text) end
+            if HostScreen.current and not HostScreen.current.corridor and HostScreen.copied then HostScreen.copied(text) end
             return copy(text, ...)
         end
     end

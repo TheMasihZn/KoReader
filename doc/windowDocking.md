@@ -117,6 +117,14 @@ Code: `apps/kos/hostscreen.lua`, `apps/kos/hostserver.lua`, `tools/hostViewer`; 
 A program installed from a .zip goes to all Qs: `apps/kos/everywhere.lua`, `functions/installEverywhere.function`.
 Test: `tools/windowTests/run.sh hostwindows`.
 
+## A UniOS inside a window
+
+Program "Corridor": a window with a UniOS of its own in it, with its own Home, taskbar, windows and ALM line, and your settings.
+Corridors can lie in corridors. In the menu of Home (hold an empty place): "Open each program in a corridor of its own".
+Only the mother has the open book, the keyboard and Android's screens (IntelliJ, QTodo, All apps, web pages).
+
+Code: `apps/kos/corridor.lua`; how it works: `functions/corridors.function`. Test: `tools/windowTests/run.sh corridor`.
+
 ## The window bar
 
 The bar with the title and the buttons lies at the bottom of every window, in reach of the thumb, and is what you drag to

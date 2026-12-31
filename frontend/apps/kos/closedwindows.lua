@@ -25,7 +25,12 @@ local Closed = {
 local call -- function(method, text) of the launcher; nil: no recents here
 
 function Closed.attach(caller)
-    call = caller("recentsState") == "1" and caller or nil
+    local has = caller("recentsState") == "1"
+    call = has and function(...)
+        local Corridor = package.loaded["apps/kos/corridor"]
+        if Corridor and Corridor.current() then return end -- what is closed in a corridor waits there; Android has the corridor
+        return caller(...)
+    end or nil
 end
 
 local function windows() return require("apps/kos/windows") end

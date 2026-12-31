@@ -17,12 +17,12 @@ function Start.grid(w, h, cell_w, cell_h, count)
 end
 
 local Style = require("apps/kos/winstyle")
-local instance
+-- Start.instance: the open menu; each corridor has its own (apps/kos/corridor.lua)
 
-function Start.isOpen() return instance ~= nil end
+function Start.isOpen() return Start.instance ~= nil end
 
 function Start.close()
-    if instance then require("ui/uimanager"):close(instance) end
+    if Start.instance then require("ui/uimanager"):close(Start.instance) end
 end
 
 function Start.powerMenu()
@@ -201,7 +201,7 @@ local function menuClass()
     function Menu:onScreenResize() Start.close() end
     function Menu:onSetDimensions() Start.close() end
     function Menu:onCloseWidget()
-        instance = nil
+        Start.instance = nil
         UIManager:setDirty(nil, "ui")
     end
     -- The taskbar stays usable while the menu is open: a touch there closes the menu and goes through.
@@ -222,7 +222,7 @@ local function menuClass()
 end
 
 function Start.toggle()
-    if instance then return Start.close() end
+    if Start.instance then return Start.close() end
     if Start.skip_toggle then return end -- this tap on the Start button has just closed the menu
     Start.open()
 end
@@ -231,8 +231,8 @@ end
 function Start.open(on_pick)
     Start.close()
     local UIManager = require("ui/uimanager")
-    instance = menuClass():new{ on_pick = on_pick }
-    UIManager:show(instance)
+    Start.instance = menuClass():new{ on_pick = on_pick }
+    UIManager:show(Start.instance)
     UIManager:setDirty("all", "ui")
 end
 

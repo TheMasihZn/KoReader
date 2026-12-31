@@ -64,6 +64,12 @@ function AlmCorner.handle(ges, top_widget)
     if AlmCorner.isTaken(top_widget, ges.pos) then return false end
     local ui = currentUI()
     if not ui then return false end
+    local Corridor = package.loaded["apps/kos/corridor"]
+    local inner = Corridor and Corridor.at(ges.pos)
+    if inner then -- a corridor lies there: its ALM answers, and says so
+        inner:run(function() ui:handleEvent(require("ui/event"):new("AlmGlance")) end)
+        return true
+    end
     if not ui:handleEvent(require("ui/event"):new("AlmGlance")) then
         local _ = require("gettext")
         require("ui/uimanager"):show(require("ui/widget/infomessage"):new{

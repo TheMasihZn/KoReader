@@ -48,6 +48,8 @@ function Windows.add(win, app)
     end
     local Workspace = package.loaded["apps/kos/workspace"]
     win.desk = win.desk or Workspace and Workspace.current or 1
+    local Corridor = package.loaded["apps/kos/corridor"]
+    win.corridor = Corridor and Corridor.current() -- the UniOS in a window that it is in, or nil
     table.insert(Windows.list, win)
 end
 
@@ -130,6 +132,12 @@ function Windows.closeKeyboardOf(win)
     local KbdPlace = package.loaded["apps/kos/kbdplace"]
     local keyboard = KbdPlace and KbdPlace.keyboard
     local parent = keyboard and keyboard.visible and keyboard.inputbox and keyboard.inputbox.parent
+    local s = parent and parent.in_corridor -- it types into a field of a corridor: does that one, or one round it, lie in `win`?
+    while s do
+        if (s.window.moved_to or s.window) == win then return keyboard.inputbox:onCloseKeyboard() end
+        s = s.parent
+    end
+    if parent then parent = parent.in_corridor and parent.real or parent end
     if parent and (parent == win or parent.moved_to == win) then keyboard.inputbox:onCloseKeyboard() end
 end
 
@@ -322,6 +330,8 @@ end
 
 --- Brings a window to the front (and focuses it, in the split view).
 function Windows.raise(win)
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if Corridor and Corridor.hop(win, Windows.raise) then return end
     local Workspace = package.loaded["apps/kos/workspace"]
     if Workspace and win.desk and win.desk ~= Workspace.current then Windows.switchDesktop(win.desk) end
     if win._minimized and not isPane(win) then

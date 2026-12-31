@@ -19,9 +19,8 @@ Tested by tools/corridor/statusline_test.lua, tools/windowTests/statusline.lua.
 
 local StatusLine = { KEEP = 50 }
 
-local message -- { text, new, kind }
-local alm     -- { answer, opts }
-local fade
+-- message = { text, new, kind }, alm = { answer, opts }, fade; each corridor has its own (apps/kos/corridor.lua)
+StatusLine.now = {}
 
 ---------------------------------------------------------------- pure
 
@@ -76,39 +75,39 @@ end
 function StatusLine.say(text, seconds, kind)
     local UIManager = require("ui/uimanager")
     text = tostring(text or "")
-    message = { text = StatusLine.oneLine(text), new = true, kind = kind }
+    StatusLine.now.message = { text = StatusLine.oneLine(text), new = true, kind = kind }
     if not kind then
         local past = require("ui/widget/notification"):getPastMessages()
         table.insert(past, 1, os.date("%X: ") .. text)
         past[StatusLine.KEEP + 1] = nil
     end
-    if fade then UIManager:unschedule(fade) fade = nil end
+    if StatusLine.now.fade then UIManager:unschedule(StatusLine.now.fade) StatusLine.now.fade = nil end
     if kind ~= "work" then
-        fade = function()
-            fade = nil
-            message.new = false
+        StatusLine.now.fade = function()
+            StatusLine.now.fade = nil
+            StatusLine.now.message.new = false
             bar().repaint()
         end
-        UIManager:scheduleIn(math.max(4, seconds or 0), fade)
+        UIManager:scheduleIn(math.max(4, seconds or 0), StatusLine.now.fade)
     end
     bar().repaint()
 end
 
 function StatusLine.done(text)
-    if message and message.kind == "work" and message.text == StatusLine.oneLine(text) then
-        message = nil
+    if StatusLine.now.message and StatusLine.now.message.kind == "work" and StatusLine.now.message.text == StatusLine.oneLine(text) then
+        StatusLine.now.message = nil
         bar().repaint()
     end
 end
 
-function StatusLine.message() return message end
+function StatusLine.message() return StatusLine.now.message end
 
 function StatusLine.answer(answer, opts)
-    alm = { answer = answer, opts = opts }
+    StatusLine.now.alm = { answer = answer, opts = opts }
     bar().repaint()
 end
 
-function StatusLine.lastAnswer() return alm end
+function StatusLine.lastAnswer() return StatusLine.now.alm end
 
 local function showPast()
     local past = require("ui/widget/notification"):getPastMessages()
@@ -132,10 +131,10 @@ function StatusLine.paint(p, w)
         if rtl then text = text .. "\226\128\143" end -- the mark that keeps a full stop at the left end
         p:text(text, r.x + x, r.y, room, colour, { size = look.size, middle = r.h, align = rtl and "right" or "left" })
     end
-    if message then
-        local text, room = message.text, said.w - 2 * edge
-        if message.kind == "voice" then text = StatusLine.tail(text, function(t) return p:measure(t, look) <= room end) end
-        line(said, text, message.new and c.text or c.text2, edge, room)
+    if StatusLine.now.message then
+        local text, room = StatusLine.now.message.text, said.w - 2 * edge
+        if StatusLine.now.message.kind == "voice" then text = StatusLine.tail(text, function(t) return p:measure(t, look) <= room end) end
+        line(said, text, StatusLine.now.message.new and c.text or c.text2, edge, room)
     end
     if #require("ui/widget/notification"):getPastMessages() > 0 then p:hit(said.x, said.y, said.w, said.h, showPast).line = true end
 
@@ -143,12 +142,12 @@ function StatusLine.paint(p, w)
     for _i, app in ipairs(Style.apps()) do
         if app.id == "alm" then p:app(app, asks.x + edge, asks.y + math.floor((asks.h - icon) / 2), icon) break end
     end
-    local text = alm and StatusLine.oneLine(alm.answer.verdict .. " · " .. alm.answer.advice) or "ALM"
+    local text = StatusLine.now.alm and StatusLine.oneLine(StatusLine.now.alm.answer.verdict .. " · " .. StatusLine.now.alm.answer.advice) or "ALM"
     local x = edge + icon + edge
     line(asks, text, c.text, x, asks.w - x - edge)
     p:hit(asks.x, asks.y, asks.w, asks.h, function()
-        if not alm then return newAnswer() end
-        require("apps/kos/almglance").open(alm.answer, alm.opts)
+        if not StatusLine.now.alm then return newAnswer() end
+        require("apps/kos/almglance").open(StatusLine.now.alm.answer, StatusLine.now.alm.opts)
     end, newAnswer).line = true
 end
 

@@ -40,7 +40,7 @@ local function characters(text)
 end
 
 local Card -- made when it is first needed: the pure part above runs without a screen
-local current
+-- AlmGlance.current: the card that lies there now; each corridor has its own (apps/kos/corridor.lua)
 
 local function cardClass()
     if Card then return Card end
@@ -101,6 +101,14 @@ local function cardClass()
         local dots, touch = px(24), px(48)
         put(icon("resources/icons/mdlight/kos.win.more.svg", dots), w - (touch + dots) / 2, (touch - dots) / 2)
         self.more = Geom:new{ x = x + w - touch, y = y, w = touch, h = touch }
+
+        -- asked inside a corridor: its name in the other upper corner, so that it is clear which one answers
+        local Corridor = package.loaded["apps/kos/corridor"]
+        local where = Corridor and Corridor.path()
+        if where then
+            local name = TextWidget:new{ text = where, face = Font:getFace("x_smallinfofont"), padding = 0, max_width = w - pad - touch }
+            put(name, pad, (touch - name:getSize().h) / 2)
+        end
 
         -- at the bottom: its symbol and its number in the list
         local bottom = h - pad
@@ -167,7 +175,7 @@ local function cardClass()
 
     function Card:onCloseWidget()
         if self.leave then UIManager:unschedule(self.leave) end
-        if current == self then current = nil end
+        if AlmGlance.current == self then AlmGlance.current = nil end
         UIManager:setDirty(nil, function() return "ui", self.dimen end)
         self:free()
     end
@@ -210,10 +218,11 @@ end
 
 function AlmGlance.open(answer, opts, stays)
     local UIManager = require("ui/uimanager")
-    if current then UIManager:close(current) end
-    current = cardClass():new{ answer = answer, number = opts.number, count = opts.count, on_more = opts.on_more, on_hold = opts.on_hold, stays = stays ~= false }
-    UIManager:show(current)
-    return current
+    if AlmGlance.current then UIManager:close(AlmGlance.current) end
+    local card = cardClass():new{ answer = answer, number = opts.number, count = opts.count, on_more = opts.on_more, on_hold = opts.on_hold, stays = stays ~= false }
+    AlmGlance.current = card
+    UIManager:show(card)
+    return card
 end
 
 return AlmGlance

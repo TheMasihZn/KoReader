@@ -300,11 +300,11 @@ function Style.paintIcon(bb, file, x, y, size, keep_colour)
     else bb:pmulalphablitFrom(icon.bb, x, y, 0, 0, w, h) end
 end
 
-local wall = {}
+local walls = {} -- the newest first: the screen's, and those of corridors (apps/kos/corridor.lua), which have other sizes
 --- Read or draw the wallpaper again (the fine drawing is ready).
 function Style.forgetWallpaper()
-    if wall.bb then wall.bb:free() end
-    wall = {}
+    for _i, wall in ipairs(walls) do wall.bb:free() end
+    walls = {}
 end
 
 --- The desktop background as a w×h buffer, made once per size: the chosen picture, or the drawn one.
@@ -314,8 +314,13 @@ function Style.wallpaper(w, h)
     local dark = Style.dark()
     local path = G_reader_settings:readSetting("overview_wallpaper")
     local key = table.concat({ w, h, tostring(dark), tostring(path) }, ":")
-    if wall.key == key then return wall.bb end
-    if wall.bb then wall.bb:free(); wall = {} end
+    for i, wall in ipairs(walls) do
+        if wall.key == key then
+            table.insert(walls, 1, table.remove(walls, i))
+            return wall.bb
+        end
+    end
+    if walls[3] then table.remove(walls).bb:free() end
     local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BBRGB32)
     local done = false
     if path and require("libs/libkoreader-lfs").attributes(path, "mode") == "file" then
@@ -335,7 +340,7 @@ function Style.wallpaper(w, h)
     elseif not done then
         require("apps/kos/winwall").draw(bb, w, h, dark)
     end
-    wall = { key = key, bb = bb }
+    table.insert(walls, 1, { key = key, bb = bb })
     return bb
 end
 

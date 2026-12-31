@@ -38,7 +38,8 @@ local Screen = Device.screen
 -- The screen on another system that this runs in, or nil (apps/kos/hostscreen.lua): its frame, title and ✕ are over there.
 local function hosted()
     local HostScreen = package.loaded["apps/kos/hostscreen"]
-    return HostScreen and HostScreen.current
+    local s = HostScreen and HostScreen.current
+    return s and not s.corridor and s or nil -- a corridor has windows like any other
 end
 
 local AppWindow = InputContainer:extend{

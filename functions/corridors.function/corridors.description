@@ -1,0 +1,8 @@
+Opens a whole UniOS inside a window of UniOS, as deep as wanted: a corridor of corridors.
+
+Why: masih, 2026-12-31: one corridor is the mother, and for each window in it there is a corridor inside, loaded virtually, with the same
+default settings; holding a corner for ALM must not make it all look like one single program.
+
+- Kind: code
+- Code: frontend/apps/kos/corridor.lua, frontend/apps/kos/hostscreen.lua, plugins/corridor.koplugin/main.lua, plugins/corridor.koplugin/_meta.lua
+- Check: KO_RUN=<koreader-linux> tools/windowTests/run.sh corridor (DOCK=1: the bar as on Android; REST=1: with the open keyboard)
