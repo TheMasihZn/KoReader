@@ -4,18 +4,19 @@
 
 - `["source", shapes, screen, x, y]`, `["screen", shapes, screen, u, v]`: shapes are `[x, y, w, h]` or round, `[cx, cy, r]`; screen `[x, y, w, h]`.
 - `["arc", points]`: places a thumb touched while it turned. `["along", [cx, cy, r, from, to], step, n]`.
-- `["expand", shapes, screen, t]`, t from 0 to 1. `["room", shapes, screen, i, q, s, t]`: a place in the room of shape i, s and t from 0 to 1.
+- `["expand", shapes, screen, d]`, d = 0 or more pixels, without a limit. `["room", shapes, screen, i, q, s, t]`: a place in the room of shape i, s and t from 0 to 1.
 - `["scale", shapes, screen, u, v, size]`: an icon that takes `size` in the source.
 - `["key", shapes, screen, i, q, column, row, columns, rows, w, h, pw, ph]`: a key in the room of shape i; w * h its normal size, pw * ph the normal distance.
+- `["plane", screen, cx, cy, ox, oy, px, py, u, v]`, `["planeBack", screen, cx, cy, ox, oy, px, py, x, y]`: the endless plane; cx, cy = the hand's place, ox, oy = where we are, px, py = length of one round (0: endless).
 
 ## Output Contract
 
-Lengths and radians in thousandths. source, screen, room: `[x, y]`. arc: `[cx, cy, r, from, to]`, false when it is no arc.
+Lengths and radians in thousandths. source, screen, room, plane, planeBack: `[x, y]`. arc: `[cx, cy, r, from, to]`, false when it is no arc.
 scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list of `[x, y, w, h]`.
 
 ## Execution Behavior
 
-1. Mesh: 120 parts of the width, about square cells. Stiffness of a link: e^(ln 300 * c), c = how far its middle lies inside a shape,
+1. Mesh: 120 parts of the width, about square cells. Stiffness of a link: e^(ln S * c), S = the longer side of the screen in pixels, c = how far its middle lies inside a shape,
    0 .. 1, joined by 1 / (1 + e^-t) over half a cell; a shape that touches an edge of the screen goes on behind it.
 2. u is held at the left and right edge (u = x), v at the upper and lower one (v = y); the other edges are free. Every other place has the mean of its
    neighbours, weighted by the stiffness of the links (half at an edge). That is the least energy; solved with conjugate gradients.
@@ -23,12 +24,32 @@ scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list 
 4. Back: Newton from the nearest place of the mesh, half the step when it does not come nearer.
 5. arc: quick circle through the points by least squares, then twenty steps to the least distance. from .. to: the directions reached.
 6. along: step is the straight distance; as many as fit in from .. to, at most n, around its middle.
-7. expand: each side moves by t towards the middle of the gap, or towards the edge of the screen.
+7. expand: every side goes d further out until it meets something: another shape (they meet half way) or the edge of the screen.
 8. room: the shape hides one point of the source. Its edge becomes the nearest lines u = n q and v = n q around that point, leaving out a line nearer than
    a quarter q, which passes below the shape. s and t go evenly between left and right line at that height, upper and lower line at that place.
 9. scale: the picture of the cell around u, v, measured across in four directions (0, 45, 90, 135 degrees), each divided by size; the smallest, at most 1.
 10. key: the room's cell across and down, divided by pw and ph, the smaller one, at most 1. Then the largest key that lies whole inside the edge: at each size
    five places from its own towards the middle row, as far as 0.9 of the free height of its row; if none fits, 0.95 of the size.
+11. plane: each direction by itself, t = u - ox, c = cx, W = width, P = px (0: endless): cot(pi x / W) = cot(pi c / W) - g / K,
+    K = W sin^2(pi c / W) / pi, g = t, or P / pi tan(pi t / P). Zero = infinity: it closes like a circle, smooth at the seam too; P later one is back.
+    Work with sin, cos and atan2, never dividing by 0. Pinned things come after it: first the plane, then the soft map.
+
+12. Letting the stress go frame by frame (Soft:sweep, stop = 0 in JavaScript). Start flat. One frame: every place goes to the mean of its four
+    neighbours, weighted with the stiffness between them, first every second place, then the others. A stiff shape that touches no held edge then
+    moves as one body until the pulls on it balance, or it would creep. No line folds in any frame. The most that is still to go, in pixels:
+    the largest step of a frame / (1 - cos^2(pi / 2 / m)), m = parts of the longer side. 5 sigma = 5.7e-7 of the longer side; about 1.85 m^2 frames.
+    A finger that rests lets it run, without end; finger up: it stays, static, nothing more is computed. A short click: the softest sheet at once.
+    In one frame of the screen as many of these frames as the user's share of the processor for the UI allows; fewer = the phone is busy.
+13. Nothing gets smaller than its smallest readable letter (9 dp). A pull that would do it stops there; two fingers that go on closing make the
+    whole page smaller, and opening them lets the page grow back first.
+
+14. Drawing it: no lines, one dot where four cells meet (Soft:crossings, Manifold.dots). A dot nearer than 9 dp to another seen dot or to the edge of an
+    icon or letter is not seen; the coarser grid (crossings whose numbers from the middle can be halved more often) goes first. The dots are computed
+    while a finger moves the space and stay as a picture afterwards.
+15. Two fingers are a lens (Space:lens): centre = the middle between them, half their distance r = one standard deviation, dioptre = how far they
+    open. In small steps a, at most 0.2: p goes to p + a (p - c) exp(-|p - c|^2 / 2 r^2), with mirror images at the edges of the screen, then the
+    middle is pulled back under the fingers. Go on until a small thing in the middle is as much larger as the distance of the fingers.
+    Closing is the opposite lens. Under a lens things are really larger than normal (Space:enlarged), everywhere else at most 1.
 
 ## Rules
 
