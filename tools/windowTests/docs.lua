@@ -62,6 +62,14 @@ local steps = {
     end,
     function()
         shot("half")
+        local win = page.window.moved_to or page.window
+        local edge = win.edge
+        win.edge = nil -- as in a window that does not fill the screen
+        win:refresh()
+        UIManager:forceRePaint()
+        check(not win._scroller, "in a small window the page itself scrolls, not the window")
+        win.edge = edge
+        win:refresh()
         page.view:scroll(0)
         page:follow("README.md")
         check(page.title == "All pages", "a link: " .. page.title)

@@ -361,7 +361,7 @@ function DocPage.open(path, subtitle)
                 self:set(page.at / view.total, (page.at + view.height) / view.total)
                 paint(self, bb, x, y)
             end
-            return require("ui/widget/verticalgroup"):new{ align = "left", view, seek, buttons }
+            return require("ui/widget/verticalgroup"):new{ align = "left", grid = false, view, seek, buttons } -- the heights are counted here: rounded up they would not fit a small window
         end,
         on_close = function()
             page.closed = true
