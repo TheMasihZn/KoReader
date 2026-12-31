@@ -651,6 +651,29 @@ function STEPS.flowAround()
     }
 end
 
+function STEPS.framalGrid()
+    local M = require("apps/kos/ui/manifold")
+    local function k(v) return v and math.floor(v * 1000 + 0.5) or false end
+    local function map(m) return M.source(unpack(m)) end
+    local function pair(x, y) return x and { k(x), k(y) } or false end
+    return {
+        at = function(m, x, y)
+            local a = M.at(m and map(m) or nil, x, y)
+            return { k(a.N), k(a.bits), k(a.leak) }
+        end,
+        toSource = function(m, x, y) return pair(map(m):toSource(x, y)) end,
+        toScreen = function(m, u, v) return pair(map(m):toScreen(u, v)) end,
+        ring = function(r, period)
+            local d = M.dashes(M.circle(0, 0, r), 0, 2 * math.pi * r, period)
+            return { #d, k(math.sqrt((d[1][3] - d[1][1]) ^ 2 + (d[1][4] - d[1][2]) ^ 2)) }
+        end,
+        shared = function(places, q, least)
+            local out = M.shared(places, q, least)
+            return { out.u, out.v }
+        end,
+    }
+end
+
 function STEPS.overlapRule()
     local O = require("apps/kos/overlap")
     return {

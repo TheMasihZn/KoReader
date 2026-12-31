@@ -1,0 +1,33 @@
+# Function: framalGrid.function
+
+Items stand on whole quanta in a "source" plane; the "screen" shows its picture through one map with an exact inverse.
+
+## Input Contract
+
+- `["at", map, x, y]`, `["toSource", map, x, y]`, `["toScreen", map, u, v]`: map is false (flat) or `[cx, cy, R, m, cut]`,
+  one source at (cx, cy); 0 < m <= 1; cut is a direction in radians. Lengths in pixels.
+- `["ring", r, period]`: the dashes of a circle around (0, 0).
+- `["shared", places, q, least]`: places are `[u, v]`, q is the quantum.
+
+## Output Contract
+
+Lengths in thousandths of a pixel. at: `[N, bits, leak]` in thousandths. toSource, toScreen: `[x, y]`, false in the part that is missing.
+ring: `[number of dashes, length of the first one]`. shared: `[whole u, whole v]`, the lines that at least `least` places stand on.
+
+## Execution Behavior
+
+1. With r, a = distance and direction from the centre, a counted from the direction opposite the cut:
+   source distance = (R / m) (r / R)^m, source direction = m a. The way back is the inverse of both.
+2. N = sqrt|det J| with J = d source / d screen, measured over 0.001 pixel to each side; bits = log2 N;
+   leak = cos^2 of the angle between the pictures of the lines u = const and v = const.
+3. Dashes: the length of the line in the source is cut into the whole number of periods nearest to it; the first half of each is drawn.
+
+## Rules
+
+- N = (R / r)^(1 - m); leak is 0 and there is no curvature anywhere but in the source.
+- The lines meet across the cut only if 4 m is whole and the centre is a crossing of the grid.
+- Letters and icons take their place from the map, never its turn or its shape.
+
+## Translate
+
+atan2 and powers only. Take the remainder of the direction so that it lies in -pi .. pi.
