@@ -12,7 +12,8 @@ corridor of its own (apps/kos/corridor.lua). Where things stand and how the tabl
     two fingers on a sheet         zoom
     the strip at the lower end     left: the whole way round, touch or drag; then the wheel for up and down, then one step back
 
-What is pinned stays where it is on the screen and the table bends around it. Icons are never deformed, only smaller.
+What is pinned stays where it is on the screen and the table bends around it. Icons are never deformed, only smaller. Two fingers lay
+a lens on what is between them; it stays there and goes with the table.
 
     Wall.open()                    the window
     Wall.current                   the one of the screen something runs in, or nil
@@ -74,6 +75,7 @@ function Wall:init()
     self.pins = kept.pins or {}              -- { app | extra, x, y, size }
     self.extras = kept.extras or {}          -- icons of the user: { kind = "search"|"link"|"android", what, name }
     self.rows, self.last, self.steps = kept.rows, kept.last, {}
+    self.lens = kept.lens                    -- the lens of two fingers: { s, t, r, goal }
     self.live = {}                           -- id -> corridor
     self.still = {}                          -- id -> the picture of one that is not awake
     self.fresh = {}                          -- id -> its picture on the disk is older than what is seen
@@ -97,19 +99,19 @@ function Wall:_items()
 end
 
 function Wall:_save()
-    G_reader_settings:saveSetting(self.key, copy{ place = self.place, sheets = self.sheets, pins = self.pins, extras = self.extras, rows = self.rows, last = self.last })
+    G_reader_settings:saveSetting(self.key, copy{ place = self.place, sheets = self.sheets, pins = self.pins, extras = self.extras, rows = self.rows, last = self.last, lens = self.lens })
 end
 
 --- Before something changes: what "back" leads to.
 function Wall:_step()
-    self.steps[#self.steps + 1] = copy{ place = self.place, sheets = self.sheets, pins = self.pins }
+    self.steps[#self.steps + 1] = copy{ place = self.place, sheets = self.sheets, pins = self.pins, lens = self.lens }
     if #self.steps > STEPS then table.remove(self.steps, 1) end
 end
 
 function Wall:back()
     local was = table.remove(self.steps)
     if not was then return false end
-    self.place, self.pins = was.place, was.pins
+    self.place, self.pins, self.lens = was.place, was.pins, was.lens
     local by = {}
     for _i, p in ipairs(was.sheets) do by[p.id] = p end
     for _i, p in ipairs(self.sheets) do -- a sheet that was closed stays closed, a new one stays
@@ -138,10 +140,22 @@ function Wall:_lay()
             need = max(need, together[of])
         end
     end
+    local l, on = self.lens, nil
+    if l and self.wall then -- it stays on what it lies on when others come or go
+        local at, g = self.wall:at(l.s, l.t).sheet, self.wall:segment(l.s)
+        on = at and { id = at.id, ds = wrap(l.s - at.s, self.wall.S), dt = wrap(l.t - at.t, self.wall.T) } or { col = g.col or g.after, ds = l.s - g.s }
+    end
     self.wall = WallMap.wall{ count = #self.items, cw = 2 * q, ch = 3 * q, W = self.W, H = self.H, sheets = list, rows = self.rows, need = need }
     self.rows = self.wall.rows
     self.by = {}
     for _i, p in ipairs(self.wall.sheets) do self.by[p.id] = p end
+    if on then
+        local at = on.id and self.by[on.id]
+        if at then l = { s = (at.s + on.ds) % self.wall.S, t = (at.t + on.dt) % self.wall.T, r = l.r, goal = l.goal }
+        elseif on.id then l = nil -- its sheet is gone
+        else for _i, g in ipairs(self.wall.seg) do if g.col == on.col then l = { s = g.s + on.ds, t = l.t, r = l.r, goal = l.goal } end end end
+        self.lens = l
+    end
     local at, s = self.place, 0
     if at.sheet and self.by[at.sheet] then s = self.by[at.sheet].s + (at.dx or 0)
     else for _i, g in ipairs(self.wall.seg) do if g.col == min(at.col or 0, self.wall.cols - 1) then s = g.s + (at.dx or 0) end end end
@@ -164,6 +178,14 @@ end
 --- You stand at s, t.
 function Wall:_look()
     self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend)
+    self.warp = self.bend
+    local l = self.lens -- { s, t, r, goal }: lies on the table and goes with it, smaller where the table is squeezed
+    if l then
+        local ds, dt = wrap(l.s - self.s, self.wall.S), wrap(l.t - self.t, self.wall.T)
+        local v = self.view
+        self.warp = WallMap.magnify(v.cx + v.X.x(ds), v.cy + v.Y.x(dt), max(Style.q(1) / 2, l.r * min(1, v.X.slope(ds), v.Y.slope(dt))), l.goal, self.W, self.H, self.bend)
+        self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.warp)
+    end
 end
 
 function Wall:_go(s, t)
@@ -464,7 +486,7 @@ function Wall:_where(p, d)
     local z = p.zoom
     local a, b, c, e = d and d.x * z or 0, d and d.y * z or 0, d and d.x2 * z or w, d and d.y2 * z or h - q
     local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
-    local n = self.bend and not p.pin and 8 or 1
+    local n = self.warp and not p.pin and 8 or 1
     for i = 0, n do for j = 0, n do
         local x, y = self:_spot(p, a + (c - a) * i / n, b + (e - b) * j / n)
         x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
@@ -560,20 +582,48 @@ local function gather(to, from, col, row, r, quick, f)
 end
 
 --- to[x, y] = from[bend(x, y)]: known at every 8th pixel, straight between
+local function tableOf(bend, W, H, N, quick)
+    if bend.table then return bend.table end
+    local nx, ny = math.ceil(W / N), math.ceil(H / N)
+    local t = ffi.new("float[?]", (nx + 1) * (ny + 1) * 2)
+    local before = bend.lens and bend.under and tableOf(bend.under, W, H, N)
+    local step = quick and 32 or 16
+    local mesh, mx, my
+    if bend.lens then mesh, mx, my = bend.mesh(step) end
+    for j = 0, ny do for i = 0, nx do
+        local k = (j * (nx + 1) + i) * 2
+        local u, v = min(W - 1, i * N), min(H - 1, j * N)
+        if not mesh then u, v = bend.toSource(u, v)
+        else
+            if before then u, v = max(0, min(W, before[k])), max(0, min(H, before[k + 1])) end
+            local a, b = min(mx - 1, floor(u / step)), min(my - 1, floor(v / step))
+            local x, y, l = u / step - a, v / step - b, 2 * (b * (mx + 1) + a)
+            local m = l + 2 * (mx + 1)
+            u = (mesh[l] * (1 - x) + mesh[l + 2] * x) * (1 - y) + (mesh[m] * (1 - x) + mesh[m + 2] * x) * y
+            v = (mesh[l + 1] * (1 - x) + mesh[l + 3] * x) * (1 - y) + (mesh[m + 1] * (1 - x) + mesh[m + 3] * x) * y
+        end
+        t[k], t[k + 1] = u, v
+    end end
+    bend.table = t
+    return t
+end
+
+local function between(c1, c2, c3, c4, x, y) -- of four pixels, by how near each is
+    local a, b, c, d = (1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y
+    c1, c2, c3, c4 = tobit(c1), tobit(c2), tobit(c3), tobit(c4)
+    local out = 0
+    for i = 0, 16, 8 do
+        out = bor(out, bit.lshift(floor(band(rshift(c1, i), 255) * a + band(rshift(c2, i), 255) * b + band(rshift(c3, i), 255) * c + band(rshift(c4, i), 255) * d + 0.5), i))
+    end
+    return out
+end
+
 local function bent(to, from, bend, W, H, quick)
     local d, ds = pixels(to)
     local s, ss = pixels(from)
     local N = 8
-    local nx, ny = math.ceil(W / N), math.ceil(H / N)
-    if not bend.table then
-        local t = ffi.new("float[?]", (nx + 1) * (ny + 1) * 2)
-        for j = 0, ny do for i = 0, nx do
-            local u, v = bend.toSource(min(W - 1, i * N), min(H - 1, j * N))
-            t[(j * (nx + 1) + i) * 2], t[(j * (nx + 1) + i) * 2 + 1] = u, v
-        end end
-        bend.table = t
-    end
-    local t, grey = bend.table, from:getType() == BB.TYPE_BB8
+    local nx = math.ceil(W / N)
+    local t, grey, lens = tableOf(bend, W, H, N, quick), from:getType() == BB.TYPE_BB8, bend.lens
     for y = 0, H - 1 do
         local j = floor(y / N)
         local b = (y - j * N) / N
@@ -585,7 +635,8 @@ local function bent(to, from, bend, W, H, quick)
             local du, dv = (t[k + 2] * (1 - b) + t[l + 2] * b - u0) / N, (t[k + 3] * (1 - b) + t[l + 3] * b - v0) / N
             for x = i * N, min(W, (i + 1) * N) - 1 do
                 local f = x - i * N
-                local u, v = u0 + du * f + 0.5, v0 + dv * f + 0.5
+                local u, v = u0 + du * f, v0 + dv * f
+                if quick or not lens then u, v = u + 0.5, v + 0.5 end
                 local a = max(0, min(W - 1, floor(u)))
                 local e = max(0, min(H - 1, floor(v)))
                 if quick then p[x] = s[e * ss + a]
@@ -593,6 +644,7 @@ local function bent(to, from, bend, W, H, quick)
                     local g, h = min(W - 1, a + 1), min(H - 1, e + 1)
                     local c1, c2, c3, c4 = s[e * ss + a], s[e * ss + g], s[h * ss + a], s[h * ss + g]
                     if c1 == c2 and c3 == c4 and c1 == c3 then p[x] = c1
+                    elseif lens then p[x] = between(c1, c2, c3, c4, max(0, min(1, u - a)), max(0, min(1, v - e)))
                     elseif grey then p[x] = rshift(c1 + c2 + c3 + c4 + 2, 2)
                     else p[x] = mean4(tobit(c1), tobit(c2), tobit(c3), tobit(c4)) end
                 end
@@ -737,7 +789,7 @@ function Wall:_dots(bb, p, ground)
         at[i] = {}
         for j, y in ipairs(ys) do
             local a, b = x, y
-            if self.bend then a, b = self.bend.forward(x, y) end
+            if self.warp then a, b = self.warp.forward(x, y) end
             at[i][j] = { a, b }
         end
     end
@@ -830,10 +882,10 @@ function Wall:_paint()
     p:rect(0, 0, W, H, p.c.card)
     local ground = pixels(bb)[0]
     self:_pictures(bb, r)
-    if self.bend and #self.wall.sheets > 0 then
+    if self.warp and #self.wall.sheets > 0 then
         self.under = self.under or BB.new(self.dimen.w, self.dimen.h, bb:getType())
         self.under:setInverse(bb:getInverse())
-        bent(self.under, bb, self.bend, W, H, self.moving)
+        bent(self.under, bb, self.warp, W, H, self.moving)
         self.canvas, self.under = self.under, bb
         bb = self.canvas
         p = Style.painter(bb, 0, 0)
@@ -852,8 +904,8 @@ function Wall:_paint()
         self:_icon(p, it, a, b, icon)
         if k > 0.8 then
             local w, under = floor(wall.cw * k) - 2, b + icon + 1
-            p:rect(floor(x - w / 2), under, w, floor(p:lineHeight{ size = 10 }), p.c.card)
-            p:name(it.name, floor(x - w / 2), under, w, p.c.text, { size = 10, align = "center" })
+            p:rect(floor(x - w / 2), under, w, floor(p:lineHeight{ size = max(10, floor(10 * k)) }), p.c.card)
+            p:name(it.name, floor(x - w / 2), under, w, p.c.text, { size = max(10, floor(10 * k)), align = "center" })
         end
     end
     for _i, at in ipairs(wall.sheets) do
@@ -914,7 +966,7 @@ function Wall:paintTo(bb, x, y)
         if d and not self.stale then
             local r = self:_where(p, d)
             r.x, r.y = r.x - x, r.y - y
-            if self.bend or self.carried or self.pointer then self.stale = true -- what lies over it has to be painted again
+            if self.warp or self.carried or self.pointer then self.stale = true -- what lies over it has to be painted again
             else self:_pictures(self.canvas, r, p) end
         end
     end
@@ -957,12 +1009,58 @@ end
 
 local FRONT = 0.5 -- a sheet squeezed more than this comes in front before it takes touches
 
+function Wall:_large(hit, x, y)
+    local k = hit.slope
+    if self.lens and not hit.p.pin then k = k * self.warp.gain((self.bend or self.warp).toSource(x, y)) end
+    return k >= FRONT
+end
+
+--- Two fingers with the middle at x0, y0 and `from` apart go to x, y and `to` apart: a lens on what lay between them, which stays between them.
+-- On a lens that is there already it goes on with that one. Opened as far as closed before, the table is flat again.
+function Wall:_twoFingers(x0, y0, from, x, y, to)
+    local g = self.lensing
+    from = max(from, Style.q(1) / 2)
+    if not g then
+        self:_step()
+        x0, y0 = max(0, min(self.W - 1, x0)), max(0, min(self.H - 1, y0))
+        local ds, dt = self.view.from(x0, y0)
+        local v, was = self.view, self.lens
+        local k = max(0.05, min(1, v.X.slope(ds), v.Y.slope(dt)))
+        g = { s = (self.s + ds) % self.wall.S, t = (self.t + dt) % self.wall.T, r = from / 2 / k, goal = 1 }
+        if was then
+            local cx, cy = v.to(wrap(was.s - self.s, self.wall.S), wrap(was.t - self.t, self.wall.T))
+            if (cx - x0) ^ 2 + (cy - y0) ^ 2 < (was.r * max(1, was.goal)) ^ 2 then g.r, g.goal = g.r / was.goal, was.goal end
+        end
+        self.lensing = g
+    end
+    local goal = max(0.25, min(4, g.goal * max(to, 1) / from))
+    self.lens = { s = g.s, t = g.t, r = min(g.r, self.W), goal = goal }
+    self.moving = true
+    x, y = max(1, min(self.W - 1, x)), max(1, min(self.H - 1, y))
+    self:_look()
+    for _i = 1, 5 do
+        local a, b = self.view.from(x, y)
+        local ds, dt = wrap(g.s - a - self.s, self.wall.S), wrap(g.t - b - self.t, self.wall.T)
+        if abs(ds) < 1 and abs(dt) < 1 then break end
+        self:_go(self.s + ds, self.t + dt)
+    end
+    self:_dirty()
+end
+
+function Wall:_lensDone()
+    self.lensing, self.moving, self.hand = nil, nil, nil
+    if self.lens and abs(self.lens.goal - 1) < 0.06 then self.lens = nil end
+    self:_changed()
+end
+
+local TWO = { inward_pan = true, outward_pan = true, pinch = true, spread = true }
+
 function Wall:_begin(x, y)
     local hit = self:_at(x, y)
     local g = { hit = hit, x = x, y = y }
     if hit.strip then g.kind = hit.strip
     elseif hit.bar then g.kind = "carry"
-    elseif hit.p and hit.slope >= FRONT then g.kind = "sheet"
+    elseif hit.p and self:_large(hit, x, y) then g.kind = "sheet"
     elseif hit.pinned then g.kind = "pin"
     else g.kind = "roll" end
     return g
@@ -1033,6 +1131,18 @@ function Wall:_gesture(ges)
     if not pos then return false end
     local ox, oy = self.dimen.x, self.dimen.y
     local name = ges.ges
+    if TWO[name] and ges.span and ges.start_span then
+        local a, b = ges.start_pos or ges.pos, ges.end_pos or ges.pos
+        if self.lensing or (Geom.contains(self.dimen, Geom:new{ x = a.x, y = a.y, w = 0, h = 0 }) and a.y - oy < self.H) then
+            if self.carried then self:_drop(self.carried) end
+            self:_twoFingers(a.x - ox, a.y - oy, ges.start_span, b.x - ox, b.y - oy, ges.span)
+            if name == "pinch" or name == "spread" then self:_lensDone() end
+            return true
+        end
+    elseif self.lensing then
+        self:_lensDone()
+        if name ~= "touch" then return true end
+    end
     if name == "touch" then self.hand = nil end
     local g = self.hand
     if not g then
@@ -1044,7 +1154,7 @@ function Wall:_gesture(ges)
         if g.kind == "sheet" then self:_send(g.hit.p, ges) end
         return true
     end
-    if g.kind == "sheet" and not name:match("^pinch") and not name:match("^spread") then
+    if g.kind == "sheet" then
         self:_send(g.hit.p, ges)
         if name ~= "pan" and name ~= "hold" and name ~= "hold_pan" then self.hand = nil end
         return true
@@ -1070,11 +1180,7 @@ function Wall:_gesture(ges)
     end
     self.hand = nil
     local x, y = ges.pos.x - ox, ges.pos.y - oy
-    if name == "pinch" or name == "spread" then
-        local hit = self:_at(x, y)
-        if hit.p then self:zoom(hit.p, 2 ^ ((name == "spread" and 1 or -1) * min(1, (ges.distance or 0) / (0.5 * self.W)))) end
-        return true
-    elseif name == "tap" then return self:_tap(g, x, y)
+    if name == "tap" then return self:_tap(g, x, y)
     elseif name == "hold" then
         self.hand = g
         return self:_hold(g, x, y)
@@ -1112,7 +1218,7 @@ function Wall:_tap(g, x, y)
         local o = self.pins[hit.pinned]
         self:_tapItem(o.app and self.items[self.of[o.app]] or { extra = o.extra })
     elseif hit.item then self:_tapItem(hit.item)
-    elseif hit.bar and hit.slope >= FRONT then
+    elseif hit.bar and self:_large(hit, x, y) then
         local w = size(hit.p) * (hit.p.pin and hit.p.pin.k or 1)
         local cell = Style.q(1) * (hit.p.pin and hit.p.pin.k or 1)
         if (1 - hit.bar) * w < cell then self:close(hit.p)
@@ -1253,6 +1359,7 @@ function Wall:_hold(g, x, y)
             self:ahead(self:_new(o, g_.col or g_.after, t))
         end) end })
     end
+    if self.lens then items[#items + 1] = { text = _("Take the lens away"), callback = function() self:_step() self.lens = nil self:_changed() end } end
     items[#items + 1] = { text = Wall.sandboxes() and _("New sheets without a sandbox") or _("New sheets as sandboxes"),
         callback = function() G_reader_settings:saveSetting("kos_wall_own", not Wall.sandboxes()) end }
     menu(_("On the table"), items)

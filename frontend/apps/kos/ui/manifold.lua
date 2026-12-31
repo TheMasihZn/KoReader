@@ -53,9 +53,14 @@ The two families of lines are congruences: they fill the screen, never meet insi
     Manifold.stress(map, x, y)              T_xx, T_xy, T_yy and the energy |grad|^2 / 2 at a place (1 on a flat page)
     Manifold.arc(points)                    the circle on which a thumb turned; as a round shape its edge is the LAST LINE of the page (11:17)
     Manifold.along(arc, step, n)            places for controls on that line, within the thumb's reach
-    Manifold.expand(shapes, screen, t)      shapes that stretch into the room beside them; no key gets larger (11:15)
+    Manifold.expand(shapes, screen, d)      shapes that stretch d further to every side until they meet something; d has no limit (11:15, 12:35)
     Manifold.fill(map, shape, q)            a shape that takes the empty room up to the nearest lines (11:18); places for its keys
     Manifold.key(at, edge, ...)             a key in that room: its centre and its scale, at most 1 (11:26)
+    Manifold.plane(screen, cx, cy, ox, oy, px, py)  a plane endless in width and height, all of it on the screen (11:28); map:hold(u, v, x, y) rolls it;
+                                            px, py: after this length it is back at zero (11:29)
+    Manifold.space(screen, steps)           space bent by hand (12:35): map:pull(from, to, R) with one or two fingers; no limit, never folds;
+                                            chain(soft, space) puts it over the grid; map.steps can be saved, {} = flat
+    Manifold.chain(a, b)                    first a, then b: the endless plane, then the pinned things
     Manifold.beside(shapes, screen, room)   the map before: rows stay straight; nil when the shapes leave less than a tenth of the width
     Manifold.source(cx, cy, R, m, cut)      the map above; cut: the direction (radians) in which the two sides meet
     Manifold.centre(w, h, ink)              the centre of mass of a picture, ink(x, y) = how dark pixel x, y is (0 .. 1); nil if empty
@@ -283,7 +288,7 @@ function Gather:toScreen(u, v) return self:_map(u, v, push) end
 
 local Soft = {}
 Soft.__index = Soft
-Manifold.STIFF = 300 -- how much stiffer the sheet is below a shape: almost nothing of the page is left there
+Manifold.STIFF = nil -- how much stiffer the sheet is below a shape; nil: as often as the screen has pixels, so less than a pixel's worth stays there
 Manifold.MESH = 120  -- parts of the width in which the sheet is computed
 
 -- a x = b for the sheet; w and n are the stiffness of the links to the right and downwards, `fixed` says which places are held
@@ -321,12 +326,13 @@ local function relax(u, east, south, fixed, nx, ny)
     return steps
 end
 
-function Manifold.soft(shapes, screen)
+-- `from`: nothing is solved. true: the sheet is flat; { u =, v =, frame = } of an earlier one: as that was. Its stress then goes with :sweep(n).
+function Manifold.soft(shapes, screen, from, mesh)
     local W, H = screen.w, screen.h
-    local nx = Manifold.MESH + 1
+    local nx = (mesh or Manifold.MESH) + 1
     local hx = W / (nx - 1)
     local ny = math.floor(H / hx + 0.5) + 1
-    local hy, e, C = H / (ny - 1), hx / 2, math.log(Manifold.STIFF)
+    local hy, e, C = H / (ny - 1), hx / 2, math.log(Manifold.STIFF or math.max(W, H))
     local boxes = {}
     for i, k in ipairs(shapes) do
         if k.r then boxes[i] = { r = k.r, cx = k.cx - screen.x, cy = k.cy - screen.y } goto next end
@@ -334,11 +340,13 @@ function Manifold.soft(shapes, screen)
         boxes[i] = { a < 1 and -W or a, b > W - 1 and 2 * W or b, c < 1 and -H or c, d > H - 1 and 2 * H or d }
         ::next::
     end
+    local function part(b, x, y)
+        return b.r and sigma((b.r - math.sqrt((x - b.cx) ^ 2 + (y - b.cy) ^ 2)) / e)
+            or sigma((x - b[1]) / e) * sigma((b[2] - x) / e) * sigma((y - b[3]) / e) * sigma((b[4] - y) / e)
+    end
     local function stiff(x, y)
         local s = 0
-        for _i, b in ipairs(boxes) do
-            s = math.max(s, b.r and sigma((b.r - math.sqrt((x - b.cx) ^ 2 + (y - b.cy) ^ 2)) / e) or sigma((x - b[1]) / e) * sigma((b[2] - x) / e) * sigma((y - b[3]) / e) * sigma((b[4] - y) / e))
-        end
+        for _i, b in ipairs(boxes) do s = math.max(s, part(b, x, y)) end
         return math.exp(C * s)
     end
     local u, v, east, south, fu, fv = {}, {}, {}, {}, {}, {}
@@ -350,9 +358,167 @@ function Manifold.soft(shapes, screen)
         east[a] = stiff(x + hx / 2, y) * hy / hx * ((j == 0 or j == ny - 1) and 0.5 or 1)
         south[a] = stiff(x, y + hy / 2) * hx / hy * ((i == 1 or i == nx) and 0.5 or 1)
     end end
-    local steps = math.max(relax(u, east, south, fu, nx, ny), relax(v, east, south, fv, nx, ny))
-    return setmetatable({ kind = "soft", bounds = screen, source = screen, shapes = shapes, steps = steps,
+    if type(from) == "table" then for i = 1, nx * ny do u[i], v[i] = from.u[i], from.v[i] end end
+    local steps = from and 0 or math.max(relax(u, east, south, fu, nx, ny), relax(v, east, south, fv, nx, ny))
+    return setmetatable({ frame = type(from) == "table" and from.frame or 0, left = from and math.max(W, H) or 0,
+        links = from and function() -- what a sweep needs: the weights of the four neighbours, and the shapes that are held nowhere
+            local w, heavy = {}, {}
+            local function pulls(a)
+                local i, j = (a - 1) % nx, math.floor((a - 1) / nx)
+                return i > 0 and east[a - 1] or 0, i < nx - 1 and east[a] or 0, j > 0 and south[a - nx] or 0, j < ny - 1 and south[a] or 0
+            end
+            for a = 1, nx * ny do
+                local l, r, t, b = pulls(a)
+                local d = l + r + t + b
+                w[4 * a - 3], w[4 * a - 2], w[4 * a - 1], w[4 * a] = l / d, r / d, t / d, b / d
+            end
+            for _i, box in ipairs(boxes) do
+                local on, places, pairs_, K = {}, {}, {}, 0
+                for a = 1, nx * ny do
+                    if part(box, (a - 1) % nx * hx, math.floor((a - 1) / nx) * hy) * C > 0.2 then on[a] = true places[#places + 1] = a end
+                end
+                for _j, a in ipairs(places) do
+                    local k = { pulls(a) }
+                    for q, b in ipairs{ a - 1, a + 1, a - nx, a + nx } do
+                        if k[q] > 0 and not on[b] then pairs_[#pairs_ + 1] = { a, b, k[q] } K = K + k[q] end
+                    end
+                end
+                for _j, f in ipairs{ { u, fu }, { v, fv } } do
+                    local held = K == 0
+                    for _k, a in ipairs(places) do held = held or f[2][a] end
+                    if not held then heavy[#heavy + 1] = { f[1], places, pairs_, K } end
+                end
+            end
+            return w, heavy, fu, fv
+        end, kind = "soft", bounds = screen, source = screen, shapes = shapes, steps = steps,
         u = u, v = v, nx = nx, ny = ny, hx = hx, hy = hy }, Soft)
+end
+
+--- n frames: in each, every place goes to the mean of its four neighbours, weighted with the stiffness between them (every second place, then
+-- the others); a shape that is held nowhere goes as one body to where the pulls on it balance. It never ends by itself: self.left, in pixels, is
+-- the most that is still to go. Stress walks through the screen, so 5 sigma (left = 5.7e-7 of the screen) needs about 1.85 (max nx, ny)^2 frames.
+function Soft:sweep(n)
+    if not self.w then self.w, self.heavy, self.fu, self.fv = self.links() end
+    local u, v, w, fu, fv, nx, ny, abs = self.u, self.v, self.w, self.fu, self.fv, self.nx, self.ny, math.abs
+    local most = 0
+    for _ = 1, n do
+        most = 0
+        for odd = 0, 1 do for j = 0, ny - 1 do for i = (j + odd) % 2, nx - 1, 2 do
+            local a = j * nx + i + 1
+            local l, r, t, b = i > 0 and a - 1 or a, i < nx - 1 and a + 1 or a, j > 0 and a - nx or a, j < ny - 1 and a + nx or a
+            local A, B, C, D = w[4 * a - 3], w[4 * a - 2], w[4 * a - 1], w[4 * a]
+            if not fu[a] then
+                local x = A * u[l] + B * u[r] + C * u[t] + D * u[b]
+                local d = abs(x - u[a])
+                if d > most then most = d end
+                u[a] = x
+            end
+            if not fv[a] then
+                local x = A * v[l] + B * v[r] + C * v[t] + D * v[b]
+                local d = abs(x - v[a])
+                if d > most then most = d end
+                v[a] = x
+            end
+        end end end
+        for _i, h in ipairs(self.heavy) do
+            local X, F = h[1], 0
+            for _j, p in ipairs(h[3]) do F = F + p[3] * (X[p[2]] - X[p[1]]) end
+            F = F / h[4]
+            for _j, a in ipairs(h[2]) do X[a] = X[a] + F end
+            most = math.max(most, abs(F))
+        end
+    end
+    -- the slowest wave, a quarter of it as long as the screen, loses this part of itself in a frame
+    self.left = math.min(self.left, most / (1 - math.cos(math.pi / 2 / math.max(nx, ny)) ^ 2))
+    self.frame = self.frame + n
+    return self
+end
+
+--- 5 sigma: the share 5.7e-7 of the longer side of the screen is still to go; on 2400 pixels 0.0014 of one
+function Soft:relaxed() return self.left <= 5.7330314e-7 * math.max(self.bounds.w, self.bounds.h) end
+
+--- Where four cells of the grid meet, one every q pixels of the page: { { x, y, rank }, … } on the screen, the coarser grid first (rank: how
+-- often both numbers of a crossing, counted from the middle, can be halved). No place is searched for, so it is quick. Then Manifold.dots.
+function Soft:crossings(q)
+    local out, nx, ny, hx, hy, o, floor = {}, self.nx, self.ny, self.hx, self.hy, self.bounds, math.floor
+    local middle = floor(o.w / q / 2)
+    for j = 0, ny - 2 do for i = 0, nx - 2 do
+        local at = j * nx + i + 1
+        local function cell(f)
+            local p, r, s, t = f[at], f[at + 1], f[at + nx + 1], f[at + nx]
+            return (p + r + s + t) / 4, (r - p + s - t) / 2, (t - p + s - r) / 2
+        end
+        local mu, a, b = cell(self.u)
+        local mv, c, d = cell(self.v)
+        local det, su, sv = a * d - b * c, (math.abs(a) + math.abs(b)) / 2, (math.abs(c) + math.abs(d)) / 2
+        if det > 0 then
+            for m = math.ceil((mu - su) / q), floor((mu + su) / q) do for n = math.ceil((mv - sv) / q), floor((mv + sv) / q) do
+                local e, f = m * q - mu, n * q - mv
+                local x, y = (d * e - b * f) / det + 0.5, (a * f - c * e) / det + 0.5
+                if x >= 0 and x < 1 and y >= 0 and y < 1 and m > 0 and n > 0 and m * q < o.w and n * q < o.h then
+                    out[#out + 1] = { o.x + (i + x) * hx, o.y + (j + y) * hy, Manifold.rank(m - middle, n) }
+                end
+            end end
+        end
+    end end
+    table.sort(out, function(p, r) if p[3] ~= r[3] then return p[3] > r[3] end if p[2] ~= r[2] then return p[2] < r[2] end return p[1] < r[1] end)
+    return out
+end
+
+function Manifold.rank(i, j)
+    local k = 0
+    while k < 8 and i % 2 == 0 and j % 2 == 0 do i, j, k = i / 2, j / 2, k + 1 end
+    return k
+end
+
+--- The grid is not drawn as lines but as one dot where four cells meet (masih, 2026-12-31). Which of the places P = { { x, y }, … } are seen, the
+-- more important first: none nearer than D to one that is seen already, none nearer than D to the edge of a thing { x, y, half its size }.
+-- D = 9 dp everywhere, the smallest letter that can be read.
+function Manifold.dots(P, D, things)
+    local out, cells, floor = {}, {}, math.floor
+    for _i, p in ipairs(P) do
+        local x, y, free = p[1], p[2], true
+        for _j, t in ipairs(things or {}) do
+            local a, b = math.max(0, math.abs(x - t[1]) - t[3]), math.max(0, math.abs(y - t[2]) - t[3])
+            if a * a + b * b < D * D then free = false break end
+        end
+        local cx, cy = floor(x / D), floor(y / D)
+        for i = cx - 1, cx + 1 do for j = cy - 1, cy + 1 do
+            for _k, o in ipairs(free and cells[i * 65536 + j] or {}) do free = free and (o[1] - x) ^ 2 + (o[2] - y) ^ 2 >= D * D end
+        end end
+        if free then
+            local k = cx * 65536 + cy
+            cells[k] = cells[k] or {}
+            table.insert(cells[k], p)
+            out[#out + 1] = p
+        end
+    end
+    return out
+end
+
+--- Circles whose areas are to each other as the shares (0 to 1, of the whole), on crossings of the grid q, none over another, the largest nearest
+-- to the hand (hand = { x, y }). All together get 0.6 of the room when the shares are 1, less if they do not fit; none is smaller than `least`.
+function Manifold.pack(shares, screen, q, hand, least)
+    local order, places, k = {}, {}, 0.6
+    for i in ipairs(shares) do order[i] = i end
+    table.sort(order, function(a, b) return shares[a] > shares[b] or shares[a] == shares[b] and a < b end)
+    for x = q, screen.w - q / 2, q do for y = q, screen.h - q / 2, q do places[#places + 1] = { x = screen.x + x, y = screen.y + y } end end
+    local function far(p) return (p.x - hand.x) ^ 2 + (p.y - hand.y) ^ 2 end
+    table.sort(places, function(a, b) local d, e = far(a), far(b) return d < e or d == e and (a.x < b.x or a.x == b.x and a.y < b.y) end)
+    for _ = 1, 40 do
+        local out, done = {}, 0
+        for _i, n in ipairs(order) do
+            local rad = math.max(least, math.sqrt(k * shares[n] * screen.w * screen.h / math.pi))
+            for _j, p in ipairs(places) do
+                local free = p.x - rad >= screen.x and p.y - rad >= screen.y and p.x + rad <= screen.x + screen.w and p.y + rad <= screen.y + screen.h
+                for _m, c in pairs(out) do free = free and (c.cx - p.x) ^ 2 + (c.cy - p.y) ^ 2 >= (c.r + rad + q / 4) ^ 2 end
+                if free then out[n], done = { cx = p.x, cy = p.y, r = rad }, done + 1 break end
+            end
+        end
+        if done == #shares then return out end
+        k = k * 0.9
+    end
+    return {}
 end
 
 function Soft:contains(x, y)
@@ -497,22 +663,30 @@ function Manifold.along(arc, step, n)
     return out
 end
 
---- Shapes that stretch into the free room beside them: t = 0 as they are, t = 1 up to each other and to the edges of the screen.
+--- Shapes that stretch: every side goes d further out until it meets something, another shape (half way) or the edge of the screen.
+-- d has no limit of its own (masih, 2026-12-31, 12:35: no artificial limits, only the device's own).
 -- Returns the new shapes and key(i, x, y): where a key of shape i whose centre was at x, y stands now.
-function Manifold.expand(shapes, screen, t)
-    local order, out = {}, {}
-    for i = 1, #shapes do order[i] = i end
-    table.sort(order, function(a, b) return shapes[a].x < shapes[b].x end)
-    for n, i in ipairs(order) do
-        local k, before, after = shapes[i], shapes[order[n - 1]], shapes[order[n + 1]]
-        local left = before and (before.x + before.w + k.x) / 2 or screen.x
-        local right = after and (k.x + k.w + after.x) / 2 or screen.x + screen.w
-        local x = k.x + t * (left - k.x)
-        out[i] = { x = x, y = k.y, w = k.x + k.w + t * (right - k.x - k.w) - x, h = k.h }
+function Manifold.expand(shapes, screen, d)
+    local out = {}
+    local function meet(a, b, c, e) return a < e and c < b end
+    for i, k in ipairs(shapes) do
+        local l, r, t, b = screen.x, screen.x + screen.w, screen.y, screen.y + screen.h
+        for _i, o in ipairs(shapes) do if o ~= k then
+            if meet(k.y - d, k.y + k.h + d, o.y - d, o.y + o.h + d) then
+                if o.x + o.w <= k.x then l = math.max(l, (o.x + o.w + k.x) / 2) end
+                if o.x >= k.x + k.w then r = math.min(r, (k.x + k.w + o.x) / 2) end
+            end
+            if meet(k.x, k.x + k.w, o.x, o.x + o.w) then
+                if o.y + o.h <= k.y then t = math.max(t, (o.y + o.h + k.y) / 2) end
+                if o.y >= k.y + k.h then b = math.min(b, (k.y + k.h + o.y) / 2) end
+            end
+        end end
+        local x, y = math.max(l, k.x - d), math.max(t, k.y - d)
+        out[i] = { x = x, y = y, w = math.min(r, k.x + k.w + d) - x, h = math.min(b, k.y + k.h + d) - y }
     end
     return out, function(i, x, y)
         local k, o = shapes[i], out[i]
-        return o.x + (x - k.x) * o.w / k.w, y
+        return o.x + (x - k.x) * o.w / k.w, o.y + (y - k.y) * o.h / k.h
     end
 end
 
@@ -598,6 +772,224 @@ function Manifold.key(at, edge, i, j, cols, rows, w, h, pw, ph)
         k = k * 0.95
     end
     return x, y, k
+end
+
+---------------------------------------------------------------- space bent by hand
+
+-- A finger holds a place and takes it along; everything else moves as little as it can and stays smooth (a Gaussian of reach R). Made of small
+-- steps, each of which can be undone, so however far one pulls no line breaks, folds or crosses: there is no limit in it (masih, 12:35). The
+-- edges of the screen are mirrors: what lies on them slides along them, nothing leaves the screen. Same as tools/space/space.mjs.
+-- A step = { R, x, y, ax, ay [, x, y, ax, ay of a second finger] } in pixels from the screen's corner: plain numbers, so it can be saved.
+local Space = {}
+Space.__index = Space
+
+function Manifold.space(screen, steps)
+    return setmetatable({ kind = "space", bounds = screen, steps = steps or {} }, Space)
+end
+
+local function mirrored(x, p, L, R, sign)
+    local sum, far = 0, math.ceil(3 * R / L) + 1
+    for n = -far, far do
+        local a, b = (x - p - 2 * n * L) / R, (x + p - 2 * n * L) / R
+        if a < 6 and a > -6 then sum = sum + math.exp(-a * a / 2) end
+        if b < 6 and b > -6 then sum = sum + sign * math.exp(-b * b / 2) end
+    end
+    return sum
+end
+
+function Space:_k(x, y, p, q, R, along) -- how much of a movement along x (or y) at p, q arrives at x, y
+    return mirrored(x, p, self.bounds.w, R, along and -1 or 1) * mirrored(y, q, self.bounds.h, R, along and 1 or -1)
+end
+
+local function away(x, p, L, R) -- how far x is from a lens at p and from its mirror images, each weighted with its bell curve
+    local sum, far = 0, math.ceil(3 * R / L) + 1
+    for n = -far, far do
+        local a, b = (x - p - 2 * n * L) / R, (x + p - 2 * n * L) / R
+        if a < 6 and a > -6 then sum = sum + R * a * math.exp(-a * a / 2) end
+        if b < 6 and b > -6 then sum = sum + R * b * math.exp(-b * b / 2) end
+    end
+    return sum
+end
+
+-- a step is { R, x, y, ax, ay (, x, y, ax, ay) }, a pull, or { R, x, y, a }, a lens: everything goes away from x, y by a times its distance
+function Space:_go(s, x, y)
+    if #s == 4 then
+        local w, h, R = self.bounds.w, self.bounds.h, s[1]
+        return x + s[4] * away(x, s[2], w, R) * mirrored(y, s[3], h, R, 1), y + s[4] * away(y, s[3], h, R) * mirrored(x, s[2], w, R, 1)
+    end
+    local a, b = x, y
+    for i = 2, #s, 4 do
+        if s[i + 2] ~= 0 then a = a + s[i + 2] * self:_k(x, y, s[i], s[i + 1], s[1], true) end
+        if s[i + 3] ~= 0 then b = b + s[i + 3] * self:_k(x, y, s[i], s[i + 1], s[1], false) end
+    end
+    return a, b
+end
+
+function Space:toScreen(u, v)
+    local o = self.bounds
+    local x, y = u - o.x, v - o.y
+    for i = 1, #self.steps do x, y = self:_go(self.steps[i], x, y) end
+    return o.x + x, o.y + y
+end
+
+function Space:toSource(x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    for i = #self.steps, 1, -1 do
+        local X, Y = x, y
+        for _ = 1, 60 do
+            local a, b = self:_go(self.steps[i], x, y)
+            x, y = x - (a - X), y - (b - Y)
+            if (a - X) ^ 2 + (b - Y) ^ 2 < 1e-18 then break end
+        end
+    end
+    return o.x + x, o.y + y
+end
+
+--- Pulls the places held, from = { { x, y } [, { x, y }] }, to the places `to`, with reach R. Returns the new steps, already added:
+-- places that are kept on the screen need only these: map:move(new, x, y). To undo a pull, take its steps off the end again.
+function Space:pull(from, to, R)
+    local o, new, now, goal = self.bounds, {}, {}, {}
+    local function inside(p) return { math.max(1, math.min(o.w - 1, p[1] - o.x)), math.max(1, math.min(o.h - 1, p[2] - o.y)) } end
+    for i = 1, #from do now[i], goal[i] = inside(from[i]), inside(to[i]) end
+    local function solve(c, along) -- strengths so that every finger keeps its place exactly
+        local A, B = now[1], now[2]
+        local a, d = self:_k(A[1], A[2], A[1], A[2], R, along), goal[1][c] - A[c]
+        if not B then return { d / a }, { a } end
+        local e, f = self:_k(B[1], B[2], B[1], B[2], R, along), goal[2][c] - B[c]
+        local b, g = self:_k(A[1], A[2], B[1], B[2], R, along), self:_k(B[1], B[2], A[1], A[2], R, along)
+        local det = a * e - b * g
+        if det < 1e-6 * a * e then return { d / a / 2, f / e / 2 }, { a, e } end
+        return { (d * e - b * f) / det, (a * f - g * d) / det }, { a, e }
+    end
+    for _ = 1, 400 do
+        local ax, kx = solve(1, true)
+        local ay, ky = solve(2, false)
+        local part, most, s = 1, R / 6 / #now, { R } -- so small that the step can be undone
+        for i, p in ipairs(now) do
+            part = math.min(part, math.min(most, math.min(p[1], o.w - p[1]) / 4) / math.max(1e-9, math.abs(ax[i] * kx[i])),
+                math.min(most, math.min(p[2], o.h - p[2]) / 4) / math.max(1e-9, math.abs(ay[i] * ky[i])))
+        end
+        for i, p in ipairs(now) do
+            s[#s + 1] = p[1] s[#s + 1] = p[2] s[#s + 1] = part * ax[i] s[#s + 1] = part * ay[i]
+        end
+        new[#new + 1], self.steps[#self.steps + 1] = s, s
+        for i, p in ipairs(now) do now[i] = { self:_go(s, p[1], p[2]) } end
+        if part == 1 then break end
+    end
+    return new
+end
+
+--- The lens of two fingers that go from { { x, y }, { x, y } } to `to`: its centre is the middle between them and goes with it, its width their
+-- distance, its dioptre how far they open (a magnifying glass) or close (the opposite): what lies in the middle gets as much larger as their
+-- distance. Returns the new steps, as pull does. (masih, 2026-12-31, 13:07)
+function Space:lens(from, to)
+    local o = self.bounds
+    local function middle(p) return { (p[1][1] + p[2][1]) / 2, (p[1][2] + p[2][2]) / 2 } end
+    local function half(p) return math.max(1, math.sqrt((p[1][1] - p[2][1]) ^ 2 + (p[1][2] - p[2][2]) ^ 2) / 2) end
+    local c, r = middle(to), half(from)
+    local goal, new, h = half(to) / r, self:pull({ middle(from) }, { c }, r), 0.5
+    c = { c[1] - o.x, c[2] - o.y }
+    -- three places in the middle tell how much larger it is by now; the edges of the screen, which stay, work against the lens and push its middle
+    local T = { { c[1], c[2] }, { c[1] + h, c[2] }, { c[1], c[2] + h } }
+    local function put(s) for i, t in ipairs(T) do T[i] = { self:_go(s, t[1], t[2]) } end end
+    for _ = 1, 60 do
+        local z = math.sqrt(math.max(1e-9, (T[2][1] - T[1][1]) * (T[3][2] - T[1][2]))) / h
+        local a = math.max(-0.2, math.min(0.2, goal / z - 1)) -- so small that the step can be undone
+        if math.abs(a) < 1e-3 then break end
+        local s = { r * z, c[1], c[2], a }
+        new[#new + 1], self.steps[#self.steps + 1] = s, s
+        put(s)
+        for _i, t in ipairs(self:pull({ { o.x + T[1][1], o.y + T[1][2] } }, { { o.x + c[1], o.y + c[2] } }, r * z)) do new[#new + 1] = t put(t) end
+    end
+    return new
+end
+
+--- How much larger lenses among these steps make a small thing at x, y, the smaller one of along and across. Things are at most of normal size,
+-- times this where it is more than 1.
+function Space:enlarged(steps, x, y)
+    local o, m = self.bounds, 1
+    x, y = x - o.x, y - o.y
+    for i = 1, #steps do
+        local s = steps[i]
+        if #s == 4 then
+            local z = ((x - s[2]) ^ 2 + (y - s[3]) ^ 2) / s[1] ^ 2
+            local g = s[4] * math.exp(-z / 2)
+            m = m * math.min(1 + g, 1 + g * (1 - z))
+        end
+        x, y = self:_go(s, x, y)
+    end
+    return m
+end
+
+function Space:move(steps, x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    for i = 1, #steps do x, y = self:_go(steps[i], x, y) end
+    return o.x + x, o.y + y
+end
+
+-- The endless plane: endless in width and in height, all of it on the screen, and in each direction zero = infinity: who goes on to infinity
+-- comes back to zero, as on a circle (masih, 2026-12-31, 11:28 and 11:29). Two circles make a flat torus, no sphere. One direction, with W the
+-- screen, c the hand's place, t the way from it, P the length after which the world returns (nil or 0: endless):
+--     cot(pi x / W) = cot(pi c / W) - g(t) / K     K = W sin^2(pi c / W) / pi     g(t) = t, or P / pi tan(pi t / P)
+-- dx/dt = 1 at c. Endless: 1 / (1 + (pi t / W)^2) with c in the middle, and the whole endless line is exactly W long. It is a projective map
+-- of the circle, so every derivative exists at infinity too (a logistic squeeze breaks there: slopes e^a and e^-a on the two sides).
+-- ox, oy = where in the plane we are; the two controls change nothing else.
+local Plane = {}
+Plane.__index = Plane
+
+function Manifold.plane(screen, cx, cy, ox, oy, px, py)
+    return setmetatable({ kind = "plane", bounds = screen, cx = (cx or screen.x + screen.w / 2) - screen.x, cy = (cy or screen.y + screen.h / 2) - screen.y,
+        ox = ox or 0, oy = oy or 0, px = px ~= 0 and px, py = py ~= 0 and py }, Plane)
+end
+
+-- cos and sin instead of cot and tan: nothing is divided by 0, not even at infinity
+local function squeeze(t, c, W, P)
+    local a, s, co = math.pi * c / W, t, 1
+    if P then s, co = P / math.pi * math.sin(math.pi * t / P), math.cos(math.pi * t / P) end
+    local sa = math.sin(a)
+    local x = math.atan2(co * sa, co * math.cos(a) - s * math.pi / (W * sa)) * W / math.pi
+    return x < 0 and x + W or x
+end
+local function unsqueeze(x, c, W, P)
+    local a, b = math.pi * c / W, math.pi * x / W
+    local s, co = W * math.sin(a) * math.sin(b - a) / math.pi, math.sin(b)
+    if P then return P / math.pi * math.atan(s * math.pi / (P * co)) end
+    return s / co
+end
+
+function Plane:toScreen(u, v)
+    local o = self.bounds
+    return o.x + squeeze(u - self.ox, self.cx, o.w, self.px), o.y + squeeze(v - self.oy, self.cy, o.h, self.py)
+end
+
+function Plane:toSource(x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    if x <= 0 or y <= 0 or x >= o.w or y >= o.h then return nil end
+    return self.ox + unsqueeze(x, self.cx, o.w, self.px), self.oy + unsqueeze(y, self.cy, o.h, self.py)
+end
+
+--- Rolls it so that the source place u, v lies under the finger at x, y (nil: that direction stays). With px, py it returns after one round.
+function Plane:hold(u, v, x, y)
+    local o = self.bounds
+    if x then self.ox = u - unsqueeze(math.max(1, math.min(o.w - 1, x - o.x)), self.cx, o.w, self.px) end
+    if y then self.oy = v - unsqueeze(math.max(1, math.min(o.h - 1, y - o.y)), self.cy, o.h, self.py) end
+end
+
+--- Two maps one after the other: first a (as the endless plane), then b (as pinned things, Manifold.soft).
+function Manifold.chain(a, b)
+    local function toSource(_, x, y)
+        local u, v = b:toSource(x, y)
+        if u then return a:toSource(u, v) end
+    end
+    local function toScreen(_, u, v)
+        local x, y = a:toScreen(u, v)
+        if x then return b:toScreen(x, y) end
+    end
+    return { kind = "chain", bounds = b.bounds, toSource = toSource, toScreen = toScreen,
+        contains = function(_, x, y) return not b.contains or b:contains(x, y) end }
 end
 
 -- One source with a soft core: far away as Manifold.source, but no direction is missing and the middle is smooth as well.
