@@ -84,8 +84,18 @@ function WindowContent.build(win, full_width, full_height)
     local before = win._scroller
     win._scroller = nil
     if not win.build then return end
-    local content = run(win, content_w, height)
+    -- A program that counts its heights itself doesn't know that each part takes whole cells: it gets as much less as it was too high,
+    -- when that is what it lacks; else its last buttons would lie on a second page.
+    local short = win._short and win._short[height] or 0
+    local content = run(win, content_w, height - short)
     if not content then return end
+    local more = heightOf(content) - height
+    if short == 0 and more > Quantum.scale(2) and more <= Quantum.rows(3) and more < height / 4 then
+        local tried = run(win, content_w, height - more)
+        if tried and heightOf(tried) <= height then
+            content, win._short = tried, { [height] = more }
+        end
+    end
     -- On a blueprint the sheet is as long as the content (apps/kos/blueprint.lua); only beyond that it gets pages.
     local Blueprint = require("apps/kos/blueprint")
     local longest = win.blueprint and height * Blueprint.LONGEST or height

@@ -22,6 +22,8 @@ local Aligned = dofile(DIR .. "/aligned.lua")
 local DRAWN = { terminal = 60, energy = 8, dice = 6, dioderectifier = 3, desktop = 6, handwriting = 6, themes = 3, size = 3, music = 2, gemma = 2, bodies = 3,
     lightlab = 2, zorinremote = 1, icons = 1, search = 1, keyboard = 60 }
 
+local OVER = {} -- how many things may lie over others
+
 --- Every thing in a widget that takes a tap: { name, x, y, w, h }.
 local function targets(root)
     local found, seen = {}, {}
@@ -193,6 +195,13 @@ local function step()
         for i, t in ipairs(off) do names[i] = ("%s %s %d,%d %dx%d %s"):format(t.kind, t.text:gsub("%s+", " "):match("[^/]*$"):sub(1, 30), t.x, t.y, t.w, t.h, t.why) end
         check(#off <= (DRAWN[job[1]] or 0), ("%s: %d of %d stand beside the grid: %s"):format(job[1], #off, all, table.concat(names, " | "):sub(1, 200)))
         if #off > 0 then log("OFFGRID", job[1], #off .. "/" .. all, table.concat(names, " | ")) end
+        local over, pairs_ = Aligned.over(), {}
+        for i, p in ipairs(over) do
+            for j, t in ipairs(p) do p[j] = ("%s %s %d,%d %dx%d"):format(t.kind, t.text:gsub("%s+", " "):match("[^/]*$"):sub(1, 24), t.x, t.y, t.w, t.h) end
+            pairs_[i] = p[1] .. " over " .. p[2]
+        end
+        check(#over <= (OVER[job[1]] or 0), ("%s: %d things lie over others: %s"):format(job[1], #over, table.concat(pairs_, " | "):sub(1, 400)))
+        if #over > 0 then log("OVER", job[1], #over, table.concat(pairs_, " | "):sub(1, 1500)) end
         local fine, why = pcall(looks, job[1], before)
         check(fine, job[1] .. ": " .. tostring(why))
         if os.getenv("AUDIT_PICTURES") ~= "no" then Screen:shot(OUT .. "/" .. TAG .. "-" .. job[1]:gsub("%W", "") .. ".png") end

@@ -1,8 +1,8 @@
-The one control for time in UniOS: an upright line, before is above, after is below; it stands near the thumb and can be put anywhere.
+The one control for time in UniOS: an upright line, before is above, after is below; it stands near the thumb in a strip of its own, right or left.
 
 Why: masih, 2026-12-30: time has only one direction, from top to bottom, as a formula is read; everything in the system where time is set or
 changed (films, animations, simulations) gets one control for it, upright, near the right corner where the fingers reach, and the user can
-put it at any place, because not everybody reaches that one.
+put it at any height at either side, because not everybody reaches that one.
 
 - Kind: code
 - Code: frontend/apps/kos/ui/timebar.lua, frontend/apps/kos/simwindow.lua, frontend/apps/kos/ui/place.lua

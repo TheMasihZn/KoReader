@@ -435,7 +435,7 @@ do -- bodies as large as their shares, and the lines between them
         off = math.max(off, beside(u, ux, uy), beside(v, vx, vy))
     end
     for i, p in ipairs(D) do for k = i + 1, #D do close = math.min(close, (p[1] - D[k][1]) ^ 2 + (p[2] - D[k][2]) ^ 2) end end
-    ok(#M.dots(flat, 18) == 14 * 19 and #D < #C and off < map.hx, "dots: on the crossings, px " .. off .. " " .. #flat)
+    ok(#flat == 14 * 19 and #M.dots(flat, 18) == 14 * 19 and #D < #C and off < map.hx, "dots: on the crossings, px " .. off .. " " .. #flat)
     ok(close >= 18 ^ 2, "dots: none crowds another")
 end
 do -- the lens of two fingers

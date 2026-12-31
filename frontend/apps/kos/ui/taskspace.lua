@@ -13,7 +13,6 @@ local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Manifold = require("apps/kos/ui/manifold")
 local Quantum = require("apps/kos/ui/quantum")
-local Style = require("apps/kos/winstyle")
 local TextWidget = require("ui/widget/textwidget")
 
 local TaskSpace = InputContainer:extend{ width = nil, height = nil, tasks = nil }
@@ -32,16 +31,16 @@ function TaskSpace:init()
     key = table.concat(key, "|")
     if not kept or kept.key ~= key then
         local room = { x = 0, y = 0, w = w, h = h }
-        local circles = Manifold.pack(shares, room, q, { x = w, y = h }, Style.dp(9))
+        local circles = Manifold.pack(shares, room, q, { x = w, y = h }, Quantum.scale(9))
         local shapes = {}
         for _i, c in pairs(circles) do shapes[#shapes + 1] = c end
         -- everything is drawn in dots: the edges of the bodies, then the grid where four of its cells meet
-        local D, dots = Style.dp(9), {}
+        local D, dots = Quantum.scale(9), {}
         for _i, c in ipairs(shapes) do
             local n = math.max(6, math.floor(2 * math.pi * c.r / D / 1.5 + 0.5))
             for k = 1, n do dots[#dots + 1] = { c.cx + c.r * math.cos(2 * math.pi * k / n), c.cy + c.r * math.sin(2 * math.pi * k / n) } end
         end
-        local map = Manifold.soft(shapes, room, nil, math.max(20, math.floor(w / Style.dp(5))))
+        local map = Manifold.soft(shapes, room, nil, math.max(20, math.floor(w / Quantum.scale(5))))
         for _i, p in ipairs(map:crossings(q)) do if map:contains(p[1], p[2]) then dots[#dots + 1] = p end end
         kept = { key = key, circles = circles, dots = Manifold.dots(dots, D) }
     end
@@ -53,7 +52,7 @@ function TaskSpace:getSize() return self.dimen end
 
 function TaskSpace:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
-    local px = math.max(1, Style.dp(2))
+    local px = require("apps/kos/ui/grid").size()
     for _i, p in ipairs(self.dots) do bb:paintRect(math.floor(x + p[1] - px / 2), math.floor(y + p[2] - px / 2), px, px, Blitbuffer.COLOR_BLACK) end
     for i, c in pairs(self.circles) do
         -- name and percent, no smaller than can be read; where they do not fit the list below says them
