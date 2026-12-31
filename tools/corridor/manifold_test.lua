@@ -245,8 +245,9 @@ ok(near(thumb.cx, -20, 6) and near(thumb.cy, 760, 6) and near(thumb.r, 260, 6) a
 ok(M.arc{ { 0, 0 }, { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 } } == nil, "a straight line is no arc")
 local spots = M.along(thumb, 60, 9)
 ok(#spots == 5 and near(math.sqrt((spots[2][1] - spots[1][1]) ^ 2 + (spots[2][2] - spots[1][2]) ^ 2), 60, 1e-6), "controls on the last line")
-local wide, key_at = M.expand({ L1, R1 }, screen, 1)
+local wide, key_at = M.expand({ L1, R1 }, screen, 1e9)
 ok(wide[1].x == 0 and wide[1].w == 360 and wide[2].x == 360 and wide[2].w == 360, "halves stretch up to each other")
+ok(wide[1].y == 0 and wide[1].h == 1000 and M.expand({ L1, R1 }, screen, 10)[1].y == L1.y - 10, "and up to the edges of the screen, step by step")
 ok(near((key_at(1, 25, 600)), 36) and near((key_at(2, 495, 600)), 396), "keys move apart")
 for _, k in ipairs{ key, L1, R1 } do
     local at, edge, lines = M.fill(M.soft(k == key and { key } or { L1, R1 }, screen), k, q)

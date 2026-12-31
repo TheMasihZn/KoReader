@@ -1,0 +1,10 @@
+Lets a hand bend the space of a screen anywhere, without a limit: grid, icons and keys follow, nothing breaks, folds or leaves the screen.
+
+Why: masih, 2026-12-31: "anywhere I must be able to warp space-time itself, so that the keys take the shape I like and fall in the right places";
+no artificial limits: the model is mathematics and infinite, only what is drawn or touched has the device's own physical limits.
+
+- Kind: code
+- Code: tools/space/space.mjs
+- Translations: none yet
+- Used by: test page /mnt/project-files/thumbs/; not in UniOS yet
+- Check: node tools/space/space_test.mjs

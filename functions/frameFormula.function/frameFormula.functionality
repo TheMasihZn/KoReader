@@ -19,7 +19,7 @@ For each: the places after count frames, in thousandths, rounded.
    equations with conjugate gradients, repeat until nothing changes. The sum never rises.
 4. mu = gamma = 0 gives the frame at rest (phi = infinity).
 5. What each effect needs:
-   grid around a keyboard: sigma 300 times larger below it. Closed endless plane: sigma = cos^2 a + (W / P)^2 sin^2 a, a = pi (x - W/2) / W,
+   grid around a keyboard: sigma larger below it by as many times as the screen has pixels. Closed endless plane: sigma = cos^2 a + (W / P)^2 sin^2 a, a = pi (x - W/2) / W,
    and off = P over the seam. Light: V = -n^2 / 2, n = N^2. Thumb: V = K/2 (distance from the joint - R)^2. Finger: hold.
    Blur: only gamma and sigma. Seen again: hold with k / (k + gamma) = 1 / number of times seen.
 

@@ -52,7 +52,7 @@ const sg = t => t > 40 ? 1 : t < -40 ? 0 : 1 / (1 + Math.exp(-t))
 /** A page of nx x ny quanta on a screen of W x H: X = the place of the page that is seen at each point of the screen. Its stiffness: STIFF times
  *  more below a shape { x, y, w, h } or { cx, cy, r }, so the page leaves it. world = [Pu, Pv]: the page goes round after Pu, Pv (>= W, H) and is
  *  closed like two circles, softer towards the far side; without it the edges of the screen slide along themselves. */
-export function page(W, H, nx, ny, shapes = [], world, STIFF = 300) {
+export function page(W, H, nx, ny, shapes = [], world, STIFF = Math.max(W, H)) {
   const hx = W / nx, hy = H / ny, e = Math.min(hx, hy) / 2, edges = [], fix = new Set(), loop = !!world
   const mx = loop ? nx : nx + 1, my = loop ? ny : ny + 1, n = mx * my, X = new Float64Array(2 * n), at = (i, j) => (j % my) * mx + i % mx
   const stiff = (x, y) => {
