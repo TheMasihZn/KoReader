@@ -28,7 +28,7 @@ S.addBreakpoint(src:match("[^/]+$"), 8, "i == 1")
 local seen = {}
 S.onBreak = function(s) seen[#seen + 1] = s.line; return #seen < 3 and "step" or "continue" end
 S.run(work, 3)
-assert(#seen == 3 and seen[1] == 7, table.concat(seen, ","))
+assert(#seen == 3 and seen[1] == 8, table.concat(seen, ","))
 -- post-mortem on error keeps locals
 S.stop(); S.start{}
 local function bad() local secret, k = "hidden", 42; error("boom") end
