@@ -229,6 +229,26 @@ local steps = {
         local seen = true
         for _i, p in ipairs(wall.sheets) do local o = wall:_rect(p.id) if not p.kind and o.k < 0.4 then seen = false log("small:", p.app, o.k) end end
         check(seen and beside(), "all that are open are seen side by side: " .. #wall.sheets)
+        do -- programs that sleep: the icon of each stands in its place, above its line, also beside the ball where the table bends
+            local live, still, s0, t0, asleep, inside = wall.live, wall.still, wall.s, wall.t, {}, 0
+            for _i, p in ipairs(wall.sheets) do if p.app then asleep[p.app] = p end end
+            wall.live, wall.still = {}, {}
+            local real, bar, whole, below = wall._icon, wall._bar, true, nil
+            wall._bar = function(...) below = true bar(...) below = nil end -- its small icon is in the line
+            wall._icon = function(w, to, it, x, y, size)
+                local p = not below and it.app and asleep[it.app.id]
+                local o = p and wall:_rect(p.id)
+                if o and size > 8 then -- smaller ones are the least that is drawn
+                    inside = inside + 1
+                    if x < o.x - 1 or y < o.y - 1 or x + size > o.x + o.w + 1 or y + size > o.y + o.h - Style.q(1) * o.k + 1 then whole = false log("beside its place:", it.app.id, x, y, size, o.x, o.y, o.w, o.h) end
+                end
+                return real(w, to, it, x, y, size)
+            end
+            for i = 0, 3 do wall:_go(s0 + i * wall.W / 12, t0 - i * wall.H / 12) wall:_paint() if i == 2 then UIManager:forceRePaint() shot("asleep") end end
+            wall._icon, wall._bar, wall.live, wall.still = nil, nil, live, still
+            wall:_go(s0, t0)
+            check(whole and inside > 3, "the icon of a sleeping program stands in its place: " .. inside)
+        end
         local one = wall.sheets[1]
         throw(one, 3, 200)
         check(wall.full == one.id, "thrown open, a program reaches the four corners")

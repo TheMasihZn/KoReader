@@ -269,8 +269,9 @@ end
 --- Writes settings to disk.
 function LuaSettings:flush()
     if not self.file then return end
+    local data = dump(self.data, nil, true) -- first: this takes long, and until it is written there is no file
     local directory_updated = self:backup()
-    util.writeToFile(dump(self.data, nil, true), self.file, true, true, directory_updated)
+    util.writeToFile(data, self.file, true, true, directory_updated)
     return self
 end
 
