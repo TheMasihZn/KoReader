@@ -52,6 +52,27 @@ describe("gesturedetector module", function()
         return first_lift_gestures, second_lift_gestures
     end
 
+    -- One finger down and up; the timers never run, as while the program is busy.
+    local function press(ms)
+        local gesture_detector = GestureDetector:new{
+            input = { main_finger_slot = 0, disable_double_tap = true, setTimeout = function() end, clearTimeout = function() end },
+            screen = { scaleByDPI = function(_, value) return value end },
+            active_contacts = {}, contact_count = 0, previous_tap = {}, clock_id = 0,
+        }
+        local slot = { slot = 0, id = 1, x = 10, y = 20, timev = time.s(1) }
+        local names = {}
+        for _, ges in ipairs(gesture_detector:feedEvent{slot}) do table.insert(names, ges.ges) end
+        slot.id, slot.timev = -1, time.s(1) + time.ms(ms)
+        for _, ges in ipairs(gesture_detector:feedEvent{slot}) do table.insert(names, ges.ges) end
+        assert.are.equal(0, gesture_detector.contact_count)
+        return table.concat(names, " ")
+    end
+
+    it("should take a long press for one, even when it was too busy to run the timer", function()
+        assert.are.equal("touch hold hold_release", press(1500))
+        assert.are.equal("touch tap", press(100))
+    end)
+
     describe("concurrent taps", function()
         it("should combine concurrent contacts by default", function()
             local first_lift_gestures, second_lift_gestures = feedConcurrentTaps(false)

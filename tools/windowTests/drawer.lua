@@ -94,7 +94,15 @@ local steps = {
     function() if not page.fit then one(page, "grid", "an empty table") end UIManager:close(page) end,
     ------------------------------------------------ windows
     function() Windows.launching_app = nil win = AppWindow:open{ title = "Blank", build = function() end } end,
-    function() win = win.moved_to or win shot("blank") one(win, "grid", "a window with nothing in it") win:close() end,
+    function()
+        win = win.moved_to or win shot("blank") one(win, "grid", "a window with nothing in it")
+        Windows.launching_app = { id = "wall", title = "Another", icon = "appbar.menu" } -- another program starts, and this window is laid out anew
+        win:refresh()
+        local function icons(w) local n = w.app and 1 or 0 for _, c in ipairs(w) do if type(c) == "table" then n = n + icons(c) end end return n end
+        check(icons(win.title_bar) == 0, "a window without a program doesn't take the icon of the one that starts")
+        Windows.launching_app = nil
+        win:close()
+    end,
     function()
         for _, app in ipairs{ ids[FIRST] } do require("apps/kos/appregistry"):launch(app, { split = { place = "tile", auto = true } }) end
         win = openOf(FIRST)
