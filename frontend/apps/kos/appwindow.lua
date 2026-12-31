@@ -42,6 +42,16 @@ local function hosted()
     return s and not s.corridor and s or nil -- a corridor has windows like any other
 end
 
+--- Is this the first window of a program that has a sheet of the endless table for itself? Then it reaches the four corners: name, star and
+-- close are on the sheet's own line. A second window has its bar, else nobody could close it.
+local function alone()
+    if require("apps/kos/wintaskbar").hosted ~= "alone" then return false end
+    local Corridor = package.loaded["apps/kos/corridor"]
+    local here = Corridor and Corridor.current()
+    for _i, w in ipairs(require("apps/kos/windows").list) do if w.corridor == here then return false end end
+    return true
+end
+
 local AppWindow = InputContainer:extend{
     title = "",
     subtitle = nil,
@@ -111,6 +121,7 @@ function AppWindow:_open(params)
         AppWindow.pending_target = nil
         return package.loaded["apps/kos/hostscreen"].open(self, params)
     end
+    if params.in_switcher ~= false and alone() then params.no_bar = true AppWindow.pending_target = nil end
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
     if not target and params.in_switcher ~= false and not params.no_bar then
@@ -139,7 +150,7 @@ function AppWindow:_open(params)
     end
     require("apps/kos/windows").add(window)
     local saved = window.kos_app and AppWindow.ratioFor(window.kos_app.id)
-    if saved and not window.ratio then window.ratio = saved window:_layout() end
+    if saved and not window.ratio and not window.no_bar then window.ratio = saved window:_layout() end
     UIManager:show(window)
     return window
 end
