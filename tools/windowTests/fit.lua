@@ -30,10 +30,11 @@ end
 local H, W = Screen:getHeight(), Screen:getWidth()
 local function small(r, what)
     check(r.h < H * 0.81, what .. " is not as high as the screen: " .. r.h .. " of " .. H)
-    check(r.x >= 0 and r.y >= 0 and r.x + r.w <= W and r.y + r.h <= H, what .. " lies inside the screen")
-    check(math.abs(r.x - (W - r.x - r.w)) <= 2, what .. " has the same distance left and right")
+    local b = 3 -- its frame lies just outside the lines of the grid
+    check(r.x >= -b and r.y >= -b and r.x + r.w <= W + b and r.y + r.h <= H + b, what .. " lies inside the screen")
+    check(math.abs(r.x - (W - r.x - r.w)) <= require("apps/kos/ui/quantum").rows(1) + 2 * b, what .. " stands in the middle, on the nearest line")
     local low = require("apps/kos/ui/fit").area().h
-    check(low >= r.y + r.h and low - r.y - r.h <= Screen:scaleBySize(24), what .. " stands at the bottom: " .. H - r.y - r.h)
+    check(low >= r.y + r.h - b and low - r.y - r.h <= Screen:scaleBySize(24), what .. " stands at the bottom: " .. H - r.y - r.h)
 end
 local menu, viewer, page, win, box, count
 local pictures, keyboard = {}, {}

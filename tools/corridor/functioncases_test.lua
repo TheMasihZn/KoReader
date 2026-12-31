@@ -158,8 +158,8 @@ function STEPS.windowsLook()
             local p = Taskbar.plan(...)
             return { p.x, p.shown }
         end,
-        parts = function(w, count, twelve)
-            local l = Taskbar.layout(w, count, function(n) return n end, { arrow = true, voice = true, battery = true, twelve = twelve })
+        parts = function(w, count)
+            local l = Taskbar.layout(w, count, 40, { arrow = true, voice = true, battery = true })
             return { l.left, l.tray, l.date, l.status, l.cell }
         end,
         caption = function(room, names)

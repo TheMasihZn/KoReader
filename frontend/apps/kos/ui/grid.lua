@@ -9,7 +9,7 @@ left over lies at the right side and in the bar at the lower end. In a cell ever
                                it: it is the map that places what one sees, so the lines are never beside the things that stand on them.
     Grid.near(px, q), down(px, q), up(px, q)   pure: the line nearest to px, before it, after it
     Grid.inset()               where a word or an icon begins in its cell, in pixels: an icon of 24 dp has it on both sides
-    Grid.rect(r, w, h)         a window: its edges on the nearest lines, inside w x h
+    Grid.rect(r, w, h, edges)  a window: its edges on the lines, inside w x h, never smaller than r; edges = each to the nearest line
 
 How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Where an icon is painted it says where that point is:
 
@@ -17,6 +17,8 @@ How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Wher
     Grid.lines(points)                pure: { { "u"|"v", place, from, to }, … }: the lines on which at least two of them stand
     Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dashes, only where the bare ground is, so they
                                       lie behind everything, in every program, and never touch a letter
+    Grid.seat(map, x, y, size)        pure: where a thing of the flat page is seen on a bent one, and how large: x, y, size. Icons are not
+                                      deformed; the quantum at that place is the measure of their size
     Grid.always(id, at, from, to)     a line that is drawn even when nothing stands on it: at(t) → x, y on the screen, t from … to in pixels
                                       along it, for example the arc of a thumb; without `at` it is gone again
     Grid.shown()                      is it drawn: not over a page of a book, not on paper (e-ink)
@@ -67,8 +69,12 @@ end
 
 function Grid.inset() return (1 + Quantum.padding()) * Quantum.px() end
 
-function Grid.rect(r, w, h)
+function Grid.rect(r, w, h, edges)
     local q = Quantum.rows(1)
+    if edges then -- a size somebody chose with the finger: each edge goes to the line nearest to it
+        local x, y = math.max(0, Grid.near(r.x)), math.max(0, Grid.near(r.y))
+        r = { x = x, y = y, w = math.max(q, Grid.near(r.x + r.w) - x), h = math.max(q, Grid.near(r.y + r.h) - y) }
+    end
     local out = { w = math.min(Grid.up(r.w), Grid.down(w)), h = r.h }
     out.x = math.max(0, math.min(Grid.near(r.x), Grid.down(w - out.w)))
     out.y = r.y
@@ -112,6 +118,14 @@ function Grid.point(bb, x, y, signs)
         order[at] = key
     end
     points[key] = p
+end
+
+function Grid.seat(map, x, y, size)
+    if not map then return x, y, size end
+    local sx, sy = map:toScreen(x, y)
+    if not sx then return nil end
+    local here = require("apps/kos/ui/manifold").at(map, sx, sy)
+    return sx, sy, here and math.min(size, size / here.N) or size -- never larger than on the flat page (masih, 2026-12-31)
 end
 
 local kept = {}

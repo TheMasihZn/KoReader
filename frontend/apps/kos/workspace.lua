@@ -1937,7 +1937,8 @@ function Workspace:_handleResizeGesture(ges)
     end
     self.sizing = nil
     self:_endShape()
-    z.pane.float_want = DockLayout.fitFloat(self:area(), z.outline, self.min_size)
+    local area = self:area()
+    z.pane.float_want = Grid.rect(DockLayout.fitFloat(area, z.outline, self.min_size), area.w, area.h, true)
     z.pane.fit = nil -- a size of one's own
     self.focused = z.pane
     self:relayout()
@@ -2104,7 +2105,7 @@ function Workspace:threeFinger(phase, x, y, scale)
         end
         self:relayout()
     elseif z.pane.place == "float" and self.maximized ~= z.pane then
-        z.pane.float_want, z.pane.fit = z.outline, nil
+        z.pane.float_want, z.pane.fit = Grid.rect(z.outline, self:area().w, self:area().h, true), nil
         self:relayout()
         self:_remember(z.pane)
     elseif scale < 0.92 or moved then -- a window that filled its place becomes a floating one

@@ -146,6 +146,8 @@ return function(check)
     check(g.rows * g.tile_h + (g.rows - 1) * g.gap <= g.grid_h, "tiles fit above the bottom bar")
     check(g.grid_h + g.gap + g.bar_h + 2 * g.pad <= 2000, "grid and bar do not overlap")
     check(QT.grid(904, 2000, 2.625, 20).cols == 2, "cover screen: 2 columns")
+    local on = QT.grid(720, 1550, 1.25, 24, nil, 50)
+    check(on.gap == 0 and on.pad == 0 and on.tile_w % 50 == 0 and on.tile_h == 100 and on.cols * on.tile_w <= 720, "tiles stand on the lines of the grid")
     local small = QT.grid(800, 500, 2.0, 20)
     check(small.pages > 1, "a short window pages the tiles")
     local list = {}
