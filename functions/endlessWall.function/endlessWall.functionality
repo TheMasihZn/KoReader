@@ -79,6 +79,11 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
 31. On a large screen a finger to the left or right brings what is nearest to the middle exactly into it, at least one thing further in that
     direction. It is underlined; a tap where the finger was lifted (within 1.5 quanta) opens it. A tap elsewhere is for what lies there.
 32. 3 seconds after the last touch the arrangement is written to the disk too. A sheet opened above a keyboard is as large as without it.
+33. A program may bring a list of pages (scenes.json: name, address, drawing). Each is an icon on the table and opens as a sheet of two by two
+    cells, drawn by Android's browser out of sight like a widget (14); below 240 pixels a page shows its picture only, on the whole screen its controls
+    too, laid out anew at each size. One more icon opens all of them as one square around where one stands, all running; again: all away.
+34. A page that is not seen (another program on the whole screen, another window in front) is told to stand still, and to go on when it is seen.
+35. When the table is bent, a cell of 8 x 8 pixels that takes only from places of the one plain colour is not worked out: it is filled before.
 
 ## Rules
 

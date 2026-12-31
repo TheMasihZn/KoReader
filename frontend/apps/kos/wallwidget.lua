@@ -9,6 +9,7 @@ Android itself asks before it gives a widget to UniOS, for each one.
     WallWidget.choose(done)          the list of all widgets; done(p) with { kind, widget, name, w, h } once Android agreed
     WallWidget.open(p, s)            fills the sheet p, whose screen is s
     WallWidget.close(p, forever)     not shown any more; forever: Android may forget it
+    WallWidget.follow(p, seen)       a page (apps/kos/wallpages.lua) that nobody sees stands still, and goes on where it was
     WallWidget.event(name, text)     what the launcher tells (apps/kos/nativewindow.lua)
     WallWidget.colours(from, n, turn)   pure: RGBA in place; turn = night mode: the screen will turn all colours round
 ]]
@@ -70,12 +71,12 @@ local function newView(w)
     local View = require("ui/widget/widget"):extend{ covers_fullscreen = true }
     function View:getSize() return self.dimen end
     function View:paintTo(bb, x, y)
-        self.dimen.x, self.dimen.y = x, y
+        self.dimen.x, self.dimen.y, self.dimen.w, self.dimen.h = x, y, w.s.w, w.s.h
         local p = Style.painter(bb, x, y)
         p:rect(0, 0, self.dimen.w, self.dimen.h, p.c.card)
         if w.bb then bb:pmulalphablitFrom(w.bb, x, y, 0, 0, math.min(self.dimen.w, w.bb:getWidth()), math.min(self.dimen.h, w.bb:getHeight()))
         elseif w.gone then p:text(w.p.name, 0, 0, self.dimen.w, p.c.text2, { size = 13, align = "center", middle = self.dimen.h }) end
-        if w.dark ~= nil and w.dark ~= Style.dark() then require("ui/uimanager"):nextTick(function() WallWidget.open(w.p, w.s) end) end -- other colours: a new picture
+        if w.dark ~= nil and w.dark ~= Style.dark() or w.asked ~= w.s.w .. " " .. w.s.h then require("ui/uimanager"):nextTick(function() WallWidget.open(w.p, w.s) end) end -- other colours or another size: a new picture
     end
     function View:handleEvent(event)
         if event.handler ~= "onGesture" then return false end
@@ -100,6 +101,8 @@ local function newView(w)
 end
 
 function WallWidget.open(p, s)
+    if p.page then p.widget = -p.id end -- Android's own numbers are above 0
+    if s.ended then return end
     local w = shown[p.widget]
     if not w or w.s ~= s then
         w = { p = p, s = s }
@@ -109,11 +112,19 @@ function WallWidget.open(p, s)
             require("ui/uimanager"):show(w.view)
         end)
     end
-    w.dark = nil
-    if WallWidget.available() then call("widgetOpen", ("%d\t%d\t%d"):format(p.widget, s.w, s.h)) else WallWidget.event("gone", tostring(p.widget)) end
+    w.dark, w.asked = nil, s.w .. " " .. s.h
+    if WallWidget.available() then call("widgetOpen", ("%d\t%d\t%d"):format(p.widget, s.w, s.h) .. (p.page and "\t" .. p.page or "")) else WallWidget.event("gone", tostring(p.widget)) end
+end
+
+function WallWidget.follow(p, seen)
+    local w = shown[p.widget or 0]
+    if not w or not p.page or (w.rests or false) == not seen then return end
+    w.rests = not seen
+    call("widgetRest", p.widget .. "\t" .. (seen and 0 or 1))
 end
 
 function WallWidget.close(p, forever)
+    if not p.widget then return end -- a page that nobody touched yet
     local w = shown[p.widget]
     shown[p.widget] = nil
     if w and w.bb then w.bb:free() w.bb = nil end
@@ -125,7 +136,7 @@ local function again(w)
 end
 
 local function picture(text)
-    local id, wide, high, path = text:match("^(%d+),(%d+),(%d+),(.+)$")
+    local id, wide, high, path = text:match("^(-?%d+),(%d+),(%d+),(.+)$")
     local w = shown[tonumber(id)]
     if not w then return end
     wide, high = tonumber(wide), tonumber(high)
@@ -141,6 +152,7 @@ local function picture(text)
     WallWidget.colours(w.bb.data, wide * high, w.dark)
     w.gone = nil
     again(w)
+    if w.p.page then WallWidget.follow(w.p, require("apps/kos/wall").sees(w.p)) end
 end
 
 function WallWidget.event(name, text)

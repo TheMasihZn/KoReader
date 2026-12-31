@@ -4,6 +4,6 @@ Why: masih, 2026-12-31: programs on a wall that turns around a still observer, e
 visible, each point with its own touch; what is pinned stays and the rest bends around it; the controls lie at the bottom under the hand.
 
 - Kind: code
-- Code: frontend/apps/kos/ui/wallmap.lua, frontend/apps/kos/wall.lua, frontend/apps/kos/ui/ball.lua, frontend/apps/kos/deviceuse.lua, frontend/apps/kos/holdrow.lua, frontend/apps/kos/wallkeys.lua, frontend/apps/kos/wallwidget.lua, frontend/apps/kos/corridor.lua, plugins/wall.koplugin/main.lua, tools/endlessWall/cylinder.js, tools/endlessWall/index.html, tools/endlessWall/soft.js
+- Code: frontend/apps/kos/ui/wallmap.lua, frontend/apps/kos/wall.lua, frontend/apps/kos/ui/ball.lua, frontend/apps/kos/deviceuse.lua, frontend/apps/kos/holdrow.lua, frontend/apps/kos/wallkeys.lua, frontend/apps/kos/wallwidget.lua, frontend/apps/kos/wallpages.lua, frontend/apps/kos/corridor.lua, plugins/wall.koplugin/main.lua, tools/endlessWall/cylinder.js, tools/endlessWall/index.html, tools/endlessWall/soft.js
 - Translations: Lua (in UniOS, the program "Endless table"), JavaScript (tools/endlessWall, the first page to try)
-- Check: luajit tools/corridor/wallmap_test.lua; luajit tools/corridor/ball_test.lua; tools/windowTests/run.sh wall; tools/windowTests/run.sh wallover; node tools/endlessWall/test.mjs
+- Check: luajit tools/corridor/wallmap_test.lua; luajit tools/corridor/ball_test.lua; tools/windowTests/run.sh wall; tools/windowTests/run.sh wallover; tools/windowTests/run.sh wallpages; node tools/endlessWall/test.mjs
