@@ -114,7 +114,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (240)
+## kos modules (241)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -329,6 +329,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **touchcache**: [frontend/apps/kos/touchcache.lua](frontend/apps/kos/touchcache.lua) — TouchCache: pre-rendered immediate-touch optimistic frame cache for UniOS.
 - **triggers**: [frontend/apps/kos/triggers.lua](frontend/apps/kos/triggers.lua) — Triggers: one layer for every way you can tell the phone to do something.
 - **truth**: [frontend/apps/kos/truth.lua](frontend/apps/kos/truth.lua) — One device of a person, named حق, keeps the files of all the others (functions/sourceOfTruth.function). Each device is copied to it whole, over the network at home, and only when…
+- **truthsync**: [frontend/apps/kos/truthsync.lua](frontend/apps/kos/truthsync.lua) — All files of a person on all devices, both ways, through حق (functions/fileSync.function). apps/kos/truth.lua has the connection and the store.
 - **usearch**: [frontend/apps/kos/usearch.lua](frontend/apps/kos/usearch.lua) — Universal search: type, and the results follow the text. Apps and files, in places that are either fixed (the system ones) or added by the user.
 - **versions**: [frontend/apps/kos/versions.lua](frontend/apps/kos/versions.lua) — Dotted file versions. Every tracked file lives in a folder named after it, together with a change log:
 - **vocalize**: [frontend/apps/kos/vocalize.lua](frontend/apps/kos/vocalize.lua) — Vocalize: one record per Persian word, holding the consonants and the vowels together. Written Persian drops the short vowels (سلام could be salam, selam, solam...). Every Persian…
@@ -417,7 +418,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (233)
+## Tools and tests (234)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -602,6 +603,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/entropyFrames.lua](tools/windowTests/entropyFrames.lua)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
+- [tools/windowTests/fileshare.lua](tools/windowTests/fileshare.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
 - [tools/windowTests/grip.lua](tools/windowTests/grip.lua)

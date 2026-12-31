@@ -76,7 +76,7 @@ end
 
 --- A name of a device as a folder's name.
 function Truth.folderName(name)
-    name = tostring(name):gsub('[%c/\\:*?"<>|]', " "):gsub("%s+", " "):gsub("^[%s%.]+", ""):gsub("[%s%.]+$", "")
+    name = tostring(name):gsub('[%c/\\:*?"<>|]', " "):gsub("%s+", " "):gsub("^[%s%.]+", ""):gsub("[%s%.]+$", ""):gsub("^=+", "")
     return name ~= "" and name:sub(1, 80) or "phone"
 end
 
@@ -146,7 +146,7 @@ function Truth.walk(home, extra, tick)
                     if not a then if not missing then shut(path) end
                     elseif a.mode == "directory" then
                         todo[#todo + 1] = path -- a folder Truth too: this phone was حق once and may hold the only copy of others
-                    elseif a.mode == "file" and not own[home .. "/" .. path] and not path:find("^" .. Truth.FOLDER .. "/%.part%-") then
+                    elseif a.mode == "file" and not own[home .. "/" .. path] and not path:find("^" .. Truth.FOLDER .. "/%.part%-") and not path:find("^%.truth/") then
                         list[#list + 1] = { path = path, size = a.size, time = a.modification, real = home .. "/" .. path }
                         if tick then tick(#list) end
                     elseif a.mode ~= "file" then odd[#odd + 1] = path end
@@ -290,6 +290,12 @@ function Truth.free(path)
     return d.available or d.total and d.used and d.total - d.used or math.huge
 end
 
+--- Bytes that are used where path lies, and how many it has; nil when nobody can tell.
+function Truth.usage(path)
+    local d = require("util").diskUsage(path)
+    if d.used and d.total and d.total > 0 then return d.used, d.total end
+end
+
 local function folderOf(path) return path:match("^(.*)/[^/]*$") end
 
 ---------------------------------------------------------------- the line
@@ -367,27 +373,60 @@ end
 local Store = {}
 Store.__index = Store
 
+--- Pure: does a file of this path belong to all devices? apps/kos/truthsync.lua says it.
+function Truth.shared() return false end
+
+-- had: every sum this device ever had under such a path. gone: paths it deleted; their files stay here. struck: the sum before a "-".
+local function newPhone(id, name) return { id = id, name = name, files = {}, broken = {}, had = {}, gone = {}, struck = {} } end
+
+--- A line of a list, read or just written. When a path had another sum before on the same device, that one is the older version of it
+-- (later[path][old sum][new sum]): this order needs no clock, and so a file can be told to be out of date on another device.
+function Store:learn(p, e)
+    local old = p.files[e.path]
+    local before = old and old.sha or p.struck[e.path]
+    if e.sha == "-" then
+        p.struck[e.path], p.files[e.path] = before, nil
+        return
+    end
+    if before and before ~= e.sha then
+        local at = self.later[e.path]
+        if not at then at = {} self.later[e.path] = at end
+        at[before] = at[before] or {}
+        at[before][e.sha] = true
+    end
+    p.files[e.path], p.struck[e.path], p.gone[e.path], self.known[e.sha] = e, nil, nil, true
+    if Truth.shared(e.path) then p.had[e.sha] = true end
+    -- "=path" is a file of حق itself, outside of Truth: good enough to give on, but no copy that counts before a reset
+    -- "?": only the device itself has it, حق has no room
+    if e.at and e.at ~= "?" and (e.at:sub(1, 1) ~= "=" or not self.sums[e.sha]) then self.sums[e.sha] = e.at end
+end
+
+--- Where a file of a list really lies.
+function Store:real(at) return at:sub(1, 1) == "=" and self.home .. "/" .. at:sub(2) or self.root .. "/" .. at end
+
+--- One line of the list of p.
+function Store:heard(p, l)
+    local e = Truth.read(l)
+    local what, sum = l:match("^#(%a+)\t(%x+)$")
+    if what == "damaged" then p.broken[sum] = true elseif what == "mended" then p.broken[sum] = nil end
+    local at, n, b = l:match("^#checked\t(%d+)\t(%d+)\t(%d+)$")
+    if at then p.checked = { at = tonumber(at), files = tonumber(n), bytes = tonumber(b) }
+    elseif e and e.sha == "-" then self:learn(p, e) p.checked = nil
+    elseif e and e.at and Truth.fine(e.at) then self:learn(p, e)
+    elseif l:find("^#gone\t") then p.gone[Truth.unesc(l:sub(7))] = true
+    elseif l:find("^#address\t") then p.address = l:match("\t([%d%.]+)$") end
+end
+
 --- The lists of all devices in root.
 function Truth.store(root)
-    local s = setmetatable({ root = root, phones = {}, sums = {} }, Store)
+    local s = setmetatable({ root = root, home = folderOf(root), phones = {}, sums = {}, later = {}, known = {} }, Store)
     for name in lfs.dir(root) do
         if name:match("%.files$") then
             local f = io.open(root .. "/" .. name, "rb")
             local id = f and (f:read("*l") or ""):match("^#unios%-truth 1\t(%x+)")
             if id then
-                local p = { id = id, name = name:gsub("%.files$", ""), files = {}, broken = {} }
-                for l in f:lines() do
-                    local e = Truth.read(l)
-                    local what, sum = l:match("^#(%a+)\t(%x+)$")
-                    if what == "damaged" then p.broken[sum] = true elseif what == "mended" then p.broken[sum] = nil end
-                    local at, n, b = l:match("^#checked\t(%d+)\t(%d+)\t(%d+)$")
-                    if at then p.checked = { at = tonumber(at), files = tonumber(n), bytes = tonumber(b) }
-                    elseif e and e.sha == "-" then p.files[e.path], p.checked = nil, nil
-                    elseif e and e.at and Truth.fine(e.at) then
-                        p.files[e.path] = e
-                        s.sums[e.sha] = e.at
-                    end
-                end
+                local p = newPhone(id, (name:gsub("%.files$", "")))
+                for l in f:lines() do s:heard(p, l) end
                 s.phones[id] = p
             end
             if f then f:close() end
@@ -406,7 +445,7 @@ function Store:phone(id, name)
         n = n + 1
         try = name .. " " .. n
     end
-    p = { id = id, name = try, files = {}, broken = {} }
+    p = newPhone(id, try)
     local f = io.open(self.root .. "/" .. try .. ".files", "wb")
     if not f then error("full", 0) end
     f:write("#unios-truth 1\t", id, "\n")
@@ -415,13 +454,16 @@ function Store:phone(id, name)
     return p
 end
 
-function Store:note(p, e)
+function Store:write(p, lines)
     local f = io.open(self.root .. "/" .. p.name .. ".files", "ab")
-    local ok = f and f:write(Truth.line(e), "\n")
+    local ok = f and f:write(lines)
     if f then ok = f:close() and ok end
     if not ok then error("full", 0) end
-    p.files[e.path] = e.sha ~= "-" and e or nil
-    if e.at then self.sums[e.sha] = e.at end
+end
+
+function Store:note(p, e)
+    self:write(p, Truth.line(e) .. "\n")
+    self:learn(p, e)
 end
 
 --- The copy at `at` is damaged. It may stand for files of other devices too: they are not read back any more, until it comes again.
@@ -464,9 +506,10 @@ function Store:checked(p, files, bytes)
 end
 
 --- Is this content there already, for whichever device? Its size is looked at now, its bytes at the end (V).
-function Store:has(sha, size)
+function Store:has(sha, size, quick)
     local at = self.sums[sha]
-    return at and lfs.attributes(self.root .. "/" .. at, "size") == size and at or nil
+    if not at or not quick and at:sub(1, 1) == "=" then return nil end
+    return lfs.attributes(self:real(at), "size") == size and at or nil
 end
 
 --- Where a new file goes: under its own name, or beside an older one of that name.
@@ -493,7 +536,7 @@ function Commands.F(c, rest)
     if not e or e.sha == "-" then error("network", 0) end
     e.at = nil
     local s = c.store
-    e.at = s:has(e.sha, e.size)
+    e.at = s:has(e.sha, e.size, c.quick)
     if e.at then
         s:note(c.phone, e)
         return send(c.conn, "D\n")
@@ -503,6 +546,12 @@ function Commands.F(c, rest)
     if from > e.size then from = 0 end
     local free = Truth.free(s.root)
     if free < e.size - from + Truth.SPARE then
+        if c.quick then -- the device keeps the only copy; the others hear where it is
+            local before = c.phone.files[e.path]
+            e.at = "?"
+            if not before or before.sha ~= e.sha or before.at ~= "?" then s:note(c.phone, e) end
+            return send(c.conn, "E full\n")
+        end
         send(c.conn, "E full\n")
         error("full", 0)
     end
@@ -529,8 +578,9 @@ function Commands.F(c, rest)
     end
     lfs.touch(s.root .. "/" .. at, e.time)
     e.at = at
+    local known = s.known[e.sha] -- does a list already name it, with a damaged copy or with none in Truth?
     s:note(c.phone, e)
-    s:mend(e)
+    if known then s:mend(e) end
     c.files = c.files + 1
     send(c.conn, "D\n")
 end
@@ -552,7 +602,7 @@ function Commands.V(c)
         files = files + 1
     end
     for at, all in pairs(by) do
-        local sum = Truth.sum(s.root .. "/" .. at, function(n)
+        local sum = Truth.sum(s:real(at), function(n)
             done = done + n
             if clock() - told > 0.5 then
                 told = clock()
@@ -579,7 +629,7 @@ function Commands.L(c)
     for id, p in pairs(c.store.phones) do
         local n, b = 0, 0
         for _, e in pairs(p.files) do n, b = n + 1, b + e.size end
-        if n > 0 then send(c.conn, table.concat({ id, n, ("%d"):format(b), Truth.esc(p.name) }, "\t") .. "\n") end
+        if n > 0 and id ~= c.o.id then send(c.conn, table.concat({ id, n, ("%d"):format(b), Truth.esc(p.name) }, "\t") .. "\n") end
     end
     send(c.conn, "\n")
 end
@@ -587,8 +637,11 @@ end
 --- M id: the files of a device, one a line, then an empty one.
 function Commands.M(c, id)
     local out = {}
-    for _, e in pairs((c.store.phones[id] or { files = {} }).files) do -- damaged ones too: a phone after its reset must hear of them
-        out[#out + 1] = Truth.line{ sha = e.sha, size = e.size, time = e.time, path = e.path } .. "\n"
+    local p = c.store.phones[id] or { files = {}, gone = {} }
+    for _, e in pairs(p.files) do -- damaged ones too: a phone after its reset must hear of them
+        if c.quick or c.phone_id ~= id or e.at:sub(1, 1) ~= "=" then
+            out[#out + 1] = Truth.line{ sha = e.sha, size = e.size, time = e.time, path = e.path, at = c.quick and (p.gone[e.path] and "gone" or e.at:sub(1, 1) ~= "=" and not c.store:has(e.sha, e.size, true) and "lost") or nil } .. "\n"
+        end
         if #out > 500 then send(c.conn, table.concat(out)) out = {} end
     end
     send(c.conn, table.concat(out) .. "\n")
@@ -598,7 +651,7 @@ end
 function Commands.G(c, rest)
     local id, path = rest:match("^(%x+)\t(.+)$")
     local e = id and c.store.phones[id] and c.store.phones[id].files[Truth.unesc(path)]
-    local at = e and c.store.root .. "/" .. e.at
+    local at = e and c.store:real(e.at)
     local f = e and lfs.attributes(at, "size") == e.size and io.open(at, "rb")
     if not f then return send(c.conn, "-\n") end
     send(c.conn, ("%d\n"):format(e.size))
@@ -616,6 +669,7 @@ function Commands.N() end -- still there
 
 --- The conversation with one device.
 function Truth.talk(sock, o, store, tell)
+    o.peer = sock:getpeername()
     local conn, binding = secure(sock, "truth")
     if not conn then return end
     local ok = pcall(function()
@@ -626,7 +680,7 @@ function Truth.talk(sock, o, store, tell)
             return
         end
         send(conn, Truth.proof(o.code, "truth", binding) .. " " .. Truth.esc(o.name) .. "\n")
-        local c = { conn = conn, store = store, files = 0, bytes = 0, tell = tell }
+        local c = { address = o.peer, conn = conn, store = store, files = 0, bytes = 0, tell = tell, phone_id = id, o = o }
         name = Truth.unesc(name)
         setmetatable(c, { __index = function(t, k) -- a device that only fetches gets no folder
             if k == "phone" then
@@ -638,7 +692,7 @@ function Truth.talk(sock, o, store, tell)
         conn:settimeout(180)
         while true do
             local l = line(conn)
-            local command = Commands[l:sub(1, 1)]
+            local command = (not o.only or o.only:find(l:sub(1, 1), 1, true)) and Commands[l:sub(1, 1)]
             if not command then return end
             command(c, l:sub(3))
         end
@@ -648,16 +702,22 @@ function Truth.talk(sock, o, store, tell)
 end
 
 function Truth.serve(o)
-    local server, why = require("socket").bind("*", o.port or Truth.PORT, 8)
+    local server, why
+    for i = 1, 10 do -- the one before may just be going
+        server, why = require("socket").bind("*", o.port or Truth.PORT, 8)
+        if server then break end
+        if i < 10 then require("ffi/util").usleep(300000) end
+    end
     if not server then return nil, why and "busy" end
     if not require("util").makePath(o.root) then return nil, "full" end
     -- pictures of all devices belong into the gallery of حق, so no .nomedia here
     local store, tell = Truth.store(o.root), teller(o.state)
     tell({ waiting = true }, true)
-    server:settimeout(1)
+    server:settimeout(30) -- it only wakes up for a device
     while true do
         local sock = server:accept()
         if sock then Truth.talk(sock, o, store, tell) end
+        if store.handover then server:close() return { handover = true, pour = store.pour } end
     end
 end
 
@@ -672,11 +732,11 @@ function Truth.address()
     return ip and ip ~= "0.0.0.0" and not ip:find("^127%.") and ip or nil
 end
 
-local function connect(o, address)
+local function connect(o, address, port)
     local socket = require("socket")
     local sock = socket.tcp()
     sock:settimeout(5)
-    if not sock:connect(address, o.port or Truth.PORT) then sock:close() return nil, "network" end
+    if not sock:connect(address, port or o.port or Truth.PORT) then sock:close() return nil, "network" end
     local conn, binding = secure(sock, "phone")
     if not conn then return nil, "busy" end -- حق talks with one device at a time; it answers when that one is done
     local hello = ("UNIOS-TRUTH 1 %s %s "):format(Truth.proof(o.code, "phone", binding), o.id)
@@ -695,6 +755,11 @@ function Truth.find(o)
     local own = o.own or Truth.address()
     local net = own and own:match("^(%d+%.%d+%.%d+%.)")
     if not net then return nil, "network" end
+    if o.only and net ~= o.only then return nil, "away" end -- by itself it never searches a network where حق was not before
+    if o.hint then
+        local conn = connect(o, o.hint)
+        if conn then conn:close() return o.hint end
+    end
     local waiting, address = {}, {}
     for i = 1, 254 do
         local ip = net .. i
@@ -745,7 +810,9 @@ local function steady(o, tell, work)
         if not address then address, why = Truth.find(o) end
         local conn, name
         if address then conn, name = connect(o, address) if not conn then why = name end end
+        if why == "away" then return nil, why end
         if conn then
+            o.found = address
             local steps = 0
             local ok, res, wrong = pcall(work, conn, name, function() steps = steps + 1 end)
             conn:close()
@@ -760,6 +827,28 @@ local function steady(o, tell, work)
         tell({ again = why }, true)
         require("ffi/util").sleep(why == "busy" and 5 or math.min(broken, 10))
     end
+end
+
+--- Offers a file to حق and sends its bytes when they are wanted. -> its answer
+local function give(conn, e, sha, count)
+    send(conn, "F " .. Truth.line{ sha = sha, size = e.size, time = e.time, path = e.path } .. "\n")
+    local answer = answered(conn)
+    if answer:sub(1, 1) ~= "S" then return answer end
+    local file = io.open(e.real, "rb")
+    if not file then error("network", 0) end
+    local from = tonumber(answer:sub(3))
+    file:seek("set", from)
+    local left = e.size - from
+    while left > 0 do
+        local s = file:read(math.min(left, 65536))
+        -- it became shorter: the rest is filled, the sum is wrong, and it is sent anew
+        s = s or ("\0"):rep(math.min(left, 65536))
+        send(conn, s)
+        left = left - #s
+        count(#s)
+    end
+    file:close()
+    return answered(conn)
 end
 
 function Truth.send(o)
@@ -801,26 +890,8 @@ function Truth.send(o)
                 if not sha then return nil end
                 local t = there[e.path]
                 if t and t.sha == sha then return true end
-                send(conn, "F " .. Truth.line{ sha = sha, size = e.size, time = e.time, path = e.path } .. "\n")
-                local answer = answered(conn)
-                if answer:sub(1, 1) == "S" then
-                    local file = io.open(e.real, "rb")
-                    if not file then error("network", 0) end
-                    local from = tonumber(answer:sub(3))
-                    file:seek("set", from)
-                    local left, count = e.size - from, tick(e.path)
-                    while left > 0 do
-                        local s = file:read(math.min(left, 65536))
-                        -- it became shorter: the rest is filled, the sum is wrong, and it is sent anew
-                        s = s or ("\0"):rep(math.min(left, 65536))
-                        send(conn, s)
-                        left = left - #s
-                        count(#s)
-                    end
-                    file:close()
-                    quiet = clock()
-                    answer = answered(conn)
-                end
+                local answer = give(conn, e, sha, tick(e.path))
+                quiet = clock()
                 if answer == "D" then
                     there[e.path] = { sha = sha, size = e.size }
                     step()
@@ -977,5 +1048,9 @@ function Truth.back(o)
         return r
     end)
 end
+
+-- For apps/kos/truthsync.lua, which goes on from here: both directions, for all devices.
+Truth.inner = { Store = Store, Commands = Commands, steady = steady, manifest = manifest, line = line, answered = answered, send = send, take = take, awake = awake,
+    gone = gone, teller = teller, folderOf = folderOf, give = give, clock = clock, connect = connect, talk = Truth.talk }
 
 return Truth
