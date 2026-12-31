@@ -285,7 +285,7 @@ function InfoMessage:onCloseWidget()
         return
     end
     if self.in_line then
-        require("apps/kos/statusline").done(self.text)
+        require("apps/kos/statusline").done(self.text, self.said_in)
         return
     end
     if self.no_refresh_on_close then
@@ -311,7 +311,7 @@ function InfoMessage:onShow()
     end
     -- set our region to be dirty, so UImanager will call our paintTo()
     if self.in_line then
-        require("apps/kos/statusline").say(self.text, self.timeout, self:isWork() and not self.timeout and "work" or nil)
+        self.said_in = require("apps/kos/statusline").say(self.text, self.timeout, self:isWork() and not self.timeout and "work" or nil)
     else
         UIManager:setDirty(self, function()
             return "ui", self.movable.dimen

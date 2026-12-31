@@ -393,6 +393,7 @@ function Store:learn(p, e)
         if not at then at = {} self.later[e.path] = at end
         at[before] = at[before] or {}
         at[before][e.sha] = true
+        if e.at and e.at == "=" .. e.path and self.sums[before] == e.at then self.sums[before] = nil end -- written over: the older content is not there any more
     end
     p.files[e.path], p.struck[e.path], p.gone[e.path], self.known[e.sha] = e, nil, nil, true
     if Truth.shared(e.path) then p.had[e.sha] = true end
