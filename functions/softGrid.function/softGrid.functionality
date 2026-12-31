@@ -7,10 +7,11 @@
 - `["expand", shapes, screen, t]`, t from 0 to 1. `["room", shapes, screen, i, q, s, t]`: a place in the room of shape i, s and t from 0 to 1.
 - `["scale", shapes, screen, u, v, size]`: an icon that takes `size` in the source.
 - `["key", shapes, screen, i, q, column, row, columns, rows, w, h, pw, ph]`: a key in the room of shape i; w * h its normal size, pw * ph the normal distance.
+- `["plane", screen, cx, cy, ox, oy, px, py, u, v]`, `["planeBack", screen, cx, cy, ox, oy, px, py, x, y]`: the endless plane; cx, cy = the hand's place, ox, oy = where we are, px, py = length of one round (0: endless).
 
 ## Output Contract
 
-Lengths and radians in thousandths. source, screen, room: `[x, y]`. arc: `[cx, cy, r, from, to]`, false when it is no arc.
+Lengths and radians in thousandths. source, screen, room, plane, planeBack: `[x, y]`. arc: `[cx, cy, r, from, to]`, false when it is no arc.
 scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list of `[x, y, w, h]`.
 
 ## Execution Behavior
@@ -29,6 +30,9 @@ scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list 
 9. scale: the picture of the cell around u, v, measured across in four directions (0, 45, 90, 135 degrees), each divided by size; the smallest, at most 1.
 10. key: the room's cell across and down, divided by pw and ph, the smaller one, at most 1. Then the largest key that lies whole inside the edge: at each size
    five places from its own towards the middle row, as far as 0.9 of the free height of its row; if none fits, 0.95 of the size.
+11. plane: each direction by itself, t = u - ox, c = cx, W = width, P = px (0: endless): cot(pi x / W) = cot(pi c / W) - g / K,
+    K = W sin^2(pi c / W) / pi, g = t, or P / pi tan(pi t / P). Zero = infinity: it closes like a circle, smooth at the seam too; P later one is back.
+    Work with sin, cos and atan2, never dividing by 0. Pinned things come after it: first the plane, then the soft map.
 
 ## Rules
 

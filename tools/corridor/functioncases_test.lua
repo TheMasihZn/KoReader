@@ -678,6 +678,8 @@ function STEPS.softGrid()
             for i, r in ipairs(out) do out[i] = { k(r.x), k(r.y), k(r.w), k(r.h) } end
             return out
         end,
+        plane = function(screen, cx, cy, ox, oy, px, py, u, v) return pair(M.plane(rect(screen), cx, cy, ox, oy, px, py):toScreen(u, v)) end,
+        planeBack = function(screen, cx, cy, ox, oy, px, py, x, y) return pair(M.plane(rect(screen), cx, cy, ox, oy, px, py):toSource(x, y)) end,
         scale = function(shapes, screen, u, v, size) return k(M.scale(M.soft(all(shapes), rect(screen)), u, v, size)) end,
         key = function(shapes, screen, i, q, ...)
             local list = all(shapes)

@@ -304,6 +304,66 @@ for name, shapes in pairs{ floating = { key }, split = { L1, R1 }, thumbs = disc
     print(string.format("icons %-8s: scale %.2f to %.2f, %d of %d touch, %d hidden, %d partly covered", name, small, large, hit, #list, under, over))
 end
 
+-- the endless plane, alone and with a pinned icon
+for _, c in ipairs{ { 360, 500 }, { 430, 680 } } do
+    local p = M.plane(screen, c[1], c[2], 1000, -300)
+    local x, y = p:toScreen(1000, -300)
+    ok(near(x, c[1], 1e-9) and near(y, c[2], 1e-9), "plane: the hand's place")
+    local worst, last, most, columns = 0, 0, 0, 0
+    for u = -2000, 4000, 40 do
+        x, y = p:toScreen(u, u - 1300)
+        local a, b = p:toSource(x, y)
+        if x > 1 and x < 719 and y > 1 and y < 999 then worst = math.max(worst, math.abs(a - u), math.abs(b - u + 1300)) end
+        ok(x > last and x < 720, "plane: in order and on the screen")
+        last = x
+        local s = M.scale(p, u, u - 1300, 40)
+        most = math.max(most, s)
+        if s * 40 > 3 then columns = columns + 1 end
+    end
+    ok(worst < 1e-6, "plane: back " .. worst) ok(most <= 1, "plane: scale at most 1")
+    p:hold(1000, -300, 200, 300)
+    x, y = p:toScreen(1000, -300)
+    ok(near(x, 200, 1e-9) and near(y, 300, 1e-9), "plane: what is held stays under the finger")
+    print("plane: places larger than 3 px along the diagonal: " .. columns)
+end
+do -- zero = infinity: one round returns, and the seam is differentiable (first and second derivative the same on both sides)
+    local P = 3200
+    for _, period in ipairs{ P, false } do
+        local p = M.plane(screen, 430, 680, 0, 0, period or nil, period or nil)
+        if period then
+            for t = -1500, 1500, 100 do
+                local x, y = p:toScreen(t, t)
+                local a, b = p:toScreen(t + P, t - 2 * P)
+                ok(near(x, a, 1e-7) and near(y, b, 1e-7), "ring: back after one round")
+            end
+        end
+        -- roll by 300 px of the source; how the places near the seam move on the screen
+        local q = M.plane(screen, 430, 680, 300, 0, period or nil, period or nil)
+        local function roll(x) return (q:toScreen(p:toSource((x + 720) % 720, 500)) + 360) % 720 - 360 end
+        local z = roll(1e-6)
+        local h = 0.5
+        local r1, r2, l1, l2 = roll(h), roll(2 * h), roll(-h), roll(-2 * h)
+        local right, left = (4 * r1 - r2 - 3 * z) / (2 * h), (3 * z - 4 * l1 + l2) / (2 * h)
+        ok(near(right, left, 1e-4), "ring: slope on both sides of infinity " .. right .. " " .. left)
+        print(("ring: slope at infinity %.6f from the right, %.6f from the left"):format(right, left))
+    end
+    -- the whole endless line is exactly W long
+    local p, sum = M.plane(screen), 0
+    for t = -200000, 199999, 1 do sum = sum + 1 / (1 + (math.pi * (t + 0.5) / 720) ^ 2) end
+    ok(near(sum, 720, 0.6), "ring: length " .. sum)
+end
+do
+    local p = M.plane(screen)
+    local both = M.chain(p, M.soft({ { x = 100, y = 480, w = 40, h = 40 } }, screen))
+    local worst = 0
+    for x = 15, 705, 30 do for y = 15, 985, 30 do
+        local u, v = both:toSource(x, y)
+        local a, b = both:toScreen(u, v)
+        worst = math.max(worst, math.abs(a - x), math.abs(b - y))
+    end end
+    ok(worst < 1e-3, "plane and pin: back " .. worst)
+end
+
 local cx, cy, mass = M.centre(4, 4, function(x, y) return (x == 0 or y == 3) and 1 or 0 end) -- an L
 ok(near(cx, (4 * 0.5 + 1.5 + 2.5 + 3.5) / 7) and near(cy, (0.5 + 1.5 + 2.5 + 4 * 3.5) / 7) and mass == 7, "centre of an L")
 ok(M.centre(3, 3, function() return 0 end) == nil, "nothing has no centre")

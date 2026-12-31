@@ -56,6 +56,9 @@ The two families of lines are congruences: they fill the screen, never meet insi
     Manifold.expand(shapes, screen, t)      shapes that stretch into the room beside them; no key gets larger (11:15)
     Manifold.fill(map, shape, q)            a shape that takes the empty room up to the nearest lines (11:18); places for its keys
     Manifold.key(at, edge, ...)             a key in that room: its centre and its scale, at most 1 (11:26)
+    Manifold.plane(screen, cx, cy, ox, oy, px, py)  a plane endless in width and height, all of it on the screen (11:28); map:hold(u, v, x, y) rolls it;
+                                            px, py: after this length it is back at zero (11:29)
+    Manifold.chain(a, b)                    first a, then b: the endless plane, then the pinned things
     Manifold.beside(shapes, screen, room)   the map before: rows stay straight; nil when the shapes leave less than a tenth of the width
     Manifold.source(cx, cy, R, m, cut)      the map above; cut: the direction (radians) in which the two sides meet
     Manifold.centre(w, h, ink)              the centre of mass of a picture, ink(x, y) = how dark pixel x, y is (0 .. 1); nil if empty
@@ -598,6 +601,69 @@ function Manifold.key(at, edge, i, j, cols, rows, w, h, pw, ph)
         k = k * 0.95
     end
     return x, y, k
+end
+
+-- The endless plane: endless in width and in height, all of it on the screen, and in each direction zero = infinity: who goes on to infinity
+-- comes back to zero, as on a circle (masih, 2026-12-31, 11:28 and 11:29). Two circles make a flat torus, no sphere. One direction, with W the
+-- screen, c the hand's place, t the way from it, P the length after which the world returns (nil or 0: endless):
+--     cot(pi x / W) = cot(pi c / W) - g(t) / K     K = W sin^2(pi c / W) / pi     g(t) = t, or P / pi tan(pi t / P)
+-- dx/dt = 1 at c. Endless: 1 / (1 + (pi t / W)^2) with c in the middle, and the whole endless line is exactly W long. It is a projective map
+-- of the circle, so every derivative exists at infinity too (a logistic squeeze breaks there: slopes e^a and e^-a on the two sides).
+-- ox, oy = where in the plane we are; the two controls change nothing else.
+local Plane = {}
+Plane.__index = Plane
+
+function Manifold.plane(screen, cx, cy, ox, oy, px, py)
+    return setmetatable({ kind = "plane", bounds = screen, cx = (cx or screen.x + screen.w / 2) - screen.x, cy = (cy or screen.y + screen.h / 2) - screen.y,
+        ox = ox or 0, oy = oy or 0, px = px ~= 0 and px, py = py ~= 0 and py }, Plane)
+end
+
+-- cos and sin instead of cot and tan: nothing is divided by 0, not even at infinity
+local function squeeze(t, c, W, P)
+    local a, s, co = math.pi * c / W, t, 1
+    if P then s, co = P / math.pi * math.sin(math.pi * t / P), math.cos(math.pi * t / P) end
+    local sa = math.sin(a)
+    local x = math.atan2(co * sa, co * math.cos(a) - s * math.pi / (W * sa)) * W / math.pi
+    return x < 0 and x + W or x
+end
+local function unsqueeze(x, c, W, P)
+    local a, b = math.pi * c / W, math.pi * x / W
+    local s, co = W * math.sin(a) * math.sin(b - a) / math.pi, math.sin(b)
+    if P then return P / math.pi * math.atan(s * math.pi / (P * co)) end
+    return s / co
+end
+
+function Plane:toScreen(u, v)
+    local o = self.bounds
+    return o.x + squeeze(u - self.ox, self.cx, o.w, self.px), o.y + squeeze(v - self.oy, self.cy, o.h, self.py)
+end
+
+function Plane:toSource(x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    if x <= 0 or y <= 0 or x >= o.w or y >= o.h then return nil end
+    return self.ox + unsqueeze(x, self.cx, o.w, self.px), self.oy + unsqueeze(y, self.cy, o.h, self.py)
+end
+
+--- Rolls it so that the source place u, v lies under the finger at x, y (nil: that direction stays). With px, py it returns after one round.
+function Plane:hold(u, v, x, y)
+    local o = self.bounds
+    if x then self.ox = u - unsqueeze(math.max(1, math.min(o.w - 1, x - o.x)), self.cx, o.w, self.px) end
+    if y then self.oy = v - unsqueeze(math.max(1, math.min(o.h - 1, y - o.y)), self.cy, o.h, self.py) end
+end
+
+--- Two maps one after the other: first a (as the endless plane), then b (as pinned things, Manifold.soft).
+function Manifold.chain(a, b)
+    local function toSource(_, x, y)
+        local u, v = b:toSource(x, y)
+        if u then return a:toSource(u, v) end
+    end
+    local function toScreen(_, u, v)
+        local x, y = a:toScreen(u, v)
+        if x then return b:toScreen(x, y) end
+    end
+    return { kind = "chain", bounds = b.bounds, toSource = toSource, toScreen = toScreen,
+        contains = function(_, x, y) return not b.contains or b:contains(x, y) end }
 end
 
 -- One source with a soft core: far away as Manifold.source, but no direction is missing and the middle is smooth as well.
