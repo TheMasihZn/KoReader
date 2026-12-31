@@ -146,10 +146,17 @@ end
 --- It has a strip of its own, one quantum wide, at the left or the right side: nothing else is painted there (masih, 2026-12-31, 13:34).
 function TimeBar.side(place) return { place[1] < 0.5 and 0 or 1, place[2] } end
 
+--- Where the strip begins on a page that has the margin of a window: a column of the grid, as the icons above and below it.
+function TimeBar.strip(width)
+    local q, inset = Quantum.rows(1), require("apps/kos/ui/grid").inset()
+    return TimeBar.place()[1] == 0 and -inset or math.floor((width + 2 * inset) / q) * q - q - inset, q
+end
+
 --- What stands beside the strip: how far from the left it begins, and how wide it is.
 function TimeBar.beside(width)
-    local q = Quantum.rows(1)
-    return TimeBar.place()[1] == 0 and q or 0, width - q
+    local x, q = TimeBar.strip(width)
+    if x > 0 then return 0, x end
+    return x + q, width - x - q
 end
 
 function TimeBar.place()
@@ -170,7 +177,9 @@ function TimeBar:rectNow()
     local q = Quantum.rows(1)
     local room = self.room or { x = 0, y = 0, w = self.width, h = self.height }
     if not self.endless and (self.length() or 0) <= 0 or room.h < 2 * q or room.w < 2 * q then return end
-    return TimeBar.rect(room, self.moving or TimeBar.place(), q, TimeBar.ROWS), room, q
+    local r = TimeBar.rect(room, self.moving or TimeBar.place(), q, TimeBar.ROWS)
+    if not self.moving then r.x = room.x + TimeBar.strip(room.w) end
+    return r, room, q
 end
 
 local function line(r, q, endless) -- without an end the two numbers stand above and below it

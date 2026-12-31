@@ -287,7 +287,7 @@ function Grid.draw(out, ground, page, r)
     for who, list in pairs(groups) do for _i, p in ipairs(Grid.dots(list)) do
         local x, y = p[1], p[2]
         if map then x, y = map:toScreen(x, y) end
-        if x and owner(x, y) == who then dots[#dots + 1] = { x, y } end
+        if x and owner(x, y) == who then dots[#dots + 1] = { x, y, free = map } end
     end end
     for _id, k in pairs(kept) do
         local who, seen = nil, 0
@@ -296,9 +296,24 @@ function Grid.draw(out, ground, page, r)
                 if math.abs(p[1] - s[1]) < 3 and math.abs(p[2] - s[2]) < 3 then who, seen = g_, seen + 1 end
             end end
         end
-        if not k[2] or seen >= 2 then for _i, p in ipairs(k[1]) do if not who or owner(p[1], p[2]) == who then dots[#dots + 1] = p end end end
+        if not k[2] or seen >= 2 then for _i, p in ipairs(k[1]) do if not who or owner(p[1], p[2]) == who then dots[#dots + 1] = { p[1], p[2], free = true } end end end
     end
     table.sort(dots, function(a, b) return a[2] < b[2] or a[2] == b[2] and a[1] < b[1] end)
+    -- Only where a line of the grid goes on from one side of its window to the other: one that something interrupts is not told, so there
+    -- are few guides (masih, 2026-12-31, 13:37).
+    local whole = {}
+    local function goes(who, x, y, lying)
+        local key = who .. (lying and "v" or "u") .. (lying and y or x)
+        if whole[key] == nil then
+            local d, ok = rects[who] or { x = 0, y = 0, w = wide, h = high }, true
+            local from, to = lying and d.x or d.y, lying and d.x + d.w or d.y + d.h
+            for k = math.max(0, from) + 2, math.min(to, lying and wide or high) - 3 do
+                if not bare(out:getPhysicalCoordinates(lying and k or x, lying and y or k)) then ok = false break end
+            end
+            whole[key] = ok
+        end
+        return whole[key]
+    end
     local put = {}
     for _i, p in ipairs(dots) do -- first all are looked at, then painted
         local x, y = floor(p[1] - side / 2 + 0.5), floor(p[2] - side / 2 + 0.5)
@@ -307,7 +322,7 @@ function Grid.draw(out, ground, page, r)
             if not free then break end
             free = bare(out:getPhysicalCoordinates(x + floor(side / 2) + around[i][1], y + floor(side / 2) + around[i][2]))
         end
-        if free then put[#put + 1] = { x, y } end
+        if free and (p.free or goes(owner(x, y), x, y, true) or goes(owner(x, y), x, y, false)) then put[#put + 1] = { x, y } end
     end
     local rX, rY = r.x + r.w, r.y + r.h
     for _i, p in ipairs(Grid.apart(put, Quantum.rows(1) / 2)) do

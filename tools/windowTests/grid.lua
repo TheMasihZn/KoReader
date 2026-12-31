@@ -35,7 +35,7 @@ off(nil)
 local c, x0, y0, x1, y1 = differ(with, without)
 log(("%d pixels of dots in %d,%d to %d,%d; a picture %.1f ms, without them %.1f ms"):format(c, x0, y0, x1, y1, ms, bare))
 local size = Grid.size()
-check(c >= 2 * size * size and (w > h or c > 9 * size * size and x1 - x0 > w / 2), "the dots are over the page: " .. c / size / size)
+check(c >= size * size, "a dot is over the page, few are enough: " .. c / size / size)
 check(c < w * h / 2000, "as few pixels as can be seen")
 check(ms - bare < 12, "drawing it takes " .. ms - bare .. " ms")
 -- only the bare ground was touched

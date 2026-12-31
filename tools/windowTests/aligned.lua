@@ -10,7 +10,7 @@ local function put(kind, text, x, y, w, h, align)
     local r = SubScreen.where()
     if r then x, y = x + r.x, y + r.y end
     if on and w > 0 and h > 0 and x < Screen:getWidth() and y < Screen:getHeight() and x + w > 0 and y + h > 0 then
-        seen[#seen + 1] = { kind = kind, text = tostring(text or ""), x = x, y = y, w = w, h = h, align = align }
+        seen[#seen + 1] = { kind = kind, text = tostring(text or ""), x = x, y = y, w = w, h = h, align = align, win = on }
     end
 end
 local function hook(class, kind, size)
@@ -40,7 +40,7 @@ function A.record(windows)
             w._a_paint = w.paintTo
             w.paintTo = function(self, ...)
                 local before = on
-                on = true
+                on = self
                 local ok, err = pcall(self._a_paint, self, ...)
                 on = before
                 if not ok then error(err, 0) end
@@ -101,7 +101,8 @@ function A.over()
     end
     for i = 1, #list do for k = i + 1, #list do
         local a, b = list[i], list[k]
-        if math.min(a.x1, b.x1) - math.max(a.x0, b.x0) > 1 and math.min(a.y1, b.y1) - math.max(a.y0, b.y0) > 1 then out[#out + 1] = { a.s, b.s } end
+        -- a dialog over a page is a window of its own
+        if a.s.win == b.s.win and math.min(a.x1, b.x1) - math.max(a.x0, b.x0) > 1 and math.min(a.y1, b.y1) - math.max(a.y0, b.y0) > 1 then out[#out + 1] = { a.s, b.s } end
     end end
     return out, #list
 end
