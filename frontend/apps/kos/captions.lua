@@ -106,6 +106,7 @@ local function bottomLimit(sh)
     end
     return bottom
 end
+Captions.bottomLimit = bottomLimit -- the lyrics window (apps/kos/listenwindow.lua) lies there too
 
 local function build(text)
     local Screen = require("device").screen
@@ -161,6 +162,8 @@ end
 --- Shows, changes or hides the card after the voice wave read new speech. st: VoiceLyrics.state (default).
 function Captions.update(st)
     if not Captions.enabled() then return Captions.hide() end
+    local lw = package.loaded["apps/kos/listenwindow"]
+    if lw and lw.isOpen() then return Captions.hide() end -- the lyrics window shows it already
     if not st then
         local ok, VL = pcall(require, "apps/kos/voicelyrics")
         st = ok and VL.state or nil

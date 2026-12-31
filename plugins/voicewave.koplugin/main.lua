@@ -572,7 +572,7 @@ openListen = function()
         started = Runtime.on
     end
     if Runtime.on then callInt("speechStreamStart") end -- writing what is said (no-op when it already runs)
-    local q_root = (G_reader_settings and G_reader_settings:readSetting("q_root")) or "/sdcard/Q"
+    local q_root = require("apps/kos/qfractal").here()
     VoiceLyrics.q_root = q_root
     pcall(VoiceLyrics.pollFeed, q_root)
     if VoiceLyrics.pollPartial then pcall(VoiceLyrics.pollPartial, q_root) end
