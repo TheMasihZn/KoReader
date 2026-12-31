@@ -1569,6 +1569,13 @@ end
 function Workspace:_paintGrip(bb, x, y, r, low)
     local step, t = Quantum.scale(4), Size.line.medium
     local bx, by = x + r.x + r.w - Size.border.thick * 2 - step, y + r.y + r.h - Size.border.thick * 2 - step
+    -- not over what stands there already: the corner can be dragged without them too
+    local function at(px, py) return px >= 0 and py >= 0 and px < bb:getWidth() and py < bb:getHeight() and bb:getPixel(px, py):getColorRGB32() end
+    local ground = at(bx + 1, low and 2 * (y + r.y) + r.h - by or by)
+    for dy = 0, 3 * step + t do for dx = 0, 3 * step do
+        local c = at(bx - dx, low and 2 * (y + r.y) + r.h - by + dy or by - dy)
+        if c and ground and (c.r ~= ground.r or c.g ~= ground.g or c.b ~= ground.b) then return end
+    end end
     for i = 1, 3 do
         for k = 0, i * step do
             local py = by - i * step + k
