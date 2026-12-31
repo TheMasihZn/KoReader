@@ -1165,8 +1165,8 @@ end
 function Workspace:_bottomBar()
     local NavBar = require("apps/kos/navbar")
     if not NavBar.enabled() or self.maximized and self.maximized.blueprint then return nil end
-    local width = Screen:getWidth()
-    if self.bar and self.bar_width == width then return self.bar end
+    local width, height = Screen:getWidth(), NavBar.height() -- the height follows the scale, which a low window changes
+    if self.bar and self.bar_width == width and self.bar_height == height then return self.bar end
     local ok, bar = pcall(NavBar.new, NavBar, {
         width = width,
         on_back = function() self:onClose() end,
@@ -1174,7 +1174,7 @@ function Workspace:_bottomBar()
         on_home_hold = function() require("apps/kos/windows").showSwitcher() end,
     })
     if not ok then logger.err("Workspace: navigation bar failed:", bar) return nil end
-    self.bar, self.bar_width = bar, width
+    self.bar, self.bar_width, self.bar_height = bar, width, height
     return bar
 end
 
