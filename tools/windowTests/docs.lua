@@ -29,6 +29,17 @@ local function small(name)
     end end
     log(name, win.rect and win.rect.w .. "x" .. win.rect.h or "full", "ink", ink, "content", win.content_height, "view", page.view.height)
     check(ink > 100, name .. ": the page is seen")
+    local sizes, row = {}, nil
+    local function look(w)
+        if type(w) ~= "table" or row then return end
+        if w.buttons_layout then row = w.buttons_layout[1] return end
+        for _i, c in ipairs(w) do look(c) end
+    end
+    look(page.window.moved_to or page.window)
+    check(row and #row == 4, name .. ": four buttons")
+    for _i, b in ipairs(row or {}) do if b.told_by ~= "icon" then sizes[#sizes + 1] = b.label_widget.face.orig_size end end
+    log(name, "letters", table.concat(sizes, " "))
+    for _i, s in ipairs(sizes) do check(s == sizes[1], name .. ": words of one size") end
     check(not win._scroller, name .. ": the window has no second scroll area")
 end
 local function hold(pos) return { ges = "hold", pos = require("ui/geometry"):new{ x = pos.x, y = pos.y, w = 0, h = 0 } } end
