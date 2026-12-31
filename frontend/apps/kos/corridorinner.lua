@@ -280,7 +280,7 @@ end
 
 function Do.gesture(ges)
     for _i, key in ipairs{ "pos", "start_pos", "end_pos" } do if ges[key] then ges[key] = Geom:new(ges[key]) end end
-    UIManager:sendEvent(Event:new("Gesture", ges))
+    return require("apps/kos/emptyroom").send(Event:new("Gesture", ges))
 end
 
 function Do.key(name, modifiers, again)

@@ -409,11 +409,12 @@ end
 
 --- A gesture in its own coordinates, a key or text.
 function Own:send(event)
-    local a, name = event.args[1], event.handler
-    if name == "onGesture" then self:ask("gesture", plain(a))
+    local a, name, used = event.args[1], event.handler, nil
+    if name == "onGesture" then used = self:ask("gesture", plain(a))
     elseif name == "onTextInput" then self:ask("text", a)
     elseif name == "onKeyPress" or name == "onKeyRepeat" then self:ask("key", a.key, a.modifiers, name == "onKeyRepeat") end
     self:turn()
+    return used
 end
 
 --- A finger or wheel elsewhere (the touchpad): "down" | "move" | "up" | "wheel", as HostScreen:pointer.

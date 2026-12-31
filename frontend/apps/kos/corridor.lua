@@ -210,7 +210,8 @@ function Sheet:paint()
     return s.painted
 end
 
-function Sheet:send(event) run(self, UIManager.sendEvent, UIManager, event) end
+--- Returns false when a drag began on empty room there (apps/kos/emptyroom.lua).
+function Sheet:send(event) return run(self, require("apps/kos/emptyroom").send, event) end
 function Sheet:sleep(yes) self.asleep = yes or nil end
 
 function Sheet:launch(id)

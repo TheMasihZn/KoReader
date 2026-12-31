@@ -4,7 +4,8 @@ either direction and comes back to where it began. On it stand all programs as i
 corridor of its own (apps/kos/corridor.lua). Where things stand and how the table bends: apps/kos/ui/wallmap.lua.
 
     drag the table                 it follows the finger; nothing goes on moving after that
-    tap an icon                    the program opens in a sheet beside it, or the sheet it has comes in front of you
+    tap an icon                    its place comes to the middle and the program opens there, cell by cell; the icons around it make room
+    tap a control                  a switch changes; one with values opens (apps/kos/wallcontrol.lua)
     hold an icon                   pin it, open one more, open it in a window
     hold an empty place            a widget (apps/kos/wallwidget.lua), an icon for a search, a link or an app of Android (an intent)
     touch a sheet in front         goes into the program; a small one comes in front first
@@ -95,9 +96,13 @@ function Wall:_items()
     for _i, group in ipairs(require("apps/kos/programgrid").groups(Registry:getApps(), {})) do
         for _j, app in ipairs(group.apps) do if app.id ~= "wall" then items[#items + 1] = { app = app, name = app.title } end end
     end
+    for _i, it in ipairs(require("apps/kos/wallcontrol").items()) do
+        it.on = it.state and it.state()
+        items[#items + 1] = it
+    end
     for _i, e in ipairs(self.extras) do items[#items + 1] = { extra = e, name = e.name } end
     self.items, self.of = items, {}
-    for i, it in ipairs(items) do if it.app then self.of[it.app.id] = i end end
+    for i, it in ipairs(items) do if it.app then self.of[it.app.id] = i elseif it.control then self.of["=" .. it.control] = i end end
 end
 
 function Wall:_save()
@@ -127,6 +132,13 @@ end
 --- Room of its own for the small picture (masih, 2026-12-31: nothing lies over anything else); none while it lies in the keyboard.
 function Wall:_column() return self.inKeyboard and 0 or floor(1.5 * Style.q(1)) end
 
+--- The icon that a sheet or a pin belongs to.
+function Wall:_item(o)
+    local i = self.of[type(o.app) == "table" and o.app.id or o.app or o.control and "=" .. o.control or ""]
+    if i then return self.items[i], i end
+    return o.extra and { extra = o.extra } or nil
+end
+
 local function size(p) return floor(p.w * p.zoom), floor(p.h * p.zoom) + Style.q(1) end -- with the line below it
 
 --- The places of everything, and where you stand among them.
@@ -150,7 +162,15 @@ function Wall:_lay()
         on = at and { id = at.id, ds = wrap(l.s - at.s, self.wall.S), dt = wrap(l.t - at.t, self.wall.T) } or { col = g.col, ds = l.s - g.s }
     end
     local hide = {} -- what is open on the table stands there itself
-    for _i, p in ipairs(self.sheets) do if p.app and not p.pin and self.of[p.app] then hide[self.of[p.app]] = true end end
+    for _i, p in ipairs(self.sheets) do
+        local _it, i = self:_item(p)
+        if i and not p.pin then hide[i] = true end
+    end
+    local g = self.growing
+    if g then
+        hide[g.i] = true
+        list[#list + 1] = { id = "grow", c = g.c, r = g.r, w = g.n * 2 * q, h = g.m * 3 * q }
+    end
     self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.carried and self.wall.cols or nil, cw = 2 * q, ch = 3 * q, W = self.W, H = self.H, sheets = list, rows = self.rows, need = need }
     self.rows = self.wall.rows
     self.by = {}
@@ -273,6 +293,9 @@ function Wall:_wake(p)
     self.live[p.id] = s
     self:_forget(p) -- from now on its own picture is there
     if p.kind == "widget" then require("apps/kos/wallwidget").open(p, s)
+    elseif p.kind == "control" then
+        local it = self:_item(p)
+        if it then require("apps/kos/wallcontrol").open(it, s) end
     elseif p.kind then require("apps/kos/wallkeys").open(self, p, s) end
     self:_dirty()
 end
@@ -345,16 +368,27 @@ function Wall:_seen(id)
     return s and s.bb or self.still[id]
 end
 
---- A new sheet with its middle at s, t; or with c, r as its upper left cell.
-function Wall:_new(o, s, t, c, r)
-    local q, id = Style.q(1), 0
-    for _i, p in ipairs(self.sheets) do id = max(id, p.id) end
+--- How large a new sheet is.
+function Wall:_room(o)
+    local q = Style.q(1)
     -- as large as fits in front of you without being bent; whole quanta. It stays that size: only its picture is zoomed.
     -- With the line below it, it covers whole cells.
     local cw, ch = self.wall.cw, self.wall.ch
     local w = o.w or max(2, floor((self.W > self.H and 0.45 or 0.78) * self.W / cw)) * cw
     local h = o.h or max(1, floor(0.72 * self.H / ch)) * ch - q
-    local p = { id = id + 1, app = o.app, kind = o.kind, name = o.name, w = max(w, 4 * q), h = max(h, 2 * q), zoom = 1, attach = o.attach, widget = o.widget }
+    if o.control then
+        w = min(w, 5 * cw)
+        h = min(h, math.ceil((require("apps/kos/wallcontrol").size(self:_item(o), w) + q) / ch) * ch - q)
+    end
+    return max(w, 4 * q), max(h, 2 * q)
+end
+
+--- A new sheet with its middle at s, t; or with c, r as its upper left cell.
+function Wall:_new(o, s, t, c, r)
+    local id = 0
+    for _i, p in ipairs(self.sheets) do id = max(id, p.id) end
+    local w, h = self:_room(o)
+    local p = { id = id + 1, app = o.app, kind = o.kind, name = o.name, control = o.control, w = w, h = h, zoom = 1, attach = o.attach, widget = o.widget }
     if c then p.c, p.r = c, r else self:_cell(p, s, t) end
     self.sheets[#self.sheets + 1] = p
     self:_lay()
@@ -370,12 +404,77 @@ function Wall:_cell(p, s, t)
     p.r = floor(t / ch - math.ceil(h / ch) / 2 + 0.5) % self.wall.rows
 end
 
-function Wall:show(id, more)
+--- A control with values as a sheet.
+function Wall:_showControl(it)
+    local _it, i = self:_item(it)
+    local s, t = self.wall:place(i)
+    if not s then
+        for _i, p in ipairs(self.sheets) do if p.control == it.control then return self:ahead(p) end end
+        return
+    end
+    local p = self:_new({ kind = "control", control = it.control, name = it.name }, s, t)
+    self:ahead(p)
+    return p
+end
+
+local GLIDE, GROW = 0.18, 0.18 -- seconds
+
+--- The place of an icon comes to the middle; there it grows, cell by cell, to the room that its program needs, and at each step the others
+-- stand in cells of their own: nothing ever meets (masih, 2026-12-31). Then `done`. A touch ends it at once; e-ink does without.
+function Wall:_grow(it, done)
+    local _it, i = self:_item(it)
+    local s1, t1 = self.wall:place(i)
+    if not s1 or Device:hasEinkScreen() then return done() end
+    local time, Motion = require("ui/time"), require("apps/kos/ui/motion")
+    local w, h = self:_room(it.app and { app = it.app.id } or it)
+    local cw, ch, cols, rows, s0, t0 = self.wall.cw, self.wall.ch, self.wall.cols, self.wall.rows, self.s, self.t
+    local n, m = math.ceil(w / cw), math.ceil((h + Style.q(1)) / ch)
+    local ds, dt = wrap(s1 - s0, self.wall.S), wrap(t1 - t0, self.wall.T)
+    local glide, steps, start = (abs(ds) > 1 or abs(dt) > 1) and GLIDE or 0, max(n, m), time.now()
+    local grow
+    function grow()
+        if self.gone or self.growth ~= grow then return end
+        local at = time.to_s(time.now() - start)
+        if at >= glide + GROW then return self:_grown() end
+        self.moving = true
+        if at < glide then
+            local k = Motion.cross(at, glide)
+            self:_go(s0 + k * ds, t0 + k * dt)
+        else
+            local k = min(steps, 1 + floor((at - glide) / GROW * steps))
+            local a, b = math.ceil(n * k / steps), math.ceil(m * k / steps)
+            if not self.growing or self.growing.n ~= a or self.growing.m ~= b then
+                self.growing = { i = i, it = it, n = a, m = b, c = floor(s1 / cw - a / 2 + 0.5) % cols, r = floor(t1 / ch - b / 2 + 0.5) % rows }
+                self.place = { sheet = "grow", dx = 0, t = self.t }
+                self:_lay()
+                local g = self.by.grow
+                self:_go(g.s, g.t)
+            end
+        end
+        UIManager:nextTick(grow)
+    end
+    self.growth, self.grownDone = grow, function()
+        self.place = { col = floor(s1 / cw), dx = s1 % cw, t = t1 }
+        self:_lay()
+        done()
+    end
+    grow()
+end
+
+--- It has its size (or was touched before).
+function Wall:_grown()
+    local done = self.grownDone
+    if not done then return end
+    self.growth, self.grownDone, self.growing, self.moving = nil, nil, nil, nil
+    done()
+end
+
+function Wall:show(id, more, stepped)
     local i = self.of[id]
     local app = i and self.items[i].app
     if not app then return end
     if not fits(app) then return require("apps/kos/appregistry"):launch(app) end
-    self:_step()
+    if not stepped then self:_step() end
     if not more then for _i, p in ipairs(self.sheets) do if p.app == id then
         if p.pin then self.last = p.id return self:_dirty() end
         return self:ahead(p)
@@ -484,14 +583,23 @@ function Wall:_intent(e)
 end
 
 function Wall:_tapItem(it)
-    if it.app then self:show(it.app.id) else self:_intent(it.extra) end
+    if it.tap then
+        return it.tap(function()
+            for _i, o in ipairs(self.items) do if o.state then o.on = o.state() end end
+            self:_dirty()
+        end)
+    elseif it.extra then return self:_intent(it.extra)
+    elseif it.app and not fits(it.app) then return self:show(it.app.id) end
+    self:_step()
+    self:_grow(it, function() if it.app then self:show(it.app.id, nil, true) else self:_showControl(it) end end)
 end
 
 ---------------------------------------------------------------- where is what
 
 --- A place on the screen: { p = sheet, x, y in its corridor | bar = 0 … 1 }, { pinned = i }, { item, i }, { strip = "map"|"back" } or {}.
 function Wall:_at(x, y)
-    if x >= self.W then return { strip = y >= self.H - Style.q(1.5) and "back" or "map" } end
+    if x >= self.W and y >= self.H - Style.q(1.5) and y < self.H then return { strip = "back" } end
+    if x >= self.W or y >= self.H then return {} end -- the room beside the table is the table's too
     for i, p in ipairs(self.pins) do if (x - p.x) ^ 2 + (y - p.y) ^ 2 < (p.size * 0.8) ^ 2 then return { pinned = i } end end
     local q = Style.q(1)
     local function inside(p, dx, dy, slope) -- from its upper left corner, in lengths of the wall
@@ -802,6 +910,7 @@ end
 
 function Wall:_icon(p, it, x, y, size_)
     if it.app then p:app(it.app, x, y, size_)
+    elseif it.control then Style.paintIcon(p.bb, it.file, p.x + x, p.y + y, size_, it.on and p.c.accent)
     else p:icon(it.extra.kind == "search" and "search" or it.extra.kind == "link" and "share" or "new", x, y, size_) end
 end
 
@@ -870,14 +979,14 @@ function Wall:_bar(p, sheet, spot)
     if x1 - x0 < 0.6 * q or high < 6 then return end
     local icon = rung(min(high, q) * 0.55)
     local cell = min(q, (x1 - x0) / 3, high)
-    local app = sheet.app and self.of[sheet.app] and self.items[self.of[sheet.app]].app
+    local it = self:_item(sheet)
     local function put(at, draw) draw(floor(at - icon / 2), floor(y - icon / 2)) end
     p:rect(floor(x0), floor(top), floor(x1) - floor(x0), floor(low) - floor(top), p.c.bar)
-    put(x0 + cell / 2, function(a, b) if app then p:app(app, a, b, icon) else p:icon(sheet.kind == "pad" and "ui.edit" or sheet.kind == "widget" and "view" or "kbd.docked", a, b, icon) end end)
+    put(x0 + cell / 2, function(a, b) if it then self:_icon(p, it, a, b, icon) else p:icon(sheet.kind == "pad" and "ui.edit" or sheet.kind == "widget" and "view" or "kbd.docked", a, b, icon) end end)
     put(x1 - cell / 2, function(a, b) p:icon("close", a, b, icon) end)
     if x1 - x0 > 3.5 * cell then put(x1 - 1.5 * cell, function(a, b) p:icon("star", a, b, icon, sheet.pin and p.c.accent or nil) end) end
     if high > 0.7 * q and x1 - x0 > 4 * q then
-        p:text(app and app.title or sheet.name or "", floor(x0 + cell), floor(y - q / 2), floor(x1 - x0 - 3 * cell), p.c.text2, { size = 13, middle = q })
+        p:text(it and it.name or sheet.name or "", floor(x0 + cell), floor(y - q / 2), floor(x1 - x0 - 3 * cell), p.c.text2, { size = 13, middle = q })
     end
     if self.last == sheet.id then -- the one in use, as a field that is typed in
         local one = max(1, Style.dp(1))
@@ -912,7 +1021,7 @@ function Wall:_mapPicture(m, kind)
         end
     end
     for _i, at in ipairs(wall.sheets) do
-        local sheet, picture = self:sheet(at.id), self:_seen(at.id)
+        local sheet, picture = self:sheet(at.id) or { h = at.h, zoom = 1 }, self:_seen(at.id)
         local w, h = max(2, floor(at.w * m.k)), max(2, floor(sheet.h * sheet.zoom * m.k))
         for a = -1, 1 do for b = -1, 1 do -- over the seam it goes on at the other side
             local x, y = floor((at.s - at.w / 2 + a * wall.S) * m.k), floor((at.t - at.h / 2 + b * wall.T) * m.k)
@@ -1089,15 +1198,22 @@ function Wall:_paint()
         end
         end
     end
-    for _i, at in ipairs(wall.sheets) do
+    if self.growing then
+        local at = self.by.grow
+        local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
+        local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
+        local icon = rung(0.55 * min(x1 - x0, y1 - y0))
+        self:_icon(p, self.growing.it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon)
+    end
+    for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" then
         local sheet = self:sheet(at.id)
         local ds, dt = wrap(at.s - self.s, wall.S), wrap(at.t + (at.h - q) / 2 - self.t, wall.T)
         if abs(ds) + at.w / 2 < wall.S / 2 and abs(dt) + q / 2 < wall.T / 2 then -- not across the place behind you
             self:_bar(p, sheet, function(x, y) return v.to(ds - at.w / 2 + x, dt + y - at.h + q / 2) end)
         end
-    end
+    end end
     for _i, o in ipairs(self.pins) do
-        local it = o.app and self.of[o.app] and self.items[self.of[o.app]] or o.extra and { extra = o.extra }
+        local it = self:_item(o)
         if it then self:_icon(p, it, floor(o.x - o.size / 2), floor(o.y - o.size / 2), floor(o.size)) end
     end
     for _i, sheet in ipairs(self.sheets) do
@@ -1251,7 +1367,16 @@ function Wall:_begin(x, y)
     elseif hit.p and self:_large(hit, x, y) then g.kind = "sheet"
     elseif hit.pinned then g.kind = "pin"
     else g.kind = "roll" end
+    if g.kind == "roll" or g.kind == "back" then self:_beside(g) end
     return g
+end
+
+--- A finger beside the table moves it as if it were in the middle.
+function Wall:_beside(g)
+    if g.x >= self.W or g.y >= self.H then
+        g.dx, g.dy = g.x >= self.W and floor(self.W / 2 - g.x) or 0, g.y >= self.H and floor(self.H / 2 - g.y) or 0
+        g.x, g.y = g.x + g.dx, g.y + g.dy
+    end
 end
 
 --- Where a sheet lies on the screen while it is carried.
@@ -1283,6 +1408,8 @@ function Wall:_drop(p)
 end
 
 function Wall:_move(g, x, y)
+    if g.dx then x, y = x + g.dx, y + g.dy end
+    if g.kind == "back" then g.kind = "roll" end
     local dx, dy = x - g.x, y - g.y
     self.moving = true
     if g.kind == "roll" then
@@ -1312,12 +1439,14 @@ end
 local END = { pan_release = true, swipe = true, hold_release = true, multiswipe = true }
 
 function Wall:_gesture(ges)
+    if self.growth then self:_grown() end
     local pos = ges.start_pos or ges.pos
     if not pos then return false end
     local ox, oy = self.dimen.x, self.dimen.y
     local name = ges.ges
-    if self.mapAt and (self.mapping or self.hand == nil or name == "touch" or TWO[name]) and pos.x - ox >= self.W and pos.x - ox < self.dimen.w
-        and pos.y - oy < self.H - Style.q(1.5) and pos.y >= oy or self.mapping and self.mapAt then
+    local m, near = self.mapAt, Style.dp(8)
+    if m and (self.mapping or (self.hand == nil or name == "touch" or TWO[name]) and pos.x - ox >= self.W and pos.x - ox < self.dimen.w
+        and pos.y - oy >= m.y - near and pos.y - oy < m.y + m.h + near) then
         if name == "touch" then self.hand = nil end
         return self:_mapTouch(self.mapAt, ges, ox, oy)
     end
@@ -1356,6 +1485,14 @@ function Wall:_gesture(ges)
         if g.kind == "sheet" then self:_send(g.hit.p, ges) end
         return true
     end
+    if g.kind == "sheet" and not g.used and (name == "pan" or name == "swipe") then -- empty room in a program is the table's (masih, 2026-12-31)
+        g.used = self:_send(g.hit.p, ges)
+        if g.used then
+            if name == "swipe" then self.hand = nil end
+            return true
+        end
+        g.kind = "roll"
+    end
     if g.kind == "sheet" then
         self:_send(g.hit.p, ges)
         if name ~= "pan" and name ~= "hold" and name ~= "hold_pan" then self.hand = nil end
@@ -1393,6 +1530,7 @@ end
 
 function Wall:_send(p, ges)
     if not self.live[p.id] then -- it slept: this touch wakes it, the next ones are for the program
+        if ges.ges == "pan" or ges.ges == "swipe" then return false end -- only a picture
         if ges.ges ~= "touch" then
             self.last = p.kind and self.last or p.id
             self:_wake(p)
@@ -1401,9 +1539,9 @@ function Wall:_send(p, ges)
     end
     self:_rest()
     local s = self.live[p.id]
-    if not s or s.ended then return end
+    if not s or s.ended then return false end
     if self.last ~= p.id and not p.kind then self.last = p.id self:_dirty() end -- the keys work on the last program, not on themselves
-    s:send(Event:new("Gesture", self:_into(p, ges)))
+    return s:send(Event:new("Gesture", self:_into(p, ges))) ~= false
 end
 
 function Wall:_tap(g, x, y)
@@ -1411,7 +1549,8 @@ function Wall:_tap(g, x, y)
     if g.kind == "back" then self:back()
     elseif hit.pinned then
         local o = self.pins[hit.pinned]
-        self:_tapItem(o.app and self.items[self.of[o.app]] or { extra = o.extra })
+        local it = self:_item(o)
+        if it then self:_tapItem(it) end
     elseif hit.item then self:_tapItem(hit.item)
     elseif hit.bar and self:_large(hit, x, y) then
         local w = size(hit.p) * (hit.p.pin and hit.p.pin.k or 1)
@@ -1516,13 +1655,15 @@ function Wall:_hold(g, x, y)
     if it then
         local items = { { text = _("Pin it here"), callback = function()
             self:_step()
-            self.pins[#self.pins + 1] = { app = it.app and it.app.id, extra = it.extra, x = floor(x), y = floor(min(self.H - Style.q(1), y)), size = floor(Style.q(1) * 1.1) }
+            self.pins[#self.pins + 1] = { app = it.app and it.app.id, control = it.control, extra = it.extra, x = floor(x), y = floor(min(self.H - Style.q(1), y)), size = floor(Style.q(1) * 1.1) }
             self:_apart(self.pins[#self.pins])
             self:_changed()
         end } }
         if it.app then
             if fits(it.app) then items[#items + 1] = { text = _("One more sheet"), callback = function() self:show(it.app.id, true) end } end
             items[#items + 1] = { text = _("Open in a window"), callback = function() require("apps/kos/appregistry"):launch(it.app) end }
+        elseif it.control then
+            if it.hold then items[#items + 1] = { text = _("Settings"), callback = it.hold } end
         else
             items[#items + 1] = { text = _("Remove"), callback = function()
                 for i, e in ipairs(self.extras) do if e == it.extra then table.remove(self.extras, i) break end end
