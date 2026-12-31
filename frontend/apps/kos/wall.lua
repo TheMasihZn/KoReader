@@ -48,6 +48,7 @@ local HostScreen = require("apps/kos/hostscreen")
 local Style = require("apps/kos/winstyle")
 local UIManager = require("ui/uimanager")
 local WallMap = require("apps/kos/ui/wallmap")
+local Ring = require("apps/kos/wallring") -- the central timeline around it
 local Widget = require("ui/widget/widget")
 local ffi = require("ffi")
 local logger = require("logger")
@@ -131,6 +132,7 @@ function Wall:_step()
 end
 
 function Wall:back(now)
+    if self.outside then self:_outside() return true end
     if #self.steps == 0 then return false end
     if not now and not self.over then return self:_away(function() return self:back(true) end) end
     local was = table.remove(self.steps)
@@ -165,7 +167,7 @@ function Wall:_ball(count)
     local turned = self.ball and self.ball.turned
     local by, ids = {}, {}
     local function add(o) by[o.id] = o ids[#ids + 1] = o.id end
-    add{ id = "map", text = _("The whole table"), tap = function() if self.over then self:deeper() else self:out() end end }
+    add{ id = "map", text = _("The whole table"), tap = function() if self.outside or self.over and not Ring.there() then self:deeper() else self:out() end end }
     add{ id = "in", text = _("One level in"), icon = "sort_down", tap = function() self:deeper() end }
     add{ id = "out", text = _("One level out"), icon = "sort_up", tap = function() self:out() end }
     for _i, o in ipairs(require("apps/kos/focusring").items("over")) do if not o.id:match("^tile%.") then add(o) end end -- the switches stand on the table
@@ -320,6 +322,14 @@ function Wall:_look()
     -- masih, 2026-12-31: the band where things are smaller is narrow, half a quantum; zooming makes it narrower still before anything grows
     local band, goal = WallMap.zoom(self.lens and self.lens.goal or 1, self.W, self.H, Style.q(1) / 2)
     if self.over then band, goal = "wide", 1 end
+    self.ring = self.over and self.outside and Ring.place(self.W, self.H, self.corners, Ring.wide()) or nil
+    if self.ring then -- the whole table on the round surface, the central timeline around it
+        local L = floor(math.sqrt(self.W * self.H)) -- as much of it as the page shows, only smaller
+        self.ring.f = 2 * self.ring.r / L
+        self.warp = Ring.surface(self.ring, L)
+        self.view = WallMap.view(self.wall, self.s, self.t, L, L, self.warp, band)
+        return
+    end
     self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band)
     self.warp = self.bend
     local l = not self.over and self.lens -- { s, t, r, goal }: lies on the table and goes with it, smaller where the table is squeezed
@@ -845,7 +855,7 @@ function Wall:snap(p)
     if self.full and self.full ~= p.id then self:detach(true) end
     if self.growth then self:_grown() end
     self:_still()
-    self.last, self.full, self.hand, self.moving, self.voids = p.id, p.id, nil, nil, nil
+    self.last, self.full, self.hand, self.moving, self.voids, self.outside = p.id, p.id, nil, nil, nil, nil
     self:_wake(p)
     self:_save()
     self:_dirty()
@@ -950,7 +960,15 @@ end
 --- One level out, or one level in: what the two marks below the small picture do, as Android's for the keyboard.
 function Wall:out()
     if self.full then return self:detach() end
-    if self.over then return end
+    if self.outside then return end
+    if self.over then
+        if not Ring.there() then return end
+        return self:_shrink(nil, function()
+            local o = self.ring
+            local k = 2 * o.r / max(self.W, self.H)
+            return o.x - self.W * k / 2, o.y - self.H * k / 2, self.W * k, self.H * k
+        end, function() self:_outside(true) end)
+    end
     self:_away(function()
         self.over, self.lens = true, nil
         self:_gather()
@@ -958,7 +976,15 @@ function Wall:out()
     end, true)
 end
 
+--- One looks from the surface outward (apps/kos/wallring.lua), or is on it again.
+function Wall:_outside(yes)
+    self.outside, self.hand, self.moving = yes or nil, nil, nil
+    if yes then Ring.forget() end -- newer chats may lie there
+    self:_changed()
+end
+
 function Wall:deeper()
+    if self.outside then return self:_outside() end
     local p = self.last and self:sheet(self.last)
     if self.over and not (p and (p.app or p.page)) then
         self.over = false
@@ -1252,6 +1278,7 @@ function Wall:_at(x, y)
     for _i, o in ipairs(self.corners) do
         if (x - o.x) ^ 2 + (y - o.y) ^ 2 < o.r ^ 2 then return { strip = "ball", ball = o } end
     end
+    if self.ring and (x - self.ring.x) ^ 2 + (y - self.ring.y) ^ 2 > self.ring.r ^ 2 then return { strip = "ring" } end
     if x >= self.W or y >= self.H then return {} end -- the room beside the table is the table's too
     for i, p in ipairs(self.pins) do if (x - p.x) ^ 2 + (y - p.y) ^ 2 < (p.size * 0.8) ^ 2 then return { pinned = i } end end
     local q = Style.q(1)
@@ -1870,7 +1897,7 @@ function Wall:_controls(p, bb)
             if d.it.state then on = d.it.state() end
             if n < 6 or x < 0 or x + n > W or y + n > H then goto next end -- not whole: it comes when the ball is turned
             if d.it.id == "map" then local m = self:_mapIn(x, y, n, n) m.ball = true self:_map(bb, m)
-            elseif d.it.icon then p:icon(d.it.icon, x, y, n, on and p.c.accent or d.it.id == "out" and self.over and p.c.pill or nil)
+            elseif d.it.icon then p:icon(d.it.icon, x, y, n, on and p.c.accent or d.it.id == "out" and self.over and (self.outside or not Ring.there()) and p.c.pill or nil)
             else Style.paintIcon(p.bb, d.it.icon_file, p.x + x, p.y + y, n, on and p.c.accent) end
             ::next::
         end
@@ -1969,6 +1996,8 @@ function Wall:_icons()
                     x, y = (x0 + x1) / 2, (y0 + y1) / 2
                 end
             end
+            local round = self.ring -- whole on the round surface
+            if round then most = min(most, math.sqrt(2) * max(0, round.r - math.sqrt((x - round.x) ^ 2 + (y - round.y) ^ 2))) end
             local _x, low = v.to(ds, dt + wall.ch / 2)
             list[#list + 1] = { i = i, it = it, x = x, y = y, k = min(k, max(1, W / wall.cw)), icon = most < 8 and floor(most) or rung(min(base * k, most)), low = low }
         end
@@ -1984,11 +2013,13 @@ end
 -- which is infinity) come to stand, as large as that room is, at most 1. Such a crossing is a place of the table: it moves with it, and when
 -- it is squeezed itself its icon is at the edge again. What is small although it has room grows where it is.
 function Wall:_fill(list, base)
-    local v, wall, W, H, cell = self.view, self.wall, self.W, self.H, self.cell
+    local v, wall, W, H, f = self.view, self.wall, self.W, self.H, self.ring and self.ring.f or 1 -- f: seen from outside all is smaller
+    local cell, whole = self.cell * f, base
+    base = base * f
     local gap, boxes, balls = cell / 12, {}, {}
     local function box(x0, y0, x1, y1, o) boxes[#boxes + 1] = { x = (x0 + x1) / 2, y = (y0 + y1) / 2, a = (x1 - x0) / 2, b = (y1 - y0) / 2, o = o } return boxes[#boxes] end
     for _i, o in ipairs(list) do
-        local r = o.k > 0.8 and cell * o.k / 2 or o.icon / 2
+        local r = o.k > 0.8 * f and self.cell * o.k / 2 or o.icon / 2
         o.box = box(o.x - r, o.y - r, o.x + r, o.y + r, o)
     end
     for _i, at in ipairs(wall.sheets) do
@@ -2008,6 +2039,8 @@ function Wall:_fill(list, base)
     local function to(b, x, y) return max(abs(x - b.x) - b.a, abs(y - b.y) - b.b) end
     local function room(x, y, own) -- half of the largest square around x, y that touches nothing
         local c = min(x, W - x, y, H - y)
+        local round = self.ring -- its corners stay on the round surface
+        if round then c = min(c, (round.r - math.sqrt((x - round.x) ^ 2 + (y - round.y) ^ 2)) / math.sqrt(2)) end
         for _i, o in ipairs(balls) do -- its nearest corner stays outside the circle
             local dx, dy = abs(x - o.x), abs(y - o.y)
             local d = dx + dy
@@ -2020,8 +2053,8 @@ function Wall:_fill(list, base)
         return c
     end
     local function stand(o, x, y, c)
-        o.k = min(1, 2 * (c - gap / 2) / cell)
-        o.x, o.y, o.half, o.icon, o.low = x, y, cell * o.k / 2, rung(base * o.k), y + cell * o.k / 2
+        o.k = f * min(1, 2 * (c - gap / 2) / cell)
+        o.x, o.y, o.half, o.icon, o.low = x, y, self.cell * o.k / 2, rung(whole * o.k), y + self.cell * o.k / 2
         o.box.x, o.box.y, o.box.a, o.box.b = x, y, o.half, o.half
     end
     local least = 0.4 * cell + gap -- twice the room of the smallest that is worth it
@@ -2059,7 +2092,7 @@ function Wall:_fill(list, base)
         local s, t = c * wall.cw / 4, r * wall.ch / 4
         local ds, dt = wrap(s - self.s, wall.S), wrap(t - self.t, wall.T)
         local fx, fy = v.cx + v.X.x(ds), v.cy + v.Y.x(dt) -- before the bend: at the very edge no room can be
-        if fx > cell / 6 and fx < W - cell / 6 and fy > cell / 6 and fy < H - cell / 6 then
+        if fx > cell / 6 and fx < 2 * v.cx - cell / 6 and fy > cell / 6 and fy < 2 * v.cy - cell / 6 then
             local x, y = v.to(ds, dt)
             local d = room(x, y)
             if 2 * d >= least then sites[#sites + 1] = { s = s, t = t, x = x, y = y, c = d } end
@@ -2102,6 +2135,24 @@ function Wall:_hole(p, at)
     end end
 end
 
+--- The timeline around the round surface: painted once, then it is one picture for as long as nothing of it changes.
+function Wall:_disk(bb, p)
+    local o, d = self.ring, self.disk
+    if not o then
+        if d then d.bb:free() self.disk = nil end
+        return
+    end
+    local as = table.concat({ Ring.turn or 0, o.x, o.y, o.r, self.W, self.H, bb:getInverse(), tonumber(pixels(bb)[0]) }, " ")
+    if not d or d.as ~= as then
+        if d then d.bb:free() end
+        Ring.paint(p, o, self.W, self.H)
+        d = { as = as, bb = BB.new(self.dimen.w, self.dimen.h, bb:getType()) }
+        d.bb:setInverse(bb:getInverse())
+        d.bb:blitFrom(bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        self.disk = d
+    else bb:blitFrom(d.bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h) end
+end
+
 function Wall:_paint()
     self:_follow()
     local bb, W, H = self.canvas, self.W, self.H
@@ -2109,6 +2160,7 @@ function Wall:_paint()
     local r = { x = 0, y = 0, w = W, h = H }
     p:rect(0, 0, self.dimen.w, self.dimen.h, p.c.card)
     local ground = pixels(bb)[0]
+    self:_disk(bb, p)
     self:_pictures(bb, r)
     if self.warp and not self.over and #self.wall.sheets > 0 then
         self.under = self.under or BB.new(self.dimen.w, self.dimen.h, bb:getType())
@@ -2352,6 +2404,7 @@ function Wall:_free()
     if self.canvas then self.canvas:free() end
     if self.under then self.under:free() end
     if self.small then self.small.bb:free() end
+    if self.disk then self.disk.bb:free() self.disk = nil end
     self.canvas, self.under, self.small = nil, nil, nil
 end
 
@@ -2391,8 +2444,13 @@ end
 function Wall:_twoFingers(x0, y0, from, x, y, to)
     local g = self.lensing
     from = max(1, from)
-    if self.over then -- opened: into the table; the overview itself is as small as it gets
-        if to < 1.15 * from then return end
+    if self.two and self.two.stepped then return end -- one level with one gesture
+    if self.over then -- opened: into the table; closed: one looks outward
+        if self.outside and to > 1.15 * from or not self.outside and to < from / 1.15 and Ring.there() then
+            if self.two then self.two.stepped = true end
+            return self:_outside(not self.outside)
+        end
+        if self.outside or to < 1.15 * from then return end
         self.over = false
         self:_look()
     end
@@ -2485,7 +2543,7 @@ end
 
 function Wall:_move(g, x, y)
     if g.dx then x, y = x + g.dx, y + g.dy end
-    if g.kind == "resources" then g.kind = "roll" end -- every place moves the table
+    if g.kind == "resources" or g.kind == "ring" then g.kind = "roll" end -- every place moves the table
     local dx, dy = x - g.x, y - g.y
     self.moving = true
     if g.kind == "ball" then self:_turnBall(g.hit.ball, g.x, g.y, x, y)
@@ -2555,7 +2613,7 @@ function Wall:_gesture(ges)
     if name == "touch" then self.touched = now
     elseif TWO[name] and ges.span and ges.start_span then
         if not two then
-            two = { over = self.over, lens = self.lens, { at = min(now, self.touched or now), ln = math.log(max(1, ges.start_span)) } }
+            two = { over = self.over, outside = self.outside, lens = self.lens, { at = min(now, self.touched or now), ln = math.log(max(1, ges.start_span)) } }
             local a = ges.start_pos or ges.pos
             local x, y = a.x - self.dimen.x, a.y - self.dimen.y
             if self.full then two.p = self:sheet(self.full)
@@ -2583,7 +2641,7 @@ function Wall:_thrown(two, v)
     if not p and not (two.it and two.it.app and v > 0) or p and p.kind and not p.page then return end
     if self.full and v > 0 then return end
     if not self.full then
-        self.over, self.lens, self.lensing, self.moving, self.hand = two.over, two.lens, nil, nil, nil
+        self.over, self.outside, self.lens, self.lensing, self.moving, self.hand = two.over, two.outside, two.lens, nil, nil, nil
         self:_changed()
     end
     if v < 0 then self:close(p)
@@ -2712,6 +2770,9 @@ function Wall:_tap(g, x, y)
             it.tap(function() self:_items() self:_dirty() end)
         end
     elseif g.kind == "resources" then require("apps/kos/deviceuse").open()
+    elseif g.kind == "ring" then
+        Ring.tap(self.ring, x, y)
+        self:_dirty()
     elseif hit.pinned then
         local o = self.pins[hit.pinned]
         local it = self:_item(o)
@@ -2830,7 +2891,11 @@ function Wall:_hold(g, x, y)
         local it = self:_ballItem(hit.ball, x, y)
         if it then menu(it.text, it.hold and { { text = _("Settings"), callback = it.hold } } or { { text = _("Open"), callback = function() it.tap(function() self:_dirty() end) end } }) end
         return true
-    elseif g.kind == "resources" then return true end
+    elseif g.kind == "resources" then return true
+    elseif g.kind == "ring" then
+        Ring.hold(self.ring, x, y, function() self:_dirty() end)
+        return true
+    end
     if hit.pinned then
         self:_step()
         table.remove(self.pins, hit.pinned)
