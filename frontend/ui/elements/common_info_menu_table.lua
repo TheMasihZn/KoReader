@@ -133,7 +133,7 @@ common_info.about = {
             return { text = text, callback = function() UIManager:close(dialog) if page then require("apps/kos/docs").open(page) end end }
         end
         dialog = require("ui/widget/buttondialog"):new{
-            title = "UniOS\n\n" .. require("apps/kos/brand").credit() .. "\n\n" .. T(_("KOReader %1\n\nA document viewer for E Ink devices.\n\nLicensed under Affero GPL v3. All dependencies are free software.\n\nhttp://koreader.rocks"), BD.ltr(Version:getCurrentRevision())),
+            title = "UniOS\n\n" .. require("apps/kos/brand").credit() .. "\n\n" .. "KOReader " .. BD.ltr(Version:getCurrentRevision()) .. "\nAffero GPL v3", -- short: it has to fit above the keyboard; the rest is on the page
             buttons = {{ button(_("Papers"), "about.md"), button(_("Close")) }},
         }
         UIManager:show(dialog)
