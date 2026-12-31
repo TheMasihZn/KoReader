@@ -57,10 +57,6 @@ local VirtualKey = InputContainer:extend{
 local ignore_key_release
 
 function VirtualKey:init()
-    local label_font_size = (self.keyboard and (self.keyboard.label_size or self.keyboard.scaled_label_size))
-        or G_reader_settings:readSetting("keyboard_key_font_size", DEFAULT_LABEL_SIZE)
-    self.face = Font:getFace("infont", label_font_size)
-    self.bold = G_reader_settings:isTrue("keyboard_key_bold")
     if self.keyboard.symbolmode_keys[self.label] ~= nil then
         self.callback = function () self.keyboard:setLayer("Sym") end
         self.skiptap = true
@@ -209,6 +205,17 @@ function VirtualKey:init()
         end
     end
 
+    self:look()
+    self.flash_keyboard = G_reader_settings:nilOrTrue("flash_keyboard")
+end
+
+--- What is seen of the key, and where it is touched: made again when only its size changes (label_size: of this key alone).
+function VirtualKey:look()
+    if self[1] then self[1]:free() end
+    local label_font_size = self.label_size or (self.keyboard and (self.keyboard.label_size or self.keyboard.scaled_label_size))
+        or G_reader_settings:readSetting("keyboard_key_font_size", DEFAULT_LABEL_SIZE)
+    self.face = Font:getFace("infont", label_font_size)
+    self.bold = G_reader_settings:isTrue("keyboard_key_bold")
     local label_widget
     if self.icon then
         -- Scale icon to fit other characters height
@@ -267,7 +274,9 @@ function VirtualKey:init()
             w = self.width - 2*self.bordersize - 2*Size.padding.default,
             h = self.height - 2*self.bordersize - 2*Size.padding.small, -- already some padding via line height
         }
-        label_widget = OverlapGroup:new{
+        -- a key that space made small has room for its own letter only
+        if self.label_size and label_widget:getSize().w + 2 * alt_label_widget:getSize().w > key_inner_dimen.w then alt_label_widget:free()
+        else label_widget = OverlapGroup:new{
             CenterContainer:new{
                 dimen = key_inner_dimen,
                 label_widget,
@@ -280,7 +289,7 @@ function VirtualKey:init()
                 },
                 alt_label_widget,
             },
-        }
+        } end
     end
     self[1] = FrameContainer:new{
         margin = 0,
@@ -339,7 +348,6 @@ function VirtualKey:init()
         (self.keyboard.symbolmode_keys[self.label] ~= nil and self.keyboard.symbolmode) then
         self[1].background = Blitbuffer.COLOR_LIGHT_GRAY
     end
-    self.flash_keyboard = G_reader_settings:nilOrTrue("flash_keyboard")
 end
 
 function VirtualKey:paintTo(...)
@@ -418,6 +426,7 @@ function VirtualKey:update_keyboard(want_flash, want_a2)
         -- NOTE: We use self[1] (i.e., FrameContainer),
         --       because we fudge self.dimen to include the padding for the gesture hitbox...
         UIManager:widgetRepaint(self[1], self[1].dimen.x, self[1].dimen.y)
+        require("apps/kos/bendkeys").mark(self.keyboard, Screen.bb, 0, 0, self[1].dimen)
         logger.dbg("update key", self.key)
         UIManager:setDirty(nil, refresh_type, self[1].dimen)
 
@@ -579,6 +588,7 @@ end
 function VirtualKeyPopup:init()
     local parent_key = self.parent_key
     local key_chars = parent_key.key_chars
+    local key_w, key_h = parent_key.full_w or parent_key.width, parent_key.full_h or parent_key.height -- also of a key that space made small
     local key_char_orig = key_chars[1]
     local key_char_orig_func = parent_key.callback
 
@@ -627,7 +637,7 @@ function VirtualKeyPopup:init()
     local columns = {}
     local blank = {
         HorizontalSpan:new{width = 0},
-        HorizontalSpan:new{width = parent_key.width},
+        HorizontalSpan:new{width = key_w},
         HorizontalSpan:new{width = 0},
     }
     local h_key_padding = {
@@ -668,8 +678,8 @@ function VirtualKeyPopup:init()
                     bold = bold,
                     keyboard = parent_key.keyboard,
                     key_chars = key_chars,
-                    width = parent_key.width,
-                    height = parent_key.height,
+                    width = key_w,
+                    height = key_h,
                     close_after_callback_widget = self,
                 }
                 -- Support any function as a callback.
@@ -752,8 +762,8 @@ function VirtualKeyPopup:init()
         allow_mirroring = false,
         CenterContainer:new{
             dimen = Geom:new{
-                w = parent_key.width*num_columns + 2*Size.border.default + (num_columns+1)*parent_key.keyboard.key_padding,
-                h = parent_key.height*num_rows + 2*Size.border.default + (num_rows+1)*parent_key.keyboard.key_padding,
+                w = key_w*num_columns + 2*Size.border.default + (num_columns+1)*parent_key.keyboard.key_padding,
+                h = key_h*num_rows + 2*Size.border.default + (num_rows+1)*parent_key.keyboard.key_padding,
             },
             vertical_group,
         }
@@ -774,21 +784,21 @@ function VirtualKeyPopup:init()
 
     local offset_x = 2*keyboard_frame.bordersize + keyboard_frame.padding + parent_key.keyboard.key_padding
     if columns[1] then
-        offset_x = offset_x + parent_key.width + parent_key.keyboard.key_padding
+        offset_x = offset_x + key_w + parent_key.keyboard.key_padding
     end
 
     local offset_y = 2*keyboard_frame.bordersize + keyboard_frame.padding + parent_key.keyboard.key_padding
     if rows.extra_key_chars then
-        offset_y = offset_y + parent_key.height + parent_key.keyboard.key_padding
+        offset_y = offset_y + key_h + parent_key.keyboard.key_padding
     end
     if rows.top_key_chars then
-        offset_y = offset_y + parent_key.height + parent_key.keyboard.key_padding
+        offset_y = offset_y + key_h + parent_key.keyboard.key_padding
     end
 
     local position_container = WidgetContainer:new{
         dimen = {
-            x = parent_key.dimen.x - offset_x,
-            y = parent_key.dimen.y - offset_y,
+            x = parent_key.dimen.x - offset_x + math.floor((parent_key.width - key_w) / 2),
+            y = parent_key.dimen.y - offset_y + math.floor((parent_key.height - key_h) / 2),
             h = Screen:getSize().h,
             w = Screen:getSize().w,
         },
@@ -1130,6 +1140,7 @@ function VirtualKeyboard:setInputBox(inputbox)
 end
 
 function VirtualKeyboard:onShow()
+    require("apps/kos/bendkeys").install()
     self:_refresh(true)
     self.visible = true
     self:_announceVisibility()
@@ -1204,6 +1215,11 @@ end
 function VirtualKeyboard:_paper()
     if G_reader_settings:nilOrTrue("kos_win_look") then return Blitbuffer.COLOR_WHITE end
     return G_reader_settings:nilOrTrue("keyboard_key_border") and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_WHITE
+end
+
+function VirtualKeyboard:paintTo(bb, x, y, ...)
+    FocusManager.paintTo(self, bb, x, y, ...)
+    require("apps/kos/bendkeys").mark(self, bb, x, y)
 end
 
 function VirtualKeyboard:addKeys()
@@ -1408,6 +1424,13 @@ function VirtualKeyboard:addKeys()
     -- Point our top-level dimen to the relevant widget, keyboard_frame
     keyboard_frame.dimen = keyboard_frame:getSize()
     self.dimen = keyboard_frame.dimen
+    local BendKeys = require("apps/kos/bendkeys")
+    local function bend(x, y, o) -- the keys of the flat keyboard at x, y go where its bent space takes them: the box they fill, or nil
+        local e, d = self.edge, self.dimen
+        local keys, strip = BendKeys.rows(vertical_group, x + e, y + e, d.w - 2 * e, d.h - 2 * e)
+        local r = KbdPlace and BendKeys.lay(self, { { x = x, y = y, w = d.w, h = d.h, keys = keys, strip = strip, now = o.now } }, o)
+        return r and r[1]
+    end
     local sw, sh = require("ui/dock").size()
     local at -- top-left corner when the keyboard is not at the bottom
     if KbdPlace and KbdPlace.slot then
@@ -1431,6 +1454,21 @@ function VirtualKeyboard:addKeys()
             container[1]:paintTo(bb, x + p.x, y + p.y)
         end
         self.placement_rect = { x = at.x, y = at.y, w = self.dimen.w, h = self.dimen.h }
+        local floats, d_w, d_h = not KbdPlace.slot, self.dimen.w, self.dimen.h
+        local r = bend(at.x, at.y, { kind = "floating", moves = floats, slot = KbdPlace.slot, now = floats and function()
+            local p, o = self.placement_at, self.placement_from or at
+            return { x = at.x + p.x - o.x, y = at.y + p.y - o.y }
+        end })
+        if r then
+            self.dimen = Geom:new{ x = r.x, y = r.y, w = r.w, h = r.h }
+            self.placement_rect = { x = r.x, y = r.y, w = r.w, h = r.h }
+            if self.float_rect and floats then -- dragged: neither what is seen nor the flat keyboard it is measured by leaves the screen
+                local x, y = math.min(r.x, at.x), math.min(r.y, at.y)
+                self.float_rect = { x = x, y = y, w = math.max(r.x + r.w, at.x + d_w) - x, h = math.max(r.y + r.h, at.y + d_h) - y,
+                    flat = { x = at.x - x, y = at.y - y, w = d_w, h = d_h } }
+                self.placement_at, self.placement_from = { x = x, y = y }, { x = x, y = y }
+            end
+        end
     else
         local size = Geom:new{ w = sw, h = sh }
         if KbdPlace then size.h = size.h - KbdPlace.barHeight() end
@@ -1452,6 +1490,11 @@ function VirtualKeyboard:addKeys()
         end
         self.placement_rect = { x = kx, y = sh - self.dimen.h,
             w = self.dimen.w, h = self.dimen.h }
+        local r = bend(kx, sh - self.dimen.h, { kind = "docked", docked = true })
+        if r then
+            self.dimen = Geom:new{ x = r.x, y = r.y, w = r.w, h = r.h }
+            self.placement_rect = r
+        end
     end
     if KbdPlace then KbdPlace.announce(self, self.placement_rect) end
 end
@@ -1525,6 +1568,16 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
     if box then x0, y0, x1, y1 = box.x, box.y, box.x + box.w, box.y + box.h end
     self.dimen = Geom:new{ x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
     self[1] = WidgetContainer:new{ dimen = Screen:getSize() }
+    local BendKeys = require("apps/kos/bendkeys")
+    local group = { x = x0, y = y0, w = x1 - x0, h = y1 - y0, keys = {} }
+    for i, k in ipairs(keys) do group.keys[i] = { vk = k.vk, x = k.x, y = k.y, w = k.vk.width, h = k.vk.height } end
+    local bent = BendKeys.lay(self, { group }, { kind = "reach" })
+    if bent then
+        local r = bent[1]
+        self.dimen = Geom:new{ x = r.x, y = r.y, w = r.w, h = r.h }
+        self.placement_rect = { x = r.x, y = r.y, w = r.w, h = r.h }
+        return KbdPlace.announce(self, self.placement_rect, nil)
+    end
     self[1].paintTo = function(_, bb, x, y)
         for _, k in ipairs(keys) do k.vk:paintTo(bb, x + k.x, y + k.y) end
     end
@@ -1564,13 +1617,22 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     self.halves = { left = left, right = right }
     self.halves_rect = { left = lr, right = rr }
     self[1] = WidgetContainer:new{ dimen = Screen:getSize(), left, right }
-    self[1].paintTo = function(_, bb, x, y)
+    local groups = {}
+    for i, side in ipairs{ "left", "right" } do
+        local r = self.halves_rect[side]
+        local keys, strip = require("apps/kos/bendkeys").rows(i == 1 and left_vgroup or right_vgroup, r.x + self.edge, r.y + self.edge, r.w - 2 * self.edge, r.h - 2 * self.edge)
+        groups[i] = { x = r.x, y = r.y, w = r.w, h = r.h, keys = keys, strip = strip, now = function() return self.halves_rect[side] end }
+    end
+    local apart = KbdPlace and KbdPlace.mode() == "apart"
+    local bent = KbdPlace and require("apps/kos/bendkeys").lay(self, groups, { kind = apart and "apart" or "split", moves = apart, stick = true })
+    self.bent_halves = bent and { left = bent[1], right = bent[2] }
+    if not bent then self[1].paintTo = function(_, bb, x, y)
         local hr = self.halves_rect
         left:paintTo(bb, x + hr.left.x, y + hr.left.y)
         right:paintTo(bb, x + hr.right.x, y + hr.right.y)
         local st = self:_stickRect()
         if st then require("apps/kos/kbdstick").paintTo(bb, { x = x + st.x, y = y + st.y, w = st.w, h = st.h }) end
-    end
+    end end
     self:_halvesChanged(KbdPlace)
     local pr = self.placement_rect -- a copy: painting moves dimen
     self.dimen = Geom:new{ x = pr.x, y = pr.y, w = pr.w, h = pr.h }
@@ -1585,13 +1647,14 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
         if g and w then w:paintTo(bb, x + g.x, y + g.y) end
     end
     if KbdPlace then
-        KbdPlace.announce(self, self.placement_rect, self.gap_rect, self.halves_rect, self.seam)
+        KbdPlace.announce(self, self.placement_rect, self.gap_rect, self.bent_halves or self.halves_rect, self.seam)
     end
 end
 
 --- After the halves were placed or moved: the box round both, and the free rectangle between them.
 function VirtualKeyboard:_halvesChanged(KbdPlace)
-    local l, r = self.halves_rect.left, self.halves_rect.right
+    local halves = self.bent_halves or self.halves_rect -- bent: what the keys cover now
+    local l, r = halves.left, halves.right
     -- the seam: an empty strip above the halves, over the whole box, where nothing is painted; the lens joins the
     -- page and the picture in the gap there (thread "Show content hidden behind the keyboard", 2026-12-27)
     self.seam = KbdPlace and KbdPlace.seamFor(math.max(l.h, r.h)) or 0
@@ -1599,7 +1662,7 @@ function VirtualKeyboard:_halvesChanged(KbdPlace)
     local top = math.max(0, y - self.seam)
     self.seam = y - top
     self.placement_rect = { x = x, y = top, w = math.max(l.x + l.w, r.x + r.w) - x, h = math.max(l.y + l.h, r.y + r.h) - top }
-    if KbdPlace and KbdPlace.mode() == "apart" then
+    if KbdPlace and (self.bent_halves or KbdPlace.mode() == "apart") then
         self.gap_rect = KbdPlace.apartGap(l, r)
     else
         local kh = math.max(l.h, r.h)
@@ -1652,6 +1715,8 @@ function VirtualKeyboard:_halfGesture(ges)
         else
             for _, s in ipairs({ "left", "right" }) do
                 local r = self.halves_rect[s]
+                local b = self.bent and self.bent.groups[s == "left" and 1 or 2]
+                if b and b.strip then r = b.strip end -- bent: it stands above the keys, wherever they are
                 local top = { x = r.x, y = r.y, w = r.w, h = math.max(Screen:scaleBySize(24), (self.key_h or 0) * 0.6) }
                 if inside(top) then side = s end
             end
@@ -1746,8 +1811,8 @@ function VirtualKeyboard:_headerRow(inner_w)
             if lfs.attributes("resources/icons/mdlight/" .. name .. ext, "mode") == "file" then return name end
         end
     end
-    local function small(text, callback, mode, icon_mode)
-        local icon = iconFor(icon_mode or mode)
+    local function small(text, callback, mode, icon_mode, name)
+        local icon = name or iconFor(icon_mode or mode)
         return Button:new{
             text = not icon and text or nil,
             icon = icon,
@@ -1777,6 +1842,12 @@ function VirtualKeyboard:_headerRow(inner_w)
     if self.has_tex_keys then -- ∑: straight to the LaTeX and own keys, and back
         table.insert(modes, 1, small((self.tex_page and (self._tex_pages or 1) > 1)
             and ("∑" .. self.tex_page .. "/" .. self._tex_pages) or "∑", function() self:texPage(not self.tex_page) end))
+    end
+    local BendKeys = require("apps/kos/bendkeys")
+    if BendKeys.shaped() then -- the keys were moved by hand: the last pull back; held: all of them
+        local undo = small("↶", function() BendKeys.change(BendKeys.undo) end, nil, nil, win_look and "kos.key.undo")
+        undo.hold_callback = function() BendKeys.change(BendKeys.flat) end
+        table.insert(modes, 1, undo)
     end
     local middle_w = inner_w - (1 + #modes) * btn_w
     local middle = self:_systemInputStrip(middle_w)
@@ -1853,6 +1924,8 @@ function VirtualKeyboard:_dragEnd()
     self.drag, self.float_live = nil, nil
     if not live then return true end
     local sw, sh = Screen:getWidth(), Screen:getHeight()
+    local flat = self.bent and self.float_rect.flat
+    if flat then live = { x = live.x + flat.x, y = live.y + flat.y, w = flat.w, h = flat.h } end
     if KbdPlace.shouldSnap(live, sh) then
         KbdPlace.setMode("docked")
     else
@@ -2466,6 +2539,7 @@ function VirtualKeyboard:_swipeGesture(ges)
 end
 
 function VirtualKeyboard:handleEvent(event)
+    if self.bent and event.handler == "onGesture" and event.args and event.args[1] then event.args[1] = require("apps/kos/bendkeys").near(self, event.args[1]) end
     if event.handler == "onGesture" and self.halves_rect and self:_halfGesture(event.args and event.args[1]) then return true end
     -- touches that begin in the split keyboard's free middle go to the widget there first
     if event.handler == "onGesture" and self.gap_widget and self.gap_rect then

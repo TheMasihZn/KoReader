@@ -1,4 +1,4 @@
--- The grid that everything stands on is drawn (apps/kos/ui/grid.lua): lines through the centres of mass of the icons, one pixel, behind everything.
+-- The grid that everything stands on is drawn (apps/kos/ui/grid.lua): one dot where four cells meet, between the centres of mass of the icons, behind everything.
 dofile(DIR .. "/pre.lua")
 local Screen = require("device").screen
 local Grid, Mass = require("apps/kos/ui/grid"), require("apps/kos/ui/mass")
@@ -33,9 +33,10 @@ for _ = 1, 10 do Sky.present(Screen.full_bb or Screen.bb):free() end
 local bare = time.to_ms(time.now() - t) / 10
 off(nil)
 local c, x0, y0, x1, y1 = differ(with, without)
-log(("%d pixels of lines in %d,%d to %d,%d; a picture %.1f ms, without them %.1f ms"):format(c, x0, y0, x1, y1, ms, bare))
-check(c > 1000 and x1 - x0 > w / 2 and y1 - y0 > h / 2, "the grid is drawn over the page")
-check(c < w * h / 50, "it is fine")
+log(("%d pixels of dots in %d,%d to %d,%d; a picture %.1f ms, without them %.1f ms"):format(c, x0, y0, x1, y1, ms, bare))
+local size = Grid.size()
+check(c >= 2 * size * size and (w > h or c > 9 * size * size and x1 - x0 > w / 2), "the dots are over the page: " .. c / size / size)
+check(c < w * h / 2000, "as few pixels as can be seen")
 check(ms - bare < 12, "drawing it takes " .. ms - bare .. " ms")
 -- only the bare ground was touched
 local touched = 0
@@ -45,7 +46,7 @@ for y = 0, h - 1 do for x = 0, w - 1 do local i = y * stride + x if pw[i] ~= gw[
 check(touched == 0, touched .. " pixels of letters or icons were changed")
 with:free() without:free()
 
--- a dialog over it: the lines of the page do not go on in it
+-- a dialog over it: the dots of the page do not go on in it
 local dialog = require("ui/widget/buttondialog"):new{ title = "Window", buttons = { { { text = "One" } }, { { text = "Two" } } } }
 UIManager:show(dialog)
 with = picture()
@@ -61,7 +62,7 @@ check(inside == 0, inside .. " pixels of the page's lines in a dialog")
 with:free() without:free()
 UIManager:close(dialog)
 
--- a bent page: the lines go through the same map as the things, without a break
+-- a bent page: the dots go through the same map as the things
 local map = require("apps/kos/ui/manifold").soft({ { x = math.floor(w * 0.3), y = math.floor(h * 0.4), w = math.floor(w * 0.4), h = math.floor(h * 0.2) } }, { x = 0, y = 0, w = w, h = h })
 check(map, "a map")
 local own = Grid.map
@@ -72,14 +73,22 @@ log(("bent: %.1f ms"):format(time.to_ms(time.now() - t)))
 Grid.map = own
 bent:free()
 
--- a line that is always there: an arc round a corner, one piece from end to end
-local r = math.floor(w * 0.6)
-Grid.always("test", function(t) return w - 1 - r * math.cos(t / r), h - 1 - r * math.sin(t / r) end, 0, r * math.pi / 2)
+-- a part of the page alone is painted anew: the same picture
+with = picture()
+local part = picture()
+Sky.into(part, Screen.full_bb or Screen.bb, 0, math.floor(h * 0.3), math.floor(w * 0.7), math.floor(h * 0.4))
+check(differ(with, part) == 0, "a part painted anew has the same dots") part:free() with:free()
+
+-- dots that are always there: on an arc round a corner, none too near to another one
+local r, arc = math.floor(w * 0.6), {}
+for i = 1, 200 do local a = i / 200 * math.pi / 2 arc[i] = { w - 1 - r * math.cos(a), h - 1 - r * math.sin(a) } end
+Grid.always("test", arc)
 with = picture()
 Screen:shot(OUT .. "/" .. TAG .. "-arc.png")
 Grid.always("test")
 without = picture()
-check(differ(with, without) > r * 0.2, "the arc is drawn")
+local many = differ(with, without) / size / size
+check(many >= 3 and many < r * math.pi / 2 / (require("apps/kos/ui/quantum").rows(1) / 2) + 8, "crowded dots are not seen: " .. many)
 with:free() without:free()
 
 -- the point of an icon stands where the middle of its box was asked for

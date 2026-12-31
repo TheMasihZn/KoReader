@@ -1,6 +1,7 @@
 --[[--
 The one grid of UniOS: every part stands on it, so that no two parts are out of line with each other (masih, 2026-12-31), and the
-grid itself is drawn, as a very fine dashed line, straight here and round or bent where a page packs its parts that way.
+grid itself is drawn: one dot where four cells meet, no line (masih, 2026-12-31, 13:06), also where a page packs its parts bent or round.
+A dot that comes too near to another one, or to anything else, is not seen.
 
 A cell is one quantum wide and high (apps/kos/ui/quantum.lua). The first cell begins in the upper left corner of the screen; what is
 left over lies at the right side and in the bar at the lower end. In a cell everything begins at the same distance from its left line.
@@ -15,20 +16,22 @@ How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Wher
 
     Grid.point(bb, x, y, signs)       painted into bb: the point at x, y, and a few places that tell later whether it is still there
     Grid.lines(points)                pure: { { "u"|"v", place, from, to }, … }: the lines on which at least two of them stand
-    Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dashes, only where the bare ground is, so they
+    Grid.dots(points)                 pure: { { x, y }, … }: the middle of every four cells of which at least three hold something
+    Grid.apart(dots, d)               pure: those that are seen: none nearer than d to one before it
+    Grid.size()                       how large a dot is: what the eye still sees at 30 cm, one minute of arc, 0.09 mm
+    Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dots, only where the bare ground is, so they
                                       lie behind everything, in every program, and never touch a letter
     Grid.seat(map, x, y, size)        pure: where a thing of the flat page is seen on a bent one, and how large: x, y, size. Icons are not
                                       deformed; the quantum at that place is the measure of their size
-    Grid.always(id, at, from, to)     a line that is drawn even when nothing stands on it: at(t) → x, y on the screen, t from … to in pixels
-                                      along it, for example the arc of a thumb; without `at` it is gone again. With a fifth value,
-                                      { { x, y }, … }, it is drawn as long as two things stand at these places
-    Grid.circle(id, cx, cy, r, stands)  the arc of a circle on which these things stand, from the first to the last of them
+    Grid.always(id, dots, stands)     dots, { { x, y }, … }, that nobody has to stand around; without `dots` they are gone again. stands: they
+                                      are seen as long as two things stand at these places
+    Grid.circle(id, cx, cy, r, stands)  things on a circle: a dot in the middle of the way between each two of them
     Grid.shown()                      is it drawn: not over a page of a book, not on paper (e-ink)
 
-A line has no corner and no break: it is the picture of a straight line through the one map, which has every derivative.
-What was painted over counts no more: its pixels are others now. A line belongs to the window its points stand in.
+On a bent page a dot goes through the one map, as the things do. What was painted over counts no more: its pixels are others now. A dot belongs
+to the window its points stand in.
 Programs do nothing for it: windows, rows, button rows and lists place their parts on it by themselves.
-Setting kos_grid = false: the lines are not drawn; the places stay.  Test: tools/windowTests/run.sh grid
+Setting kos_grid = false: the dots are not drawn; the places stay.  Test: tools/windowTests/run.sh grid
 ]]
 
 local Quantum = require("apps/kos/ui/quantum")
@@ -130,17 +133,20 @@ function Grid.seat(map, x, y, size)
 end
 
 local kept = {}
-function Grid.always(id, at_t, from, to, stands) kept[id] = at_t and { at_t, from, to, stands } or nil end
+function Grid.always(id, dots, stands) kept[id] = dots and { dots, stands } or nil end
 
 function Grid.circle(id, cx, cy, r, stands)
-    local from, to = math.huge, -math.huge
-    for _i, s in ipairs(stands) do
+    local angles, dots = {}, {}
+    for i, s in ipairs(stands) do
         local a = math.atan2(cy - s[2], s[1] - cx) -- upwards from the right; the hand reaches over the upper half
-        if a < -math.pi / 2 then a = a + 2 * math.pi end
-        from, to = math.min(from, a), math.max(to, a)
+        angles[i] = a < -math.pi / 2 and a + 2 * math.pi or a
     end
-    if #stands < 2 then return Grid.always(id) end
-    Grid.always(id, function(t) return cx + r * math.cos(t / r), cy - r * math.sin(t / r) end, from * r, to * r, stands)
+    table.sort(angles)
+    for i = 2, #angles do
+        local a = (angles[i - 1] + angles[i]) / 2
+        dots[i - 1] = { cx + r * math.cos(a), cy - r * math.sin(a) }
+    end
+    Grid.always(id, #dots > 0 and dots or nil, stands)
 end
 
 function Grid.lines(list, near)
@@ -163,6 +169,53 @@ function Grid.lines(list, near)
     end
     return out
 end
+
+function Grid.dots(list)
+    local near, far = 3, Quantum.rows(3) -- things further from each other are no neighbours
+    -- which column and which row each of them stands in; in both of them one after the other
+    local place, cols, rows = {}, {}, {}
+    for axis, lines in ipairs{ cols, rows } do
+        local sorted = { unpack(list) }
+        table.sort(sorted, function(a, b) return a[axis] < b[axis] end)
+        local last
+        for _i, p in ipairs(sorted) do
+            if not last or p[axis] - last > near then lines[#lines + 1] = {} end
+            last = p[axis]
+            table.insert(lines[#lines], p)
+            place[p] = place[p] or {}
+        end
+        for _i, line in ipairs(lines) do
+            table.sort(line, function(a, b) return a[3 - axis] < b[3 - axis] end)
+            for n, p in ipairs(line) do place[p][axis] = { line, n } end
+        end
+    end
+    local out = {}
+    for _i, row in ipairs(rows) do for n = 2, #row do
+        local a, b = row[n - 1], row[n]
+        for step = -1, 1, 2 do -- the cells above these two, and those below; one of the four may be empty
+            local y
+            for _j, p in ipairs{ a, b } do
+                local col = place[p][1]
+                local o = col[1][col[2] + step]
+                if o and math.abs(o[2] - p[2]) > near and math.abs(o[2] - p[2]) <= far and (not y or math.abs(o[2] - p[2]) < math.abs(y - p[2])) then y = o[2] end
+            end
+            if y and b[1] - a[1] > near and b[1] - a[1] <= far then out[#out + 1] = { (a[1] + b[1]) / 2, (a[2] + y) / 2 } end
+        end
+    end end
+    return Grid.apart(out, 2 * near)
+end
+
+function Grid.apart(dots, d)
+    local out = {}
+    for _i, p in ipairs(dots) do
+        local free = true
+        for _j, o in ipairs(out) do if (o[1] - p[1]) ^ 2 + (o[2] - p[2]) ^ 2 < d * d then free = false break end end
+        if free then out[#out + 1] = p end
+    end
+    return out
+end
+
+function Grid.size() return math.max(1, math.ceil(0.087 * require("device").screen:getDPI() / 25.4)) end
 
 function Grid.shown()
     if G_reader_settings:isFalse("kos_grid") or require("device"):hasEinkScreen() then return false end
@@ -206,19 +259,17 @@ end
 function Grid.draw(out, ground, page, r)
     if at == 0 and not next(kept) or not Grid.shown() then return end
     local ffi, bit = require("ffi"), require("bit")
-    local tobit, band, bor, rshift, floor = bit.tobit, bit.band, bit.bor, bit.rshift, math.floor
+    local band, floor = bit.band, math.floor
     local o, g = ffi.cast("int32_t *", out.data), ffi.cast("int32_t *", ground.data)
     local os, gs = tonumber(out.stride) / 4, tonumber(ground.stride) / 4
     local w, h = out.w, out.h
     local wide, high = out:getWidth(), out:getHeight()
-    local ink = require("device").screen.night_mode and rshift(0xFCFCFC, 2) or 0
-    local function faint(c) -- a quarter of the way from the ground to the colour of the letters
-        return bor(band(c, 0xFF000000), band(c, 0xFFFFFF) - rshift(band(c, 0xFCFCFC), 2) + ink)
-    end
+    local ink = require("device").screen.night_mode and 0xFFFFFF or 0
     local function bare(x, y)
         if x < 0 or y < 0 or x >= w or y >= h then return true end
         local c, s = o[y * os + x], g[y * gs + x]
-        return c == s or c == faint(s)
+        -- beside the part that is new the dots of before are still there
+        return c == s or (x < r.x or y < r.y or x >= r.x + r.w or y >= r.y + r.h) and c == bit.bor(band(s, 0xFF000000), ink)
     end
     local map = Grid.map()
     -- the points that are still there, each with the window it stands in
@@ -250,48 +301,45 @@ function Grid.draw(out, ground, page, r)
             table.insert(groups[who], p)
         end
     end
-    local Manifold, Quantum = require("apps/kos/ui/manifold"), require("apps/kos/ui/quantum")
-    local clear = math.max(2, floor(Quantum.px() * 0.6)) -- so far from every ink
-    local rx, ry, rX, rY = r.x, r.y, r.x + r.w, r.y + r.h
-    local turned, one = out:getRotation() ~= 0, #rects == 0
-    local function dot(x, y, who)
-        if x < 0 or y < 0 or x >= wide or y >= high then return end
-        local px, py = x, y
-        if turned then px, py = out:getPhysicalCoordinates(x, y) end
-        if px < rx or py < ry or px >= rX or py >= rY or not one and owner(x, y) ~= who then return end
-        if bare(px, py) and bare(px - clear, py) and bare(px + clear, py) and bare(px, py - clear) and bare(px, py + clear) then
-            o[py * os + px] = faint(g[py * gs + px])
-        end
-    end
-    local half = math.max(2, floor(Quantum.px() / 2))
-    local function curve(place, from, to, who)
-        for _j, d in ipairs(Manifold.dashes(place, from, to, 2 * half)) do
-            local steps = math.max(1, math.ceil(math.max(math.abs(d[3] - d[1]), math.abs(d[4] - d[2]))))
-            for k = 0, steps - 1 do
-                dot(floor(d[1] + (d[3] - d[1]) * k / steps), floor(d[2] + (d[4] - d[2]) * k / steps), who)
-            end
-        end
-    end
-    for who, list in pairs(groups) do for _i, l in ipairs(Grid.lines(list)) do
-        if not map then -- straight: the same dashes without a table for each
-            local place = l[2]
-            for t = floor(l[3]), floor(l[4]) do
-                if t % (2 * half) < half then
-                    if l[1] == "u" then dot(place, t, who) else dot(t, place, who) end
-                end
-            end
-        else
-            curve(Manifold.line(map, l[1], l[2]), l[3], l[4], who)
-        end
+    local side, clear = Grid.size(), Grid.inset() -- so far from everything else
+    local around = {}
+    for k = -clear, clear do for _i, a in ipairs{ { k, 0 }, { 0, k }, { floor(k * 0.7), floor(k * 0.7) }, { floor(k * 0.7), -floor(k * 0.7) } } do around[#around + 1] = a end end
+    for dy = 0, side - 1 do for dx = 0, side - 1 do around[#around + 1] = { dx - floor(side / 2), dy - floor(side / 2) } end end
+    local dots = {}
+    for who, list in pairs(groups) do for _i, p in ipairs(Grid.dots(list)) do
+        local x, y = p[1], p[2]
+        if map then x, y = map:toScreen(x, y) end
+        if x and owner(x, y) == who then dots[#dots + 1] = { x, y } end
     end end
     for _id, k in pairs(kept) do
-        local who, seen = 0, 0
-        for _i, s in ipairs(k[4] or {}) do -- drawn as long as at least two of its things are seen, in the window they stand in
+        local who, seen = nil, 0
+        for _i, s in ipairs(k[2] or {}) do
             for g_, list in pairs(groups) do for _j, p in ipairs(list) do
                 if math.abs(p[1] - s[1]) < 3 and math.abs(p[2] - s[2]) < 3 then who, seen = g_, seen + 1 end
             end end
         end
-        if not k[4] or seen >= 2 then curve(k[1], k[2], k[3], who) end
+        if not k[2] or seen >= 2 then for _i, p in ipairs(k[1]) do if not who or owner(p[1], p[2]) == who then dots[#dots + 1] = p end end end
+    end
+    table.sort(dots, function(a, b) return a[2] < b[2] or a[2] == b[2] and a[1] < b[1] end)
+    local put = {}
+    for _i, p in ipairs(dots) do -- first all are looked at, then painted
+        local x, y = floor(p[1] - side / 2 + 0.5), floor(p[2] - side / 2 + 0.5)
+        local free = x >= 0 and y >= 0 and x + side <= wide and y + side <= high
+        for i = 1, #around do
+            if not free then break end
+            free = bare(out:getPhysicalCoordinates(x + floor(side / 2) + around[i][1], y + floor(side / 2) + around[i][2]))
+        end
+        if free then put[#put + 1] = { x, y } end
+    end
+    local rX, rY = r.x + r.w, r.y + r.h
+    for _i, p in ipairs(Grid.apart(put, Quantum.rows(1) / 2)) do
+        for dy = 0, side - 1 do for dx = 0, side - 1 do
+            local px, py = out:getPhysicalCoordinates(p[1] + dx, p[2] + dy)
+            if px >= r.x and py >= r.y and px < rX and py < rY then
+                local at_ = py * os + px
+                o[at_] = bit.bor(band(g[py * gs + px], 0xFF000000), ink)
+            end
+        end end
     end
 end
 
