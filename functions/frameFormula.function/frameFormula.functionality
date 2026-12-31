@@ -22,13 +22,20 @@ For each: the places after count frames, in thousandths, rounded.
    grid around a keyboard: sigma larger below it by as many times as the screen has pixels. Closed endless plane: sigma = cos^2 a + (W / P)^2 sin^2 a, a = pi (x - W/2) / W,
    and off = P over the seam. Light: V = -n^2 / 2, n = N^2. Thumb: V = K/2 (distance from the joint - R)^2. Finger: hold.
    Blur: only gamma and sigma. Seen again: hold with k / (k + gamma) = 1 / number of times seen.
+6. Contact: two things cannot go into each other. V gets 1/2 K [c_i X_i + c_j X_j + off]+^2, K = 10^6: 0 while they are apart. Solve with those that
+   touch now; go along the step only as far as the sum falls (exact: it is a parabola piece by piece); repeat until the same ones touch. From it:
+   sizes: V = 1/2 (s - 1)^2, s <= 1, s <= its own quantum; two boxes nearer than they are wide: a s_i + b s_j <= their distance, in the direction
+   with more room. windows: a height z with a weight, V = z; lowest 1; over each other: 1 apart, the one that was higher in the frame before on top;
+   touching one = giving it a large z. Two of priority 1 never overlap: they push each other aside, the shorter way.
+7. Noise: a random push in V, drawn from the number of the frame, so that the same frame is always the same.
 
 ## Rules
 
 - Same formula, same past: same frame. So a frame is stored and computed anew only when mu, gamma, sigma, V or its past changed.
 - Frames that must move without friction lose a little of their motion in each step; smaller steps lose less.
 - Nothing runs by itself: UniOS shows the frame at rest or the one that the finger chooses.
-- An icon is not deformed: its size is read from the finished frame (function softGrid, scale), it does not come from the formula.
+- An icon is not deformed. Its size comes from the formula too (6); alone in its cell that is exactly softGrid's rule.
+- Not in it: choices, such as which program opens or what a text says.
 
 ## Translate
 

@@ -17,10 +17,10 @@ export function frame(w, X, before = X, stop = 1e-22, turns = 400) {
   for (let k = 0; k < turns; k++) { // V is replaced by the parabola that touches it from above: each turn lowers the sum, never raises it
     g.fill(0); D.fill(mu + gamma); lap(Y, g, true)
     for (let i = 0; i < N; i++) g[i] += mu * (Y[i] - 2 * X[i] + before[i]) + gamma * (Y[i] - X[i])
-    const now = []; C = []
-    if (contacts) contacts(Y, X).forEach((c, q) => { const [K, off, i, ci, j, cj] = c, t = ci * Y[i] + (cj ? cj * Y[j] : 0) + off; if (t > 0) { now.push(q); C.push(c); g[i] += K * t * ci; if (cj) g[j] += K * t * cj } })
+    const now = [], g0 = contacts && Float64Array.from(g), all0 = contacts ? contacts(Y, X) : []; C = []
+    all0.forEach((c, q) => { const [K, off, i, ci, j, cj] = c, t = ci * Y[i] + (cj ? cj * Y[j] : 0) + off; if (t > 0) { now.push(q); C.push(c); g[i] += K * t * ci; if (cj) g[j] += K * t * cj } })
     const H = new Float64Array(n)
-    if (pull) for (let i = 0; i < n; i++) { const p = pull(Y, i); if (p) { for (let c = 0; c < d; c++) g[i * d + c] += p[c]; H[i] = p[d] } }
+    if (pull) for (let i = 0; i < n; i++) { const p = pull(Y, i); if (p) { for (let c = 0; c < d; c++) { g[i * d + c] += p[c]; if (g0) g0[i * d + c] += p[c] } H[i] = p[d] } }
     const base = i => mu + gamma + H[i / d | 0]
     for (let i = 0; i < N; i++) D[i] = base(i)
     for (const [a, b, s] of edges) for (let c = 0; c < d; c++) { D[a * d + c] += s[c]; D[b * d + c] += s[c] }
@@ -39,8 +39,17 @@ export function frame(w, X, before = X, stop = 1e-22, turns = 400) {
       for (let i = 0; i < N; i++) p[i] = r[i] / (D[i] || 1) + m / z * p[i]
       z = m; work++
     }
+    let part = 1
+    if (contacts) { // on the way other things may touch, or let go: only as far as the sum falls
+      A.fill(0); lap(x, A); let a = 0, b = 0; for (let i = 0; i < N; i++) if (!fix.has(i)) { a += g0[i] * x[i]; b += (A[i] + base(i) * x[i]) * x[i] }
+      const T = all0.map(([K, off, i, ci, j, cj]) => [K, ci * Y[i] + (cj ? cj * Y[j] : 0) + off, ci * x[i] + (cj ? cj * x[j] : 0)])
+      const slope = t => { let s = a + t * b; for (const [K, u, v] of T) if (u + t * v > 0) s += K * (u + t * v) * v; return s }
+      if (slope(1) > 1e-6 * Math.abs(slope(0))) { let lo = 0, hi = 1; for (let k = 0; k < 60; k++) { part = (lo + hi) / 2; if (slope(part) > 0) hi = part; else lo = part } part = lo || part }
+      for (let i = 0; i < N; i++) x[i] *= part
+    }
     let all = 0; for (let i = 0; i < N; i++) { Y[i] += x[i]; size += x[i] * x[i]; all += Y[i] * Y[i] }
-    if (contacts ? now.join() === was && (!pull || size <= stop * (1 + all)) : !pull || size <= stop * (1 + all)) break // the same things touch as before: done
+    if (contacts && size <= 1e-18 * (1 + all)) break
+    if (contacts ? part === 1 && now.join() === was && (!pull || size <= stop * (1 + all)) : !pull || size <= stop * (1 + all)) break // the same things touch as before: done
     was = now.join()
   }
   Y.work = work
