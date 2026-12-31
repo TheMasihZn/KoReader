@@ -54,6 +54,8 @@ local AppWindow = InputContainer:extend{
     confirm_close = nil,
     --- show the Home button (goes back to the app launcher)
     home_button = true,
+    --- no title bar, always on the whole screen: its content has what it needs itself (apps/kos/wall.lua)
+    no_bar = nil,
     --- optional: widest the content gets, in dp; wider windows centre it
     max_content_dp = nil,
     covers_fullscreen = true, -- UIManager optimisation: nothing below needs repainting
@@ -111,7 +113,7 @@ function AppWindow:_open(params)
     end
     local target = AppWindow.pending_target
     AppWindow.pending_target = nil
-    if not target and params.in_switcher ~= false then
+    if not target and params.in_switcher ~= false and not params.no_bar then
         target = require("apps/kos/windows").targetFor(require("apps/kos/windows").launching_app)
     end
     if target then
@@ -120,7 +122,7 @@ function AppWindow:_open(params)
     end
     local Fit = require("apps/kos/ui/fit")
     local launching = require("apps/kos/windows").launching_app
-    if params.in_switcher ~= false and not params.ratio and Fit.enabled() and not AppWindow.ratioFor(launching and launching.id) then
+    if params.in_switcher ~= false and not params.ratio and not params.no_bar and Fit.enabled() and not AppWindow.ratioFor(launching and launching.id) then
         params.fit = true
     end
     local window = self:new(params)
@@ -195,15 +197,15 @@ function AppWindow:_layout()
     local use_win11 = true
     if G_reader_settings and G_reader_settings:readSetting("kos_win11_titlebar") == false then use_win11 = false end
     local host = hosted()
-    if host then
+    if host or self.no_bar then
         self.title_bar = require("ui/widget/verticalspan"):new{ width = 0 }
         self.title_bar.width = width
         self.title_bar.getHeight = function() return 0 end
         self.title_bar.getSize = function() return Geom:new{ w = width, h = 0 } end
-        self.title_bar.setTitle = function(_bar, text) host:setTitle(text) end
+        self.title_bar.setTitle = function(_bar, text) if host then host:setTitle(text) end end
         self.title_bar.setSubTitle = function() end
         self.bar_low = false
-        host:setTitle(Windows.displayTitle(self))
+        if host then host:setTitle(Windows.displayTitle(self)) end
     elseif use_win11 then
         local ok, bar = pcall(function()
             return require("apps/kos/wintitlebar"):new(Windows.barOptions(self, {
@@ -260,7 +262,7 @@ function AppWindow:_layout()
         margin = 0,
         bordersize = 0,
         background = Blitbuffer.COLOR_WHITE,
-        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low, not self.fit and not host and self or nil),
+        WindowContent.withBar(self.title_bar, content, content_height, self.bar_low, not self.fit and not host and not self.no_bar and self or nil),
     }
     self.nav_bar = nav
     if nav then

@@ -133,7 +133,7 @@ end
 local TAKES = {
     ["touch.longPress"] = function(s)
         local ms = tonumber(s.value)
-        if not ms or ms < 200 or ms > 5000 then return end
+        if not ms or ms < 200 or ms > 5000 or G_reader_settings:isTrue("kos_hold_chosen") then return end
         G_reader_settings:saveSetting("ges_hold_interval_ms", ms)
         require("device/gesturedetector").ges_hold_interval = require("ui/time").ms(ms)
     end,

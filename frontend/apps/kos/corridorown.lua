@@ -298,7 +298,7 @@ local function start(s, source, slice)
         settings = copyable(G_reader_settings.data), w = s.w, h = s.h, dpi = Screen:getDPI(), bb_type = Screen.bb:getType(),
         night = Screen.night_mode == true, cbb = BB:getUseCBB(), scaling = require("apps/kos/scaling").installed, keys = Device:hasKeys(),
         home = G_reader_settings:readSetting("home_dir") or Device.home_dir or lfs.currentdir(), mothers = set, apps = apps,
-        android = Own.android, stored = Own.source(), docs = require("apps/kos/docs").folder(), hung = Own.hung, slice = slice,
+        android = Own.android, stored = Own.source(), docs = require("apps/kos/docs").folder(), hung = Own.hung, slice = slice, barless = s.barless,
     }
     local file = "frontend/apps/kos/corridorinner.lua"
     local code = read((source and source .. "/" or "") .. file) or read(file)
