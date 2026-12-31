@@ -49,9 +49,9 @@ function A.record(windows)
     end
 end
 
-local TOL = 2
 function A.off()
     local q, inset = Quantum.rows(1), Grid.inset()
+    local TOL = math.max(2, q / 20)
     local function mod(v, m) v = v % m return math.min(v, m - v) end
     local out, n, good, last = {}, 0, {}, {}
     for _i, s in ipairs(seen) do last[table.concat({ s.kind, s.text, s.x, s.y }, "|")] = s end
@@ -66,6 +66,11 @@ function A.off()
         if not fine and s.kind ~= "icon" then -- the word of an icon that stands right
             for _j, g in ipairs(good) do
                 if g.kind == "icon" and s.x > g.x and s.x - g.x - g.w < q * 0.75 and math.abs(s.y + math.min(s.h, q) / 2 - g.y - g.h / 2) < q * 0.75 then fine = true end
+            end
+        end
+        if not fine and s.kind == "text" then -- a number directly before its sign, which ends where the cell does
+            for _j, g in ipairs(list) do
+                if g ~= s and g.x > s.x and math.abs(g.x - s.x - s.w) < q * 0.4 and math.abs(g.y + g.h / 2 - s.y - s.h / 2) < q * 0.3 and mod(g.x + g.w + inset, q) <= TOL then fine = true end
             end
         end
         if not fine and s.kind == "text" then -- a unit directly behind its value

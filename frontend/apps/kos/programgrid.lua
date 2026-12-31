@@ -181,7 +181,7 @@ function Grid.paint(p, x, y, w, h, state, on)
             local cx, cy = x + cell.x, y + cell.y
             local ix, iy = cx + math.floor((cell_w - m.icon) / 2), cy + pad
             p:app(app, ix, iy, m.icon)
-            p:name(app.title, cx + dp(2), iy + m.icon + dp(1), cell_w - dp(4), c.text, name)
+            p:name(app.title, cx + dp(4), iy + m.icon + dp(1), cell_w - dp(8), c.text, name)
             p:hit(cx, cy, cell_w, m.cell_h, function() on.open(app) end, function() on.hold(app) end).app = app
             p:hit(ix, iy, m.icon, m.icon, function() on.open(app) end, function() -- hold the picture itself: change it
                 require("apps/kos/appicons").editApp(app, function() on.hold(app) end)

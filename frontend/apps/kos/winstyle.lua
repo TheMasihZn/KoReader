@@ -269,6 +269,8 @@ local function loadIcon(file, size, keep_colour)
         bb = RenderImage:renderImageFile(file, false, size, size)
     end
     if not bb then return nil end
+    local Mass = require("apps/kos/ui/mass") -- the icon as one point (ui/mass.lua)
+    local cx, cy = Mass.of(file .. ":" .. stamp, bb)
     if invert or tint then
         local Blitbuffer = require("ffi/blitbuffer")
         local out = Blitbuffer.new(bb:getWidth(), bb:getHeight(), Blitbuffer.TYPE_BBRGB32)
@@ -288,8 +290,6 @@ local function loadIcon(file, size, keep_colour)
         for _, v in pairs(icon_cache) do v.bb:free() end
         icon_cache, icon_px = {}, 0
     end
-    local Mass = require("apps/kos/ui/mass") -- the icon as one point (ui/mass.lua)
-    local cx, cy = Mass.of(file .. ":" .. stamp, bb)
     hit = { bb = bb, straight = straight }
     hit.mass = file .. ":" .. stamp
     hit.dx, hit.dy = Mass.move(cx, cy, bb:getWidth(), bb:getHeight())

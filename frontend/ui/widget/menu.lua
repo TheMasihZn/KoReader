@@ -105,7 +105,11 @@ local MenuItem = InputContainer:extend{
 
 function MenuItem:init()
     local side = self.menu.side_pad or Size.padding.fullscreen
-    self.content_width = self.dimen.w - 2 * side
+    -- the right end too stands where a cell of the grid ends (apps/kos/ui/grid.lua); what is left over lies beyond it
+    local over = 0
+    if WinStyle.enabled() then over = (self.dimen.w + 2 * (WinStyle.inset() - side)) % WinStyle.q(1) end
+    if over > 0 and self.dimen.w < WinStyle.q(4) then over = 0 end
+    self.content_width = self.dimen.w - 2 * side - over
 
     local shortcut_icon_dimen
     if self.shortcut then
@@ -466,7 +470,7 @@ function MenuItem:init()
         table.insert(hgroup, HorizontalSpan:new{ width = Size.span.horizontal_default })
     end
     table.insert(hgroup, self._underline_container)
-    table.insert(hgroup, HorizontalSpan:new{ width = side })
+    table.insert(hgroup, HorizontalSpan:new{ width = side + over })
 
     self[1] = FrameContainer:new{
         bordersize = 0,

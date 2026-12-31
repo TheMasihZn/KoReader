@@ -497,9 +497,9 @@ local function details(item, cols, last, list_w)
     local dp = Style.dp
     local h, x = dp(20), Explorer.columnsAt(list_w, cols)
     local over = math.max(0, list_w - x.right) -- beyond the last whole cell
-    local w = list_w - Style.inset() - x[cols.date > 0 and "date" or cols.type > 0 and "type" or "size"] - Style.inset()
+    local w = list_w - Style.inset() - x[cols.date > 0 and "date" or cols.type > 0 and "type" or "size"] - Style.inset() - over
     if cols.date + cols.type == 0 then -- the only column, at the right edge: the name gets what its own text leaves
-        w = math.min(w, over + painterFor(nil, 0, 0):measure(last or "", { size = 13 }) + dp(2))
+        w = math.min(w, painterFor(nil, 0, 0):measure(last or "", { size = 13 }) + dp(2))
     end
     function widget:getWidth() return w end
     function widget:getSize() return require("ui/geometry"):new{ w = w, h = h } end
@@ -516,7 +516,7 @@ local function details(item, cols, last, list_w)
             if item.is_file then p:text(select(2, Explorer.kind(item.path)), at, 0, dp(cols.type) - dp(4), p.c.text2, o) end
             at = at + dp(cols.type)
         end
-        if cols.size > 0 then p:text(last or "", at, 0, w - at - over, p.c.text2, { size = 13, middle = h, align = "right" }) end
+        if cols.size > 0 then p:text(last or "", at, 0, w - at, p.c.text2, { size = 13, middle = h, align = "right" }) end
     end
     return widget
 end

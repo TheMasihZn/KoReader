@@ -17,6 +17,8 @@ How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Wher
     Grid.lines(points)                pure: { { "u"|"v", place, from, to }, … }: the lines on which at least two of them stand
     Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dashes, only where the bare ground is, so they
                                       lie behind everything, in every program, and never touch a letter
+    Grid.always(id, at, from, to)     a line that is drawn even when nothing stands on it: at(t) → x, y on the screen, t from … to in pixels
+                                      along it, for example the arc of a thumb; without `at` it is gone again
     Grid.shown()                      is it drawn: not over a page of a book, not on paper (e-ink)
 
 A line has no corner and no break: it is the picture of a straight line through the one map, which has every derivative.
@@ -99,6 +101,10 @@ function Grid.point(bb, x, y, signs)
         local sx, sy = math.floor(m[1]) + dx, math.floor(m[2]) + dy
         p[i + 2] = { sx, sy, pixel(bb, sx, sy) }
     end
+    local close = Quantum.rows(1) * 0.4 -- two icons never stand so close: the older one is gone
+    for k, o in pairs(points) do
+        if math.abs(o[1] - p[1]) < close and math.abs(o[2] - p[2]) < close then points[k] = nil end
+    end
     local key = math.floor(p[1]) * 65536 + math.floor(p[2])
     if not points[key] then
         at = at % MOST + 1
@@ -107,6 +113,9 @@ function Grid.point(bb, x, y, signs)
     end
     points[key] = p
 end
+
+local kept = {}
+function Grid.always(id, at_t, from, to) kept[id] = at_t and { at_t, from, to } or nil end
 
 function Grid.lines(list, near)
     near = near or 3
@@ -169,7 +178,7 @@ end
 --- `out`, `ground`: the picture for the screen and the bare background, 32 bits, as they lie in memory; `page`: what the programs
 -- painted; r = the part that is new.
 function Grid.draw(out, ground, page, r)
-    if at == 0 or not Grid.shown() then return end
+    if at == 0 and not next(kept) or not Grid.shown() then return end
     local ffi, bit = require("ffi"), require("bit")
     local tobit, band, bor, rshift, floor = bit.tobit, bit.band, bit.bor, bit.rshift, math.floor
     local o, g = ffi.cast("int32_t *", out.data), ffi.cast("int32_t *", ground.data)
@@ -229,6 +238,14 @@ function Grid.draw(out, ground, page, r)
         end
     end
     local half = math.max(2, floor(Quantum.px() / 2))
+    local function curve(place, from, to, who)
+        for _j, d in ipairs(Manifold.dashes(place, from, to, 2 * half)) do
+            local steps = math.max(1, math.ceil(math.max(math.abs(d[3] - d[1]), math.abs(d[4] - d[2]))))
+            for k = 0, steps - 1 do
+                dot(floor(d[1] + (d[3] - d[1]) * k / steps), floor(d[2] + (d[4] - d[2]) * k / steps), who)
+            end
+        end
+    end
     for who, list in pairs(groups) do for _i, l in ipairs(Grid.lines(list)) do
         if not map then -- straight: the same dashes without a table for each
             local place = l[2]
@@ -238,14 +255,10 @@ function Grid.draw(out, ground, page, r)
                 end
             end
         else
-            for _j, d in ipairs(Manifold.dashes(Manifold.line(map, l[1], l[2]), l[3], l[4], 2 * half)) do
-                local steps = math.max(1, math.ceil(math.max(math.abs(d[3] - d[1]), math.abs(d[4] - d[2]))))
-                for k = 0, steps - 1 do
-                    dot(floor(d[1] + (d[3] - d[1]) * k / steps), floor(d[2] + (d[4] - d[2]) * k / steps), who)
-                end
-            end
+            curve(Manifold.line(map, l[1], l[2]), l[3], l[4], who)
         end
     end end
+    for _id, k in pairs(kept) do curve(k[1], k[2], k[3], 0) end
 end
 
 return Grid
