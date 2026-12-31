@@ -1,0 +1,46 @@
+# Function: framalGrid.function
+
+Items stand on whole quanta in a "source" plane; the "screen" shows its picture through one map with an exact inverse.
+
+## Input Contract
+
+- `["at", map, x, y]`, `["toSource", map, x, y]`, `["toScreen", map, u, v]`: map is false (flat) or `[cx, cy, R, m, cut]`,
+  one source at (cx, cy); 0 < m <= 1; cut is a direction in radians. Lengths in pixels.
+- `["besideSource", shapes, screen, room, x, y]`, `["besideScreen", shapes, screen, room, u, v]`: rectangles `[x, y, w, h]` that cover the screen.
+- `["centre", rows]`: a picture as rows of ink, 0 .. 1.
+- `["ring", r, period]`: the dashes of a circle around (0, 0).
+- `["shared", places, q, least]`: places are `[u, v]`, q is the quantum.
+
+## Output Contract
+
+Lengths in thousandths of a pixel. at: `[N, bits, leak]` in thousandths. toSource, toScreen: `[x, y]`, false in the part that is missing.
+besideSource, besideScreen: `[x, y]`. centre: `[x, y, mass]`, false for an empty picture.
+ring: `[number of dashes, length of the first one]`. shared: `[whole u, whole v]`, the lines that at least `least` places stand on.
+
+## Execution Behavior
+
+1. With r, a = distance and direction from the centre, a counted from the direction opposite the cut:
+   source distance = (R / m) (r / R)^m, source direction = m a. The way back is the inverse of both.
+2. N = sqrt|det J| with J = d source / d screen, measured over 0.001 pixel to each side; bits = log2 N;
+   leak = cos^2 of the angle between the pictures of the lines u = const and v = const.
+3. Dashes: the length of the line in the source is cut into the whole number of periods nearest to it; the first half of each is drawn.
+
+   A period that is stretched to 2, 4, 8 ... times its length is cut into as many dashes.
+4. beside: s(t) = 1 / (1 + e^-t), P(t) = ln(1 + e^t). A shape from a to b (each 2 E inside its edge, E = 1.5) hides
+   H(x) = E (P((x - a) / E) - P((x - b) / E)) less its value at x = 0; several shapes add up. U(x) = N (x - H) + 0.01 H with N such that
+   U(width) = width. b(y) = s((y - top) / S) s((bottom - y) / S), S = room / 12, top and bottom moved 6 S outwards.
+   u = x + b(y) (U(x) - x), v = y. Back: Newton between two bounds, because u rises with x.
+5. centre: the mean place of the pixels' middles, weighted by their ink. That point stands on the crossing, rounded to whole pixels.
+
+## Rules
+
+- No line breaks: place, slope and every further derivative are continuous, except in a point source itself.
+- An icon follows the grid and does not bend it.
+
+- N = (R / r)^(1 - m); leak is 0 and there is no curvature anywhere but in the source.
+- The lines meet across the cut only if 4 m is whole and the centre is a crossing of the grid.
+- Letters and icons take their place from the map, never its turn or its shape.
+
+## Translate
+
+atan2 and powers only. Take the remainder of the direction so that it lies in -pi .. pi.

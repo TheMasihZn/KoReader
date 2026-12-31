@@ -1,0 +1,12 @@
+Gives the manifold a screen is packed on, after masih's physics: its density, entropy and leak, and the dashed grid lines on it.
+
+Why: masih, 2026-12-31: whatever grid items are packed on is drawn, also when it is bent as by Einstein's lensing; it has to be exactly
+a manifold, or whatever the physics needs there; the operating system is one instance of that physics, so its looks follow from its laws.
+Later the same day: no grid line ever breaks, everything is differentiable and can be integrated; an icon is a point, and its centre of
+gravity is its centre of mass on the grid.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/manifold.lua
+- Translations: none yet
+- Used by: nothing yet; offered to the part that draws the grid
+- Check: luajit tools/corridor/manifold_test.lua; luajit tools/corridor/functioncases_test.lua
