@@ -144,11 +144,12 @@ local function sizes(fm)
     w, h = area.w, area.h
     local short = Explorer.isShort(widthDp(h))
     local bottom = require("apps/kos/wintitlebar").atBottom() -- the window's buttons and name, in thumb reach
-    local foot = bottom and require("apps/kos/wintitlebar").heightFor() or 0
+    local lone = require("apps/kos/wintaskbar").hosted == "alone" and not (fm and fm.embedded) -- it has a sheet of the endless table for itself
+    local foot = bottom and not lone and require("apps/kos/wintitlebar").heightFor() or 0
     local head = (bottom and 0 or dp(CAPTION)) + dp(ADDRESS) + (short and 0 or dp(COMMANDS))
     local pane_dp = Explorer.paneWidth(widthDp(w), widthDp(h))
     local pane = pane_dp > 0 and Grid.down(dp(pane_dp)) or 0
-    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head - foot, bottom = bottom,
+    return { w = w, h = h, head = head, bar = bar, pane = pane, list_w = w - pane, body_h = h - head - foot, bottom = bottom, lone = lone,
         headings = short and 0 or dp(HEADINGS), short = short, x = area.x, y = area.y, screen_w = screen_w }
 end
 
@@ -769,7 +770,7 @@ function Explorer.frame(fm, file_chooser)
     -- beside a bar at the left the whole window moves over; the taskbar keeps the width of the screen
     local window = VerticalGroup:new{ align = "left", allow_mirroring = false, fm.title_bar, body }
     fm._win_bar = nil
-    if s.bottom and not fm.embedded then
+    if s.bottom and not s.lone and not fm.embedded then
         fm._win_bar = Explorer.windowBar(fm, s.w)
         table.insert(window, fm._win_bar)
     end

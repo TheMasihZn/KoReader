@@ -293,7 +293,7 @@ end
 -- KOReader's engine for books keeps its state for the whole program, so a book opens in the mother too.
 require("apps/reader/readerui").showReader = function(_reader, file) mother("read", file) end
 
-if o.barless then require("apps/kos/wintaskbar").hosted = true end -- the mother's bar is below it
+if o.barless then require("apps/kos/wintaskbar").hosted = "alone" end -- the mother's bar is below it
 local Corridor = require("apps/kos/corridor") -- its name, on the card of ALM
 local Own = require("apps/kos/corridorown") -- for the ones in it
 Own.stored, Own.android, Own.hung = o.stored, o.android, o.hung

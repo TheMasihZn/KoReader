@@ -328,7 +328,7 @@ end
 
 --- Makes it. Returns nil and why, when it can't start.
 function Own.new(o)
-    local s = setmetatable({ own = true, name = Own.clean(o.name), window = o.window, view = o.view,
+    local s = setmetatable({ own = true, name = Own.clean(o.name), window = o.window, view = o.view, barless = o.barless,
         w = math.max(120, math.floor(o.w)), h = math.max(120, math.floor(o.h)) }, Own)
     if Own.open_ones[s.name] then return nil, _("It is open already.") end -- two would write the same files
     s.title, s.data = o.title or s.name, Own.folder(s.name)
