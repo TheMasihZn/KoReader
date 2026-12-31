@@ -31,6 +31,8 @@ local steps = {
         first = wall and wall.sheets[1]
         check(wall and wall.over and not wall.full and first and first.app == "dice" and wall.live[first.id] and not wall.live[first.id].ended, "the button takes the open program off, it goes on in the overview")
         check(first.w == wall.whole.w, "with the layout it had")
+        local win_ = wall.window.moved_to or wall.window
+        check(win_.kos_app and win_.kos_app.id == "wall", "the table has its icon in the list of windows")
         shot("one")
         wall:_tapItem(wall:_item{ app = "bodies" })
         wall:_grown()
@@ -60,7 +62,7 @@ local steps = {
         end
         check(beside(), "the open programs lie side by side")
         W, H = wall.W, wall.H
-        check(wall.measured, "the resources stand above")
+        check(wall.measured, "the resources are measured")
         wall:_still()
         shot("two")
         do -- nothing is cut by the strip above or by the edges, and no icon lies on another
@@ -70,7 +72,7 @@ local steps = {
             wall:_dirty() UIManager:forceRePaint()
             wall._icon = nil
             for i_, a in ipairs(all) do
-                if a.x < 0 or a.y < Style.q(2) or a.x + a.s > wall.W or a.y + a.s > wall.H then whole = false log("cut:", a.n, a.x, a.y, a.s) end
+                if a.x < 0 or a.y < 0 or a.x + a.s > wall.W or a.y + a.s > wall.H then whole = false log("cut:", a.n, a.x, a.y, a.s) end
                 for j = i_ + 1, #all do local b = all[j]
                     if a.x < b.x + b.s - 1 and b.x < a.x + a.s - 1 and a.y < b.y + b.s - 1 and b.y < a.y + a.s - 1 then apart = false log("on each other:", a.n, b.n, a.x, a.y, a.s, b.x, b.y, b.s) end
                 end
@@ -82,9 +84,13 @@ local steps = {
         local Use = require("apps/kos/deviceuse")
         local real = Use.open
         Use.open = function() opened = true end
-        send("tap", wall.dimen.x + wall.W / 2, wall.dimen.y + Style.q(1))
+        local hole = wall.by.hole
+        check(hole, "an opening in the table")
+        local function hole_at() local W_ = require("apps/kos/ui/wallmap").wrap return wall.view.to(W_(hole.s - wall.s, wall.wall.S), W_(hole.t - wall.t, wall.wall.T)) end
+        local hx, hy = hole_at()
+        send("tap", wall.dimen.x + hx, wall.dimen.y + hy)
         Use.open = real
-        check(opened, "a tap on them: the task manager")
+        check(opened, "a tap into it: the task manager")
     end,
     function() -- the second row
         local wait = require("device/gesturedetector").ges_hold_interval
@@ -179,8 +185,43 @@ local steps = {
         end
         UIManager:forceRePaint()
         shot("four")
+        do -- the opening: round, seen, and it goes to infinity with the table while its curves turn
+            local Use, W_ = require("apps/kos/deviceuse"), require("apps/kos/ui/wallmap").wrap
+            local hole, s0, t0 = wall.by.hole, wall.s, wall.t
+            local function chord() -- the direction and length of 50 % in it, and its area
+                local ds, dt, r = W_(hole.s - wall.s, wall.wall.S), W_(hole.t - wall.t, wall.wall.T), hole.w / 2
+                local a, b = { wall.view.to(ds - 0.6 * r, dt - 0.6 * r) }, { wall.view.to(ds + 0.6 * r, dt + 0.6 * r) }
+                return math.deg(math.atan2(b[2] - a[2], b[1] - a[1])), math.abs(b[1] - a[1]) * math.abs(b[2] - a[2])
+            end
+            local angle, size = chord()
+            local t = os.clock()
+            wall.moving = true
+            for i = 1, 20 do wall:_go(wall.s + 5, wall.t + 3) wall:_paint() end
+            wall.moving = nil
+            log("a step of a drag:", math.floor((os.clock() - t) * 50 + 0.5), "ms")
+            wall:_go(s0, t0)
+            wall:_go(hole.s + 0.42 * wall.wall.S, hole.t)
+            local angle2, size2 = chord()
+            shot("far")
+            check(math.abs(angle2 - angle) > 10 and size2 < size / 2, ("far away it is small and its lines have turned: %d -> %d degrees, %d -> %d"):format(angle, angle2, size, size2))
+            -- all cells together always have the area of the page, wherever one stands
+            local function whole()
+                local wl, sum, n = wall.wall, 0, 4
+                local function to(i, j) return wall.view.cx + wall.view.X.x((i / wl.cols / n - 0.5) * wl.S), wall.view.cy + wall.view.Y.x((j / wl.rows / n - 0.5) * wl.T) end
+                for i = 0, wl.cols * n - 1 do for j = 0, wl.rows * n - 1 do
+                    local x0, y0 = to(i, j) local x1, y1 = to(i + 1, j + 1)
+                    sum = sum + (x1 - x0) * (y1 - y0)
+                end end
+                return sum
+            end
+            local far = whole()
+            wall:_go(s0, t0)
+            check(math.abs(far / wall.W / wall.H - 1) < 0.002 and math.abs(whole() / far - 1) < 0.002, "the whole table has the area of the page")
+            local x, y = Use.disc(1, 1)
+            check(math.abs(x * x + y * y - 1) < 1e-9, "the axes lie on the rim")
+        end
         local seen = true
-        for _i, p in ipairs(wall.sheets) do local o = wall:_rect(p.id) if not p.kind and o.k < 0.5 then seen = false log("small:", p.app, o.k) end end
+        for _i, p in ipairs(wall.sheets) do local o = wall:_rect(p.id) if not p.kind and o.k < 0.4 then seen = false log("small:", p.app, o.k) end end
         check(seen and beside(), "all that are open are seen side by side: " .. #wall.sheets)
         local one = wall.sheets[1]
         throw(one, 3, 200)

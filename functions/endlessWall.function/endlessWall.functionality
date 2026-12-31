@@ -71,8 +71,7 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     less where a corner would lie under the ball, and what comes to the front stands clear of the ball and of what is pinned.
 28. A place of a program on the whole screen that is empty and takes no touch shows the icons of the table that would lie below it. A cell with ink
     or a touch in it counts as mass; the icons keep whole cells away from it. A tap on such an icon is the icon's.
-29. Above the overview: room, processor, memory, storage: percent used, by what most, and what it was when the overview was opened before.
-    A tap opens the task manager, where limits are set.
+29. What the device uses is seen in the opening of 41 (before 19:21: a strip of percentages above the overview).
 30. A finger that rests on something in the taskbar opens a second row right above the bar, in a row that is there already, so over nothing. First the name,
     then what is wanted most; after as long again the next menu. The finger slides sideways and is lifted on what it wants. The time until a
     long press is one setting for everything (200 to 1500 ms).
@@ -85,12 +84,29 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
 34. A page that is not seen (another program on the whole screen, another window in front) is told to stand still, and to go on when it is seen.
 35. When the table is bent, a cell of 8 x 8 pixels that takes only from places of the one plain colour is not worked out: it is filled before.
 36. In the overview an icon is no larger than 0.8 of the largest upright square inside its own bent cell (area of the cell / the larger of the
-    two sums |x| + |y| of its sides), and that square is cut at the strip above and at the edges. So no icon is cut and no two lie on each other.
+    two sums |x| + |y| of its sides), and that square is cut at the edges. So no icon is cut and no two lie on each other.
 37. A program that has a sheet for itself reaches its four corners: its first window has no bar, and neither its sandbox's Home nor an empty strip is
     seen. A second window in the same sandbox has its bar, so that it can be closed.
 38. The ways out zoom out, they do not jump and do not glide (back, closing, the overview): the picture of what was seen shrinks in 0.18 s to where the
     same piece of the table lies afterwards (a closed program: into its icon). One scale in both directions. The table is already as it will be; the
-    time starts with the first picture; the balls and the strip of resources stand still; a touch ends it at once; on e-ink there is none.
+    time starts with the first picture; the balls stand still; a touch ends it at once; on e-ink there is none.
+39. Where lines bend their place does not stay empty: other lines come in from infinity and go back there. New lines run at every quarter of a cell.
+    c(x, y) = half of the largest square around x, y that touches no icon, sheet, pin or ball. Where 2 c >= 0.4 of a cell (and a twelfth as gap) the
+    smallest icons (below 0.35, those at the edge) come to stand, the place with the most room first, with scale min(1, 2 c / cell). Such a place
+    belongs to the table and moves with it; squeezed itself, it gives its icon back to the edge. A dot at each of its four corners. Touch: where it is seen.
+40. Programs that are open lie side by side in the overview, live, each with its line (name, star, X). In rows as wide as the page, then the next row:
+    of all places that touch one already there, the one with the least 10 max(a, b, 1) + b + a / 100; a, b = width and height of all together, in pages.
+    All of them become smaller by whole cells until they are at most the page and at most two thirds of its cells. What a hand put somewhere stays.
+41. A round opening in the surface, 3 x 3 cells, above or beside the programs: one sees inside, one graph with all resources in it. Square of the axes
+    on the disc: X = x sqrt(1 - y^2 / 2), Y = y sqrt(1 - x^2 / 2), so the rim is both axes (below 0 %, above 100 %, right = now) and what never changes
+    is a line of latitude from rim to rim. Time x = 1 - 2 a / (a + A), a = how long ago, A = the middle sample's: all of the past, the beginning at the
+    rim. Each curve ends in the icon of its resource; ends that would meet bend apart. Samples only when the overview is opened or touched, every 2 s
+    at most, one for each pixel. A tap into it: the task manager with the limits.
+42. Every point of the opening goes through the map of the table: far away it is at infinity, squeezed on one side, and the angles of its curves have
+    changed. The area of all cells together stays W x H of the page, wherever one stands: what the opening loses the others get.
+43. Two fingers thrown: v = d ln(distance) / dt in the last tenth of a second. v > 3 e-folds a second: the program (or icon) under them reaches the four
+    corners; v < -3: it closes into its icon and leaves processor and memory (what is not saved asks first). Slower: the lens, as before. Also on the
+    whole screen. A program that uses two fingers itself keeps them.
 
 ## Rules
 

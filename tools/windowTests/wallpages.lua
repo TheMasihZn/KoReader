@@ -95,11 +95,11 @@ steps[#steps + 1] = function()
     check(c == (PAGES and 35 or 6) and alive() == c and wall.over, "all of them live side by side: " .. c)
     for _i, a in ipairs(wall.wall.sheets) do for _j, b in ipairs(wall.wall.sheets) do
         local W = require("apps/kos/ui/wallmap").wrap
-        if a.id < b.id and math.abs(W(a.s - b.s, wall.wall.S)) < (a.w + b.w) / 2 - 1 and math.abs(W(a.t - b.t, wall.wall.T)) < (a.h + b.h) / 2 - 1 then over = false end
+        if a ~= b and math.abs(W(a.s - b.s, wall.wall.S)) < (a.w + b.w) / 2 - 1 and math.abs(W(a.t - b.t, wall.wall.T)) < (a.h + b.h) / 2 - 1 then over = false end
     end end
     check(over, "none lies on another")
     local W0, x0, x1, y0, y1 = wall.wall, math.huge, 0, math.huge, 0
-    for _i, a in ipairs(W0.sheets) do x0, x1, y0, y1 = math.min(x0, a.s - a.w / 2), math.max(x1, a.s + a.w / 2), math.min(y0, a.t - a.h / 2), math.max(y1, a.t + a.h / 2) end
+    for _i, a in ipairs(W0.sheets) do if a.id ~= "hole" then x0, x1, y0, y1 = math.min(x0, a.s - a.w / 2), math.max(x1, a.s + a.w / 2), math.min(y0, a.t - a.h / 2), math.max(y1, a.t + a.h / 2) end end
     check((x1 - x0) * (y1 - y0) * wall.cell ^ -2 < 4.6 * (#wall.sheets + 1), ("one square without holes: %d x %d cells for %d"):format((x1 - x0) / wall.cell, (y1 - y0) / wall.cell, #wall.sheets))
     shot("all")
     local clock = require("ui/time")

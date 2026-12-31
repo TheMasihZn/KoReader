@@ -19,7 +19,7 @@ Three levels, the marks go from one to the next and the first button of the task
     a program on the whole screen  it reaches the four corners, nothing of the table is seen but what is empty in it
     the table                      flat, with a narrow band; for working, two fingers on a program are the program's
     the overview (self.over)       everything smaller the further away; a program is itself there as long as it is open, live, in half a square or a whole
-                                   one (WallMap.wide). A tap on it: the whole screen. At its top what the device uses (apps/kos/deviceuse.lua)
+                                   one (WallMap.wide). A tap on it: the whole screen. In a round opening of the table what the device uses (apps/kos/deviceuse.lua)
 
 What is pinned stays where it is on the screen and the table bends around it. Icons are never deformed, only smaller. Two fingers lay
 a lens on what is between them; it stays there and goes with the table.
@@ -96,6 +96,7 @@ function Wall:init()
     self.fresh = {}                          -- id -> its picture on the disk is older than what is seen
     self:_items()
     self:_lay()
+    if self.over then self:_gather() self:_lay() end
     Wall.current = self
     for _i, p in ipairs(self.sheets) do
         if p.kind ~= "widget" then self.still[p.id] = self:_read(p) end -- a widget updates itself
@@ -252,6 +253,11 @@ function Wall:_lay()
         hide[g.i] = true
         list[#list + 1] = { id = "grow", c = g.c, r = g.r, w = g.n * cell, h = g.m * cell }
     end
+    -- masih, 2026-12-31 19:21: an empty place of the surface, where one sees inside; all others go before it
+    local n = max(2, min(3, floor(min(self.W, self.H) / cell) - 1))
+    self.hole = self.hole or { c = 0, r = 0 }
+    self.hole.n = n
+    list[#list + 1] = { id = "hole", c = self.hole.c, r = self.hole.r, w = n * cell, h = n * cell }
     self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.carried and self.wall.cols or nil, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self.rows, need = need }
     self.rows = self.wall.rows
     self.by = {}
@@ -300,7 +306,7 @@ function Wall:_rect(id)
             x0, x1 = max(x0, (v.to(ds - at.w / 2, dt + i * at.h / 2))), min(x1, (v.to(ds + at.w / 2, dt + i * at.h / 2)))
             y0, y1 = max(y0, select(2, v.to(ds + i * at.w / 2, dt - at.h / 2))), min(y1, select(2, v.to(ds + i * at.w / 2, dt + at.h / 2)))
         end
-        x0, x1, y0, y1 = max(x0, 0), min(x1, self.W), max(y0, self:_top()), min(y1, self.H) -- whole, also where the table meets itself
+        x0, x1, y0, y1 = max(x0, 0), min(x1, self.W), max(y0, 0), min(y1, self.H) -- whole, also where the table meets itself
         local k = max(0.01, min(1, (x1 - x0) / at.w, (y1 - y0) / at.h))
         o = { x = (x0 + x1 - at.w * k) / 2, y = (y0 + y1 - at.h * k) / 2, k = k, w = at.w * k, h = at.h * k }
         self.rects[id] = o
@@ -312,9 +318,8 @@ end
 function Wall:_look()
     -- masih, 2026-12-31: the band where things are smaller is narrow, half a quantum; zooming makes it narrower still before anything grows
     local band, goal = WallMap.zoom(self.lens and self.lens.goal or 1, self.W, self.H, Style.q(1) / 2)
-    local top = self.over and self:_top() or 0
     if self.over then band, goal = "wide", 1 end
-    self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band, top)
+    self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band)
     self.warp = self.bend
     local l = not self.over and self.lens -- { s, t, r, goal }: lies on the table and goes with it, smaller where the table is squeezed
     if l then
@@ -322,7 +327,7 @@ function Wall:_look()
         local v = self.view
         self.warp = WallMap.magnify(v.cx + v.X.x(ds), v.cy + v.Y.x(dt), max(1, l.r * min(1, v.X.slope(ds), v.Y.slope(dt))), goal, self.W, self.H, self.bend)
         self.warp.reached = self.warp.reached * l.goal / goal
-        self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.warp, band, top)
+        self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.warp, band)
     end
 end
 
@@ -388,8 +393,10 @@ function Wall:ahead(p)
     local at = self.by[p.id]
     if at and self.over then -- all that lie side by side, when the page can hold them
         local x0, y0, x1, y1 = -at.w / 2, -at.h / 2, at.w / 2, at.h / 2
-        for _i, o in ipairs(self.sheets) do
-            local b = o ~= p and (o.app or o.page) and self.by[o.id]
+        local all = { unpack(self.sheets) }
+        all[#all + 1] = self.hole
+        for _i, o in ipairs(all) do
+            local b = o ~= p and (o.app or o.page or o == self.hole) and self.by[o.id or "hole"]
             if b then
                 local s, t = wrap(b.s - at.s, self.wall.S), wrap(b.t - at.t, self.wall.T)
                 local a0, b0, a1, b1 = min(x0, s - b.w / 2), min(y0, t - b.h / 2), max(x1, s + b.w / 2), max(y1, t + b.h / 2)
@@ -724,7 +731,6 @@ function Wall:_paintShrink(bb, x, y)
     w, h = min(w, self.dimen.w - left) - cx, min(h, self.dimen.h - top) - cy
     if w > 0 and h > 0 then bb:blitFrom(small, x + left + cx, y + top + cy, cx, cy, w, h) end
     if small ~= z.bb then small:free() end
-    if self.over then bb:blitFrom(self.canvas, x, y, 0, 0, self.W, self:_top()) end
     self:_ballRows(function(bx, by, n) bb:blitFrom(self.canvas, x + bx, y + by, bx, by, n, 1) end)
 end
 
@@ -867,7 +873,7 @@ function Wall:detach(quiet, now)
 end
 
 --- masih, 2026-12-31 19:23: the programs that are open lie loaded side by side. (17:15: two of half a square fill it together.) They stand as close
--- as whole cells allow, so that all of them together come nearest to the shape of the screen; what a hand has put somewhere stays there.
+-- as whole cells allow, in rows as wide as the screen; what a hand has put somewhere stays there.
 -- list = { { n, m, c, r, fixed } }: gets its c, r; back come the cells all of them cover together.
 local function pack(list, W, H)
     local stand = {}
@@ -884,12 +890,12 @@ local function pack(list, W, H)
             for _j, o in ipairs(stand) do if c < o.c + o.n and o.c < c + p.n and r < o.r + o.m and o.r < r + p.m then return end end
             local a, b = box(c, r, p.n, p.m)
             a, b = a / W, b / H
-            local much = max(a, b) + (a + b) / 100
+            local much = 10 * max(a, b, 1) + b + a / 100 -- beside each other as far as the page is wide, then in the next row
             if not cost or much < cost - 1e-6 then best, cost = { c, r }, much end
         end
         for _j, o in ipairs(stand) do
             for _k, r in ipairs{ o.r, o.r + o.m - p.m } do try(o.c + o.n, r) try(o.c - p.n, r) end
-            for _k, c in ipairs{ o.c, o.c + o.n - p.n } do try(c, o.r + o.m) try(c, o.r - p.m) end
+            for _k, c in ipairs{ o.c, o.c + o.n - p.n } do try(c, o.r - p.m) try(c, o.r + o.m) end
         end
         if best then p.c, p.r = best[1], best[2] end
         stand[#stand + 1] = p
@@ -901,7 +907,8 @@ end
 function Wall:_gather()
     local cell, q, open = self.cell, Style.q(1), {}
     for _i, p in ipairs(self.sheets) do if not p.pin and p.c and (p.app or p.page) then open[#open + 1] = p end end
-    if #open == 0 then return end
+    local hole = self.hole -- one sees into it from where one stands: above, or beside the programs
+    if #open == 0 then hole.c, hole.r = floor(self.s / cell - hole.n / 2 + 0.5), floor((self.t - self.H / 2) / cell) + 1 return end
     local W, H = max(1, floor(self.W / cell)), max(1, floor(self.H / cell))
     local list
     for less = 0, 40 do
@@ -924,7 +931,10 @@ function Wall:_gather()
         if smallest or a <= W and b <= H and area <= 2 / 3 * W * H then break end
     end
     for _i, o in ipairs(list) do o.c, o.r, o.fixed = o.p.c, o.p.r, o.p.placed end
+    list[#list + 1] = { n = hole.n, m = hole.n, c = 0, r = 0 }
     pack(list, W, H)
+    local at = table.remove(list)
+    hole.c, hole.r = at.c, at.r
     for _i, o in ipairs(list) do
         local p = o.p
         if o.c ~= p.c or o.r ~= p.r then
@@ -1213,19 +1223,14 @@ function Wall:_aim(s0, t0, x, y)
     end
     local sideways = way > 0 and 1 or -1
     for i, it in ipairs(self.items) do
-        local s, t = self:_home(i)
+        local s, t = self.wall:place(i)
         if s and wrap(s - s0, S) * sideways > 0 then look(it, s, t, i) end
     end
     for _i, at in ipairs(self.wall.sheets) do if self:sheet(at.id) and wrap(at.s - s0, S) * sideways > 0 then look({ sheet = self:sheet(at.id) }, at.s, at.t) end end
     if not best then return end
     if best.it.sheet then self:ahead(best.it.sheet) else
+        self.stays, self.drawn = best.i, nil -- in the middle it is at its own place, not between the lines
         self:_go(best.s, best.t)
-        for _i = 1, 4 do -- one that stood between the lines may be at home again, now that the table lies otherwise
-            self:_icons()
-            local s, t = self:_home(best.i)
-            if abs(wrap(s - self.s, S)) < 1 and abs(wrap(t - self.t, T)) < 1 then break end
-            self:_go(s, t)
-        end
     end
     self.aimed = { it = best.it, x = x, y = y }
     return true
@@ -1245,7 +1250,6 @@ function Wall:_at(x, y)
     for _i, o in ipairs(self.corners) do
         if (x - o.x) ^ 2 + (y - o.y) ^ 2 < o.r ^ 2 then return { strip = "ball", ball = o } end
     end
-    if y < (self.over and self:_top() or 0) then return { strip = "resources" } end
     if x >= self.W or y >= self.H then return {} end -- the room beside the table is the table's too
     for i, p in ipairs(self.pins) do if (x - p.x) ^ 2 + (y - p.y) ^ 2 < (p.size * 0.8) ^ 2 then return { pinned = i } end end
     local q = Style.q(1)
@@ -1277,6 +1281,7 @@ function Wall:_at(x, y)
     end
     local ds, dt = self.view.from(x, y)
     local hit = self.wall:at(self.s + ds, self.t + dt)
+    if hit.sheet and hit.sheet.id == "hole" then return hit.dx ^ 2 + hit.dy ^ 2 < (hit.sheet.w / 2) ^ 2 and { strip = "resources" } or {} end
     if self.over and hit.sheet then return {} end
     if hit.sheet then
         return inside(self:sheet(hit.sheet.id), hit.dx + hit.sheet.w / 2, hit.dy + hit.sheet.h / 2, min(self.view.X.slope(ds), self.view.Y.slope(dt)))
@@ -1868,7 +1873,6 @@ function Wall:_controls(p, bb)
             ::next::
         end
     end
-    if self.over then require("apps/kos/deviceuse").paint(p, self, self.W, self:_top()) end
 end
 
 --- The thing on a ball that lies at x, y.
@@ -1897,13 +1901,10 @@ end
 --- Measures again what the device uses: when the overview is opened, a second later (processing is the difference between two looks) and after a touch.
 function Wall:_measure(opened)
     if self.gone or not self.over or self.full then return end
-    self.use = require("apps/kos/deviceuse").look(self, opened)
+    require("apps/kos/deviceuse").look(self)
     if opened then UIManager:scheduleIn(2.1, function() self:_measure() end) end
     self:_dirty()
 end
-
---- Rows of the screen above the overview: what the device uses.
-function Wall:_top() return 2 * Style.q(1) end
 
 --- Between the halves of the keyboard (apps/kos/gappad.lua): above the person's own keys, in the same room.
 function Wall:_keyboardRoom()
@@ -1943,7 +1944,7 @@ end
 function Wall:_icons()
     local v, wall, W, H = self.view, self.wall, self.W, self.H
     if self.drawn and self.drawn.view == v and self.drawn.wall == wall and self.drawn.items == self.items then return self.drawn end
-    local base, top, list = self.cell * 0.55, self.over and self:_top() or 0, { view = v, wall = wall, items = self.items }
+    local base, list = self.cell * 0.55, { view = v, wall = wall, items = self.items }
     for i, it in ipairs(self.items) do
         local s, t = wall:place(i)
         if s then
@@ -1956,7 +1957,7 @@ function Wall:_icons()
                 local rx, ry = v.to(ds + wall.cw / 2, dt)
                 local ux, uy = v.to(ds, dt - wall.ch / 2)
                 local bx, by = v.to(ds, dt + wall.ch / 2)
-                local x0, x1, y0, y1 = max(0, lx), min(W, rx), max(top, uy), min(H, by)
+                local x0, x1, y0, y1 = max(0, lx), min(W, rx), max(0, uy), min(H, by)
                 -- the largest upright square inside the slanted cell: squares of two cells never meet
                 local room = abs((rx - lx) * (by - uy) - (ry - ly) * (bx - ux)) / max(1, abs(rx - lx) + abs(ry - ly), abs(bx - ux) + abs(by - uy))
                 room = min(room, x1 - x0, y1 - y0)
@@ -1970,7 +1971,7 @@ function Wall:_icons()
             list[#list + 1] = { i = i, it = it, x = x, y = y, k = min(k, max(1, W / wall.cw)), icon = most < 8 and floor(most) or rung(min(base * k, most)), low = low }
         end
     end
-    self:_fill(list, base, top)
+    self:_fill(list, base)
     for n = #list, 1, -1 do if list[n].icon < 3 then table.remove(list, n) end end
     self.drawn = list
     return list
@@ -1980,7 +1981,7 @@ end
 -- New lines run between the bent ones, at every quarter of a cell. Where they cross with room around them, the smallest icons (those at the edge,
 -- which is infinity) come to stand, as large as that room is, at most 1. Such a crossing is a place of the table: it moves with it, and when
 -- it is squeezed itself its icon is at the edge again. What is small although it has room grows where it is.
-function Wall:_fill(list, base, top)
+function Wall:_fill(list, base)
     local v, wall, W, H, cell = self.view, self.wall, self.W, self.H, self.cell
     local gap, boxes, balls = cell / 12, {}, {}
     local function box(x0, y0, x1, y1, o) boxes[#boxes + 1] = { x = (x0 + x1) / 2, y = (y0 + y1) / 2, a = (x1 - x0) / 2, b = (y1 - y0) / 2, o = o } return boxes[#boxes] end
@@ -2004,7 +2005,7 @@ function Wall:_fill(list, base, top)
     for _i, o in ipairs(self.corners or {}) do balls[#balls + 1] = o end
     local function to(b, x, y) return max(abs(x - b.x) - b.a, abs(y - b.y) - b.b) end
     local function room(x, y, own) -- half of the largest square around x, y that touches nothing
-        local c = min(x, W - x, y - top, H - y)
+        local c = min(x, W - x, y, H - y)
         for _i, o in ipairs(balls) do -- its nearest corner stays outside the circle
             local dx, dy = abs(x - o.x), abs(y - o.y)
             local d = dx + dy
@@ -2030,7 +2031,7 @@ function Wall:_fill(list, base, top)
     local going = self.growing and self.growing.i
     if going and kept[going] then self.guests[going] = kept[going] end
     local order = {}
-    for i, g in pairs(kept) do if by[i] and by[i].icon < 0.35 * base then order[#order + 1] = i g.n = g.n or 0 end end
+    for i, g in pairs(kept) do if by[i] and i ~= self.stays and by[i].icon < 0.35 * base then order[#order + 1] = i g.n = g.n or 0 end end
     table.sort(order, function(a, b) return kept[a].n < kept[b].n end)
     for _i, i in ipairs(order) do
         local g, o = kept[i], by[i]
@@ -2048,7 +2049,7 @@ function Wall:_fill(list, base, top)
         if 2 * c >= least and base * min(1, (2 * c - gap) / cell) > o.icon then stand(o, o.x, o.y, c) end
     end
     local far = {}
-    for _i, o in ipairs(list) do if not o.half and o.icon < 0.35 * base then far[#far + 1] = o end end
+    for _i, o in ipairs(list) do if not o.half and o.i ~= self.stays and o.icon < 0.35 * base then far[#far + 1] = o end end
     if #far == 0 then return end
     table.sort(far, function(a, b) if a.icon ~= b.icon then return a.icon < b.icon end return a.i < b.i end)
     local sites = {}
@@ -2056,7 +2057,7 @@ function Wall:_fill(list, base, top)
         local s, t = c * wall.cw / 4, r * wall.ch / 4
         local ds, dt = wrap(s - self.s, wall.S), wrap(t - self.t, wall.T)
         local fx, fy = v.cx + v.X.x(ds), v.cy + v.Y.x(dt) -- before the bend: at the very edge no room can be
-        if fx > cell / 6 and fx < W - cell / 6 and fy > top + cell / 6 and fy < H - cell / 6 then
+        if fx > cell / 6 and fx < W - cell / 6 and fy > cell / 6 and fy < H - cell / 6 then
             local x, y = v.to(ds, dt)
             local d = room(x, y)
             if 2 * d >= least then sites[#sites + 1] = { s = s, t = t, x = x, y = y, c = d } end
@@ -2082,6 +2083,23 @@ function Wall:_home(i)
     return self.wall:place(i)
 end
 
+--- The opening in the surface: each of its points lies where the table is seen there, so it goes to infinity with the table and its curves turn.
+-- The whole table always has the area of the page (function endlessPlane); what the opening gives up on its way the others get.
+function Wall:_hole(p, at)
+    local v, S, T, r = self.view, self.wall.S, self.wall.T, at.w / 2 - Style.q(1) / 4
+    local s, t = wrap(at.s - self.s, S), wrap(at.t - self.t, T)
+    local k = v.scale(s, t, at.w)
+    for a = -1, 1 do for b = -1, 1 do -- over the seam it goes on at the other side
+        local ds, dt = s + a * S, t + b * T
+        if abs(ds) - r < S / 2 and abs(dt) - r < T / 2 then
+            require("apps/kos/deviceuse").paint(p, function(x, y)
+                x, y = v.to(max(-S / 2, min(S / 2, ds + x)), max(-T / 2, min(T / 2, dt + y)))
+                return max(1, min(self.W - 2, x)), max(1, min(self.H - 2, y))
+            end, r, k, abs(ds) + r < S / 2 and abs(dt) + r < T / 2 and rung(0.8 * Style.q(1) * k) or 0)
+        end
+    end end
+end
+
 function Wall:_paint()
     self:_follow()
     local bb, W, H = self.canvas, self.W, self.H
@@ -2100,11 +2118,11 @@ function Wall:_paint()
     end
     self:_dots(bb, p, ground)
     -- the programs: as large as their quantum is
-    local v, wall, top = self.view, self.wall, self.over and self:_top() or 0
+    local v, wall = self.view, self.wall
     for _i, o in ipairs(self:_icons()) do
         local it, icon, k, x, y = o.it, o.icon, o.k, o.x, o.y
         local a, b = floor(x - icon / 2), floor(y - icon / 2 - (k > 0.8 and 0.16 * wall.ch * k or 0)) -- with its name in the middle of its square
-        a, b = max(0, min(W - icon, a)), max(top, min(H - icon, b)) -- none is cut where the table meets itself
+        a, b = max(0, min(W - icon, a)), max(0, min(H - icon, b)) -- none is cut where the table meets itself
         p:rect(a, b, icon, icon, p.c.card)
         self:_icon(p, it, a, b, icon)
         if self.aimed and self.aimed.it == it then p:rect(a, b + icon, icon, max(2, Style.dp(2)), p.c.accent) end
@@ -2122,21 +2140,22 @@ function Wall:_paint()
             local n = max(1, floor(Screen:getDPI() / 160 + 0.5))
             for i = -1, 1, 2 do for j = -1, 1, 2 do
                 local u, w = floor(x + i * o.half), floor(y + j * o.half)
-                if u >= 0 and w >= top and u + n <= W and w + n <= H then p:rect(u, w, n, n, p.c.stroke) end
+                if u >= 0 and w >= 0 and u + n <= W and w + n <= H then p:rect(u, w, n, n, p.c.stroke) end
             end end
         end
     end
     for _i, at in ipairs(wall.sheets) do -- one that grows, or whose program is still starting: its icon in its place
-        local sheet = at.id ~= "grow" and not self:_seen(at.id) and self:sheet(at.id)
+        local sheet = at.id ~= "grow" and at.id ~= "hole" and not self:_seen(at.id) and self:sheet(at.id)
         local it = at.id == "grow" and self.growing and self.growing.it or sheet and (sheet.page and self:_item(sheet) or sheet.app and { app = require("apps/kos/appregistry").app(sheet.app) })
-        if it and (it.app or it.page or not sheet) then
+        if at.id == "hole" then self:_hole(p, at)
+        elseif it and (it.app or it.page or not sheet) then
             local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
             local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
             local icon = rung(0.55 * min(x1 - x0, y1 - y0))
             self:_icon(p, it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon)
         end
     end
-    for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" then
+    for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" and at.id ~= "hole" then
         local sheet = self:sheet(at.id)
         local ds, dt = wrap(at.s - self.s, wall.S), wrap(at.t + (at.h - q) / 2 - self.t, wall.T)
         if self.over then self:_bar(p, sheet, function(x, y) return self:_spot(sheet, x, y) end)
@@ -2897,6 +2916,9 @@ function Wall.open()
         return Wall.current
     end
     local wall, window
+    local Windows = require("apps/kos/windows")
+    local before = Windows.launching_app
+    Windows.launching_app = before or require("apps/kos/appregistry").app("wall") -- also opened by the taskbar's button it has its icon in the list of windows
     window = require("apps/kos/appwindow"):open{
         title = _("Endless table"),
         edge = true, no_bar = true,
@@ -2917,6 +2939,7 @@ function Wall.open()
         end,
         on_close = function() if wall then wall:leave() end end,
     }
+    Windows.launching_app = before
     if wall and not wall.window then wall.window = window end
     return wall
 end
