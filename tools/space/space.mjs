@@ -191,12 +191,15 @@ export function expand(shapes, W, H, d) {
 
 /** Space bent by hand. A finger holds a place and takes it along; everything else moves as little as it can and stays smooth (reach R, a Gaussian).
  *  Made of small steps, each of which can be undone, so however far one pulls no line breaks, folds or crosses: there is no limit in it. The edges of
- *  the screen are mirrors: what lies on them slides along them, nothing leaves the screen. A step = [R, x, y, ax, ay, (x, y, ax, ay of a second finger)]. */
+ *  the screen are mirrors: what lies on them slides along them, nothing leaves the screen. A step = [R, x, y, ax, ay, (x, y, ax, ay of a second finger)].
+ *  A lens is made of steps [R, x, y, a]: around x, y everything goes away from it (a > 0) or towards it by a times its distance, less with the bell curve. */
 export function space(W, H) {
   const G = (z, R) => z > 6 * R || z < -6 * R ? 0 : Math.exp(-z * z / 2 / R / R)
   const mir = (x, p, L, R, s) => { let k = 0; const N = Math.ceil(3 * R / L) + 1; for (let n = -N; n <= N; n++) k += G(x - p - 2 * n * L, R) + s * G(x + p - 2 * n * L, R); return k }
   const kx = (x, y, p, q, R) => mir(x, p, W, R, -1) * mir(y, q, H, R, 1), ky = (x, y, p, q, R) => mir(x, p, W, R, 1) * mir(y, q, H, R, -1)
-  const go = (s, x, y) => { const R = s[0]; let a = x, b = y; for (let i = 1; i < s.length; i += 4) { if (s[i + 2]) a += s[i + 2] * kx(x, y, s[i], s[i + 1], R); if (s[i + 3]) b += s[i + 3] * ky(x, y, s[i], s[i + 1], R) } return [a, b] }
+  const lin = (x, p, L, R) => { let k = 0; const N = Math.ceil(3 * R / L) + 1; for (let n = -N; n <= N; n++) { const a = x - p - 2 * n * L, b = x + p - 2 * n * L; k += a * G(a, R) + b * G(b, R) } return k }
+  const go = (s, x, y) => { const R = s[0]; if (s.length === 4) return [x + s[3] * lin(x, s[1], W, R) * mir(y, s[2], H, R, 1), y + s[3] * lin(y, s[2], H, R) * mir(x, s[1], W, R, 1)]
+    let a = x, b = y; for (let i = 1; i < s.length; i += 4) { if (s[i + 2]) a += s[i + 2] * kx(x, y, s[i], s[i + 1], R); if (s[i + 3]) b += s[i + 3] * ky(x, y, s[i], s[i + 1], R) } return [a, b] }
   const undo = (s, X, Y) => { let x = X, y = Y; for (let i = 0; i < 60; i++) { const [a, b] = go(s, x, y), e = a - X, f = b - Y; x -= e; y -= f; if (e * e + f * f < 1e-18) break } return [x, y] }
   /** the steps that take the places held, P = [[x, y], ...] (1 or 2), to Q */
   function pull(P, Q, R) {
@@ -216,7 +219,22 @@ export function space(W, H) {
     }
     return out
   }
-  return { go, undo, pull, to: (S, x, y) => { for (const s of S) [x, y] = go(s, x, y); return [x, y] }, back: (S, x, y) => { for (let i = S.length - 1; i >= 0; i--) [x, y] = undo(S[i], x, y); return [x, y] } }
+  /** The lens of two fingers that go from P to Q: its centre is the middle between them (and goes with it), its width their distance, its dioptre how
+   *  far they open (a magnifying glass) or close (the opposite): what lies in the middle gets as much larger as the distance of the fingers. */
+  function lens(P, Q) {
+    const mid = A => [(A[0][0] + A[1][0]) / 2, (A[0][1] + A[1][1]) / 2], half = A => Math.max(1, Math.hypot(A[0][0] - A[1][0], A[0][1] - A[1][1]) / 2)
+    const c = mid(Q), r = half(P), end = half(Q) / r, out = pull([mid(P)], [c], r), h = .5
+    // three places in the middle tell how much larger it is by now; the edges of the screen, which stay, work against the lens and push its middle
+    let T = [c, [c[0] + h, c[1]], [c[0], c[1] + h]]; const put = s => { out.push(s); T = T.map(p => go(s, ...p)) }
+    for (let n = 0; n < 60; n++) {
+      const z = Math.sqrt(Math.max(1e-9, (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]))) / h, a = Math.max(-.2, Math.min(.2, end / z - 1)); if (Math.abs(a) < 1e-3) break
+      put([r * z, c[0], c[1], a].map(v => +v.toFixed(5))); for (const s of pull([T[0]], [c], r * z)) put(s)
+    }
+    return out
+  }
+  /** how much larger a lens step makes a small thing at x, y: the smaller one of along and across */
+  const grow = (s, x, y) => { if (s.length !== 4) return 1; const z = ((x - s[1]) ** 2 + (y - s[2]) ** 2) / s[0] ** 2, g = s[3] * Math.exp(-z / 2); return Math.min(1 + g, 1 + g * (1 - z)) }
+  return { go, undo, pull, lens, grow, to: (S, x, y) => { for (const s of S) [x, y] = go(s, x, y); return [x, y] }, back: (S, x, y) => { for (let i = S.length - 1; i >= 0; i--) [x, y] = undo(S[i], x, y); return [x, y] } }
 }
 
 /** A plane endless in width and in height, all of it on the screen; in each direction zero = infinity, so it closes like a circle (two circles: a
@@ -240,3 +258,17 @@ export function plane(W, H, cx = W / 2, cy = H / 2, o = [0, 0], p = [0, 0]) {
     hold(u, v, x, y) { if (x != null) o[0] = u - un(lim(x, W), cx, W, p[0]); if (y != null) o[1] = v - un(lim(y, H), cy, H, p[1]) }
   }
 }
+
+/** The grid is not drawn as lines but as one dot where four cells meet. Which dots are seen: none nearer than D to one that is seen already, none
+ *  nearer than D to the edge of a thing [x, y, half its size]. P = [[x, y], ...], the more important first (see `rank`). */
+export function dots(P, D, things = []) {
+  const cell = new Map(), key = (x, y) => Math.floor(x / D) * 65536 + Math.floor(y / D)
+  return P.filter(([x, y]) => {
+    if (things.some(([a, b, r]) => Math.hypot(Math.max(0, Math.abs(x - a) - r), Math.max(0, Math.abs(y - b) - r)) < D)) return false
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if ((cell.get(key(x + i * D, y + j * D)) || []).some(o => Math.hypot(o[0] - x, o[1] - y) < D)) return false
+    const k = key(x, y); if (cell.has(k)) cell.get(k).push([x, y]); else cell.set(k, [[x, y]])
+    return true
+  })
+}
+/** Crossings i, j counted from the middle: every second one goes before the others, every fourth before those, so where it gets narrow a coarser grid is left. */
+export const rank = (i, j) => { let k = 0; while (k < 8 && !(i >> k & 1) && !(j >> k & 1)) k++; return k }

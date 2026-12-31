@@ -43,6 +43,14 @@ scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list 
 13. Nothing gets smaller than its smallest readable letter (9 dp). A pull that would do it stops there; two fingers that go on closing make the
     whole page smaller, and opening them lets the page grow back first.
 
+14. Drawing it: no lines, one dot where four cells meet (Soft:crossings, Manifold.dots). A dot nearer than 9 dp to another seen dot or to the edge of an
+    icon or letter is not seen; the coarser grid (crossings whose numbers from the middle can be halved more often) goes first. The dots are computed
+    while a finger moves the space and stay as a picture afterwards.
+15. Two fingers are a lens (Space:lens): centre = the middle between them, half their distance r = one standard deviation, dioptre = how far they
+    open. In small steps a, at most 0.2: p goes to p + a (p - c) exp(-|p - c|^2 / 2 r^2), with mirror images at the edges of the screen, then the
+    middle is pulled back under the fingers. Go on until a small thing in the middle is as much larger as the distance of the fingers.
+    Closing is the opposite lens. Under a lens things are really larger than normal (Space:enlarged), everywhere else at most 1.
+
 ## Rules
 
 - No line breaks; slope and second derivative have no jump; every place has one way back.
