@@ -2217,7 +2217,7 @@ function Wall:_gesture(ges)
     if name == "touch" then self.hand = nil end
     local g = self.hand
     if not g then
-        if name ~= "pan" and name ~= "hold_pan" and not Geom.contains(self.dimen, Geom:new{ x = pos.x, y = pos.y, w = 0, h = 0 }) then return false end
+        if not Geom.contains(self.dimen, Geom:new{ x = pos.x, y = pos.y, w = 0, h = 0 }) then return false end
         g = self:_begin(pos.x - ox, pos.y - oy)
         if name ~= "touch" then self.hand = g end
     end
