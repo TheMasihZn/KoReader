@@ -157,7 +157,7 @@ function Grid.paint(p, x, y, w, h, state, on)
     for n = 3, 2, -1 do -- as large as fits on one page
         if try(n, h) then break end
     end
-    if #pages > 1 then
+    if #pages > 1 and h >= q(4) then -- in a lower room a swipe turns the pages
         index_h = q(1)
         y = y + index_h -- the names of the groups stand at the upper end: the lower one is for what is pressed
         try(2, h - index_h)
@@ -168,10 +168,11 @@ function Grid.paint(p, x, y, w, h, state, on)
     for _i, part in ipairs(pages[state.page]) do
         local group = groups[part.group]
         local align = side == "left" and "left" or "right"
+        local named = part.y >= 0 -- a very low room has none for the name
         local hx, hw = Grid.free(part.x, part.w, cell_w, side, m.taken and function(cx) return m.taken(cx, part.y, cell_w, m.head) end)
-        p:text(_(group.title), x + hx + inset, y + part.y, hw - 2 * inset, c.text2, { size = heading.size, bold = true, align = align, middle = m.head })
+        if named then p:text(_(group.title), x + hx + inset, y + part.y, hw - 2 * inset, c.text2, { size = heading.size, bold = true, align = align, middle = m.head }) end
         local left = #group.apps - part.last
-        if left > 0 and hw >= 2 * cell_w then -- the group goes on on the next page
+        if named and left > 0 and hw >= 2 * cell_w then -- the group goes on on the next page
             p:text("+" .. left, x + hx + inset, y + part.y, hw - 2 * inset, c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
             p:hit(x + (align == "left" and hx + hw - dp(60) or hx), y + part.y, dp(60), m.head, function()
                 Grid.turn(state, 1)
@@ -191,7 +192,7 @@ function Grid.paint(p, x, y, w, h, state, on)
             end)
         end
     end
-    if #pages == 1 then return end
+    if index_h == 0 then return end
     -- the names of the groups: where one is, and the way to the others
     local here, first = {}, {}
     for n, parts in ipairs(pages) do for _i, part in ipairs(parts) do

@@ -89,7 +89,9 @@ end
 
 ---------------------------------------------------------------- the lines
 
-local points, order, at = {}, {}, 0
+--- What stands on one screen. A corridor has its own (apps/kos/corridor.lua).
+function Grid.fresh() return { points = {}, order = {}, at = 0, kept = {} } end
+Grid.now = Grid.fresh()
 local MOST = 500 -- the oldest makes room for the newest
 
 local function pixel(bb, x, y)
@@ -109,13 +111,15 @@ function Grid.point(bb, x, y, signs)
         local sx, sy = math.floor(m[1]) + dx, math.floor(m[2]) + dy
         p[i + 2] = { sx, sy, pixel(bb, sx, sy) }
     end
+    local points, order = Grid.now.points, Grid.now.order
     local close = Quantum.rows(1) * 0.4 -- two icons never stand so close: the older one is gone
     for k, o in pairs(points) do
         if math.abs(o[1] - p[1]) < close and math.abs(o[2] - p[2]) < close then points[k] = nil end
     end
     local key = math.floor(p[1]) * 65536 + math.floor(p[2])
     if not points[key] then
-        at = at % MOST + 1
+        local at = Grid.now.at % MOST + 1
+        Grid.now.at = at
         if order[at] then points[order[at]] = nil end
         order[at] = key
     end
@@ -129,8 +133,7 @@ function Grid.seat(map, x, y, size)
     return sx, sy, size * require("apps/kos/ui/manifold").scale(map, x, y, size) -- never larger than on the flat page (masih, 2026-12-31)
 end
 
-local kept = {}
-function Grid.always(id, at_t, from, to, stands) kept[id] = at_t and { at_t, from, to, stands } or nil end
+function Grid.always(id, at_t, from, to, stands) Grid.now.kept[id] = at_t and { at_t, from, to, stands } or nil end
 
 function Grid.circle(id, cx, cy, r, stands)
     local from, to = math.huge, -math.huge
@@ -182,6 +185,8 @@ local function windows(w, h)
     local function add(d)
         if d and d.x and d.w and d.h and d.w > 0 and d.h > 0 and (d.w < w or d.h < h) then out[#out + 1] = d end
     end
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if Corridor then for _i, d in ipairs(Corridor.places()) do add(d) end end -- they have lines of their own
     for i = first, #stack do
         local win = stack[i].widget
         if win.workspace then win = win.workspace end
@@ -202,23 +207,38 @@ local function windows(w, h)
 end
 
 --- `out`, `ground`: the picture for the screen and the bare background, 32 bits, as they lie in memory; `page`: what the programs
--- painted; r = the part that is new.
+-- painted; r = the part that is new. ground = nil: into the page itself, as a corridor does, whose picture is only a part of a page.
 function Grid.draw(out, ground, page, r)
-    if at == 0 and not next(kept) or not Grid.shown() then return end
+    local points, kept = Grid.now.points, Grid.now.kept
+    if Grid.now.at == 0 and not next(kept) or not Grid.shown() then return end
     local ffi, bit = require("ffi"), require("bit")
     local tobit, band, bor, rshift, floor = bit.tobit, bit.band, bit.bor, bit.rshift, math.floor
-    local o, g = ffi.cast("int32_t *", out.data), ffi.cast("int32_t *", ground.data)
-    local os, gs = tonumber(out.stride) / 4, tonumber(ground.stride) / 4
+    local o, g = ffi.cast("int32_t *", out.data), ground and ffi.cast("int32_t *", ground.data)
+    local os, gs = tonumber(out.stride) / 4, ground and tonumber(ground.stride) / 4
     local w, h = out.w, out.h
     local wide, high = out:getWidth(), out:getHeight()
     local ink = require("device").screen.night_mode and rshift(0xFCFCFC, 2) or 0
+    local plain -- the empty page as programs paint it (ui/sky.lua)
+    if not ground then
+        plain = require("apps/kos/ui/sky").turned(page) and 0 or 0xFFFFFF
+        ink = plain == 0 and rshift(0xFCFCFC, 2) or 0
+    end
     local function faint(c) -- a quarter of the way from the ground to the colour of the letters
         return bor(band(c, 0xFF000000), band(c, 0xFFFFFF) - rshift(band(c, 0xFCFCFC), 2) + ink)
     end
     local function bare(x, y)
         if x < 0 or y < 0 or x >= w or y >= h then return true end
+        if plain then
+            local p = band(o[y * os + x], 0xFFFFFF)
+            return p == plain or p == faint(plain)
+        end
         local c, s = o[y * os + x], g[y * gs + x]
         return c == s or c == faint(s)
+    end
+    local function same(now, before) -- a dot of a line may lie there meanwhile
+        if now == before or not plain then return now == before end
+        now, before = band(now, 0xFFFFFF), band(before, 0xFFFFFF)
+        return (now == plain or now == faint(plain)) and (before == plain or before == faint(plain))
     end
     local map = Grid.map()
     -- the points that are still there, each with the window it stands in
@@ -235,7 +255,7 @@ function Grid.draw(out, ground, page, r)
         local there = true
         for i = 3, #p do
             local m = p[i]
-            if not map then there = there and pixel(page, m[1], m[2]) == m[3]
+            if not map then there = there and same(pixel(page, m[1], m[2]), m[3])
             elseif i == 3 then
                 local x, y = map:toScreen(m[1], m[2])
                 if x and x >= 0 and y >= 0 and x < wide and y < high then
@@ -260,7 +280,8 @@ function Grid.draw(out, ground, page, r)
         if turned then px, py = out:getPhysicalCoordinates(x, y) end
         if px < rx or py < ry or px >= rX or py >= rY or not one and owner(x, y) ~= who then return end
         if bare(px, py) and bare(px - clear, py) and bare(px + clear, py) and bare(px, py - clear) and bare(px, py + clear) then
-            o[py * os + px] = faint(g[py * gs + px])
+            if not plain then o[py * os + px] = faint(g[py * gs + px])
+            elseif band(o[py * os + px], 0xFFFFFF) == plain then o[py * os + px] = faint(o[py * os + px]) end
         end
     end
     local half = math.max(2, floor(Quantum.px() / 2))

@@ -96,6 +96,85 @@ function QCore.blur()
 end
 
 --- A new, empty state. Call free() when done.
+---------------------------------------------------------------- a second Lua in this program (functions/corridorOwn.function)
+
+local LUA = [[
+typedef struct lua_State lua_State;
+lua_State *luaL_newstate(void);
+void luaL_openlibs(lua_State *L);
+void lua_close(lua_State *L);
+int luaL_loadbuffer(lua_State *L, const char *s, size_t n, const char *name);
+int lua_pcall(lua_State *L, int nargs, int nresults, int errfunc);
+void lua_getfield(lua_State *L, int index, const char *k);
+const char *lua_tolstring(lua_State *L, int index, size_t *n);
+void lua_pushlstring(lua_State *L, const char *s, size_t n);
+void lua_settop(lua_State *L, int index);
+]]
+local GLOBALS, DOOR = -10002, "const char *(*)(const char *, size_t, size_t *)"
+local lua, length, door, answer
+
+local Inner = {} -- one of them
+Inner.__index = Inner
+
+-- What lies on top, as text; it is taken off.
+local function top(L)
+    local p = lua.lua_tolstring(L, -1, length)
+    local text = p ~= nil and ffi.string(p, length[0]) or ""
+    lua.lua_settop(L, -2)
+    return text
+end
+
+--- Calls the global function `name`, or what was loaded, with one text. Returns true and its text, or false and the error.
+-- Never compiled: the other side calls back.
+function Inner:call(name, text)
+    if name then lua.lua_getfield(self.L, GLOBALS, name) end
+    lua.lua_pushlstring(self.L, text, #text)
+    local ok = lua.lua_pcall(self.L, 1, 1, 0) == 0
+    return ok, top(self.L)
+end
+jit.off(Inner.call)
+
+--- Reads a program, to be called next. nil and why when it is not one.
+function Inner:load(code, name)
+    if lua.luaL_loadbuffer(self.L, code, #code, "@" .. name) == 0 then return true end
+    return nil, top(self.L)
+end
+
+function Inner:free() if self.L then lua.lua_close(self.L) self.L = nil end end
+
+--- An interpreter that shares nothing with this one. serve(text) -> text answers what any of them asks through `door`.
+-- Returns it, or nil and why.
+function QCore.inner(serve)
+    if not lua then
+        ffi = require("ffi")
+        ffi.cdef(LUA)
+        length = ffi.new("size_t[1]")
+        if pcall(function() return ffi.C.luaL_newstate end) then lua = ffi.C else lua = ffi.load("libluajit.so") end
+        door = ffi.cast(DOOR, function(p, n, size)
+            answer = serve(ffi.string(p, n)) -- kept until the other side has read it
+            size[0] = #answer
+            return answer
+        end)
+    end
+    local L = lua.luaL_newstate()
+    if L == nil then return nil, "no memory" end
+    lua.luaL_openlibs(L)
+    return setmetatable({ L = L, door = QCore.address(door) }, Inner)
+end
+
+--- In there: fn(text) -> text, which asks the outer one.
+function QCore.outer(address)
+    ffi = require("ffi")
+    local ask, size = ffi.cast(DOOR, ffi.cast("uintptr_t", address)), ffi.new("size_t[1]")
+    return function(text) return ffi.string(ask(text, #text, size), size[0]) end
+end
+
+--- An address as a number that both understand, and the picture that lies there.
+function QCore.address(p) return ffi.cast("uint64_t", ffi.cast("uintptr_t", p)) end
+function QCore.picture(address, stride, w, h, kind)
+    return require("ffi/blitbuffer").new(w, h, kind, ffi.cast("uint8_t *", ffi.cast("uintptr_t", address)), stride)
+end
+
 function QCore.new() return setmetatable({ s = lib.qcore_new(), used = ffi.new("size_t[1]") }, QCore) end
 
 function QCore:free()
