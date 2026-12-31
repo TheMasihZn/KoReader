@@ -52,6 +52,16 @@ local steps = {
         end
         local W, H = wall.whole.w, wall.whole.h
         if W < 0.75 * H or W > 1.33 * H then check(first.mate == wall.sheets[2].id or wall.sheets[2].mate == first.id, "two halves make one square") end
+        if first.mate then -- others came between the two halves: the way back leads to the one that was open
+            local old, at = wall.place, wall.by[first.mate]
+            local s_, one, S = at.s, wall.by[first.id], wall.wall.S
+            at.s = (one.s + S / 2) % S
+            wall:ahead(first)
+            wall:_grown()
+            check(math.abs((wall.s - one.s + S / 2) % S - S / 2) <= one.w, "halves that lie apart: it stands before the one that was open")
+            at.s, wall.place = s_, old
+            wall:_lay()
+        end
         check(wall.measured, "the resources stand above")
         shot("two")
         do -- nothing is cut by the strip above or by the edges, and no icon lies on another

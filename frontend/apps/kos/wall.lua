@@ -388,6 +388,7 @@ function Wall:ahead(p)
     self.last = p.id
     local at = self.by[p.id]
     local mate = at and p.mate and self.by[p.mate]
+    if mate and (abs(wrap(mate.s - at.s, self.wall.S)) > (at.w + mate.w) / 2 + self.cell or abs(wrap(mate.t - at.t, self.wall.T)) > (at.h + mate.h) / 2 + self.cell) then mate = nil end -- others stand between them: only this one
     if mate then at = { w = abs(wrap(mate.s - at.s, self.wall.S)) + (at.w + mate.w) / 2, s = at.s + wrap(mate.s - at.s, self.wall.S) / 2, t = at.t + wrap(mate.t - at.t, self.wall.T) / 2, h = max(at.h, mate.h) } end -- two that fill a square
     if at then
         local dx, dy = self:_clear(at.w, at.h)
