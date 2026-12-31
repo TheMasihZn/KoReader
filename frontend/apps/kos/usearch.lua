@@ -198,7 +198,7 @@ Search.openItem = openItem
 -- pause in typing (0.4 s) and the box is reopened with the same text.
 ---------------------------------------------------------------------------
 
-local dialog, pending_query
+local pending_query -- Search.dialog: the open one; each corridor has its own (apps/kos/corridor.lua)
 
 local fitting = {} -- the height of the screen -> how many hits fit
 
@@ -207,7 +207,7 @@ function Search.show(query)
     local InputDialog = require("ui/widget/inputdialog")
     local _ = require("gettext")
     query = query or ""
-    if dialog then UIManager:close(dialog); dialog = nil end
+    if Search.dialog then UIManager:close(Search.dialog); Search.dialog = nil end
     local rows = {}
     local Device = require("device")
     local Screen = Device.screen
@@ -221,7 +221,7 @@ function Search.show(query)
             rows[#rows + 1] = {{
                 text = it.name .. "   (" .. (names[it.name] > 1 and it.folder or it.label or "") .. ")",
                 callback = function()
-                    UIManager:close(dialog); dialog = nil
+                    UIManager:close(Search.dialog); Search.dialog = nil
                     openItem(it)
                 end,
             }}
@@ -231,7 +231,7 @@ function Search.show(query)
         rows[1] = {{ text = string.format(_("Type %d or more characters"), Search.minChars()), enabled = false }}
     end
     local hits = #rows
-    rows[#rows + 1] = {{ text = _("Close"), callback = function() UIManager:close(dialog); dialog = nil end }}
+    rows[#rows + 1] = {{ text = _("Close"), callback = function() UIManager:close(Search.dialog); Search.dialog = nil end }}
     local this
     this = InputDialog:new{
         title = _("Search"),
@@ -254,13 +254,13 @@ function Search.show(query)
         this:free()
         return Search.show(query)
     end
-    dialog = this
+    Search.dialog = this
     UIManager:show(this)
     this:onShowKeyboard()
 end
 
 function Search._rebuild()
-    if dialog and pending_query and Search.shouldRun(pending_query) then
+    if Search.dialog and pending_query and Search.shouldRun(pending_query) then
         Search.show(pending_query)
     end
 end

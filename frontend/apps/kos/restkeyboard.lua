@@ -79,7 +79,10 @@ end
 --- What the keyboard types into while no text field is open.
 local sink = setmetatable({ no_word_forms = true, addChars = function(_self, text)
     if not text or not text:match("%S") then return end
-    UI():nextTick(function() require("apps/kos/usearch").show(text) end)
+    local Corridor = package.loaded["apps/kos/corridor"]
+    local s = Corridor and Corridor.inFront()
+    local function search() require("apps/kos/usearch").show(text) end
+    UI():nextTick(function() if s and not s.ended then s:run(search) else search() end end)
 end, onCloseKeyboard = function() Rest.toggle() end }, { __index = function(_t, key)
     if type(key) == "string" and key:match("^%l+%u%a*$") and not key:match("^char") then return function() end end
 end })

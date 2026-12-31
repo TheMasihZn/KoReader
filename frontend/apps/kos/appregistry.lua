@@ -284,6 +284,11 @@ function AppRegistry:launch(app, opts)
             return
         end
     end
+    if not (opts and opts.check) and G_reader_settings:isTrue("kos_corridor_windows") and require("apps/kos/corridor").wraps(app) then
+        if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end
+        require("apps/kos/corridor").open{ app = app, target = split }
+        return true
+    end
     if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end
     local Debugger = require("apps/kos/debugger")
     if Debugger.isDisabled(app.id) then

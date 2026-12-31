@@ -79,6 +79,13 @@ local function desktopMenu(fx, fy)
         G_reader_settings:saveSetting("kos_win_pictures", not pictures)
         UIManager:setDirty("all", "full")
     end)
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if not (Corridor and Corridor.current()) then -- a choice for the mother
+        local each = G_reader_settings:isTrue("kos_corridor_windows")
+        rows[#rows + 1] = row(each and _("Open programs in plain windows") or _("Open each program in a corridor of its own"), function()
+            G_reader_settings:saveSetting("kos_corridor_windows", not each)
+        end)
+    end
     rows[#rows + 1] = row(_("Open windows"), function() require("apps/kos/windows").showSwitcher() end)
     rows[#rows + 1] = row(_("Turn off the Windows look"), function()
         G_reader_settings:saveSetting("kos_win_look", false)

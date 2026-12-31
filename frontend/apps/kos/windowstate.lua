@@ -78,6 +78,8 @@ end
 
 function WindowState.set(app_id, p)
     G_reader_settings:saveSetting("kos_place_" .. app_id, p)
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if Corridor and Corridor.current() then return end -- the log is about the device's own windows
     local s = log()
     if not s then return end
     local ok, err = pcall(s.commit, s, { { op = "set", path = path(app_id), new = WindowState.toFrame(p) } })

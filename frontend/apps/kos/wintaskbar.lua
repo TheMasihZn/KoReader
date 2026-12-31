@@ -192,14 +192,14 @@ local function holdEntry(e)
 end
 
 -- One timer for all bars: at each full minute the bar on screen is redrawn, so the clock stays right.
-local current, ticking
+local ticking -- Taskbar.current: the bar painted last; each corridor has its own (apps/kos/corridor.lua)
 function Taskbar.onScreen()
     if Taskbar.hosted then return (require("ui/dock").reserved_bottom or 0) > 0 end
-    return current ~= nil and G_reader_settings:nilOrTrue("kos_navbar")
+    return Taskbar.current ~= nil and G_reader_settings:nilOrTrue("kos_navbar")
 end
 
 function Taskbar.repaint()
-    local UIManager = require("ui/uimanager")
+    local UIManager, current = require("ui/uimanager"), Taskbar.current
     local stack = UIManager._window_stack or {}
     if current and current.host then current.host:refresh() end
     for i = Taskbar.hosted and 0 or #stack, 1, -1 do -- the bar painted last belongs to the topmost full-screen window
@@ -221,7 +221,8 @@ function Taskbar.repaint()
 end
 
 local function tick()
-    Taskbar.repaint()
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if Corridor then Corridor.everywhere(Taskbar.repaint) else Taskbar.repaint() end
     require("ui/uimanager"):scheduleIn(60 - tonumber(os.date("%S")), tick)
 end
 
@@ -230,7 +231,7 @@ local function barClass()
     if Bar then return Bar end
     Bar = Style.panel():extend{}
     function Bar:draw(p)
-        current = self
+        Taskbar.current = self
         if not ticking then
             ticking = true
             require("ui/uimanager"):scheduleIn(60 - tonumber(os.date("%S")), tick)
