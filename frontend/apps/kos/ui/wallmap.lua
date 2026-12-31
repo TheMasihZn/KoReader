@@ -18,8 +18,10 @@ with at least three derivatives for p >= 4. edge = the part of the width that is
         wall.S, T, cols, rows, sheets    each sheet with s, t: its middle
         wall:place(i), wall:at(s, t)     the middle of a cell; what stands at a place: { sheet, dx, dy } from its middle, or { i }, or {}
     WallMap.near(wall, s, t)             1 where a sheet stands straight ahead, 0 far from every one, smooth between
-    WallMap.view(wall, s, t, W, H, bend) to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1
+    WallMap.view(wall, s, t, W, H, bend) to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1, or
+                                         what a lens makes of it
     WallMap.bend(shapes, W, H, quick)    what is pinned stays, all else bends around it (Manifold.soft): toSource(x, y), forward(u, v)
+    WallMap.magnify(x, y, r, goal, W, H, under)   the lens of two fingers, before the bend of the pins: the same, and gain(u, v)
 
 Pure. Test: luajit tools/corridor/wallmap_test.lua. Function: endlessWall.
 ]]
@@ -160,7 +162,7 @@ function WallMap.view(wall, s, t, W, H, bend)
     end
     -- masih's rule: icons are not deformed; they are as much smaller as their quantum is squeezed: the smallest stretch in four directions, at most 1
     function V.scale(ds, dt, size)
-        local r, k = size / 2, 1
+        local r, k = size / 2, bend and bend.gain and max(1, bend.gain(cx + X.x(ds), cy + Y.x(dt))) or 1 -- larger only under a lens
         local d = r * math.sqrt(0.5)
         for i = 1, 4 do
             local a, b = i == 1 and r or i == 2 and d or i == 3 and 0 or -d, i == 1 and 0 or i == 3 and r or d
@@ -234,6 +236,40 @@ function WallMap.bend(shapes, W, H, quick)
         local wide = abs(X[k + 1] - X[k]) + abs(Y[l] - Y[k]) + abs(X[l + 1] - X[l]) + abs(Y[l + 1] - Y[k + 1]) + abs(X[l] - X[k]) + abs(Y[k + 1] - Y[k])
         if not quick and wide > 5.5 * step then return back(u, v, x, y) end
         return x, y
+    end
+    return B
+end
+
+---------------------------------------------------------------- the lens of two fingers
+
+--- masih, 2026-12-31: zooming lays a lens on the table; its middle is what lies between the fingers, its length and dioptre come from the gesture.
+-- x, y = its middle on the screen, r = how far it reaches, goal = how many times larger the middle is (below 1: the opposite lens). The curve
+-- itself is Space:lens (ui/manifold.lua); the edges of the screen stay. `under` = the bend of the pins, which comes after it, or nil.
+-- mesh(step) = { [2 k], [2 k + 1] }: the places it comes from, every `step` pixels, for whole pictures.
+function WallMap.magnify(x, y, r, goal, W, H, under)
+    local space = require("apps/kos/ui/manifold").space({ x = 0, y = 0, w = W, h = H })
+    x, y = max(1, min(W - 1, x)), max(1, min(H - 1, y))
+    local steps = space:lens({ { x - r, y }, { x + r, y } }, { { x - r * goal, y }, { x + r * goal, y } })
+    local B = { W = W, H = H, under = under, lens = true }
+    function B.gain(u, v) return space:enlarged(steps, u, v) end
+    function B.forward(u, v)
+        if u < 0 or u > W or v < 0 or v > H then return u, v end
+        u, v = space:toScreen(u, v)
+        if under then return under.forward(u, v) end
+        return u, v
+    end
+    function B.toSource(a, b)
+        a, b = max(0, min(W, a)), max(0, min(H, b))
+        if under then a, b = under.toSource(a, b) end
+        return space:toSource(a, b)
+    end
+    function B.mesh(step)
+        local nx, ny, t = ceil(W / step), ceil(H / step), {}
+        for j = 0, ny do for i = 0, nx do
+            local k = 2 * (j * (nx + 1) + i)
+            t[k], t[k + 1] = space:toSource(i * step, j * step) -- a little beyond the edge the mirror images go on
+        end end
+        return t, nx, ny
     end
     return B
 end

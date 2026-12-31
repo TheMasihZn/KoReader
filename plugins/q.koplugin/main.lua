@@ -47,7 +47,13 @@ local PUBLISH_INTERVAL = 30 -- seconds
 local SLICE = time.ms(40) -- longest look at the files in one go
 local QUIET = 4 -- seconds without a touch before it publishes
 local SYNC_COOLDOWN = 15 -- minimum seconds between automatic async Drive dispatches
-local CHUNK = 64 * 1024
+local CHUNK = 16 * 1024
+
+local slice, slice_of -- when the watch began to work, and its coroutine while it runs
+--- Called between two files or pieces of one: the watch gives the screen its turn. Whoever else reads Q goes on at once.
+local function rest()
+    if slice_of and coroutine.running() == slice_of and time.now() - slice > SLICE then coroutine.yield() end
+end
 
 -- file system adapter for QTree (lfs + streaming md5)
 local fs = {}
@@ -66,6 +72,7 @@ function fs.walk(root, cb)
                     if not QTree.isMeta(rel) and not QTree.isSdr(rel) and not QTree.isVolatileAppCache(rel) then scan(path, rel) end
                 elseif attr and attr.mode == "file" then
                     if not QTree.isSdr(rel) and not QTree.isVolatileAppCache(rel) then cb(rel, attr.size, attr.modification) end
+                    rest()
                 end
             end
         end
@@ -81,6 +88,7 @@ function fs.md5(path)
         local chunk = f:read(CHUNK)
         if not chunk then break end
         update(chunk)
+        rest()
     end
     f:close()
     return update()
@@ -109,40 +117,25 @@ function Q:init()
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
     if self.ui.addFileDialogButtons then require("apps/kos/qshare").addButton(self.ui) end
-    -- Looking at every file of Q takes long on a slow phone (17 s for 900 files on an emulator), so the watch does it in
-    -- slices between which touches are answered, and then rests ten times as long as it worked.
+    -- Reading Q takes long on a slow phone (20 s for 634 files on an emulator), so the watch does it in slices between which
+    -- touches are answered, and then rests ten times as long as it worked.
     self.publish_task = function()
         if touching() then return self:schedule(QUIET) end
-        if not self.looking then
-            local list, spent = {}, 0
-            local work = coroutine.wrap(function()
-                local t = time.now()
-                fs.walk(self.root, function(rel, size, mtime)
-                    list[#list + 1] = { rel, size, mtime }
-                    if time.now() - t > SLICE then
-                        spent = spent + time.now() - t
-                        coroutine.yield()
-                        t = time.now()
-                    end
-                end)
-                spent = spent + time.now() - t
-                return list
-            end)
-            self.looking = function()
-                local found = work()
-                return found, time.to_s(spent)
-            end
-        end
-        local list, spent = self.looking()
-        if not list then return self:schedule(0.05) end
+        self.looking = self.looking or { spent = 0, work = coroutine.create(function() return self:publish() end) }
+        local look = self.looking
+        slice, slice_of = time.now(), look.work
+        local ok, _m, _s, delta = coroutine.resume(look.work)
+        look.spent = look.spent + time.now() - slice
+        slice_of = nil
+        if coroutine.status(look.work) ~= "dead" then return self:schedule(0.05) end
         self.looking = nil
-        local _m, _s, delta = self:publish(list)
+        if not ok then logger.warn("Q: not published:", _m) end
         -- Share and download ASAP: trigger async Drive upload+pull on startup or any file change
         if self:syncAsap() and (delta ~= nil or not self._startup_synced) then
             self._startup_synced = true
             self:triggerAsapTransport()
         end
-        self:schedule(math.max(PUBLISH_INTERVAL, 10 * spent))
+        self:schedule(math.max(PUBLISH_INTERVAL, 10 * time.to_s(look.spent)))
     end
     self:schedule(2) -- start sharing & downloading ASAP after launch
 end
@@ -629,8 +622,8 @@ function Q:appendUpdateScripts(diff, fingerprint)
 end
 
 --- Scans Q and publishes manifest, presence, and append-only ledger/update scripts.
--- list: the files as fs.walk found them, when somebody has looked already. Returns manifest, stats, delta_info or nil, error.
-function Q:publish(list)
+-- Returns manifest, stats, delta_info or nil, error.
+function Q:publish()
     local ok, err = util.makePath(self:sessionDir())
     if not ok then
         logger.warn("Q: cannot create", self:sessionDir(), err)
@@ -638,14 +631,13 @@ function Q:publish(list)
     end
     self:seedTransport()
     local dir = self:sessionDir()
-    local prev_manifest = QTree.parse(util.readFromFile(dir .. "/manifest.tsv", "rb") or "")
     local cache_settings = LuaSettings:open(DataStorage:getSettingsDir() .. "/q_hashcache.lua")
     local cache = cache_settings:readSetting("files", {})
     local t0 = os.time()
-    local manifest, stats = QTree.scan(list and {
-        md5 = fs.md5, walk = function(_root, cb) for _i, f in ipairs(list) do cb(f[1], f[2], f[3]) end end,
-    } or fs, self.root, cache, t0)
+    local manifest, stats = QTree.scan(fs, self.root, cache, t0)
     local settings_hashes = self:settingsHashes(cache)
+    -- read only now: from here on nothing rests, so nobody else can publish the same change in between
+    local prev_manifest = QTree.parse(util.readFromFile(dir .. "/manifest.tsv", "rb") or "")
     cache_settings:saveSetting("files", cache)
     cache_settings:flush()
     local fp = QTree.fingerprint(manifest, md5string)

@@ -63,7 +63,7 @@ $CommonFlags = @(
     "--exclude", "/koreader/settings.reader.lua*", "--exclude", "/koreader/settings/**", "--exclude", "/koreader/cache/**",
     "--exclude", "/koreader/history/**", "--exclude", "/koreader/history.lua*", "--exclude", "/koreader/docsettings/**",
     "--exclude", "/koreader/ota/**", "--exclude", "/koreader/clipboard/**", "--exclude", "/koreader/crash*.log",
-    "--exclude", "/koreader/unified.lua",
+    "--exclude", "/koreader/unified.lua", "--exclude", "/koreader/corridors/**", "--exclude", "/koreader/source/**",
     # UniOS Connect's layout and run log, packages (apps/kos/pieces.lua) and half files stay out
     "--exclude", "/.q/state/layout/**", "--exclude", "/.q/state/run/**",
     "--exclude", "/packages/**", "--exclude", "/.q/settings/*.new", "--exclude", "/masterRecord/*.new",

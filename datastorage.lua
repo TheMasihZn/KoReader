@@ -46,18 +46,19 @@ function DataStorage:getDataDir()
     if os.getenv("KO_HOME") then
         data_dir = os.getenv("KO_HOME")
     elseif isAndroid then
-        -- One KOReader: UniOS uses the default folder of a plain KOReader, whatever the app is called.
-        -- The folders of the former second instances are copied in once and stay where they are (koreaderunify.lua).
+        -- One KOReader, in Q (masih, 2026-12-31): apart from a plain KOReader installed beside UniOS, which has <storage>/koreader.
+        -- What UniOS kept there until now is copied once (koreaderunify.lua); the old folder stays as it is and is not used any more.
         local ext_root = android.getExternalStoragePath()
-        data_dir = ext_root .. "/koreader"
-        local former = DataStorage.formerDataDirs(ext_root)
-        -- KOReader inside Q (masih, 2026-12-22: Q at the root of the storage, KOReader inside it).
-        -- Used once /sdcard/Q/koreader exists; nothing is moved here, so until then /sdcard/koreader stays.
-        if lfs and lfs.attributes(ext_root .. "/Q/koreader", "mode") == "directory" then
-            -- sync may have brought that folder from another device: what this one had comes along first
-            table.insert(former, 1, data_dir)
-            data_dir = ext_root .. "/Q/koreader"
+        local plain = ext_root .. "/koreader"
+        local q = ext_root .. "/Q"
+        if lfs and lfs.attributes(q, "mode") ~= "directory" and lfs.attributes(plain .. "/Q", "mode") == "directory" then
+            q = plain .. "/Q" -- the layout of 2026-12-21: this device has its Q there
         end
+        data_dir = q .. "/koreader"
+        -- What was gathered in the plain folder already holds the folders of the former second instances.
+        local gathered = lfs and lfs.attributes(plain .. "/unified.lua", "mode") == "file"
+        local former = gathered and {} or DataStorage.formerDataDirs(ext_root)
+        table.insert(former, 1, plain)
         if lfs then
             local ok, err = pcall(function()
                 require("koreaderunify").run(data_dir, former, lfs, { { "/sdcard", ext_root } })

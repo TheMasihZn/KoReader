@@ -125,6 +125,13 @@ Only the mother has the open book, the keyboard and Android's screens (IntelliJ,
 
 Code: `apps/kos/corridor.lua`; how it works: `functions/corridors.function`. Test: `tools/windowTests/run.sh corridor`.
 
+Each such window is a sandbox: a second UniOS in the same program, loaded from `Q/koreader/source`, with memory, errors and files of
+its own. It starts with your settings; what is changed in it stays in `Q/koreader/corridors/<name>/`. No APK is needed. Android's own
+apps can't run in it; for them there is the Sandbox. There is one of each device (screen, microphone, light, network services): the
+mother has it and passes it on. A crash in C code ends all of them.
+
+Code: `apps/kos/corridorown.lua`, `corridorinner.lua`; `functions/corridorOwn.function`. Test: `tools/windowTests/run.sh corridorown`.
+
 ## The window bar
 
 The bar with the title and the buttons lies at the bottom of every window, in reach of the thumb, and is what you drag to

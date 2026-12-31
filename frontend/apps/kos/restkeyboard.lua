@@ -79,6 +79,9 @@ end
 --- What the keyboard types into while no text field is open.
 local sink = setmetatable({ no_word_forms = true, addChars = function(_self, text)
     if not text or not text:match("%S") then return end
+    local Own = package.loaded["apps/kos/corridorown"]
+    local own = Own and Own.inFront()
+    if own then own:ask("search", text) return own:turn() end
     local Corridor = package.loaded["apps/kos/corridor"]
     local s = Corridor and Corridor.inFront()
     local function search() require("apps/kos/usearch").show(text) end
