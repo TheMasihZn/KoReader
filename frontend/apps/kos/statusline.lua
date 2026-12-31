@@ -139,12 +139,12 @@ function StatusLine.paint(p, w)
     end
     if #require("ui/widget/notification"):getPastMessages() > 0 then p:hit(said.x, said.y, said.w, said.h, showPast).line = true end
 
-    local icon = p:beside(look)
+    local icon = math.min(p:beside(look), asks.h) -- in the middle of its cell, no higher than the line; the words begin in the next cell
     for _i, app in ipairs(Style.apps()) do
-        if app.id == "alm" then p:app(app, asks.x + edge, asks.y + math.floor((asks.h - icon) / 2), icon) break end
+        if app.id == "alm" then p:app(app, asks.x + math.floor((h - icon) / 2), asks.y + math.floor((asks.h - icon) / 2), icon) break end
     end
     local text = StatusLine.now.alm and StatusLine.oneLine(StatusLine.now.alm.answer.verdict .. " · " .. StatusLine.now.alm.answer.advice) or "ALM"
-    local x = edge + icon + edge
+    local x = h + edge
     line(asks, text, c.text, x, asks.w - x - edge)
     p:hit(asks.x, asks.y, asks.w, asks.h, function()
         if not StatusLine.now.alm then return newAnswer() end

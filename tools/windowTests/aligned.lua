@@ -83,6 +83,10 @@ function A.off()
             out[#out + 1] = s
         end
     end
-    return out, n
+    local rows = {} -- from top to bottom: icons whose middle is on no line and in no middle of a row or of half a row
+    for _i, s in ipairs(list) do
+        if s.kind == "icon" and mod(s.y + s.h / 2, q / 4) > TOL then rows[#rows + 1] = s end
+    end
+    return out, n, rows
 end
 return A

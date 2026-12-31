@@ -182,7 +182,13 @@ local function step()
         Aligned.record(shown(before))
         UIManager:setDirty("all", "ui")
         UIManager:forceRePaint()
-        local off, all = Aligned.off()
+        local off, all, rows = Aligned.off()
+        if #rows > 0 then
+            local r = {}
+            for i, t in ipairs(rows) do r[i] = ("%s %d,%d %d"):format(t.text:match("[^/]*$"):sub(1, 24), t.x, t.y, t.h) end
+            check(#rows <= math.max(1, job[1] == "desktop" and 14 or DRAWN[job[1]] or 0), job[1] .. ": rows out of line: " .. table.concat(r, " | "):sub(1, 200))
+            log("OFFROW", job[1], #rows, table.concat(r, " | "))
+        end
         local names = {}
         for i, t in ipairs(off) do names[i] = ("%s %s %d,%d %dx%d %s"):format(t.kind, t.text:gsub("%s+", " "):match("[^/]*$"):sub(1, 30), t.x, t.y, t.w, t.h, t.why) end
         check(#off <= (DRAWN[job[1]] or 0), ("%s: %d of %d stand beside the grid: %s"):format(job[1], #off, all, table.concat(names, " | "):sub(1, 200)))

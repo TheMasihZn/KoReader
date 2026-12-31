@@ -142,6 +142,9 @@ function Grid.paint(p, x, y, w, h, state, on)
     local room = x + w - line + inset
     whole = math.max(1, math.floor(room / q(2))) * q(2)
     if whole <= room then x, w = line, whole end
+    local top = require("apps/kos/ui/grid").near(p.y + y) - p.y -- and whole rows
+    h = require("apps/kos/ui/grid").down(y + h - top + 1)
+    y = top
     local m, pages, cols
     local side = state.side or require("apps/kos/ui/focus").hand()
     local function try(n, room) -- a program is n x n quanta
