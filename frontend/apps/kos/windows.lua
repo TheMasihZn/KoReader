@@ -83,10 +83,10 @@ local function raiseWidget(widget)
     if type(stack) == "table" then
         for i, entry in ipairs(stack) do
             if entry.widget == widget then
-                if i ~= #stack then
-                    table.remove(stack, i)
-                    table.insert(stack, entry)
-                end
+                table.remove(stack, i)
+                local at = #stack + 1
+                while not widget.toast and at > 1 and stack[at - 1].widget.toast do at = at - 1 end -- under what always lies on top, as UIManager:show: the taskbar is painted and touched there
+                table.insert(stack, at, entry)
                 UIManager:setDirty(widget, "full")
                 return true
             end

@@ -32,7 +32,9 @@ add(function() ws():hidePane(B) end) add(function() check(R.dimen.h>SH*0.7,"book
 add(function() check(SS.rectOf(R),"book placed again") for _,p in ipairs(ws():allPanes()) do p:close(true) end end)
 add(function() check(R.dimen.w==SW,"book full after closing") A=open("studio",{place="left"}) R:handleEvent(Event:new("Home")) end) add(function() end) add(function() end)
 -- the desktop / Files / a book opened from the dock
-add(function() shot("home") W.raise(A) end) add(function() end)
+local strip -- like the one that paints the taskbar and takes its touches: it lies over every window, a raised one too
+add(function() shot("home") strip=require("ui/widget/widget"):new{toast=true,invisible=true,dimen=Geom:new{x=0,y=0,w=0,h=0},paintTo=function() end} U:show(strip) W.toFront(U._window_stack[1].widget) check(U._window_stack[#U._window_stack].widget==strip,"a raised window stays under the strip")
+ W.raise(A) check(U._window_stack[#U._window_stack].widget==strip and U._window_stack[#U._window_stack-1].widget==ws(),"and the workspace, in front of the others") U:close(strip) end) add(function() end)
 add(function() shot("home-dock") do local z={} for _,w in ipairs(U._window_stack) do z[#z+1]=tostring(w.widget.name or w.widget.title or "?") end L("stack "..table.concat(z,",").." front "..tostring(ws() and ws():isInFront()).." root "..tostring(ws() and ws().root)) end filemanagerutil=require("apps/filemanager/filemanagerutil") if FM.instance then FM.instance:openFile("/tmp/windowTests/books/long.txt") else L("no FM") end end) add(function() end) add(function() end) add(function() end)
 add(function() R=rd() local r=R and SS.rectOf(R) shot("book-from-dock") check(r and ws():isInFront(),"opened book beside the dock "..sz(r)) if R then R:handleEvent(Event:new("Home")) end end) add(function() end) add(function() end)
 -- full-screen app behind docks
