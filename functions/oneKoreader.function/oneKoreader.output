@@ -13,3 +13,4 @@
 {"files":{"data/a":"xx"},"waiting":["$MAIN/data/b","$MAIN/data/c"]}
 {"files":{"settings.reader.lua":{"font":22,"theme":"dark"},"settings.reader.lua.before-unify":{"font":22}},"waiting":[]}
 {"files":[],"waiting":[]}
+{"files":{"history.lua":[{"file":"/b/1.epub","time":5}],"settings.reader.lua":{"font":22}},"waiting":["$MAIN/icons/a.svg"]}

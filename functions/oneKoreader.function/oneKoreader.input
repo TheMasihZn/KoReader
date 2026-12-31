@@ -13,3 +13,4 @@
 {"main":{},"atStart":2,"old":[{"data/a":"xx","data/b":"yy","data/c":"zz"}]}
 {"main":{"settings.reader.lua":{"font":22}},"starts":2,"old":[{"settings.reader.lua":{"theme":"dark"}}]}
 {"old":[]}
+{"main":{},"seconds":-1,"old":[{"history.lua":[{"file":"/b/1.epub","time":5}],"icons/a.svg":"xx","settings.reader.lua":{"font":22}}]}

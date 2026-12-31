@@ -35,6 +35,7 @@ end
 function RUN.oneKoreader(case)
     local Unify = dofile("koreaderunify.lua")
     if case.atStart then Unify.AT_START = case.atStart end
+    if case.seconds then Unify.AT_TIME = case.seconds end
     local root = os.tmpname(); os.remove(root); lfs.mkdir(root)
     local main, sources = root .. "/main", {}
     local function out(s) return type(s) == "string" and swap(swap(s, main, "$MAIN"), root .. "/", "$") or s end
