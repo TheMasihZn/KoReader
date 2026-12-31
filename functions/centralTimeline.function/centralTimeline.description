@@ -1,0 +1,13 @@
+Lays all chats of one person on one round timeline: message by message with knots, strands that leave it and come back, loose ones hanging outside.
+
+Why: masih, 2026-12-31: one person led all these chats at once and jumped from one to the other. So the snapshots must lie over each other, one must be able to say from here in this
+snapshot to there in that one, see what was simultaneous and get the conversation of that one person out of it; everything on one timeline, round as the Sacred Timeline in Loki, out of
+our own formulas. Its beginning and its end are not joined yet, so there is a small mismatch. A strand that is not tied in hangs outside, ready to be pruned; a click ties it in.
+It is the disk around the black hole that the pages of the system lie on; in the hole one sees the graphs of the processes.
+
+- Kind: code
+- Code: frontend/apps/kos/centraltimeline.lua, tests/kos/centraltimelinetest.lua
+- Uses: frontend/apps/kos/mathc.lua (the language of the .formulas), the law for lanes from the thread about masih's physics (waiting for masih's yes)
+- Used by: the endless table (functions/endlessWall.function); the IntelliJ plugin "UniOS Formulas and Cluster" (IntellijCommunityAndroid, ideplugin/cluster, package timeline), which runs this same file with LuaJ
+- Translations: none
+- Check: luajit tests/kos/centraltimelinetest.lua; ideplugin/cluster/test.sh [<folder of snapshots>] in IntellijCommunityAndroid

@@ -140,6 +140,62 @@ w("old/koreader/Q/.q/x", "q")
 check(start("old") == root .. "/old/koreader/Q/koreader", "a device with its Q inside keeps that Q")
 check(start("fresh") == root .. "/fresh/Q/koreader" and not lfs.attributes(root .. "/fresh/koreader"), "a fresh phone: only Q")
 
+-- UniOS ended while it saved its settings: only the copy beside them is left
+w("cut/koreader/settings.reader.lua.old", 'return { ["font"] = 26 }')
+check(start("cut") == root .. "/cut/Q/koreader" and dofile(root .. "/cut/Q/koreader/settings.reader.lua").font == 26, "settings from the copy beside them")
+
+-- a slow storage (time is up at once): settings, history and corridors' own settings do not wait, the program's files do
+w("late/koreader/aaa/x", "x")
+w("late/koreader/settings.reader.lua", 'return { ["font"] = 27 }')
+w("late/koreader/settings/gestures.lua", 'return { ["g"] = 1 }')
+w("late/koreader/corridors/c/settings.reader.lua", 'return { ["font"] = 12 }')
+w("late/koreader/corridors/c/settings/a.lua", 'return { ["a"] = 1 }')
+w("late/koreader/source/plugins/p.koplugin/main.lua", "main")
+local at_time = U.AT_TIME
+U.AT_TIME = -1
+start("late")
+local late = root .. "/late/Q/koreader"
+check(dofile(late .. "/settings.reader.lua").font == 27 and dofile(late .. "/settings/gestures.lua").g == 1
+    and dofile(late .. "/corridors/c/settings.reader.lua").font == 12 and dofile(late .. "/corridors/c/settings/a.lua").a == 1, "slow storage: all settings at once")
+check(not r("late/Q/koreader/source/plugins/p.koplugin/main.lua") and not r("late/Q/koreader/aaa/x"), "the rest later")
+check(U.finish(late, lfs) == 2 and r("late/Q/koreader/source/plugins/p.koplugin/main.lua") == "main" and r("late/Q/koreader/aaa/x") == "x", "also a whole folder")
+U.AT_TIME = at_time
+
+-- UniOS ended in the middle of the copy, at every single file: the settings are the first thing there, and the next start ends the work
+w("mid/koreader/aaa/x", "x")
+w("mid/koreader/history.lua", 'return { { ["time"] = 5, ["file"] = "/b.epub" } }')
+w("mid/koreader/settings.reader.lua", 'return { ["font"] = 28 }')
+w("mid/koreader/settings/gestures.lua", 'return { ["g"] = 1 }')
+w("mid/koreader/zzz.sdr/y", "y")
+local rename, all_right, cuts = os.rename, true, 0
+for at = 1, 20 do
+    local n = 0
+    os.rename = function(a, b)
+        n = n + 1
+        if n == at then error("ended") end
+        return rename(a, b)
+    end
+    local made = pcall(U.run, root .. "/mid/Q/koreader", { root .. "/mid/koreader" }, lfs)
+    os.rename = rename
+    if made then break end
+    cuts = cuts + 1
+    if at > 1 and not r("mid/Q/koreader/settings.reader.lua") then all_right = false end
+    all_right = all_right and start("mid") == root .. "/mid/Q/koreader"
+        and dofile(root .. "/mid/Q/koreader/settings.reader.lua").font == 28 and dofile(root .. "/mid/Q/koreader/settings/gestures.lua").g == 1
+        and dofile(root .. "/mid/Q/koreader/history.lua")[1].file == "/b.epub" and r("mid/Q/koreader/aaa/x") == "x" and r("mid/Q/koreader/zzz.sdr/y") == "y"
+    os.execute('rm -rf "' .. root .. '/mid/Q"')
+end
+check(cuts == 7 and all_right, "ended at any moment: the next start has everything (" .. cuts .. " moments)")
+
+-- the settings can't be written (a full storage): the old folder once more, and no other settings in Q
+w("full/koreader/settings.reader.lua", 'return { ["font"] = 29 }')
+os.rename = function(a, b) if b:match("Q/koreader/settings%.reader%.lua$") then return nil, "full" end return rename(a, b) end
+check(start("full") == root .. "/full/koreader", "a full storage: the old folder once more")
+os.rename = rename
+check(start("full") == root .. "/full/Q/koreader" and dofile(root .. "/full/Q/koreader/settings.reader.lua").font == 29, "and Q as soon as there is room")
+os.remove(root .. "/full/Q/koreader/settings.reader.lua")
+check(start("full") == root .. "/full/Q/koreader", "from then on always Q")
+
 local function leftovers(dir)
     for n in lfs.dir(dir) do if n ~= "." and n ~= ".." then
         if n:find("unifypart") then return true end

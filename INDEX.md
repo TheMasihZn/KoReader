@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (253)
+## kos modules (255)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -145,6 +145,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
 - **captions**: [frontend/apps/kos/captions.lua](frontend/apps/kos/captions.lua) — What masih says, written on every page (masih 2026-12-26: "every page I go into must have the text of what I say").
+- **centraltimeline**: [frontend/apps/kos/centraltimeline.lua](frontend/apps/kos/centraltimeline.lua) — All chats of one person on one round timeline (functions/centralTimeline.function).
 - **characters**: [frontend/apps/kos/characters.lua](frontend/apps/kos/characters.lua) — All characters there are, as symbols for an icon and as text to copy (functions/characterSet.function).
 - **chattoapp**: [frontend/apps/kos/chattoapp.lua](frontend/apps/kos/chattoapp.lua) — Chat to app: paste any chat (ChatGPT, Gemini, Claude, …) that led to a program, say what you want from it, and the OS's own LLM rebuilds that program to UniOS's standards. The res…
 - **choosefile**: [frontend/apps/kos/choosefile.lua](frontend/apps/kos/choosefile.lua) — Choosing a file, several files, a folder or a name to save under: one more instance of Files with everything it can do, plus a strip at the bottom with the name, the file types an…
@@ -351,6 +352,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wallcontrol**: [frontend/apps/kos/wallcontrol.lua](frontend/apps/kos/wallcontrol.lua) — The controls of the phone and of UniOS as things on the endless table (masih, 2026-12-31: light and the like are items there too; no two in one place, whole quanta between them, w…
 - **wallkeys**: [frontend/apps/kos/wallkeys.lua](frontend/apps/kos/wallkeys.lua) — The keyboard and the touchpad as sheets of the endless table (masih, 2026-12-31: they are programs too, with a layout of their own at the side, and can be attached to a sheet). Th…
 - **wallpages**: [frontend/apps/kos/wallpages.lua](frontend/apps/kos/wallpages.lua) — Pages of the user's programs as things of the endless table (masih, 2026-12-31 17:21: all physics simulations on the table, each in a window of its own, all of them running side b…
+- **wallring**: [frontend/apps/kos/wallring.lua](frontend/apps/kos/wallring.lua) — One step further out than the overview of the endless table (masih, 2026-12-31 21:43): the table is the surface of a black hole; who looks from it outward sees the central timelin…
 - **wallwidget**: [frontend/apps/kos/wallwidget.lua](frontend/apps/kos/wallwidget.lua) — Widgets of Android's apps as sheets of the endless table (masih, 2026-12-31: also what other programs have as widgets must be loadable beside whole programs). Android draws them a…
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
 - **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
@@ -684,6 +686,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/wallfull.lua](tools/windowTests/wallfull.lua)
 - [tools/windowTests/wallover.lua](tools/windowTests/wallover.lua)
 - [tools/windowTests/wallpages.lua](tools/windowTests/wallpages.lua)
+- [tools/windowTests/wallring.lua](tools/windowTests/wallring.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)
