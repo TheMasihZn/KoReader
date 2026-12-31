@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (250)
+## kos modules (252)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -162,6 +162,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **cursorframe**: [frontend/apps/kos/cursorframe.lua](frontend/apps/kos/cursorframe.lua) — Cursor frame: where we are, at every moment (stated by Masih, 2026-12-19).
 - **debugger**: [frontend/apps/kos/debugger.lua](frontend/apps/kos/debugger.lua) — Debugger for UniOS apps.
 - **debugsession**: [frontend/apps/kos/debugsession.lua](frontend/apps/kos/debugsession.lua) — Debug session: breakpoints, stepping, inspection, post-mortem snapshots, call profile, session log. Built on Lua's debug library (LuaJIT has it), so it needs nothing outside the a…
+- **deviceuse**: [frontend/apps/kos/deviceuse.lua](frontend/apps/kos/deviceuse.lua) — What the device uses right now, for what, and against before: the rows at the top of the overview of the endless table (masih, 2026-12-31 17:18). A tap opens the Task manager, whe…
 - **dialogplace**: [frontend/apps/kos/dialogplace.lua](frontend/apps/kos/dialogplace.lua) — A program's dialogs open where its last dialog was closed: the eye and the finger are there already, and less of the screen has to be painted again.
 - **dice**: [frontend/apps/kos/dice.lua](frontend/apps/kos/dice.lua) — Dice: a list of rolls without an end, how far its last N are from pure chance, and what that says about the next roll (functions/diceForecast.function). Pure, tested by tests/kos/…
 - **dioderectifier**: [frontend/apps/kos/dioderectifier.lua](frontend/apps/kos/dioderectifier.lua) — Half-wave rectifier: source, series resistor, diode, load R parallel C. Translated from translations/diodeRectifier/diodeRectifier.m; tests/kos/translationtest.lua compares both.
@@ -205,6 +206,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **guestwindow**: [frontend/apps/kos/guestwindow.lua](frontend/apps/kos/guestwindow.lua) — Puts something that was written for the whole screen into a window: the open book, and the Text editor.
 - **handletters**: [frontend/apps/kos/handletters.lua](frontend/apps/kos/handletters.lua) — The font of UniOS in the user's own hand (functions/myHand.function).
 - **handslots**: [frontend/apps/kos/handslots.lua](frontend/apps/kos/handslots.lua) — Made by tools/handSlots.py, which says what is what. Do not change it here.
+- **holdrow**: [frontend/apps/kos/holdrow.lua](frontend/apps/kos/holdrow.lua) — A second bar right above the first one while a finger rests (masih, 2026-12-31 17:26). It lies over nothing: it takes the row of the bar above the buttons, which the messages have…
 - **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 - **hostscreen**: [frontend/apps/kos/hostscreen.lua](frontend/apps/kos/hostscreen.lua) — Screens that are not there: each one is a window of its own on the system of whoever looks (functions/hostWindows.function).
 - **hostserver**: [frontend/apps/kos/hostserver.lua](frontend/apps/kos/hostserver.lua) — Carries UniOS's windows to a viewer on another system (functions/hostWindows.function). It listens on this device only (127.0.0.1): others reach it through a tunnel that knows who…
@@ -357,7 +359,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **winlist**: [frontend/apps/kos/winlist.lua](frontend/apps/kos/winlist.lua) — The Windows look for KOReader's full-screen lists of books and files: History, Favorites, the collections and the results of a file search. The list itself stays KOReader's Menu;…
 - **winstart**: [frontend/apps/kos/winstart.lua](frontend/apps/kos/winstart.lua) — The Windows 11 Start menu: a card above the taskbar with a search field, the apps as a grid (Pinned) or as an A to Z list (All), and power at the bottom. Swipe or use the arrows t…
 - **winstyle**: [frontend/apps/kos/winstyle.lua](frontend/apps/kos/winstyle.lua) — The Windows 11 look of UniOS: colours, icons and a small drawing kit shared by the desktop (windesktop.lua), the taskbar (wintaskbar.lua), the Start menu (winstart.lua) and the ti…
-- **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The taskbar, counted from the hand (setting kos_hand): Back, Home, the controls, the voice, the apps; Wi-Fi, battery and the clock at the far end. With the right hand Back lies at…
+- **wintaskbar**: [frontend/apps/kos/wintaskbar.lua](frontend/apps/kos/wintaskbar.lua) — The taskbar, counted from the hand (setting kos_hand): Back, the controller, the controls, the voice, the apps; Wi-Fi, battery and the clock at the far end. With the right hand Ba…
 - **wintitlebar**: [frontend/apps/kos/wintitlebar.lua](frontend/apps/kos/wintitlebar.lua) — The Windows 11 style title bar of every app window: the app's icon and name on the left, then minimize, maximize (or restore) and close on the right. Home stays at the far left. A…
 - **winwall**: [frontend/apps/kos/winwall.lua](frontend/apps/kos/winwall.lua) — The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a large area a gradient shows them as stripes. So every pixel is co…
 - **wordfeed**: [frontend/apps/kos/wordfeed.lua](frontend/apps/kos/wordfeed.lua) — WordFeed: each word finished on a keyboard, with the line a finger would glide along its keys (masih 2026-12-29: every typed word appears in the Characters program, drawn as the s…
@@ -428,7 +430,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (249)
+## Tools and tests (251)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -447,6 +449,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/arabicroot_test.lua](tools/corridor/arabicroot_test.lua)
 - [tools/corridor/assistslot_test.lua](tools/corridor/assistslot_test.lua)
 - [tools/corridor/azarnava_test.lua](tools/corridor/azarnava_test.lua)
+- [tools/corridor/ball_test.lua](tools/corridor/ball_test.lua)
 - [tools/corridor/bendkeys_test.lua](tools/corridor/bendkeys_test.lua)
 - [tools/corridor/brand_test.lua](tools/corridor/brand_test.lua)
 - [tools/corridor/captions_test.lua](tools/corridor/captions_test.lua)
@@ -675,6 +678,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/wall.lua](tools/windowTests/wall.lua)
 - [tools/windowTests/wallall.lua](tools/windowTests/wallall.lua)
+- [tools/windowTests/wallover.lua](tools/windowTests/wallover.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)
