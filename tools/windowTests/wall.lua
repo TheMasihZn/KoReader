@@ -177,7 +177,7 @@ local steps = {
         for i = 1, 4 do two("outward_pan", x + 5 * i, y - 8 * i, q, q * (1 + i / 4)) UIManager:forceRePaint() end
         local X, Y = on(b, b.w / 2, b.h * 0.6)
         check(math.abs(X - x - 20) < 3 and math.abs(Y - y + 32) < 3, ("what lay between two fingers stays between them: %d %d"):format(X - x, Y - y))
-        check(math.abs(wide() / before - 2) < 0.15, "and is as much larger as they opened: " .. wide() / before)
+        check(wide() / before > 1.7 and wide() / before < 2.05, "and is as much larger as they opened, less what the band gave first: " .. wide() / before)
         two("spread", x + 20, y - 32, q, 2 * q)
         check(wall.lens and not wall.moving and b.zoom == 1, "the lens stays when they are lifted")
         shot("lens")

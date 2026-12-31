@@ -148,7 +148,7 @@ function lines() { // the grid of quanta, one pixel, finely dashed; dashes are e
   const family = (A, a0, B, b0, at, free) => {
     const T = steps(B)
     for (let i = Math.ceil((a0 - A.S) / q); i <= (a0 + A.S) / q; i++) {
-      const a = i * q - a0; g.globalAlpha = .25 + .55 * Math.min(1, A.slope(a) * q / 14); g.beginPath(); let o = null
+      const a = i * q - a0; if (A.slope(a) < .5) continue; g.globalAlpha = .25 + .55 * Math.min(1, A.slope(a) * q / 14); g.beginPath(); let o = null
       T.forEach((b, j) => { if (!free(i * q, b + b0)) { o = null; return } const p = at(a, b); if (o) { if (j & 1 || Math.hypot(p[0] - o[0], p[1] - o[1]) < 2) { g.moveTo(o[0], o[1]); g.lineTo(p[0], p[1]) } } o = p })
       g.stroke()
     }

@@ -2,23 +2,25 @@
 The endless table: a wall that is closed in both directions, seen by one who stands still (masih, 2026-12-31: like a table whose cloth two people
 pull, so that other sheets come in front of you). Whoever goes on for ever comes back to where they began.
 
-One direction (the other works in the same way, on its own). s = length on the wall from the place straight ahead, -S .. S; S and -S are one place:
+One direction (the other works in the same way, on its own). s = length on the wall from the place straight ahead, -S .. S; S and -S are one place.
+masih, 2026-12-31: the plane is flat, only a narrow band at the edge is squeezed. F = W / 2 - band is where it begins:
 
-    r(s) = s / (1 - (s / S)^8)                          the way as an endless line: nearly s, infinite at the place behind
-    x(s) = m s + (1 - m) r / (1 + |r / a|^p)^(1/p)      a = (1 - edge) W / 2 / (1 - m),  m = edge W / 2 / S,  so x(S) = W / 2
+    dx/ds = 1                                  |s| <= F            full size, not one pixel is moved
+            1 - (1 - m) h((|s| - F) / band)    F .. W / 2          h(u) = u^4 (35 - 84 u + 70 u^2 - 20 u^3)
+            m = band / (2 S - W + band)        W / 2 .. S          all the rest of the round, evenly; so x(S) = W / 2
 
-Straight ahead dx/ds = 1. Towards the edges it falls smoothly to m > 0: nothing is ever hidden and each touch has one way back. The two ends join
-with at least three derivatives for p >= 4. edge = the part of the width that is shared out evenly; p = how flat the middle is.
+Never above 1, never below m > 0: nothing is hidden and each touch has one way back. x has four continuous derivatives, also where the ends join.
 
-    WallMap.lens(S, W, edge, p)          { x(s), s(x), slope(s) }
+    WallMap.lens(S, W, band)             { x(s), s(x), slope(s) }
+    WallMap.zoom(goal, W, H, band)       two fingers: first the band gets narrower, down to a pixel or two, and the flat middle wider; what is
+                                         left of the zoom after that is for the lens: band, rest
     WallMap.wrap(t, n)                   t as the shortest way round n
     WallMap.wall(o)                      what stands where: o = { count, cw, ch, W, H, sheets = { { id, c, r, w, h }, … }, hide, rows, cols, need }:
                                          sheets on whole cells of cw x ch, their upper left one at column c, row r, or the nearest place that
                                          is free; the `count` icons in the cells that are left; hide[i]: that one is open as a sheet
         wall.S, T, cols, rows, sheets    each sheet with s, t: its middle
         wall:place(i), wall:at(s, t)     the middle of a cell; what stands at a place: { sheet, dx, dy } from its middle, or { i }, or {}
-    WallMap.near(wall, s, t)             1 where a sheet stands straight ahead, 0 far from every one, smooth between
-    WallMap.view(wall, s, t, W, H, bend) to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1, or
+    WallMap.view(wall, s, t, W, H, bend, band) to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1, or
                                          what a lens makes of it
     WallMap.bend(shapes, W, H, quick)    what is pinned stays, all else bends around it (Manifold.soft): toSource(x, y), forward(u, v)
     WallMap.magnify(x, y, r, goal, W, H, under)   the lens of two fingers, before the bend of the pins: the same, and gain(u, v)
@@ -32,43 +34,52 @@ local floor, ceil, abs, min, max = math.floor, math.ceil, math.abs, math.min, ma
 function WallMap.wrap(t, n) return t - n * floor(t / n + 0.5) end
 local wrap = WallMap.wrap
 
-function WallMap.lens(S, W, edge, p)
-    local m = edge * W / 2 / S
-    local a = (1 - edge) * W / 2 / (1 - m)
-    local L = { S = S, W = W, m = m, a = a }
+function WallMap.lens(S, W, band)
+    local F = W / 2 - band
+    local m = band / (2 * S - W + band)
+    local L = { S = S, W = W, m = m, F = F }
     local function x(s)
         local k = floor(s / 2 / S + 0.5)
         s = s - 2 * S * k
-        local z = s / S
-        z = z * z z = z * z z = z * z
-        local r = z < 1 and abs(s) / (1 - z) / a or math.huge
-        local way = r > 1 and (1 + r ^ -p) ^ (-1 / p) or r * (1 + r ^ p) ^ (-1 / p)
-        return k * W + m * s + (1 - m) * a * (s < 0 and -way or way)
+        local z = abs(s)
+        if z > F then
+            local u = min(1, (z - F) / band)
+            z = z - (1 - m) * (band * u ^ 5 * (7 - 14 * u + 10 * u * u - 2.5 * u ^ 3) + max(0, z - W / 2))
+        end
+        return k * W + (s < 0 and -z or z)
     end
     local function slope(s)
-        s = wrap(s, 2 * S)
-        local z = s / S
-        z = z * z z = z * z z = z * z
-        local e = 1 - z
-        if e < 1e-9 then return m end
-        return m + (1 - m) * (1 + (abs(s) / e / a) ^ p) ^ (-1 / p - 1) * (1 + 7 * z) / e / e
+        local u = (abs(wrap(s, 2 * S)) - F) / band
+        if u <= 0 then return 1 elseif u >= 1 then return m end
+        return 1 - (1 - m) * u ^ 4 * (35 - 84 * u + 70 * u * u - 20 * u ^ 3)
     end
     L.x, L.slope = x, slope
-    function L.s(X) -- Newton between two places on both sides of the answer
+    local mid = x(W / 2)
+    function L.s(X)
         local k = floor(X / W + 0.5)
         X = X - k * W
-        local z, lo, hi = abs(X), 0, S
-        local t = min(z, S)
-        for _ = 1, 80 do
-            local o = x(min(t, S * (1 - 1e-15))) - z
-            if abs(o) < 1e-9 then break end
-            if o < 0 then lo = t else hi = t end
-            t = t - o / slope(t)
-            if t <= lo or t >= hi then t = (lo + hi) / 2 end
+        local z = abs(X)
+        local t = z
+        if z >= mid then t = min(S, W / 2 + (z - mid) / m)
+        elseif z > F then -- Newton between two places on both sides of the answer
+            local lo, hi = F, W / 2
+            for _ = 1, 60 do
+                local o = x(t) - z
+                if abs(o) < 1e-9 then break end
+                if o < 0 then lo = t else hi = t end
+                t = t - o / slope(t)
+                if t <= lo or t >= hi then t = (lo + hi) / 2 end
+            end
         end
         return 2 * S * k + (X < 0 and -t or t)
     end
     return L
+end
+
+function WallMap.zoom(goal, W, H, band)
+    local long, least = min(W, H) / 2, min(2, band)
+    local first = max(1, min(goal, (long - least) / (long - band)))
+    return long - first * (long - band), goal / first
 end
 
 local Wall = {}
@@ -181,20 +192,11 @@ function Wall:at(s, t)
     return i and { i = i } or {}
 end
 
-function WallMap.near(wall, s, t)
-    local r = 1
-    for _i, p in ipairs(wall.sheets) do
-        r = r * (1 - 1 / (1 + (wrap(p.s - s, wall.S) / (0.62 * p.w)) ^ 8 + (wrap(p.t - t, wall.T) / (0.62 * p.h)) ^ 8))
-    end
-    return 1 - r
-end
-
-function WallMap.view(wall, s, t, W, H, bend)
-    local f = WallMap.near(wall, s, t)
-    local edge, p = 0.42 - 0.27 * f, 4 + 6 * f
-    local X, Y = WallMap.lens(wall.S / 2, W, edge, p), WallMap.lens(wall.T / 2, H, edge, p)
+function WallMap.view(wall, s, t, W, H, bend, band) -- luacheck: ignore 212
+    band = band or wall.cw / 4 -- half a quantum: a cell is two wide
+    local X, Y = WallMap.lens(wall.S / 2, W, band), WallMap.lens(wall.T / 2, H, band)
     local cx, cy = floor(W / 2), floor(H / 2)
-    local V = { X = X, Y = Y, f = f, cx = cx, cy = cy }
+    local V = { X = X, Y = Y, cx = cx, cy = cy }
     function V.to(ds, dt)
         local u, v = cx + X.x(ds), cy + Y.x(dt)
         if bend then return bend.forward(u, v) end

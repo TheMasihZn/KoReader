@@ -4,8 +4,16 @@ local M = require("apps/kos/ui/wallmap")
 local n, bad = 0, 0
 local function ok(c, what) n = n + 1 if not c then bad = bad + 1 print("FAIL", what) end end
 local function near(a, b, e) return math.abs(a - b) <= (e or 1e-6) end
-local L = M.lens(600, 412, 0.42, 4) -- the same numbers as functions/endlessWall.function
-ok(near(L.x(100), 95.144, 1e-3) and near(L.slope(100), 0.783, 1e-3) and near(L.x(-600), -206) and near(L.x(300), 161.399, 1e-3), "values")
+local L = M.lens(600, 412, 16) -- the same numbers as functions/endlessWall.function
+ok(L.x(100) == 100 and L.slope(190) == 1 and near(L.x(198), 196.928, 1e-3) and near(L.slope(198), 0.510, 1e-3) and near(L.x(-600), -206) and near(L.slope(300), 16 / 804), "values")
+for i = 1, 5 do ok(near((L.x(185 + 6 * i + 1e-4) - L.x(185 + 6 * i - 1e-4)) / 2e-4, L.slope(185 + 6 * i), 1e-5), "the slope is that of the map " .. i) end
+do -- zooming: the band first, then the lens; one goes over into the other without a jump
+    local b0, r0 = M.zoom(1, 644, 1500, 25)
+    local b1, r1 = M.zoom(1.05, 644, 1500, 25)
+    local b2, r2 = M.zoom(2, 644, 1500, 25)
+    local b3, r3 = M.zoom(0.5, 644, 1500, 25)
+    ok(b0 == 25 and r0 == 1 and b1 < 25 and b1 > 2 and r1 == 1 and near(b2, 2) and r2 > 1.8 and r2 < 2 and b3 == 25 and r3 == 0.5, "zoom " .. b1 .. " " .. b2 .. " " .. r2)
+end
 math.randomseed(1)
 for _i, d in ipairs{ { 720, 1500, 80, { { id = 1, c = 0, r = 1, w = 560, h = 1040 }, { id = 2, c = 0, r = 2, w = 300, h = 400 }, { id = 3, c = 4, r = 4, w = 560, h = 1040 }, { id = 4, c = 4, r = 7, w = 400, h = 300 } } },
     { 1812, 1700, 90, { { id = 1, c = 9, r = 0, w = 1200, h = 1200 } } }, { 300, 300, 60, {} } } do
@@ -47,7 +55,12 @@ for _i, d in ipairs{ { 720, 1500, 80, { { id = 1, c = 0, r = 1, w = 560, h = 104
         ok(worst < 1e-5, "the way back " .. worst)
         ok(bent < 1.5, "the way back around pins " .. bent)
         ok(near(v.X.s(W / 2 - 1e-9) - v.X.s(-W / 2 + 1e-9), w.S, 1e-3) and near(v.X.x(w.S / 2 * 0.3 + w.S), v.X.x(w.S / 2 * 0.3) + W), "the whole round is seen")
-        ok(v.scale(0, 0, 2 * q) > 0.6 and v.scale(w.S / 2, 0, 2 * q) < 1, "icons get smaller towards the edge")
+        local small = 0
+        for x = 0, W - 1 do for y = 0, H - 1, 7 do if v.X.slope(v.X.s(x + 0.5 - W / 2)) < 0.95 or v.Y.slope(v.Y.s(y + 0.5 - H / 2)) < 0.95 then small = small + 1 end end end
+        small = small / W / math.ceil(H / 7)
+        if _j == 1 then print(("%d x %d: smaller than 95 %% on %.1f %% of the page"):format(W, H, 100 * small)) end
+        ok(small < (W > 300 and 0.15 or 0.3), "the band is narrow " .. small)
+        ok(v.scale(0, 0, 2 * q) == 1 and v.scale(w.S / 2, 0, 2 * q) < 1, "icons get smaller towards the edge")
     end
 end
 do
