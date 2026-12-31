@@ -71,8 +71,10 @@ local steps = {
     function() -- who UniOS is by, in About and on its page, with the papers
         for _i, item in ipairs{ require("ui/elements/common_info_menu_table").about } do item.callback() end
         dialog = UIManager:getTopmostVisibleWidget()
-        check(dialog.title:find("Masih Zarafshan", 1, true) and dialog.title:find("koreader.rocks", 1, true), "About names masih, and KOReader")
+        check(dialog.title:find("Masih Zarafshan", 1, true) and dialog.title:find("Affero GPL", 1, true), "About names masih, and KOReader")
         UIManager:forceRePaint()
+        local high = dialog.movable.dimen.h
+        check(high < require("device").screen:getHeight() / 2 or require("device").screen:getHeight() < 1500, "About fits above the keyboard: " .. high)
         shot("credit-about")
         dialog.buttons[1][1].callback()
         check(page and page.path:find("about.md$") and page.text:find("papers/endless-plane.pdf", 1, true), "About leads to the papers")
