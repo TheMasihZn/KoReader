@@ -158,6 +158,19 @@ local steps = {
         end
         UIManager:close(box) win:close()
     end,
+    ------------------------------------------------ narrow buttons
+    function()
+        for _i, w in ipairs{ 100, 130, 160, 200, 260, 320, 400 } do
+            local t = require("ui/widget/buttontable"):new{ width = Screen:scaleBySize(w), buttons = {{
+                { text = "Back", means = "back", callback = function() end }, { text = "All pages", means = "contents", callback = function() end },
+                { text = "Copy", means = "copy", callback = function() end }, { text = "Open with", means = "open", callback = function() end } }} }
+            for _j, b in ipairs(t.buttons_layout[1]) do
+                local broken = b.told_by ~= "icon" and b.label_widget.has_split_inside_word
+                check(not broken, w .. " dp for four buttons: " .. b.text .. " is not broken inside a word")
+            end
+            t:free()
+        end
+    end,
     ------------------------------------------------ opened above the keyboard
     function()
         local ws = Workspace:getInstance()
