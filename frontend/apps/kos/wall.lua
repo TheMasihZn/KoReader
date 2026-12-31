@@ -346,6 +346,7 @@ function Wall:_changed()
     self:_lay()
     if self.over and self.measured and not self.moving then UIManager:nextTick(function() self:_measure() end) end
     self:_save()
+    self:_rest() -- what was put here is on the disk after some seconds, also when Android ends UniOS
     self:_dirty()
 end
 
