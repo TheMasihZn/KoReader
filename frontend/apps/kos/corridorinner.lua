@@ -42,7 +42,7 @@ end
 
 ---------------------------------------------------------------- in slices
 
-local HUNG, deadline = o.hung or 15, nil
+local HUNG, deadline, last = o.hung or 15, nil, nil
 local starting, clock, began, pausing = coroutine.running(), nil, nil, true
 local function pause()
     if not (o.slice and starting and clock) or coroutine.running() ~= starting or not pausing then return end
@@ -51,6 +51,13 @@ local function pause()
     pcall(coroutine.yield, "more") -- not possible below a function of C: then it goes on
     deadline, began = os.time() + HUNG, clock()
 end
+
+-- A slow phone may paint for longer than HUNG: each piece of text gives it more time, up to eight times as much.
+local function begin()
+    deadline = os.time() + HUNG
+    last = deadline + 7 * HUNG
+end
+local function alive() if deadline then deadline = math.min(os.time() + HUNG, last) end end
 
 -- As the one of Lua, which can't be left in the middle.
 local loading = {}
@@ -403,7 +410,7 @@ end
 
 function __corridor(s) -- luacheck: ignore
     local q = buffer.decode(s)
-    deadline = os.time() + HUNG
+    begin()
     local r = { pcall(Do[q.what], unpack(q, 1, q.n)) }
     deadline = nil
     local n = table.maxn(r)
@@ -415,13 +422,13 @@ end
 ---------------------------------------------------------------- its Home
 
 require("apps/filemanager/filemanager"):showFiles(o.home)
+local TextWidget = require("ui/widget/textwidget")
+local paint = TextWidget.paintTo
+TextWidget.paintTo = function(...) paint(...) alive() pause() end
 if o.slice then -- the first picture too
-    local TextWidget = require("ui/widget/textwidget")
-    local paint = TextWidget.paintTo
-    TextWidget.paintTo = function(...) paint(...) pause() end
+    last = math.huge
     UIManager:_checkTasks()
     UIManager:_repaint()
-    TextWidget.paintTo = paint
 end
 starting, deadline = nil, nil
 return "ok"

@@ -26,22 +26,24 @@ function Loading.bubble(i, t, w, h)
 end
 
 local sprites = {}
---- A soft round spot, made once for each size: strong in the middle, nothing at the edge.
+--- A soft round spot, made once for each size: strong in the middle, nothing at the edge. Only a small one is made point by point (in a
+-- corridor on Android Lua is interpreted, there a large one took seconds); C makes it larger.
 local function sprite(r)
     r = math.max(8, math.floor(r / 8 + 0.5) * 8)
     local c = Style.color(Style.palette(Style.dark()).opposite)
     local key = table.concat({ r, c.r, c.g, c.b }, ":")
     if not sprites[key] then
         local Blitbuffer = require("ffi/blitbuffer")
-        local bb = Blitbuffer.new(2 * r, 2 * r, Blitbuffer.TYPE_BBRGB32)
-        for y = 0, 2 * r - 1 do
-            for x = 0, 2 * r - 1 do
-                local d = ((x + 0.5 - r) ^ 2 + (y + 0.5 - r) ^ 2) / (r * r)
+        local n = math.min(r, 16)
+        local bb = Blitbuffer.new(2 * n, 2 * n, Blitbuffer.TYPE_BBRGB32)
+        for y = 0, 2 * n - 1 do
+            for x = 0, 2 * n - 1 do
+                local d = ((x + 0.5 - n) ^ 2 + (y + 0.5 - n) ^ 2) / (n * n)
                 local a = d < 1 and 0.7 * (1 - d) ^ 2 or 0
                 bb:setPixel(x, y, Blitbuffer.ColorRGB32(c.r, c.g, c.b, math.floor(a * 255 + 0.5)))
             end
         end
-        sprites[key] = bb
+        sprites[key] = n == r and bb or require("ui/renderimage"):scaleBlitBuffer(bb, 2 * r, 2 * r)
     end
     return sprites[key], r
 end

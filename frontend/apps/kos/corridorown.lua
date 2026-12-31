@@ -380,7 +380,12 @@ end
 function Own:turn()
     if self.ended or self.busy or self.starting then return end
     if self.timer then UIManager:unschedule(self.timer) end
+    local errors = self.errors
     local d, wait = self:ask("turn", self.asleep)
+    if self.errors == errors then self.again = nil
+    elseif (self.again or 0) < 3 then -- stopped in the middle: what was still to be done or painted is not forgotten
+        self.again, wait = (self.again or 0) + 1, 0.5
+    end
     if d then
         self.damage = self.damage and { x = math.min(d.x, self.damage.x), y = math.min(d.y, self.damage.y), x2 = math.max(d.x2, self.damage.x2),
             y2 = math.max(d.y2, self.damage.y2) } or d
@@ -547,10 +552,20 @@ function View:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self.at = Geom:new{ x = x, y = y, w = self.dimen.w, h = self.dimen.h }
     local s = self.screen
-    if not (s and s.bb) then return end
+    if not (s and s.bb) then return self:_waiting(bb, x, y) end
     if s.w ~= self.dimen.w or s.h ~= self.dimen.h then s:resize(self.dimen.w, self.dimen.h) end
     s:paint()
     bb:blitFrom(s.bb, x, y, 0, 0, self.dimen.w, self.dimen.h)
+end
+
+-- Until it runs, on a phone for seconds: the program's icon, a still picture. Not ui/loading.lua: its bubbles are made point by point,
+-- and that takes long in a corridor, where Lua is interpreted.
+function View:_waiting(bb, x, y)
+    local Style = require("apps/kos/winstyle")
+    local w, h = self.dimen.w, self.dimen.h
+    local size, p = Style.q(2), Style.painter(bb, x, y)
+    if self.app then p:app(self.app, math.floor((w - size) / 2), math.floor(h / 2 - size), size) end
+    p:text(_("Loading…"), 0, math.floor(h / 2) + Style.pad(), w, p.c.text2, { size = 14, align = "center", middle = Style.q(1) })
 end
 
 local KEYS = { onKeyPress = true, onKeyRepeat = true, onTextInput = true }
@@ -588,12 +603,14 @@ function Own.open(o)
     end
     local s, view, window
     local before = Windows.launching_app
-    Windows.launching_app = o.app or before or require("apps/kos/appregistry").app("corridor")
+    local shows = o.app or before or require("apps/kos/appregistry").app("corridor")
+    Windows.launching_app = shows
     AppWindow.pending_target = o.target or AppWindow.pending_target
     window = AppWindow:open{
         title = o.app and o.app.title or name,
         build = function(_window, w, h)
-            view = View:new{ screen = s, dimen = Geom:new{ x = 0, y = 0, w = w, h = h } }
+            view = View:new{ screen = s, app = shows, dimen = Geom:new{ x = 0, y = 0, w = w, h = h } }
+            if s then s.view = view end -- built anew: the keyboard came, or another size
             return view
         end,
         confirm_close = function(_window, close)
@@ -607,12 +624,9 @@ function Own.open(o)
     if not view then return window end
     local function win() return window.moved_to or window end
     if not win().edge then win().edge = true win():refresh() end
-    view.show_parent = win()
-    local ready_now = require("apps/kos/ui/loading").start(view, { parent = win() }) -- on a phone it takes seconds
     local why
     s, why = Own.new{ name = name, w = view.dimen.w, h = view.dimen.h, app = o.app, window = window, view = view, later = function(there)
-        ready_now()
-        if there then return end
+        if there then return UIManager:setDirty(win(), "ui") end
         window:close(true)
         require("apps/kos/corridor").open{ app = o.app, target = o.target } -- one that shares the mother's program is better than none
     end }

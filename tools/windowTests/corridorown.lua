@@ -68,10 +68,18 @@ step(1.5, function()
     run(a, [[require("ui/uimanager"):nextTick(function() error("later") end)]])
     a:turn()
     check(a.error:find("later") and run(a, "return 7") == 7, "also one in a timer")
+    -- a painting that is stopped is done again
+    run(a, [[local U, W = require("ui/uimanager"), require("ui/widget/widget") PAINTED = 0
+        STOP = W:new{ dimen = require("ui/geometry"):new{ x = 0, y = 0, w = 9, h = 9 }, paintTo = function() PAINTED = PAINTED + 1 if PAINTED == 1 then error("stopped") end end }
+        U:show(STOP)]])
+    a:turn()
+    check(run(a, "return PAINTED") == 1 and a.again, "a painting is stopped")
     run(a, [[local t = {} while true do t[#t + 1] = ("x"):rep(1000) if #t > 100 then error("full") end end]])
     check(run(a, "return 7") == 7, "it answers after that")
 end)
-step(0.5, function()
+step(1.5, function()
+    check(run(a, "return PAINTED") >= 2 and not a.again, "and done again by itself")
+    run(a, [[require("ui/uimanager"):close(STOP)]])
     check(a:launch("dice"), "a program starts inside")
 end)
 step(1, function()
@@ -204,6 +212,10 @@ step(1, function() -- in slices: UniOS goes on meanwhile
     check(e and e.starting and not e.bb and e:ask("windows") == nil and not e:unsaved(), "it is there at once and still starting")
     shot("starting")
     e:resize(400, 500)
+    local view = e.view
+    e.window:refresh()
+    if e.window.rebuild then e.window:rebuild() end
+    check(e.view and (e.view == view or e.view.screen == e), "a window built anew still knows it")
     log(("the first slice and the window: %.0f ms"):format((seconds() - began) * 1000))
     last = seconds()
     local function beat()
