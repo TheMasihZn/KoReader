@@ -1,0 +1,36 @@
+# Function: endlessWall.function
+
+## Input Contract
+
+`[S, W, edge, p, s]`: S = half the way round on the wall, W = the screen's size in that direction, edge = the part of W shared out evenly,
+p = how flat the middle is (4 programs, 10 an open page), s = place on the wall from straight ahead.
+
+## Output Contract
+
+`[x, slope]`: place on the screen from its middle, and dx/ds, both in thousandths.
+
+## Execution Behavior
+
+1. m = edge W / 2 / S; a = (1 - edge) W / 2 / (1 - m); r = s / (1 - (s / S)^8).
+2. x = m s + (1 - m) r / (1 + |r / a|^p)^(1/p). x(S) = W / 2, and x(s + 2 S) = x(s) + W.
+3. Width and height each have their own such map; together they show the closed wall on the whole screen.
+4. Back from a touch: the bend of the pins first (soft.at), then each direction by Newton between two bounds.
+5. edge and p go smoothly from 0.42, 4 to 0.15, 10 the nearer an open page stands to straight ahead.
+6. Icons are not deformed: size times the smallest stretch over their cell in four directions, at most 1. Pages are deformed by the map.
+7. A drag keeps the place under the finger under it. The controls are the outside of the wall: half their length is a quarter turn.
+
+8. In UniOS each open program is a sheet with a corridor of its own (corridors.function, Corridor.sheet): live, fixed size, only its picture is
+   mapped. Sheets stand in lanes beside the column of their icon, none on another. The table is redrawn from the pictures; where it is squeezed a
+   pixel is the mean of those that fall on it.
+9. A touch goes back through the map into the program. A sheet squeezed below one half comes in front first.
+10. The line below a sheet carries it, and has: replace, zoom, keyboard or touchpad below it, pin, close. Keyboard and touchpad are sheets too and
+    work on the sheet touched last. An icon can also be an intent: a search, a link, an app of Android.
+11. Kept (kos_wall): where you stand, sheets, pins, own icons. The back arrow goes one step back.
+
+## Rules
+
+- 0 < m < 1, p >= 4. dx/ds is never below m, so nothing is hidden and there is one way back. Nothing moves after the finger is lifted.
+
+## Translate
+
+Take care at s = S: r is infinite there and x is W / 2.

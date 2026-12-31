@@ -216,8 +216,11 @@ local function paintVoice(bb, rect, bg, rt, free)
     end
 end
 
+local openListen -- forward: the lyrics window (apps/kos/listenwindow.lua)
+
 --- A tap on the dots: write down what is said next, or run it as a voice command.
 local function dictate()
+    if openListen and openListen() then return end
     if not VoiceLyrics then return end
     local ok_sv, Services = pcall(require, "apps/kos/services")
     if ok_sv and not Services.enabled("mic") then
@@ -229,6 +232,10 @@ local function dictate()
         -- the speech model inside the APK; an APK without it falls back to Termux
         local dictating = Device:isAndroid() and callInt("voiceDictate")
         if dictating == 2 then return end -- Android is asking for the microphone: tap again afterwards
+        if dictating == 3 then -- the microphone is let go while another app records (function micYield)
+            UIManager:show(InfoMessage:new{ text = _("Another app has the microphone."), timeout = 2 })
+            return
+        end
         VoiceLyrics.state.listening = true
         if Device:isAndroid() and dictating ~= 1 then
             VoiceLyrics.triggerAndroidDictation(q_root)
@@ -554,6 +561,36 @@ function Runtime.stop()
     logger.info("VoiceWave: off")
 end
 
+--- masih 2026-12-31: a tap on the microphone opens a small window that writes what is said like Spotify's lyrics.
+-- Listening stays as it was; if it was off, it is on while the window is open. Returns true when the window is up.
+openListen = function()
+    local ok, ListenWindow = pcall(require, "apps/kos/listenwindow")
+    if not ok or not ListenWindow.enabled() or not VoiceLyrics then return false end
+    if ListenWindow.isOpen() then ListenWindow.close() return true end -- a second tap closes it
+    local ok_sv, Services = pcall(require, "apps/kos/services")
+    if ok_sv and not Services.enabled("mic") then return false end -- dictate() says the microphone is switched off
+    local started = false
+    if not Runtime.on then
+        Runtime.held = true
+        Runtime.start()
+        started = Runtime.on
+    end
+    if Runtime.on then callInt("speechStreamStart") end -- writing what is said (no-op when it already runs)
+    local q_root = require("apps/kos/qfractal").here()
+    VoiceLyrics.q_root = q_root
+    pcall(VoiceLyrics.pollFeed, q_root)
+    if VoiceLyrics.pollPartial then pcall(VoiceLyrics.pollPartial, q_root) end
+    ListenWindow.open{
+        state = VoiceLyrics.state,
+        yielded = function() return callInt("voiceYielded") == 1 end,
+        on_close = function()
+            Runtime.held = nil
+            if started and not Runtime.enabled() then Runtime.stop() end
+        end,
+    }
+    return true
+end
+
 local FRAME_IDLE_WATCH = 1 / 4  -- quiet mic poll only (0 Hz screen redraws when settled!)
 
 tick = function()
@@ -561,7 +598,7 @@ tick = function()
         if Runtime.enabled() then Runtime.start() end
         return
     end
-    if not Runtime.enabled() then Runtime.stop(); return end
+    if not Runtime.enabled() and not Runtime.held then Runtime.stop(); return end -- held: the lyrics window is open
     local dt = Runtime.last_dt or FRAME_IDLE_WATCH
     Runtime.t = Runtime.t + dt
     local level = callInt("voiceLevel")
@@ -663,6 +700,8 @@ function Ipa.poll()
     if ok_ipa then
         local q_root = require("apps/kos/qfractal").here()
         pcall(IpaReader.poll, q_root)
+        local lw = package.loaded["apps/kos/listenwindow"]
+        if lw and lw.isOpen() then pcall(lw.refresh) end -- the IPA row of the lyrics window
     end
     UIManager:scheduleIn(0.5, Ipa.poll)
 end

@@ -1,0 +1,241 @@
+--[[--
+The endless table: a wall that is closed in both directions, seen by one who stands still (masih, 2026-12-31: like a table whose cloth two people
+pull, so that other sheets come in front of you). Whoever goes on for ever comes back to where they began.
+
+One direction (the other works in the same way, on its own). s = length on the wall from the place straight ahead, -S .. S; S and -S are one place:
+
+    r(s) = s / (1 - (s / S)^8)                          the way as an endless line: nearly s, infinite at the place behind
+    x(s) = m s + (1 - m) r / (1 + |r / a|^p)^(1/p)      a = (1 - edge) W / 2 / (1 - m),  m = edge W / 2 / S,  so x(S) = W / 2
+
+Straight ahead dx/ds = 1. Towards the edges it falls smoothly to m > 0: nothing is ever hidden and each touch has one way back. The two ends join
+with at least three derivatives for p >= 4. edge = the part of the width that is shared out evenly; p = how flat the middle is.
+
+    WallMap.lens(S, W, edge, p)          { x(s), s(x), slope(s) }
+    WallMap.wrap(t, n)                   t as the shortest way round n
+    WallMap.wall(o)                      what stands where: o = { count, cw, ch, W, H, sheets = { { id, col, t, w, h }, … } }: `count` icons in
+                                         cells of cw x ch, columns filled from the lower end up; sheets in lanes of their own beside column
+                                         `col`, their middle at height t; two that would overlap get a lane each
+        wall.S, T, cols, rows, sheets    each sheet with s, t: its middle
+        wall:place(i), wall:at(s, t)     the middle of a cell; what stands at a place: { sheet, dx, dy } from its middle, or { i }, or {}
+    WallMap.near(wall, s, t)             1 where a sheet stands straight ahead, 0 far from every one, smooth between
+    WallMap.view(wall, s, t, W, H, bend) to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1
+    WallMap.bend(shapes, W, H, quick)    what is pinned stays, all else bends around it (Manifold.soft): toSource(x, y), forward(u, v)
+
+Pure. Test: luajit tools/corridor/wallmap_test.lua. Function: endlessWall.
+]]
+
+local WallMap = {}
+local floor, ceil, abs, min, max = math.floor, math.ceil, math.abs, math.min, math.max
+
+function WallMap.wrap(t, n) return t - n * floor(t / n + 0.5) end
+local wrap = WallMap.wrap
+
+function WallMap.lens(S, W, edge, p)
+    local m = edge * W / 2 / S
+    local a = (1 - edge) * W / 2 / (1 - m)
+    local L = { S = S, W = W, m = m, a = a }
+    local function x(s)
+        local k = floor(s / 2 / S + 0.5)
+        s = s - 2 * S * k
+        local z = s / S
+        z = z * z z = z * z z = z * z
+        local r = z < 1 and abs(s) / (1 - z) / a or math.huge
+        local way = r > 1 and (1 + r ^ -p) ^ (-1 / p) or r * (1 + r ^ p) ^ (-1 / p)
+        return k * W + m * s + (1 - m) * a * (s < 0 and -way or way)
+    end
+    local function slope(s)
+        s = wrap(s, 2 * S)
+        local z = s / S
+        z = z * z z = z * z z = z * z
+        local e = 1 - z
+        if e < 1e-9 then return m end
+        return m + (1 - m) * (1 + (abs(s) / e / a) ^ p) ^ (-1 / p - 1) * (1 + 7 * z) / e / e
+    end
+    L.x, L.slope = x, slope
+    function L.s(X) -- Newton between two places on both sides of the answer
+        local k = floor(X / W + 0.5)
+        X = X - k * W
+        local z, lo, hi = abs(X), 0, S
+        local t = min(z, S)
+        for _ = 1, 80 do
+            local o = x(min(t, S * (1 - 1e-15))) - z
+            if abs(o) < 1e-9 then break end
+            if o < 0 then lo = t else hi = t end
+            t = t - o / slope(t)
+            if t <= lo or t >= hi then t = (lo + hi) / 2 end
+        end
+        return 2 * S * k + (X < 0 and -t or t)
+    end
+    return L
+end
+
+local Wall = {}
+Wall.__index = Wall
+
+function WallMap.wall(o)
+    local cw, ch, W, H, count = o.cw, o.ch, o.W, o.H, o.count
+    local need = o.need or 0
+    for _i, p in ipairs(o.sheets) do need = max(need, p.h) end
+    local rows = max(ceil(1.1 * H / ch), ceil(1.3 * need / ch), floor(math.sqrt(count * cw * H / ch / W)), 1)
+    -- a wall that was once laid out keeps its height as long as it fits: what stands on it stays where it is
+    if o.rows and o.rows >= rows then rows = o.rows end
+    local cols = max(ceil(count / rows), ceil(1.1 * W / cw))
+    local wall = setmetatable({ cw = cw, ch = ch, count = count, rows = rows, cols = cols, T = rows * ch, seg = {}, sheets = {} }, Wall)
+    local s = 0
+    for c = 0, cols - 1 do
+        wall.seg[#wall.seg + 1] = { col = c, s = s, w = cw }
+        s = s + cw
+        local lanes = {}
+        for _i, p in ipairs(o.sheets) do
+            if min(p.col, cols - 1) == c then
+                local lane
+                for _j, l in ipairs(lanes) do
+                    local free = true
+                    for _k, q in ipairs(l) do if abs(wrap(q.t - p.t, wall.T)) < (q.h + p.h) / 2 - 1 then free = false break end end
+                    if free then lane = l break end
+                end
+                if not lane then lane = {} lanes[#lanes + 1] = lane end
+                lane[#lane + 1] = p
+            end
+        end
+        for _j, l in ipairs(lanes) do
+            local w = 0
+            for _k, p in ipairs(l) do w = max(w, p.w) end
+            for _k, p in ipairs(l) do
+                wall.sheets[#wall.sheets + 1] = { id = p.id, col = c, s = s + floor(w / 2), t = p.t % wall.T, w = p.w, h = p.h }
+            end
+            wall.seg[#wall.seg + 1] = { after = c, s = s, w = w }
+            s = s + w
+        end
+    end
+    wall.S = s
+    return wall
+end
+
+function Wall:place(i) -- i from 1
+    local c, r = floor((i - 1) / self.rows), self.rows - 1 - (i - 1) % self.rows
+    for _j, g in ipairs(self.seg) do if g.col == c then return g.s + self.cw / 2, (r + 0.5) * self.ch end end
+end
+
+function Wall:segment(s)
+    s = s % self.S
+    for _i, g in ipairs(self.seg) do if s < g.s + g.w then return g end end
+    return self.seg[1]
+end
+
+function Wall:at(s, t)
+    for i = #self.sheets, 1, -1 do
+        local p = self.sheets[i]
+        local dx, dy = wrap(s - p.s, self.S), wrap(t - p.t, self.T)
+        if abs(dx) <= p.w / 2 and abs(dy) <= p.h / 2 then return { sheet = p, dx = dx, dy = dy } end
+    end
+    local g = self:segment(s)
+    if not g.col then return {} end
+    local i = g.col * self.rows + self.rows - floor((t % self.T) / self.ch)
+    return i <= self.count and { i = i } or {}
+end
+
+function WallMap.near(wall, s, t)
+    local r = 1
+    for _i, p in ipairs(wall.sheets) do
+        r = r * (1 - 1 / (1 + (wrap(p.s - s, wall.S) / (0.62 * p.w)) ^ 8 + (wrap(p.t - t, wall.T) / (0.62 * p.h)) ^ 8))
+    end
+    return 1 - r
+end
+
+function WallMap.view(wall, s, t, W, H, bend)
+    local f = WallMap.near(wall, s, t)
+    local edge, p = 0.42 - 0.27 * f, 4 + 6 * f
+    local X, Y = WallMap.lens(wall.S / 2, W, edge, p), WallMap.lens(wall.T / 2, H, edge, p)
+    local cx, cy = floor(W / 2), floor(H / 2)
+    local V = { X = X, Y = Y, f = f, cx = cx, cy = cy }
+    function V.to(ds, dt)
+        local u, v = cx + X.x(ds), cy + Y.x(dt)
+        if bend then return bend.forward(u, v) end
+        return u, v
+    end
+    function V.from(x, y)
+        if bend then x, y = bend.toSource(x, y) end
+        return X.s(x - cx), Y.s(y - cy)
+    end
+    -- masih's rule: icons are not deformed; they are as much smaller as their quantum is squeezed: the smallest stretch in four directions, at most 1
+    function V.scale(ds, dt, size)
+        local r, k = size / 2, 1
+        local d = r * math.sqrt(0.5)
+        for i = 1, 4 do
+            local a, b = i == 1 and r or i == 2 and d or i == 3 and 0 or -d, i == 1 and 0 or i == 3 and r or d
+            local x0, y0 = V.to(ds - a, dt - b)
+            local x1, y1 = V.to(ds + a, dt + b)
+            k = min(k, math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2) / size)
+        end
+        return k
+    end
+    return V
+end
+
+---------------------------------------------------------------- around what is pinned
+
+local STEP = 8 -- pixels between the places at which the way is known; between them it is a straight line
+
+function WallMap.bend(shapes, W, H, quick)
+    local Manifold = require("apps/kos/ui/manifold")
+    local mesh = Manifold.MESH
+    Manifold.MESH = quick and 32 or 80
+    local ok, map = pcall(Manifold.soft, shapes, { x = 0, y = 0, w = W, h = H })
+    Manifold.MESH = mesh
+    if not ok then error(map, 0) end
+    local step = quick and 2 * STEP or STEP
+
+    local function back(u, v, x, y) -- Newton from a place that is near already
+        local pu, pv, a, b, c, d = map:_at(x, y)
+        local off = (pu - u) ^ 2 + (pv - v) ^ 2
+        for _ = 1, 30 do
+            if off < 1e-4 then break end
+            local det = a * d - b * c
+            local dx, dy = (d * (pu - u) - b * (pv - v)) / det, (a * (pv - v) - c * (pu - u)) / det
+            local k, better = 1, false
+            for _j = 1, 16 do
+                local x2, y2 = max(0, min(W, x - k * dx)), max(0, min(H, y - k * dy))
+                local u2, v2, a2, b2, c2, d2 = map:_at(x2, y2)
+                local off2 = (u2 - u) ^ 2 + (v2 - v) ^ 2
+                if off2 < off then x, y, pu, pv, a, b, c, d, off, better = x2, y2, u2, v2, a2, b2, c2, d2, off2, true break end
+                k = k / 2
+            end
+            if not better then break end
+        end
+        if off > 1 then return map:toScreen(u, v) end
+        return x, y
+    end
+
+    local nx, ny = ceil(W / step), ceil(H / step)
+    local X, Y = {}, {}
+    for j = 0, ny do
+        local x, y = 0, j * H / ny
+        for i = 0, nx do
+            x, y = back(i * W / nx, j * H / ny, x, y)
+            X[j * (nx + 1) + i], Y[j * (nx + 1) + i] = x, y
+        end
+    end
+    local B = { map = map, W = W, H = H }
+    function B.toSource(x, y)
+        local u, v = map:_at(max(0, min(W, x)), max(0, min(H, y)))
+        return u, v
+    end
+    function B.forward(u, v)
+        if u < 0 or u > W or v < 0 or v > H then return u, v end
+        local fx, fy = u / W * nx, v / H * ny
+        local i, j = min(nx - 1, floor(fx)), min(ny - 1, floor(fy))
+        local a, b = fx - i, fy - j
+        local k = j * (nx + 1) + i
+        local l = k + nx + 1
+        local x = (X[k] * (1 - a) + X[k + 1] * a) * (1 - b) + (X[l] * (1 - a) + X[l + 1] * a) * b
+        local y = (Y[k] * (1 - a) + Y[k + 1] * a) * (1 - b) + (Y[l] * (1 - a) + Y[l + 1] * a) * b
+        -- beside something pinned one step spreads over many pixels: there the exact way
+        local wide = abs(X[k + 1] - X[k]) + abs(Y[l] - Y[k]) + abs(X[l + 1] - X[l]) + abs(Y[l + 1] - Y[k + 1]) + abs(X[l] - X[k]) + abs(Y[k + 1] - Y[k])
+        if not quick and wide > 5.5 * step then return back(u, v, x, y) end
+        return x, y
+    end
+    return B
+end
+
+return WallMap

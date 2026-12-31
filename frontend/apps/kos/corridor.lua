@@ -9,6 +9,13 @@ Nothing is started a second time: it is one program with one data folder. A corr
 programs, messages and ALM line. A corridor in a corridor works the same way, as deep as there is room.
 
     Corridor.open{ app = app, target = target }   a new one in a window; app: opens in it at once
+    Corridor.sheet{ app =, w =, h =, slot =, title =, window =, view = }   one that `view`, a part of `window`, shows; it answers
+                                view:holds(pos) -> the place in the corridor or nil, view:region(damage) -> what to refresh, view:front(),
+                                view:bring(). bare = true: an empty screen without Home, for keys. The endless table (apps/kos/wall.lua) has many in one window
+                                What a sheet understands, whether it shares the running program or is one of its own (corridorown.lua):
+                                s:paint() (brings s.bb up to date; the changed part or nil), s:pending(), s:send(event), s:launch(id),
+                                s:intent{ app = | package = | url = | search = | action =, extras = }, s:resize(w, h), s:sleep(yes),
+                                s:unsaved() (asks the user first?), s:finish(); s.bb, s.w, s.h, s.title, s.ended
     Corridor.current()          the one something runs in right now, or nil: the mother
     Corridor.path(s)            its name for people, "Corridor › Corridor 2"; nil for the mother
     Corridor.at(pos)            the innermost one shown at this place of the mother's screen, or nil
@@ -88,7 +95,7 @@ function Corridor.path(s)
     s = s or Corridor.current()
     if not s then return nil end
     local before = s.parent and s.parent.corridor and Corridor.path(s.parent)
-    return (before and before .. " › " or "") .. require("apps/kos/windows").displayTitle(windowOf(s))
+    return (before and before .. " › " or "") .. (s.title_here or require("apps/kos/windows").displayTitle(windowOf(s)))
 end
 
 --- Is its window to be seen on the screen it is on? Call there.
@@ -113,7 +120,10 @@ local function inside(pos)
         if not (w.toast or w.is_keyboard) then
             local win = w.allPanes and (pos and w:_paneAt(pos) or not pos and w.focused) or w
             for _i, s in ipairs(open) do
-                if win == windowOf(s) and shown(s) and s.view.at and (not pos or s.view.at:contains(pos)) then return s end
+                if win == windowOf(s) and shown(s) then
+                    local p = pos and s.view:holds(pos)
+                    if p or not pos and s.view:front() then return s, p end
+                end
             end
             return nil
         end
@@ -121,9 +131,8 @@ local function inside(pos)
 end
 
 local function innermost(pos)
-    local s = inside(pos)
+    local s, p = inside(pos)
     if not s then return nil end
-    local p = pos and Geom:new{ x = pos.x - s.view.at.x, y = pos.y - s.view.at.y, w = 0, h = 0 }
     return run(s, innermost, p) or s
 end
 
@@ -133,7 +142,10 @@ function Corridor.inFront() return run(nil, innermost) end
 --- Brings its window to the front, and the windows it lies in.
 local function bring(s)
     if s.parent and s.parent.corridor then bring(s.parent) end
-    run(s.parent, function() require("apps/kos/windows").raise(windowOf(s)) end)
+    run(s.parent, function()
+        require("apps/kos/windows").raise(windowOf(s))
+        if s.view.bring then s.view:bring() end
+    end)
 end
 
 --- A window of another corridor is wanted: goes there. True if it did.
@@ -155,6 +167,46 @@ end
 local View = Widget:extend{ screen = nil }
 
 function View:getSize() return self.dimen end
+function View:front() return self.at ~= nil end
+function View:holds(pos) return self.at and self.at:contains(pos) and Geom:new{ x = pos.x - self.at.x, y = pos.y - self.at.y, w = 0, h = 0 } or nil end
+function View:region(d) return self.at and (d and Geom:new{ x = self.at.x + d.x, y = self.at.y + d.y, w = d.x2 - d.x, h = d.y2 - d.y } or self.at) end
+
+local Sheet = {} -- what every corridor understands
+
+function Sheet:pending() return not self.asleep and pending(self) end
+
+function Sheet:paint()
+    local s = self
+    local inverse = run(nil, function() return Screen.bb:getInverse() end)
+    if s.bb:getInverse() ~= inverse then -- night mode was switched
+        s.bb:setInverse(inverse)
+        run(s, UIManager.setDirty, UIManager, "all", "ui")
+    end
+    if not s:pending() then return nil end
+    s.painting = true
+    local ok, err = pcall(run, s, UIManager._repaint, UIManager)
+    s.painting = nil
+    if not ok then logger.err("Corridor: painting failed:", err) end
+    s.painted, s.damage = s.damage, nil
+    return s.painted
+end
+
+function Sheet:send(event) run(self, UIManager.sendEvent, UIManager, event) end
+function Sheet:sleep(yes) self.asleep = yes or nil end
+
+function Sheet:launch(id)
+    run(self, function()
+        local Registry = require("apps/kos/appregistry")
+        local app = Registry.app(id)
+        if app then Registry:launch(app, { new = true }) end
+    end)
+end
+
+--- Only the mother talks to Android.
+function Sheet:intent(o)
+    if o.app then return self:launch(o.app) end
+    return run(nil, Corridor.intent, o)
+end
 
 function View:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
@@ -162,16 +214,7 @@ function View:paintTo(bb, x, y)
     if not s then return end
     s.view, self.at = self, Geom:new{ x = x, y = y, w = self.dimen.w, h = self.dimen.h }
     if s.w ~= self.dimen.w or s.h ~= self.dimen.h then s:resize(self.dimen.w, self.dimen.h) end
-    if s.bb:getInverse() ~= bb:getInverse() then -- night mode was switched
-        s.bb:setInverse(bb:getInverse())
-        run(s, UIManager.setDirty, UIManager, "all", "ui")
-    end
-    if pending(s) then
-        s.painting = true
-        local ok, err = pcall(run, s, UIManager._repaint, UIManager)
-        s.painting = nil
-        if not ok then logger.err("Corridor: painting failed:", err) end
-    end
+    s:paint()
     bb:blitFrom(s.bb, x, y, 0, 0, self.dimen.w, self.dimen.h)
 end
 
@@ -206,7 +249,7 @@ local function parts()
         { require("apps/kos/closedwindows"), "list", value = {} }, { require("apps/kos/statusline"), "now", value = {} },
         { require("apps/kos/almglance"), "current" }, { require("apps/kos/winstart"), "instance" },
         { require("apps/kos/focusring"), "window" }, { require("apps/kos/usearch"), "dialog" },
-        { require("apps/kos/startpage"), "last" },
+        { require("apps/kos/startpage"), "last" }, { require("apps/kos/wall"), "current" },
     }
 end
 
@@ -294,15 +337,36 @@ function Corridor.open(o)
         windowOf{ window = window }.edge = true
         windowOf{ window = window }:refresh()
     end
-    s = HostScreen.blank(view.dimen.w, view.dimen.h, Screen.bb:getType())
-    s.corridor, s.parent, s.window, s.view, s.slot, s.parts = true, parent, window, view, slot(o.app), parts()
-    view.screen = s
+    s = Corridor.sheet{ app = o.app, w = view.dimen.w, h = view.dimen.h, slot = slot(o.app), window = window, view = view, parent = parent, made = function(new) s, view.screen = new, new end }
+    return window, s
+end
+
+function Corridor.sheet(o)
+    Corridor.install()
+    local s = HostScreen.blank(o.w, o.h, Screen.bb:getType())
+    for name, method in pairs(Sheet) do s[name] = method end
+    s.corridor, s.parent, s.window, s.view, s.slot, s.title_here, s.parts = not o.bare, o.parent or HostScreen.current, o.window, o.view, o.slot, o.title, parts()
     open[#open + 1] = s
-    run(s, function()
+    if o.made then o.made(s) end
+    if not o.bare then run(s, function()
         home()
         if o.app then require("apps/kos/appregistry"):launch(o.app, { new = true }) end
-    end)
-    return window, s
+    end) end
+    return s
+end
+
+Sheet.unsaved, Sheet.finish = asks, finish
+
+--- An intent of Android, or a search in UniOS where there is no Android. False when nothing answers.
+function Corridor.intent(o)
+    if o.package then return require("apps/kos/androidapps").open(o.package) end
+    if o.url then return Device:canOpenLink() and Device:openLink(o.url) and true or false end
+    if o.search then
+        if require("apps/kos/androidapps").start("android.intent.action.WEB_SEARCH", { query = o.search }) then return true end
+        require("apps/kos/usearch").show(o.search)
+        return true
+    end
+    return require("apps/kos/androidapps").start(o.action, o.extras)
 end
 
 --- Programs that have no window, or one that only the mother can have, open as always.
@@ -388,15 +452,13 @@ function Corridor.install()
         if not HostScreen.current then
             for i = #open, 1, -1 do -- the innermost first: it makes the one round it dirty
                 local c = open[i]
-                if pending(c) then
+                if c:pending() then
                     run(c.parent, function()
                         if not shown(c) then return end
                         UIManager:setDirty(windowOf(c), function()
-                            local d, at = c.damage, c.view.at
-                            c.damage = nil
-                            if not at then return "ui" end
-                            if not d then return "ui", at end
-                            return "ui", Geom:new{ x = at.x + d.x, y = at.y + d.y, w = d.x2 - d.x, h = d.y2 - d.y }
+                            local d = c.painted
+                            c.painted = nil
+                            return "ui", c.view:region(d)
                         end)
                     end)
                 end

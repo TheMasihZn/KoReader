@@ -97,7 +97,7 @@ end
 
 function AnimatedText:height(width)
     local x0, y0, x1, y1 = Letters.box(self.doc)
-    local line = require("device").screen:scaleBySize(110)
+    local line = require("apps/kos/winstyle").dp(110)
     return math.floor(math.min(self.lines * line, width * (y1 - y0) / math.max(1, x1 - x0)) + 0.5) + 2 * self.outline
 end
 

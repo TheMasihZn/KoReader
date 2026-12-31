@@ -1,0 +1,167 @@
+// The softest map of a page around things that cover it, as Manifold.soft in KoReader's apps/kos/ui/manifold.lua.
+// The page is an elastic sheet; it takes the shape of least energy, integral of stiff (|grad u|^2 + |grad v|^2), so its stress has no
+// divergence. Below a shape it is STIFF times stiffer: almost nothing of the page stays there. The edges of the screen slide along themselves.
+// shapes: { x, y, w, h } or { cx, cy, r }.
+const STIFF = 300, sg = t => t > 40 ? 1 : t < -40 ? 0 : 1 / (1 + Math.exp(-t))
+
+function relax(u, E, S, fix, nx, ny, stop) { // conjugate gradients
+  const n = nx * ny, r = new Float64Array(n), p = new Float64Array(n), A = new Float64Array(n), D = new Float64Array(n)
+  const mul = (x, o) => {
+    o.fill(0)
+    for (let j = 0, a = 0; j < ny; j++) for (let i = 0; i < nx; i++, a++) {
+      if (i < nx - 1) { const f = E[a] * (x[a] - x[a + 1]); o[a] += f; o[a + 1] -= f }
+      if (j < ny - 1) { const f = S[a] * (x[a] - x[a + nx]); o[a] += f; o[a + nx] -= f }
+    }
+    for (let a = 0; a < n; a++) if (fix[a]) o[a] = 0
+  }
+  for (let j = 0, a = 0; j < ny; j++) for (let i = 0; i < nx; i++, a++) {
+    if (i < nx - 1) { D[a] += E[a]; D[a + 1] += E[a] }
+    if (j < ny - 1) { D[a] += S[a]; D[a + nx] += S[a] }
+  }
+  mul(u, r)
+  let z = 0, k = 0
+  for (let a = 0; a < n; a++) { r[a] = -r[a]; p[a] = r[a] / D[a]; z += r[a] * p[a] }
+  const first = z
+  while (z > stop * first && z > 1e-18 && k++ < 3000) {
+    mul(p, A)
+    let q = 0, m = 0
+    for (let a = 0; a < n; a++) q += p[a] * A[a]
+    const t = z / q
+    for (let a = 0; a < n; a++) { u[a] += t * p[a]; r[a] -= t * A[a]; m += r[a] * r[a] / D[a] }
+    for (let a = 0; a < n; a++) p[a] = r[a] / D[a] + m / z * p[a]
+    z = m
+  }
+}
+
+export function soft(shapes, W, H, mesh = 90, stop = 1e-12) {
+  const nx = mesh + 1, hx = W / mesh, ny = Math.round(H / hx) + 1, hy = H / (ny - 1), e = hx / 2, n = nx * ny, C = Math.log(STIFF)
+  const box = shapes.map(k => k.r ? k : { a: k.x < 1 ? -W : k.x, b: k.x + k.w > W - 1 ? 2 * W : k.x + k.w, c: k.y < 1 ? -H : k.y, d: k.y + k.h > H - 1 ? 2 * H : k.y + k.h })
+  const stiff = (x, y) => {
+    let s = 0
+    for (const k of box) s = Math.max(s, k.r ? sg((k.r - Math.hypot(x - k.cx, y - k.cy)) / e) : sg((x - k.a) / e) * sg((k.b - x) / e) * sg((y - k.c) / e) * sg((k.d - y) / e))
+    return Math.exp(C * s)
+  }
+  const U = new Float64Array(n), V = new Float64Array(n), E = new Float64Array(n), S = new Float64Array(n), fu = new Uint8Array(n), fv = new Uint8Array(n)
+  for (let j = 0, a = 0; j < ny; j++) for (let i = 0; i < nx; i++, a++) {
+    const x = i * hx, y = j * hy
+    U[a] = x; V[a] = y; fu[a] = +(i === 0 || i === nx - 1); fv[a] = +(j === 0 || j === ny - 1)
+    E[a] = stiff(x + hx / 2, y) * hy / hx * (fv[a] ? .5 : 1); S[a] = stiff(x, y + hy / 2) * hx / hy * (fu[a] ? .5 : 1)
+  }
+  if (shapes.length) { relax(U, E, S, fu, nx, ny, stop); relax(V, E, S, fv, nx, ny, stop) }
+  const w = t => { const s = 1 - t; return [s ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (3 * s ** 3 - 6 * s * s + 4) / 6, t ** 3 / 6, -s * s / 2, (3 * t * t - 4 * t) / 2, (4 * s - 3 * s * s) / 2, t * t / 2] }
+  /** source place of x, y and its derivatives: [u, v, ux, uy, vx, vy]; cubic splines, so slope and second derivative are continuous */
+  function at(x, y) {
+    const i = Math.max(0, Math.min(nx - 2, Math.floor(x / hx))), j = Math.max(0, Math.min(ny - 2, Math.floor(y / hy))), X = w(x / hx - i), Y = w(y / hy - j), o = [0, 0, 0, 0, 0, 0]
+    for (let l = 0; l < 4; l++) for (let k = 0; k < 4; k++) {
+      const m = j + l - 1, q = i + k - 1, a = (m < 0 ? -m : m >= ny ? 2 * ny - 2 - m : m) * nx + (q < 0 ? -q : q >= nx ? 2 * nx - 2 - q : q)
+      const uu = q < 0 ? -U[a] : q >= nx ? 2 * W - U[a] : U[a], vv = m < 0 ? -V[a] : m >= ny ? 2 * H - V[a] : V[a]
+      const c = X[k] * Y[l], cx = X[k + 4] * Y[l] / hx, cy = X[k] * Y[l + 4] / hy
+      o[0] += c * uu; o[1] += c * vv; o[2] += cx * uu; o[3] += cy * uu; o[4] += cx * vv; o[5] += cy * vv
+    }
+    return o
+  }
+  /** screen place of u, v; near = a place close to it, if one is known */
+  function back(u, v, near) {
+    let x, y
+    if (near) [x, y] = near
+    else { let best = Infinity; for (let a = 0; a < n; a++) { const d = (U[a] - u) ** 2 + (V[a] - v) ** 2; if (d < best) { best = d; x = a % nx * hx; y = (a / nx | 0) * hy } } }
+    let p = at(x, y), off = (p[0] - u) ** 2 + (p[1] - v) ** 2
+    for (let k = 0; k < 40 && off > 1e-6; k++) {
+      const det = p[2] * p[5] - p[3] * p[4], dx = (p[5] * (p[0] - u) - p[3] * (p[1] - v)) / det, dy = (p[2] * (p[1] - v) - p[4] * (p[0] - u)) / det
+      let s = 1, ok = false
+      for (let m = 0; m < 20; m++, s /= 2) {
+        const X = Math.max(0, Math.min(W, x - s * dx)), Y = Math.max(0, Math.min(H, y - s * dy)), P = at(X, Y), o = (P[0] - u) ** 2 + (P[1] - v) ** 2
+        if (o < off) { x = X; y = Y; p = P; off = o; ok = true; break }
+      }
+      if (!ok) break
+    }
+    return off > 1 && near ? back(u, v) : [x, y]
+  }
+  /** size of an icon at u, v against its normal one, at most 1: the smallest stretch of its cell in four directions; icons are never deformed */
+  function scale(u, v, size) {
+    const r = size / 2, d = r * Math.SQRT1_2, here = back(u, v)
+    return Math.min(1, ...[[r, 0], [d, d], [0, r], [-d, d]].map(([a, b]) => { const p = back(u - a, v - b, here), q = back(u + a, v + b, here); return Math.hypot(p[0] - q[0], p[1] - q[1]) / size }))
+  }
+  return { at, back, scale, W, H }
+}
+
+/** The circle on which a thumb turned, from its places [[x, y], ...]; null when they are no arc. from .. to: the directions it reached. */
+export function arc(P) {
+  const n = P.length
+  if (n < 5) return null
+  const mean = f => P.reduce((s, p) => s + f(p), 0) / n, mx = mean(p => p[0]), my = mean(p => p[1]), Q = P.map(p => [p[0] - mx, p[1] - my]), m2 = f => Q.reduce((s, [x, y]) => s + f(x, y, x * x + y * y), 0) / n
+  const xx = m2(x => x * x), xy = m2((x, y) => x * y), yy = m2((x, y) => y * y), xz = m2((x, y, z) => x * z), yz = m2((x, y, z) => y * z), zz = xx + yy, det = xx * yy - xy * xy
+  if (det < 1e-4 * zz * zz) return null
+  let a = (yy * xz - xy * yz) / det / 2, b = (xx * yz - xy * xz) / det / 2, r = Math.sqrt(a * a + b * b + zz)
+  for (let k = 0; k < 20; k++) {
+    let sx = 0, sy = 0, sr = 0
+    for (const [x, y] of Q) { const d = Math.hypot(x - a, y - b); sx += (x - a) / d / n; sy += (y - b) / d / n; sr += d / n }
+    a = -sr * sx; b = -sr * sy; r = sr
+  }
+  const mid = Math.atan2(-b, -a), T = 2 * Math.PI, t = Q.map(([x, y]) => ((Math.atan2(y - b, x - a) - mid + Math.PI) % T + T) % T - Math.PI)
+  return { cx: mx + a, cy: my + b, r, from: mid + Math.min(...t), to: mid + Math.max(...t) }
+}
+
+/** Places for up to n controls on the last line, step apart, around the middle of the thumb's way */
+export function along(A, step, n) {
+  const a = 2 * Math.asin(Math.min(1, step / 2 / A.r)), k = Math.min(n, Math.floor((A.to - A.from) / a + 1e-9) + 1), mid = (A.from + A.to) / 2
+  return Array.from({ length: k }, (_, i) => { const t = mid + (i - (k - 1) / 2) * a; return [A.cx + A.r * Math.cos(t), A.cy + A.r * Math.sin(t)] })
+}
+
+/** A shape takes the empty room around it: its edge becomes the nearest lines of the grid. at(s, t) spreads keys evenly in that room. */
+export function fill(map, k, q) {
+  const { W, H } = map, mid = (a, w, L) => a <= 1 && a + w >= L - 1 ? null : a <= 1 ? 0 : a + w >= L - 1 ? L : a + w / 2
+  const mx = mid(k.x, k.w, W), my = mid(k.y, k.h, H), [u, v] = map.at(mx ?? k.x + k.w / 2, my ?? k.y + k.h / 2), N = 64
+  // a line that passes below the shape itself is no edge
+  const between = (c, L, all) => all ? [0, L] : [Math.max(0, q * Math.ceil(c / q - 1.25)), Math.min(L, q * Math.floor(c / q + 1.25))]
+  const [u0, u1] = between(u, W, mx === null), [v0, v1] = between(v, H, my === null)
+  const side = (a, b, c, d) => { let p; return Array.from({ length: N + 1 }, (_, i) => p = map.back(a + (c - a) * i / N, b + (d - b) * i / N, p)) }
+  const on = (P, i, c) => { // the other coordinate of a line where coordinate i is c, or at its nearer end
+    if (c <= P[0][i]) return P[0][1 - i]
+    for (let j = 1; j <= N; j++) if (c <= P[j][i]) return P[j - 1][1 - i] + (P[j][1 - i] - P[j - 1][1 - i]) * (c - P[j - 1][i]) / (P[j][i] - P[j - 1][i])
+    return P[N][1 - i]
+  }
+  const T = side(u0, v0, u1, v0), B = side(u0, v1, u1, v1), L = side(u0, v0, u0, v1), R = side(u1, v0, u1, v1)
+  const at = (s, t) => {
+    let x = k.x + s * k.w, y = k.y + t * k.h
+    for (let i = 0; i < 8; i++) { let a = on(L, 1, y); x = a + s * (on(R, 1, y) - a); a = on(T, 0, x); y = a + t * (on(B, 0, x) - a) }
+    return [x, y]
+  }
+  const edge = [...T, ...R, ...[...B].reverse(), ...[...L].reverse()]
+  const inside = (x, y) => { let c = false; edge.forEach((a, i) => { const b = edge[(i + 1) % edge.length]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c }); return c }
+  /** key i of cols, j of rows (from 0), w * h its normal size, pw * ph the normal distance of two keys: [x, y, scale]; scale at most 1 */
+  const key = (i, j, cols, rows, w, h, pw, ph) => {
+    const s = (i + .5) / cols, t = (j + .5) / rows, a = .5 / cols, b = .5 / rows, [x, y] = at(s, t), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1])
+    let k = Math.min(1, far(at(s - a, t), at(s + a, t)) / pw, far(at(s, t - b), at(s, t + b)) / ph)
+    // the largest key that fits: it may first move towards the middle of the room, as far as its row leaves free
+    const way = Math.sign(.5 - t)
+    for (let n = 0; n < 60; n++, k *= .95) for (let m = 0; m <= 4; m++) {
+      const Y = y + way * Math.max(0, ph - k * h) * .9 * m / 4
+      if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([c, d]) => inside(x + c * k * w / 2, Y + d * k * h / 2))) return [x, Y, k]
+    }
+    return [x, y, k]
+  }
+  return { at, key, edge, lines: [u0, u1, v0, v1] }
+}
+
+/** A plane endless in width and in height, all of it on the screen; in each direction zero = infinity, so it closes like a circle (two circles: a
+ *  flat torus). Normal size at the hand's place cx, cy; every derivative exists, at infinity too; closed formulas both ways.
+ *  o = [ox, oy]: where in the plane we are; p = [px, py]: after this length one is back at zero (0 = endless). */
+export function plane(W, H, cx = W / 2, cy = H / 2, o = [0, 0], p = [0, 0]) {
+  const { PI, sin, cos, atan, atan2, max, min } = Math
+  const go = (t, c, L, P) => {
+    const a = PI * c / L, s = P ? P / PI * sin(PI * t / P) : t, k = P ? cos(PI * t / P) : 1
+    const x = atan2(k * sin(a), k * cos(a) - s * PI / (L * sin(a))) * L / PI
+    return x < 0 ? x + L : x
+  }
+  const un = (x, c, L, P) => {
+    const a = PI * c / L, b = PI * x / L, s = L * sin(a) * sin(b - a) / PI, k = sin(b)
+    return P ? P / PI * atan(s * PI / (P * k)) : s / k
+  }
+  const lim = (x, L) => max(1, min(L - 1, x))
+  return {
+    o, p, back: (u, v) => [go(u - o[0], cx, W, p[0]), go(v - o[1], cy, H, p[1])], at: (x, y) => [o[0] + un(x, cx, W, p[0]), o[1] + un(y, cy, H, p[1])],
+    /** rolls the plane so that the source place u, v lies under the finger at x, y; null leaves a direction as it is */
+    hold(u, v, x, y) { if (x != null) o[0] = u - un(lim(x, W), cx, W, p[0]); if (y != null) o[1] = v - un(lim(y, H), cy, H, p[1]) }
+  }
+}
