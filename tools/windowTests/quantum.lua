@@ -36,6 +36,10 @@ local function whole(when)
         check(l.h % q == 0, when .. ": a row is whole quanta: " .. l.h .. " of " .. q)
         check(l.left >= 0 and l.left < l.h, when .. ": as many rows as fit, " .. l.left .. " pixels left")
     end
+    local held = require("apps/kos/contextmenu").show{ title = "Held", items = { { text = "One" } } } -- the menu of a long press
+    local one = find(held, "label_widget", 0)
+    check(one and one.dimen.h == Style.q(2), when .. ": its rows are two quanta, not three: " .. tostring(one and one.dimen.h / q))
+    UIManager:close(held)
     local rows = {}
     for i = 1, 3 do rows[i] = {{ text = "Line " .. i, callback = function() end }} end
     local d = require("ui/widget/buttondialog"):new{ buttons = rows }
