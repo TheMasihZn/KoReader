@@ -168,6 +168,7 @@ local TapBox = InputContainer:extend{
 }
 
 function TapBox:init()
+    self.pad_h, self.left = require("apps/kos/ui/grid").inset(), true -- in its cell every word begins at the same place
     self.dimen = Geom:new{ w = self.box_w, h = self.box_h }
     self[1] = FrameContainer:new{
         width = self.box_w,
@@ -422,6 +423,7 @@ function Plugin:launchApp()
         title = _("Google Drive"),
         subtitle = _("Q Entangled Workspace · No Sidebar"),
         on_close = function() State.win = nil end,
+        edge = true, -- its boxes stand on the grid by themselves
         build = function(_w_self, width, height)
             -- Institutional Gray dark Material palette matching Masih's Drive screenshot
             local pal = Material.palette(true, "balanced")
@@ -433,9 +435,10 @@ function Plugin:launchApp()
             local fg_muted    = Blitbuffer.gray(pal.ink_muted / 255)
             local hairline    = Blitbuffer.gray(pal.outline / 255)
 
-            local pad = Size.padding.default
-            local inner_w = math.max(200, width - 2 * pad)
-            local finger = require("apps/kos/winstyle").dp(42) -- nothing to touch is lower than a finger needs
+            local Grid = require("apps/kos/ui/grid") -- every box is whole cells wide and high
+            local pad, inset = 0, Grid.inset()
+            local inner_w = math.max(200, Grid.down(width))
+            local finger = require("apps/kos/ui/quantum").rows(1) -- nothing to touch is lower than a finger needs
 
             local merged = GDriveUI.mergeEntries(
                 scanLocalEntries(State.subpath),
@@ -461,8 +464,8 @@ function Plugin:launchApp()
             local face_path = Font:getFace("smallinfofont")
 
             -- ROW 1: Top "🔍✦ Get answers from Drive" pill bar
-            local search_h = Size.item.height_big
-            local sync_w = math.min(math.max(92, 2 * finger), math.floor(inner_w * 0.22))
+            local search_h = finger
+            local sync_w = 2 * finger
             local pill_w = inner_w - sync_w - pad
             local search_txt = (State.query ~= "")
                 and ("🔍  " .. State.query .. "   (✕ tap to edit)")
@@ -479,7 +482,7 @@ function Plugin:launchApp()
                     text = search_txt,
                     face = face_md,
                     fgcolor = (State.query ~= "") and fg_primary or fg_muted,
-                    max_width = pill_w - 32,
+                    max_width = pill_w - 2 * inset,
                 },
                 on_tap = function() self:promptSearchOrAsk(visible, false) end,
             }
@@ -512,7 +515,7 @@ function Plugin:launchApp()
 
             -- ROW 2: Show-path breadcrumb bar (`... > () Q > Folder ▾`) + `[✓ ☰ | ⊞]` toggle
             local crumbs = GDriveUI.buildBreadcrumbs(State.subpath, "() Q")
-            local toggle_w = math.max(104, 2 * finger)
+            local toggle_w = 3 * finger
             local path_max_w = inner_w - toggle_w - pad
             local crumb_group = HorizontalGroup:new{}
             local used_pw = 0
@@ -527,13 +530,13 @@ function Plugin:launchApp()
                     face = face_path,
                     bold = c.is_current,
                     fgcolor = fg_primary,
-                    max_width = math.max(48, math.floor(path_max_w / #crumbs) - 12),
+                    max_width = math.max(48, math.floor(path_max_w / #crumbs) - 2 * inset),
                 }
-                local cw = math.min(path_max_w - used_pw, math.max(finger, tw:getSize().w + 16))
+                local cw = math.min(path_max_w - used_pw, Grid.up(tw:getSize().w + 2 * inset))
                 if cw > 24 then
                     crumb_group[#crumb_group + 1] = TapBox:new{
                         box_w = cw,
-                        box_h = math.max(finger, Size.item.height_default),
+                        box_h = finger,
                         bg = bg_canvas,
                         border = 0,
                         radius = 8,
@@ -550,7 +553,7 @@ function Plugin:launchApp()
             end
             local view_toggle = TapBox:new{
                 box_w = toggle_w,
-                box_h = math.max(finger, Size.item.height_default),
+                box_h = finger,
                 bg = bg_chip,
                 border = 1,
                 border_color = hairline,
@@ -574,7 +577,7 @@ function Plugin:launchApp()
             }
 
             -- ROW 3: `[✦ Ask Gemini]` + `[Suggest file moves]` + `[Type ▾]` `[People ▾]` `[Modified ▾]` `[Source ▾]`
-            local chip_h = math.max(finger, math.floor(Size.item.height_default * 0.86))
+            local chip_h = finger
             local function makeChip(label, filled, cb)
                 local tw = TextWidget:new{
                     text = label,
@@ -582,7 +585,7 @@ function Plugin:launchApp()
                     bold = filled and true or false,
                     fgcolor = fg_primary,
                 }
-                local bw = math.min(math.floor(inner_w * 0.34), tw:getSize().w + 20)
+                local bw = Grid.up(tw:getSize().w + 2 * inset)
                 return TapBox:new{
                     box_w = bw,
                     box_h = chip_h,
@@ -630,15 +633,14 @@ function Plugin:launchApp()
             local cur_w = 0
             for idx, ch in ipairs(chips) do
                 local cw = ch.box_w
-                if cur_w > 0 and (cur_w + 6 + cw) > inner_w then
+                if cur_w > 0 and (cur_w + cw) > inner_w then
                     chip_rows[#chip_rows + 1] = cur_line
-                    chip_rows[#chip_rows + 1] = VerticalSpan:new{ width = 4 }
+                    chip_rows[#chip_rows + 1] = VerticalSpan:new{ width = 0 }
                     cur_line = HorizontalGroup:new{}
                     cur_w = 0
                 end
                 if cur_w > 0 then
-                    cur_line[#cur_line + 1] = HorizontalSpan:new{ width = 6 }
-                    cur_w = cur_w + 6
+                    cur_line[#cur_line + 1] = HorizontalSpan:new{ width = 0 }
                 end
                 cur_line[#cur_line + 1] = ch
                 cur_w = cur_w + cw
@@ -648,19 +650,19 @@ function Plugin:launchApp()
             -- ROW 4: Column Header (`Name ↑ | Owner | Date modified | File size | ≡ Sort`)
             local wide = (inner_w >= 520)
             local col_menu_w = finger
-            local col_size_w = wide and math.floor(inner_w * 0.14) or math.floor(inner_w * 0.22)
-            local col_date_w = wide and math.floor(inner_w * 0.24) or 0
-            local col_owner_w = wide and math.floor(inner_w * 0.12) or 0
+            local col_size_w = Grid.up(inner_w * (wide and 0.14 or 0.22))
+            local col_date_w = wide and Grid.up(inner_w * 0.24) or 0
+            local col_owner_w = wide and Grid.up(inner_w * 0.12) or 0
             local col_name_w = inner_w - col_owner_w - col_date_w - col_size_w - col_menu_w
 
             local arrow = State.sort_asc and " ↑" or " ↓"
-            local hdr_h = math.max(finger, math.floor(Size.item.height_default * 0.85))
+            local hdr_h = finger
             local header_row = HorizontalGroup:new{
                 TapBox:new{
                     box_w = col_name_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
                     child = TextWidget:new{
                         text = _("Name") .. (State.sort_by == "name" and arrow or ""),
-                        face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_name_w - 8,
+                        face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_name_w - 2 * inset,
                     },
                     on_tap = function()
                         if State.sort_by == "name" then State.sort_asc = not State.sort_asc
@@ -680,7 +682,7 @@ function Plugin:launchApp()
                     box_w = col_date_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
                     child = require("apps/kos/winstyle").fit{
                         text = _("Date modified") .. (State.sort_by == "mtime" and arrow or ""),
-                        face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_date_w - 8,
+                        face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_date_w - 2 * inset,
                     },
                     on_tap = function()
                         if State.sort_by == "mtime" then State.sort_asc = not State.sort_asc
@@ -693,7 +695,7 @@ function Plugin:launchApp()
                 box_w = col_size_w + col_menu_w, box_h = hdr_h, bg = bg_canvas, pad_h = 4, left = true,
                 child = TextWidget:new{
                     text = _("File size") .. (State.sort_by == "size" and arrow or " · ≡"),
-                    face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_size_w + col_menu_w - 8,
+                    face = face_sm, bold = true, fgcolor = fg_muted, max_width = col_size_w + col_menu_w - 2 * inset,
                 },
                 on_tap = function()
                     if State.sort_by == "size" then State.sort_asc = not State.sort_asc
@@ -703,7 +705,7 @@ function Plugin:launchApp()
             }
 
             -- ROWS 5+: Paginated File Rows (zero scroll lag, exact fit inside `height`)
-            local row_h = math.max(finger, Size.item.height_default)
+            local row_h = finger
             local chrome_h = search_h + row_h + chip_rows:getSize().h + hdr_h + pad * 6 + row_h
             local avail_h = math.max(row_h * 3, height - chrome_h)
             local per_page = math.max(3, math.floor(avail_h / (row_h + 2)))
@@ -729,17 +731,17 @@ function Plugin:launchApp()
                 }
             elseif State.view_mode == "grid" then
                 local cols = wide and 3 or 2
-                local cell_w = math.floor((inner_w - (cols - 1) * 8) / cols)
+                local cell_w = math.floor((inner_w ) / cols / finger) * finger
                 local idx = start_i
                 while idx <= end_i do
                     local rline = HorizontalGroup:new{}
                     for c = 1, cols do
                         local entry = visible[idx]
                         if entry then
-                            if c > 1 then rline[#rline + 1] = HorizontalSpan:new{ width = 8 } end
+                            if c > 1 then rline[#rline + 1] = HorizontalSpan:new{ width = 0 } end
                             rline[#rline + 1] = TapBox:new{
                                 box_w = cell_w,
-                                box_h = row_h + 10,
+                                box_h = row_h,
                                 bg = bg_chip,
                                 border = 1,
                                 border_color = hairline,
@@ -749,7 +751,7 @@ function Plugin:launchApp()
                                     text = (entry.is_dir and "\u{F114}" or "\u{F016}") .. "  " .. entry.name,
                                     face = face_sm,
                                     fgcolor = fg_primary,
-                                    max_width = cell_w - 18,
+                                    max_width = cell_w - 2 * inset,
                                 },
                                 on_tap = function() self:openEntry(entry) end,
                                 on_hold = function() self:showEntryMenu(entry) end,
@@ -757,7 +759,7 @@ function Plugin:launchApp()
                         end
                         idx = idx + 1
                     end
-                    list_group[#list_group + 1] = VerticalSpan:new{ width = 6 }
+                    list_group[#list_group + 1] = VerticalSpan:new{ width = 0 }
                     list_group[#list_group + 1] = rline
                 end
             else
@@ -772,7 +774,7 @@ function Plugin:launchApp()
                                 face = face_md,
                                 bold = entry.is_dir,
                                 fgcolor = fg_primary,
-                                max_width = col_name_w - 10,
+                                max_width = col_name_w - 2 * inset,
                             },
                             on_tap = function() self:openEntry(entry) end,
                             on_hold = function() self:showEntryMenu(entry) end,
@@ -783,7 +785,7 @@ function Plugin:launchApp()
                             box_w = col_owner_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
                             child = TextWidget:new{
                                 text = "● " .. (entry.owner or "me"),
-                                face = face_sm, fgcolor = fg_muted, max_width = col_owner_w - 8,
+                                face = face_sm, fgcolor = fg_muted, max_width = col_owner_w - 2 * inset,
                             },
                             on_tap = function() self:openEntry(entry) end,
                         }
@@ -793,7 +795,7 @@ function Plugin:launchApp()
                             box_w = col_date_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
                             child = require("apps/kos/winstyle").fit{
                                 text = GDriveUI.formatDate(entry.mtime, ""), -- who: its own column
-                                face = face_sm, fgcolor = fg_muted, max_width = col_date_w - 8,
+                                face = face_sm, fgcolor = fg_muted, max_width = col_date_w - 2 * inset,
                             },
                             on_tap = function() self:openEntry(entry) end,
                         }
@@ -802,7 +804,7 @@ function Plugin:launchApp()
                         box_w = col_size_w, box_h = row_h, bg = bg_canvas, pad_h = 4, left = true,
                         child = require("apps/kos/winstyle").fit{
                             text = GDriveUI.formatSize(entry.size, entry.is_dir),
-                            face = face_sm, fgcolor = fg_muted, max_width = col_size_w - 8,
+                            face = face_sm, fgcolor = fg_muted, max_width = col_size_w - 2 * inset,
                         },
                         on_tap = function() self:openEntry(entry) end,
                     }
@@ -839,7 +841,7 @@ function Plugin:launchApp()
                     },
                 }},
             }
-            local footer = HorizontalGroup:new{ align = "center", up, SeekBar:new{ width = math.floor(inner_w / 2), get = at, go = go } }
+            local footer = HorizontalGroup:new{ align = "center", HorizontalSpan:new{ width = inset }, up, SeekBar:new{ width = math.floor(inner_w / 2), get = at, go = go } }
 
             return FrameContainer:new{
                 width = width,

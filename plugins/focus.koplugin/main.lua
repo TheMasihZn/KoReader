@@ -379,7 +379,7 @@ end
 
 function Focus:build(window, width, height)
     local s = settings()
-    local margin = Size.padding.fullscreen
+    local margin = 0 -- the window has one
     local inner = width - 2 * margin
     local group = VerticalGroup:new{ align = "left" }
     local small = Font:getFace("smallinfofont")

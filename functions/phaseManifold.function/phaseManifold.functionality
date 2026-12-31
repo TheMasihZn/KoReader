@@ -1,0 +1,31 @@
+# Function: phaseManifold.function
+
+## Input Contract
+
+- `["phase", x, z, q, s]`: place and depth in pixels, q between two lines, s = tan of the angle from which they are seen.
+- `["metric", zx, zy, zxx, zxy, zyy]`: slopes and second derivatives of the depth.
+- `["ball", n, q, s, R, places]`: a round hill R e^(-18 r^2 / n^2) in the middle of n * n pixels, n a power of 2.
+
+## Output Contract
+
+phase: thousandths of a radian. metric: `[E, F, G, area, 1000 K, normal x, y, z]` in thousandths.
+ball: the depth that Fourier finds from the picture of the lines, in tenths of a pixel, at each place.
+
+## Execution Behavior
+
+1. phase = 2 pi (x + s z) / q. A line lies where it is congruent to 0 modulo 2 pi. Picture = (1 + cos phase) / 2 times the light on the surface.
+2. Build: Fourier transform of the picture; keep the waves around frequency 1 / q (weight 1 up to half of it, 0 from 0.9 on, a cosine between); transform back;
+   its angle less 2 pi x / q is 2 pi s z / q up to whole turns. Neighbours get whole turns so that they differ by less than half a turn, from the
+   surest place outwards. One known depth settles the last whole turns.
+3. Smooth form: cosine waves; slopes and second derivatives come from the waves themselves.
+4. metric: E = 1 + zx^2, F = zx zy, G = 1 + zy^2, area = sqrt(1 + zx^2 + zy^2), K = (zxx zyy - zxy^2) / area^4, normal = (-zx, -zy, 1) / area.
+5. Show from the angle a: x' = x cos a + z sin a, which is cos a (x + z tan a): the same phase with s = tan a. The nearest point wins.
+
+## Rules
+
+- 1 + s zx > 0, or lines of one family cross. The phase may change by less than pi from pixel to pixel.
+- A step (hair against a wall) is not differentiable: the far side can be off by whole periods q / s. Give person and wall a surface each.
+
+## Translate
+
+Any language with a fast Fourier transform.

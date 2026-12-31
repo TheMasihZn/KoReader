@@ -152,6 +152,12 @@ function InfoMessage:init()
         text_width = math.min(text_width, math.max(1, require("apps/kos/winstyle").textWidth(self.text, self.face)))
     end
 
+    local on_grid, Grid = require("apps/kos/winstyle").enabled(), require("apps/kos/ui/grid") -- UniOS: the frame and the text stand on the grid
+    if on_grid and not self.height and not self.force_one_line then
+        local before = self.show_icon and image_widget:getSize().w + select(2, require("apps/kos/winstyle").beside(self.face)) or 0
+        text_width = math.max(1, Grid.content(text_width + before, Screen:getWidth()) - before)
+    end
+
     local text_widget
     if self.height then
         text_widget = ScrollTextWidget:new{
@@ -176,15 +182,19 @@ function InfoMessage:init()
             auto_para_direction = self.auto_para_direction,
         }
     end
+    local content = HorizontalGroup:new{
+        align = "center",
+        image_widget,
+        HorizontalSpan:new{ width = (self.show_icon and select(2, require("apps/kos/winstyle").beside(self.face)) or 0) },
+        text_widget,
+    }
     local frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,
         radius = Size.radius.window,
-        HorizontalGroup:new{
-            align = "center",
-            image_widget,
-            HorizontalSpan:new{ width = (self.show_icon and select(2, require("apps/kos/winstyle").beside(self.face)) or 0) },
-            text_widget,
-        }
+        padding = on_grid and Grid.inset() or nil,
+        padding_top = on_grid and 0 or nil,
+        padding_bottom = on_grid and 0 or nil,
+        on_grid and require("ui/widget/verticalgroup"):new{ grid = true, content } or content,
     }
     self.movable = MovableContainer:new{
         frame,

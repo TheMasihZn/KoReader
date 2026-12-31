@@ -442,7 +442,7 @@ function Plugin:launchApp()
     end
 
     local function build(w, width, height)
-        local pad = Screen:scaleBySize(6)
+        local pad = 0 -- the window has a margin
         local L = st.L
         L:seek(L.pos) -- adds the state up again when its vectors changed
         local f = L.frames[L.pos]

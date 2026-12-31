@@ -107,7 +107,7 @@ local function drawPanel(state, window, w, h)
         UIManager:show(dialog)
         dialog:onShowKeyboard()
     end
-    local seek = require("apps/kos/ui/seekbar"):new{ width = w - 2 * dp(12), height = Style.q(1), show_parent = window,
+    local seek = require("apps/kos/ui/seekbar"):new{ width = w - 2 * Style.inset(), height = Style.q(1), show_parent = window,
         get = function() return state.page, state.pages or 1 end, go = function(page) state.page = page redraw() end }
     local function look() return { color = state.color } end
 
@@ -119,19 +119,20 @@ local function drawPanel(state, window, w, h)
 
     function Panel:draw(p)
         local c = p.c
-        local pad = dp(12)
-        local inner = w - 2 * pad
+        local pad, q, Lines = Style.inset(), Style.q(1), require("apps/kos/ui/grid")
+        local wide = Lines.down(w) -- whole cells; every row, button and symbol stands on their lines
+        local inner = wide - 2 * pad
         p:rect(0, 0, w, h, c.card)
         local picked = state.pick and suits[state.pick]
 
         -- what is being changed: its icon now, or the picked symbol
-        local big = dp(64)
+        local big = 2 * q - 2 * pad
         local file
         if picked then file = AppIcons.pictureOf(picked, look())
         elseif state.name then file = AppIcons.userFile(state.name) or state.now or AppIcons.file(state.name, state.text)
         else file = AppIcons.file("kos.app.characters") end
         if file then Style.paintIcon(p.bb, file, p.x + pad, p.y + pad, big, AppIcons.isColoured(file)) end
-        local tx, tw = pad + big + dp(12), inner - big - dp(12)
+        local tx, tw = 2 * q + pad, wide - 2 * q - 2 * pad
         p:text(state.title, tx, pad, tw, c.text, { size = 18, bold = true })
         p:text(state.about, tx, pad + dp(26), tw, c.text2, { size = 13 })
         p:text(picked and T(_("%1 · %2"), picked.name, picked.formula) or state.name and _("Tap a symbol below to use it as the icon.") or _("Tap a character."),
@@ -168,25 +169,26 @@ local function drawPanel(state, window, w, h)
         end
 
         local function button(text, x, y, bw, fn, on, enabled)
-            local bh = dp(36)
+            local bh = q
             p:card(x, y, bw, bh, dp(4), on and c.accent or c.button, on and c.accent or c.stroke)
-            p:text(text, x + dp(4), y, bw - dp(8), on and (Style.dark() and { 0, 0, 0 } or { 255, 255, 255 }) or enabled == false and c.pill or c.text,
-                { size = 14, align = "center", middle = bh })
+            p:text(text, x + pad, y, bw - 2 * pad, on and (Style.dark() and { 0, 0, 0 } or { 255, 255, 255 }) or enabled == false and c.pill or c.text,
+                { size = 14, middle = bh })
             if enabled ~= false then p:hit(x, y, bw, bh, fn) end
         end
 
         -- colour
-        local gap = dp(6)
-        local y = pad + dp(102)
-        local dot = math.min(dp(30), math.floor(inner / (#COLOURS + 1)) - gap)
+        local y = Lines.up(pad + dp(96))
+        local step = math.max(1, math.floor(wide / q / (#COLOURS + 1))) * q -- a colour in the middle of its cells
+        local dot = math.min(dp(30), step - dp(6))
+        y = y + math.floor((q - dot) / 2)
         for i, hex in ipairs(COLOURS) do
-            local x = pad + (i - 1) * math.floor(inner / (#COLOURS + 1))
+            local x = (i - 1) * step + math.floor((step - dot) / 2)
             if state.color == hex then p:round(x - dp(3), y - dp(3), dot + dp(6), dot + dp(6), math.floor(dot / 2) + dp(3), c.accent) end
             p:pure(x, y, dot, dot, math.floor(dot / 2), hexRGB(hex))
             p:hit(x - dp(4), y - dp(4), dot + dp(10), dot + dp(8), function() state.color = hex; redraw() end)
         end
         do -- any other colour
-            local x = pad + #COLOURS * math.floor(inner / (#COLOURS + 1))
+            local x = #COLOURS * step + math.floor((step - dot) / 2)
             local own = state.own_color
             if own and state.color == own then p:round(x - dp(3), y - dp(3), dot + dp(6), dot + dp(6), math.floor(dot / 2) + dp(3), c.accent) end
             if own then p:pure(x, y, dot, dot, math.floor(dot / 2), hexRGB(own))
@@ -197,19 +199,19 @@ local function drawPanel(state, window, w, h)
                     changed = function(hex) state.own_color, state.color = hex, hex redraw() end }
             end)
         end
-        y = y + dot + gap + dp(4)
+        y = Lines.up(y + dot)
 
         -- which symbols
-        local bw = math.floor((inner - gap) / 2)
-        button(T(_("Family: %1"), GROUPS[state.family] or state.family or _("all")), pad, y, bw, chooseFamily)
-        button((state.query or "") ~= "" and T(_("Search: %1"), state.query) or _("Search"), pad + bw + gap, y, bw, search)
-        y = y + dp(36) + gap
+        local bw = math.floor(wide / q / 2) * q
+        button(T(_("Family: %1"), GROUPS[state.family] or state.family or _("all")), 0, y, bw, chooseFamily)
+        button((state.query or "") ~= "" and T(_("Search: %1"), state.query) or _("Search"), bw, y, bw, search)
+        y = y + q
 
         -- the buttons at the bottom, two rows
-        local by = h - pad - 2 * dp(36) - gap
+        local by = Lines.down(h) - 2 * q
         if not state.name then
-            button(_("Copy"), pad, by, inner, copy, char ~= nil, char ~= nil)
-        else button(_("Use this icon"), pad, by, bw, function()
+            button(_("Copy"), 0, by, wide, copy, char ~= nil, char ~= nil)
+        else button(_("Use this icon"), 0, by, bw, function()
             local svg = AppIcons.suitSVG(suits[state.pick], look())
             if AppIcons.save(state.name, svg) then
                 window:close(true)
@@ -217,37 +219,37 @@ local function drawPanel(state, window, w, h)
                 UIManager:show(require("ui/widget/infomessage"):new{ text = _("Could not save the icon."), icon = "notice-warning" })
             end
         end, picked ~= nil, picked ~= nil)
-        button(_("Standard icon"), pad + bw + gap, by, bw, function()
+        button(_("Standard icon"), bw, by, bw, function()
             state.pick = nil
             AppIcons.reset(state.name)
             redraw()
         end, false, AppIcons.userFile(state.name) ~= nil) end
-        by = by + dp(36) + gap
-        local third = state.menu and math.floor((inner - gap) / 2) or inner
-        button(_("Draw it by hand"), pad, by, third, function()
+        by = by + q
+        local third = state.menu and bw or wide
+        button(_("Draw it by hand"), 0, by, third, function()
             local icons = require("pluginloader"):getPluginInstance("icons")
             if not icons then return end
             window:close(true)
             if state.name then icons:editIcon(state.name, picked) else icons:drawFrom(picked) end
         end)
         if state.menu then
-            button(_("Open, pin, more…"), pad + third + gap, by, third, function() window:close(true); state.menu() end)
+            button(_("Open, pin, more…"), third, by, third, function() window:close(true); state.menu() end)
         end
 
         -- symbols
         local nav = Style.q(1)
-        local room = h - pad - 2 * dp(36) - 2 * gap - nav - y
-        local cell = dp(58)
-        local cols = math.max(1, math.floor(inner / cell))
+        local room = Lines.down(h) - 2 * q - nav - y
+        local cell = 2 * q
+        local cols = math.max(1, math.floor(wide / cell))
         local rows = math.max(1, math.floor(room / cell))
-        local cw = Style.whole(inner / cols)
+        local cw = cell
         state.pages = math.max(1, math.ceil(#state.shown / (cols * rows)))
         state.page = math.min(state.page, state.pages)
         local size = dp(42)
         for i = 1, cols * rows do
             local n = state.shown[(state.page - 1) * cols * rows + i]
             if not n then break end
-            local x, cy = pad + (i - 1) % cols * cw, y + math.floor((i - 1) / cols) * cell
+            local x, cy = (i - 1) % cols * cw, y + math.floor((i - 1) / cols) * cell
             if n == state.pick then p:card(x + dp(1), cy + dp(1), cw - dp(2), cell - dp(2), dp(6), c.field, c.accent) end
             if suits[n].char then -- in the font it is made from, whatever other fonts have for it
                 charFace = charFace or require("ui/font"):getFace(Characters.FONT, 28)
@@ -289,7 +291,7 @@ function IconEditor.open(opts)
     for _i, a in ipairs(Style.apps()) do if a.id == (opts.name and "icons" or "characters") then Windows.launching_app = a end end
     local window = require("apps/kos/appwindow"):open{
         title = opts.name and _("Icon") or opts.title,
-        max_content_dp = 560,
+        max_content_dp = 560, edge = true, -- it stands on the grid by itself
         build = function(window, w, h) return drawPanel(state, window, w, h) end,
         on_close = function() AppIcons.freeSuits() require("apps/kos/characters").free() end,
     }

@@ -198,6 +198,8 @@ function Style.whole(px, up)
     return math.max(1, up and math.ceil(px / q - 0.001) or math.floor(px / q + 0.001)) * q
 end
 function Style.size(n) return Quantum.size(n) end
+--- Where a word or an icon begins in its cell of the grid (apps/kos/ui/grid.lua).
+function Style.inset() return require("apps/kos/ui/grid").inset() end
 --- A part of a drawing (a tick, the point of an arrow): no distance, so it is as exact as pixels allow.
 function Style.fine(n) return require("device").screen:scaleBySize(n) end
 
@@ -267,6 +269,8 @@ local function loadIcon(file, size, keep_colour)
         bb = RenderImage:renderImageFile(file, false, size, size)
     end
     if not bb then return nil end
+    local Mass = require("apps/kos/ui/mass") -- the icon as one point (ui/mass.lua)
+    local cx, cy = Mass.of(file .. ":" .. stamp, bb)
     if invert or tint then
         local Blitbuffer = require("ffi/blitbuffer")
         local out = Blitbuffer.new(bb:getWidth(), bb:getHeight(), Blitbuffer.TYPE_BBRGB32)
@@ -287,6 +291,8 @@ local function loadIcon(file, size, keep_colour)
         icon_cache, icon_px = {}, 0
     end
     hit = { bb = bb, straight = straight }
+    hit.mass = file .. ":" .. stamp
+    hit.dx, hit.dy = Mass.move(cx, cy, bb:getWidth(), bb:getHeight())
     icon_cache[key] = hit
     icon_px = icon_px + bb:getWidth() * bb:getHeight()
     return hit
@@ -296,8 +302,10 @@ function Style.paintIcon(bb, file, x, y, size, keep_colour)
     local ok, icon = pcall(loadIcon, file, size, keep_colour)
     if not ok or not icon then return end
     local w, h = icon.bb:getWidth(), icon.bb:getHeight()
+    x, y = x + icon.dx, y + icon.dy
     if icon.straight then bb:alphablitFrom(icon.bb, x, y, 0, 0, w, h)
     else bb:pmulalphablitFrom(icon.bb, x, y, 0, 0, w, h) end
+    require("apps/kos/ui/mass").stands(bb, icon.mass, icon.bb, false, x, y, w, h)
 end
 
 local walls = {} -- the newest first: the screen's, and those of corridors (apps/kos/corridor.lua), which have other sizes
@@ -390,7 +398,8 @@ end
 ---------------------------------------------------------------- icon and text (masih, 2026-12-29)
 
 -- No letter is larger than the icon beside it, not even in a title: an icon is as high as its line of text. Between them stands
--- the widest character of the font, wholly transparent: only its width is there.
+-- about the widest character of the font, wholly transparent: the word begins in the next cell of the grid (ui/grid.lua) at the
+-- same place as every word (masih, 2026-12-31).
 local LETTERS = {}
 for c = 33, 126 do LETTERS[#LETTERS + 1] = string.char(c) end
 for c in ("ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی"):gmatch("[%z\1-\127\194-\244][\128-\191]*") do LETTERS[#LETTERS + 1] = c end
@@ -399,7 +408,7 @@ local beside = {}
 --- What an icon beside a text of this face takes: its size, and the space between them.
 function Style.beside(face, bold)
     local Font = require("ui/font")
-    if beside.faces ~= Font.faces then beside = { faces = Font.faces } end -- the fonts were loaded again
+    if beside.faces ~= Font.faces or beside.q ~= Style.q(1) then beside = { faces = Font.faces, q = Style.q(1) } end -- the fonts were loaded again
     local by = bold and "bold" or "plain"
     beside[by] = beside[by] or {}
     local hit = beside[by][face]
@@ -412,7 +421,9 @@ function Style.beside(face, bold)
             wide, high = math.max(wide, s.w), math.max(high, s.h)
             t:free()
         end
-        hit = { size = high, gap = wide }
+        local cell = math.max(Style.q(1), require("apps/kos/ui/grid").near(high + wide))
+        if high < Style.q(1) - 2 * Style.inset() then high = Style.q(1) - 2 * Style.inset() end -- its middle on the middle of the cell, as every icon's
+        hit = { size = high, gap = cell - high > wide / 2 and cell - high or cell + Style.q(1) - high }
         beside[by][face] = hit
     end
     return hit.size, hit.gap
@@ -442,7 +453,8 @@ end
 --- The search button: no wider than its word needs, the magnifier at the outer side ("right" or "left"), under the thumb.
 -- x, y = its place on the page, w and h in whole quanta. The letters are larger where it is two rows high.
 function Painter:find(x, y, w, h, side, tap)
-    local pad, edge = Style.dp(16), Style.pad()
+    local edge = Style.pad()
+    local pad = Style.inset() - edge
     x, y, w, h = x + edge, y + edge, w - 2 * edge, h - 2 * edge
     local opts, icon, gap, need = { size = h > Style.q(1) and 21 or 15 }
     repeat
@@ -691,18 +703,17 @@ function Style.textField(frame, input)
     function frame:paintTo(bb, x, y)
         local border = self.bordersize
         self.bordersize = 0 -- KOReader's own black border; the space for it stays
-        self._padding_left, self._padding_top = self._padding_left + border, self._padding_top + border
+        self.padding = self.padding + border -- so what is inside stays where it is
         local size = self:getSize()
         local c, one = Style.palette(Style.dark()), math.max(1, Style.dp(1))
         local m = self.margin
-        local fx, fy, fw, fh, r = x + m, y + m, size.w + 2 * border - 2 * m, size.h + 2 * border - 2 * m, Style.size(4)
+        local fx, fy, fw, fh, r = x + m, y + m, size.w - 2 * m, size.h - 2 * m, Style.size(4)
         local round = require("apps/kos/material").paintRoundedRect
         local white = require("ffi/blitbuffer").COLOR_WHITE -- what the text itself is painted on
         round(bb, fx, fy, fw, fh, r, white)
         paint(self, bb, x, y)
         self.bordersize = border
-        self._padding_left, self._padding_top = self._padding_left - border, self._padding_top - border
-        if self.dimen then self.dimen.w, self.dimen.h = size.w + 2 * border, size.h + 2 * border end
+        self.padding = self.padding - border
         local line = input.focused and 2 * one or one
         bb:paintRectRGB32(fx + r, fy + fh - line, fw - 2 * r, line, Style.color(input.focused and c.accent or c.pill))
     end

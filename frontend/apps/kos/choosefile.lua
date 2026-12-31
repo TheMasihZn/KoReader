@@ -142,53 +142,49 @@ local function stripClass()
     if Strip then return Strip end
     Strip = Style.panel():extend{ takes_all = true }
 
-    function Strip.heightFor(width) return width < Style.dp(520) and Style.dp(92) or Style.dp(50) end
+    -- its parts stand in the cells of the grid (ui/grid.lua), a row is one of them high
+    function Strip.heightFor(width) return Style.q(width < Style.dp(520) and 2 or 1) end
 
     local function button(p, x, y, w, h, label, main, off, tap)
-        local dp, c = Style.dp, p.c
-        p:text(label, x + dp(4), y, w - dp(8), off and c.pill or c.text, { size = 14, bold = main and not off, middle = h, align = "center" })
+        local c, inset = p.c, Style.inset()
+        p:text(label, x + inset, y, w - 2 * inset, off and c.pill or c.text, { size = 14, bold = main and not off, middle = h })
         p:hit(x, y, w, h, not off and tap or function() end)
     end
 
     function Strip:draw(p)
         local _ = require("gettext")
         local dp, c, job = Style.dp, p.c, self.job
-        local w, r = self.width, job.request
-        p:rect(0, 0, w, self.height, c.card)
-        p:rect(0, 0, w, math.max(1, dp(1)), c.stroke)
-        local narrow = w < dp(520)
-        local pad, h = dp(8), dp(40)
-        local bw = narrow and math.floor((w - 3 * pad) / 2) or dp(118)
-        local right = w - pad
-        local by = narrow and self.height - pad - h or math.floor((self.height - h) / 2)
+        local Grid, h, inset = require("apps/kos/ui/grid"), Style.q(1), Style.inset()
+        local w, r = Grid.down(self.width), job.request
+        p:rect(0, 0, self.width, self.height, c.card)
+        p:rect(0, 0, self.width, math.max(1, dp(1)), c.stroke)
+        local narrow = self.width < dp(520)
+        local right, by = w, self.height - h
         local result = job:result()
         local label = r.mode == "save" and _("Save") or (r.mode == "folder" or r.mode == "any" and #job.picked == 0) and _("Choose this folder")
             or r.multiple and #job.picked > 1 and require("ffi/util").template(_("Choose (%1)"), #job.picked) or _("Choose")
-        if not narrow then bw = Style.whole(math.max(bw, p:measure(label, { size = 14 }) + dp(24)), true) end
+        local function wide(text, bold) return Grid.up(p:measure(text, { size = 14, bold = bold }) + 2 * inset) end
+        local bw, cw = wide(label, true), wide(_("Cancel"))
         button(p, right - bw, by, bw, h, label, true, not result, function() job:confirm() end)
-        button(p, right - 2 * bw - pad, by, bw, h, _("Cancel"), false, false, function() job:finish({}) end)
-        if not narrow then right = right - 2 * bw - 2 * pad end
+        button(p, right - bw - cw, by, cw, h, _("Cancel"), false, false, function() job:finish({}) end)
+        if not narrow then right = right - bw - cw end
 
-        local y = narrow and pad or by
+        local y = narrow and 0 or by
         if job:filtered() then
             local types = job.all and _("All files") or r.extensions and "*." .. table.concat(r.extensions, " *.") or _("Matching files")
-            local tw = Style.whole(math.min(p:measure(types, { size = 13 }) + dp(34), math.floor(w * 0.34)), true)
-            p:card(right - tw, y, tw, h, dp(4), c.field, c.stroke)
-            p:text(types, right - tw + dp(8), y, tw - dp(28), c.text, { size = 13, middle = h })
-            p:icon("sort_down", right - dp(18), y + math.floor((h - Style.size(10)) / 2), Style.size(10))
+            local tw = math.max(2 * h, math.min(Grid.up(p:measure(types, { size = 13 }) + 2 * inset) + h, Grid.down(w * 0.4)))
+            p:text(types, right - tw + inset, y, tw - h - inset, c.text, { size = 13, middle = h })
+            p:icon("sort_down", right - math.floor((h + Style.size(10)) / 2), y + math.floor((h - Style.size(10)) / 2), Style.size(10))
             p:hit(right - tw, y, tw, h, function() job:toggleAll() end)
-            right = right - tw - pad
+            right = right - tw
         end
-        local shown, left = job:label(), pad
+        local shown, left = job:label(), 0
         if r.outside then
-            p:card(left, y, dp(42), h, dp(4), c.button, c.stroke)
-            p:icon("phone", left + dp(12), y + math.floor((h - dp(18)) / 2), dp(18))
-            p:hit(left, y, dp(42), h, function() job:outside() end)
-            left = left + dp(42) + pad
+            p:icon("phone", left + math.floor((h - Style.size(24)) / 2), y + math.floor((h - Style.size(24)) / 2), Style.size(24))
+            p:hit(left, y, h, h, function() job:outside() end)
+            left = left + h
         end
-        right = left + Style.whole(right - left)
-        p:card(left, y, right - left, h, dp(4), c.field, c.stroke)
-        p:text(shown or r.mode == "save" and _("File name") or _("Name or path"), left + Style.size(10), y, right - left - dp(20), shown and c.text or c.text2, { size = 14, middle = h })
+        p:text(shown or r.mode == "save" and _("File name") or _("Name or path"), left + inset, y, right - left - 2 * inset, shown and c.text or c.text2, { size = 14, middle = h })
         p:hit(left, y, right - left, h, function() job:typeName() end)
     end
     return Strip

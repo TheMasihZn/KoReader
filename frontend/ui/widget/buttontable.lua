@@ -5,6 +5,7 @@ local UIManager = require("ui/uimanager")
 local FocusManager = require("ui/widget/focusmanager")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local LineWidget = require("ui/widget/linewidget")
+local Grid = require("apps/kos/ui/grid")
 local Quantum = require("apps/kos/ui/quantum")
 local Size = require("ui/size")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -46,7 +47,7 @@ end
 function ButtonTable:_naturalWidth()
     local TextWidget = require("ui/widget/textwidget")
     local Font = require("ui/font")
-    local most, columns = Quantum.scale(72), 1
+    local most, columns = 0, 1
     for _, row in ipairs(self.buttons) do
         if self:_rowStyle(row, #self.buttons) == "buttons" then
             columns = math.max(columns, #row)
@@ -62,10 +63,10 @@ function ButtonTable:_naturalWidth()
             end
         end
     end
-    most = most + 2 * (Size.padding.button + Size.margin.fine_tune + Size.border.default) + 2 * Quantum.scale(8)
-    most = math.ceil(most / Quantum.px()) * Quantum.px()
+    most = most + 2 * Quantum.scale(8)
+    most = Grid.up(most)
     -- they do not fit beside each other at that width: then they share the row, as in a dialog
-    return most * columns + self.sep_width * (columns - 1) <= self.width and most or nil
+    return most * columns <= self.width + Grid.inset() and most or nil
 end
 
 --- UniOS: a long press on a button that has none of its own opens the page about it (apps/kos/docs.lua). A menu goes away first.
@@ -120,7 +121,14 @@ function ButtonTable:init()
         end
         local default_button_width = math.floor(available_width / unspecified_width_buttons)
         if natural and style == "buttons" then default_button_width = math.min(default_button_width, natural) end
-        if style then default_button_width = math.max(1, math.floor(default_button_width / Quantum.px())) * Quantum.px() end -- UniOS: whole q, as every key
+        local last_width = default_button_width
+        if style == "list" then default_button_width, last_width = available_width, available_width
+        elseif style and unspecified_width_buttons == column_cnt then -- UniOS: each one begins on a line of the grid (apps/kos/ui/grid.lua)
+            local cell = natural and math.min(natural, default_button_width) or Grid.down((self.width + 2 * Grid.inset()) / column_cnt)
+            if cell < Quantum.rows(1) then cell = math.max(1, math.floor(default_button_width / Quantum.px())) * Quantum.px() end
+            default_button_width = cell
+            last_width = math.min(self.width - (column_cnt - 1) * cell, natural and cell or self.width)
+        elseif style then default_button_width = math.max(1, math.floor(default_button_width / Quantum.px())) * Quantum.px() end
         local min_needed_button_width = -1
         for j = 1, column_cnt do
             local btn_entry = row[j]
@@ -128,12 +136,7 @@ function ButtonTable:init()
             local font_size, high = btn_entry.font_size or style and 17 or nil, btn_entry.height
             if style then
                 if bold == nil then bold = btn_entry.is_enter_default == true end -- flat: the button Enter presses is bold, not filled
-                if style == "list" then
-                    align = align or "left"
-                elseif not btn_entry.background then
-                    border = Size.border.default
-                    margin = Size.margin.fine_tune
-                end
+                align = "left" -- a word begins where the words above and below it begin
                 -- UniOS: with everything around it a button is a whole number of quanta high (apps/kos/ui/quantum.lua)
                 high = Quantum.around(high and high - 2 * margin
                     or btn_entry.icon and (btn_entry.icon_height or Quantum.size(24)) or 1.3 * Screen:scaleBySize(font_size)) - 2 * (margin + border)
@@ -168,14 +171,14 @@ function ButtonTable:init()
                 hold_key_bindings = btn_entry.hold_key_bindings,
                 allow_hold_when_disabled = btn_entry.allow_hold_when_disabled,
                 vsync = btn_entry.vsync,
-                width = btn_entry.width or default_button_width,
+                width = btn_entry.width or j == column_cnt and last_width or default_button_width,
                 height = high,
                 bordersize = border,
                 margin = margin,
-                radius = border > 0 and Quantum.size(4) or nil,
-                windows_look = border > 0,
+                radius = style and Quantum.size(4) or nil,
+                windows_look = style ~= nil and not btn_entry.background,
                 padding = style and 0 or Size.padding.buttontable, -- a bit taller than standalone buttons, for easier tap
-                padding_h = align == "left" and Size.padding.large or Size.padding.button,
+                padding_h = style and 0 or align == "left" and Size.padding.large or Size.padding.button,
                     -- allow text to take more of the horizontal space if centered
                 avoid_text_truncation = btn_entry.avoid_text_truncation,
                 text_font_face = btn_entry.font_face,
@@ -251,7 +254,9 @@ function ButtonTable:init()
     end
     if self.shrink_unneeded_width and table_min_needed_width ~= false
             and table_min_needed_width > 0 and table_min_needed_width < self.width then
+        local most = self.width
         self.width = table_min_needed_width > self.shrink_min_width and table_min_needed_width or self.shrink_min_width
+        if self.windows_look then self.width = math.min(most, Grid.content(self.width, most + 2 * Grid.inset())) end
         self.shrink_unneeded_width = false
         self:free()
         self:init()

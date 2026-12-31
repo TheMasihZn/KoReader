@@ -99,6 +99,9 @@ function TitleBar:init()
         self.width = Screen:getWidth()
     end
 
+    local WinStyle, Grid = require("apps/kos/winstyle"), require("apps/kos/ui/grid")
+    local on_grid = WinStyle.enabled() -- UniOS: icon, title and everything below it stand in whole cells of the grid
+    if on_grid then self.button_padding, self.title_h_padding = Grid.inset(), Grid.inset() end
     -- an icon is as high as the title beside it (apps/kos/winstyle.lua), unless another ratio was asked for
     local face = self.title_face or (self.fullscreen and self.title_face_fullscreen or self.title_face_not_fullscreen)
     local as_title, icon_gap = require("apps/kos/winstyle").beside(face)
@@ -185,7 +188,10 @@ function TitleBar:init()
         end
     end
     local title_top_padding = self.title_top_padding
-    if not title_top_padding then
+    if on_grid then
+        local high = self.title_widget:getSize().h
+        title_top_padding = high < WinStyle.q(1) and not self.subtitle and math.floor((WinStyle.q(1) - high) / 2) or 0
+    elseif not title_top_padding then
         -- Compute it so baselines of the text and of the icons align.
         -- Our icons' baselines looks like they could be at 83% to 90% of their height.
         local text_baseline = self.title_widget:getBaseline()
@@ -308,6 +314,7 @@ function TitleBar:init()
                 self._initial_filler_height = filler_height
             end
         end
+        if on_grid then filler_height = Grid.up(self.titlebar_height - Size.line.thick) - Size.line.thick end
         local line_widget = LineWidget:new{
             dimen = Geom:new{ w = self.width, h = Size.line.thick },
             background = self.bottom_line_color
@@ -326,7 +333,9 @@ function TitleBar:init()
         table.insert(self, filler_and_bottom_line)
         self.titlebar_height = filler_and_bottom_line:getSize().h
     end
-    if not self.bottom_v_padding then
+    if on_grid then
+        self.titlebar_height, self.bottom_v_padding = Grid.up(self.titlebar_height), 0
+    elseif not self.bottom_v_padding then
         if self.with_bottom_line then
             self.bottom_v_padding = Size.padding.default
         else
@@ -360,6 +369,7 @@ function TitleBar:init()
         }
         table.insert(self, filler_and_info_text)
         self.titlebar_height = filler_and_info_text:getSize().h + self.bottom_v_padding
+        if on_grid then self.titlebar_height = Grid.up(self.titlebar_height) end
     end
 
     self.dimen = Geom:new{

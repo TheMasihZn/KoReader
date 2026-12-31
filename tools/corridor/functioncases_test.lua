@@ -158,8 +158,8 @@ function STEPS.windowsLook()
             local p = Taskbar.plan(...)
             return { p.x, p.shown }
         end,
-        parts = function(w, count, twelve)
-            local l = Taskbar.layout(w, count, function(n) return n end, { arrow = true, voice = true, battery = true, twelve = twelve })
+        parts = function(w, count)
+            local l = Taskbar.layout(w, count, 40, { arrow = true, voice = true, battery = true })
             return { l.left, l.tray, l.date, l.status, l.cell }
         end,
         caption = function(room, names)
@@ -378,6 +378,11 @@ function STEPS.quantum()
     local Q = require("apps/kos/ui/quantum")
     return { per = Q.per, steps = Q.steps, dp = Q.dp, whole = Q.whole, fit = function(...) return { Q.fit(...) } end,
         square = function(...) return { Q.square(...) } end, edges = Q.edges }
+end
+
+function STEPS.oneGrid()
+    local G, M = require("apps/kos/ui/grid"), require("apps/kos/ui/mass")
+    return { near = G.near, down = G.down, up = G.up, row = function(...) return { G.row(...) } end, lines = G.lines, move = function(...) return { M.move(...) } end }
 end
 
 function STEPS.infoSpace()
@@ -648,6 +653,80 @@ function STEPS.flowAround()
             return { placed, rest or 0 }
         end,
         grid = function(area, w, h, shapes, n) return F.grid(rect(area), w, h, rects(shapes), n) end,
+    }
+end
+
+function STEPS.softGrid()
+    local M = require("apps/kos/ui/manifold")
+    local function k(x) return math.floor(x * 1000 + 0.5) end
+    local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+    local function all(list)
+        local out = {}
+        for i, r in ipairs(list) do out[i] = #r == 3 and { cx = r[1], cy = r[2], r = r[3] } or rect(r) end
+        return out
+    end
+    local function pair(x, y) return { k(x), k(y) } end
+    return {
+        source = function(shapes, screen, x, y) return pair(M.soft(all(shapes), rect(screen)):toSource(x, y)) end,
+        screen = function(shapes, screen, u, v) return pair(M.soft(all(shapes), rect(screen)):toScreen(u, v)) end,
+        arc = function(points)
+            local a = M.arc(points)
+            return a and { k(a.cx), k(a.cy), k(a.r), k(a.from), k(a.to) } or false
+        end,
+        along = function(a, step, n)
+            local out = M.along({ cx = a[1], cy = a[2], r = a[3], from = a[4], to = a[5] }, step, n)
+            for i, p in ipairs(out) do out[i] = pair(p[1], p[2]) end
+            return out
+        end,
+        expand = function(shapes, screen, t)
+            local out = M.expand(all(shapes), rect(screen), t)
+            for i, r in ipairs(out) do out[i] = { k(r.x), k(r.y), k(r.w), k(r.h) } end
+            return out
+        end,
+        scale = function(shapes, screen, u, v, size) return k(M.scale(M.soft(all(shapes), rect(screen)), u, v, size)) end,
+        key = function(shapes, screen, i, q, ...)
+            local list = all(shapes)
+            local at, edge = M.fill(M.soft(list, rect(screen)), list[i], q)
+            local x, y, s = M.key(at, edge, ...)
+            return { k(x), k(y), k(s) }
+        end,
+        room = function(shapes, screen, i, q, s, t)
+            local list = all(shapes)
+            return pair(M.fill(M.soft(list, rect(screen)), list[i], q)(s, t))
+        end,
+    }
+end
+
+function STEPS.framalGrid()
+    local M = require("apps/kos/ui/manifold")
+    local function k(v) return v and math.floor(v * 1000 + 0.5) or false end
+    local function map(m) return M.source(unpack(m)) end
+    local function pair(x, y) return x and { k(x), k(y) } or false end
+    return {
+        at = function(m, x, y)
+            local a = M.at(m and map(m) or nil, x, y)
+            return { k(a.N), k(a.bits), k(a.leak) }
+        end,
+        toSource = function(m, x, y) return pair(map(m):toSource(x, y)) end,
+        toScreen = function(m, u, v) return pair(map(m):toScreen(u, v)) end,
+        besideSource = function(shapes, screen, room, x, y) return pair(M.beside(rects(shapes), rect(screen), room):toSource(x, y)) end,
+        besideScreen = function(shapes, screen, room, u, v) return pair(M.beside(rects(shapes), rect(screen), room):toScreen(u, v)) end,
+        gatherSource = function(shapes, screen, x, y) return pair(M.gather(rects(shapes), rect(screen)):toSource(x, y)) end,
+        gatherScreen = function(shapes, screen, u, v) return pair(M.gather(rects(shapes), rect(screen)):toScreen(u, v)) end,
+        coreSource = function(cx, cy, R, m, core, x, y) return pair(M.core(cx, cy, R, m, core):toSource(x, y)) end,
+        coreScreen = function(cx, cy, R, m, core, u, v) return pair(M.core(cx, cy, R, m, core):toScreen(u, v)) end,
+        centre = function(rows)
+            local x, y, mass = M.centre(#rows[1], #rows, function(i, j) return rows[j + 1][i + 1] end)
+            return x and { k(x), k(y), k(mass) } or false
+        end,
+        ring = function(r, period)
+            local d = M.dashes(M.circle(0, 0, r), 0, 2 * math.pi * r, period)
+            return { #d, k(math.sqrt((d[1][3] - d[1][1]) ^ 2 + (d[1][4] - d[1][2]) ^ 2)) }
+        end,
+        shared = function(places, q, least)
+            local out = M.shared(places, q, least)
+            return { out.u, out.v }
+        end,
     }
 end
 

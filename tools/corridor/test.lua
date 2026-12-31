@@ -187,6 +187,7 @@ dofile("tools/corridor/quicktiles_test.lua")(check)
 
 -- Windows look (desktop, taskbar, Start menu) ------------------------------------
 dofile("tools/corridor/winlook_test.lua")(check)
+dofile("tools/corridor/grid_test.lua")(check)
 dofile("tools/corridor/appicons_test.lua")(check)
 dofile("tools/corridor/winexplorer_test.lua")(check)
 dofile("tools/corridor/choosefile_test.lua")(check)

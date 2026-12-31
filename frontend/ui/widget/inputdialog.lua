@@ -224,6 +224,12 @@ function InputDialog:init(reinit)
     self.input_margin = Size.margin.default
     self.button_padding = Size.padding.default
     self.border_size = self.fullscreen and 0 or Size.border.window
+    local Grid, Quantum = require("apps/kos/ui/grid"), require("apps/kos/ui/quantum")
+    local on_grid = require("apps/kos/winstyle").enabled() and not self.in_window
+    if on_grid then
+        self.input_padding = math.max(0, Grid.inset() - self.input_margin - Size.border.inputtext)
+        self.button_padding = Grid.inset()
+    end
 
     local ok_s, Scaling = pcall(require, "apps/kos/scaling")
     local max_dialog_w = (ok_s and Scaling.dpToPx) and Scaling.dpToPx(460, Screen) or Screen:scaleBySize(460)
@@ -265,6 +271,11 @@ function InputDialog:init(reinit)
         else
             self.text_width = math.min(math.floor(self.width * 0.9), max_text_w)
         end
+    end
+    if on_grid and self.text_width then -- the frame on the lines of the grid, words and buttons where every word begins in its cell
+        if not self.fullscreen then self.width = math.max(Grid.down(self.width), Quantum.rows(4)) end
+        if self.width > self.screen_width then self.width = self.screen_width end
+        self.text_width = self.width - 2 * Grid.inset()
     end
     if self.readonly then -- hide keyboard if we can't edit
         self.keyboard_visible = false
@@ -527,6 +538,7 @@ function InputDialog:init(reinit)
     -- Combine all
     self.vgroup = VerticalGroup:new{
         align = "left",
+        grid = on_grid and not self.fullscreen,
         self.title_bar,
         vspan_before_input_text,
         CenterContainer:new{

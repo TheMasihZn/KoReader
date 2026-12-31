@@ -117,7 +117,7 @@ add(function() check(N.find("unios-app:calc"), "from recents after a restart") N
     require("apps/kos/dialogplace").install() G_reader_settings:delSetting("kos_dialog_places")
     dialog = require("ui/widget/confirmbox"):new{ text = "One" } U:show(dialog) end)
 add(function() dialog.movable:_moveBy(60, 90) add_x = { dialog.movable.dimen.x + 60, dialog.movable.dimen.y + 90 } U:setDirty(dialog, "ui") end)
-add(function() check(dialog.movable.dimen.x == add_x[1], "moved") U:close(dialog) dialog = require("ui/widget/confirmbox"):new{ text = "Two" } U:show(dialog) end)
+add(function() check(math.abs(dialog.movable.dimen.x - add_x[1]) <= require("apps/kos/ui/quantum").rows(1) / 2 + 3 and math.abs(dialog.movable.dimen.y - add_x[2]) <= require("apps/kos/ui/quantum").rows(1) / 2 + 3, "moved, to the nearest lines") add_x = { dialog.movable.dimen.x, dialog.movable.dimen.y } U:close(dialog) dialog = require("ui/widget/confirmbox"):new{ text = "Two" } U:show(dialog) end)
 add(function() local d = dialog.movable.dimen check(math.abs(d.x - add_x[1]) < 2 and math.abs(d.y - add_x[2]) < 2, "the next dialog is where the last was " .. d.x .. "," .. d.y) U:close(dialog) end)
 
 -- a split keyboard over an Android screen: what it covers is seen in its gap

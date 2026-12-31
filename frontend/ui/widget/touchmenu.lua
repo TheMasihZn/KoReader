@@ -100,7 +100,11 @@ function TouchMenuItem:init()
         checked = true,
     }
 
-    self.checkmark_tap_width = checked_widget:getSize().w + 2*Size.padding.default
+    -- UniOS: the mark, the icon and the word each begin in a cell of the grid (apps/kos/ui/grid.lua)
+    local WinStyle = require("apps/kos/winstyle")
+    local on_grid = WinStyle.enabled()
+    local mark_w = on_grid and WinStyle.q(1) or checked_widget:getSize().w
+    self.checkmark_tap_width = on_grid and mark_w or checked_widget:getSize().w + 2*Size.padding.default
 
     -- text_max_width should be the TouchMenuItem width minus the below
     -- FrameContainer default paddings minus the checked widget width
@@ -111,7 +115,7 @@ function TouchMenuItem:init()
     local icon_size, icon_gap = require("apps/kos/winstyle").beside(self.face)
     local icon_widget = AppIcons.widget(self.icon_file, icon_size, item_enabled == false)
     self.icon_right = self.checkmark_tap_width + icon_size + math.floor(icon_gap / 2)
-    local text_max_width = self.dimen.w - 2*Size.padding.default - checked_widget:getSize().w - icon_size - icon_gap
+    local text_max_width = self.dimen.w - 2*Size.padding.default - mark_w - icon_size - icon_gap
     local face = self.face
     local forced_baseline, forced_height
     if self.item.font_func then
@@ -142,12 +146,14 @@ function TouchMenuItem:init()
         width = self.dimen.w,
         bordersize = 0,
         color = Blitbuffer.COLOR_BLACK,
+        padding_left = on_grid and 0 or nil,
         HorizontalGroup:new {
             align = "center",
             CenterContainer:new{
-                dimen = Geom:new{ w = checked_widget:getSize().w },
+                dimen = Geom:new{ w = mark_w },
                 checkmark_widget,
             },
+            HorizontalSpan:new{ width = on_grid and WinStyle.inset() or 0 },
             icon_widget,
             HorizontalSpan:new{ width = icon_gap },
             text_widget,
@@ -328,7 +334,15 @@ function TouchMenuBar:init()
     local content_width = icon_width * #self.icons + icons_sep_width
     local spacing_width = (self.width - content_width)/(#self.icons*2)
     local icon_padding = math.min(spacing_width, Screen:scaleBySize(16))
-    self.height = icon_height + 2*Size.padding.default
+    if windows_look and self.width >= #self.icons * Style.q(1) then -- one cell of the grid for each
+        icon_sep_width, icons_sep_width = 0, 0
+        icon_width = Style.size(24)
+        icon_height = icon_width
+        content_width = icon_width * #self.icons
+        icon_padding = math.min(require("apps/kos/ui/grid").down(self.width / #self.icons), Style.q(2)) / 2 - icon_width / 2
+        self.height = Style.q(1) - Size.line.thick -- with the line below it
+    end
+    if not windows_look or self.width < #self.icons * Style.q(1) then self.height = icon_height + 2*Size.padding.default end
     self.show_parent = self.show_parent or self
     self.bar_icon_group = HorizontalGroup:new{}
     -- build up image widget for menu icon bar
@@ -343,6 +357,7 @@ function TouchMenuBar:init()
     -- content_width is the width of all the icon images
     -- (2 * icon_padding * #self.icons) is the combined width of icons paddings
     local stretch_width = self.width - content_width - (2 * icon_padding * #self.icons) + icon_sep_width
+    if icon_sep_width == 0 then stretch_width = stretch_width - self.width % Style.q(1) end -- the last one stands in a cell too
 
     for k, v in ipairs(self.icons) do
         local ib = IconButton:new{
@@ -353,6 +368,8 @@ function TouchMenuBar:init()
             callback = nil,
             padding_left = icon_padding,
             padding_right = icon_padding,
+            padding_top = windows_look and math.floor((self.height - icon_height) / 2) or nil,
+            padding_bottom = windows_look and self.height - icon_height - math.floor((self.height - icon_height) / 2) or nil,
             menu = self.menu,
         }
 
@@ -570,6 +587,7 @@ function TouchMenu:init()
     self.key_events.NextPage = { { Input.group.PgFwd } }
     self.key_events.PrevPage = { { Input.group.PgBack } }
 
+    if require("apps/kos/winstyle").enabled() then self.padding = 0 end -- UniOS: every line begins in the first cell of the grid
     local icons = {}
     for _, v in ipairs(self.tab_item_table) do
         table.insert(icons, v.icon)
@@ -585,6 +603,7 @@ function TouchMenu:init()
         align = "center",
     }
     -- group for device info
+    local lines = require("apps/kos/winstyle").enabled() and require("apps/kos/ui/grid") -- the time ends where a cell does
     self.time_info = Button:new{
         text = "",
         face = self.fface,
@@ -598,19 +617,24 @@ function TouchMenu:init()
             UIManager:broadcastEvent(Event:new("ShowBatteryStatistics"))
         end,
         bordersize = 0,
+        padding_h = lines and lines.inset() or nil,
         show_parent = self.show_parent,
     }
     self.device_info = HorizontalGroup:new{
         self.time_info,
         -- Add some span to balance up_button image included padding
-        HorizontalSpan:new{width = Size.span.horizontal_default},
+        HorizontalSpan:new{width = lines and (self.width - lines.down(self.width)) or Size.span.horizontal_default},
     }
     local footer_width = self.width - self.padding*2
     local up_button = IconButton:new{
         icon = "chevron.up",
         show_parent = self.show_parent,
-        padding_left = math.floor(footer_width*0.33*0.1),
-        padding_right = math.floor(footer_width*0.33*0.1),
+        width = lines and require("apps/kos/ui/quantum").size(24) or nil,
+        height = lines and require("apps/kos/ui/quantum").size(24) or nil,
+        padding_top = lines and lines.inset() or nil,
+        padding_bottom = lines and lines.inset() or nil,
+        padding_left = lines and lines.inset() or math.floor(footer_width*0.33*0.1),
+        padding_right = lines and lines.inset() or math.floor(footer_width*0.33*0.1),
         callback = function()
             self:backToUpperMenu()
         end,
@@ -633,7 +657,7 @@ function TouchMenu:init()
             self.page_info,
         },
         RightContainer:new{
-            dimen = Geom:new{ w = math.floor(footer_width*0.33), h = footer_height},
+            dimen = Geom:new{ w = lines and footer_width - 2 * math.floor(footer_width*0.33) or math.floor(footer_width*0.33), h = footer_height},
             self.device_info,
         }
     }

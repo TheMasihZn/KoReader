@@ -23,7 +23,8 @@ local Desktop = {}
 -- a list: with both hands there is one at each side. The controls stand above it, the programs also beside it.
 function Desktop.plan(w, h, windows, q, hand)
     local cols, rows = math.max(2, 2 * math.floor(w / (2 * q))), math.floor(h / q)
-    local x, y, wide = math.floor((w - cols * q) / 2), h - rows * q, cols * q
+    local x, y, wide = 0, 0, cols * q -- on the lines of the grid, which begins in the upper left corner (ui/grid.lua)
+    h = rows * q
     local out = { search = {} }
     local find, foot = math.min(4, hand == "both" and cols / 2 or cols) * q, 2 * q
     if hand ~= "left" then table.insert(out.search, { x = x + wide - find, y = h - foot, w = find, h = foot, side = "right" }) end
@@ -123,12 +124,13 @@ local function windowClass()
         local Windows = require("apps/kos/windows")
         local LastFrame = require("apps/kos/lastframe")
         local dp, c = Style.dp, p.c
-        local head, gap = Style.q(1), 2 * Style.pad()
+        local head, gap, inset = Style.q(1), 2 * Style.pad(), Style.inset()
         local count = #Windows.list
-        p:text(_("Open windows"), r.x + dp(4), r.y, r.w - dp(100), c.text2, { size = 13, bold = true, middle = head })
-        p:text(_("Arrange"), r.x, r.y, r.w - dp(4), c.accent, { size = 13, align = "right", middle = head })
+        p:text(_("Open windows"), r.x + Style.inset(), r.y, r.w - dp(100), c.text2, { size = 13, bold = true, middle = head })
+        p:text(_("Arrange"), r.x, r.y, r.w - Style.inset(), c.accent, { size = 13, align = "right", middle = head })
         p:hit(r.x + r.w - dp(90), r.y, dp(90), head, Windows.showSwitcher)
-        local shown, w, more = Desktop.cards(r.w, count, dp(104), dp(200), gap)
+        local shown, w, more = Desktop.cards(r.w + gap, count, Style.q(3), Style.q(5), 0)
+        w = require("apps/kos/ui/grid").down(w) - gap -- each card begins on a line of the grid
         local y, h, title_h = r.y + head + Style.pad(), r.h - head - 2 * Style.pad(), Style.q(1) - 2 * Style.pad()
         for i = 1, shown do
             local x = r.x + (i - 1) * (w + gap)
@@ -147,12 +149,13 @@ local function windowClass()
                 local icon = dp(40)
                 p:app(app, x + math.floor((w - icon) / 2), y + math.floor((h - title_h - icon) / 2), icon)
             end
-            local ty, icon, cross = y + h - title_h, dp(18), dp(34)
-            if app then p:app(app, x + dp(8), ty + math.floor((title_h - icon) / 2), icon) end
-            local tx = app and dp(32) or dp(8)
+            local ty, cross = y + h - title_h, Style.q(1)
+            local icon, room = p:beside{ size = 12 }
+            if app then p:app(app, x + inset, ty + math.floor((title_h - icon) / 2), icon) end
+            local tx = inset + (app and icon + room or 0)
             p:text(Windows.displayTitle(win), x + tx, ty, w - tx - cross, c.text, { size = 12, middle = title_h })
-            p:icon("close", x + w - cross + math.floor((cross - dp(14)) / 2), ty + math.floor((title_h - dp(14)) / 2), dp(14))
-            p:hit(x + w - cross, ty, cross, title_h, function()
+            p:icon("close", x + w + gap - cross + math.floor((cross - dp(14)) / 2), ty + math.floor((title_h - dp(14)) / 2), dp(14))
+            p:hit(x + w + gap - cross, ty, cross - gap, title_h, function()
                 Windows.putAway(win)
                 self:refresh()
             end).closes = win

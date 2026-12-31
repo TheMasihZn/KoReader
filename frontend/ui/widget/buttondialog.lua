@@ -57,6 +57,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local Screen = Device.screen
+local Grid = require("apps/kos/ui/grid")
 local util = require("util")
 
 local ButtonDialog = FocusManager:extend{
@@ -142,6 +143,7 @@ function ButtonDialog:init()
             self.width_factor = 0.9 -- default if no width specified
         end
         self.width = math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * self.width_factor)
+        if self.width_factor >= 0.9 then self.width = math.min(Screen:getWidth(), Screen:getHeight()) end
     end
     if self.dismissable then
         if Device:hasKeys() then
@@ -172,13 +174,17 @@ function ButtonDialog:init()
     if WinStyle.enabled() and not self._own_width and not self._added_widgets then -- UniOS: no wider than its title and its lines
         self.shrink_unneeded_width = true
         local info = self.use_info_style
-        self.shrink_min_width = math.min(self.width - 2*Size.border.window - 2*Size.padding.button, math.max(self.shrink_min_width or 0,
-            self.title and WinStyle.textWidth(self.title, info and self.info_face or self.title_face)
-                + 2 * (info and self.info_padding + self.info_margin or self.title_padding + self.title_margin) or 0))
+        self.shrink_min_width = math.min(self.width - 2 * Grid.inset(), math.max(self.shrink_min_width or 0,
+            self.title and WinStyle.textWidth(self.title, info and self.info_face or self.title_face) or 0))
+    end
+    local on_grid, side = WinStyle.enabled(), Size.padding.button -- UniOS: the frame and everything in it stands on the grid (apps/kos/ui/grid.lua)
+    if on_grid then
+        side = Grid.inset()
+        self.info_padding, self.info_margin, self.title_padding, self.title_margin = 0, 0, 0, 0
     end
     self.buttontable = ButtonTable:new{
         buttons = self.buttons,
-        width = self.width - 2*Size.border.window - 2*Size.padding.button,
+        width = on_grid and Grid.content(self.width - 2 * side, Screen:getWidth()) or self.width - 2*Size.border.window - 2*Size.padding.button,
         shrink_unneeded_width = self.shrink_unneeded_width,
         shrink_min_width = self.shrink_min_width,
         show_parent = self,
@@ -195,7 +201,7 @@ function ButtonDialog:init()
     end
     self.title_group_width = buttontable_width - 2 * (title_padding + title_margin)
     if self.title or self._added_widgets then
-        local title_group = VerticalGroup:new{}
+        local title_group = VerticalGroup:new{ grid = on_grid }
         if self.title then
             title_group[1] = TextBoxWidget:new{
                 text = self.title,
@@ -308,12 +314,13 @@ function ButtonDialog:init()
             background = Blitbuffer.COLOR_WHITE,
             bordersize = Size.border.window,
             radius = Size.radius.window,
-            padding = Size.padding.button,
+            padding = side,
             -- No padding at top or bottom to make all buttons
             -- look the same size
             padding_top = 0,
             padding_bottom = 0,
             VerticalGroup:new{
+                grid = on_grid,
                 self.title_group,
                 separator,
                 scontainer or self.buttontable,

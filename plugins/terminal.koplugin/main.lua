@@ -459,8 +459,8 @@ function Terminal:newInput(window, width, height)
         scroll = true,
         width = width,
         height = height,
-        padding = Size.padding.default,
-        margin = Size.margin.default,
+        padding = 0, -- the window has a margin
+        margin = 0,
         parent = window,
         del_word_callback = function()
             self:transmit("\023") -- Ctrl+U
@@ -500,7 +500,7 @@ local function hiddenByKeyboard(window)
     local all = r or window.dimen -- the screen itself may be smaller now, beside docked parts
     local bottom = all and all.y + all.h or Device.screen:getHeight()
     local hidden = bottom - bar - info.rect.y
-    return hidden > 0 and hidden + Size.padding.default or 0
+    return hidden > 0 and hidden or 0
 end
 
 --- A narrow window gets more rows, so every button stays wide enough to tap.
@@ -527,7 +527,7 @@ function Terminal:build(window, width, height)
     window.flows_around = true -- it ends above the keyboard, so nothing of it is bent (apps/kos/lensview.lua)
     local room = math.max(1, height - self.covered)
     local buttons = ButtonTable:new{ width = width, buttons = splitRows(self:buttonRows(), width), zero_sep = true, show_parent = window }
-    local chrome = 2 * (Size.border.inputtext + Size.padding.default + Size.margin.default)
+    local chrome = 2 * Size.border.inputtext
     if room - buttons:getSize().h - chrome < 5 * (self.line_height or 20) then -- a low window: text before Paste and audio
         buttons:free()
         buttons = ButtonTable:new{ width = width, buttons = splitRows({ self:buttonRows()[1] }, width), zero_sep = true, show_parent = window }

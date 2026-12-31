@@ -26,14 +26,22 @@ local function run(win, width, height)
     local ButtonTable = require("ui/widget/buttontable")
     local natural = ButtonTable.natural
     ButtonTable.natural = true
+    local Menu = require("ui/widget/menu")
+    local side = Menu.side
+    Menu.side = not win.edge and 0 or nil -- the window's own margin is there already
     local ok, result = pcall(SubScreen.run, width, height, win.build, win, width, height)
     ButtonTable.natural = natural
+    local Place = require("apps/kos/ui/place")
+    if not (ok and Place.is(result)) then Menu.side = side end
     if ok then
-        local Place = require("apps/kos/ui/place")
-        if not Place.is(result) then return result end
+        if not Place.is(result) then
+            if type(result) == "table" and result._offsets and result.align and result.grid == nil and not win.edge then result.grid = true end
+            return result
+        end
         win.place_state = win.place_state or {}
         local placed, widget = pcall(SubScreen.run, width, height, Place.new, {
             x = result.x, y = result.y, gap = result.gap, over = result.over, width = width, height = height, state = win.place_state, show_parent = win })
+        Menu.side = side
         if placed then
             win.placed = widget
             return widget
@@ -62,7 +70,8 @@ end
 function WindowContent.margin(win, width)
     -- An Android screen on the board has the margins it brings; ours would cut it off when it is larger than its place.
     if win.edge or win.blueprint and win.blueprint.native then return 0, 0 end
-    return math.min(2 * Quantum.scale(4), math.floor(width / 16)), 2 * Quantum.scale(4)
+    -- What is in it begins where every word and icon begins in its cell of the grid (apps/kos/ui/grid.lua), its rows on the lines.
+    return math.min(require("apps/kos/ui/grid").inset(), math.floor(width / 16)), 0
 end
 
 --- @return the widget to show in width x height, or nil
@@ -98,9 +107,10 @@ function WindowContent.build(win, full_width, full_height)
         content = scroller
     end
     if side == 0 and content_w >= width then return content end
+    local aside = require("apps/kos/ui/grid").down((width - content_w) / 2) -- narrower content in the middle: on the nearest line
     return require("ui/widget/container/framecontainer"):new{
         bordersize = 0, margin = 0, padding = 0,
-        padding_left = side + math.floor((width - content_w) / 2), padding_right = side + math.floor((width - content_w) / 2), -- both: right to left
+        padding_left = side + aside, padding_right = side + aside, -- both: right to left
         padding_top = above,
         width = full_width,
         content,

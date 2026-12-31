@@ -5,5 +5,5 @@ Why: masih, 2026-12-29: sizes are multiples of one another; distances are quanti
 - Kind: code
 - Code: frontend/apps/kos/ui/quantum.lua, frontend/ui/size.lua, frontend/apps/kos/winstyle.lua, frontend/ui/widget/menu.lua, frontend/ui/widget/buttontable.lua, frontend/ui/widget/virtualkeyboard.lua, plugins/size.koplugin/main.lua, tools/corridor/quantum_test.lua, tools/windowTests/quantum.lua
 - Translations: Kotlin and CSS, in the private repository IntellijCommunityAndroid: motion/src/main/java/zn/masih/motion/Quantum.kt, apps/web-runtime/uniosUi.css
-- Used by: uiControls.function, fitWindows.function, windowsLook.function, focusControls.function, every program
+- Used by: oneGrid.function, uiControls.function, fitWindows.function, windowsLook.function, focusControls.function, every program
 - Check: luajit tools/corridor/quantum_test.lua, luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh keys, quantum

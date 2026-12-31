@@ -224,12 +224,12 @@ function App:build(width, height)
     local older = first > 1 and string.format(_("⌄ swipe down: %d older"), first - 1) or ""
     local newer = skip > 0 and string.format(_("⌃ swipe up: %d newer"), skip) or ""
     table.insert(group, TextBoxWidget:new{ text = older .. ((older ~= "" and newer ~= "") and "   ·   " or "") .. newer,
-        face = Font:getFace("cfont", 14), width = width - 2 * Size.padding.large, alignment = "center",
+        face = Font:getFace("cfont", 14), width = width, alignment = "center",
         fgcolor = GREY, height = hint_h })
     if #notes == 0 then
         table.insert(group, VerticalSpan:new{ width = math.max(0, room - dp(60)) })
         table.insert(group, TextBoxWidget:new{ text = _("No voice notes yet. Hold the microphone below and speak."),
-            face = Font:getFace("cfont", 17), width = width - 2 * Size.padding.large, alignment = "center", fgcolor = GREY })
+            face = Font:getFace("cfont", 17), width = width, alignment = "center", fgcolor = GREY })
     else
         table.insert(group, VerticalSpan:new{ width = math.max(0, room - used) })
         for _, b in ipairs(shown) do
