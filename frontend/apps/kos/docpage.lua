@@ -14,6 +14,7 @@ local GestureRange = require("ui/gesturerange")
 local HtmlBoxWidget = require("ui/widget/htmlboxwidget")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Markdown = require("apps/kos/markdown")
+local Grid = require("apps/kos/ui/grid")
 local Quantum = require("apps/kos/ui/quantum")
 local SeekBar = require("apps/kos/ui/seekbar")
 local Style = require("apps/kos/winstyle")
@@ -127,6 +128,7 @@ end
 
 function View:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
+    self.page.view = self -- a window may build twice and show the first
     bb:paintRect(x, y, self.width, self.height, Blitbuffer.COLOR_WHITE)
     local at, low = self.page.at, self.page.at + self.height
     self.moving = false
@@ -341,14 +343,14 @@ function DocPage.open(path, subtitle)
         title = page.title, subtitle = subtitle, edge = true,
         build = function(win, width, height)
             page.window = win
-            local buttons = require("ui/widget/buttontable"):new{ width = width, show_parent = win, buttons = {{
+            local inset = Grid.inset() -- the row begins where the text does
+            local buttons = require("ui/widget/buttontable"):new{ width = math.max(1, width - 2 * inset), show_parent = win, buttons = {{
                 { text = _("Back"), means = "back", enabled_func = function() return #page.past > 0 end, callback = function() page:back() end },
-                { text = _("All pages"), means = "contents", callback = function() page:go(require("apps/kos/docs").folder() .. "/README.md") end },
+                { text = _("Pages"), means = "contents", callback = function() page:go(require("apps/kos/docs").folder() .. "/README.md") end },
                 { text = _("Copy"), means = "copy", callback = function() page:copy() end },
-                { text = _("Open with"), means = "open", callback = function() page:openWith() end },
+                { text = _("Open"), means = "open", callback = function() page:openWith() end },
             }} }
             local line = Quantum.scale(20)
-            if page.view then page.view:free() end
             local view
             local ok, err = pcall(function() view = View:new{ width = width, height = math.max(1, height - buttons:getSize().h - line), page = page } end)
             if not ok then logger.warn("DocPage", err) error(err) end
@@ -361,7 +363,8 @@ function DocPage.open(path, subtitle)
                 self:set(page.at / view.total, (page.at + view.height) / view.total)
                 paint(self, bb, x, y)
             end
-            return require("ui/widget/verticalgroup"):new{ align = "left", grid = false, view, seek, buttons } -- the heights are counted here: rounded up they would not fit a small window
+            return require("ui/widget/verticalgroup"):new{ align = "left", grid = false, view, seek, -- the page takes what is left: no row more than there is room
+                require("ui/widget/horizontalgroup"):new{ require("ui/widget/horizontalspan"):new{ width = inset }, buttons } }
         end,
         on_close = function()
             page.closed = true
