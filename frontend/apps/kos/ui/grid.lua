@@ -20,7 +20,9 @@ How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Wher
     Grid.seat(map, x, y, size)        pure: where a thing of the flat page is seen on a bent one, and how large: x, y, size. Icons are not
                                       deformed; the quantum at that place is the measure of their size
     Grid.always(id, at, from, to)     a line that is drawn even when nothing stands on it: at(t) → x, y on the screen, t from … to in pixels
-                                      along it, for example the arc of a thumb; without `at` it is gone again
+                                      along it, for example the arc of a thumb; without `at` it is gone again. With a fifth value,
+                                      { { x, y }, … }, it is drawn as long as two things stand at these places
+    Grid.circle(id, cx, cy, r, stands)  the arc of a circle on which these things stand, from the first to the last of them
     Grid.shown()                      is it drawn: not over a page of a book, not on paper (e-ink)
 
 A line has no corner and no break: it is the picture of a straight line through the one map, which has every derivative.
@@ -128,7 +130,18 @@ function Grid.seat(map, x, y, size)
 end
 
 local kept = {}
-function Grid.always(id, at_t, from, to) kept[id] = at_t and { at_t, from, to } or nil end
+function Grid.always(id, at_t, from, to, stands) kept[id] = at_t and { at_t, from, to, stands } or nil end
+
+function Grid.circle(id, cx, cy, r, stands)
+    local from, to = math.huge, -math.huge
+    for _i, s in ipairs(stands) do
+        local a = math.atan2(cy - s[2], s[1] - cx) -- upwards from the right; the hand reaches over the upper half
+        if a < -math.pi / 2 then a = a + 2 * math.pi end
+        from, to = math.min(from, a), math.max(to, a)
+    end
+    if #stands < 2 then return Grid.always(id) end
+    Grid.always(id, function(t) return cx + r * math.cos(t / r), cy - r * math.sin(t / r) end, from * r, to * r, stands)
+end
 
 function Grid.lines(list, near)
     near = near or 3
@@ -271,7 +284,15 @@ function Grid.draw(out, ground, page, r)
             curve(Manifold.line(map, l[1], l[2]), l[3], l[4], who)
         end
     end end
-    for _id, k in pairs(kept) do curve(k[1], k[2], k[3], 0) end
+    for _id, k in pairs(kept) do
+        local who, seen = 0, 0
+        for _i, s in ipairs(k[4] or {}) do -- drawn as long as at least two of its things are seen, in the window they stand in
+            for g_, list in pairs(groups) do for _j, p in ipairs(list) do
+                if math.abs(p[1] - s[1]) < 3 and math.abs(p[2] - s[2]) < 3 then who, seen = g_, seen + 1 end
+            end end
+        end
+        if not k[4] or seen >= 2 then curve(k[1], k[2], k[3], who) end
+    end
 end
 
 return Grid

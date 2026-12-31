@@ -19,7 +19,7 @@ so that its centre of mass (in parts of its box) is where the middle of the box 
 5. An icon is one point. Its centre of mass, computed from its ink (white is not ink), stands where the middle of its box stood.
 6. Each painted icon tells its point. A line is drawn through every place where at least two points are in line: one pixel, dashed, only over bare ground, clear of letters, inside the window the points belong to. Not over the page of a book, not on e-ink.
 7. Where the page is bent, the same map that places the things draws the lines (Grid.map, softGrid.function). A thing is there as much smaller as the quantum, never larger than on the flat page (Grid.seat).
-8. `Grid.always` draws a line on which nothing stands yet, such as the arc of a thumb.
+8. Controls on rings around the hand have their circles drawn, each from its first to its last control (`Grid.circle`), as long as two of them are seen. `Grid.always` draws a line on which nothing stands yet, such as the arc of a thumb.
 
 ## Rules
 

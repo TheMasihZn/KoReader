@@ -36,6 +36,22 @@ local function run(check)
     check(u == 1 and v == 1, "one line each, none for a point alone")
     check(#Grid.lines{ { 25, 25 }, { 25, 25.5 } } == 0, "the same point twice is no line")
 
+    -- the circle around the hand: it begins and ends at a control and goes through every one of them
+    local always, arc = Grid.always
+    Grid.always = function(_id, at, from, to, stands) arc = at and { at, from, to, stands } end
+    local on = {}
+    for i = 0, 3 do on[i + 1] = { 600 - 200 * math.cos(i * math.pi / 6), 900 - 200 * math.sin(i * math.pi / 6) } end
+    Grid.circle("hand", 600, 900, 200, on)
+    ok = arc and math.abs(arc[3] - arc[2] - 100 * math.pi) < 1e-6 and #arc[4] == 4
+    for i, s in ipairs(on) do
+        local x, y = arc[1](arc[3] - (i - 1) / 3 * (arc[3] - arc[2]))
+        ok = ok and math.abs(x - s[1]) < 1e-6 and math.abs(y - s[2]) < 1e-6
+    end
+    check(ok, "the circle goes through its controls")
+    Grid.circle("hand", 600, 900, 200, { on[1] })
+    check(arc == nil, "one control has no circle")
+    Grid.always = always
+
     -- on a bent page a thing is as much smaller as the quantum at its place
     local M = require("apps/kos/ui/manifold")
     local map = M.soft({ { x = 200, y = 700, w = 300, h = 300 } }, { x = 0, y = 0, w = 720, h = 1700 })
