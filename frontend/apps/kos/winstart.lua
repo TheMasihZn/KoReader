@@ -139,10 +139,11 @@ local function menuClass()
         local dp, c = Style.dp, p.c
         local bar_h = require("apps/kos/wintaskbar").heightInWindow()
         local gap = 2 * Style.pad()
-        local pad, foot = Style.pad(), Style.q(1)
-        local w = math.min(14, 2 * math.floor((self.width - 2 * pad) / Style.q(2))) * Style.q(1) + 2 * pad -- whole columns
+        local pad, foot = 0, Style.q(1)
+        local w = math.min(14, 2 * math.floor(self.width / Style.q(2))) * Style.q(1) -- whole columns
         local h = math.min(15, math.floor((self.height - bar_h - 2 * gap) / Style.q(1))) * Style.q(1)
-        local x, y = math.floor((self.width - w) / 2), self.height - bar_h - gap - h
+        local Lines = require("apps/kos/ui/grid")
+        local x, y = Lines.near((self.width - w) / 2), Lines.down(self.height - bar_h - gap - h)
         local inner = w - 2 * pad
 
         -- the window itself is as large as the screen, to close on a touch beside the card; this is what one sees
@@ -168,8 +169,8 @@ local function menuClass()
             self.all, self.page = not self.all, 1
             UIManager:setDirty(self, "ui")
         end)
-        local tx = left and bx + bw or x + pad + edge
-        local tw, look = left and x + w - pad - edge - tx or bx - edge - tx, { size = 15, bold = true, align = left and "right" or "left", middle = bh }
+        local tx = left and bx + bw or x + Style.inset()
+        local tw, look = left and x + w - Style.inset() - tx or bx - edge - tx, { size = 15, bold = true, align = left and "right" or "left", middle = bh }
         if p:measure(_("Programs"), look) <= tw then p:text(_("Programs"), tx, by, tw, c.text, look) end -- whole or not at all
 
         -- apps
@@ -186,13 +187,13 @@ local function menuClass()
 
         -- footer: who, settings, power
         local fy, ic = y + h - foot, dp(20)
-        p:labelled("user", "UniOS", x + pad, fy, math.floor(inner / 2), foot, c.text, { size = 14 })
-        local px = x + w - pad - ic
+        p:labelled("user", "UniOS", x + Style.inset(), fy, math.floor(inner / 2), foot, c.text, { size = 14 })
+        local px = x + w - Style.q(1) + math.floor((Style.q(1) - ic) / 2)
         p:icon("power", px, fy + math.floor((foot - ic) / 2), ic)
-        p:hit(px - dp(12), fy, ic + dp(24), foot, function() Start.close(); Start.powerMenu() end)
-        px = px - dp(44)
+        p:hit(px - math.floor((foot - ic) / 2), fy, foot, foot, function() Start.close(); Start.powerMenu() end)
+        px = px - foot
         p:icon("settings", px, fy + math.floor((foot - ic) / 2), ic)
-        p:hit(px - dp(12), fy, ic + dp(24), foot, function()
+        p:hit(px - math.floor((foot - ic) / 2), fy, foot, foot, function()
             for _i, a in ipairs(self.apps) do if a.id == "settings" then return self:open(a) end end
         end)
     end

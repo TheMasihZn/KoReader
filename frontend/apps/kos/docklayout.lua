@@ -41,6 +41,8 @@ function DockLayout.solve(area, s)
     local out = { stripes = {}, docks = {}, dividers = {} }
     local c = rect(area.x, area.y, area.w, area.h)
     local gap, min = s.divider or 0, s.min or 1
+    -- s.q: every window begins on a line of the grid (apps/kos/ui/grid.lua); the gap lies before that line. The nearest line, not beyond `least`.
+    local function line(p, least) return s.q and math.max(least, math.floor(p / s.q + 0.5) * s.q) or p end
     local sizes = s.sizes or {}
 
     -- The keyboard lies along the bottom, or (below) under the window docked on its side.
@@ -72,6 +74,7 @@ function DockLayout.solve(area, s)
     local open = s.open or {}
     if open.bottom then
         local h = math.max(min, math.floor(c.h * (sizes.bottom or DockLayout.SIZES.bottom)))
+        h = c.y + c.h - line(c.y + c.h - h, c.y)
         if c.h - h - gap >= min then
             out.docks.bottom = { rect = rect(c.x, c.y + c.h - h, c.w, h) }
             table.insert(out.dividers, { side = "bottom", key = "bottom", edge = "bottom", along = "y",
@@ -88,6 +91,7 @@ function DockLayout.solve(area, s)
     for _, side in ipairs{ "left", "right" } do
         if open[side] then
             local w = math.max(min, math.floor(full_w * (sizes[side] or DockLayout.SIZES[side])))
+            w = side == "left" and line(c.x + w + gap, c.x + gap) - gap - c.x or c.x + c.w - line(c.x + c.w - w, c.x)
             if c.w - w - gap >= min then
                 local x = side == "left" and c.x or c.x + c.w - w
                 local h = c.h
@@ -104,6 +108,7 @@ function DockLayout.solve(area, s)
             elseif c.h - math.max(min, math.floor(c.h * (sizes[side .. "_low"] or DockLayout.SIZES[side .. "_low"]))) - gap >= min then
                 local key = side .. "_low"
                 local h = math.max(min, math.floor(c.h * (sizes[key] or DockLayout.SIZES[key])))
+                h = c.y + c.h - line(c.y + c.h - h, c.y)
                 out.docks[side] = { rect = rect(c.x, c.y + c.h - h, c.w, h), low = true }
                 table.insert(out.dividers, { side = side, key = key, edge = "bottom", along = "y",
                     inner = rect(c.x, c.y, c.w, c.h), rect = rect(c.x, c.y + c.h - h - gap, c.w, gap) })

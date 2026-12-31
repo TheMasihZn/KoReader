@@ -188,7 +188,7 @@ function RemoteViewport:init()
         child = TextBoxWidget:new{
             text = _("Zorin / PC Screen Viewport\n\n1. On your Zorin / Linux / Windows PC run:\n   python3 tools/corridor/zorin_host.py\n2. Tap Setup to enter PC LAN IP (or sync Q/zorin/host.json).\n3. Tap, hold (right-click), or swipe/drag anywhere in this box to control the PC."),
             face = Font:getFace("x_smallinfofont"),
-            width = self.vp_w - 24,
+            width = self.vp_w - 6,
         }
     end
     self[1] = FrameContainer:new{
@@ -367,7 +367,7 @@ function Plugin:launchApp()
             State.win = nil
         end,
         build = function(_w_self, width, height)
-            local pad = Size.padding.default
+            local pad = 0 -- the window has a margin
             local inner_w = math.max(160, width - 2 * pad)
             local uv_str = State.last_touch_uv
                 and string.format(" · last touch (%.2f, %.2f) [%s]", State.last_touch_uv.u, State.last_touch_uv.v, State.last_touch_uv.kind)

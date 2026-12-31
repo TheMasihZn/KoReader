@@ -122,9 +122,12 @@ function MultiInputDialog:init(reinit)
 
     local VerticalGroupData = VerticalGroup:new{
         align = "left",
+        grid = require("apps/kos/winstyle").enabled() or nil,
         self.title_bar,
     }
     local content_width = math.floor(self.width * 0.9)
+    local Grid = require("apps/kos/winstyle").enabled() and require("apps/kos/ui/grid") -- words and fields begin where the title does
+    if Grid then content_width = self.width - 2 * Grid.inset() end
 
     -- In case of reinit, murder our previous input widgets to prevent stale VK instances from lingering
     if self.input_fields then
@@ -147,8 +150,8 @@ function MultiInputDialog:init(reinit)
             focused = i == self.focused_field_idx,
             scroll = false,
             parent = self,
-            padding = field.padding,
-            margin = field.margin,
+            padding = field.padding or Grid and self.input_padding or nil,
+            margin = field.margin or Grid and self.input_margin or nil,
             -- Allow these to be specified per field if needed
             alignment = field.alignment or self.alignment,
             justified = field.justified or self.justified,
@@ -162,8 +165,8 @@ function MultiInputDialog:init(reinit)
         table.insert(self.input_fields, input_field_tmp)
         if field.description then
             input_description[i] = FrameContainer:new{
-                padding = self.description_padding,
-                margin = self.description_margin,
+                padding = Grid and 0 or self.description_padding,
+                margin = Grid and 0 or self.description_margin,
                 bordersize = 0,
                 TextBoxWidget:new{
                     text = field.description,
@@ -222,9 +225,14 @@ function MultiInputDialog:init(reinit)
     self._input_widget = self.input_fields[self.focused_field_idx]
 
     local keyboard_height = self.keyboard_visible and self._input_widget:getKeyboardDimen().h or 0
+    local room_w = Screen:getWidth()
+    if Grid then -- in the middle, on the nearest line of the grid
+        local w, b = self.dialog_frame:getSize().w, self.dialog_frame.bordersize
+        room_w = w + 2 * (Grid.near((room_w - w) / 2 + b) - b)
+    end
     self[1] = CenterContainer:new{
         dimen = Geom:new{
-            w = Screen:getWidth(),
+            w = room_w,
             h = Screen:getHeight() - keyboard_height,
         },
         ignore_if_over = "height",

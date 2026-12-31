@@ -104,18 +104,18 @@ local function run(check)
     -- nothing on the bar overlaps, on any width and scale; Start and some apps are always there
     ok = true
     for _, scale in ipairs{ 1, 1.51, 2.25, 2.64, 3.4 } do
-        local function dp(n) return math.ceil(n * scale) end
+        local q = math.ceil(40 * scale)
         for w = math.ceil(290 * scale), 2400, 31 do for count = 0, 12 do for _, on in ipairs{ true, false } do
-            local l = Taskbar.layout(w, count, dp, { arrow = true, voice = on, battery = on, twelve = on })
-            local cell = math.max(l.cell, math.min(dp(46), math.floor((w - l.tray - l.left) / (l.fixed + count))))
+            local l = Taskbar.layout(w, count, q, { arrow = true, voice = on, battery = on })
+            local cell = l.cell
+            ok = ok and l.left % q == 0 and l.tray % q == 0 -- whole cells of the grid
             local p = Taskbar.plan(w, cell, l.fixed, count, l.tray, l.left)
             ok = ok and p.x >= l.left and p.x + (l.fixed + p.shown) * cell <= w - l.tray and p.shown >= math.min(count, 1)
         end end end
     end
     check(ok, "the parts of the taskbar never overlap")
-    local function unit(n) return n end
-    local wide = Taskbar.layout(680, 5, unit, { arrow = true, voice = true, battery = true })
-    check(wide.date and wide.status and wide.fixed == 2 and wide.left == 104 and wide.tray == 150, "an unfolded phone shows everything")
+    local wide = Taskbar.layout(680, 5, 40, { arrow = true, voice = true, battery = true })
+    check(wide.date and wide.status and wide.fixed == 2 and wide.left == 120 and wide.tray == 160, "an unfolded phone shows everything")
 
     local g = Start.grid(500, 400, 84, 80, 47)
     check(g.cols == 5 and g.rows == 5 and g.pages == 2, "Start grid")
@@ -130,7 +130,7 @@ local function run(check)
         ok = ok and #plan.search == (hand == "both" and 2 or 1) and plan.programs.y + plan.programs.h <= h
             and (not plan.windows or plan.windows.y + plan.windows.h <= plan.programs.y)
         for i, a in ipairs(parts) do
-            ok = ok and a.w % 40 == 0 and a.h % 40 == 0 and (h - a.y) % 40 == 0 -- whole quanta, counted from the lower edge
+            ok = ok and a.w % 40 == 0 and a.h % 40 == 0 and a.x % 40 == 0 and a.y % 40 == 0 -- on the lines of the grid, which begins in the upper left corner
             ok = ok and a.x >= 0 and a.y >= 0 and a.x + a.w <= w and a.y + a.h <= h
             for j = i + 1, #parts do
                 local b = parts[j]

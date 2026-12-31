@@ -385,7 +385,7 @@ end
 
 function Gemma:build(window, width, height)
     local sid = window.gemma_sid or "main"
-    local margin = Size.padding.default
+    local margin = 0 -- the window has one
     local inner = width - 2 * margin
     local status = TextWidget:new{
         text = statusLine(sid),

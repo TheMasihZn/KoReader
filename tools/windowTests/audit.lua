@@ -16,6 +16,11 @@ local SMALL, SLOW = 36, 400 -- dp, with 10 dp around it that count too; millisec
 local ALLOWED = { terminal = 2, texteditor = 2, jsonview = 2 } -- the keyboard's own small keys and handle
 local out = io.open(OUT .. "/" .. TAG .. ".tsv", "w")
 local dp = Style.dp(100) / 100
+local Aligned = dofile(DIR .. "/aligned.lua")
+-- No two things out of line with each other (masih, 2026-12-31). Only labels inside a drawing, letters on keys and the rings round the
+-- hand may stand elsewhere: how many each of these has at most.
+local DRAWN = { terminal = 60, energy = 8, dice = 6, dioderectifier = 3, desktop = 6, handwriting = 6, themes = 3, size = 3, music = 2, gemma = 2, bodies = 3,
+    lightlab = 2, zorinremote = 1, icons = 1, search = 1, keyboard = 60 }
 
 --- Every thing in a widget that takes a tap: { name, x, y, w, h }.
 local function targets(root)
@@ -174,7 +179,20 @@ local function step()
     local ms = time.to_ms(time.now() - t0)
     UIManager:scheduleIn(0.5, function()
         pcall(measure, job[1], before, ms)
+        Aligned.record(shown(before))
+        UIManager:setDirty("all", "ui")
         UIManager:forceRePaint()
+        local off, all, rows = Aligned.off()
+        if #rows > 0 then
+            local r = {}
+            for i, t in ipairs(rows) do r[i] = ("%s %d,%d %d"):format(t.text:match("[^/]*$"):sub(1, 24), t.x, t.y, t.h) end
+            check(#rows <= math.max(1, job[1] == "desktop" and 14 or DRAWN[job[1]] or 0), job[1] .. ": rows out of line: " .. table.concat(r, " | "):sub(1, 200))
+            log("OFFROW", job[1], #rows, table.concat(r, " | "))
+        end
+        local names = {}
+        for i, t in ipairs(off) do names[i] = ("%s %s %d,%d %dx%d %s"):format(t.kind, t.text:gsub("%s+", " "):match("[^/]*$"):sub(1, 30), t.x, t.y, t.w, t.h, t.why) end
+        check(#off <= (DRAWN[job[1]] or 0), ("%s: %d of %d stand beside the grid: %s"):format(job[1], #off, all, table.concat(names, " | "):sub(1, 200)))
+        if #off > 0 then log("OFFGRID", job[1], #off .. "/" .. all, table.concat(names, " | ")) end
         local fine, why = pcall(looks, job[1], before)
         check(fine, job[1] .. ": " .. tostring(why))
         if os.getenv("AUDIT_PICTURES") ~= "no" then Screen:shot(OUT .. "/" .. TAG .. "-" .. job[1]:gsub("%W", "") .. ".png") end

@@ -37,6 +37,7 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local Quantum = require("apps/kos/ui/quantum")
+local Grid = require("apps/kos/ui/grid")
 local SeekBar = require("apps/kos/ui/seekbar")
 local Size = require("ui/size")
 local TextViewer = require("ui/widget/textviewer")
@@ -89,6 +90,7 @@ function KeyValueItem:init()
     -- Default widths (and position of value widget) if each text fits in 1/2 screen width
     local ratio = self.width_ratio or 0.5
     local key_w = math.floor(frame_internal_width * ratio - middle_padding)
+    if Fit.enabled() then key_w = math.max(Grid.near(key_w + middle_padding), Quantum.rows(1)) - middle_padding end -- the values begin on a line of the grid
     local value_w = math.floor(frame_internal_width * (1-ratio))
 
     if self.key_bold == false then
@@ -318,6 +320,11 @@ function KeyValuePage:init()
     local area = Fit.area()
     local place = Fit.place(area, { h = h }, { gap = gap, max_w = math.max(Screen:scaleBySize(560), math.floor(area.w / 2)) })
     if not place then return end
+    if Fit.enabled() then -- the frame lies on the lines of the grid, the rows between them
+        local b = Size.border.window
+        place = Grid.rect({ x = place.x, y = place.y, w = place.w, h = place.h - border }, area.w, area.h)
+        place = { x = place.x - b, y = place.y - b, w = place.w + border, h = place.h + border }
+    end
     place.item_height, place.n = self.item_height, n
     self.fit, self.return_button = place, wants_return
     self:_build()
@@ -381,6 +388,10 @@ function KeyValuePage:_build()
     --- @todo: alternative icon if BD.mirroredUILayout()
     self.page_return_arrow = self.page_return_arrow or Button:new{
         icon = BD.mirroredUILayout() and "back.top.rtl" or "back.top",
+        icon_width = require("apps/kos/ui/quantum").size(24), -- a whole cell with its padding
+        icon_height = require("apps/kos/ui/quantum").size(24),
+        padding = require("apps/kos/ui/grid").inset(),
+        padding_h = require("apps/kos/ui/grid").inset(),
         callback = function() self:onReturn() end,
         bordersize = 0,
         show_parent = self.show_parent,
@@ -392,11 +403,11 @@ function KeyValuePage:_build()
     end
     self.return_button = HorizontalGroup:new{
         HorizontalSpan:new{
-            width = Size.span.horizontal_small,
+            width = 0,
         },
         self.page_return_arrow,
         HorizontalSpan:new{
-            width = self.dimen.w - self.page_return_arrow:getSize().w - Size.span.horizontal_small,
+            width = self.dimen.w - self.page_return_arrow:getSize().w,
         },
     }
 
@@ -430,7 +441,7 @@ function KeyValuePage:_build()
         hold = function() self.page_info_text:onInput(self.page_info_text.hold_input) end,
     }
 
-    local padding = Size.padding.large
+    local padding = Fit.enabled() and math.max(0, Grid.inset() - KeyValueItem.frame_padding) or Size.padding.large
     self.item_width = self.dimen.w - 2 * padding
 
     local footer = BottomContainer:new{

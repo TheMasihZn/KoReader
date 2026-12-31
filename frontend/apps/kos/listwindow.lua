@@ -106,7 +106,7 @@ function ListWindow.text(o)
                     width = width, buttons = type(o.buttons) == "function" and o.buttons() or o.buttons, show_parent = win,
                 }
             end
-            local pad = Size.padding.default
+            local pad = 0 -- the window has a margin
             local text = type(o.text) == "function" and o.text() or o.text
             text = text ~= "" and text or " "
             local face = Font:getFace(o.monospace and "smallinfont" or "x_smallinfofont")

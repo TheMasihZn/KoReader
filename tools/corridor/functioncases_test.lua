@@ -158,8 +158,8 @@ function STEPS.windowsLook()
             local p = Taskbar.plan(...)
             return { p.x, p.shown }
         end,
-        parts = function(w, count, twelve)
-            local l = Taskbar.layout(w, count, function(n) return n end, { arrow = true, voice = true, battery = true, twelve = twelve })
+        parts = function(w, count)
+            local l = Taskbar.layout(w, count, 40, { arrow = true, voice = true, battery = true })
             return { l.left, l.tray, l.date, l.status, l.cell }
         end,
         caption = function(room, names)
@@ -378,6 +378,11 @@ function STEPS.quantum()
     local Q = require("apps/kos/ui/quantum")
     return { per = Q.per, steps = Q.steps, dp = Q.dp, whole = Q.whole, fit = function(...) return { Q.fit(...) } end,
         square = function(...) return { Q.square(...) } end, edges = Q.edges }
+end
+
+function STEPS.oneGrid()
+    local G, M = require("apps/kos/ui/grid"), require("apps/kos/ui/mass")
+    return { near = G.near, down = G.down, up = G.up, row = function(...) return { G.row(...) } end, lines = G.lines, move = function(...) return { M.move(...) } end }
 end
 
 function STEPS.infoSpace()

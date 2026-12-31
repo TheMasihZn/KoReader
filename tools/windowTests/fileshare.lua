@@ -39,7 +39,7 @@ add("the question", now, function()
     local d = top()
     check(find(d, "Share all files between"), "it asks")
     shot("question")
-    check(setting().asked and not setting().sync, "nothing happens before a yes")
+    check(not setting().asked and not setting().sync, "nothing happens before a yes, and it is not answered yet")
     UIManager:close(d)
     d.ok_callback()
 end)
@@ -70,6 +70,18 @@ add("its answer", function() return get("second") end, function()
     check(find(top(), "Nothing was deleted"), "what the duplicates take")
     shot("duplicates")
     UIManager:close(top())
+    -- with the keyboard open little is left: the rows are seen
+    do
+        local win, size = app.window.moved_to or app.window, require("apps/kos/winstyle").q(1)
+        for _, rows in ipairs{ 20, 10, 7 } do
+            local y = win:build(win.width or Device.screen:getWidth(), size * rows).y
+            local got = require("apps/kos/ui/place").solve(size * rows, { { 1, y[1]:getSize().h }, { 2, rest = y[2].rest }, { -1, y[-1]:getSize().h } }, 0, size)
+            check(#got == 1 and got[1][2][3] >= size, ("the rows are seen, %d high: %d page(s), %d"):format(rows, #got, got[1][2] and got[1][2][3] or 0))
+        end
+        check(app.short and app.head.text:find("Code", 1, true), "with the code above them")
+        win:refresh()
+        check(not app.short, "with more room the whole text is back")
+    end
     -- every file of every device, as folders
     local function row(words) for _, r in ipairs(app:rows(app:facts())) do if r.text == words then return r end end end
     local shown
@@ -99,9 +111,12 @@ end)
 add("another one listens", function() return os.execute("sleep 1") end, function()
     put("haqq/DCIM/late.jpg", "late")
     app:share()
+    check(app.search, "it searches")
+    app:share()
 end)
 add("it asks for the code", function() return find(top(), "code of your other device") end, function()
     shot("code")
+    check(not app.search and not require("apps/kos/statusline").message(), "the line above the taskbar is empty again")
     top():setInputText(code)
     find(top(), "Connect").callback()
 end)

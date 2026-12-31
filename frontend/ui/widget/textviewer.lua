@@ -117,6 +117,11 @@ function TextViewer:init(reinit)
     local place = Fit.place(area, { w = text_w + 2 * (self.text_padding + self.text_margin), h = h },
         { gap = gap, min_w = math.min(self.width, Screen:scaleBySize(400)), max_w = self.width })
     if not place then return end
+    if require("apps/kos/winstyle").enabled() then -- whole cells of the grid
+        local Grid = require("apps/kos/ui/grid")
+        place.w, place.h = math.min(Grid.up(place.w), Grid.down(area.w)), math.min(Grid.up(place.h), Grid.down(area.h))
+        place.x, place.y = Grid.near((area.w - place.w) / 2), Grid.down(area.h - place.h)
+    end
     self.fit = place
     self.width, self.height = place.w, place.h
     if self.scroll_widget.free then self.scroll_widget:free() end
@@ -524,7 +529,7 @@ function TextViewer:_build(reinit)
             CenterContainer:new{
                 dimen = Geom:new{
                     w = self.width,
-                    h = self.textw:getSize().h,
+                    h = math.min(self.textw:getSize().h, textw_height), -- never a pixel more than the window has
                 },
                 self.textw,
             },

@@ -448,10 +448,11 @@ function QuickTiles.columns(width_dp, min_tile_dp)
     return math.max(2, math.min(4, cols))
 end
 
---- Pixel grid for a panel of width x height px with `px_per_dp`, and `n` tiles.
+--- `cell`: a quantum in pixels: then the tiles stand on the lines of the grid of the whole page (ui/grid.lua), without gaps of their own.
+-- Pixel grid for a panel of width x height px with `px_per_dp`, and `n` tiles.
 -- The bottom bar takes its own strip: tiles never sit under it. `bar_px`: its measured height, if known.
 -- Returns { cols, rows, per_page, pages, tile_w, tile_h, gap, pad, bar_h, grid_h }.
-function QuickTiles.grid(width, height, px_per_dp, n, bar_px)
+function QuickTiles.grid(width, height, px_per_dp, n, bar_px, cell)
     local D = QuickTiles.DP
     local dp = function(v) return math.floor(v * px_per_dp + 0.5) end
     local pad, gap, bar_h = dp(D.pad), dp(D.gap), bar_px or dp(D.bar_h)
@@ -459,6 +460,12 @@ function QuickTiles.grid(width, height, px_per_dp, n, bar_px)
     local cols = QuickTiles.columns(inner_w / px_per_dp)
     local tile_w = math.max(1, math.floor((inner_w - (cols - 1) * gap) / cols))
     local tile_h = dp(D.tile_h)
+    if cell then
+        pad, gap = 0, 0
+        cols = QuickTiles.columns(width / px_per_dp)
+        tile_w = math.max(1, math.floor(width / cols / cell)) * cell
+        tile_h = 2 * cell
+    end
     local grid_h = math.max(0, height - 2 * pad - gap - bar_h)
     local rows = math.max(1, math.floor((grid_h + gap) / (tile_h + gap)))
     local per_page = rows * cols

@@ -96,6 +96,31 @@ function Ring.paint(p, slots, items, refresh)
             end or refresh)
         end, item.hold).control = item.id
     end
+    Ring.circles(p, slots, math.min(#slots, #items + 1))
+end
+
+--- The circles around the hand on which the controls stand (masih, 2026-12-31), as fine as the lines of the grid.
+function Ring.circles(p, slots, count)
+    local Style, Grid = require("apps/kos/winstyle"), require("apps/kos/ui/grid")
+    local where = require("apps/kos/subscreen").where()
+    local dx = p.x + (where and where.x or 0)
+    local dy = p.y + (where and where.y or 0) + 2 * Style.pad() + Style.q(1) / 2 - Style.q(Focus.SIZE) / 2 -- the icon stands above its word
+    local centres, on = {}, {}
+    for i = 1, count do if slots[i].ring == 0 then centres[#centres + 1] = slots[i] end end
+    for i = 1, count do
+        local s, c, d = slots[i], nil, math.huge
+        for k, m in ipairs(centres) do local far = math.sqrt((s.x - m.x) ^ 2 + (s.y - m.y) ^ 2) if far < d then c, d = k, far end end
+        if c and s.ring > 0 then
+            local id = c .. "." .. s.ring
+            on[id] = on[id] or { c = centres[c], r = d }
+            table.insert(on[id], { s.x + dx, s.y + dy })
+        end
+    end
+    for c = 1, 2 do for n = 1, 8 do
+        local id = c .. "." .. n
+        local l = on[id]
+        if l then Grid.circle("hand" .. id, l.c.x + dx, l.c.y + dy, l.r, l) else Grid.always("hand" .. id) end
+    end end
 end
 
 function Ring.close()

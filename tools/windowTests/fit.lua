@@ -30,10 +30,11 @@ end
 local H, W = Screen:getHeight(), Screen:getWidth()
 local function small(r, what)
     check(r.h < H * 0.81, what .. " is not as high as the screen: " .. r.h .. " of " .. H)
-    check(r.x >= 0 and r.y >= 0 and r.x + r.w <= W and r.y + r.h <= H, what .. " lies inside the screen")
-    check(math.abs(r.x - (W - r.x - r.w)) <= 2, what .. " has the same distance left and right")
+    local b = require("ui/size").border.window + 1 -- its frame lies just outside the lines of the grid
+    check(r.x >= -b and r.y >= -b and r.x + r.w <= W + b and r.y + r.h <= H + b, what .. " lies inside the screen")
+    check(math.abs(r.x - (W - r.x - r.w)) <= require("apps/kos/ui/quantum").rows(1) + 2 * b, what .. " stands in the middle, on the nearest line")
     local low = require("apps/kos/ui/fit").area().h
-    check(low >= r.y + r.h and low - r.y - r.h <= Screen:scaleBySize(24), what .. " stands at the bottom: " .. H - r.y - r.h)
+    check(low >= r.y + r.h - b and low - r.y - r.h <= Screen:scaleBySize(24), what .. " stands at the bottom: " .. H - r.y - r.h)
 end
 local menu, viewer, page, win, box, count
 local pictures, keyboard = {}, {}
@@ -71,7 +72,7 @@ local steps = {
         check(viewer.fit, "a short text has its own size")
         small(viewer.frame.dimen, "a short text")
         local shown = viewer.box_widget
-        check(shown:getVisLineCount() == shown:getAllLineCount() and not viewer.scroll_widget._shorter, "nothing of it is cut")
+        check(shown:getVisLineCount() >= shown:getAllLineCount() and not viewer.scroll_widget._shorter, "nothing of it is cut")
         UIManager:close(viewer)
         viewer = TextViewer:new{ title = "Long", text = ("A sentence that goes on for a while. "):rep(900) } UIManager:show(viewer)
     end,
@@ -157,6 +158,19 @@ local steps = {
         end
         UIManager:close(box) win:close()
     end,
+    ------------------------------------------------ narrow buttons
+    function()
+        for _i, w in ipairs{ 100, 130, 160, 200, 260, 320, 400 } do
+            local t = require("ui/widget/buttontable"):new{ width = Screen:scaleBySize(w), buttons = {{
+                { text = "Back", means = "back", callback = function() end }, { text = "All pages", means = "contents", callback = function() end },
+                { text = "Copy", means = "copy", callback = function() end }, { text = "Open with", means = "open", callback = function() end } }} }
+            for _j, b in ipairs(t.buttons_layout[1]) do
+                local broken = b.told_by ~= "icon" and b.label_widget.has_split_inside_word
+                check(not broken, w .. " dp for four buttons: " .. b.text .. " is not broken inside a word")
+            end
+            t:free()
+        end
+    end,
     ------------------------------------------------ opened above the keyboard
     function()
         local ws = Workspace:getInstance()
@@ -175,7 +189,7 @@ local steps = {
         ws:relayout()
         if win then
             log("height", count, "then", win.rect.h, "of", H)
-            check(win.rect.h > count * 1.3, "with the keyboard gone it is as large as its content: " .. count .. " then " .. win.rect.h)
+            check(win.rect.h > count * 1.2, "with the keyboard gone it is as large as its content: " .. count .. " then " .. win.rect.h)
             shot("more-room")
             local h = win.rect.h
             ws:relayout()

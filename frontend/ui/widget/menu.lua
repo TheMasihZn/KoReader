@@ -104,7 +104,12 @@ local MenuItem = InputContainer:extend{
 }
 
 function MenuItem:init()
-    self.content_width = self.dimen.w - 2 * Size.padding.fullscreen
+    local side = self.menu.side_pad or Size.padding.fullscreen
+    -- the right end too stands where a cell of the grid ends (apps/kos/ui/grid.lua); what is left over lies beyond it
+    local over = 0
+    if WinStyle.enabled() then over = (self.dimen.w + 2 * (WinStyle.inset() - side)) % WinStyle.q(1) end
+    if over > 0 and self.dimen.w < WinStyle.q(4) then over = 0 end
+    self.content_width = self.dimen.w - 2 * side - over
 
     local shortcut_icon_dimen
     if self.shortcut then
@@ -458,14 +463,14 @@ function MenuItem:init()
     }
     local hgroup = HorizontalGroup:new{
         align = "center",
-        HorizontalSpan:new{ width = self.items_padding or Size.padding.fullscreen },
+        HorizontalSpan:new{ width = self.items_padding or side },
     }
     if self.shortcut then
         table.insert(hgroup, self.menu:getItemShortCutIcon(shortcut_icon_dimen, self.shortcut, self.shortcut_style))
         table.insert(hgroup, HorizontalSpan:new{ width = Size.span.horizontal_default })
     end
     table.insert(hgroup, self._underline_container)
-    table.insert(hgroup, HorizontalSpan:new{ width = Size.padding.fullscreen })
+    table.insert(hgroup, HorizontalSpan:new{ width = side + over })
 
     self[1] = FrameContainer:new{
         bordersize = 0,
@@ -672,7 +677,7 @@ function Menu:_recalculateDimen(no_recalculate_dimen)
         bottom_height = math.max(self.page_return_arrow:getSize().h, self.page_info:getSize().h)
                       + Size.padding.button
     end
-    if self.fit_rows then bottom_height = Size.padding.default end -- one page: there is nothing to say below it
+    if self.fit_rows then bottom_height = WinStyle.enabled() and 0 or Size.padding.default end -- one page: there is nothing to say below it
     local available_height = self.inner_dimen.h - top_height - bottom_height
 
     -- Perceptual layout (default): item size comes from the text and the viewing distance,
@@ -739,7 +744,8 @@ function Menu:init()
     local n = #self.item_table
     if n == 0 or n > self.perpage then return end
     local row_h, bar_h = self.item_dimen.h, self.title_bar and not self.no_title and self.title_bar:getHeight() or 0
-    local h = n * row_h + bar_h + Size.padding.default
+    local on_grid = WinStyle.enabled()
+    local h = n * row_h + bar_h + (on_grid and 0 or Size.padding.default)
     local rows, font = n, self.font_size
     if alone then
         local gap = Size.padding.default
@@ -747,6 +753,11 @@ function Menu:init()
         local place = Fit.place(Fit.area(), { w = self:naturalWidth() + border, h = h + border },
             { gap = gap, min_w = Screen:scaleBySize(360) })
         if not place then return end
+        if on_grid then -- the frame lies on the lines of the grid, the rows between them
+            local Grid, b, area = require("apps/kos/ui/grid"), Size.border.window, Fit.area()
+            place = Grid.rect({ x = place.x, y = place.y, w = place.w - border, h = h }, area.w, area.h)
+            place = { x = place.x - b, y = place.y - b, w = place.w + border, h = place.h + border }
+        end
         self.fit_list = self.win_list
         self.fit_at = place
         self.width, self.height = place.w, place.h
@@ -788,7 +799,7 @@ function Menu:naturalWidth()
         widest = math.max(widest, t:getSize().w + 2 * Screen:scaleBySize(48))
         t:free()
     end
-    return widest + 2 * Size.padding.fullscreen + 2 * Size.span.horizontal_default
+    return widest + 2 * (self.side_pad or Size.padding.fullscreen) + 2 * Size.span.horizontal_default
 end
 
 function Menu:paintTo(bb, x, y)
@@ -797,6 +808,7 @@ function Menu:paintTo(bb, x, y)
 end
 
 function Menu:_build()
+    if WinStyle.enabled() then self.side_pad = self.side_pad or self.side or WinStyle.inset() end -- a word begins where every word begins (ui/grid.lua)
     self.show_parent = self.show_parent or self
     self.item_table = self.item_table or {}
     self.item_table_stack = {}
@@ -936,7 +948,8 @@ function Menu:_build()
         icon = "back.top",
         icon_width = require("apps/kos/ui/quantum").size(24), -- whole q with its padding, as every key
         icon_height = require("apps/kos/ui/quantum").size(24),
-        padding = require("apps/kos/ui/quantum").size(12),
+        padding = WinStyle.inset(),
+        padding_h = WinStyle.inset(),
         callback = function()
             if self.onReturn then self:onReturn() end
         end,
@@ -950,7 +963,7 @@ function Menu:_build()
     self.page_return_arrow:hide()
     self.return_button = HorizontalGroup:new{
         HorizontalSpan:new{
-            width = Size.span.horizontal_small,
+            width = WinStyle.enabled() and self.side_pad - WinStyle.inset() or Size.span.horizontal_small,
         },
         self.page_return_arrow,
     }
@@ -972,10 +985,10 @@ function Menu:_build()
     if self.bar_low then return_dimen.h = return_dimen.h - self.title_bar:getHeight() end
     local page_return = BottomContainer:new{
         dimen = return_dimen,
-        WidgetContainer:new{
+        LeftContainer:new{
             dimen = Geom:new{
                 x = 0, y = 0,
-                w = self.screen_w,
+                w = self.inner_dimen.w,
                 h = self.page_return_arrow:getSize().h,
             },
             self.return_button,

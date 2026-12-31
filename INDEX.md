@@ -418,7 +418,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (234)
+## Tools and tests (238)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -458,6 +458,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/gemmavectors_test.lua](tools/corridor/gemmavectors_test.lua)
 - [tools/corridor/gestures_alm_test.lua](tools/corridor/gestures_alm_test.lua)
 - [tools/corridor/gestureset_test.lua](tools/corridor/gestureset_test.lua)
+- [tools/corridor/grid_test.lua](tools/corridor/grid_test.lua)
 - [tools/corridor/iconfont_test.lua](tools/corridor/iconfont_test.lua)
 - [tools/corridor/iconmeanings_test.lua](tools/corridor/iconmeanings_test.lua)
 - [tools/corridor/iconshare_test.lua](tools/corridor/iconshare_test.lua)
@@ -476,6 +477,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/localmodel_cases.lua](tools/corridor/localmodel_cases.lua)
 - [tools/corridor/localmodel_test.lua](tools/corridor/localmodel_test.lua)
 - [tools/corridor/make_index.py](tools/corridor/make_index.py)
+- [tools/corridor/manifold_test.lua](tools/corridor/manifold_test.lua)
 - [tools/corridor/mathc_test.lua](tools/corridor/mathc_test.lua)
 - [tools/corridor/nightcorners_test.lua](tools/corridor/nightcorners_test.lua)
 - [tools/corridor/onlineupdate_test.lua](tools/corridor/onlineupdate_test.lua)
@@ -576,6 +578,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/uiTokens.lua](tools/uiTokens.lua)
 - [tools/update-metadata.lua](tools/update-metadata.lua)
 - [tools/wbuilder.lua](tools/wbuilder.lua)
+- [tools/windowTests/aligned.lua](tools/windowTests/aligned.lua)
 - [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
 - [tools/windowTests/animator.lua](tools/windowTests/animator.lua)
 - [tools/windowTests/ask.lua](tools/windowTests/ask.lua)
@@ -606,6 +609,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/fileshare.lua](tools/windowTests/fileshare.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
+- [tools/windowTests/grid.lua](tools/windowTests/grid.lua)
 - [tools/windowTests/grip.lua](tools/windowTests/grip.lua)
 - [tools/windowTests/handwriting.lua](tools/windowTests/handwriting.lua)
 - [tools/windowTests/hostwindows.lua](tools/windowTests/hostwindows.lua)
