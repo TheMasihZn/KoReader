@@ -311,6 +311,7 @@ function SimWindow.open(o)
             for _i, row in ipairs(more) do table.insert(rows, row) end
         end
         local buttons = ButtonTable:new{ buttons = rows, width = width, show_parent = win }
+        height = math.max(height, buttons:getSize().h + Quantum.rows(2)) -- a very low window scrolls: nothing lies on its bar, no button is lost
         local face = Font:getFace("infont", 15)
         local left, wide = TimeBar.beside(width) -- the control for time has a strip of its own
         local function beside(part)
@@ -337,7 +338,7 @@ function SimWindow.open(o)
             if y[2]:tooLow() then -- a low window: the controls get the place of the picture
                 y[1], y[2], state.picture = controls(win, width, height - below), nil, nil
             end
-            return { y = y, over = y[2] and over(width, height) or nil }
+            return { y = y, height = height, over = y[2] and over(width, height) or nil }
         end
         if o.zoom then
             local okz, scale = pcall(o.zoom, state.sim)
@@ -349,7 +350,7 @@ function SimWindow.open(o)
         end
         local okf, formulas = pcall(o.formulas, state.sim)
         for i, tex in ipairs(okf and formulas or {}) do y[2 + i] = line(LatexArt.unicode(tex)) end
-        return { y = y, gap = Quantum.scale(4), over = over(width, height) }
+        return { y = y, height = height, gap = Quantum.scale(4), over = over(width, height) }
     end
 
     window = AppWindow:open{
