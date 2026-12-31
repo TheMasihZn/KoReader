@@ -488,6 +488,7 @@ function Workspace:addPane(params, opts)
         on_close = params.on_close,
         confirm_close = params.confirm_close,
         max_content_dp = params.max_content_dp,
+        edge = params.edge,
         workspace = self,
     }
     for k, v in pairs(opts.window or opts.like or {}) do

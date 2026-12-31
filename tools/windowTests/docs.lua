@@ -20,6 +20,17 @@ local function took(what, want)
     opened = nil
     if page and page.window then page.window:close() end
 end
+local function small(name)
+    shot(name)
+    local win = page.window.moved_to or page.window
+    local bb, d, ink = Screen.bb, page.view.dimen, 0
+    for y = d.y, math.min(d.y + d.h, Screen:getHeight()) - 1, 3 do for x = d.x, math.min(d.x + d.w, Screen:getWidth()) - 1, 3 do
+        if math.abs(bb:getPixel(x, y):getColor8().a - bb:getPixel(d.x + 1, d.y + 1):getColor8().a) > 60 then ink = ink + 1 end
+    end end
+    log(name, win.rect and win.rect.w .. "x" .. win.rect.h or "full", "ink", ink, "content", win.content_height, "view", page.view.height)
+    check(ink > 100, name .. ": the page is seen")
+    check(not win._scroller, name .. ": the window has no second scroll area")
+end
 local function hold(pos) return { ges = "hold", pos = require("ui/geometry"):new{ x = pos.x, y = pos.y, w = 0, h = 0 } } end
 local dialog, t0
 local out = require("ffi/util").realpath(OUT)
@@ -63,6 +74,24 @@ local steps = {
     function()
         shot("half")
         page.view:scroll(0)
+        -- in a small window, a program that was moved there and one that opens there; what is seen fills it and nothing is cut off
+        require("apps/kos/windows").place(page.window, "float", { want = { x = 0, y = 0, w = 630, h = 540 } })
+    end,
+    function() small("moved") require("apps/kos/windows").place(page.window, "left") end,
+    function() small("docked") page.window:close() require("apps/kos/appwindow").pending_target = { place = "float", shares = { x = 0, y = 0, w = 0.9, h = 0.25 } } Docs.open() end,
+    "wait",
+    function()
+        small("opened")
+        local win, first = page.window, page.view
+        check(win.edge, "a window that opens small keeps its edge")
+        win:build(first.width, first.height) -- a window may try another height and keep the first content
+        first:paintTo(Screen.bb, first.dimen.x, first.dimen.y)
+        check(page.view == first and #first.list > 1, "what is shown is the page")
+        page.window:close()
+        Docs.open()
+    end,
+    "wait",
+    function()
         page:follow("README.md")
         check(page.title == "All pages", "a link: " .. page.title)
     end,
