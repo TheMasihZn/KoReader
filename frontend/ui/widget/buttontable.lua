@@ -69,6 +69,22 @@ function ButtonTable:_naturalWidth()
     return most * columns <= self.width + Grid.inset() and most or nil
 end
 
+--- UniOS: the words of one row have one size: the smallest that one of them needed to fit.
+function ButtonTable:_oneSize(group, row)
+    for _, b in ipairs(row) do if b.font_size then return end end -- sizes somebody chose
+    local shown, least = {}, nil
+    for _, button in ipairs(group) do
+        local face = button.label_widget and button.text and button.told_by ~= "icon" and button.label_widget.face
+        if face then
+            shown[#shown + 1] = button
+            least = math.min(least or face.orig_size, face.orig_size)
+        end
+    end
+    for _, button in ipairs(shown) do
+        if button.label_widget.face.orig_size > least then button:setTextSize(least) end
+    end
+end
+
 --- UniOS: a long press on a button that has none of its own opens the page about it (apps/kos/docs.lua). A menu goes away first.
 function ButtonTable:_docs(entry)
     local open = require("apps/kos/docs").hold(entry.callback)
@@ -223,6 +239,7 @@ function ButtonTable:init()
                 table.insert(horizontal_group, vertical_sep)
             end
         end -- end for each button
+        if style == "buttons" then self:_oneSize(horizontal_group, row) end
         table.insert(self.container, horizontal_group)
         self:addVerticalSpan(self.windows_look)
         if i < row_cnt then

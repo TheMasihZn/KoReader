@@ -376,6 +376,13 @@ function Button:setText(text, width)
     end
 end
 
+-- UniOS: the same button with smaller letters
+function Button:setTextSize(size)
+    self.text_font_size = size
+    self.label_widget:free()
+    self:init()
+end
+
 -- UniOS: a small button's old and new face cross over in a blur (apps/kos/ui/motion.lua)
 function Button:_crossfade()
     local Motion = package.loaded["apps/kos/ui/motion"]
