@@ -1,0 +1,3 @@
+["local A = {}\n", "--"]
+["#!/bin/sh\necho 1\n", "#"]
+["-- UniOS, by somebody\nlocal A\n", "--"]

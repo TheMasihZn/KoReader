@@ -1,0 +1,26 @@
+# credit
+
+## Input Contract
+
+credit.tsv: one line for each word, key, tab, text. Keys: name, nameFa, role, roleFa. papers.tsv: one line for each paper: file, tab, title, tab, web address or DOI (may be empty).
+
+## Output Contract
+
+The credit as four lines: nameFa, roleFa, an empty line, name, role. The line for a source file: "UniOS, by <name> (<nameFa>), <role>". A paper is a link to its web address, or to the PDF inside UniOS while it has none, then marked as a draft.
+
+## Execution Behavior
+
+1. Every place reads credit.tsv; the words are written nowhere else. What cannot read it (style of the laptop's page, manifest, IntelliJ plugins) holds a copy.
+2. tools/docs.py puts the credit at the end of every page and makes about.md with the papers.
+3. tools/credit.py puts the line at the head of our own source files, once, after the last merge before a base.
+
+## Rules
+
+- The credit is for UniOS. Authors and licences of KOReader and of all other software stay as they are, and their files get no line.
+- Only the name: no e-mail, address or account.
+- In a scientific paper the name stands as author only, without the role.
+- The layout of the boot formula is masih's own and holds no name.
+
+## Translate
+
+Read the file, split each line at its first tab. The rest is text.

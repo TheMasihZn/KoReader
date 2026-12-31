@@ -1,0 +1,11 @@
+Says in every part of UniOS who it is by: Masih Zarafshan, father of this kind of operating system, with links to the papers.
+
+Why: masih, 2026-12-31: "I want it to be mentioned inside everything that I am Masih Zarafshan, father of this kind of operating system", and: put my name on
+the paper and link UniOS to that paper.
+
+- Kind: code
+- Code: frontend/apps/kos/credit.tsv, frontend/apps/kos/brand.lua, tools/credit.py, tools/docs.py, tools/functionPack.py
+- Shown in: Help, About; About this app; the end of every page of the documentation; about.md with the papers; packed functions; the laptop's page
+- Papers: papers/papers.tsv and the PDFs in the private Android repository; never in this public one before masih says that they are published
+- Translations: none yet
+- Check: DOCS_ZIP=<docs.zip> KO_RUN=<koreader-linux> tools/windowTests/run.sh docs

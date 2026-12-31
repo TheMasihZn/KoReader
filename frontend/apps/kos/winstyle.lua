@@ -805,7 +805,8 @@ function Style.appMenu(app, after)
             end),
             button(_("About this app"), function()
                 UIManager:show(require("ui/widget/infomessage"):new{
-                    text = app.title .. "\n\n" .. (app.description or "") .. "\n\n" .. require("apps/kos/appicons").opens(app) })
+                    text = app.title .. "\n\n" .. (app.description or "") .. "\n\n" .. require("apps/kos/appicons").opens(app)
+                        .. "\n\nUniOS\n" .. require("apps/kos/brand").credit() })
             end),
         },
     }

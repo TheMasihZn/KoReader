@@ -4,6 +4,7 @@ gettext passes every text through here, so all of them say UniOS, and KOReader's
 
     Brand.text("Restart KOReader")  --> "Restart UniOS"
     Brand.text("KOReader")          --> "Explorer"   (the program itself: UniOS's file manager and reader)
+    Brand.credit()                  --> who UniOS is by, in Persian and English (credit.tsv, the one place where it is written)
 
 KOReader's name stays where it means KOReader: its licence and authors, its server, wiki and forum.
 Only texts for people change. Folders, settings, package names and web addresses have no part in this.
@@ -27,6 +28,16 @@ function Brand.text(text)
         if find(text, keep, 1, true) then return text end
     end
     return (gsub(text, "KOReader", Brand.system))
+end
+
+function Brand.credit()
+    if not Brand.credited then
+        local c, f = {}, io.open("frontend/apps/kos/credit.tsv", "rb")
+        for key, value in (f and f:read("*a") or ""):gmatch("([^\t\r\n]+)\t([^\r\n]+)") do c[key] = value end
+        if f then f:close() end
+        Brand.credited = c.name and c.nameFa .. "\n" .. c.roleFa .. "\n\n" .. c.name .. "\n" .. c.role or ""
+    end
+    return Brand.credited
 end
 
 return Brand
