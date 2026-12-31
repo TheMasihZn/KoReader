@@ -6,7 +6,8 @@ The fire is computed by apps/kos/animator.lua, the letters are outlines made fro
     local a = AnimatedText.new{ text = "UniOS", heat = 5, n = 32, outline = 3, formula = nil or one of apps/kos/animations.lua or a file's }
     a:height(width)            how high it is when it is that wide
     a:paint(bb, x, y, w, h)    the picture as it is now
-    a:step()                   the next frame
+    a:step()                   the next frame, 24 a second
+    a:between(part)            0 … 1: what is seen on the way to the next one
     a:free()                   its masks; they are made again when they are needed
 ]]
 local Animator = require("apps/kos/animator")
@@ -114,6 +115,8 @@ function AnimatedText:paint(bb, x, y, w, h)
 end
 
 function AnimatedText:step() self.player:step() end
+
+function AnimatedText:between(part) self.player:between(part) end
 
 function AnimatedText:free()
     if self.picture then self.picture.ink:free() self.picture.edge:free() end

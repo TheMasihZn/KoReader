@@ -13,6 +13,7 @@ local function write(path, text) local f = io.open(path, "wb") f:write(text) f:c
 local function read(path) local f = io.open(path, "rb") local s = f and f:read("*a") if f then f:close() end return s end
 local function shot(name) Screen:shot(OUT .. "/" .. TAG .. "-docs-" .. name .. ".png") end
 Docs.PAGES = { assert(os.getenv("DOCS_ZIP"), "DOCS_ZIP=<made by tools/docs.py>") }
+local fire_seen
 local page, opened, folder
 local open = DocPage.open
 DocPage.open = function(path, subtitle) opened = path page = open(path, subtitle) return page end
@@ -96,10 +97,24 @@ local steps = {
         check(opened and opened:find("/docs/UniOS.md", 1, true), "the main page: " .. tostring(opened))
         check(page.view.moving, "the text burns")
         local b = page.view.list[1]
-        local k = b.animation.player.k
-        page:tick()
-        check(b.animation.player.k ~= k, "frame after frame")
-        page.view:scroll(b.h / 2)
+        local time, steps, between, pictures = require("ui/time"), 0, 0, 0
+        local a, start = b.animation, time.now()
+        local step, on, paint = a.step, a.between, a.paint
+        function a:step() steps = steps + 1 step(self) end
+        function a:between(part) if part > 0 then between = between + 1 end on(self, part) end
+        function a:paint(...) pictures = pictures + 1 paint(self, ...) end
+        fire_seen = function()
+            a.step, a.between, a.paint = nil, nil, nil
+            local gone = time.to_s(time.now() - start)
+            log("the fire:", ("%.1f frames, %.1f pictures a second"):format(steps / gone, pictures / gone))
+            check(math.abs(steps / gone - 24) < 3, "24 frames a second")
+            check(between > 0, "and what lies between them")
+        end
+    end,
+    "wait",
+    function()
+        fire_seen()
+        page.view:scroll(page.view.list[1].h / 2)
     end,
     function()
         shot("half")
