@@ -13,10 +13,12 @@ local function check(ok, what) n = n + 1 if os.getenv("V") then io.stderr:write(
 for p, want in pairs{ ["DCIM/a.jpg"] = true, ["Documents/x/y.pdf"] = true, ["Android/media/com.whatsapp/x"] = false, ["Q/a"] = false, ["koreader/settings.reader.lua"] = false,
     ["DCIM/.thumbnails/1"] = false, [".hidden"] = false, ["Truth/A/x"] = false, ["Truth-back/x"] = false, ["Download/UniOS-home-95.1.qap"] = true, ["Download/SandboxMemory/x"] = false,
     ["Inside UniOS/x"] = false, ["film.crdownload"] = false, ["Androids/x"] = true } do check(S.shared(p) == want, "shared " .. p) end
-local function dev(born, stored, chosen) return { born = born, stored = stored, chosen = chosen or false } end
+local function dev(born, stored, chosen, size) return { born = born, stored = stored, chosen = chosen or false, size = size } end
 check(not S.elect(dev(1, 0), dev(2, 0)) and S.elect(dev(2, 0), dev(1, 0)), "who has UniOS for longer is حق")
 check(S.elect(dev(1, 0), dev(2, 0, true)) and not S.elect(dev(2, 0, true), dev(1, 0)), "the person's choice counts more")
-check(not S.elect(dev(2, 3), dev(1, 0, true)) and S.elect(dev(1, 0, true), dev(2, 1)), "who keeps files of others stays حق")
+check(not S.elect(dev(2, 3), dev(1, 0)) and S.elect(dev(1, 0), dev(2, 1)), "of the same size: who keeps files of others stays حق")
+check(S.elect(dev(1, 3, false, 256), dev(2, 0, false, 1000)) and not S.elect(dev(2, 0, false, 1000), dev(1, 3, false, 256)), "the larger storage is حق, also when it comes later")
+check(not S.elect(dev(1, 0, false, 250), dev(2, 0, false, 256)), "nearly the same size: the older one")
 check(not S.elect(dev(2, 1), dev(1, 1)), "two stores: the one that shows the code")
 check(S.beside("a/x.jpg", "Fold 7", function() return false end) == "a/x (Fold 7).jpg" and S.beside("a/x", "B", function(p) return p == "a/x (B)" end) == "a/x (B 2)", "a name beside")
 
@@ -24,9 +26,9 @@ local F = arg[0]:gsub("tests/kos/[^/]*$", "") .. "functions/fileSync.function/fi
 local wants = io.lines(F .. "output")
 for l in io.lines(F .. "input") do
     local path = l:match('^{"path":"(.*)"}$')
-    local a, b, c, d, e, f = l:match('"here":%[(%d+),(%d+),(%d)%],"there":%[(%d+),(%d+),(%d)%]')
+    local a, b, c, g, d, e, f, h = l:match('"here":%[(%d+),(%d+),(%d),(%d+)%],"there":%[(%d+),(%d+),(%d),(%d+)%]')
     local got
-    if path then got = S.shared(path) else got = S.elect(dev(tonumber(a), tonumber(b), c == "1"), dev(tonumber(d), tonumber(e), f == "1")) end
+    if path then got = S.shared(path) else got = S.elect(dev(tonumber(a), tonumber(b), c == "1", tonumber(g)), dev(tonumber(d), tonumber(e), f == "1", tonumber(h))) end
     check(tostring(got) == wants(), "case " .. l)
 end
 
@@ -72,6 +74,40 @@ check(plan(mem({ "A", { "Android/data/x", "1" }, { "Q/x", "2" } }, { "B" }), "d2
 local twice, all, once = S.twice(mem({ "A", { "x", "1", 1, 10 }, { "y", "1", 1, 10 }, { "z", "2", 1, 5 } }, { "B", { "x", "1", 1, 10 } }))
 check(#twice == 1 and twice[1].from == "A" and #twice[1].paths == 2 and all == 35 and once == 15, "files that a device has twice")
 
+-- both change the same file again and again: one file beside it, not one more each time
+s = mem({ "A", { "x.txt", "a0" }, { "x.txt", "a1" } }, { "B", { "x.txt", "a0" }, { "x.txt", "b1" } })
+for i = 2, 4 do
+    for d, other in pairs{ d1 = "d2", d2 = "d1" } do
+        for _, e in ipairs(S.plan(s, d)) do
+            local to = e.act == "beside" and S.beside(e.path, s.phones[other].name, function(p) return s.phones[d].files[p] end) or e.path
+            s:learn(s.phones[d], { path = to, sha = e.sha, time = i, size = 1, at = "x" })
+        end
+    end
+    s:learn(s.phones.d1, { path = "x.txt", sha = "a" .. i, time = i, size = 1, at = "x" })
+    s:learn(s.phones.d2, { path = "x.txt", sha = "b" .. i, time = i, size = 1, at = "x" })
+end
+do
+    local count = 0
+    for _, p in pairs(s.phones) do for _ in pairs(p.files) do count = count + 1 end end
+    check(count == 4, "changed four times on both: two files on each, not " .. count)
+end
+
+-- the essential first, and no device fuller than حق
+check(S.rank("a/main.kt") == 1 and S.rank("DCIM/a.JPG") == 2 and S.rank("x.opus") == 3 and S.rank("f.mp4") == 4 and S.rank("x.bin") == 5 and S.rank("UniOS-base-95.apk") == 6, "what is essential")
+s = mem({ "A", { "f.mp4", "1", 9, 50 }, { "a.kt", "2", 1, 10 }, { "b.jpg", "3", 1, 30 } }, { "B" })
+local go, later, bytes = S.spread(S.plan(s, "d2"), 10, 100, 0.5)
+check(#go == 2 and go[1].path == "a.kt" and go[2].path == "b.jpg" and later == 1 and bytes == 50, "up to the level of حق, the source code first")
+go, later = S.spread(S.plan(s, "d2"), 60, 100, 0.5)
+check(#go == 0 and later == 3, "a device that is fuller takes nothing")
+check(#S.spread({ { act = "replace", size = 10 } }, 60, 100, 0.5) == 1, "but newer versions of what it has")
+
+-- what may go when room is needed
+local function old(...) local l = {} for _, p in ipairs{ ... } do l[#l + 1] = { path = p, size = 1, time = 1 } end local o = {} for _, e in ipairs(S.old(l)) do o[#o + 1] = e.path end return table.concat(o, " ") end
+check(old("D/UniOS-home-94.9.qap", "D/UniOS-home-94.10.qap", "D/UniOS-home-94.2.qap", "D/UniOS-home-95.1.qap") == "D/UniOS-home-94.2.qap", "two versions stay, for each base")
+check(old("D/a-1.0.apk", "D/a-1.1.apk", "E/a-1.2.apk") == "", "other folders don't count")
+check(old("p/build.gradle", "p/build/x.class", "p/build/gen/R.java", "p/src/build/tool.lua", "q/build/photo.jpg") == "p/build/x.class", "a build goes, never source code, and only beside a project")
+check(old("report-1.0.pdf", "report-2.0.pdf", "report-3.0.pdf", "UniOS_78_part2of5.apk", "gson-1.jar", "gson-2.jar", "gson-3.jar") == "", "documents, parts and libraries stay")
+
 do -- as many files as a phone has
     local many = mem({ "A" }, { "B" })
     for i = 1, 100000 do
@@ -94,7 +130,8 @@ local idH, idA, idB = ("cc"):rep(16), ("a1"):rep(16), ("b2"):rep(16)
 local again = 0
 local function server(more)
     local pid = util.runInSubProcess(function()
-        T.SPARE, S.AGAIN = 0, again
+        T.SPARE, S.AGAIN = more and more.spare or 0, again
+        T.usage = function() return 1e15, 1e15 end -- as if حق were full: no limit for the others
         local o = { root = H .. "/Truth", code = code, name = "حق", port = PORT, state = OUT .. "/h.state", id = idH, born = 100 }
         for k, v in pairs(more or {}) do o[k] = v end
         local r = T.serve(o)
@@ -106,6 +143,7 @@ end
 local function stop(pid) util.terminateSubProcess(pid) util.isSubProcessDone(pid, true) end
 T.SPARE = 0
 S.AGAIN = 0
+T.usage = function() return 1, 1e15 end
 local function o(home, id, name, more)
     local t = { home = home, id = id, name = name, code = code, address = "127.0.0.1", port = PORT, tries = 3, state = OUT .. "/" .. name .. ".state", book = OUT .. "/" .. name .. ".book" }
     for k, v in pairs(more or {}) do t[k] = v end
@@ -220,7 +258,104 @@ check(w and #w.failed == 0 and get(OUT .. "/new/Documents/only haqq.txt") == "on
 mk(OUT .. "/c")
 r = sync(OUT .. "/c", ("d4"):rep(16), "C")
 check(r.sent == 0 and get(OUT .. "/c/DCIM/haqq.jpg") == "changed on B" and #(get(OUT .. "/c/big") or "") == 100000, "a new, empty device")
+
+-- every device knows every file, and a file comes from the device that has it, also when حق is away
+r = sync(A, idA, "A", { all = OUT .. "/a.all" })
+sync(B, idB, "B")
+put(B .. "/only b.txt", "of b only") sync(B, idB, "B")
+r = sync(A, idA, "A", { all = OUT .. "/a.all" })
+local every, where = S.everything(OUT .. "/a.all")
+local hit
+for _, e in ipairs(every) do if e.path == "only b.txt" then hit = e end end
+check(hit and table.concat(hit.names, " "):find("B") and where.B == "127.0.0.1", "A knows where the file is")
+os.remove(A .. "/only b.txt")
+local fo = o(A, idA, "A", { last = "127.0.0.1", at = where })
+check(S.fetch(fo, hit) == "only b.txt" and get(A .. "/only b.txt") == "of b only", "it comes from حق")
+
+-- room: two devices have old versions; what nobody else has stays
+for i = 1, 4 do put(A .. "/Download/UniOS-home-95." .. i .. ".qap", "module " .. i) end
+sync(A, idA, "A")
+put(A .. "/Download/UniOS-home-95.0.qap", "never sent")
+local c = S.clean(o(A, idA, "A"))
+check(c and #c.files == 2 and c.files[1].path == "Download/UniOS-home-95.1.qap" and get(A .. "/Download/UniOS-home-95.1.qap"), "it only shows what may go")
+put(H .. "/Truth/A/Download/UniOS-home-95.2.qap", "MODULE 2") -- damaged on حق, with the same size
+c = S.clean(o(A, idA, "A", { go = c.files }))
+check(c and #c.files == 1 and c.stayed == 1 and not get(A .. "/Download/UniOS-home-95.1.qap") and get(A .. "/Download/UniOS-home-95.2.qap") == "module 2", "only what حق reads back rightly goes")
+check(get(A .. "/Download/UniOS-home-95.0.qap") and get(A .. "/Download/UniOS-home-95.4.qap") and get(A .. "/Download/UniOS-home-95.3.qap"), "the rest stays")
+sync(A, idA, "A")
+check(not get(A .. "/Download/UniOS-home-95.1.qap"), "and it does not come back")
+sync(A, idA, "A")
+c = S.clean(o(A, idA, "A", { go = c.files and { { path = "Download/UniOS-home-95.2.qap", sha = T.sum(A .. "/Download/UniOS-home-95.2.qap"), size = 8, time = 1600000000 } } }))
+check(c and #c.files == 1, "the damaged copy was sent again, now the file may go")
+
+-- a full حق: the only copy stays on the device, the others know where it is
 stop(pid)
+pid = server{ spare = 1e18 }
+put(B .. "/no room.txt", "still on b")
+r = sync(B, idB, "B")
+check(r.alone == 1 and r.failed == 0, "حق is full: it goes on, and says so " .. (r.alone or "?") .. " " .. (r.failed or "?"))
+local before = lfs.attributes(H .. "/Truth/B.files", "size")
+sync(B, idB, "B")
+check(lfs.attributes(H .. "/Truth/B.files", "size") == before, "and its list does not grow each time")
+sync(A, idA, "A", { all = OUT .. "/a.all" })
+every, where = S.everything(OUT .. "/a.all")
+hit = nil
+for _, e in ipairs(every) do if e.path == "no room.txt" then hit = e end end
+fo.at = where
+check(hit and not S.fetch(fo, hit), "nobody can give it now")
+local dpid = util.runInSubProcess(function() S.door(o(B, idB, "B")) end)
+util.sleep(1)
+check(S.fetch(fo, hit) == "no room.txt" and get(A .. "/no room.txt") == "still on b", "B gives it at its door")
+do -- the door does nothing else, and only with the code
+    local conn = T.inner.connect(fo, "127.0.0.1", PORT + 1)
+    T.inner.send(conn, "F " .. T.line{ sha = ("a"):rep(64), size = 1, time = 1, path = "x" } .. "\n")
+    check(conn:receive("*l") == nil, "it takes no file")
+    conn:close()
+    local _, why = T.inner.connect(o(A, idA, "A", { code = T.newCode("9876543210") }), "127.0.0.1", PORT + 1)
+    check(why == "code", "no other code opens it")
+end
+-- حق makes room too, when a phone proves that it has the file
+for i = 1, 3 do put(H .. "/Download/app-1." .. i .. ".apk", "app " .. i) put(B .. "/Download/app-1." .. i .. ".apk", "app " .. i) end
+sync(B, idB, "B")
+util.sleep(1)
+local ho = o(H, idH, "حق", { store = T.store(H .. "/Truth") })
+c = S.clean(ho)
+check(#c.files == 1 and c.files[1].path == "Download/app-1.1.apk", "one old version on حق")
+os.remove(B .. "/Download/app-1.1.apk")
+ho.go = c.files
+c = S.clean(ho)
+check(#c.files == 0 and get(H .. "/Download/app-1.1.apk"), "gone on the phone meanwhile: it stays")
+put(B .. "/Download/app-1.1.apk", "app 1")
+c = S.clean(ho)
+check(#c.files == 1 and not get(H .. "/Download/app-1.1.apk") and get(H .. "/Download/app-1.2.apk"), "there again: it goes")
+stop(dpid)
+stop(pid)
+
+-- a larger device comes: everything that حق kept is poured into it, with the order of versions and what was deleted
+do
+    local N = OUT .. "/large"
+    mk(N)
+    local kept = 0
+    for _, e in ipairs(S.list(H, nil, true)) do if e.path:find("^Truth/") then kept = kept + 1 end end
+    pid = server{ root = N .. "/Truth", id = ("ee"):rep(16), size = 1000 }
+    local j = S.join(o(H, idH, "Old", { born = 1, stored = 2, size = 100 }))
+    check(j and j.answer == "stay", "the larger one is حق")
+    r = sync(H, idH, "Old", { pour = true })
+    check(r.poured and kept > 10, "poured " .. kept .. " failed " .. r.failed .. " unread " .. r.unread .. " alone " .. r.alone)
+    local want, found = {}, {}
+    for _, e in ipairs(S.list(H, nil, true)) do want[T.sum(e.real)] = e.path end
+    for _, e in ipairs(S.list(N, nil, true)) do found[T.sum(e.real)] = true end
+    local lost = 0
+    for sha in pairs(want) do if not found[sha] then lost = lost + 1 end end
+    check(lost == 0, "every content of the old حق is on the new one: " .. lost)
+    r = sync(A, idA, "A")
+    check(r.sent == 1 and r.beside == 0 and not get(A .. "/Music/song.mp3") and not get(A .. "/Download/UniOS-home-95.1.qap"), "A sends only the file that the full حق never had, and what it deleted does not come back")
+    w = T.send(o(A, idA, "A"))
+    check(w and T.whole(w), "and A is whole on the new one")
+    r = sync(H, idH, "Old")
+    check(r.sent == 0, "poured once")
+    stop(pid)
+end
 
 -- a new code: who is حق?
 pid = server{ root = OUT .. "/h2/Truth", born = 100 }

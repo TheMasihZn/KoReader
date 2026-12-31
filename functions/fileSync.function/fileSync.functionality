@@ -4,30 +4,38 @@
 
 - Devices of one person in one network, each with its storage and an id. One question on each: share all files? Without a yes nothing happens.
 - The code of 80 bits that حق shows, typed once on each further device (function sourceOfTruth has the connection).
-- The cases: { path }: does a file of this path belong to all devices? { here, there }: is `there` حق? Each is [born, stored, chosen].
+- The cases: { path }: does a file of this path belong to all devices? { here, there }: is `there` حق? Each is [born, stored, chosen, size of its storage].
 
 ## Output Contract
 
 - Every device has every shared file under some name, as far as it has room. حق has every version that ever was.
 - Truth/duplicates.tsv on حق: which device has which content more than once, with all paths.
-- On each device: sent, came, replaced, beside, only on حق for want of room, not done yet.
+- On each device: sent, came, replaced, beside, only on حق for want of room, on other devices so that all fill up equally, only here because حق is full, not done yet.
+- Every device has the list of all files and who has them; a tap fetches one.
 
 ## Execution Behavior
 
-1. Who is حق: a device that finds no other one becomes حق. When a code is typed, the two compare: one that already keeps files of others stays حق;
-   then the person's own choice counts; then the one that has had UniOS for longer. The code stays the same when حق changes.
+1. Who is حق: a device that finds no other one becomes حق. When a code is typed, the two compare: the person's own choice counts first;
+   then the larger storage (more than a tenth); then the one that already keeps files of others; then the one that has had UniOS for longer.
+   The code stays the same. A former حق pours everything it kept into the new one, with the lists: order of versions and what was deleted.
 2. A device sums the files whose size or time is new, and gives حق what is new or changed. It also says which files it deleted.
 3. The files of حق itself are only named in a list, not copied into Truth.
 4. The order of versions comes from the lists, not from clocks: when a device had content 1 and later content 2 at a path, 2 is newer than 1 everywhere.
    Only when a file was changed there and back does the time decide.
 5. حق says what the device lacks: "new"; "replace", when the device has an older version; "beside", when nobody can say which is newer.
+   A device takes new files only as long as it is not fuller than حق, in percent. The order: 1 source code and documents, 2 photos, 3 voices,
+   4 films and music, 5 anything else, 6 programs to install and builds; in each the files that only one device has first, then the newest.
 6. Before "replace" حق makes sure that the older version lies in Truth. The device replaces only a file that is still the one it had summed.
-7. "beside" gets the name of the other device: photo (Fold 7).jpg.
-8. By itself: with the charger every half hour, else every six hours above 40 percent, only in Wi-Fi, and only in the network where حق was the last time.
+7. "beside" gets the name of the other device: photo (Fold 7).jpg. A later version of that one replaces it, so there is never more than one for each device.
+8. One file: ask حق for its bytes, else the devices that have it, each at its own door (one port further; it only gives files and proves them).
+9. Free up space: programs of which two newer versions lie in the same folder, then what a build made beside its project. The list is shown; after a
+   yes each file is read here and on the other device once more, and goes only when both are right. A phone relies on the copy in Truth, which nobody
+   cleans up, so two devices that clean at the same time can't remove the last copy.
+10. By itself: with the charger every half hour, else every six hours above 40 percent, only in Wi-Fi, and only in the network where حق was the last time.
 
 ## Rules
 
-- Nothing is deleted. A file deleted on one device stays on the others, and does not come back to that one.
+- Nothing is deleted but by "Free up space", after a yes for that list. Source code, documents, photos, films and music never. A file deleted on one device stays on the others, and does not come back to that one.
 - What a device has under any name is not sent to it again.
 - 1 GB stays free. The newest files come first; the rest stays on حق and is counted.
 - Not shared: Android, koreader, Q, UniOS, Truth, hidden folders, keys, half downloads. They belong to one device or travel in another way.

@@ -1,6 +1,8 @@
-All files of a person on all devices, both ways, through one of them, حق. Nothing is deleted, nothing is kept twice, and what is double is listed.
+All files of a person on all devices, both ways. The largest device takes everything first, all fill up together, and every file opens on every device.
 
-Why: masih, 2026-12-31: "I only install. You decide which one was installed first, or let me set it at the very beginning. I want all files synced back and forth, deduplicated, and the deduplication kept."
+Why: masih, 2026-12-31: "I only install. You decide which one was installed first, or let me set it at the very beginning. I want all files synced back and forth, deduplicated, and the deduplication kept." The same day: the history of the oldest one goes
+into the one with the most storage; that one is filled first, then the smaller ones with the more essential data, and all storages fill at the same percentage;
+a tap on a file fetches it from the phone that has it; one button frees space: old versions and builds that surely have a copy elsewhere, never source code.
 
 - Kind: code
 - Code: frontend/apps/kos/truthsync.lua, frontend/apps/kos/truth.lua, plugins/truth.koplugin/main.lua

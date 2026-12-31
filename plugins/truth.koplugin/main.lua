@@ -26,6 +26,7 @@ local WHY = {
     away = _("This is not the Wi-Fi where حق was the last time. Tap Sync now to look for it here."),
     code = _("This is not the code that حق shows."), busy = _("حق is busy with another phone. This one goes on by itself afterwards."),
     right = _("Android hides the files of other apps from UniOS, without saying so. Give UniOS the right \"All files access\" (Android's settings, Apps, UniOS, Permissions), then start again."),
+    gone = _("No device that has this file answers. Open UniOS on one of them, in the same Wi-Fi."),
     full = _("There is no room left. Everything copied so far stays."), process = _("The work was ended by Android. Start it again, it goes on where it stopped."),
 }
 -- What no program can copy without root. All of them are to be ticked by hand. The names are short: a phone has room for 18 letters.
@@ -192,7 +193,7 @@ end
 
 local function options(t, state)
     return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, secret = secret(), gate = gate(), extra = extra, port = App._port, own = App._own,
-        book = data() .. "/truth-sync.files", hint = t.last }
+        book = data() .. "/truth-sync.files", hint = t.last, last = t.last, all = data() .. "/truth-all.files", pour = t.pour }
 end
 
 --- Since when is UniOS on this device? Android knows it, also after updates; a reset or a new installation begins anew.
@@ -246,8 +247,20 @@ function App:beTruth()
     })
 end
 
+local door -- the process that gives single files of this device to the others
+local function shut() if door then door.stop() door = nil end end
+
+function App:open_door(t)
+    if door then return end
+    local o, mine = options(t), {}
+    door = mine
+    mine.job = Net.job(function() return Sync.door(o) end, function() if door == mine then door = nil end end)
+    mine.stop = function() mine.job.stop() end
+end
+
 --- This device is حق from now on.
 function App:become(t)
+    shut()
     prepare(t)
     t.role, t.code, t.name = "truth", t.code or Truth.newCode(random(10)), Truth.NAME
     save(t)
@@ -263,9 +276,9 @@ function App:serve(quiet)
     self:start("truth", function(state)
         return Truth.serve{ root = home() .. "/" .. Truth.FOLDER, code = t.code, name = t.name, state = state, port = App._port, id = t.sync and t.id or nil, born = t.born, chosen = t.chosen }
     end, function(r, why)
-        if r and r.handover then -- the device with UniOS for longer is حق; the code stays the same
+        if r and r.handover then -- the other device is حق now; the code stays the same, and everything kept here goes there
             t = read()
-            t.role, t.name, t.result = "phone", Truth.folderName(require("device").model or "phone"), nil
+            t.role, t.name, t.result, t.chosen, t.pour = "phone", Truth.folderName(require("device").model or "phone"), nil, nil, r.pour or nil
             save(t)
             UIManager:scheduleIn(5, function() self:sync() end) -- the other one opens its door meanwhile
             return
@@ -290,7 +303,7 @@ function App:ask()
     t.asked = os.time()
     save(t)
     UIManager:show(ConfirmBox:new{
-        text = _("Keep all files the same on all your devices? Each device gives its files to the others and gets theirs, over your Wi-Fi. What Android and the apps keep for one device stays there. Nothing is deleted. A newer version replaces an older one, and the older one stays on حق.\n\nThe first of your devices becomes حق by itself: it keeps a copy of everything. On each further one you type its code once."),
+        text = _("Share all files between your devices, over your Wi-Fi? What Android and the apps keep for one device stays there. Nothing is deleted.\n\nThe device with the most storage takes everything first, the others the most important, so that all fill up equally. The rest opens with a tap from the device that has it. On each further device you type one code."),
         ok_text = _("Share all files"), cancel_text = _("Not now"),
         ok_callback = function() self:share() end,
     })
@@ -350,7 +363,7 @@ function App:join()
             t.code, t.last, t.address, t.result = code, r.address, nil, nil
             if r.answer == "you" then self:become(t)
             else
-                t.role, t.name, t.chosen = "phone", o.name, nil
+                t.role, t.name, t.chosen, t.pour = "phone", o.name, nil, o.stored > 0 or nil
                 save(t)
                 self:sync()
             end
@@ -378,7 +391,8 @@ function App:sync(quiet)
         end
         self.misses, self.wrong = 0, nil
         t = read()
-        t.synced = { at = r.at, sent = r.sent, got = r.got, beside = r.beside, replaced = r.replaced, kept = r.kept, kept_bytes = r.kept_bytes, failed = r.failed }
+        if r.poured then t.pour = nil end
+        t.synced = { later = r.later, later_bytes = r.later_bytes, alone = r.alone, alone_bytes = r.alone_bytes, at = r.at, sent = r.sent, got = r.got, beside = r.beside, replaced = r.replaced, kept = r.kept, kept_bytes = r.kept_bytes, failed = r.failed }
         t.last = r.address
         save(t)
     end, quiet)
@@ -393,8 +407,10 @@ end
 
 --- Once a minute: حق listens as long as UniOS runs, the others come by themselves.
 function App:auto()
-    if run or self.held then return end
+    if self.held then return end
     local t = read()
+    if t.role == "phone" and t.sync and t.code and App.sees() and wifi() then self:open_door(t) end
+    if run then return end
     if not t.sync or not t.code or not App.sees() then return end
     if t.role == "truth" then return wifi() and self:serve(true) end
     local power = require("device"):getPowerDevice()
@@ -504,6 +520,8 @@ end
 function App:forget()
     UIManager:show(ConfirmBox:new{ text = _("Choose anew what this phone is? No file is deleted, here or there."), ok_text = _("Choose anew"), ok_callback = function()
         self:stop()
+        shut()
+        self.browse = nil
         self.wrong = nil
         local t = read()
         save({ id = t.id, born = t.born, asked = t.asked or os.time() })
@@ -511,14 +529,135 @@ function App:forget()
     end })
 end
 
+---------------------------------------------------------------- every file, wherever it lies
+
+local every -- { stamp, list, at }
+function App.everything(t)
+    if t.role == "truth" then
+        local store = Truth.store(home() .. "/" .. Truth.FOLDER)
+        local at = {}
+        for _i, p in pairs(store.phones) do at[p.name] = p.address end
+        return Sync.all(store), at, store
+    end
+    local path = data() .. "/truth-all.files"
+    local stamp = require("libs/libkoreader-lfs").attributes(path, "modification")
+    if not every or every.stamp ~= stamp then every = { stamp = stamp, list = { Sync.everything(path) } } end
+    return unpack(every.list)
+end
+
+--- Pure: what lies in the folder dir ("" or "a/b/") of list -> folders { name, files, bytes }, files
+function App.folder(list, dir)
+    local folders, files, by = {}, {}, {}
+    for _i, e in ipairs(list) do
+        if e.path:sub(1, #dir) == dir then
+            local name, more = e.path:sub(#dir + 1):match("^([^/]+)(/?)")
+            if more == "/" then
+                if not by[name] then by[name] = { name = name, files = 0, bytes = 0 } folders[#folders + 1] = by[name] end
+                by[name].files, by[name].bytes = by[name].files + 1, by[name].bytes + e.size
+            else files[#files + 1] = e end
+        end
+    end
+    table.sort(folders, function(a, b) return a.name < b.name end)
+    table.sort(files, function(a, b) if a.path ~= b.path then return a.path < b.path end return a.time > b.time end)
+    return folders, files
+end
+
+local function show(file) require("apps/filemanager/filemanagerutil").openFile(require("apps/kos/filesview").host(), file, nil, true) end
+App._show = show
+
+--- Pure: the other devices that have it.
+local function others(e, own)
+    local out = {}
+    for _i, name in ipairs(e.names) do if name ~= own then out[#out + 1] = name end end
+    return #out > 0 and table.concat(out, ", ") or own
+end
+
+function App:tap(e, here)
+    if here then return App._show(here) end
+    local t = read()
+    if run and run.kind == "sync" then self:stop() end -- حق talks with one at a time; the exchange goes on later
+    permit(home(), "a file fetched from another device")
+    local _list, at = App.everything(t)
+    local o = options(t)
+    o.at = at
+    if t.role == "truth" then o.last = nil end
+    local wait = InfoMessage:new{ text = T(_("%1 comes from %2, %3"), e.path:match("[^/]*$"), others(e, t.name), amount(e.size)) }
+    UIManager:show(wait)
+    Net.job(function() return Sync.fetch(o, e) end, function(path, why)
+        UIManager:close(wait)
+        if not path then return UIManager:show(InfoMessage:new{ text = why == "full" and WHY.full or WHY.gone }) end
+        self:again()
+        App._show(home() .. "/" .. path)
+    end)
+end
+
+function App:browsing(t)
+    local lfs = require("libs/libkoreader-lfs")
+    local list, _at, store = App.everything(t)
+    local dir = self.browse
+    local function go(to) return function() self.browse = to self:again() end end
+    local up = nil
+    if dir ~= "" then up = dir:match("^(.*/)[^/]+/$") or "" end
+    local out = { { text = "../", callback = go(up) } }
+    local folders, files = App.folder(list, dir)
+    for _i, f in ipairs(folders) do out[#out + 1] = { text = f.name .. "/", mandatory = amount(f.bytes), callback = go(dir .. f.name .. "/") } end
+    for _i, e in ipairs(files) do
+        local here = home() .. "/" .. Truth.safe(e.path)
+        if lfs.attributes(here, "size") ~= e.size then here = nil end
+        if not here and store and store:has(e.sha, e.size, true) then here = store:real(store.sums[e.sha]) end
+        out[#out + 1] = { text = e.path:match("[^/]*$"), mandatory = here and "✓ " .. amount(e.size) or others(e, t.name) .. " " .. amount(e.size), callback = function() self:tap(e, here) end }
+    end
+    return out
+end
+
+--- Room: first what may go is shown, and only a yes removes it.
+function App:clean()
+    if run and run.kind == "sync" then self:stop() end
+    local t = read()
+    local function work(go)
+        local o = options(t)
+        o.go = go
+        if t.role == "truth" then o.store = Truth.store(home() .. "/" .. Truth.FOLDER) end
+        return Sync.clean(o)
+    end
+    local wait = InfoMessage:new{ text = _("Looking for old versions and builds that another device has too…") }
+    UIManager:show(wait)
+    Net.job(function() return work() end, function(r, why)
+        UIManager:close(wait)
+        if not r then return UIManager:show(InfoMessage:new{ text = WHY[why] or tostring(why) }) end
+        if #r.files == 0 then return UIManager:show(InfoMessage:new{ text = _("There is nothing to remove: no old version and no build here that surely lies on another device too.") }) end
+        local lines = {}
+        for i, e in ipairs(r.files) do
+            if i > 8 then lines[#lines + 1] = T(_("and %1 more"), #r.files - 8) break end
+            lines[#lines + 1] = e.path:match("[^/]*$") .. " · " .. amount(e.size)
+        end
+        UIManager:show(ConfirmBox:new{
+            text = T(_("Remove %1 files from this device? That frees %2.\n\n%3\n\nThese are old versions and builds. Each one is read on another device once more before it goes. Source code, documents and photos stay."), #r.files, amount(r.bytes), table.concat(lines, "\n")),
+            ok_text = _("Remove"),
+            ok_callback = function()
+                permit(home(), "old versions and builds removed")
+                local doing = InfoMessage:new{ text = _("Reading the copies on the other device…") }
+                UIManager:show(doing)
+                Net.job(function() return work(r.files) end, function(d, wrong)
+                    UIManager:close(doing)
+                    UIManager:show(InfoMessage:new{ text = d and T(_("%1 files were removed, %2 are free again. Kept, because the other copy could not be proven: %3."), #d.files, amount(d.bytes), d.stayed) or WHY[wrong] or tostring(wrong) })
+                    self:again()
+                end)
+            end,
+        })
+    end)
+end
+
 ---------------------------------------------------------------- the window
 
 --- Pure: what the last exchange did.
 function App.exchanged(x)
-    local line = T(_("Your files are the same as on حق, last on %1. Sent: %2. Came: %3."), day(x.at), x.sent, x.got)
+    local line = T(_("Last exchange: %1. Sent: %2. Came: %3."), day(x.at), x.sent, x.got)
     if x.replaced > 0 then line = line .. "\n" .. T(_("Newer versions that came: %1. The older ones are on حق."), x.replaced) end
     if x.beside > 0 then line = line .. "\n" .. T(_("Files with another version beside them: %1. Both were changed; keep the one you want."), x.beside) end
     if x.kept > 0 then line = line .. "\n" .. T(_("Only on حق, because this device is full: %1 files, %2."), x.kept, amount(x.kept_bytes)) end
+    if (x.later or 0) > 0 then line = line .. "\n" .. T(_("On your other devices, so that all fill up equally: %1 files, %2. They open with a tap in All files."), x.later, amount(x.later_bytes)) end
+    if (x.alone or 0) > 0 then line = line .. "\n" .. T(_("Only on this device, because حق is full: %1 files, %2."), x.alone, amount(x.alone_bytes)) end
     if x.failed > 0 then line = line .. "\n" .. T(_("Not done yet: %1 files. The next time they are tried again."), x.failed) end
     return line
 end
@@ -530,7 +669,7 @@ function App.headline(t, told, kind, wrong)
         local line = T(_("This phone is حق. Code: %1"), t.code) .. (t.own and "\n" .. T(_("Address: %1"), t.own) or "")
         if told.checking then return line .. "\n" .. T(_("%1: reading everything back, %2 of %3"), told.phone, amount(told.bytes), amount(told.total)) end
         if told.checked then return line .. "\n" .. T(_("%1: %2 files are here and were read back."), told.phone, told.files) end
-        if told.synced then return line .. "\n" .. T(_("%1 was here on %2 and has everything."), told.phone, day(told.at)) end
+        if told.synced then return line .. "\n" .. T(_("%1 exchanged its files on %2."), told.phone, day(told.at)) end
         if told.phone then return line .. "\n" .. T(_("%1: %2 came, now %3"), told.phone, amount(told.bytes), told.path:match("[^/]*$")) end
         return line .. "\n" .. (t.sync and _("Your other devices come by themselves while UniOS is open here. Delete nothing in the folder Truth: the devices share files there.")
             or _("Waiting for a phone. Leave this open and the phone on its charger. Delete nothing in the folder Truth: phones share files there."))
@@ -560,7 +699,13 @@ function App.headline(t, told, kind, wrong)
 end
 
 function App:rows(t, kind)
+    if self.browse and t.sync then return self:browsing(t) end
     local out = {}
+    local function both()
+        if not t.sync or not t.role then return end
+        table.insert(out, 1, { text = _("All files"), mandatory = "›", callback = function() self.browse = "" self:again() end })
+        table.insert(out, 2, { text = _("Free up space"), mandatory = "›", callback = function() self:clean() end })
+    end
     if t.role == "truth" then
         local ok, store = pcall(Truth.store, home() .. "/" .. Truth.FOLDER)
         for _i, p in pairs(ok and store.phones or {}) do
@@ -581,8 +726,10 @@ function App:rows(t, kind)
                     d.files, amount(d.extra), amount(d.all), amount(d.once), Truth.FOLDER .. "/" .. Sync.LIST) })
             end }
         end
+        both()
         return out
     end
+    both()
     local r = t.result
     if kind or not r then return out end
     for _i, what in ipairs{ { "unread", _("not read") }, { "closed", _("closed") }, { "missing", _("missing") } } do

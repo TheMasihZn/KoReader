@@ -19,6 +19,7 @@ local App = dofile("plugins/truth.koplugin/main.lua")
 local port = 11000 + (os.time() + #TAG * 77 + Device.screen:getWidth()) % 9000
 App._port, App._quiet, App._own = port, true, "127.0.0.1"
 Truth.SPARE = 0
+Truth.usage = function(p) return p:find("/Truth") and 1e12 or 1, 1e12 end -- as if حق were full: no limit for the others
 local code, server = Truth.newCode("0123456789"), nil
 local function find(widget, words, depth)
     if type(widget) ~= "table" or (depth or 0) > 14 then return end
@@ -36,7 +37,7 @@ local function add(what, ready, f) steps[#steps + 1] = { what, ready, f } end
 add("the question", now, function()
     app:ask()
     local d = top()
-    check(find(d, "Keep all files the same"), "it asks")
+    check(find(d, "Share all files between"), "it asks")
     shot("question")
     check(setting().asked and not setting().sync, "nothing happens before a yes")
     UIManager:close(d)
@@ -57,7 +58,7 @@ add("the first device", says("This phone is حق"), function()
         put("second", (j and j.answer or "?") .. " " .. (r and r.sent .. " " .. r.got or "?"))
     end)
 end)
-add("the second one was here", says("has everything"), function()
+add("the second one was here", says("exchanged its files"), function()
     check(get("haqq/DCIM/mine.jpg") == "mine" or get("haqq/DCIM/mine again.jpg") == "mine", "it got the file")
     check(get("phone/Truth/Second/DCIM/theirs.jpg") == "theirs", "and gave its own")
 end)
@@ -65,10 +66,23 @@ add("its answer", function() return get("second") end, function()
     check(get("second") == "stay 1 1", "one each way: " .. get("second"))
     local names = {}
     for _, row in ipairs(app:rows(app:facts())) do names[#names + 1] = row.text .. row.mandatory if row.text == "Duplicates" then row.callback() end end
-    check(table.concat(names, " ") == "Second✓ Duplicates1", "the devices and the duplicates: " .. table.concat(names, " "))
+    check(table.concat(names, " ") == "All files› Free up space› Second✓ Duplicates1", "the devices and the duplicates: " .. table.concat(names, " "))
     check(find(top(), "Nothing was deleted"), "what the duplicates take")
     shot("duplicates")
     UIManager:close(top())
+    -- every file of every device, as folders
+    local function row(words) for _, r in ipairs(app:rows(app:facts())) do if r.text == words then return r end end end
+    local shown
+    App._show = function(file) shown = file end
+    row("All files").callback()
+    row("DCIM/").callback()
+    shot("all")
+    check(row("theirs.jpg") and row("mine.jpg") and row("mine.jpg").mandatory:find("✓", 1, true), "all files are listed")
+    row("theirs.jpg").callback()
+    check(shown == dir .. "/phone/Truth/Second/DCIM/theirs.jpg", "a tap opens it")
+    row("../").callback()
+    row("../").callback()
+    check(row("Duplicates"), "back to the devices")
     find(app.window, "Stop").callback()
     app:auto()
     check(not find(app.window, "Stop"), "stopped by hand, it stays so")
@@ -91,17 +105,41 @@ add("it asks for the code", function() return find(top(), "code of your other de
     top():setInputText(code)
     find(top(), "Connect").callback()
 end)
-add("a phone now", says("same as on حق"), function()
+add("a phone now", says("Last exchange"), function()
     check(setting().role == "phone" and setting().sync and get("phone/DCIM/late.jpg") == "late", "the other one is حق, and its files are here")
     check(setting().synced.sent >= 1 and setting().last == "127.0.0.1", "what it did is kept")
     check(find(app.window, "Sync now") and find(app.window, "Copy before reset"), "both ways to copy")
     shot("phone")
+    -- a file that is only on another device, and old versions
+    os.execute("rm '" .. dir .. "/phone/DCIM/late.jpg'")
+    App._show = function(file) put("shown", file) end
+    app.browse = "DCIM/"
+    for _, r in ipairs(app:rows(app:facts())) do if r.text == "late.jpg" then check(r.mandatory:find("حق", 1, true), "it says where the file is") r.callback() end end
+end)
+add("a tap fetches it", function() return get("shown") end, function()
+    check(get("shown") == dir .. "/phone/DCIM/late.jpg" and get("phone/DCIM/late.jpg") == "late", "from the other device, and shows it")
+    app.browse = nil
+    os.execute("mkdir -p '" .. dir .. "/phone/Download'")
+    for i = 1, 3 do put("phone/Download/app-1." .. i .. ".apk", ("x"):rep(2000 + i)) end
+    app:sync()
+end)
+add("old versions", function() return not find(app.window, "Stop") and get("haqq/Truth") == nil and io.open(dir .. "/haqq/Truth/" .. setting().name .. "/Download/app-1.3.apk") end, function() app:clean() end)
+add("it asks first", function() return find(top(), "Remove 1 files") end, function()
+    shot("clean")
+    check(find(top(), "app-1.1.apk") and get("phone/Download/app-1.1.apk"), "what goes is shown, nothing is gone yet")
+    local d = top()
+    UIManager:close(d)
+    d.ok_callback()
+end)
+add("and then removes", function() return find(top(), "1 files were removed") end, function()
+    check(not get("phone/Download/app-1.1.apk") and get("phone/Download/app-1.2.apk") and get("phone/Download/app-1.3.apk"), "only the old one")
+    UIManager:close(top())
     local t = { synced = { at = 1000 } }
     check(App.due(t, 1000 + 1800, 0, 0, true, 10) and not App.due(t, 1000 + 1700, 0, 0, true, 10), "every half hour with the charger")
     check(not App.due(t, 1000 + 7200, 0, 0, false, 90) and App.due(t, 1000 + 21600, 0, 0, false, 90) and not App.due(t, 1000 + 21600, 0, 0, false, 30), "every six hours without, not when the battery is low")
     check(not App.due(t, 1000 + 7200, 1000, 3, true, 10), "more seldom when حق is not found")
-    local text = App.exchanged{ at = 1000, sent = 1, got = 2, replaced = 3, beside = 4, kept = 5, kept_bytes = 6e9, failed = 7 }
-    check(text:find("device is full: 5 files, 6.0 GB", 1, true) and text:find("beside them: 4", 1, true) and text:find("Not done yet: 7", 1, true), "everything that is not as expected is said")
+    local text = App.exchanged{ at = 1000, sent = 1, got = 2, replaced = 3, beside = 4, kept = 5, kept_bytes = 6e9, failed = 7, later = 8, later_bytes = 9e9 }
+    check(text:find("device is full: 5 files, 6.0 GB", 1, true) and text:find("beside them: 4", 1, true) and text:find("Not done yet: 7", 1, true) and text:find("equally: 8 files, 9.0 GB", 1, true), "everything that is not as expected is said")
     -- this phone is older: it becomes حق
     app:forget()
     local d = top() d.ok_callback() UIManager:close(d)
