@@ -172,6 +172,7 @@ function ButtonTable:init()
                 allow_hold_when_disabled = btn_entry.allow_hold_when_disabled,
                 vsync = btn_entry.vsync,
                 width = btn_entry.width or j == column_cnt and last_width or default_button_width,
+                max_width = style == "buttons" and not btn_entry.width and j < column_cnt and math.max(1, default_button_width - Grid.inset()) or nil, -- its words end before the next one begins
                 height = high,
                 bordersize = border,
                 margin = margin,
