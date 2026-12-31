@@ -2165,7 +2165,7 @@ local END = { pan_release = true, swipe = true, hold_release = true, multiswipe 
 function Wall:_fullGesture(ges, pos, name)
     local p = self:sheet(self.full)
     local s = p and self.live[p.id]
-    if not s or not self.dimen:contains(pos) and name == "touch" then return false end
+    if not s or not self.dimen:contains(pos) and (ges.start_pos or name == "touch" or name == "tap" or name == "hold") then return false end -- it began beside it, on the taskbar
     if name == "tap" or name == "hold" then
         for _i, o in ipairs(self.voids or {}) do
             local x, y = pos.x - self.dimen.x, pos.y - self.dimen.y
