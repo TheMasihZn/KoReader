@@ -162,7 +162,7 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         UIManager:forceRePaint()
         -- a lens: what lies between the two fingers gets larger, around their middle
         local hx, hy = middle(key("h")) local wide = key("h").dimen.w
-        pull({ { hx - 40 * dp, hy }, { hx + 40 * dp, hy } }, { { hx - 60 * dp, hy }, { hx + 60 * dp, hy } })
+        pull({ { hx - 18 * dp, hy }, { hx + 18 * dp, hy } }, { { hx - 30 * dp, hy }, { hx + 30 * dp, hy } })
         UIManager:forceRePaint() shot(mode .. "-7-lens")
         local nx, ny = middle(key("h"))
         check(key("h").dimen.w > wide * 1.1 and math.abs(nx - hx) < 3 and math.abs(ny - hy) < 3, mode .. ": under the lens larger, in its place: " .. wide .. " to " .. key("h").dimen.w .. ", " .. nx - hx .. " " .. ny - hy)
