@@ -6,6 +6,7 @@ local Windows, Registry, Corridor, Style = require("apps/kos/windows"), require(
 require("apps/kos/scaling").install(Device) -- as on Android
 G_reader_settings:saveSetting("kos_win_controls", "bottom")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+G_reader_settings:saveSetting("kos_wall_own", false) -- light corridors first, whose inside can be looked at; sandboxes at the end
 Device.hasKeys = function() return true end
 require("document/credocument").getEPubCFIFromXPointer = function() end
 local n, failed = 0, 0
@@ -235,6 +236,51 @@ local steps = {
         local x, y = on(p, p.w / 2, p.h / 3)
         send("touch", x, y) send("tap", x, y)
         check(wall.live[p.id] and not wall.still[p.id] and #windows(wall.live[p.id]) == 1, "a touch wakes it")
+        G_reader_settings:saveSetting("kos_wall_own", true)
+        wall:replace(p, "texteditor")
+    end,
+    function()
+        local p = wall.sheets[1]
+        local s = wall.live[p.id]
+        check(s and s.own, "a sheet is a sandbox of its own: " .. tostring(s and s.error))
+        UIManager:forceRePaint()
+        shot("sandbox")
+        wall:attach(p, "keys")
+        wall:attach(p, "pad")
+        s:ask("run", [[local d d = require("ui/widget/inputdialog"):new{ title = "Name", input = "", buttons = {{{ text = "OK", id = "close", callback = function() end }}} }
+            require("ui/uimanager"):show(d) d:onShowKeyboard() FIELD = d]])
+        s:turn()
+    end,
+    function()
+        local p, keys, pad = wall.sheets[1], wall.sheets[2], wall.sheets[3]
+        local s, k = wall.live[p.id], wall.live[keys.id]
+        wall.last = p.id
+        k:run(function() k.keyboard:addChar("u") k.keyboard:addChar("n") k.keyboard:addChar("i") k.keyboard:delChar() end)
+        local text = s:ask("run", "return FIELD:getInputText()")
+        check(text == "un", "the keyboard sheet types into the sandbox: " .. tostring(text) .. " " .. tostring(s.error))
+        check(not s.keyboard, "no second keyboard comes up beside the one on the table")
+        shot("sandboxkeys")
+        wall:ahead(pad) wall.last = p.id
+        local x, y = on(pad, pad.w / 3, pad.h / 3)
+        drag(x, y, x + 60, y + 40)
+        check(wall.pointer and wall.pointer.id == p.id, "the touchpad works on the sandbox")
+        wall.last = p.id
+        local t = require("ui/time").now()
+        wall:replace(p, "dice", true)
+        log("a sandbox starts:", require("ui/time").to_ms(require("ui/time").now() - t), "ms")
+        check(s.ended and wall.live[p.id].own, "replaced by another sandbox")
+        Windows.list[1]:close()
+    end,
+    function()
+        check(#Windows.list == 0 and not next(require("apps/kos/corridorown").open_ones), "closing the table ends the sandboxes")
+        Registry:launch(Registry.app("wall"))
+    end,
+    function() end,
+    function()
+        wall = require("apps/kos/wall").current
+        local p = wall.sheets[1]
+        check(p and p.app == "dice" and wall.still[p.id] and not wall.live[p.id], "and it opens again as a picture only")
+        shot("sandboxagain")
         Windows.list[1]:close()
     end,
 }

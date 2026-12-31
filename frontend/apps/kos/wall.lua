@@ -219,13 +219,32 @@ function Shown:holds(pos)
     local hit = self.wall:_at(pos.x, pos.y)
     return hit and hit.p == self.p and hit.x and Geom:new{ x = hit.x, y = hit.y, w = 0, h = 0 } or nil
 end
+function Shown:keys() -- a keyboard on the table is enough
+    for _i, p in ipairs(self.wall.sheets) do if p.kind == "keys" then return true end end
+    return false
+end
 function Shown:region(d) return self.wall:_where(self.p, d) end
+
+--- Each program is a sandbox: a second UniOS from the source in Q, with files and errors of its own (apps/kos/corridorown.lua). Off by the
+-- person's choice, or where it does not start, the program runs in a light corridor of this UniOS.
+function Wall.sandboxes() return G_reader_settings:nilOrTrue("kos_wall_own") end
+
+local function sandbox(self, p, app)
+    if p.kind or not app or not Wall.sandboxes() then return end
+    local Own = require("apps/kos/corridorown")
+    if Own.isMothers(app.id) then return end
+    local ok, s, why = pcall(Corridor.sheet, { own = ("Table %s %d %s"):format(self.key, p.id, app.id), app = app, w = p.w, h = p.h, title = app.title,
+        window = self.window, view = setmetatable({ wall = self, p = p }, Shown) })
+    if ok and s then return s end
+    logger.warn("Wall: no sandbox for", app.id, ok and why or s)
+end
 
 function Wall:_wake(p)
     if self.gone or self.live[p.id] or not self:sheet(p.id) then return end
     local app = p.app and require("apps/kos/appregistry").app(p.app)
-    local ok, s = pcall(Corridor.sheet, { app = app, w = p.w, h = p.h, slot = "wall." .. p.id, title = app and app.title or p.name or "",
-        window = self.window, view = setmetatable({ wall = self, p = p }, Shown), bare = p.kind ~= nil })
+    local ok, s = true, sandbox(self, p, app)
+    if not s then ok, s = pcall(Corridor.sheet, { app = app, w = p.w, h = p.h, slot = "wall." .. p.id, title = app and app.title or p.name or "",
+        window = self.window, view = setmetatable({ wall = self, p = p }, Shown), bare = p.kind ~= nil }) end
     if not ok then logger.err("Wall: a sheet did not open:", s) return end
     self.live[p.id] = s
     self:_forget(p) -- from now on its own picture is there
@@ -327,7 +346,16 @@ function Wall:show(id, more)
     return p
 end
 
-function Wall:close(p)
+--- True when something in it is not saved: it has been asked what to do then, and `go` follows a yes.
+local function unsaved(s, go)
+    if not s:unsaved() then return false end
+    if s.own then
+        UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Something in it is not saved."), ok_text = _("Close it"), ok_callback = go })
+    end -- in a light one its own window asks; closed again after that, it goes
+    return true
+end
+
+function Wall:close(p, sure)
     local s = self.live[p.id]
     local function gone()
         self.live[p.id] = nil
@@ -343,15 +371,15 @@ function Wall:close(p)
         self:_changed()
     end
     if not s then return gone() end
-    if s:unsaved() then return end -- its window asks; closed again after that, it goes
+    if not sure and unsaved(s, function() self:close(p, true) end) then return end
     s:finish()
     gone()
 end
 
 --- Another program in the same place.
-function Wall:replace(p, id)
+function Wall:replace(p, id, sure)
     local s = self.live[p.id]
-    if s and s:unsaved() then return end
+    if s and not sure and unsaved(s, function() self:replace(p, id, true) end) then return end
     if s then s:finish() end
     if p.kind == "widget" then require("apps/kos/wallwidget").close(p, true) end
     self.live[p.id] = nil
@@ -1225,6 +1253,8 @@ function Wall:_hold(g, x, y)
             self:ahead(self:_new(o, g_.col or g_.after, t))
         end) end })
     end
+    items[#items + 1] = { text = Wall.sandboxes() and _("New sheets without a sandbox") or _("New sheets as sandboxes"),
+        callback = function() G_reader_settings:saveSetting("kos_wall_own", not Wall.sandboxes()) end }
     menu(_("On the table"), items)
     return true
 end

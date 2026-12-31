@@ -19,13 +19,21 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
 6. Icons are not deformed: size times the smallest stretch over their cell in four directions, at most 1. Pages are deformed by the map.
 7. A drag keeps the place under the finger under it. The controls are the outside of the wall: half their length is a quarter turn.
 
-8. In UniOS each open program is a sheet with a corridor of its own (corridors.function, Corridor.sheet): live, fixed size, only its picture is
-   mapped. Sheets stand in lanes beside the column of their icon, none on another. The table is redrawn from the pictures; where it is squeezed a
+8. In UniOS each open program is a sheet with a corridor of its own (corridors.function, Corridor.sheet): fixed size, only its picture is
+   mapped. A program is a sandbox (corridorOwn.function) with files and errors of its own; where that does not start, a light corridor. Sheets stand in lanes beside the column of their icon, none on another. The table is redrawn from the pictures; where it is squeezed a
    pixel is the mean of those that fall on it.
 9. A touch goes back through the map into the program. A sheet squeezed below one half comes in front first.
 10. The line below a sheet carries it, and has: replace, zoom, keyboard or touchpad below it, pin, close. Keyboard and touchpad are sheets too and
     work on the sheet touched last. An icon can also be an intent: a search, a link, an app of Android.
 11. Kept (kos_wall): where you stand, sheets, pins, own icons. The back arrow goes one step back.
+
+12. At rest everything is a picture. When the table opens, the kept pictures are read and no program starts; a touch wakes the one it meets.
+    A live one is painted only when something in it changed; 3 seconds after the last touch its picture is written down.
+13. Memory is the only limit: below 15 % free, a sleeping sheet squeezed below one half in both directions keeps every second pixel each way.
+    The whole picture stays on the disk and comes back when it is near.
+14. A widget of another Android program is a sheet too: Android draws it out of sight, its picture is mapped, a touch is given back to it. It
+    updates itself. Android asks the person once for each.
+15. The grid is one dot where four cells meet, on bare ground only. A dot nearer than half a quantum to the next, or a sixth to anything, is left out.
 
 ## Rules
 
