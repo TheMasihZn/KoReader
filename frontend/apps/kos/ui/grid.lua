@@ -15,8 +15,7 @@ left over lies at the right side and in the bar at the lower end. In a cell ever
 How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Where an icon is painted it says where that point is:
 
     Grid.point(bb, x, y, signs)       painted into bb: the point at x, y, and a few places that tell later whether it is still there
-    Grid.lines(points)                pure: { { "u"|"v", place, from, to }, … }: the lines on which at least two of them stand
-    Grid.dots(points)                 pure: { { x, y }, … }: the middle of every four cells of which at least three hold something
+    Grid.dots(points, far)            pure: { { x, y }, … }: the middle of every four cells of which at least three hold something
     Grid.apart(dots, d)               pure: those that are seen: none nearer than d to one before it
     Grid.size()                       how large a dot is: what the eye still sees at 30 cm, one minute of arc, 0.09 mm
     Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dots, only where the bare ground is, so they
@@ -149,29 +148,9 @@ function Grid.circle(id, cx, cy, r, stands)
     Grid.always(id, #dots > 0 and dots or nil, stands)
 end
 
-function Grid.lines(list, near)
-    near = near or 3
-    local out = {}
-    for _i, axis in ipairs{ "u", "v" } do
-        local i, j = axis == "u" and 1 or 2, axis == "u" and 2 or 1
-        local sorted = { unpack(list) }
-        table.sort(sorted, function(a, b) return a[i] < b[i] or a[i] == b[i] and a[j] < b[j] end)
-        local from = 1
-        while from <= #sorted do
-            local to, sum, lo, hi = from, 0, math.huge, -math.huge
-            while sorted[to] and sorted[to][i] - sorted[from][i] <= near do
-                sum, lo, hi = sum + sorted[to][i], math.min(lo, sorted[to][j]), math.max(hi, sorted[to][j])
-                to = to + 1
-            end
-            if hi - lo > near then out[#out + 1] = { axis, math.floor(sum / (to - from)), lo, hi } end
-            from = to
-        end
-    end
-    return out
-end
-
-function Grid.dots(list)
-    local near, far = 3, Quantum.rows(3) -- things further from each other are no neighbours
+function Grid.dots(list, far)
+    local near = 3
+    far = far or Quantum.rows(3) -- things further from each other are no neighbours
     -- which column and which row each of them stands in; in both of them one after the other
     local place, cols, rows = {}, {}, {}
     for axis, lines in ipairs{ cols, rows } do

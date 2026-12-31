@@ -38,5 +38,32 @@ sim = H:at(1234) advance(sim) H:seen(sim)
 check(H.last == 1235 and H:at(1235).x == truth[1235], "going on from there, what came after begins anew")
 check(H:at(1234).x == truth[1234], "the past stays")
 check(TimeBar.History.new({ keep = function() end }, {}).last == 0, "what can't be kept has no past")
+
+-- time without an end
+local stroke, off = TimeBar.stroke, 0
+for _i, from in ipairs{ 0, 50, 100, 5000 } do for _j, d in ipairs{ -60, 3, 40, 300 } do
+    local a = from
+    for _k = 1, 100 do a = stroke(a, d / 100, 200, 100, 80, 0) end
+    local b = stroke(from, d, 200, 100, 80, 0)
+    off = math.max(off, math.abs(a - b) / (1 + b))
+    if b > 0 then off = math.max(off, math.abs(stroke(b, -d, 200, 100, 80, 0) - from) / (1 + from)) end
+end end
+check(off < 1e-9, "one long stroke is many short ones, and back leads back: " .. off)
+check(math.abs(stroke(0, 200, 200, 0, 80, 0) - 80) < 1e-9, "at the beginning a whole stroke is one page")
+check(math.abs(stroke(100, 200, 200, 100, 80, 0) - 100 * math.exp(1)) < 1e-9, "past the known whole the whole grows with the stroke")
+local far = 100
+for _i = 1, 1000 do far = stroke(far, 200, 200, 100, 80, 0) end
+check(far > 1e300 and far < math.huge, "no last frame")
+for _i, c in ipairs{ { 0, "0" }, { 980, "980" }, { 12345, "12k" }, { 3.4e6, "3.4M" }, { 9.96e6, "10M" }, { 7e20, "7e20" }, { 1e300, "1e300" } } do
+    check(TimeBar.short(c[1]) == c[2], "in few signs: " .. TimeBar.short(c[1]))
+end
+local at, h = TimeBar.thumb(0, 0, 200, 10)
+check(at == 0 and h == 200, "nothing known: the thumb is the whole bar")
+at, h = TimeBar.thumb(1e6, 1e6, 200, 10)
+check(h == 10 and at == 190, "never smaller than can be seen, at the end")
+sim = H:before(500, nil)
+for _i = H.k + 1, 500 do H:next(sim) end
+check(sim.x == truth[500] and H.last == 1235, "on through what is known")
+check(H:before(503, sim) == sim and H.k == 500, "the present state is taken when it is the nearest")
 print(("timebar: %d checks, %d failed"):format(n, failed))
 os.exit(failed == 0 and 0 or 1)

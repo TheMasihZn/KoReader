@@ -7,7 +7,7 @@
 ## Output Contract
 
 The examples: `near`, `down`, `up` (pixel, q) = the line nearest, before and after; `row` (y, height, empty, q) = [where the part is painted, where the next one begins];
-`lines` (points) = the lines on which at least two of them stand, each [direction u or v, place, from, to]; `move` (cx, cy, w, h) = how far an icon goes
+`dots` (points, far) = the middle of every four neighbouring cells of which at least three hold something, none further than `far` from its neighbour; `apart` (dots, d) = those that are seen, none nearer than d to one before it; `move` (cx, cy, w, h) = how far an icon goes
 so that its centre of mass (in parts of its box) is where the middle of the box was.
 
 ## Execution Behavior
@@ -17,9 +17,9 @@ so that its centre of mass (in parts of its box) is where the middle of the box 
 3. Windows, dialogs, cards and their edges stand on lines; a frame lies just outside them. A window dragged by its edge or moved goes to the nearest line when the finger leaves.
 4. A row is as many whole cells high as its content needs. A separating line takes no room. Words of a text stand on half cells.
 5. An icon is one point. Its centre of mass, computed from its ink (white is not ink), stands where the middle of its box stood.
-6. Each painted icon tells its point. A line is drawn through every place where at least two points are in line: one pixel, dashed, only over bare ground, clear of letters, inside the window the points belong to. Not over the page of a book, not on e-ink.
-7. Where the page is bent, the same map that places the things draws the lines (Grid.map, softGrid.function). A thing is there as much smaller as the quantum, never larger than on the flat page (Grid.seat).
-8. Controls on rings around the hand have their circles drawn, each from its first to its last control (`Grid.circle`), as long as two of them are seen. `Grid.always` draws a line on which nothing stands yet, such as the arc of a thumb.
+6. Each painted icon tells its point. Between four neighbours (no further apart than 3 cells; one may be missing) there is one dot, as large as the eye just sees at 30 cm: one minute of arc, 0.09 mm, rounded up to whole pixels. It lies only on bare ground, inside the window its points belong to. One inset round it is empty of letters, icons, lines and edges, else it is not drawn; nor is it when another dot is nearer than half a cell. Not over the page of a book, not on e-ink.
+7. Where the page is bent, the same map that places the things places the dots (Grid.map, softGrid.function). A thing is there as much smaller as the quantum, never larger than on the flat page (Grid.seat).
+8. Controls on rings around the hand have a dot in the middle of the way between each two of them (`Grid.circle`), as long as two of them are seen. `Grid.always` draws dots around which nothing stands yet, such as those on the arc of a thumb.
 
 ## Rules
 
@@ -30,4 +30,4 @@ so that its centre of mass (in parts of its box) is where the middle of the box 
 
 ## Translate
 
-near: floor(px / q + 0.5) q; down: floor(px / q + 1e-6) q; up: ceil(px / q - 1e-6) q. row: height up to q / 8 is a line and takes nothing; empty room counts only above q / 2, to the nearest cell; else rows = max(1, ceil((h - q / 8) / q)) q and the part stands in the middle of them. move: floor((0.5 - c) size + 0.5) for each direction. lines: group the points by their x (and then by their y) to the nearest pixel, keep groups of two and more whose ends are apart.
+near: floor(px / q + 0.5) q; down: floor(px / q + 1e-6) q; up: ceil(px / q - 1e-6) q. row: height up to q / 8 is a line and takes nothing; empty room counts only above q / 2, to the nearest cell; else rows = max(1, ceil((h - q / 8) / q)) q and the part stands in the middle of them. move: floor((0.5 - c) size + 0.5) for each direction. dots: put the points into columns and rows (3 pixels are the same line); for each two neighbours in a row take the nearest thing above and below in either column.

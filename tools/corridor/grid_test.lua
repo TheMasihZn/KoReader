@@ -27,15 +27,6 @@ local function run(check)
     check(ok and y == 400, "rows are whole cells high, a thin line takes no room: " .. y)
     check(Grid.content(200, 700) == 230 and Grid.content(900, 700) == 680, "the width between the two insets")
 
-    -- lines: only where two points stand, from the first to the last of them
-    local lines = Grid.lines{ { 25, 25 }, { 75.4, 24.8 }, { 25, 125 }, { 300, 300 } }
-    local u, v = 0, 0
-    for _, l in ipairs(lines) do
-        if l[1] == "u" then u = u + 1 check(l[2] == 25 and l[3] == 25 and l[4] == 125, "the upright line") else v = v + 1 check(l[2] == 24 and l[3] == 25 and l[4] == 75.4, "the lying line") end
-    end
-    check(u == 1 and v == 1, "one line each, none for a point alone")
-    check(#Grid.lines{ { 25, 25 }, { 25, 25.5 } } == 0, "the same point twice is no line")
-
     -- one dot where four cells meet
     local dots = Grid.dots{ { 25, 25 }, { 75, 25 }, { 125, 25 }, { 25, 75 }, { 75, 75 }, { 125, 75 } }
     check(#dots == 2 and dots[1][1] == 50 and dots[1][2] == 50 and dots[2][1] == 100, "six things: two dots")

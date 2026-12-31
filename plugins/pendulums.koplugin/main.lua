@@ -41,10 +41,7 @@ local function scene(p)
     end
     S:dot(0, 0)
     -- the last bob's path (a few recent positions) shows the chaos
-    p.trail = p.trail or {}
-    table.insert(p.trail, { pos[p.n][1], pos[p.n][2] })
-    if #p.trail > 60 then table.remove(p.trail, 1) end
-    if #p.trail > 1 then S:path(p.trail, { gray = 0.6 }) end
+    if p.trail and #p.trail > 1 then S:path(p.trail, { gray = 0.6 }) end
     return S
 end
 
@@ -58,6 +55,10 @@ local function advance(p)
     local fast, swing = pace()
     local steps = math.ceil(FRAME * fast / (swing / 300 / math.sqrt(p.n)))
     for _i = 1, steps do p:step(FRAME * fast / steps) end
+    p.trail = p.trail or {} -- a place for each frame, also for those that nobody saw
+    local last = p:positions()[p.n]
+    table.insert(p.trail, { last[1], last[2] })
+    if #p.trail > 60 then table.remove(p.trail, 1) end
 end
 
 local params = {

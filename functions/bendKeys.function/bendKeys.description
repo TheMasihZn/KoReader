@@ -1,0 +1,12 @@
+Bends the space of the keyboard by hand: two fingers are a lens, one resting finger pulls the keys along; a dot where four keys meet, no borders.
+
+Why: masih, 2026-12-31: "anywhere I must be able to warp space-time itself, so that the keys take the shape I like and fall in the right places"; keys have no
+borders, only one dot between each four of them, the fewest pixels that still tell how space lies; what lies between two fingers becomes the centre of a lens,
+and the gesture sets its length and strength; when a thing would get smaller than its letter, that is the least; no artificial limits.
+
+- Kind: code
+- Code: frontend/apps/kos/bendkeys.lua, frontend/ui/widget/virtualkeyboard.lua, frontend/apps/kos/keyblur.lua, frontend/ui/elements/menu_keyboard_layout.lua
+- Translations: only the dots, Kotlin, in the private repository IntellijCommunityAndroid: motion/ (Grid.joints), the two views of the phone's keyboard
+- Uses: bendSpace.function, oneGrid.function
+- Used by: UniOS's own keyboard, in every place it can have
+- Check: luajit tools/corridor/bendkeys_test.lua, luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh bend

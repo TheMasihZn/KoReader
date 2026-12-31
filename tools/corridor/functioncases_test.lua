@@ -288,7 +288,7 @@ function STEPS.timeBar()
     package.loaded["apps/kos/ui/timebar"] = nil
     for name in pairs(parts) do package.loaded[name] = was[name] or nil end
     local function room(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
-    return { move = TimeBar.move, placeAt = function(r, ...) return TimeBar.placeAt(room(r), ...) end,
+    return { move = TimeBar.move, stroke = TimeBar.stroke, short = TimeBar.short, thumb = function(...) return { TimeBar.thumb(...) } end, placeAt = function(r, ...) return TimeBar.placeAt(room(r), ...) end,
         rect = function(r, ...) local b = TimeBar.rect(room(r), ...) return { b.x, b.y, b.w, b.h } end }
 end
 
@@ -382,7 +382,25 @@ end
 
 function STEPS.oneGrid()
     local G, M = require("apps/kos/ui/grid"), require("apps/kos/ui/mass")
-    return { near = G.near, down = G.down, up = G.up, row = function(...) return { G.row(...) } end, lines = G.lines, move = function(...) return { M.move(...) } end }
+    return { near = G.near, down = G.down, up = G.up, row = function(...) return { G.row(...) } end, dots = G.dots, apart = G.apart, move = function(...) return { M.move(...) } end }
+end
+
+function STEPS.bendKeys()
+    local B = require("apps/kos/bendkeys")
+    local function rects(list) local out = {} for i, k in ipairs(list) do out[i] = { x = k[1], y = k[2], w = k[3], h = k[4] } end return out end
+    return {
+        dots = function(keys) return B.dots(rects(keys)) end,
+        lens = function(keys, w, h, from, to)
+            local space = require("apps/kos/ui/manifold").space({ x = 0, y = 0, w = w, h = h })
+            keys = rects(keys)
+            local new, places, large = space:lens(from, to), {}, {}
+            for i, p in ipairs(B.points(keys)) do local x, y = space:toScreen(p[1], p[2]) places[i] = { x, y } end
+            for i, k in ipairs(keys) do large[i] = space:enlarged(new, k.x + k.w / 2, k.y + k.h / 2) end
+            local out = {}
+            for i, r in ipairs(B.place(keys, places, { x = 0, y = 0, w = w, h = h }, large)) do out[i] = { r.x, r.y, r.w, r.h } end
+            return out
+        end,
+    }
 end
 
 function STEPS.infoSpace()

@@ -6,5 +6,5 @@ no artificial limits: the model is mathematics and infinite, only what is drawn 
 - Kind: code
 - Code: frontend/apps/kos/ui/manifold.lua, tools/space/space.mjs
 - Translations: none yet
-- Used by: test page /mnt/project-files/thumbs/; not in UniOS yet
+- Used by: test page /mnt/project-files/thumbs/, bendKeys.function (UniOS's own keyboard)
 - Check: node tools/space/space_test.mjs; luajit tools/corridor/functioncases_test.lua

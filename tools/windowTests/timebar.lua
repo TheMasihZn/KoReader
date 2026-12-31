@@ -86,19 +86,37 @@ local list = {
         open("pendulums")
         press("Reset")
         local b = bar()
-        check(b and b.length() == 0 and not b:rectNow(), "nothing before the first step, so nothing is drawn")
+        check(b and b.length() == 0 and b:rectNow(), "time without an end is there before the first step")
         for _i = 1, 40 do press("Step") end
         check(b.length() == 40 and b.now() == 40, "forty frames")
         local seen = look(window, function(w) return w.scene end, 0)
         check(seen, "a picture")
         shot("pendulums-now")
         local r = where()
-        send("tap", r.x + r.w / 2, r.y + r.h * 0.4)
-        check(b.now() > 0 and b.now() < 20 and b.length() == 40, "back to frame " .. b.now())
+        send("pan", r.x + r.w / 2, r.y + r.h / 2 - 30, { r.x + r.w / 2, r.y + r.h / 2 })
+        send("pan_release", r.x + r.w / 2, r.y + r.h / 2 - 30)
+        check(b.now() > 0 and b.now() < 39 and b.length() == 40, "back to frame " .. b.now())
         shot("pendulums-before")
         local k = b.now()
         press("Step")
         check(b.now() == k + 1 and b.length() == k + 1, "and on from there")
+        -- on, past every frame that was seen
+        local x, y0, y1, had = r.x + r.w / 2, r.y + r.h * 0.2, r.y + r.h * 0.8, r
+        for i = 1, 4 do
+            local was, t = b.now(), time.now()
+            send("pan", x, (y0 + y1) / 2, { x, y0 })
+            send("pan", x, y1)
+            if i == 4 then shot("pendulums-on") end
+            send("pan_release", x, y1)
+            check(time.to_ms(time.now() - t) < 2000, "the page answers")
+            check(b.length() > was + 20, "a stroke goes on: " .. was .. ", " .. b.now() .. " of " .. b.length())
+        end
+        r = where()
+        check(r.x == had.x and r.y == had.y and r.h == had.h, "the bar stays where it is")
+        log("frames", b.now(), "of", b.length())
+        shot("pendulums-far")
+        press("Step") -- ends the way to a far frame
+        check(b.now() == b.length(), "stopped")
         press("Parameters")
         r = where()
         if r then

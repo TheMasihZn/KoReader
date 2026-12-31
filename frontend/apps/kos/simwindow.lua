@@ -31,7 +31,8 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
     }
 
 The control for time lies on the page at the right: up is before, down is after. Without `time` it counts the frames since the start,
-and a frame that was seen can be seen again: SimWindow keeps the states (TimeBar.History).
+and a frame that was seen can be seen again: SimWindow keeps the states (TimeBar.History). It has no last frame: a frame nobody saw yet is computed
+from the last one, a little at a time, so that the page never stands still; Step, Play or Pause, Reset and another touch end that.
 
 "Parameters" shows the controls in place of the formulas; the picture goes on and follows every change.
 
@@ -55,6 +56,7 @@ local TextWidget = require("ui/widget/textwidget")
 local TimeBar = require("apps/kos/ui/timebar")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
+local time = require("ui/time")
 local _ = require("gettext")
 
 local SimWindow = {}
@@ -136,6 +138,7 @@ function SimWindow.open(o)
     --- The past begins here: at the opening, after Reset, a changed setting or another file.
     local function begin()
         if o.time then return end
+        state.goal = nil
         state.past = TimeBar.History.new({
             keep = o.keep or Kept.pack,
             back = function(data)
@@ -148,7 +151,28 @@ function SimWindow.open(o)
         }, state.sim)
     end
     begin()
+    --- On to state.goal, a little at a time.
+    local toGoal
+    toGoal = function(first)
+        UIManager:unschedule(toGoal)
+        if not state.goal or not first and (not window or window.closed) then return end
+        local paper = require("device"):hasEinkScreen()
+        local till, ok = time.now() + time.ms(paper and 250 or 30), true
+        repeat
+            for _i = 1, 8 do
+                if not ok or state.past.k >= state.goal then break end
+                ok = pcall(state.past.next, state.past, state.sim)
+            end
+        until not ok or state.past.k >= state.goal or time.now() >= till
+        local done = not ok or state.past.k >= state.goal
+        if done then state.goal = nil keepSoon() else UIManager:scheduleIn(0.01, toGoal) end
+        if done or not paper or time.now() - (state.shown or 0) > time.s(2) then
+            state.shown = time.now()
+            window:refresh()
+        end
+    end
     local function forward(f)
+        state.goal = nil
         local ok = pcall(f, state.sim)
         if ok and state.past then state.past:seen(state.sim) end
     end
@@ -159,15 +183,17 @@ function SimWindow.open(o)
             if not bar then
                 local T = o.time
                 bar = TimeBar:new{
-                    width = width, height = height, put = function() window:refresh() end, whole = not T or T.whole, say = T and T.say,
+                    width = width, height = height, put = function() window:refresh() end, whole = not T or T.whole, endless = not T, say = T and T.say,
                     now = function() if T then return T.now(state.sim) end return state.past.k end,
-                    length = function() if T then return T.length(state.sim) end return state.past.last end,
+                    length = function() if T then return T.length(state.sim) end return math.max(state.past.last, state.goal or 0) end,
                     go = function(t, last)
                         if T then
                             state.sim = T.go(state.sim, t, last) or state.sim
                         else
-                            local ok, sim = pcall(state.past.at, state.past, t)
-                            if ok then state.sim = sim end
+                            local ok, sim = pcall(state.past.before, state.past, t, state.sim)
+                            if not ok then return end
+                            state.sim, state.goal = sim, t
+                            return toGoal(true)
                         end
                         window:refresh()
                         if last then keepSoon() end
@@ -192,7 +218,7 @@ function SimWindow.open(o)
 
     local function tick()
         if not state.playing or not window or window.closed then return end
-        if not (bar and bar.at) then -- while a finger is on the time, it stands
+        if not (bar and bar.at) and not state.goal then -- while a finger is on the time, it stands
             forward(o.advance)
             window:refresh()
         end
@@ -202,7 +228,7 @@ function SimWindow.open(o)
 
     local function setPlaying(on)
         if o.played and on ~= state.playing then pcall(o.played, state.sim, on) end
-        state.playing = on
+        state.playing, state.goal = on, nil
         if on then UIManager:scheduleIn(0.05, tick) end
         if not window.closed then
             window:refresh()

@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (244)
+## kos modules (245)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -139,6 +139,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **assistslot**: [frontend/apps/kos/assistslot.lua](frontend/apps/kos/assistslot.lua) — The 1/3 slot (`apps/kos/assistslot.lua`): the assistant panel, Azar-Nava, takes a third of the screen and the app you are using the other two thirds. Side by side when the screen…
 - **audiopipeline**: [frontend/apps/kos/audiopipeline.lua](frontend/apps/kos/audiopipeline.lua) — One audio pipeline for every app (Gemma, messengers, …): play, repeat, history.
 - **azarnava**: [frontend/apps/kos/azarnava.lua](frontend/apps/kos/azarnava.lua) — Azar-Nava (`apps/kos/azarnava.lua`): the assistant's face. A fuse winds from the edges of its window in to a core dot; a spark burns along it toward the core, and when it gets the…
+- **bendkeys**: [frontend/apps/kos/bendkeys.lua](frontend/apps/kos/bendkeys.lua) — Space of the keyboard, bent by hand: the keys go where space takes them.
 - **blueprint**: [frontend/apps/kos/blueprint.lua](frontend/apps/kos/blueprint.lua) — Full screen with a blueprint: every program fills the screen, and its content lies on a drawing board that can be zoomed and moved.
 - **brand**: [frontend/apps/kos/brand.lua](frontend/apps/kos/brand.lua) — The name people read. UniOS is built on KOReader, whose texts say "KOReader" in some 200 places and 40 languages. gettext passes every text through here, so all of them say UniOS,…
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
@@ -422,7 +423,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (242)
+## Tools and tests (244)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -441,6 +442,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/arabicroot_test.lua](tools/corridor/arabicroot_test.lua)
 - [tools/corridor/assistslot_test.lua](tools/corridor/assistslot_test.lua)
 - [tools/corridor/azarnava_test.lua](tools/corridor/azarnava_test.lua)
+- [tools/corridor/bendkeys_test.lua](tools/corridor/bendkeys_test.lua)
 - [tools/corridor/brand_test.lua](tools/corridor/brand_test.lua)
 - [tools/corridor/captions_test.lua](tools/corridor/captions_test.lua)
 - [tools/corridor/characters_test.lua](tools/corridor/characters_test.lua)
@@ -590,6 +592,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/ask.lua](tools/windowTests/ask.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
+- [tools/windowTests/bend.lua](tools/windowTests/bend.lua)
 - [tools/windowTests/beside.lua](tools/windowTests/beside.lua)
 - [tools/windowTests/blueprint.lua](tools/windowTests/blueprint.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)

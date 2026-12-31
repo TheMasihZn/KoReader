@@ -1,6 +1,7 @@
-Every part of every screen stands on one grid of quanta, icons as points by their centre of mass, and the lines they stand on are drawn finely.
+Every part of every screen stands on one grid of quanta, icons as points by their centre of mass, and one dot is drawn where four cells meet.
 
 Why: masih, 2026-12-31: by default no two items in any UI may be out of line with each other, at least within one quantum; the grid that is really used for packing is drawn, one pixel, finely dashed, also when it is bent or a circle around the hand; an icon acts as a point, its centre of mass; on a bent page icons are not deformed but get smaller with the quantum there, at most size 1.
+The same day, 13:06: dots instead of dashed lines, as between the keys of the keyboard; dots that crowd or come near an icon are invisible. 13:26: at every edge at least one step stays empty.
 
 - Kind: code
 - Code: frontend/apps/kos/ui/grid.lua, frontend/apps/kos/ui/mass.lua, frontend/apps/kos/ui/sky.lua, frontend/apps/kos/winstyle.lua, frontend/ui/widget/container/movablecontainer.lua, tools/corridor/grid_test.lua, tools/windowTests/aligned.lua, tools/windowTests/grid.lua, tools/windowTests/audit.lua
