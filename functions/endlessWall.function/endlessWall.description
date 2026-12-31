@@ -4,6 +4,6 @@ Why: masih, 2026-12-31: programs on a wall that turns around a still observer, e
 visible, each point with its own touch; what is pinned stays and the rest bends around it; the controls lie at the bottom under the hand.
 
 - Kind: code
-- Code: tools/endlessWall/cylinder.js (mathematics), index.html (the page), soft.js (bending around pins, a copy of framalGrid's)
+- Code: tools/endlessWall/cylinder.js, tools/endlessWall/index.html, tools/endlessWall/soft.js
 - Translations: none yet; Lua for UniOS follows once masih likes the page
 - Check: node tools/endlessWall/test.mjs
