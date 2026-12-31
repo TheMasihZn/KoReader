@@ -70,6 +70,7 @@ local function proxy(s, object)
 end
 
 function WallKeys.field(s)
+    if s and s.own then return s:typed() end
     local f = s and s.run and inside(s)
     return f and proxy(s, f) or nil
 end
@@ -84,7 +85,8 @@ local function anyField(wall)
         end,
         delChar = function()
             local s = wall:target()
-            if s then s:key("Backspace") end
+            if s and s.own then s:send(Event:new("KeyPress", { key = "Backspace", modifiers = {} }))
+            elseif s then s:key("Backspace") end
         end,
         onCloseKeyboard = function() end,
     }

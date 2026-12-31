@@ -519,6 +519,9 @@ local function field(s, on_parent)
     })
 end
 
+--- The field that is typed in there now, for a keyboard that lies elsewhere (a sheet of the endless table), or nil.
+function Own:typed() return self:ask("field", false) ~= "none" and field(self) or nil end
+
 function Own:_keyboard(on)
     if not on then
         local kb = self.keyboard
@@ -526,7 +529,7 @@ function Own:_keyboard(on)
         if kb then kb:hideKeyboard() kb:free() end
         return
     end
-    if self.keyboard then return end
+    if self.keyboard or self.view and self.view.keys and self.view:keys() then return end -- a keyboard that lies elsewhere types into it
     local kb = require("ui/widget/virtualkeyboard"):new{ inputbox = field(self), keyboard_layer = self:ask("field", false, "input_type") == "number" and 4 or 2 }
     self.keyboard = kb
     local closed = kb.onCloseWidget
