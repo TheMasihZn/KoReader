@@ -13,8 +13,11 @@ What run(target, sources) does, once per source folder, before any settings file
     is added. Text values that point into the source folder point into the target afterwards.
   * history.lua and settings/collection.lua: the books of both lists.
   * Every target file that gets merged is first kept as <file>.before-unify.
+  * Settings and history come first and without a limit, corridors' own too. Lost while they were saved, they come from the
+    copy beside them (.old).
   * Files over BIG bytes (dictionaries, fonts), and all after the first AT_START bytes or AT_TIME seconds, are listed as pending; finish() copies them after start-up.
-What was done is written to <target>/unified.lua, so a source is read only once.
+What was done is written to <target>/unified.lua, so a source is read only once. Ended in the middle, or without the settings
+(sources[source] is nil then, and the old folder has to be used once more), it goes on at the next start.
 
 Needs only an lfs-like module, so tools/corridor/unify_test.lua runs it on a PC.
 ]]
@@ -31,6 +34,12 @@ local SKIP_TOP = {
     ["crash.log"] = true, ["kosDebug.log"] = true, ["kosTrace.log"] = true,
 }
 local WHOLE_TOP = { overrides = true, packages = true }
+local FIRST = { ["settings.reader.lua"] = 1, ["defaults.custom.lua"] = 2, ["history.lua"] = 3, settings = 4 }
+
+--- Settings and history, of this folder or of a corridor in it: never left for later.
+local function isOwn(rel)
+    return FIRST[rel:match("[^/]+$")] ~= nil or rel:match("settings/[^/]+%.lua$") ~= nil
+end
 -- Keys that say what was already done to one folder's files, or where that folder is.
 local SKIP_KEYS = { gestures_alm_hold_corners = true, extra_plugin_paths = true }
 
@@ -245,7 +254,7 @@ local function mergeSource(fs, source, target, aliases, state)
     local function note(kind, rel) table.insert(state[kind], rel) end
 
     local function mergeLua(rel, merger, src, dst)
-        local add = readTable(src)
+        local add = readTable(src) or readTable(src .. ".old") -- ended while it was saved: only the copy beside it is there
         if not add then return note("failed", rel) end
         add = repoint(add, aliases, target)
         local there = mode(fs, dst) == "file"
@@ -265,7 +274,19 @@ local function mergeSource(fs, source, target, aliases, state)
 
     local function walk(sub)
         local copied = {}
-        for _, name in ipairs(names(fs, sub == "" and source or source .. "/" .. sub)) do
+        local list = names(fs, sub == "" and source or source .. "/" .. sub)
+        if sub == "" then
+            table.insert(list, "settings.reader.lua")
+            table.sort(list, function(a, b)
+                local x, y = FIRST[a] or 9, FIRST[b] or 9
+                if x ~= y then return x < y end
+                return a < b
+            end)
+            if list[2] == list[1] or not (mode(fs, source .. "/" .. list[1]) or mode(fs, source .. "/" .. list[1] .. ".old")) then
+                table.remove(list, 1)
+            end
+        end
+        for _, name in ipairs(list) do
             local rel = sub == "" and name or sub .. "/" .. name
             local src, dst = source .. "/" .. rel, target .. "/" .. rel
             local is_dir, there = mode(fs, src) == "directory", mode(fs, dst) ~= nil
@@ -278,6 +299,8 @@ local function mergeSource(fs, source, target, aliases, state)
                 if name:match("%.koplugin$") or name:match("%.sdr$") or (sub == "" and WHOLE_TOP[name]) then
                     if there then
                         note("kept", rel)
+                    elseif rel:match("source/") and os.time() - began > Unify.AT_TIME then
+                        table.insert(state.pending, { src, dst }) -- the program's own files: a hundred folders, five minutes on an emulator
                     else
                         note(mkdirs(fs, dst:match("^(.+)/")) and copyWhole(fs, src, dst) and "copied" or "failed", rel)
                     end
@@ -288,7 +311,7 @@ local function mergeSource(fs, source, target, aliases, state)
                 if mkdirs(fs, dst:match("^(.+)/")) then mergeLua(rel, merger, src, dst) else note("failed", rel) end
             elseif there or (db and not copied[db]) then
                 note("kept", rel) -- a database journal only goes along with its own database
-            elseif not db and not name:match("%.sqlite3?$") and ((fs.attributes(src, "size") or 0) > Unify.BIG
+            elseif not db and not isOwn(rel) and not name:match("%.sqlite3?$") and ((fs.attributes(src, "size") or 0) > Unify.BIG
                     or total + (fs.attributes(src, "size") or 0) > Unify.AT_START
                     or os.time() - began > Unify.AT_TIME) then
                 table.insert(state.pending, { src, dst })
@@ -329,6 +352,10 @@ function Unify.run(target, sources, fs, aliases)
                 if startsWith(source, a[2] .. "/") then from[#from + 1] = a[1] .. source:sub(#a[2] + 1) end
             end
             mergeSource(fs, source, target, from, state)
+            local own = "/settings.reader.lua"
+            if (mode(fs, source .. own) or mode(fs, source .. own .. ".old")) and not readTable(target .. own) then
+                return Unify.load(target), did
+            end
             state.sources[source] = os.time()
             did = true
             if not writeTable(target .. "/" .. Unify.MARKER, state) then return state, did end
@@ -343,8 +370,9 @@ function Unify.finish(target, fs)
     if #state.pending == 0 then return 0 end
     local left, done = {}, 0
     for _, p in ipairs(state.pending) do
-        if mode(fs, p[1]) == "file" and mode(fs, p[2]) == nil then
-            if mkdirs(fs, p[2]:match("^(.+)/")) and copyFile(fs, p[1], p[2]) then
+        local is = mode(fs, p[1])
+        if is and mode(fs, p[2]) == nil then
+            if mkdirs(fs, p[2]:match("^(.+)/")) and (is == "directory" and copyWhole or copyFile)(fs, p[1], p[2]) then
                 done = done + 1
             else
                 left[#left + 1] = p
