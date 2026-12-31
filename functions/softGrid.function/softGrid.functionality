@@ -34,6 +34,15 @@ scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list 
     K = W sin^2(pi c / W) / pi, g = t, or P / pi tan(pi t / P). Zero = infinity: it closes like a circle, smooth at the seam too; P later one is back.
     Work with sin, cos and atan2, never dividing by 0. Pinned things come after it: first the plane, then the soft map.
 
+12. Letting the stress go frame by frame (Soft:sweep, stop = 0 in JavaScript). Start flat. One frame: every place goes to the mean of its four
+    neighbours, weighted with the stiffness between them, first every second place, then the others. A stiff shape that touches no held edge then
+    moves as one body until the pulls on it balance, or it would creep. No line folds in any frame. The most that is still to go, in pixels:
+    the largest step of a frame / (1 - cos^2(pi / 2 / m)), m = parts of the longer side. 5 sigma = 5.7e-7 of the longer side; about 1.85 m^2 frames.
+    A finger that rests lets it run, without end; finger up: it stays, static, nothing more is computed. A short click: the softest sheet at once.
+    In one frame of the screen as many of these frames as the user's share of the processor for the UI allows; fewer = the phone is busy.
+13. Nothing gets smaller than its smallest readable letter (9 dp). A pull that would do it stops there; two fingers that go on closing make the
+    whole page smaller, and opening them lets the page grow back first.
+
 ## Rules
 
 - No line breaks; slope and second derivative have no jump; every place has one way back.

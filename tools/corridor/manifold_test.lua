@@ -390,6 +390,33 @@ do
     ok(worst < 1e-3, "plane and pin: back " .. worst)
 end
 
+do -- stress that goes frame by frame: no line folds in any frame, and 5 sigma is the softest sheet itself
+    local mesh = M.MESH
+    M.MESH = 40
+    for name, shapes in pairs{ halves = { { x = 0, y = 760, w = 300, h = 240 }, { x = 420, y = 760, w = 300, h = 240 } }, floating = { { cx = 300, cy = 420, r = 110 } } } do
+        local best, f, least, t = M.soft(shapes, screen), M.soft(shapes, screen, true), 1, os.clock()
+        local spent = 0
+        while not f:relaxed() and f.frame < 40000 do
+            local a = os.clock()
+            f:sweep(f.frame < 100 and 5 or 500)
+            spent = spent + os.clock() - a
+            for x = 3, 717, 34 do for y = 3, 997, 33 do
+                local _u, _v, a1, b1, c1, d1 = f:_at(x, y)
+                least = math.min(least, a1 * d1 - b1 * c1)
+            end end
+        end
+        local off = 0
+        for i = 1, f.nx * f.ny do off = math.max(off, math.abs(f.u[i] - best.u[i]), math.abs(f.v[i] - best.v[i])) end
+        ok(f:relaxed() and off < 0.001 and off <= f.left + 1e-9, "sweep: ends at the softest sheet " .. off)
+        ok(least > 0, "sweep: nothing folds " .. least)
+        local half = M.soft(shapes, screen, true):sweep(300)
+        local whole, rest = M.soft(shapes, screen, true):sweep(700), M.soft(shapes, screen, half):sweep(400)
+        ok(near(whole.u[900], rest.u[900], 1e-12) and rest.frame == 700, "sweep: goes on where it was")
+        print(("sweep, %s: %d frames to 5 sigma, %.4f ms each, off %.1e px, smallest area %.1e"):format(name, f.frame, spent * 1000 / f.frame, off, least))
+    end
+    M.MESH = mesh
+end
+
 local cx, cy, mass = M.centre(4, 4, function(x, y) return (x == 0 or y == 3) and 1 or 0 end) -- an L
 ok(near(cx, (4 * 0.5 + 1.5 + 2.5 + 3.5) / 7) and near(cy, (0.5 + 1.5 + 2.5 + 4 * 3.5) / 7) and mass == 7, "centre of an L")
 ok(M.centre(3, 3, function() return 0 end) == nil, "nothing has no centre")

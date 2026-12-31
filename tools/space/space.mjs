@@ -2,6 +2,7 @@
 // The page is an elastic sheet; it takes the shape of least energy, integral of stiff (|grad u|^2 + |grad v|^2), so its stress has no
 // divergence. Below a shape it is `stiff` times stiffer, by default as often as the screen has pixels: less than a pixel's worth of page stays there. The edges of the screen slide along themselves.
 // shapes: { x, y, w, h } or { cx, cy, r }.
+// stop = 0: nothing is solved, the sheet is still flat (or as in `from`, the u and v of an earlier one), and map.sweep(n) lets its stress go, frame by frame.
 const sg = t => t > 40 ? 1 : t < -40 ? 0 : 1 / (1 + Math.exp(-t))
 
 function relax(u, E, S, fix, nx, ny, stop) { // conjugate gradients
@@ -33,21 +34,42 @@ function relax(u, E, S, fix, nx, ny, stop) { // conjugate gradients
   }
 }
 
-export function soft(shapes, W, H, mesh = 90, stop = 1e-12, stiffer = Math.max(W, H) * (globalThis.devicePixelRatio || 1)) {
+export function soft(shapes, W, H, mesh = 90, stop = 1e-12, stiffer = Math.max(W, H) * (globalThis.devicePixelRatio || 1), from) {
   const nx = mesh + 1, hx = W / mesh, ny = Math.round(H / hx) + 1, hy = H / (ny - 1), e = hx / 2, n = nx * ny, C = Math.log(stiffer)
   const box = shapes.map(k => k.r ? k : { a: k.x < 1 ? -W : k.x, b: k.x + k.w > W - 1 ? 2 * W : k.x + k.w, c: k.y < 1 ? -H : k.y, d: k.y + k.h > H - 1 ? 2 * H : k.y + k.h })
-  const stiff = (x, y) => {
-    let s = 0
-    for (const k of box) s = Math.max(s, k.r ? sg((k.r - Math.hypot(x - k.cx, y - k.cy)) / e) : sg((x - k.a) / e) * sg((k.b - x) / e) * sg((y - k.c) / e) * sg((k.d - y) / e))
-    return Math.exp(C * s)
-  }
-  const U = new Float64Array(n), V = new Float64Array(n), E = new Float64Array(n), S = new Float64Array(n), fu = new Uint8Array(n), fv = new Uint8Array(n)
+  const part = (i, x, y) => { const k = box[i]; return k.r ? sg((k.r - Math.hypot(x - k.cx, y - k.cy)) / e) : sg((x - k.a) / e) * sg((k.b - x) / e) * sg((y - k.c) / e) * sg((k.d - y) / e) }
+  const stiff = (x, y) => { let s = 0; for (let i = 0; i < box.length; i++) s = Math.max(s, part(i, x, y)); return Math.exp(C * s) }
+  const U = new Float64Array(n), V = new Float64Array(n), E = new Float64Array(n), S = new Float64Array(n), fu = new Uint8Array(n), fv = new Uint8Array(n), n0 = n
   for (let j = 0, a = 0; j < ny; j++) for (let i = 0; i < nx; i++, a++) {
     const x = i * hx, y = j * hy
     U[a] = x; V[a] = y; fu[a] = +(i === 0 || i === nx - 1); fv[a] = +(j === 0 || j === ny - 1)
     E[a] = stiff(x + hx / 2, y) * hy / hx * (fv[a] ? .5 : 1); S[a] = stiff(x, y + hy / 2) * hx / hy * (fu[a] ? .5 : 1)
   }
-  if (shapes.length) { relax(U, E, S, fu, nx, ny, stop); relax(V, E, S, fv, nx, ny, stop) }
+  if (from) { U.set(from.u); V.set(from.v) }
+  if (shapes.length && stop) { relax(U, E, S, fu, nx, ny, stop); relax(V, E, S, fv, nx, ny, stop) }
+  let N = null, heavy, frame = 0, left = Math.max(W, H)
+  /** n frames: in each, every place goes to the mean of its four neighbours, weighted with the stiffness between them (every second place, then the
+   *  others); a heavy shape that is held nowhere goes as one body to where the pulls on it balance. Never ends by itself. Stress has to walk through the screen, so the number of frames grows with the square of its size. */
+  function sweep(n) {
+    if (!N) { N = new Float64Array(4 * n0); for (let a = 0; a < n0; a++) { const i = a % nx, j = a / nx | 0, k = [i ? E[a - 1] : 0, i < nx - 1 ? E[a] : 0, j ? S[a - nx] : 0, j < ny - 1 ? S[a] : 0], d = k[0] + k[1] + k[2] + k[3]; for (let q = 0; q < 4; q++) N[4 * a + q] = k[q] / d }
+      heavy = shapes.flatMap((_, i) => { // the places of the shape, and the links that hold it to the rest
+        const on = new Uint8Array(n0), A = []; for (let a = 0; a < n0; a++) if (part(i, a % nx * hx, (a / nx | 0) * hy) * C > .2) { on[a] = 1; A.push(a) }
+        const links = []; let K = 0
+        for (const a of A) { const i = a % nx, j = a / nx | 0; for (const [b, k] of [[i && a - 1, i ? E[a - 1] : 0], [a + 1, i < nx - 1 ? E[a] : 0], [a - nx, j ? S[a - nx] : 0], [a + nx, j < ny - 1 ? S[a] : 0]]) if (k && !on[b]) { links.push([a, b, k]); K += k } }
+        return [[U, fu], [V, fv]].filter(([, f]) => links.length && !A.some(a => f[a])).map(([X]) => () => { let F = 0; for (const [a, b, k] of links) F += k * (X[b] - X[a]); F /= K; for (const a of A) X[a] += F; return Math.abs(F) })
+      }) }
+    let most = 0
+    for (let f = 0; f < n; f++) { most = 0
+      for (let odd = 0; odd < 2; odd++) for (let j = 0; j < ny; j++) for (let i = j + odd & 1, a = j * nx + i; i < nx; i += 2, a += 2) {
+        const l = i ? a - 1 : a, r = i < nx - 1 ? a + 1 : a, t = j ? a - nx : a, b = j < ny - 1 ? a + nx : a, q = 4 * a, A = N[q], B = N[q + 1], C = N[q + 2], D = N[q + 3]
+        if (!fu[a]) { const x = A * U[l] + B * U[r] + C * U[t] + D * U[b], d = Math.abs(x - U[a]); if (d > most) most = d; U[a] = x }
+        if (!fv[a]) { const x = A * V[l] + B * V[r] + C * V[t] + D * V[b], d = Math.abs(x - V[a]); if (d > most) most = d; V[a] = x }
+      }
+      for (const go of heavy) most = Math.max(most, go()) }
+    // At most this is still to go, in pixels: the slowest wave, a quarter of it as long as the screen, loses this part of itself in a frame.
+    left = Math.min(left, most / (1 - Math.cos(Math.PI / 2 / Math.max(nx, ny)) ** 2)); frame += n
+    return map
+  }
   const w = t => { const s = 1 - t; return [s ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (3 * s ** 3 - 6 * s * s + 4) / 6, t ** 3 / 6, -s * s / 2, (3 * t * t - 4 * t) / 2, (4 * s - 3 * s * s) / 2, t * t / 2] }
   /** source place of x, y and its derivatives: [u, v, ux, uy, vx, vy]; cubic splines, so slope and second derivative are continuous */
   function at(x, y) {
@@ -82,7 +104,16 @@ export function soft(shapes, W, H, mesh = 90, stop = 1e-12, stiffer = Math.max(W
     const r = size / 2, d = r * Math.SQRT1_2, here = back(u, v)
     return Math.min(1, ...[[r, 0], [d, d], [0, r], [-d, d]].map(([a, b]) => { const p = back(u - a, v - b, here), q = back(u + a, v + b, here); return Math.hypot(p[0] - q[0], p[1] - q[1]) / size }))
   }
-  return { at, back, scale, W, H }
+  const map = { at, back, scale, W, H, u: U, v: V, sweep, get frame() { return frame }, /** pixels still to go */ get left() { return left }, /** the same in sigma, against the size of the screen */ get sigma() { return sigmas(left / Math.max(W, H)) } }
+  return map
+}
+
+/** How many sigma: the share p of a bell curve lies further out than this. 5 sigma: p = 5.7e-7, on a screen of 2400 pixels 0.0014 pixels */
+export function sigmas(p) {
+  const out = z => { const t = 1 / (1 + z / 2 / Math.SQRT2), x = z / Math.SQRT2; return t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (.37409196 + t * (.09678418 + t * (-.18628806 + t * (.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-.82215223 + t * .17087277))))))))) }
+  let a = 0, b = 38; if (p >= 1) return 0
+  for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (out(m) > p) a = m; else b = m }
+  return a
 }
 
 /** The circle on which a thumb turned, from its places [[x, y], ...]; null when they are no arc. from .. to: the directions it reached. */

@@ -326,7 +326,8 @@ local function relax(u, east, south, fixed, nx, ny)
     return steps
 end
 
-function Manifold.soft(shapes, screen)
+-- `from`: nothing is solved. true: the sheet is flat; { u =, v =, frame = } of an earlier one: as that was. Its stress then goes with :sweep(n).
+function Manifold.soft(shapes, screen, from)
     local W, H = screen.w, screen.h
     local nx = Manifold.MESH + 1
     local hx = W / (nx - 1)
@@ -339,11 +340,13 @@ function Manifold.soft(shapes, screen)
         boxes[i] = { a < 1 and -W or a, b > W - 1 and 2 * W or b, c < 1 and -H or c, d > H - 1 and 2 * H or d }
         ::next::
     end
+    local function part(b, x, y)
+        return b.r and sigma((b.r - math.sqrt((x - b.cx) ^ 2 + (y - b.cy) ^ 2)) / e)
+            or sigma((x - b[1]) / e) * sigma((b[2] - x) / e) * sigma((y - b[3]) / e) * sigma((b[4] - y) / e)
+    end
     local function stiff(x, y)
         local s = 0
-        for _i, b in ipairs(boxes) do
-            s = math.max(s, b.r and sigma((b.r - math.sqrt((x - b.cx) ^ 2 + (y - b.cy) ^ 2)) / e) or sigma((x - b[1]) / e) * sigma((b[2] - x) / e) * sigma((y - b[3]) / e) * sigma((b[4] - y) / e))
-        end
+        for _i, b in ipairs(boxes) do s = math.max(s, part(b, x, y)) end
         return math.exp(C * s)
     end
     local u, v, east, south, fu, fv = {}, {}, {}, {}, {}, {}
@@ -355,10 +358,84 @@ function Manifold.soft(shapes, screen)
         east[a] = stiff(x + hx / 2, y) * hy / hx * ((j == 0 or j == ny - 1) and 0.5 or 1)
         south[a] = stiff(x, y + hy / 2) * hx / hy * ((i == 1 or i == nx) and 0.5 or 1)
     end end
-    local steps = math.max(relax(u, east, south, fu, nx, ny), relax(v, east, south, fv, nx, ny))
-    return setmetatable({ kind = "soft", bounds = screen, source = screen, shapes = shapes, steps = steps,
+    if type(from) == "table" then for i = 1, nx * ny do u[i], v[i] = from.u[i], from.v[i] end end
+    local steps = from and 0 or math.max(relax(u, east, south, fu, nx, ny), relax(v, east, south, fv, nx, ny))
+    return setmetatable({ frame = type(from) == "table" and from.frame or 0, left = from and math.max(W, H) or 0,
+        links = from and function() -- what a sweep needs: the weights of the four neighbours, and the shapes that are held nowhere
+            local w, heavy = {}, {}
+            local function pulls(a)
+                local i, j = (a - 1) % nx, math.floor((a - 1) / nx)
+                return i > 0 and east[a - 1] or 0, i < nx - 1 and east[a] or 0, j > 0 and south[a - nx] or 0, j < ny - 1 and south[a] or 0
+            end
+            for a = 1, nx * ny do
+                local l, r, t, b = pulls(a)
+                local d = l + r + t + b
+                w[4 * a - 3], w[4 * a - 2], w[4 * a - 1], w[4 * a] = l / d, r / d, t / d, b / d
+            end
+            for _i, box in ipairs(boxes) do
+                local on, places, pairs_, K = {}, {}, {}, 0
+                for a = 1, nx * ny do
+                    if part(box, (a - 1) % nx * hx, math.floor((a - 1) / nx) * hy) * C > 0.2 then on[a] = true places[#places + 1] = a end
+                end
+                for _j, a in ipairs(places) do
+                    local k = { pulls(a) }
+                    for q, b in ipairs{ a - 1, a + 1, a - nx, a + nx } do
+                        if k[q] > 0 and not on[b] then pairs_[#pairs_ + 1] = { a, b, k[q] } K = K + k[q] end
+                    end
+                end
+                for _j, f in ipairs{ { u, fu }, { v, fv } } do
+                    local held = K == 0
+                    for _k, a in ipairs(places) do held = held or f[2][a] end
+                    if not held then heavy[#heavy + 1] = { f[1], places, pairs_, K } end
+                end
+            end
+            return w, heavy, fu, fv
+        end, kind = "soft", bounds = screen, source = screen, shapes = shapes, steps = steps,
         u = u, v = v, nx = nx, ny = ny, hx = hx, hy = hy }, Soft)
 end
+
+--- n frames: in each, every place goes to the mean of its four neighbours, weighted with the stiffness between them (every second place, then
+-- the others); a shape that is held nowhere goes as one body to where the pulls on it balance. It never ends by itself: self.left, in pixels, is
+-- the most that is still to go. Stress walks through the screen, so 5 sigma (left = 5.7e-7 of the screen) needs about 1.85 (max nx, ny)^2 frames.
+function Soft:sweep(n)
+    if not self.w then self.w, self.heavy, self.fu, self.fv = self.links() end
+    local u, v, w, fu, fv, nx, ny, abs = self.u, self.v, self.w, self.fu, self.fv, self.nx, self.ny, math.abs
+    local most = 0
+    for _ = 1, n do
+        most = 0
+        for odd = 0, 1 do for j = 0, ny - 1 do for i = (j + odd) % 2, nx - 1, 2 do
+            local a = j * nx + i + 1
+            local l, r, t, b = i > 0 and a - 1 or a, i < nx - 1 and a + 1 or a, j > 0 and a - nx or a, j < ny - 1 and a + nx or a
+            local A, B, C, D = w[4 * a - 3], w[4 * a - 2], w[4 * a - 1], w[4 * a]
+            if not fu[a] then
+                local x = A * u[l] + B * u[r] + C * u[t] + D * u[b]
+                local d = abs(x - u[a])
+                if d > most then most = d end
+                u[a] = x
+            end
+            if not fv[a] then
+                local x = A * v[l] + B * v[r] + C * v[t] + D * v[b]
+                local d = abs(x - v[a])
+                if d > most then most = d end
+                v[a] = x
+            end
+        end end end
+        for _i, h in ipairs(self.heavy) do
+            local X, F = h[1], 0
+            for _j, p in ipairs(h[3]) do F = F + p[3] * (X[p[2]] - X[p[1]]) end
+            F = F / h[4]
+            for _j, a in ipairs(h[2]) do X[a] = X[a] + F end
+            most = math.max(most, abs(F))
+        end
+    end
+    -- the slowest wave, a quarter of it as long as the screen, loses this part of itself in a frame
+    self.left = math.min(self.left, most / (1 - math.cos(math.pi / 2 / math.max(nx, ny)) ^ 2))
+    self.frame = self.frame + n
+    return self
+end
+
+--- 5 sigma: the share 5.7e-7 of the longer side of the screen is still to go; on 2400 pixels 0.0014 of one
+function Soft:relaxed() return self.left <= 5.7330314e-7 * math.max(self.bounds.w, self.bounds.h) end
 
 function Soft:contains(x, y)
     local o = self.bounds
