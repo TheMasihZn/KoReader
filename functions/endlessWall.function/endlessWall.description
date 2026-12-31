@@ -1,0 +1,9 @@
+Shows a whole wall of programs and pages, closed in width and height, on one screen: life size ahead, smaller towards the edges, never hidden.
+
+Why: masih, 2026-12-31: programs on a wall that turns around a still observer, endless along and up and down, coming back to its beginning; all of it
+visible, each point with its own touch; what is pinned stays and the rest bends around it; the controls lie at the bottom under the hand.
+
+- Kind: code
+- Code: tools/endlessWall/cylinder.js (mathematics), index.html (the page), soft.js (bending around pins, a copy of framalGrid's)
+- Translations: none yet; Lua for UniOS follows once masih likes the page
+- Check: node tools/endlessWall/test.mjs
