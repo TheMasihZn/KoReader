@@ -299,6 +299,7 @@ function Wall:_rect(id)
             x0, x1 = max(x0, (v.to(ds - at.w / 2, dt + i * at.h / 2))), min(x1, (v.to(ds + at.w / 2, dt + i * at.h / 2)))
             y0, y1 = max(y0, select(2, v.to(ds + i * at.w / 2, dt - at.h / 2))), min(y1, select(2, v.to(ds + i * at.w / 2, dt + at.h / 2)))
         end
+        x0, x1, y0, y1 = max(x0, 0), min(x1, self.W), max(y0, self:_top()), min(y1, self.H) -- whole, also where the table meets itself
         local k = max(0.01, min(1, (x1 - x0) / at.w, (y1 - y0) / at.h))
         o = { x = (x0 + x1 - at.w * k) / 2, y = (y0 + y1 - at.h * k) / 2, k = k, w = at.w * k, h = at.h * k }
         self.rects[id] = o
@@ -1527,7 +1528,7 @@ function Wall:_mapPicture(m, kind)
     bb:setInverse(Screen.bb:getInverse())
     local p, one = Style.painter(bb, 0, 0), max(1, Style.dp(1))
     p:rect(0, 0, m.w, m.h, p.c.bar)
-    for i = 1, #self.items do
+    for i = 1, min(wall.cw, wall.ch) * m.k < 6 and 0 or #self.items do -- on the ball icons would be mere dust: the programs and the frame
         local s, t = wall:place(i)
         if s then
             local n = max(1, floor(min(wall.cw, wall.ch) * m.k * 0.45))
@@ -1571,8 +1572,18 @@ end
 function Wall:_map(bb, m)
     local wall, v = self.wall, self.view
     local bb_ = self:_mapPicture(m, bb:getType())
-    bb:blitFrom(bb_, m.x, m.y, 0, 0, m.w, m.h)
     local p, one = Style.painter(bb, m.x, m.y), max(1, Style.dp(1))
+    local s, t = self.s, self.t
+    if m.ball then -- there one stands always in its middle, and the table moves
+        s, t = wall.S / 2, wall.T / 2
+        local x, y = floor((s - self.s) * m.k) % m.w, floor((t - self.t) * m.k) % m.h
+        for _i, c in ipairs{ x - m.w, x } do for _j, d in ipairs{ y - m.h, y } do
+            local a, b = max(0, c), max(0, d)
+            local w, h = min(m.w, c + m.w) - a, min(m.h, d + m.h) - b
+            if w > 0 and h > 0 then bb:blitFrom(bb_, m.x + a, m.y + b, a - c, b - d, w, h) end
+        end end
+        p:rect(0, 0, m.w, one, p.c.text2) p:rect(0, m.h - one, m.w, one, p.c.text2) p:rect(0, 0, one, m.h, p.c.text2) p:rect(m.w - one, 0, one, m.h, p.c.text2)
+    else bb:blitFrom(bb_, m.x, m.y, 0, 0, m.w, m.h) end
     -- the part that is seen at half its size or more; under a lens, what fills the screen
     local gain = self.lens and not self.over and self.warp.gain and max(1, self.warp.gain(v.cx, v.cy)) or 1
     local function reach(X, long, W)
@@ -1582,7 +1593,7 @@ function Wall:_map(bb, m)
     end
     local ds, dt = reach(v.X, wall.S, self.W), reach(v.Y, wall.T, self.H)
     local s0, s1, t0, t1 = -ds, ds, -dt, dt
-    local x, y = floor((self.s + s0) * m.k), floor((self.t + t0) * m.k)
+    local x, y = floor((s + s0) * m.k), floor((t + t0) * m.k)
     local w, h = max(3 * one, min(m.w, floor((s1 - s0) * m.k))), max(3 * one, min(m.h, floor((t1 - t0) * m.k)))
     local function line(a, b, c, d) -- in one piece, or in two at the seam
         for i = -1, 1 do for j = -1, 1 do
@@ -1647,7 +1658,7 @@ function Wall:_controls(p, bb)
             local on = d.it.on
             if d.it.state then on = d.it.state() end
             if n < 6 or x < 0 or x + n > W or y + n > H then goto next end -- not whole: it comes when the ball is turned
-            if d.it.id == "map" then self:_map(bb, self:_mapIn(x, y, n, n))
+            if d.it.id == "map" then local m = self:_mapIn(x, y, n, n) m.ball = true self:_map(bb, m)
             elseif d.it.icon then p:icon(d.it.icon, x, y, n, on and p.c.accent or d.it.id == "out" and self.over and p.c.pill or nil)
             else Style.paintIcon(p.bb, d.it.icon_file, p.x + x, p.y + y, n, on and p.c.accent) end
             ::next::
@@ -1742,16 +1753,35 @@ function Wall:_paint()
     end
     self:_dots(bb, p, ground)
     -- the programs: as large as their quantum is
-    local base, v, wall = self.cell * 0.55, self.view, self.wall
+    local base, v, wall, top = self.cell * 0.55, self.view, self.wall, self.over and self:_top() or 0
     for i, it in ipairs(self.items) do
         local s, t = wall:place(i)
         if s then
         local ds, dt = wrap(s - self.s, wall.S), wrap(t - self.t, wall.T)
         local k = v.scale(ds, dt, wall.cw)
-        local icon = rung(min(base * k, W, H)) -- larger than the screen nothing is seen of it
-        k = min(k, max(1, W / wall.cw))
         local x, y = v.to(ds, dt)
+        local most = min(W, H) -- larger than the screen nothing is seen of it
+        if self.over then -- inside its own cell, also where that is squeezed on one side only or meets the other end of the table
+            local lx, ly = v.to(ds - wall.cw / 2, dt)
+            local rx, ry = v.to(ds + wall.cw / 2, dt)
+            local ux, uy = v.to(ds, dt - wall.ch / 2)
+            local bx, by = v.to(ds, dt + wall.ch / 2)
+            local x0, x1, y0, y1 = max(0, lx), min(W, rx), max(top, uy), min(H, by)
+            -- the largest upright square inside the slanted cell: squares of two cells never meet
+            local abs = math.abs
+            local room = abs((rx - lx) * (by - uy) - (ry - ly) * (bx - ux)) / max(1, abs(rx - lx) + abs(ry - ly), abs(bx - ux) + abs(by - uy))
+            room = min(room, x1 - x0, y1 - y0)
+            most = 0.8 * room
+            if room < 0.9 * min(wall.cw, wall.ch) * k then
+                k = min(k, 0.8, most / base)
+                x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            end
+        end
+        local icon = most < 8 and floor(most) or rung(min(base * k, most))
+        k = min(k, max(1, W / wall.cw))
+        if icon >= 3 then
         local a, b = floor(x - icon / 2), floor(y - icon / 2 - (k > 0.8 and 0.16 * wall.ch * k or 0)) -- with its name in the middle of its square
+        a, b = max(0, min(W - icon, a)), max(top, min(H - icon, b)) -- none is cut where the table meets itself
         p:rect(a, b, icon, icon, p.c.card)
         self:_icon(p, it, a, b, icon)
         if self.aimed and self.aimed.it == it then p:rect(a, b + icon, icon, max(2, Style.dp(2)), p.c.accent) end
@@ -1761,10 +1791,11 @@ function Wall:_paint()
             local _x, low = v.to(ds, dt + wall.ch / 2)
             low = min(low, H)
             while look.size > 7 and under + (p:measure(it.name, look) > w and 2 or 1) * p:lineHeight(look) > low do look.size = look.size - 1 end
-            if look.size > 7 then -- the name stays in its own cell too
+            if look.size > 7 and under + p:lineHeight(look) <= H then -- the name stays in its own cell too
                 p:rect(floor(x - w / 2), under, w, floor(p:lineHeight(look)), p.c.card)
                 p:name(it.name, floor(x - w / 2), under, w, p.c.text, look)
             end
+        end
         end
         end
     end
