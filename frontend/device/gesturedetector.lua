@@ -240,12 +240,12 @@ function GestureDetector:feedEvent(tevs)
             -- This is what allows us to only do this once on contact creation ;).
             contact.current_tev = tev
         end
-        local ges, late_release = contact.state(contact)
+        local ges, late = contact.state(contact)
         if ges then
             table.insert(gestures, ges)
         end
-        if late_release then
-            table.insert(gestures, late_release)
+        if late then
+            table.insert(gestures, late)
         end
     end
     return gestures
@@ -730,6 +730,15 @@ function Contact:handleNonTap(new_tap)
             time = tev.timev,
         }
     else
+        if self.down and self.pending_hold_timer and not self.pending_double_tap_timer and not self.buddy_contact and self.initial_tev
+           and tev.timev - self.initial_tev.timev >= gesture_detector.ges_hold_interval then
+            -- Too busy for the hold timer again: it rested long enough before it went on.
+            self.pending_hold_timer = nil
+            gesture_detector.input:clearTimeout(slot, "hold")
+            local hold = self:switchState(Contact.holdState, true)
+            hold.pos.x, hold.pos.y = self.initial_tev.x, self.initial_tev.y
+            return hold, self:holdState()
+        end
         -- Once the hold timer has been fired, we're free to see if we can switch to pan,
         -- if the contact moved far enough on the X or Y axes...
         if (math.abs(tev.x - self.initial_tev.x) >= gesture_detector.PAN_THRESHOLD) or

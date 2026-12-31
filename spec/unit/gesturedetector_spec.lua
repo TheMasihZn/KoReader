@@ -53,15 +53,20 @@ describe("gesturedetector module", function()
     end
 
     -- One finger down and up; the timers never run, as while the program is busy.
-    local function press(ms)
+    local function press(ms, moves)
         local gesture_detector = GestureDetector:new{
             input = { main_finger_slot = 0, disable_double_tap = true, setTimeout = function() end, clearTimeout = function() end },
-            screen = { scaleByDPI = function(_, value) return value end },
+            screen = { scaleByDPI = function(_, value) return value end, getTouchRotation = function() return 0 end, DEVICE_ROTATED_UPRIGHT = 0 },
             active_contacts = {}, contact_count = 0, previous_tap = {}, clock_id = 0,
         }
         local slot = { slot = 0, id = 1, x = 10, y = 20, timev = time.s(1) }
         local names = {}
         for _, ges in ipairs(gesture_detector:feedEvent{slot}) do table.insert(names, ges.ges) end
+        for i, x in ipairs(moves or {}) do
+            slot.x, slot.timev = x, time.s(1) + time.ms(ms + 10 * i)
+            for _, ges in ipairs(gesture_detector:feedEvent{slot}) do table.insert(names, ges.ges .. " " .. ges.pos.x) end
+        end
+        if moves then ms = ms + 10 * #moves + 10 end
         slot.id, slot.timev = -1, time.s(1) + time.ms(ms)
         for _, ges in ipairs(gesture_detector:feedEvent{slot}) do table.insert(names, ges.ges) end
         assert.are.equal(0, gesture_detector.contact_count)
@@ -71,6 +76,9 @@ describe("gesturedetector module", function()
     it("should take a long press for one, even when it was too busy to run the timer", function()
         assert.are.equal("touch hold hold_release", press(1500))
         assert.are.equal("touch tap", press(100))
+        assert.are.equal("touch hold 10 hold_pan 110 hold_pan 210 hold_release", press(700, { 110, 210 }))
+        assert.are.equal("touch hold 10 hold_release", press(700, { 11 }))
+        assert.are.equal("touch pan 110 pan 210 swipe", press(50, { 110, 210 }))
     end)
 
     describe("concurrent taps", function()
