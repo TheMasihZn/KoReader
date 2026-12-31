@@ -678,6 +678,13 @@ function STEPS.softGrid()
             for i, r in ipairs(out) do out[i] = { k(r.x), k(r.y), k(r.w), k(r.h) } end
             return out
         end,
+        scale = function(shapes, screen, u, v, size) return k(M.scale(M.soft(all(shapes), rect(screen)), u, v, size)) end,
+        key = function(shapes, screen, i, q, ...)
+            local list = all(shapes)
+            local at, edge = M.fill(M.soft(list, rect(screen)), list[i], q)
+            local x, y, s = M.key(at, edge, ...)
+            return { k(x), k(y), k(s) }
+        end,
         room = function(shapes, screen, i, q, s, t)
             local list = all(shapes)
             return pair(M.fill(M.soft(list, rect(screen)), list[i], q)(s, t))

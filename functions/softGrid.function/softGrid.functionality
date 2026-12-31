@@ -5,11 +5,13 @@
 - `["source", shapes, screen, x, y]`, `["screen", shapes, screen, u, v]`: shapes are `[x, y, w, h]` or round, `[cx, cy, r]`; screen `[x, y, w, h]`.
 - `["arc", points]`: places a thumb touched while it turned. `["along", [cx, cy, r, from, to], step, n]`.
 - `["expand", shapes, screen, t]`, t from 0 to 1. `["room", shapes, screen, i, q, s, t]`: a place in the room of shape i, s and t from 0 to 1.
+- `["scale", shapes, screen, u, v, size]`: an icon that takes `size` in the source.
+- `["key", shapes, screen, i, q, column, row, columns, rows, w, h, pw, ph]`: a key in the room of shape i; w * h its normal size, pw * ph the normal distance.
 
 ## Output Contract
 
 Lengths and radians in thousandths. source, screen, room: `[x, y]`. arc: `[cx, cy, r, from, to]`, false when it is no arc.
-along: list of `[x, y]`. expand: list of `[x, y, w, h]`.
+scale: thousandths. key: `[x, y, scale]`. along: list of `[x, y]`. expand: list of `[x, y, w, h]`.
 
 ## Execution Behavior
 
@@ -23,13 +25,15 @@ along: list of `[x, y]`. expand: list of `[x, y, w, h]`.
 6. along: step is the straight distance; as many as fit in from .. to, at most n, around its middle.
 7. expand: each side moves by t towards the middle of the gap, or towards the edge of the screen.
 8. room: the shape hides one point of the source. Its edge becomes the nearest lines u = n q and v = n q around that point, leaving out a line nearer than
-   a quarter q, which passes below the shape. s and t go evenly between left and right line at that height, upper and lower line at that place, never
-   inside the shape's own edges.
+   a quarter q, which passes below the shape. s and t go evenly between left and right line at that height, upper and lower line at that place.
+9. scale: the picture of the cell around u, v, measured across in four directions (0, 45, 90, 135 degrees), each divided by size; the smallest, at most 1.
+10. key: the room's cell across and down, divided by pw and ph, the smaller one, at most 1. Then the largest key that lies whole inside the edge: at each size
+   five places from its own towards the middle row, as far as 0.9 of the free height of its row; if none fits, 0.95 of the size.
 
 ## Rules
 
 - No line breaks; slope and second derivative have no jump; every place has one way back.
-- Keys, icons and letters keep their size and stay upright; only their distance changes.
+- Icons and keys are never deformed and never larger than normal; their size follows the quantum around them. They stay upright.
 - The last line of a page held with two hands is the thumb's circle.
 
 ## Translate

@@ -53,12 +53,14 @@ The two families of lines are congruences: they fill the screen, never meet insi
     Manifold.stress(map, x, y)              T_xx, T_xy, T_yy and the energy |grad|^2 / 2 at a place (1 on a flat page)
     Manifold.arc(points)                    the circle on which a thumb turned; as a round shape its edge is the LAST LINE of the page (11:17)
     Manifold.along(arc, step, n)            places for controls on that line, within the thumb's reach
-    Manifold.expand(shapes, screen, t)      shapes that stretch into the room beside them, keys keep their size (11:15)
+    Manifold.expand(shapes, screen, t)      shapes that stretch into the room beside them; no key gets larger (11:15)
     Manifold.fill(map, shape, q)            a shape that takes the empty room up to the nearest lines (11:18); places for its keys
+    Manifold.key(at, edge, ...)             a key in that room: its centre and its scale, at most 1 (11:26)
     Manifold.beside(shapes, screen, room)   the map before: rows stay straight; nil when the shapes leave less than a tenth of the width
     Manifold.source(cx, cy, R, m, cut)      the map above; cut: the direction (radians) in which the two sides meet
     Manifold.centre(w, h, ink)              the centre of mass of a picture, ink(x, y) = how dark pixel x, y is (0 .. 1); nil if empty
     Manifold.place(map, u, v, cx, cy)       where the upper left corner of a picture with this centre goes, in whole pixels
+    Manifold.scale(map, u, v, size)         how large an icon is there: its quantum against the normal one, at most 1; never deformed
     Manifold.at(map, x, y)                  { N, bits, leak } at a place of the screen, nil outside
     Manifold.line(map, axis, c)             at(t) -> x, y: the picture of u = c (axis "u") or v = c ("v")
     Manifold.circle(cx, cy, r)              at(t) -> x, y, t = length on it: the flat plane in polar coordinates, r whole quanta
@@ -496,7 +498,7 @@ function Manifold.along(arc, step, n)
 end
 
 --- Shapes that stretch into the free room beside them: t = 0 as they are, t = 1 up to each other and to the edges of the screen.
--- Returns the new shapes and key(i, x, y): where a key of shape i whose centre was at x, y stands now. Keys keep their size.
+-- Returns the new shapes and key(i, x, y): where a key of shape i whose centre was at x, y stands now.
 function Manifold.expand(shapes, screen, t)
     local order, out = {}, {}
     for i = 1, #shapes do order[i] = i end
@@ -516,7 +518,7 @@ end
 
 --- A shape that takes the empty room around it: its edge becomes the nearest lines of the grid (masih, 2026-12-31).
 -- A shape hides one point of the source, so it lies in one cell of the grid; the picture of that cell is the shape's own room.
--- Returns at(s, t) -> x, y for s, t in 0 .. 1: evenly between the lines left and right, above and below, so keys only move apart;
+-- Returns at(s, t) -> x, y for s, t in 0 .. 1: evenly between the lines left and right, above and below;
 -- the edge as a closed way { {x, y}, ... }; and the lines { u0, u1, v0, v1 }.
 function Manifold.fill(map, shape, q)
     local o = map.bounds
@@ -559,13 +561,43 @@ function Manifold.fill(map, shape, q)
     return function(s, t)
         local x, y = shape.x + s * shape.w, shape.y + t * shape.h
         for _ = 1, 8 do
-            local a, b = math.min(shape.x, on(ly, lx, y)), math.max(shape.x + shape.w, on(ry, rx, y)) -- never less than it had
+            local a, b = on(ly, lx, y), on(ry, rx, y)
             x = a + s * (b - a)
-            a, b = math.min(shape.y, on(tx, ty, x)), math.max(shape.y + shape.h, on(bx, by, x))
+            a, b = on(tx, ty, x), on(bx, by, x)
             y = a + t * (b - a)
         end
         return x, y
     end, edge, { u0, u1, v0, v1 }
+end
+
+--- A key in that room (masih, 2026-12-31, 11:26: keys follow the rule of the icons): column i of `cols`, row j of `rows` (from 1), w * h its normal
+-- size, pw * ph the normal distance of two keys. Returns its centre and its scale: how much the room around it is squeezed, at most 1, and
+-- small enough that the whole key lies inside the edge.
+function Manifold.key(at, edge, i, j, cols, rows, w, h, pw, ph)
+    local s, t, ds, dt = (i - 0.5) / cols, (j - 0.5) / rows, 0.5 / cols, 0.5 / rows
+    local x, y = at(s, t)
+    local ax, ay = at(s - ds, t) local bx, by = at(s + ds, t)
+    local cx, cy = at(s, t - dt) local dx, dy = at(s, t + dt)
+    local k = math.min(1, math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) / pw, math.sqrt((dx - cx) ^ 2 + (dy - cy) ^ 2) / ph)
+    local function inside(px, py)
+        local c = false
+        for e = 1, #edge do
+            local a, b = edge[e], edge[e % #edge + 1]
+            if (a[2] > py) ~= (b[2] > py) and px < (b[1] - a[1]) * (py - a[2]) / (b[2] - a[2]) + a[1] then c = not c end
+        end
+        return c
+    end
+    -- the largest key that fits: it may first move towards the middle of the room, as far as its row leaves free
+    local way = t < 0.5 and 1 or t > 0.5 and -1 or 0
+    for _ = 1, 60 do
+        local a, b, free = k * w / 2, k * h / 2, math.max(0, ph - k * h) * 0.9
+        for m = 0, 4 do
+            local c = y + way * free * m / 4
+            if inside(x - a, c - b) and inside(x + a, c - b) and inside(x - a, c + b) and inside(x + a, c + b) then return x, c, k end
+        end
+        k = k * 0.95
+    end
+    return x, y, k
 end
 
 -- One source with a soft core: far away as Manifold.source, but no direction is missing and the middle is smooth as well.
@@ -631,6 +663,20 @@ function Manifold.place(map, u, v, cx, cy)
     local x, y = u, v
     if map then x, y = map:toScreen(u, v) end
     if x then return math.floor(x - cx + 0.5), math.floor(y - cy + 0.5) end
+end
+
+--- How much smaller or larger an icon has to be at u, v: its quantum there against the normal one (masih, 2026-12-31, 11:25: icons are never
+-- deformed, but their size follows the grid around their point). `size` is what the icon takes in the source. The smallest stretch of that
+-- cell, over four directions, so the icon stays inside it; never more than 1, the size on a flat page.
+function Manifold.scale(map, u, v, size)
+    if not map then return 1 end
+    local least, r, d = 1, size / 2, size / 2 * math.sqrt(0.5)
+    for _i, p in ipairs{ { r, 0 }, { d, d }, { 0, r }, { -d, d } } do
+        local x1, y1 = map:toScreen(u - p[1], v - p[2])
+        local x2, y2 = map:toScreen(u + p[1], v + p[2])
+        if x1 and x2 then least = math.min(least, math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) / size) end
+    end
+    return least
 end
 
 function Manifold.line(map, axis, c)
