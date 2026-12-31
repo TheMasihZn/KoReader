@@ -92,7 +92,7 @@ end
 ---------------------------------------------------------------- the lines
 
 --- What stands on one screen. A corridor has its own (apps/kos/corridor.lua).
-function Grid.fresh() return { points = {}, order = {}, at = 0, kept = {} } end
+function Grid.fresh() return { points = {}, order = {}, at = 0, kept = {}, seen = {} } end -- seen: the pixels of the dots that are painted
 Grid.now = Grid.fresh()
 local MOST = 500 -- the oldest makes room for the newest
 
@@ -119,12 +119,11 @@ function Grid.point(bb, x, y, signs)
         if math.abs(o[1] - p[1]) < close and math.abs(o[2] - p[2]) < close then points[k] = nil end
     end
     local key = math.floor(p[1]) * 65536 + math.floor(p[2])
-    if not points[key] then
-        local at = Grid.now.at % MOST + 1
-        Grid.now.at = at
-        if order[at] then points[order[at]] = nil end
-        order[at] = key
-    end
+    local at = Grid.now.at % MOST + 1
+    Grid.now.at, p.at = at, at
+    local old = order[at] and points[order[at]]
+    if old and old.at == at then points[order[at]] = nil end -- one that was painted again since then has a newer number
+    order[at] = key
     points[key] = p
 end
 
@@ -255,12 +254,16 @@ function Grid.draw(out, ground, page, r)
         plain = require("apps/kos/ui/sky").turned(page) and 0 or 0xFFFFFF
         ink = 0xFFFFFF - plain
     end
+    local seen = Grid.now.seen -- beside the part that is new the dots of before are still there
+    for at in pairs(seen) do
+        local x, y = at % w, floor(at / w)
+        if x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h then seen[at] = nil end
+    end
     local function bare(x, y)
         if x < 0 or y < 0 or x >= w or y >= h then return true end
         local c = o[y * os + x]
         local s = plain and bit.bor(band(c, 0xFF000000), plain) or g[y * gs + x]
-        -- beside the part that is new the dots of before are still there
-        return c == s or (x < r.x or y < r.y or x >= r.x + r.w or y >= r.y + r.h) and c == bit.bor(band(s, 0xFF000000), ink)
+        return c == s or seen[y * w + x] and c == bit.bor(band(s, 0xFF000000), ink)
     end
     local function same(now, before) -- a dot may lie there meanwhile
         return now == before or plain and band(before, 0xFFFFFF) == plain and band(now, 0xFFFFFF) == ink
@@ -330,6 +333,7 @@ function Grid.draw(out, ground, page, r)
             local px, py = out:getPhysicalCoordinates(p[1] + dx, p[2] + dy)
             if px >= r.x and py >= r.y and px < rX and py < rY then
                 local at_ = py * os + px
+                seen[py * w + px] = true
                 o[at_] = bit.bor(band(plain and o[at_] or g[py * gs + px], 0xFF000000), ink)
             end
         end end
