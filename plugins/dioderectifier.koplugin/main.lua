@@ -12,7 +12,7 @@ local _ = require("gettext")
 
 local App = WidgetContainer:extend{ name = "dioderectifier", is_doc_only = false }
 
-local FRAMES = 40 -- Play draws the curves in this many steps
+local SWEEP = 5 -- seconds in which Play draws the curves
 local values = DiodeRectifier.defaults()
 
 local function make()
@@ -20,9 +20,10 @@ local function make()
     return { r = r, shown = #r.t, summary = DiodeRectifier.summary(r, values) }
 end
 
-local function advance(sim)
+local function advance(sim, dt)
     local n = #sim.r.t
-    sim.shown = sim.shown >= n and 1 or math.min(n, sim.shown + math.ceil(n / FRAMES))
+    sim.at = sim.shown >= n and 1 or math.min(n, math.max(sim.at or 1, sim.shown) + n * dt / SWEEP)
+    sim.shown = math.floor(sim.at)
 end
 
 --- Two plots above each other: voltages (y 0.5 to 1) and current (y 0 to 0.42).
@@ -80,9 +81,9 @@ function App:launchApp()
         id = "dioderectifier",
         title = _("Diode rectifier"), make = make, advance = advance, scene = scene, formulas = formulas,
         params = params, values = values, changed = function() return make() end,
-        keep = function(sim) return { shown = sim.shown } end, -- the curves follow from the settings
-        again = function(sim, data) sim.shown = math.max(1, math.min(#sim.r.t, math.floor(data.shown))) end,
-        export = function(sim) return LatexArt.tikz(scene(sim)) end, fps = 8,
+        keep = function(sim) return { shown = sim.shown, at = sim.at } end, -- the curves follow from the settings
+        again = function(sim, data) sim.shown = math.max(1, math.min(#sim.r.t, math.floor(data.shown))) sim.at = tonumber(data.at) end,
+        export = function(sim) return LatexArt.tikz(scene(sim)) end, paper = 8,
     }
 end
 

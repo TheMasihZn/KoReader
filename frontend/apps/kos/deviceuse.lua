@@ -91,7 +91,7 @@ end
 function DeviceUse.disc(x, y) return x * math.sqrt(1 - y * y / 2), y * math.sqrt(1 - x * x / 2) end
 
 --- An unbroken line, w wide.
-local function line(p, spots, w, colour)
+function DeviceUse.line(p, spots, w, colour)
     local x, y
     for _i, o in ipairs(spots) do
         if x then
@@ -101,6 +101,8 @@ local function line(p, spots, w, colour)
         x, y = o[1], o[2]
     end
 end
+
+local line = DeviceUse.line
 
 function DeviceUse.paint(p, spot, r, k, icon)
     local c, one = p.c, math.max(1, Style.dp(1))

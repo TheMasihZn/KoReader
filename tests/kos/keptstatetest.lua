@@ -59,7 +59,7 @@ package.loaded["apps/kos/simwindow"] = { open = function(p) o = p end }
 local function launch(id) local App = dofile("plugins/" .. id .. ".koplugin/main.lua") App.path = "plugins/" .. id .. ".koplugin" if App.init then App:init() end App:launchApp() end
 local function picture(sim) return Kept.text(o.formulas(sim)), o.scene(sim) end
 local changes = {
-    pendulums = { n = 2, g = 1.62, angle = -40 }, lightlab = { slits = 1, per_frame = 77 }, bodies = { pace = 2 },
+    pendulums = { n = 2, g = 1.62, angle = -40 }, lightlab = { slits = 1, per_second = 77 }, bodies = { pace = 2 },
     dice = { die = "Loaded: likes the 6", last = 10 }, dioderectifier = {}, music = { piece = "Shur", tempo = 95, A4 = 432 },
 }
 for id, new in pairs(changes) do
@@ -74,7 +74,7 @@ for id, new in pairs(changes) do
             elseif spec.key == "piece" then sim = Kept.start(o, { values = { piece = new.piece } }) end
         end
     end
-    if id == "music" then sim = o.make() sim.t = 7.25 else for _i = 1, 30 do o.advance(sim) end end
+    if id == "music" then sim = o.make() sim.t = 7.25 else for _i = 1, 30 do o.advance(sim, 1 / 60) end end
     local values = {} for k, v in pairs(o.values) do values[k] = v end
     local lines, scene = picture(sim)
     local record = Kept.leave(o, sim)
@@ -87,7 +87,7 @@ for id, new in pairs(changes) do
     local lines2, scene2 = picture(sim)
     check(lines == lines2, id .. ": the same formulas")
     if id ~= "pendulums" then check(same(scene.shapes, scene2.shapes), id .. ": the same picture") end -- drawing a pendulum adds to its path
-    if id ~= "music" then o.advance(sim) check(true, id .. " goes on") end
+    if id ~= "music" then o.advance(sim, 1 / 60) check(true, id .. " goes on") end
     -- a moment of other settings, or a broken one, is not used
     record.sign, record.values = "other", {}
     launch(id) check(pcall(Kept.start, o, record), id .. ": another moment is left out")

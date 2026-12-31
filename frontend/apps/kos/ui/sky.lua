@@ -111,6 +111,17 @@ function Sky.pure(bb, x, y, w, h)
     kernel.shade(bb, x, y, w, h, 1)
 end
 
+local alone -- true while Sky.only runs
+
+--- Shows a part of the page at once, for whoever knows that nothing else has changed: a simulation sixty times a second. On a large phone the
+-- whole page costs three times as much as its picture. Everything else goes the usual way, where Android gets the whole page.
+function Sky.only(fb, x, y, w, h)
+    alone = true
+    local ok, err = pcall(fb.refreshUI, fb, x, y, w, h)
+    alone = nil
+    if not ok then error(err, 0) end
+end
+
 local function wrap(fb)
     -- a laptop: the part that changed
     if fb._render then
@@ -124,14 +135,22 @@ local function wrap(fb)
             return render(self, shown, x, y, w, h)
         end
     end
-    -- Android: always the whole window
+    -- Android: always the whole window, except for Sky.only
     if fb._updateWindow then
-        local update = fb._updateWindow
+        local update, refresh, part = fb._updateWindow, fb.refreshUIImp, nil
+        function fb:refreshUIImp(x, y, w, h, d)
+            part = alone and { x, y, w, h }
+            local ok, err = pcall(refresh, self, x, y, w, h, d)
+            part = nil
+            if not ok then error(err, 0) end
+        end
         function fb:_updateWindow()
             local page = self.full_bb or self.bb
             if not Sky.active() or not rgb32(page) then return update(self) end
+            local fresh = not shown or shown.w ~= page.w or shown.h ~= page.h
             shown = buffer(shown, page)
-            put(shown, page, 0, 0, page.w, page.h)
+            if part and not fresh then put(shown, page, page:getPhysicalRect(page:getBoundedRect(unpack(part))))
+            else put(shown, page, 0, 0, page.w, page.h) end
             local own = self.full_bb
             self.full_bb = shown
             local ok, err = pcall(update, self)
@@ -148,6 +167,8 @@ local function wrap(fb)
         out:free()
     end
 end
+
+Sky.wrap = wrap
 
 local function night(Device)
     if not Device.screen.night_mode then Device.screen:toggleNightMode() end

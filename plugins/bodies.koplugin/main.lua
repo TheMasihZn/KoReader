@@ -14,7 +14,7 @@ local Bodies = WidgetContainer:extend{ name = "bodies", is_doc_only = false }
 local STARTS = { _("Figure of eight"), _("Triangle"), _("Masses 3, 4, 5"), _("Inner planets"), _("Cloud") }
 local KEYS = { "eight", "triangle", "burrau", "planets", "cloud" }
 local cfg = { start = STARTS[1], n = 3, heavy = 1, fast = 1, pace = 1 }
-local TRAIL = 160 -- pictures
+local TRAIL, MARK = 160, 1 / 12 -- so many points, one after each MARK of a second
 
 local function key()
     for i, name in ipairs(STARTS) do if name == cfg.start then return KEYS[i] end end
@@ -28,18 +28,21 @@ local function make()
     return s
 end
 
-local function advance(s)
-    s.behind = not s:advance(s.pace * cfg.pace)
+local function advance(s, dt)
+    s.behind = not s:advance(s.pace * cfg.pace * dt / MARK)
+    s.since = (s.since or MARK) + dt
+    local mark = s.since > MARK - 1e-9
+    if mark then s.since = 0 end
     local far = 0
     for i = 1, s.n do
         local trail = s.trails[i]
-        trail[#trail + 1] = { s.x[i], s.y[i] }
+        trail[mark and #trail + 1 or #trail] = { s.x[i], s.y[i] } -- between two marks the last point goes along with the body
         if #trail > TRAIL then table.remove(trail, 1) end
         far = math.max(far, math.sqrt(s.x[i] ^ 2 + s.y[i] ^ 2))
     end
     -- who is thrown out is followed for a while; then the picture stays with the others
     local want = math.max(s.reach * 1.25, math.min(far * 1.15, s.reach * 5))
-    s.view = s.view + (want - s.view) * 0.15
+    s.view = s.view + (want - s.view) * (1 - 0.85 ^ (dt / MARK))
 end
 
 local function scene(s)
@@ -63,7 +66,7 @@ local params = {
     { key = "n", name = _("Bodies"), options = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 } },
     { key = "heavy", name = _("First body, times its mass"), open = true, from = 0.1, to = 10, min = 0.001, max = 1000 },
     { key = "fast", name = _("All speeds, times"), min = 0, max = 2, step = 0.01 },
-    { key = "pace", name = _("Time in each picture, times"), open = true, from = 0.1, to = 10, min = 0.01, max = 20 },
+    { key = "pace", name = _("Speed of time, times"), open = true, from = 0.1, to = 10, min = 0.01, max = 20 },
 }
 
 local function changed(_s, what)
@@ -85,7 +88,7 @@ function Bodies:launchApp()
         make = make, advance = advance, scene = scene, formulas = formulas,
         params = params, values = cfg, changed = changed,
         export = function(s) return LatexArt.tikz(scene(s)) end,
-        fps = 12,
+        paper = 12,
     }
 end
 

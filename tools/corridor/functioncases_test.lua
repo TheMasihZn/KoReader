@@ -280,6 +280,16 @@ function STEPS.seekBar()
     return { pageAt = SeekBar.pageAt, mark = function(...) return { SeekBar.mark(...) } end }
 end
 
+function STEPS.pictureRate()
+    local was = package.loaded["ui/time"]
+    package.loaded["ui/time"] = was or {} -- only the clock needs it
+    local Pictures = require("apps/kos/ui/pictures")
+    package.loaded["ui/time"], package.loaded["apps/kos/ui/pictures"] = was, nil
+    local function near(x) return tonumber(("%.6f"):format(x)) end
+    return { rate = Pictures.rate, mean = function(...) return near(Pictures.mean(...)) end,
+        due = function(...) local n, open = Pictures.due(...) return { n, near(open) } end }
+end
+
 function STEPS.timeBar()
     local stub, was = setmetatable({}, { __index = function() return function() return {} end end }), {}
     local parts = { device = { screen = stub }, ["ui/widget/container/inputcontainer"] = { extend = function(_, o) return o end } }

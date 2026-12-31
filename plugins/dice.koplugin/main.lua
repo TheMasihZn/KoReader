@@ -12,7 +12,7 @@ local _ = require("gettext")
 local App = WidgetContainer:extend{ name = "dice", is_doc_only = false }
 
 local NAMES = { fair = _("Fair"), loaded = _("Loaded: likes the 6"), sticky = _("Sticky: likes to repeat"), own = _("My own rolls") }
-local cfg = { die = NAMES.fair, bias = 0.1, last = 100, speed = 5 }
+local cfg = { die = NAMES.fair, bias = 0.1, last = 100, per_second = 25 }
 local seed = os.time() % 1000000
 
 local function kind() for id, name in pairs(NAMES) do if name == cfg.die then return id end end end
@@ -80,10 +80,15 @@ local params = {
     { key = "die", name = _("Die"), options = { NAMES.fair, NAMES.loaded, NAMES.sticky, NAMES.own } },
     { key = "last", name = _("Look at the last"), options = Dice.WINDOWS },
     { key = "bias", name = _("How unfair"), min = 0, max = 1, step = 0.01 },
-    { key = "speed", name = _("Rolls in each picture"), open = true, from = 1, to = 1000, min = 1, max = 5000 },
+    { key = "per_second", name = _("Rolls per second"), open = true, from = 1, to = 5000, min = 1, max = 25000 },
 }
 
-local function advance(d) if d.die ~= "own" then d:roll(math.floor(cfg.speed)) end end
+local function advance(d, dt)
+    if d.die == "own" then return false end
+    local due = (d.due or 0) + cfg.per_second * dt -- a part of a roll waits for the next picture
+    d.due = due % 1
+    if due >= 1 then d:roll(math.floor(due)) end
+end
 
 local function write(text)
     local f = io.open(file(), "ab")
@@ -116,13 +121,16 @@ function App:launchApp()
         id = "dice",
         title = _("Dice"),
         make = make, advance = advance, scene = scene, formulas = formulas,
-        step = function(d) if d.die ~= "own" then d:roll(1) end end,
+        step = function(d, frame) -- to the next roll
+            local n = d.n
+            while d.die ~= "own" and d.n == n do frame() end
+        end,
         params = params, values = cfg,
         changed = function(_d, key) if key == "die" or key == "bias" then return make() end end,
         export = function(d) return LatexArt.tikz(scene(d)) end,
         actions = buttons(),
         keep = function(d) if d.die ~= "own" then return require("apps/kos/keptstate").pack(d) end end, -- own rolls have their file
-        fps = 5,
+        paper = 5,
     }
 end
 

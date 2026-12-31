@@ -267,6 +267,8 @@ local steps = {
         local p1 = wall.sheets[1]
         throw(p1, 1 / 2, 1500)
         check(wall:sheet(p1.id) and wall.live[p1.id], "slowly made smaller it stays open")
+        check(wall.outside, "one looks outward then")
+        wall:back()
         throw(p1, 2, 1500)
         check(wall:sheet(p1.id) and not wall.full and not wall.over, "slowly opened it is only a lens")
         wall.lens, wall.over = nil, true
