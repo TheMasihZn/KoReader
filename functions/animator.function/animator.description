@@ -6,7 +6,7 @@ animation uses the same Animator, so nothing is there twice. Same day, later: th
 100 % readable; noise that spreads in two dimensions by Fourier's equation of heat; it is the only animation; animations are formulas that anybody can add.
 
 - Kind: code
-- Code: frontend/apps/kos/animator.lua, frontend/apps/kos/animations.lua, plugins/animator.koplugin/main.lua, tools/animator.lua, tests/kos/animatortest.lua, tools/windowTests/animator.lua
+- Code: frontend/apps/kos/animator.lua, frontend/apps/kos/animatedtext.lua, frontend/apps/kos/animations.lua, plugins/animator.koplugin/main.lua, tools/animator.lua, tests/kos/animatortest.lua, tools/windowTests/animator.lua
 - Uses: functions/letters.function (the letters, their groups, the lasso)
 - Other animations: functions/formulaField.function
 - Used by: the program Animator; the boot animation of UniOS (IntellijCommunityAndroid, motion/src/main/assets/fire.record, functions/motto.function)

@@ -972,7 +972,21 @@ function TouchMenu:onMenuHold(item, text_truncated)
 
     local help_text = item.help_text_func and item.help_text_func(self) or item.help_text
     if help_text then
-        UIManager:show(InfoMessage:new{ text = help_text, })
+        local Docs = require("apps/kos/docs")
+        if not Docs.sourceOf(item.callback) then
+            UIManager:show(InfoMessage:new{ text = help_text, })
+            return true
+        end
+        UIManager:show(require("ui/widget/confirmbox"):new{
+            text = help_text, ok_text = _("Docs"), cancel_text = _("Close"),
+            ok_callback = function() self:closeMenu() Docs.openFor(item.callback) end,
+        })
+        return true
+    end
+    local about = item.callback or item.sub_item_table_func or item.checked_func or item.sub_item_table and item.sub_item_table[1] and item.sub_item_table[1].callback
+    if about then -- UniOS: the page about it
+        self:closeMenu()
+        require("apps/kos/docs").openFor(about)
         return true
     end
 

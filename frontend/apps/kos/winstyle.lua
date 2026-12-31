@@ -648,7 +648,8 @@ function Style.panel()
         local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y, Style.dp(10))
         local Motion = package.loaded["apps/kos/ui/motion"]
         if h and Motion then Motion.hit(h, ges) end -- what opens now grows out of it
-        if h and h[kind] then h[kind]() end
+        if h and h[kind] then h[kind]()
+        elseif h and kind == "hold" and h.tap then require("apps/kos/docs").openFor(h.tap) end
         return h ~= nil or self.takes_all == true
     end
     function Panel:onPanelTap(_, ges) return self:_touch(ges, "tap") end
@@ -781,6 +782,10 @@ function Style.appMenu(app, after)
             button(_("Change icon"), function()
                 if after then after("open") end
                 require("apps/kos/appicons").editApp(app)
+            end),
+            button(_("Docs"), function()
+                if after then after("open") end
+                require("apps/kos/docs").openApp(app)
             end),
             button(_("About this app"), function()
                 UIManager:show(require("ui/widget/infomessage"):new{

@@ -17,6 +17,7 @@ snapshot,snapshot,Snapshot,text ide inside,md,What changed since the last snapsh
 prompt,prompt,Prompt,text ide inside,md,A text for an assistant
 q,qnote,Q note,text ide inside,md,"What a level of Q holds: @prompt, @csv, @tsv, @latex and @md parts"
 tex latex ltx,latex,LaTeX,app:latexview text ide,tex,A text with formulas
+md markdown,markdown,Document,app:docs text ide android,md,"Text with headings, tables, code and animated text"
 csv tsv,sheet,Table,app:sheets text ide,csv,Every table; the name says what is in it
 xlsx,sheet,Excel workbook,app:sheets android,,A table from Excel
 json jsonl ndjson geojson,json,JSON,app:jsonview text ide,json,Structured data

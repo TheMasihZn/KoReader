@@ -1,0 +1,13 @@
+Makes one .md page for every part of the system, with its whole source code in it, and shows it from any menu.
+
+Why: masih, 2026-12-31: a beautiful .md viewer like IntelliJ's; a folder docs where IntelliJ can reach it, with all chats and records of everything; a right click
+on any menu opens the page of that part, and the page holds the source code, so that another AI can make the same part from it; one main document in which
+the system opens, and the fonts that are animated are made in this pipeline.
+
+- Kind: code
+- Code: tools/docs.py, frontend/apps/kos/docs.lua, frontend/apps/kos/docpage.lua, frontend/apps/kos/markdown.lua, plugins/docs.koplugin/main.lua, tests/kos/markdowntest.lua, tools/windowTests/docs.lua
+- Uses: functions/animator.function (frontend/apps/kos/animatedtext.lua burns the texts of an ```animation block)
+- Used by: a long press on a menu item, a button or a drawn part without a long press of its own; the start of UniOS
+- Main document: doc/UniOS.md
+- Translations: none yet
+- Check: python3 tools/docs.py --cases; luajit tests/kos/markdowntest.lua; DOCS_ZIP=<docs.zip> KO_RUN=<koreader-linux> tools/windowTests/run.sh docs

@@ -1,0 +1,9 @@
+["a/b/X.kt", "a/b/Y.kt", "c/d.lua"]
+[]
+"The pages.\n\nMore about them."
+"One line\nand one more"
+""
+"```\na = 1\n```\n"
+"````\n```lua\na\n```\n````\n"
+"Doc pages"
+"From the end"

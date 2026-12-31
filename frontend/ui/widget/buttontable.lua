@@ -1,6 +1,7 @@
 local Blitbuffer = require("ffi/blitbuffer")
 local Button = require("ui/widget/button")
 local Device = require("device")
+local UIManager = require("ui/uimanager")
 local FocusManager = require("ui/widget/focusmanager")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local LineWidget = require("ui/widget/linewidget")
@@ -65,6 +66,16 @@ function ButtonTable:_naturalWidth()
     most = math.ceil(most / Quantum.px()) * Quantum.px()
     -- they do not fit beside each other at that width: then they share the row, as in a dialog
     return most * columns + self.sep_width * (columns - 1) <= self.width and most or nil
+end
+
+--- UniOS: a long press on a button that has none of its own opens the page about it (apps/kos/docs.lua). A menu goes away first.
+function ButtonTable:_docs(entry)
+    local open = require("apps/kos/docs").hold(entry.callback)
+    return open and function()
+        local menu = self.show_parent
+        if menu and menu.buttontable == self and menu.dismissable and not menu._added_widgets then UIManager:close(menu) end
+        open()
+    end
 end
 
 function ButtonTable:init()
@@ -152,7 +163,7 @@ function ButtonTable:init()
                     end
                     btn_entry.callback()
                 end,
-                hold_callback = btn_entry.hold_callback,
+                hold_callback = btn_entry.hold_callback or style and self:_docs(btn_entry) or nil,
                 key_bindings = btn_entry.key_bindings,
                 hold_key_bindings = btn_entry.hold_key_bindings,
                 allow_hold_when_disabled = btn_entry.allow_hold_when_disabled,

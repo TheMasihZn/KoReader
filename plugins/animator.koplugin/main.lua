@@ -5,6 +5,7 @@ the one that tools/motto.py in IntellijCommunityAndroid writes). File: <home>/an
 Fire is the animation of UniOS and the first choice. Others are .formulas files in <Q>/formulas (apps/kos/formulafield.lua), made in IntelliJ or
 anywhere; they are seen only when they are chosen here.
 ]]
+local AnimatedText = require("apps/kos/animatedtext")
 local Animator = require("apps/kos/animator")
 local Blitbuffer = require("ffi/blitbuffer")
 local Field = require("apps/kos/formulafield")
@@ -94,36 +95,10 @@ local function burn()
     return Animator.fire(cfg.n, cfg.heat)
 end
 
---- A letter, or an Arabic word, as shapes with 100 to the em. The ones of a text are often the same.
-local glyphs = {}
-local function glyph(word)
-    if glyphs[word] then return glyphs[word] end
-    local IconFont = require("apps/kos/iconfont")
-    local Font, EDGE = require("ui/font"), 24
-    local face = Font:getFace("tfont", math.floor(96 * 20 / Font:getFace("tfont", 20).size)) -- 96 pixels on every screen
-    local t = require("ui/widget/textwidget"):new{ text = word, face = face, fgcolor = Blitbuffer.COLOR_WHITE, padding = 0 }
-    local size, base = t:getSize(), t:getBaseline()
-    local em = face.size
-    local w, h, ink = size.w + 2 * EDGE, size.h + 2 * EDGE, {}
-    local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-    t:paintTo(bb, EDGE, EDGE)
-    t:free()
-    for y = 0, h - 1 do for x = 0, w - 1 do ink[y * w + x] = bb:getPixel(x, y):getColor8().a / 255 end end
-    bb:free()
-    local out = { wide = size.w * 100 / em }
-    for _i, ring in ipairs(IconFont.outline(ink, w, h)) do
-        local r = IconFont.simplify(ring, 0.15)
-        for i = 1, #r, 2 do r[i], r[i + 1] = (r[i] - EDGE) * 100 / em, (r[i + 1] - EDGE - base) * 100 / em end
-        if #r >= 6 then out[#out + 1] = r end
-    end
-    glyphs[word] = out
-    return out
-end
-
 --- What is shown: typed text, or letters as apps/kos/letters.lua writes them.
 local function written(s, text, kind)
     local doc
-    if kind == "letters" then doc = Letters.read(text) else doc = Letters.set(text, glyph, LatexArt.unicode) end
+    if kind == "letters" then doc = Letters.read(text) else doc = Letters.set(text, AnimatedText.glyph, LatexArt.unicode) end
     if not doc then return false end
     s.text, s.kind, s.doc = text, kind, doc
     s.picked, s.turn, s.view, s.picture = nil, nil, nil, nil
@@ -148,30 +123,13 @@ end
 
 ---------------------------------------------------------------- the picture
 
---- Lines as a mask: white where they are.
-local function mask(s, w, h, more, set)
-    local svg = Letters.svg(s.doc, w, h, s.view, more, set)
-    local bb = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-    local image = require("ui/renderimage"):renderSVGImageDataWithCRengine(svg, #svg, w, h)
-    if image then
-        bb:blitFrom(image, 0, 0, 0, 0, w, h) -- black on white
-        image:free()
-        bb:invertRect(0, 0, w, h)
-    end
-    return bb
-end
-
 --- Both masks, made again only when the letters, the choice, the line or the room is another.
 local function picture(s, w, h)
     local p = s.picture
     if p and p.w == w and p.h == h and p.px == cfg.outline then return p end
     if p then p.ink:free() p.edge:free() end
-    if not s.view or s.view.w ~= w or s.view.h ~= h then
-        local x0, y0, x1, y1 = Letters.box(s.doc)
-        local scale = math.min(w * 0.86 / math.max(1, x1 - x0), h * 0.86 / math.max(1, y1 - y0))
-        s.view = { w = w, h = h, scale = scale, x = w / 2 - (x0 + x1) / 2 * scale, y = h / 2 - (y0 + y1) / 2 * scale }
-    end
-    p = { w = w, h = h, px = cfg.outline, ink = mask(s, w, h, 0), edge = mask(s, w, h, cfg.outline, s.picked) }
+    if not s.view or s.view.w ~= w or s.view.h ~= h then s.view = AnimatedText.fit(s.doc, w, h) end
+    p = { w = w, h = h, px = cfg.outline, ink = AnimatedText.mask(s.doc, w, h, s.view, 0), edge = AnimatedText.mask(s.doc, w, h, s.view, cfg.outline, s.picked) }
     s.picture = p
     return p
 end
@@ -181,29 +139,9 @@ local function changed(s) -- the letters or the choice; the masks of before are 
     return true
 end
 
---- The line around the letters: always seen, and hotter where the fire is. From the paper to the secondary colour of the theme.
-local FLOOR = 0.3
-local function shades()
-    local dark = require("device").screen.night_mode
-    local hot, out = require("apps/kos/winstyle").palette(dark).opposite, {}
-    for i = 0, Animator.SHADES do
-        local c, a = {}, FLOOR + (1 - FLOOR) * i / Animator.SHADES
-        for j = 1, 3 do
-            local v = dark and 255 - hot[j] or hot[j] -- the finished picture is turned round at night
-            c[j] = math.floor(255 + (v - 255) * a + 0.5)
-        end
-        out[i] = Blitbuffer.ColorRGB32(c[1], c[2], c[3], 0xFF)
-    end
-    return out
-end
-
 local function scene(s)
     return { paint = function(bb, x, y, w, h)
-        local p, color = picture(s, w, h), shades()
-        Animator.show(s.player, w, h, math.max(2, math.floor(math.min(w, h) / s.player.fire.n / 3)), function(px, py, pw, ph, heat)
-            bb:colorblitFromRGB32(p.edge, x + px, y + py, px, py, pw, ph, color[heat])
-        end)
-        bb:colorblitFrom(p.ink, x, y, 0, 0, w, h, Blitbuffer.COLOR_BLACK) -- whole and on top: the letters can always be read
+        AnimatedText.draw(s.player, picture(s, w, h), bb, x, y, w, h)
         if s.lasso then
             for i = 3, #s.lasso, 2 do
                 local ax, ay, bx, by = s.lasso[i - 2], s.lasso[i - 1], s.lasso[i], s.lasso[i + 1]
