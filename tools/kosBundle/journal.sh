@@ -1,4 +1,5 @@
 #!/bin/sh
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # Change journal and restore points. Nothing here deletes or rewrites history.
 #   journal.sh note "what changed"      append a line with the current commit to doc/changeJournal.md
 #   journal.sh point name               tag the current commit as restore point kosRestore<name>

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Lossless .record header construct & centralized custom file-type detection for UniOS.
 

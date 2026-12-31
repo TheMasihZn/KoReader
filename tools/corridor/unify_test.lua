@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One KOReader (koreaderunify.lua) on real folders. Needs lfs, so run it with KOReader's own LuaJIT from the repo root:
   <koreader>/luajit tools/corridor/unify_test.lua <koreader>/libs/libkoreader-lfs.so

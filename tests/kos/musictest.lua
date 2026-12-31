@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Music as text (apps/kos/music.lua): reading, the changes and their inverses, MIDI there and back, the sound's frequencies.
     luajit tests/kos/musictest.lua            the cases of functions/musicLanguage.function too, when they are there

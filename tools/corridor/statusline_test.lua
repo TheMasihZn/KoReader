@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --- The pure part of apps/kos/statusline.lua. Run: luajit tools/corridor/statusline_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local S = require("apps/kos/statusline")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Dotted file versions. Every tracked file lives in a folder named after it, together with a change log:
 

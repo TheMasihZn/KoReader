@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Google Drive (Q) Workspace App for UniOS (`plugins/gdrive.koplugin`).
 

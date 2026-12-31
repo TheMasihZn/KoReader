@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Builds the capability directory: every module, app, REST route, protocol and library of UniOS, with what it
 does and what it exposes. Read by people (capabilities.md) and by the embedded model through MCP (capabilities.json,
 served by tools/gemmaBridge/mcp_capabilities.py). Run again whenever code changes; it is generated, never edited by hand.

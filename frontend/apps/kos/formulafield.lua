@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A .formulas file as an animation: each definition is computed in every cell of an n by n tensor, frame by frame (functions/formulaField.function).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The look and the line under lists: functions/uniosTheme.function and functions/seekBar.function.
     luajit tests/kos/skytest.lua

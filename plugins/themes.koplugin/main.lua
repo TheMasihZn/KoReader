@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Themes: a theme is a list of colours, and here each of them is chosen (apps/kos/theme.lua). A change is seen at once everywhere.
 ]]

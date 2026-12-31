@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One black-and-white vector icon for every app and every menu line of UniOS.
 

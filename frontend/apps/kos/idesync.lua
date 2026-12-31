@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 IntelliJ's settings on every device of a person (functions/ideSettings.function): how the editor behaves, keymaps, code styles,
 colours, templates, tools. They become keys of the settings file settings/intellij.lua, and apps/kos/qsettings.lua carries that like

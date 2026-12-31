@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The one executor: signals, their entropy, errors, what Android's side wrote (in memory, with stand-ins for the device)
 package.path = "frontend/?.lua;" .. package.path
 local files = {}

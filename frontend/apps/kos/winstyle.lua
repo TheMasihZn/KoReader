@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Windows 11 look of UniOS: colours, icons and a small drawing kit shared by the desktop
 (windesktop.lua), the taskbar (wintaskbar.lua), the Start menu (winstart.lua) and the title bar.

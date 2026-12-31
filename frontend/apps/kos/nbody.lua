@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 N bodies that pull each other (functions/nBody.function): two, three or more masses in a plane, without any formula for the
 path, because there is none for three. Pure: no screen, tested by tests/kos/nbodytest.lua.

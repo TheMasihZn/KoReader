@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Windows look for KOReader's full-screen lists of books and files: History, Favorites, the collections and the
 results of a file search. The list itself stays KOReader's Menu; this gives it

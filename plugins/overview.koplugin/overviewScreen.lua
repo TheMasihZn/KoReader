@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Overview home screen: a wallpaper, pinned apps (none by default), and one search field.
 

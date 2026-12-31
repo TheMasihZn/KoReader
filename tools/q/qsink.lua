@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Sink Q one level, from a shell, with KOReader and Q sync closed (spec: doc/qFractal.md).
 

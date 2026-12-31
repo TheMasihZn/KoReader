@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local M = dofile("frontend/apps/kos/settingsmap.lua")
 local function near(a,b) assert(math.abs(a-b)<1e-9, a.." vs "..b) end
 near(M.entropy({choices={1,2,3,4}}), 2); near(M.entropy({kind="toggle"}), 1)

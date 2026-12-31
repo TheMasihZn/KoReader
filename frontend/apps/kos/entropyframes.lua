@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Entropy frames: a chain of states, one page for each, turned over in KOReader's own page browser
 (functions/entropyFrames.function).

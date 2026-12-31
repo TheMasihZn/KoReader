@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for Q rules (qrules.lua): policy.tsv channels, NFC tags.tsv, the NFC mailbox record.
 Run by tools/corridor/test.lua:  dofile("tools/corridor/qrules_test.lua")(check)

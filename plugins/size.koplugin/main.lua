@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Size: the two controls of the quantum side by side, zoom and padding (apps/kos/ui/quantum.lua). The whole system follows when the finger rests.
 ]]

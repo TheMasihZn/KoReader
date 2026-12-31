@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # Q transport for Android (Termux) and Linux/macOS:
 #   * Lossless upload of local <storage>/Q + append-only ledger & update scripts to Google Drive Q
 #   * Async local download of new/updated files from Google Drive Q using parallel transfers + .qpart

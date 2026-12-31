@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """MCP server (stdio, JSON-RPC 2.0, one message per line) that lets the embedded model look up what exists in
 UniOS instead of guessing. Read-only: it serves capabilities.json and nothing else.
 

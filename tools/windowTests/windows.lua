@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 dofile(DIR .. "/pre.lua")
 do local D=require("document/credocument") function D:getEPubCFIFromXPointer() end end
 local U=require("ui/uimanager") local Reg=require("apps/kos/appregistry") local W=require("apps/kos/windows") local WS=require("apps/kos/workspace") local Event=require("ui/event") local Geom=require("ui/geometry") local time=require("ui/time")

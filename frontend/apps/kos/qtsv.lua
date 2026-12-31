@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 QTsv: tiny tab-separated tables in Q (glossary, references). First line is the header; each row
 is one line; a tab, newline or backslash inside a value is written as \t, \n or \\.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The program Cluster against a stand-in for the connections: devices, a program on all of them, what goes to and comes from others.
 -- CLUSTERLIVE=1 UNIOS_CLUSTER=<home of a running unios-cluster.jar>: the real thing.
 dofile(DIR .. "/pre.lua")

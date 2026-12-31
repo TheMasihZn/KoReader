@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Three fingers on a window: pull them together or apart to resize it, move them to move it.
 

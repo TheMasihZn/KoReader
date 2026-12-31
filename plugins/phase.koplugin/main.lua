@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Phase app: where the records of UniOS sit between t₀ (the first record) and t₋₀ (now), apps/kos/phase.lua.
 

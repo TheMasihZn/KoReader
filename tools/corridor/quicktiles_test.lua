@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for frontend/apps/kos/quicktiles.lua (Android quick settings tiles). Run by tools/corridor/test.lua:
     dofile("tools/corridor/quicktiles_test.lua")(check)

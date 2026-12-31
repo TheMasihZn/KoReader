@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Q emoji: short emoji strings that let a person see at a glance that two things are the same,
 like the emoji Telegram shows during a call.

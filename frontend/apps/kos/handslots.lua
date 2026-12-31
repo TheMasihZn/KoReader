@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Made by tools/handSlots.py, which says what is what. Do not change it here.
 return { groups = {
 {id="formula",n="فرمول بوت",e="Boot formula"},

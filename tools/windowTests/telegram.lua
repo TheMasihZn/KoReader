@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The app Telegram in the real UniOS, against a stand-in for Telegram (telegramStandIn.py): a bot is added with its key,
 -- paired, given commands, a file and trouble. run.sh starts the stand-in for this test.
 dofile(DIR .. "/pre.lua")

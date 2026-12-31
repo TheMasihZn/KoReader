@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for tools/corridor/standards_check.lua.  Run: texlua tools/corridor/standards_check_test.lua
 package.path = "tools/corridor/?.lua;" .. package.path
 local C = require("standards_check")

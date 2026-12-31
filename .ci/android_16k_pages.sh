@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # 16 KB memory pages (Android 15+): every LOAD segment of every native library must be
 # aligned to 16 KB, or the library cannot be mapped on a 16 KB-page phone (and Android shows
 # "not 16 KB compatible ... LOAD segment not aligned" for debuggable builds on any phone).

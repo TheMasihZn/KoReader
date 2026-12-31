@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local ADB = require("apps/kos/adb")
 local AppWindow = require("apps/kos/appwindow")
 local ButtonTable = require("ui/widget/buttontable")

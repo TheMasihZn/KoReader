@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local FolderFile = require("apps/kos/folderfile")
 local InfoMessage = require("ui/widget/infomessage")
 local UIManager = require("ui/uimanager")

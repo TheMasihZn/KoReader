@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Errors in timers, paintings and events leave UniOS running; the signals and their reasons are in the chronicle (apps/kos/executor.lua).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

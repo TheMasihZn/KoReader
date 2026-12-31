@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS's programs in fixed groups, drawn into any rectangle: Home (windesktop.lua) and every empty place use this list.
 

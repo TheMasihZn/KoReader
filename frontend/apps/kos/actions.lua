@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can
 call it by name.

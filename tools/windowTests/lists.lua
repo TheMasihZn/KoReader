@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- History as a window of the Windows look, and an app started from the Home search while another app is open.
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_win_controls", "bottom")

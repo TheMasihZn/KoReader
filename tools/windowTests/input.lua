@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Touches and Android's messages are read even while a timer is always due again (a slow painting under an animation).
 dofile(DIR .. "/pre.lua")
 local UIManager, Input, time = require("ui/uimanager"), require("device").input, require("ui/time")

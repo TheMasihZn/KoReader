@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- apps/kos/truth.lua: the code, paths, lists; then حق and two phones as processes of their own on this computer.
 -- In the folder of an unpacked koreader-linux with this source over it:  ./luajit <repository>/tests/kos/truthtest.lua <empty folder>
 require("setupkoenv")

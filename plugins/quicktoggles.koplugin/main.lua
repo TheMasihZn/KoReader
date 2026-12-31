@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Quick settings: Android notification-shade tiles for KOReader / kos features.
 

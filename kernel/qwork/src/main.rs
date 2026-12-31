@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! qwork <LuaJIT library> <memory in MB>
 //!
 //! A worker of the cluster (functions/cluster.function in the Android repository). It runs a Lua function that another

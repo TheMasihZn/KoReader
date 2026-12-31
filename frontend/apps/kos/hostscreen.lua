@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Screens that are not there: each one is a window of its own on the system of whoever looks (functions/hostWindows.function).
 

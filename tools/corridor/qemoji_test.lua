@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for Q emoji (qemoji.lua, emoji256.tsv) and QTree.contentText / stateHash / oneness.
 Run by tools/corridor/test.lua:  dofile("tools/corridor/qemoji_test.lua")(check)

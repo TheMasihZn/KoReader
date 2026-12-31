@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Settings by Time, Space and Energy (apps/kos/settingsmap.lua holds the list and the entropy order).
 Tap a head, tap a setting: choices and toggles change here; "event" settings open the classic dialog for it.

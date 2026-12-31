@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 package io.github.themasihzn.thoughts
 
 import com.intellij.ide.impl.ProjectUtil

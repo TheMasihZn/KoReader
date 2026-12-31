@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The language model inside this APK (`apps/kos/localmodel.lua`).
 

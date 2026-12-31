@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Reach keyboard: lays the keys out inside the area a thumb can reach, whatever its shape
 (masih 2026-12-23): a rectangle, a circle, or any outline the user drew (a polygon), even one

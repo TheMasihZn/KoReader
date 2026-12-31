@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The shared list of file types and what a tap does with it (apps/kos/filetypes, openfile, filehandlers).
 package.path = "frontend/?.lua;" .. package.path
 unpack = unpack or table.unpack

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tests/kos/entropyframestest.lua [file.pdf]
 package.path = "frontend/?.lua;" .. package.path
 local E = require("apps/kos/entropyframes")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The program Truth shares all files: the question at the first start, the first device becomes حق, an exchange with another حق, a
 -- device that is older takes the place of حق, and when the next exchange is due.
 dofile(DIR .. "/pre.lua")

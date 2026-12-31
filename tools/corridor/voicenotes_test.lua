@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- tools/corridor/voicenotes_test.lua: voice messages like Telegram's (apps/kos/voicenotes.lua)
 package.path = "frontend/?.lua;" .. package.path
 local fails, checks = 0, 0

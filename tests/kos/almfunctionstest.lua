@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Runs the examples of functions/{almAnswer,almGlance,almChronicle,newFiles}.function on the code.
 -- From the repository root: luajit tests/kos/almfunctionstest.lua   (--print shows the answers of the code)
 package.path = "frontend/?.lua;" .. package.path

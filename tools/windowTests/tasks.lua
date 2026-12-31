@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The Task manager: pretended processes of a phone, a limit set with the ruler, and that it reaches the process that keeps it.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

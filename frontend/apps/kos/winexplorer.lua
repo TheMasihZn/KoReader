@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Files dressed as the Windows 11 File Explorer, while the Windows look is on (setting kos_win_look).
 

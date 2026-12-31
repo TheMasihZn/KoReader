@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Plain HTTP in and out for the REST router: turns the text of one request into a router request, and the router's
 answer into the text of a response. The socket loop lives in the plugin; this part has no I/O so it can be tested.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The controls on a ball that is held at its middle, in a corner of the screen (masih, 2026-12-31 17:22): a finger turns it, and what was not
 under the hand comes under the hand; then it is tapped. A quarter of it is seen, so the table loses less room than to a square.

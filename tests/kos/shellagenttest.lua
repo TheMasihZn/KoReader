@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The model and the shell (apps/kos/shellguard.lua, shellagent.lua) on the cases of functions/shellAgent.function.
     luajit tests/kos/shellagenttest.lua [write]      write: makes the .output again; read the difference before you keep it

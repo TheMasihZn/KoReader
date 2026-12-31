@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Pipelines for the one input box. Text goes in, passes through small steps one after another, and the last
 step may send it somewhere (open an app, search, a Telegram bot).

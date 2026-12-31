@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Thumbnails: a small picture of what is inside a file, made only when asked for,
 kept in ONE shared cache with a size cap, oldest removed first.

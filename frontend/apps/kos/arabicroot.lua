@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 ArabicRoot: Arabic morphology (also Arabic words inside Persian) as root × pattern.
 

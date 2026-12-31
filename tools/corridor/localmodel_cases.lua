@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Run from the repository root: luajit tools/corridor/localmodel_cases.lua
 -- Every line of functions/localModel.function/localModel.input must give the same line of .output.
 package.path = "frontend/?.lua;" .. package.path

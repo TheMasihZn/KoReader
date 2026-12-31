@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- 16 KB page check for Android native libraries (same rule as .ci/android_16k_check.sh).
 -- usage: lua tools/corridor/elf16k.lua lib/arm64-v8a/*.so   (after: unzip app.apk "lib/*")
 -- Prints each library's smallest LOAD segment alignment; exits 1 if any is not 16 KB aligned.

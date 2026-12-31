@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Files in an ordinary app window, so it docks, floats and tiles like the others.
 

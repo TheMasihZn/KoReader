@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Chat to app: paste any chat (ChatGPT, Gemini, Claude, …) that led to a program,
 say what you want from it, and the OS's own LLM rebuilds that program to UniOS's

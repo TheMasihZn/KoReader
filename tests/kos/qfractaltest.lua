@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Q fractal: levels, hops, sealing, append-only, lazy resolve, integrand (in-memory fs)
 local F = dofile("frontend/apps/kos/qfractal.lua")
 local files, dirs, reads = {}, {}, {}

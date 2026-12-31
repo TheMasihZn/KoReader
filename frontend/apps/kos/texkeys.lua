@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 TexKeys: LaTeX keys and masih's own keys on UniOS's main keyboard (masih 2026-12-29: the system's keyboard turns into
 the LaTeX keyboard, with LaTeX keys and personal keys; a personal key types its text into the field and puts the cursor

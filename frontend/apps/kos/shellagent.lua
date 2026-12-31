@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A sentence, the model on this phone, and the terminal: the model proposes a command, the terminal runs it, the model reads
 what came out, and so on until it has an answer. Pure Lua: the caller asks the model, the person and the shell

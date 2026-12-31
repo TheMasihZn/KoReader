@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Animator: a text in a fire (apps/kos/animator.lua). The letters can be chosen and stretched (apps/kos/letters.lua); the fire is only on the line
 around them. The screen is the one of all simulations (apps/kos/simwindow.lua). It opens with the formula of the start of UniOS (motto.txt, a copy of

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every combination of the switches in one process, one after the other, so that a slow moment of the computer hits all alike.
 -- K the kernel copies equal blocks; D only the windows that changed are painted, not all of them; P only the changed part goes to the screen
 return function(o)

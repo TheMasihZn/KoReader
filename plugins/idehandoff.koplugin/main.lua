@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local Device = require("device")
 local IdeHandoff = require("apps/kos/idehandoff")
 local InfoMessage = require("ui/widget/infomessage")

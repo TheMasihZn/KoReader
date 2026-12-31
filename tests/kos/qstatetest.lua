@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- One active state: line format, plus and minus, order across devices, undo, snapshots, power cut (in-memory fs)
 local S = dofile("frontend/apps/kos/qstate.lua")
 local files = {}

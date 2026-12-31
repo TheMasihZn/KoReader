@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A second bar right above the first one while a finger rests (masih, 2026-12-31 17:26). It lies over nothing: it takes the row of the bar above
 the buttons, which the messages have otherwise (apps/kos/statusline.lua). The finger stays down and goes left or right to what it wants;

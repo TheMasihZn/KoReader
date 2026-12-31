@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every typed word becomes a character: typed on UniOS's keyboard, seen in the Characters program, changed, written by its line.
 local U=require("ui/uimanager") for i=#U._window_stack,2,-1 do local w=U._window_stack[i].widget if not w.toast then U:close(w) end end
 dofile(DIR .. "/pre.lua")

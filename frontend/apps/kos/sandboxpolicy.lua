@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What the top-level model may do inside the sandbox, decided in one place. The model proposes an action, this
 module answers "allow", "confirm" (a person says yes on the screen, or by voice with a spoken phrase) or "deny".

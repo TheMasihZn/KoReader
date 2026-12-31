@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The documentation of UniOS: one .md page for every part, with its source code in it (functions/docPages.function).
 

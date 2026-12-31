@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tests/kos/formulafieldtest.lua
 package.path = "frontend/?.lua;" .. package.path
 local A, F = require("apps/kos/animator"), require("apps/kos/formulafield")

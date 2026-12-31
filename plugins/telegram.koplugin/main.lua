@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Telegram bots on this phone: adding one, pairing it with its owner, listening, and what a bot can do here.
 What a message means: apps/kos/telegrambot.lua. The network: apps/kos/telegramnet.lua. Guide: doc/telegram.md.

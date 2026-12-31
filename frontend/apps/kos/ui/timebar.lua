@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The one control for time: before is above, after is below, as a formula is read (functions/timeBar.function).
 

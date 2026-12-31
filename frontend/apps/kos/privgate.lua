@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Who may run shell (uid 2000) commands through the UniOS Shell Bridge (`apps/kos/privgate.lua`).
 

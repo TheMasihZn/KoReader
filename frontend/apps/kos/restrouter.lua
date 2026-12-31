@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 REST router. A request is { method, path, body, client, local_ui }, an answer is status, table.
 Telegram messages, HTTP requests on this device and the laptop bridge all end up here.

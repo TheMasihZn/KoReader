@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The one that always reads along: a second user on the same screen, with a pointer and a keyboard of its own.
 

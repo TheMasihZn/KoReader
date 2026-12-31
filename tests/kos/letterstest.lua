@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tests/kos/letterstest.lua
 package.path = "frontend/?.lua;" .. package.path
 local L = require("apps/kos/letters")

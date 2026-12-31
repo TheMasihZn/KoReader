@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """touchChannels — every finger, touch and gaze point as channels of entropy frames.
 
 A *channel* is one stream of points on a surface (a screen, a camera image):

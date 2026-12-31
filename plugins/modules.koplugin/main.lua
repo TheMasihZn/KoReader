@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Modules: what UniOS is made of, from the files in the phone's module folder (apps/kos/modules.lua), and the new pieces that wait
 in Q on Google Drive (apps/kos/pieces.lua): a tap starts, pauses or tries again, holding shows more.

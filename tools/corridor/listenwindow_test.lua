@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/listenwindow_test.lua  (from KoReader's root)
 package.path = "frontend/?.lua;" .. package.path
 local L = require("apps/kos/listenwindow")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local A = dofile("frontend/apps/kos/archimedes.lua")
 local function near(a, b, e) return math.abs(a - b) < (e or 1e-6) end
 local r = A.compute({ reading = 99.7, density_water = 0.997 })

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 magicCharset in Lua: the same personal stroke alphabet as TheMasihZn/magicCharset (Python), line for line,
 so both read and write one alphabet file (magic.jsonl) and compute the same forms ("s1:" + 32 points as hex).

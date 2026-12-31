@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A program that has a sheet of the endless table for itself reaches its four corners: no window bar, no Home of its sandbox behind it,
 -- no empty strip; on the whole screen, in its sheet, and above the keyboard. A second window in it has a bar, so that it can be closed.
 dofile(DIR .. "/pre.lua")

@@ -1,4 +1,5 @@
 #!/bin/sh
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # Runs every headless test from the repo root: sh tests/kos/run.sh   (needs texlua, luajit, python3, gcc for the link test)
 cd "$(dirname "$0")/../.."
 # KOReader runs LuaJIT (Lua 5.1 syntax): every app file must parse there, not only in texlua (Lua 5.3).

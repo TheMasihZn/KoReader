@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Makes the characters of UniOS out of what others built well (functions/characterSet.function):
 
     resources/icons/characters.csv        character,text,group,font   the words in Persian, English and Italian, as in icons.data.csv

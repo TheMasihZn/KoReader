@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What the eyes ask of UniOS. The eyes themselves, the ring and the person's rules (Q/gaze/gaze.txt) are Android's part
 (IntellijCommunityAndroid, module gaze: GazeDo.kt); a step that UniOS does itself arrives here through device.lua:

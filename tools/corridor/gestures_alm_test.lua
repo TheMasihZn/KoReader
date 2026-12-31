@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Long-press on any corner is ALM's (gestures.koplugin defaults.lua + almcorners.lua).
 Run from the repo root:  lua tools/corridor/gestures_alm_test.lua

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 To IPA: text → IPA, so that what is copied in UniOS is IPA (Masih, 2026-12-19:
 "IPA becomes our official language … everything I copy, I copy only as IPA").

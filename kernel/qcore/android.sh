@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # Builds libqcore.so for 64-bit ARM phones (Android 8 and newer, 4 KB and 16 KB memory pages).
 #   kernel/qcore/android.sh <folder for libqcore.so>
 # Needs Rust (rustup) and the Android NDK: ANDROID_NDK_HOME, or ANDROID_NDK_LATEST_HOME on GitHub's machines.

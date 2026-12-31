@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The one executor of UniOS: everything that comes in and everything that goes out passes here as a single signal.
 

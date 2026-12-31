@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """record — the `.record` format: state, not pixels.
 
 A recording is a list of entropy frames:

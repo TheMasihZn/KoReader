@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Which program opens which type of file: ONE list for the whole system, read by UniOS (apps/kos/filehandlers.lua),
 by "All apps" on Android and by the plugin in IntelliJ. A new type is a new line; no code changes.

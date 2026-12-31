@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local R = dofile("frontend/apps/kos/eventreminders.lua")
 local list = {}
 assert(R.add(list, { text = "Drink water", on = "resume" }))

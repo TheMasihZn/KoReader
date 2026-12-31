@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Runs the cases of the function qState (functions/qState.function) on qstate.lua.
 A case is a list of steps; its result is the list of their answers. The steps are described in

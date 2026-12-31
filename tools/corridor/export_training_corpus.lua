@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Exports all custom UniOS Lua applications, math/LaTeX/Q-Script dictionaries,
 formulas, and architecture docs into a clean, reproducible JSONL fine-tuning corpus

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local I = dofile("frontend/apps/kos/idehandoff.lua")
 assert(I.supported("/a/b/Main.KT") and not I.supported("/a/b.pdf") and not I.supported("/a/noext"))
 local c = I.command("/sdcard/my proj/it's.kt", "com.google.android.studio")

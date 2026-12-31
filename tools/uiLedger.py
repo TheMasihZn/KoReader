@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Rebuilds uiLedger.md: every KOReader screen, reader module, widget and app (plugin),
 with its status in the new UI. Statuses already written in uiLedger.md are kept; anything
 new in the code base is added as "original". Run from the repository root:

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 File versions: track a file, save a new version when it changed, read the timeline, go back.
 The work is done by apps/kos/versions.lua (also usable by any other app: it only asks who and a signature).

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Makes the black-and-white icon set of UniOS: one vector icon per app and one per menu line.
 
     pip install fonttools

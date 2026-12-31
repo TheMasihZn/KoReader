@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every empty place offers UniOS's own programs (functions/appDrawer.function).
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_win_controls", "bottom")

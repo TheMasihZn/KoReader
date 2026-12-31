@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Stand-alone tests for the voice wave (plugins/voicewave.koplugin/wave.lua) and the dock's bottom
 reserve (Dock.reservePlan). Runs on stock Lua 5.1-5.4 or LuaJIT without KOReader:

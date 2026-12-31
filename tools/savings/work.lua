@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The same work in every version. CPU time of the process (user + system), not the clock.
 local ffi = require("ffi")
 pcall(ffi.cdef, "struct bts { long s; long n; }; int clock_gettime(int, struct bts *);")

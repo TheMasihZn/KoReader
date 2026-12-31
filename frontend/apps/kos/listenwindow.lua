@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 ListenWindow: a tap on the microphone (the four voice dots) opens a small window that writes what is said like
 Spotify's lyrics: the lines said before above and dimmed, the line being said below, the word being said marked

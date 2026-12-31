@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
 

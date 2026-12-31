@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Checks file and folder names against Masih's naming standards (doc/standards/).
 -- Run on anything in Q:  texlua tools/corridor/standards_check.lua <path> [<path> …]
 -- Prints one line per problem and exits 1 if there were any. Works with LuaJIT too.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local AppRegistry = require("apps/kos/appregistry")
 local AppWindow = require("apps/kos/appwindow")
 local Blitbuffer = require("ffi/blitbuffer")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 PngToSvg: closest vector SVG transformer from PNG / PGM / PPM / RGBA raster images
 following UniOS's central ONE-Theme core SVG rule.

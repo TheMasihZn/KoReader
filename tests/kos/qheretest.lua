@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every program gets the same Q folder (QFractal.here): phone, Kindle, Q inside KOReader's folder, a chosen folder.
 package.path = "frontend/?.lua;" .. package.path
 local QFractal = require("apps/kos/qfractal")

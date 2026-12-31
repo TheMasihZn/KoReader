@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Snapshots: write and read `<topic>.snapshot.md` files (apps/kos/snapshot.lua) in <home>/kosSnapshots.
 Lists in the form are separated by semicolons. Formulas: write them as LaTeX, one per line of the

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Where UniOS's keyboard sits: docked, floating or split (like Samsung Keyboard), or in a
 slot that the window layout manager gives it (like an IntelliJ tool window).

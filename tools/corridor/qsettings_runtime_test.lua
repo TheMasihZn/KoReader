@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Settings in Q, end to end on real files: two Qs (two phones of the same model) share one Q folder.
 A minimal LuaSettings and lfs stand in for KOReader's; the journal, applied files and settings files are real.

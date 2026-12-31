@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The pixel work of apps/kos/lens.lua on the processor, for screens that KOReader draws itself (LuaJIT).
 Android views and films use the same mapping as a shader on the graphics chip: doc/keyboardLens.

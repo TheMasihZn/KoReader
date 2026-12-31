@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Stand-alone tests for frontend/apps/kos/mathc.lua and plugins/formulas.koplugin/masterplan.formulas.
 Runs on stock Lua 5.1-5.4 or LuaJIT without KOReader:

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local F = dofile("frontend/apps/kos/lazyframes.lua")
 local f = F.new("5, 1.5, 10 10 10", 1764500000)
 assert(#f.values == 5 and f.values[2] == 1.5)

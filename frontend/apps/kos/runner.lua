@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Runner: tap a compiled file (.kos, .zip, .record) and KOReader looks inside it for what can run,
 then sends the run request to the system underneath (Android, or the Kindle's Linux).

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Windows 11 Start menu: a card above the taskbar with a search field, the apps as a grid (Pinned)
 or as an A to Z list (All), and power at the bottom. Swipe or use the arrows to change page.

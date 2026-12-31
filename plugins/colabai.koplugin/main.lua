@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Colab AI: on-demand Google Colab (https://colab.research.google.com/) AI chats
 directly from the main Overview search bar, plus an embedded 127.0.0.1 HTTP server

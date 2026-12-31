@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Dock: no UI element is hidden under another (ARCHITECTURE.md, principle 6).
 

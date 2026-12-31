@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! What lies behind the keyboard or a touch area, blurred in its place on the screen (functions/keyboardBlur.function).
 //! Nothing is kept: the working rows live only as long as one call. Pixels are four bytes, red, green, blue and light (sky.rs).
 

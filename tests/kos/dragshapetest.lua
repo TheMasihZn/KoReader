@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit, from the repository root: tests/kos/dragshapetest.lua
 local D = dofile("frontend/apps/kos/dragshape.lua")
 local n = 0

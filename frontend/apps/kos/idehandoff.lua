@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Open a file in an IDE (IntelliJ, Android Studio, or any app the user names) with an Android intent.
 

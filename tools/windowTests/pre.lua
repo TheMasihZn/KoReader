@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local U=require("ui/uimanager") for i=#U._window_stack,2,-1 do local w=U._window_stack[i].widget if not w.toast then U:close(w) end end
 G_reader_settings:saveSetting("kos_win_controls","top")
 G_reader_settings:saveSetting("kos_truth_secret", { asked = 1 }) -- program Truth asks its question once, at the first start; test fileshare

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The settings, grouped by what they cost: TIME (waiting, repeating, response), SPACE (memory, storage, size on
 screen) and ENERGY (power). The classic settings menu stays underneath; search finds a setting by any name it

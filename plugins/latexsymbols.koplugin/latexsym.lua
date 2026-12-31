@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 LaTeX command -> Unicode symbol compiler. A port of Main.Stringer from src/Main.java.
 

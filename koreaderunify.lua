@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One KOReader: brings the data of every former "second instance" into KOReader's own default folder.
 

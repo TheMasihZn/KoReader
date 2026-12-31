@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Archimedes: volume (and density) of an object from what a kitchen scale or a hanging scale reads.
 Written in Masih notation: full entity names, every product with ·, division as · 1/x.

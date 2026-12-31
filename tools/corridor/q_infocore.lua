@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Biological Core Information Factorizer CLI for D:\Q (`q_infocore.lua`).
 -- Scans informational text/markdown/json/q documents in D:\Q (excluding binary snapshots/zips),
 -- runs InfoCore multi-pass biological convergence until delta == 0, writes:

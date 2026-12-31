@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Error inbox: every error lands in one append-only file, and "give me the errors" turns everything
 not yet handed over into ONE prompt for an LLM.

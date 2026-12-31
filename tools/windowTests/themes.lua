@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A theme is a list of colours: the program Themes, the colour picker worked with a finger, and what the screen shows of it.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 SwipeType: swipe typing and word suggestions for UniOS's own keyboard, sharing what it learns
 with the phone keyboard (IntellijCommunityAndroid keyboard/ime: SwipeDecoder, WordModel).

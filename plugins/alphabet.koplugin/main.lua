@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Alphabet app: draw with your own alphabet (apps/kos/magiccharset.lua).
 

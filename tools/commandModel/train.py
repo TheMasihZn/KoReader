@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Teaches FunctionGemma 270M to answer a sentence with QUI commands. Runs on a CPU.
 
     python3 tools/commandModel/train.py <base model folder> <train.jsonl> <out folder> [--epochs 2] [--lr 2e-5] [--batch 16]

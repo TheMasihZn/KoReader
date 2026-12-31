@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The controls of the phone and of UniOS as things on the endless table (masih, 2026-12-31: light and the like are items there too; no two in
 one place, whole quanta between them, which the cells of apps/kos/ui/wallmap.lua give by themselves).

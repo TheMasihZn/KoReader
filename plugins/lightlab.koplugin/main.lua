@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Light lab: photons through one or two slits (Young's experiment).
 Every frame adds a few photons, each landing where chance and the intensity formula say.

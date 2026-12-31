@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The .q file: one small text file per Q level, `level.q`, that any person or model reads first.
 Pure Lua (5.1-5.5, LuaJIT); the file system is passed in. Spec: doc/qFractal.md.

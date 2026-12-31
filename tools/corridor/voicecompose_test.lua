@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/voicecompose_test.lua   (run from the koreader-kos root)
 package.path = "frontend/?.lua;" .. package.path
 package.loaded["apps/kos/qtsv"] = dofile("frontend/apps/kos/qtsv.lua")

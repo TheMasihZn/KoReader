@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Reading the words' characters from pixels: the smallest box around each, wherever it lies, and the series laid over it.
 package.path = "frontend/?.lua;" .. package.path
 local WS, WR = require("apps/kos/wordsigns"), require("apps/kos/wordread")

@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 package com.theMasihZn.inputOutputVisualizer
 
 /** One input → output story: a notification's life, plus the app it led to. */

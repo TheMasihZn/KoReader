@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local AppWindow = require("apps/kos/appwindow")
 local ButtonTable = require("ui/widget/buttontable")
 local Entropy = require("apps/kos/entropycalc")

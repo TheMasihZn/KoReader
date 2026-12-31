@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The name people read. UniOS is built on KOReader, whose texts say "KOReader" in some 200 places and 40 languages.
 gettext passes every text through here, so all of them say UniOS, and KOReader's own translations keep working:

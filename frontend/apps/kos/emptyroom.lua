@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Empty room is never only empty: it belongs to the page it lies on, so a finger that drags there scrolls that page
 (masih, 2026-12-31). Two questions about a widget and everything in it:

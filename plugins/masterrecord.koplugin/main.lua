@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Master record: every file that programs make, and who may write where (apps/kos/filewatch.lua, functions/masterRecord.function).
 ]]

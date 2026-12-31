@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Settings of the thumb area (apps/kos/thumbinput.lua), and the area inside a window, which can be docked like any other.
 ]]

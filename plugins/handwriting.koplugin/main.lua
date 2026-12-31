@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Handwriting: the font of UniOS in the user's own hand (apps/kos/handletters.lua, functions/myHand.function).
 

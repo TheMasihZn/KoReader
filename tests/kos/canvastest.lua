@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local C = dofile("frontend/apps/kos/canvasmodel.lua")
 local c = C.new({ w = 100, h = 100 })
 local a = c:add{ x = 10, y = 10, w = 20, h = 20, text = "a" }

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- N bodies (apps/kos/nbody.lua) against what is known about them.   luajit tests/kos/nbodytest.lua ]]
 package.path = "frontend/?.lua;" .. package.path
 local NBody = require("apps/kos/nbody")

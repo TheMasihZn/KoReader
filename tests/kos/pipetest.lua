@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 package.preload["json"] = function()
   return { encode = function(t) local k = {} for a in pairs(t) do k[#k+1] = a end table.sort(k)
     local o = {} for _, a in ipairs(k) do o[#o+1] = string.format('"%s":"%s"', a, tostring(t[a])) end return "{"..table.concat(o, ",").."}" end }

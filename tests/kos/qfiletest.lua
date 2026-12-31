@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- level.q: container round trip, CSV, names with prompts, level index (in-memory fs)
 local QF = dofile("frontend/apps/kos/qfile.lua")
 local F = dofile("frontend/apps/kos/qfractal.lua")

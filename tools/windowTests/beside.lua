@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- No text is larger than the icon beside it, the space between them is the widest character, and the font grows with each new word.
 dofile(DIR .. "/pre.lua")
 local UIManager, Font, Screen = require("ui/uimanager"), require("ui/font"), require("device").screen

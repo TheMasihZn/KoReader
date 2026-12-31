@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Gaze: shows where each eye looks. All of it is Android (module gaze of the Android repository, zn.masih.gaze): the camera, the
 models, the lessons and the ring, which that module draws over KOReader's window too. This opens its settings.

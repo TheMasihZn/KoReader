@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Runs the examples of the saved functions oneKoreader and cornerAsksAlm (functions/*.function) on the real code.
 From the repository root; oneKoreader works on real folders, so it needs KOReader's lfs:

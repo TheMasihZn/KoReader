@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The pieces of UniOS that wait in Q on Google Drive (folder Q/packages), and the way they come to this device: each one by
 itself, with pause, resume, another try and skipping, like a download manager (functions/pieces.function).

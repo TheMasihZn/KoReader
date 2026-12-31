@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS from modules: every file that was ever downloaded lies in one folder of the phone, UniOS, and the newest version of
 each module that works is used (functions/moduleFolder.function). Android does the work before Lua starts (:modules in

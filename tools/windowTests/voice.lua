@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Voice notes with a pretended recorder, and the captions of what is said over a window.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

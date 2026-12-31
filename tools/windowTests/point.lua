@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Pointing and speaking (apps/kos/pointing.lua) and the reader (apps/kos/screeneye.lua): in a book, a PDF, a window's text and a list.
 dofile(DIR .. "/pre.lua")
 do local D=require("document/credocument") function D:getEPubCFIRangeFromXPointers() end function D:getEPubCFIFromXPointer() end end

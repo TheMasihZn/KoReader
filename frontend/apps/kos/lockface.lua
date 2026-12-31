@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS's lock screen on a Kindle and other paper screens: the face the user made on the phone (Q/lockScreen, see
 apps/kos/face.lua) is the sleep picture and stays on the panel while the device sleeps, which costs nothing. Every few

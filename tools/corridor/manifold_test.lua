@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/manifold_test.lua   (from the repository's folder)
 package.path = "frontend/?.lua;" .. package.path
 local M = require("apps/kos/ui/manifold")

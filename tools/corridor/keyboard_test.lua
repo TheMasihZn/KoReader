@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests of the optimized keyboard in KOReader's own keyboard (no device):
 --   lua tools/corridor/keyboard_test.lua        (from the repository root)
 package.path = "frontend/?.lua;" .. package.path

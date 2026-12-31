@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every module of UniOS loads in KOReader's own LuaJIT. A pcall(require, …) hides one that does not: Arabic roots were missing for days.
 local lfs = require("libs/libkoreader-lfs")
 local n, failed = 0, 0

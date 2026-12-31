@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 InfoCore: Biological Core Information Factorizer for D:\Q & UniOS.
 

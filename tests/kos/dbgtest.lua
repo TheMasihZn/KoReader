@@ -1,10 +1,11 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local S = dofile("frontend/apps/kos/debugsession.lua")
 S.start{}
 local function work(n)
   local total = 0
   for i = 1, n do
     local sq = i * i
-    total = total + sq        -- line 6
+    total = total + sq        -- line 7
   end
   return total
 end
@@ -14,7 +15,7 @@ S.addBreakpoint("dbgtest.lua", 6, "i == 3")
 -- (source is a file name; patch the match to this chunk)
 S.stop(); S.start{}
 local src = debug.getinfo(1, "S").short_src
-S.addBreakpoint(src:match("[^/]+$"), 7, "i == 3")
+S.addBreakpoint(src:match("[^/]+$"), 8, "i == 3")
 assert(S.run(work, 5) == 55)
 local snaps = S.snapshots()
 assert(#snaps == 1 and snaps[1].kind == "breakpoint", #snaps)
@@ -23,7 +24,7 @@ assert(vals.i == "3" and vals.sq == "9" and vals.total == "5", vals.i .. vals.sq
 assert(S.breakpoints()[1].hits == 1)
 -- stepping with a synchronous handler
 S.stop(); S.start{}
-S.addBreakpoint(src:match("[^/]+$"), 7, "i == 1")
+S.addBreakpoint(src:match("[^/]+$"), 8, "i == 1")
 local seen = {}
 S.onBreak = function(s) seen[#seen + 1] = s.line; return #seen < 3 and "step" or "continue" end
 S.run(work, 3)

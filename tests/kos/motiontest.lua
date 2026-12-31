@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The formulas of apps/kos/ui/motion.lua: smooth, bounded, and the same whatever the frame rate is.
 package.path = "frontend/?.lua;" .. package.path
 local Motion = require("apps/kos/ui/motion")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Keeps the parts of the window that no widget lays out in the theme's background colour.
 

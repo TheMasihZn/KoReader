@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Every open app window, full screen or in the split view: a list, a switcher,
 and several windows (instances) of the same app.

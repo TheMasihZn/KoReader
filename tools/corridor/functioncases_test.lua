@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Runs the examples of the saved functions listed in STEPS (functions/*.function) on the
 code they were written from. Run by tools/corridor/test.lua, or alone from the repository root:

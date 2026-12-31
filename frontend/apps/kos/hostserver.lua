@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Carries UniOS's windows to a viewer on another system (functions/hostWindows.function). It listens on this device only
 (127.0.0.1): others reach it through a tunnel that knows who they are (SSH, adb, or Q's own between paired devices).

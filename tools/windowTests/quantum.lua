@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The quantum: zoom and padding for the whole system, lists whose rows are whole quanta, dialogs no larger than what is in them.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

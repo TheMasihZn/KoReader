@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Places of dialogs. Run: python3 tl.py tests/kos/dialogplacetest.lua, or any LuaJIT with frontend/ on package.path.
 package.path = "frontend/?.lua;" .. package.path
 local D = require("apps/kos/dialogplace")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 WordForms: one meaning, several forms (masih 2026-12-27). A word typed on the keyboard may stand as itself or as another
 form of the same meaning: an emoji first, and any form masih defines (a snippet, code, a code block …).

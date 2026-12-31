@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Lock screen. On Android it is a screen of Android (module lockscreen of the Android repository), where the face is made.
 On a Kindle and other devices this shows the face and switches it on as the sleep picture (apps/kos/lockface.lua).

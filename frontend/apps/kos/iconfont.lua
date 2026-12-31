@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 All icons as one font: every icon is a character with an address that never changes (functions/iconFont.function).
 

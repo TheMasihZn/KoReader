@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Pages of the user's programs as things of the endless table (masih, 2026-12-31 17:21: all physics simulations on the table, each in a window
 of its own, all of them running side by side). A program that brings Q/Apps/Claude/<program>/scenes.json, a list of

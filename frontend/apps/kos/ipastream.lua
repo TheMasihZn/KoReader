@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 IpaStream: reads the always-on IPA layer and turns sounds into actions.
 

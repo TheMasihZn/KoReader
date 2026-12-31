@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The handle over the keys: dragged straight up, down and sideways, slowly and quickly, the keyboard follows and stays there.
 -- The gestures are made by the real detector from touches, because the first pan comes only 35 dp after the start, beside the low strip.
 local UIManager = require("ui/uimanager")

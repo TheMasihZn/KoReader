@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The drawn thumb area: its shape, the ring around it, what a touch means, the likeness of characters.
 package.path = "frontend/?.lua;" .. package.path
 local S, T, MC = require("apps/kos/thumbshape"), require("apps/kos/thumbtouch"), require("apps/kos/magiccharset")

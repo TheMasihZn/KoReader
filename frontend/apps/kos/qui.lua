@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 QUI: the script of the UI. Lines of text in, changes of the one active state out.
 Pure Lua (5.1-5.4, LuaJIT); windows and the network are passed in as hooks. Design: doc/qui.md.

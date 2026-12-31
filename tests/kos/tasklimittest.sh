@@ -1,4 +1,5 @@
 #!/bin/bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # frontend/apps/kos/tasklimit.sh with real processes (Linux; needs mksh, which is Android's shell, gcc and 4 cores). About 20 s.
 cd "$(dirname "$0")/../.." || exit 1
 T=$(mktemp -d); LIMIT=$PWD/frontend/apps/kos/tasklimit.sh

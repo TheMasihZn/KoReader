@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A drag on empty room of a window scrolls the nearest thing in it that scrolls (apps/kos/emptyroom.lua).
 dofile(DIR .. "/pre.lua")
 local U = require("ui/uimanager")

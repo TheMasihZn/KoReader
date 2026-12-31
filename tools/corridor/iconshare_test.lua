@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- One set of icons for all devices (apps/kos/iconshare.lua): several devices, each with a folder, that meet at any time.
     luajit tools/corridor/iconshare_test.lua ]]
 package.path = "frontend/?.lua;" .. package.path

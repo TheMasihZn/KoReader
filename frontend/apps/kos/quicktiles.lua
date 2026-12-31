@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Quick settings tiles, the way Android's notification shade has them: a grid of tiles, each with an icon,
 a label and a state line, filled when on and outlined when off. Tap toggles, long-press opens the

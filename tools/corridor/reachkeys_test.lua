@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/reachkeys_test.lua   (from the repository root)
 package.path = "frontend/?.lua;" .. package.path
 local R = dofile("frontend/apps/kos/reachkeys.lua")

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The training side of functions/commandModel.function: the prompt of generate.py for its cases.
 
     python3 tools/commandModel/test.py       (the other side: luajit tests/kos/commandmodeltest.lua)

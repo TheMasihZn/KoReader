@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What is said in a sound file (Ogg Opus as Telegram has it, MP3, M4A, WAV …). The work is the launcher's: voice/FileText.kt.
 

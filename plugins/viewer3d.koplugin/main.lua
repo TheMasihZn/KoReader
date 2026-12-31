@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 3D viewer: STL files and design scripts, drawn as outlines (few redraws, good on e-paper).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Event-driven ("entropic") reminders. The rules live in apps/kos/eventreminders.lua; this plugin feeds it
 KOReader's own events and shows what is due. Stored in the setting kos_event_reminders.

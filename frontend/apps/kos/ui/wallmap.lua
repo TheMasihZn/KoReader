@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The endless table: a wall that is closed in both directions, seen by one who stands still (masih, 2026-12-31: like a table whose cloth two people
 pull, so that other sheets come in front of you). Whoever goes on for ever comes back to where they began.

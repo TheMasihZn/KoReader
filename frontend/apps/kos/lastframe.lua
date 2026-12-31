@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The last picture of each program, so that it can be shown as what it looked like instead of a bare icon: enlarged to
 fill its tile, with the program's icon in the middle (Masih, 2026-12-23). The desktop draws its tiles with it.

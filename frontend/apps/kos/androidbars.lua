@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Android's own bars, camera and navigation buttons, as UniOS uses them.
 

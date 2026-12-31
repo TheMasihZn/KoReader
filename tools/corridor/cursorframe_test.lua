@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for frontend/apps/kos/cursorframe.lua.  Run: texlua tools/corridor/cursorframe_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local CursorFrame = require("apps/kos/cursorframe")

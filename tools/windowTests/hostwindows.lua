@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- UniOS's windows on another system (apps/kos/hostscreen.lua, hostserver.lua). HOSTVIEW=<seconds>: stays on for a viewer, the key in $OUT/key.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

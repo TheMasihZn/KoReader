@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Android screens (IntelliJ, programs, web pages) as ordinary UniOS windows.
 

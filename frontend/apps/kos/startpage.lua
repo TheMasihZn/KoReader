@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 StartPage: one unmistakable Home-return arrow that always brings you back to the
 start page (Overview when overview_as_home is on, otherwise AppLauncher) from

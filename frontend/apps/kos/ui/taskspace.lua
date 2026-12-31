@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What runs, drawn on the one grid: every task is a body, its area = its share of the phone's processing, and the grid bends softly around it
 (Manifold.soft). What is left of the grid is what is free: a busy phone has a narrow grid. (masih, 2026-12-31)

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 John Doe: the unnamed starter app. A new project starts with a generated placeholder name and the default look;
 you name it later, once you know what it is.

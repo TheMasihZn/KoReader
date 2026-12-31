@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it.
 No drawing here, so it can be tested without a screen.

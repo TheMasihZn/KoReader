@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Energy: a phone on a charger, and where each joule goes (apps/kos/energy.lua). The screen is that of all simulations.
 "Measure" looks at the phone's own battery, and a second time when it is pressed again.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Vocalize: one record per Persian word, holding the consonants and the vowels together.
 Written Persian drops the short vowels (سلام could be salam, selam, solam...). Every Persian word we

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Files goes into our own file types like into a folder (apps/kos/packages.lua).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

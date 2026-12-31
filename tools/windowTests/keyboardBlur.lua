@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- What lies behind a keyboard over the windows is seen blurred, n % strong, and nothing of it is stored: see functions/keyboardBlur.function.
 -- Measured too: what typing costs. SHOTS=1 draws the pictures of more strengths.
 local UIManager = require("ui/uimanager")

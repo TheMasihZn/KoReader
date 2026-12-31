@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- All characters (apps/kos/characters.lua): words, groups, outlines.   luajit tools/corridor/characters_test.lua ]]
 package.path = "frontend/?.lua;" .. package.path
 local C = require("apps/kos/characters")

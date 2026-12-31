@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The pieces of UniOS's source, and one package for each (functions/sourcePieces.function). No file is moved: tools/pieces.tsv says
 which piece a file belongs to.
 

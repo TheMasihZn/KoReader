@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Writes the third column (embedding) of frontend/apps/kos/icons.data.csv.
     luajit tools/iconMeanings.lua <gemma-3-1b-it-Q4_K_M.gguf>

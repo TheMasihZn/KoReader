@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Choosing a file, several files, a folder or a name to save under: one more instance of Files with everything it can do,
 plus a strip at the bottom with the name, the file types and the buttons.

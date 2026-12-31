@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Holy Cart suit symbols (from github.com/TheMasihZn/HolyCart, suits/catalog.json).
 -- Each suit is made by a formula; `formula` and `params` say which. Coordinates: 100 x 100 sheet,
 -- rings simplified to 0.12 units. rings[1] is the outline, the others are holes (they run the other way round; non-zero fill).

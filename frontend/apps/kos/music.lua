@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Music in the system's language: a text that people write and read, and what sounds when.
 Pure Lua, no screen, no files. Behaviour and cases: functions/music.function.

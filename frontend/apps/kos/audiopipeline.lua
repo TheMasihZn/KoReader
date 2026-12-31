@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One audio pipeline for every app (Gemma, messengers, …): play, repeat, history.
 

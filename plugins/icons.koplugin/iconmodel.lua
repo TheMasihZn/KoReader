@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The drawing behind the icon editor: shapes on a 48 x 48 sheet, undo/redo,
 erasing, the ready-made stamps, and saving as SVG. No screen code here, so it

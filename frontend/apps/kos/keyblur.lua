@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 KeyBlur: what lies behind a keyboard that stands over the windows is seen blurred, as through frosted glass.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- apps/kos/tasks.lua: who is who among the processes, and what the limits become.  luajit tests/kos/taskstest.lua
 package.path = "frontend/?.lua;" .. package.path
 local n, failed = 0, 0

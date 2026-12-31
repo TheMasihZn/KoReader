@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Windows elsewhere: the switch and the key for looking at UniOS's windows from another system (apps/kos/hostserver.lua).
 ]]

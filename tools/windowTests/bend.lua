@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Space of the keyboard bent by hand (apps/kos/bendkeys.lua), in every kind of keyboard, driven by touches like a finger's.
 dofile(DIR .. "/pre.lua")
 local UIManager, Event, Geom = require("ui/uimanager"), require("ui/event"), require("ui/geometry")

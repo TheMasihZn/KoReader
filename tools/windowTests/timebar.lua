@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The control for time on the page of a simulation (apps/kos/ui/timebar.lua): before is above, after is below; put somewhere else it stays there.
 dofile(DIR .. "/pre.lua")
 local Event = require("ui/event")

@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! What opens or closes, at any size on its way: the whole picture of it, smaller, never cut (functions/motionRules.function).
 
 /// x, y, w, h in pixels.

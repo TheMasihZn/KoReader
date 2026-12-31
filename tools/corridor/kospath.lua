@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Resolves a dotted path (doc/standards/dottedPaths.md) from the command line.
 --   texlua tools/corridor/kospath.lua "<address>" [<here, dotted>] [<Q root on disk>]
 --   texlua tools/corridor/kospath.lua "....Music" "Q.Apps.Notes.Drafts" /sdcard/Q

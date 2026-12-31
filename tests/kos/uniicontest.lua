@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Runs the examples of functions/uniIcon.function on apps/kos/appicons.lua, from the repository root:
     luajit tests/kos/uniicontest.lua            compare with uniIcon.output

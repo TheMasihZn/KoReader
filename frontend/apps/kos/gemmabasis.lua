@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 How the 1152 numbers of a word in Gemma 3 1B become the 51 of the live state (used by apps/kos/gemmavectors.lua).
 

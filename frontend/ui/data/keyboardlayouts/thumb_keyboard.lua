@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Q-Thumb ("qt"): 3-row jagged/offset thumb-arc keyboard + Q-Script writing system.
 

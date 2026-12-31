@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The first file that runs in a corridor of its own (functions/corridorOwn.function). apps/kos/corridorown.lua starts it.
 

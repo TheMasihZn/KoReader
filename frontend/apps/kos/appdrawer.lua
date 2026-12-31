@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS's own list of programs wherever a place on the screen is empty (functions/appDrawer.function).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Exports UniOS's keyboard layouts (frontend/ui/data/keyboardlayouts) as JSON for the Android
 -- system keyboard (IntellijCommunityAndroid app/src/main/assets/keyboard/unios_layouts.json),
 -- so the phone-wide keyboard has the same layouts as UniOS's own keyboard.

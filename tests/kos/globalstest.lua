@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A name that no one has made: a local function used above the line it stands on is nil there, and nobody hears of it before it is called.
 --     luajit tests/kos/globalstest.lua
 local KNOWN = { G_reader_settings = true, G_defaults = true, tensor = true, __start = true } -- tensor: what a program of the cluster is given; __start: corridorinner.lua makes it

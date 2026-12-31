@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Calls from Lua into the Android side of Overview (MainActivity.overview* methods).
 On any other platform (desktop emulator, Kindle) every call is a harmless no-op,

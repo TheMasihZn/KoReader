@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Nothing is done twice (functions/savings.function): with the keyboard open, a program that opens or closes over Home paints
 -- Home once, and Files, which lies unseen behind Home, is built anew only when it is seen again and its room has changed.
 -- A picture of Home painted again lays out no text again.

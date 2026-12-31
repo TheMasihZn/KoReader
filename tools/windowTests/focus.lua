@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The controls around the focus (apps/kos/ui/focus.lua, focusring.lua) and the keyboard that is always open
 -- (apps/kos/restkeyboard.lua), with real touches.
 dofile(DIR .. "/pre.lua")

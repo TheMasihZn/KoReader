@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The lyrics window (apps/kos/listenwindow.lua): English and Persian, the word being said at the end of its line, above an open
 -- keyboard and moving with it, a touch in it kept from the window below, ✕ closes it.
 dofile(DIR .. "/pre.lua")

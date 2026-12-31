@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- stubs
 local shown, closed, bc = {}, {}, {}
 local stubs = {

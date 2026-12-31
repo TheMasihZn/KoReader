@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 N bodies: gravity between three or more masses (apps/kos/nbody.lua), as a LaTeX-art picture with the formulas of each frame.
 The screen is the one of all simulations (apps/kos/simwindow.lua): the picture at y[1], the buttons at y[-1].

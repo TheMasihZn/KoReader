@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Perceptual layout: list sizes come from what is shown and how far away the eye is,
 not from "divide the screen by N items".

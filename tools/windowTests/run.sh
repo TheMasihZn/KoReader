@@ -1,4 +1,5 @@
 #!/bin/bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
 # docs needs DOCS_ZIP, made by tools/docs.py, and is not in the list either.
 # leave (every program closed in every way) is long and not in the list below: LIMIT=400 LEAVE_PART=1/4 … 4/4, each with its own OUT.

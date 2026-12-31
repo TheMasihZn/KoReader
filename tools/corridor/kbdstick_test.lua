@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- tools/corridor/kbdstick_test.lua: the keyboard's red pointing stick (apps/kos/kbdstick.lua)
 package.path = "frontend/?.lua;" .. package.path
 local fails, checks = 0, 0

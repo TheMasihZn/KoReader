@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 FourierSeed: Fourier-domain signal processing used strictly as a generative seed
 for low-pixel-budget artistic motion in UniOS [KNOWN SIGNAL PROCESSING].

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The master record in a running UniOS: what programs write is seen, the question comes, the program shows it all.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

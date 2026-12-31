@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Overlap: which things on the screen may lie over each other (masih 2026-12-23).
 

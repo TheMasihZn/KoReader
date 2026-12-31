@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Debug session: breakpoints, stepping, inspection, post-mortem snapshots, call profile, session log.
 Built on Lua's debug library (LuaJIT has it), so it needs nothing outside the app.

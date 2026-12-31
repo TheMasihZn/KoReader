@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Physics for the simulation apps. Pure Lua, no UI, so it can be tested alone.
 

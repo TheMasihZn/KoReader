@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The controls of UniOS around the focus (apps/kos/ui/focus.lua): on Home they always stand there, elsewhere the button beside
 Back on the bar opens them around the finger, over the page.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Truth: all files on all devices, both ways, through one of them, حق (apps/kos/truthsync.lua), and a whole copy of a phone before a reset
 (apps/kos/truth.lua). The first device with UniOS becomes حق by itself; the person can choose another one.

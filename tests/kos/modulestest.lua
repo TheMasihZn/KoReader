@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- apps/kos/modules.lua: what Lua says about a start, and what the program Modules reads.  luajit tests/kos/modulestest.lua
 package.path = "frontend/?.lua;" .. package.path
 local n, failed = 0, 0

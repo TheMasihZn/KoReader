@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for frontend/apps/kos/chattoapp.lua.  Run: texlua tools/corridor/chattoapp_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local C = require("apps/kos/chattoapp")

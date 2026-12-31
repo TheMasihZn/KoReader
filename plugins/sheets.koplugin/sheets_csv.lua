@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- CSV / TSV reading and writing (RFC 4180 style quoting).
 local M = {}
 

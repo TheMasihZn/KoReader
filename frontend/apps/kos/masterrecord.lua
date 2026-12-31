@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The master record: one line for every file that a program of UniOS makes, changes, moves or deletes
 (functions/masterRecord.function). Pure Lua; the file system is passed in. Who wrote, and whether it was allowed, is known to

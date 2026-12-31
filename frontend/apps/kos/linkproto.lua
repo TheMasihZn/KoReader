@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c
 (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so any wire carries them: serial, TCP, Bluetooth.

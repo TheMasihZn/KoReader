@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Writes the colours of apps/kos/winstyle.lua into frontend/apps/kos/ui/tokens.json, for the parts of UniOS that
 are not Lua (web programs, IntelliJ). Run it from the repository root after changing a colour:

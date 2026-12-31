@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A theme is a list of colours and nothing else (masih, 2026-12-29; functions/themeColors.function): one for the background and
 one for primary, secondary, tertiary. Every control and every screen takes its colours from the chosen one; what is not in the

@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """What people say, in four languages: the parts from which generate.py makes sentences with their QUI commands.
 
 {a} app, {p} place, {i} text for a list, {l} list, {n} which line, {s} snapshot. "|" separates ways to say it.

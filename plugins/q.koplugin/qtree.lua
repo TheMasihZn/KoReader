@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Q tree core: one folder `Q/` at the root of accessible storage on every device,
 kept identical across devices. Pure Lua (5.1-5.4, LuaJIT); the file system and the

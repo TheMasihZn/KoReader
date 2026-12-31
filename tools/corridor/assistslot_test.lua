@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/assistslot_test.lua   (run from the koreader-kos root)
 package.path = "frontend/?.lua;" .. package.path
 local S = dofile("frontend/apps/kos/assistslot.lua")

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """liveState.function and wordVectors.function in Python, standard library only (also the check that their texts are complete).
 
     python3 tools/livestate.py                    compare liveState's examples

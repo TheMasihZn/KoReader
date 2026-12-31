@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A window that paints itself anew leaves what lies below alone, and looks as after painting everything (apps/kos/workspace.lua).
 dofile(DIR .. "/pre.lua")
 require("apps/kos/scaling").install(require("device"))

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local real = {}
 _G.require = function(n) if real[n] then return real[n] end local f = assert(loadfile("frontend/" .. n .. ".lua")); real[n] = f(); return real[n] end
 local E = require("apps/kos/entropycalc"); local F = require("apps/kos/folderfile")

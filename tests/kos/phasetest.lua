@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local P = dofile("frontend/apps/kos/phase.lua")
 local function near(a, b) return math.abs(a - b) < 1e-9 end
 -- the construct

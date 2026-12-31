@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Our own file types from the inside: Files goes into a .record, .qap, .chat, .function … as if it were a folder.
 

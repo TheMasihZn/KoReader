@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- tools/corridor/captions_test.lua: what was said, on every page (apps/kos/captions.lua)
 package.path = "frontend/?.lua;" .. package.path
 local fails, checks = 0, 0

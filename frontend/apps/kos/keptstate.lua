@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What a program was left as: plain data out of a running simulation and back into a fresh one.
 

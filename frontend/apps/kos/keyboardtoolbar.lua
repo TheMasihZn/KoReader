@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The row of quick buttons that sits on top of the keyboard, Samsung-keyboard
 style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Builds the one-file UniOS installer: koreader/patches/2-kosBundle.lua.
 
     python3 tools/kosBundle/build_bundle.py [output.lua]

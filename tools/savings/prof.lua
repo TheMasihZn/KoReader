@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- PROF=1: where the CPU time goes, per measured scenario
 local ok, P = pcall(require, "jit.profile")
 if not ok then io.stderr:write("BENCH noprofile ", tostring(P), "\n") return nil end

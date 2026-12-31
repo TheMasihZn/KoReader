@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Q on Google Drive, from UniOS itself: no Termux and no rclone. Every function here waits for the network, so it runs inside
 Net.job (apps/kos/telegramnet.lua), beside UniOS. Its TLS is the checked one of that file.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The touchpad with the person's own keys in the free middle of the split keyboard
 (masih 2026-12-23: the custom keys of IntelliJ's touchpad belong there, so that the

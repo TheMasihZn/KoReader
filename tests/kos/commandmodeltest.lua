@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The short request that our own model is taught must be the one UniOS sends: the cases of functions/commandModel.function,
 which tools/commandModel/test.py compares with the training side.

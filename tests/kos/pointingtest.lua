@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Pointing and speaking: where the pointer was, the sentences, what the reader reads and is asked for.
 package.path = "frontend/?.lua;" .. package.path
 package.preload["gettext"] = package.preload["gettext"] or function() return setmetatable({}, { __call = function(_s, t) return t end }) end

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Pointing and speaking together: "start here", the pointer moves, "up to here", and what is said next is a comment on
 the text in between.

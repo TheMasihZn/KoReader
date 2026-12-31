@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The manifold that a screen is packed on, and its grid, after masih's physics (2026-12-31: "it has to be exactly a manifold").
 

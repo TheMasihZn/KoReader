@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/flowaround_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local F = require("apps/kos/flowaround")

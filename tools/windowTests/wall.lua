@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The endless table (apps/kos/wall.lua), with real touches.
 dofile(DIR .. "/pre.lua")
 local UIManager, Device = require("ui/uimanager"), require("device")

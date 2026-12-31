@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The master record of a running UniOS: takes what apps/kos/filegate.lua saw into apps/kos/masterrecord.lua, finds the files that
 came past it (C code, shell commands, Linux programs, Android screens) by looking through Q, and asks the user for permissions.

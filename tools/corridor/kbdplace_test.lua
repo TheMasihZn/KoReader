@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests of the keyboard placement (apps/kos/kbdplace), no device needed:
 --   luajit tools/corridor/kbdplace_test.lua        (from the repository root)
 package.path = "frontend/?.lua;" .. package.path

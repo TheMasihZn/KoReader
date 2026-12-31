@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """gazeCalibration — the calibration map with interpolation, for Gaze Screen.
 
 Not a black box: a continuous, predictable map from what the camera sees of the

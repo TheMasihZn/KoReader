@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """
 Sandboxed Librosa / NumPy Fourier-Seed Generator for UniOS.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The smallest zoom that the program Size offers can still be read and touched, and the same finger brings the old one back.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

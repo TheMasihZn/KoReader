@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be
 done there. Asked for by masih, 2026-12-23. In words: functions/thumbInput.function.

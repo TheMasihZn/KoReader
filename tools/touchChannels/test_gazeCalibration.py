@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Tests for gazeCalibration with a simulated eye: known (nonlinear) eye response + noise."""
 import sys
 import tempfile

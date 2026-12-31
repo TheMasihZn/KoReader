@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Voice notes: voice messages like Telegram's (apps/kos/voicenotes.lua). Bubbles with a ▶ button, the waveform, the length,
 the time and what was said; at the bottom the microphone: hold to record, let go to keep, slide left to throw away,

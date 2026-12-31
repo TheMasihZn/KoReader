@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tensors for simulations, in plain Lua so that a job can also loop over them itself: the numbers are t[1] … t[t.size], the last index
 -- runs fastest, and t.shape is the list of sizes. Every operation makes a new tensor.
 --   tensor.new({3, 3}, 0)  tensor.new({3, 3}, function(i, j) return … end)  tensor.of({{1, 2}, {3, 4}})  tensor.eye(4)

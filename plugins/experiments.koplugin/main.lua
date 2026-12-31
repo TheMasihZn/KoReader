@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Experiments app. Every input has its own control (a number spinner), every output is recalculated as soon
 as an input changes, and the formulas are shown in Masih notation. Runs are appended to

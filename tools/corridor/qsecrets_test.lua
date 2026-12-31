@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/qsecrets_test.lua   (run from the koreader-kos root)
 local QTree = dofile("plugins/q.koplugin/qtree.lua")
 local checks, failures = 0, 0

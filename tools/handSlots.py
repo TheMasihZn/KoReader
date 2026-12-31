@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """What the user has to write by hand so that the font of UniOS is in the user's own hand, and what each piece is used for.
 
 As little writing as possible: a Persian letter is a body without dots; bodies are shared (ب پ ت ث, and ن ی inside a word), the

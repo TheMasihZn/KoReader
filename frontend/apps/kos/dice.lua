@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Dice: a list of rolls without an end, how far its last N are from pure chance, and what that says about the next roll
 (functions/diceForecast.function). Pure, tested by tests/kos/dicetest.lua.

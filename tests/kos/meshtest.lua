@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local Mesh = dofile("frontend/apps/kos/mesh.lua")
 local function near(a, b, tol) assert(math.abs(a - b) <= (tol or 1e-6), a .. " vs " .. b) end
 -- box: 10 x 20 x 30

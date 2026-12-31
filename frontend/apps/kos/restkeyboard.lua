@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The keyboard that is always there (masih, 2026-12-29): UniOS's keyboard stays open under every program and under Home, and the
 page ends above it. It goes only when the user puts it away, and then the page takes its place: once for all programs or,

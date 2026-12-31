@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Reading comfort: fonts and spacing that many people with dyslexia or ADHD
 find easier to read.

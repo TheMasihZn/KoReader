@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """handTrack — track the fingers in any camera recording into a camera channel.
 
     python handTrack.py recording.mp4 --model hand_landmarker.task

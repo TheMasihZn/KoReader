@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """
 zorin_host.py — Zorin OS / Linux / Windows Desktop Screen & Touch-Transfer Host for UniOS.
 

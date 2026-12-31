@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Animator: a text burns, another text, kept, opened from its file (apps/kos/animator.lua, plugins/animator.koplugin).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- magicCharset (Lua) against the Python reference: same forms, same algebra, same alphabet file.
 local MC = dofile("frontend/apps/kos/magiccharset.lua")
 local fx = dofile("tests/kos/magic/fixture.lua")

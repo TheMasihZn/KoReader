@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The quantum: whole steps, whole pixels, whole rows.   luajit tools/corridor/quantum_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local Q = require("apps/kos/ui/quantum")

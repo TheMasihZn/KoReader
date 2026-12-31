@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 VoiceCompose: the layer after the IPA stream. Masih says what he means; this writes it tidily into
 the focused input ("Azar-Nava write"):

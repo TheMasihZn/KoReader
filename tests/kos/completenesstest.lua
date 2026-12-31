@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- apps/kos/completeness.lua: every program on its list has a plugin in this repository, and the check itself with a
 -- pretended screen.  luajit tests/kos/completenesstest.lua [write]   (write makes the .output of the function again)
 package.path = "frontend/?.lua;" .. package.path

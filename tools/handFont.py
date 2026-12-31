@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The font of UniOS: neat handwriting, as one writes mathematics by hand (masih, 2026-12-27), Latin, Greek, mathematics and Persian.
 
 A letter is the way of the pen, never an outline: moves (M) and curves (C) of its middle line. The pen is round, so its width

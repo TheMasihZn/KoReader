@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 PhonemeKeys: keyboards aligned by sound. Every letter key is one phoneme, and every script puts its
 letter for that sound on the same key: the M key is /m/ (m, م, μ, м, m), the S key is /s/

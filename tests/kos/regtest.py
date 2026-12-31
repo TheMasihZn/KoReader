@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 import os, sys, json, tempfile, threading, urllib.request, urllib.error
 home = tempfile.mkdtemp(); os.environ["HOME"] = home
 os.environ["KOS_BRIDGE_TEST_REMOTE"] = "1"

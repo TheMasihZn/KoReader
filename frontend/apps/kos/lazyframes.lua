@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Lazy frames: store raw values now, give them labels later (lazy evaluation; every value ends up as a
 value–label pair). Example from 30 Nov 2026: "5, 1.5, 10, 10, 10" was typed first; later 5 became

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/arabicroot_test.lua   (run from the koreader-kos root)
 local R = dofile("frontend/apps/kos/arabicroot.lua")
 

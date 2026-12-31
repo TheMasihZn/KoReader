@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # UniOS installer for the laptop side. Run from the folder you unzipped the release into.
 #
 #   ./installKos.sh phone     put the bundle on the phone (USB debugging on, adb installed) and remove old files

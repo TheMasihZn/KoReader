@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local S = dofile("frontend/apps/kos/snapshot.lua")
 assert(S.counterName(0) == "0000" and S.counterName(9) == "0009" and S.counterName(9999) == "9999")
 assert(S.counterName(10000) == "99990000" and S.counterName(10001) == "99990001" and S.counterName(20000) == "999999990000")

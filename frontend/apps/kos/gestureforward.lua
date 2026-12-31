@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Lets your Gestures (Settings › Taps and gestures) work while a UniOS
 app window is open.

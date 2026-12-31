@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Markdown to blocks for the page of UniOS's documentation (apps/kos/docpage.lua). Pure; test: tests/kos/markdowntest.lua.
 

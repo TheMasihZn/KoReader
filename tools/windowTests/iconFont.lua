@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every icon is a character of any text, and a new icon becomes one by itself (functions/iconFont.function).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

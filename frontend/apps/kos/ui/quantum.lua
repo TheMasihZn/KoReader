@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The quantum: one length, and everything in UniOS takes a whole number of it (masih, 2026-12-29).
 

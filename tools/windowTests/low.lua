@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every program in a very low window, a third of a small phone: what it shows is not higher than its room, so nothing lies on the window's bar.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

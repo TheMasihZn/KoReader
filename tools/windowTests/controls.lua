@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The controls (apps/kos/ui/controls.lua) in the pendulum and slit programs, worked with a finger.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

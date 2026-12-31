@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Marks over everything that is on the screen: where a selection begins, what the reader reads, a question for the thumb.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 GDriveUI: Pure-Lua core for the sidebar-free Google Drive workspace inside UniOS.
 

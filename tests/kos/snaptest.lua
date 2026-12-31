@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local S = dofile("frontend/apps/kos/snapshot.lua")
 local s = S.new{ title = "Settings tree", saved = "2026-11-17 05:50",
   decisions = { "Groups are time, space, energy", "Classic settings hidden" },

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 ColabAI: pure-Lua core for on-demand Google Colab AI chats directly from the main
 Overview search bar, plus a lightweight embedded local HTTP micro-app router

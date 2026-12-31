@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Minecraft 1:1 Voxel Room Bridge App (`plugins/voxelroom.koplugin`).
 

@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Shared folder for the phone: list, download, upload. Used by gemma_bridge.py.
 
 The shared folder is ~/kosShare (or "share_dir" in ~/.gemmaBridge/config.json).

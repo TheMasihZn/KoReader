@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What masih says, written on every page (masih 2026-12-26: "every page I go into must have the text of what I say").
 

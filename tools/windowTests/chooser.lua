@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Files in more than one place at once, and choosing a file in it (apps/kos/filesview.lua, choosefile.lua).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for frontend/apps/kos/toipa.lua.  Run: texlua tools/corridor/toipa_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local T = require("apps/kos/toipa")

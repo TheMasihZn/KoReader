@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """His languages, in priority order, selectable (stated by Masih, 2026-12-19).
 
 Only the languages he knows are extracted. The list is a setting he edits:

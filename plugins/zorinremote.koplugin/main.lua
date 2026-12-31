@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Zorin Touch Transfer Remote App (`plugins/zorinremote.koplugin`).
 

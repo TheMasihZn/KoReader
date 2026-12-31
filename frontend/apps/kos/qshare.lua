@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Sharing from Files: a copy of a file or folder goes into <Q>/Shared, which every device of Q gets with its next sync.
 

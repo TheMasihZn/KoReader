@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Opens every program made so far, as "Is UniOS complete?" does on the phone, and closes it again.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

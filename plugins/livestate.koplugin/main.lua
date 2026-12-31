@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Live state: a window on the one active state of everything said (apps/kos/livestate.lua).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Characters: the icon window (apps/kos/iconeditor.lua) without an icon to change. As GNOME's program of this name in Linux.
 ]]

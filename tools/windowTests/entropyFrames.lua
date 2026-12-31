@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Entropy frames as pages of KOReader's page browser, one by one (apps/kos/entropyframes.lua).
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_keyboard_open", true)

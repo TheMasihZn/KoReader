@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 QUI on the screen: the command window, the panels, and the files behind them.
 The language is apps/kos/qui.lua, the state apps/kos/qstate.lua, the design doc/qui.md.

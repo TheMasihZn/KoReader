@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The taskbar, counted from the hand (setting kos_hand): Back, the controller, the controls, the voice, the apps; Wi-Fi, battery and
 the clock at the far end. With the right hand Back lies at the lower right, with the left hand at the lower left.

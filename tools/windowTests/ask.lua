@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The model and the terminal, linked (plugins/terminal.koplugin/ask.lua), with a pretended model and a real shell.
 -- ASK_MODEL=<url>: a real one instead, for pictures.
 dofile(DIR .. "/pre.lua")

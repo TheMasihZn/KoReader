@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Navigation bar, old Android style (4.x): a black bar along the bottom with two buttons only, Back and Home.
 There is no Recents / Overview button: open windows are reached from Home (hold Home for the window switcher).

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Voice messages like Telegram's (masih 2026-12-26: "we need to take voice, record it like Telegram and show it").
 Hold the microphone, speak, let go: the note is kept with its waveform, its length and what was said in it.

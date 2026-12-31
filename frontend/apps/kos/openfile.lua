@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The ways to open a file that are not an app of UniOS: run it in a sandbox, IntelliJ, the text editor, a look inside, a
 program of the user, another Android app. Their names are the words in the `open` column of the shared list

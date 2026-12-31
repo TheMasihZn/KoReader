@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Q pixels: any bytes as a colour image and back, losslessly. Used for `.integral.png` when an
 integral grows large (masih: information encoded in colour space; every pixel is one letter of

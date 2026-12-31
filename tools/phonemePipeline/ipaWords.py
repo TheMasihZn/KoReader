@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """IPA → candidate words in his languages, and he chooses (stated by Masih, 2026-12-19).
 
 The OS's AI understands only IPA. Which language a stretch of IPA belongs to is a

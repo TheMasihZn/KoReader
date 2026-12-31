@@ -1,4 +1,5 @@
 #!/bin/bash
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # The same work in one version of UniOS, measured in processor time (functions/savings.function).
 #   tools/savings/run.sh <unpacked koreader-linux release with the version's frontend, plugins and kernel in it> <name>
 #   PAIR=1 every combination of the switches (OLD_QCORE=<libqcore.so before the change>), PROF=1 where the time goes,

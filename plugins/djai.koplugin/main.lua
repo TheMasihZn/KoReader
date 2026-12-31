@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 DJAI: songs taken apart into vocals and instruments, to play along with. The program itself is an Android screen of
 UniOS (module djai of the Android repository, zn.masih.djai.DjaiActivity); this opens it.

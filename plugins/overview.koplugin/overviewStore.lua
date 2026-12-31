@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Read-only queries on the database the Android side fills (overview.sqlite).
 --]]

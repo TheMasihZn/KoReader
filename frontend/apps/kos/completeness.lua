@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Is UniOS complete? Every program made so far is on a list; this looks whether each one is in this build and opens.
 

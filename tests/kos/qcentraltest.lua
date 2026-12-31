@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Q central: content-defined chunks, dedup store/restore, overlaps, master, shift (in-memory fs)
 local C = dofile("frontend/apps/kos/qcentral.lua")
 local files, dirs = {}, {}

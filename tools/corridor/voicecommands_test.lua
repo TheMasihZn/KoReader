@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/voicecommands_test.lua   (run from the koreader-kos root)
 package.path = "frontend/?.lua;" .. package.path
 local VC = dofile("frontend/apps/kos/voicecommands.lua")

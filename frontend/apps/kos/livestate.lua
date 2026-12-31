@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
 

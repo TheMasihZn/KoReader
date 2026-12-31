@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 package.preload["apps/kos/home"]=function() return { get=function() return "/tmp/sh" end } end
 os.execute("rm -rf /tmp/sh; mkdir -p /tmp/sh/Downloads/books /tmp/sh/Desktop /tmp/sh/documents; touch '/tmp/sh/Downloads/books/Quantum Notes.pdf' /tmp/sh/Desktop/quantum_draft.md /tmp/sh/documents/tax.txt /tmp/sh/.hidden")
 -- minimal lfs from shell

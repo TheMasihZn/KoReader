@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The functions around the thumb area (apps/kos/thumbinput.lua), like the bezel of a watch.
 

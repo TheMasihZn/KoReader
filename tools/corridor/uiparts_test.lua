@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for UniOS's controls (apps/kos/ui). Run by tools/corridor/test.lua, or alone from the repository root:
     luajit tools/corridor/uiparts_test.lua

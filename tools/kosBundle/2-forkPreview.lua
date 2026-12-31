@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[
 KOReader user patch: preview of two TheMasihZn/KoReader fork features
 on a stock KOReader install (not the F-Droid build, which ignores patches).

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Sentences to QUI commands, without a model: the cases of functions/quiSentence.function, then the log.
     luajit tests/kos/quisentencetest.lua            compare

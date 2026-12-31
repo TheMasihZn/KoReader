@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Universal search: type, and the results follow the text. Apps and files, in places that are either
 fixed (the system ones) or added by the user.

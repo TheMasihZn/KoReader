@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! The kernel of UniOS: the one active state, for every program that can call C functions
 //! (LuaJIT through ffi, Kotlin through JNI, a laptop program). It does no input or output of its
 //! own: the caller reads and appends files, the kernel says what they mean and what to write.

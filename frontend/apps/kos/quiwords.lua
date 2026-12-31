@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Reads a plain sentence (Persian, English, Italian, German) as QUI commands by its words, without a model.
 

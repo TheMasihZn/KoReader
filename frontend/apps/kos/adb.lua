@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 ADB from inside the shell. Needs an `adb` program on the device (path in setting kos_adb_path, default "adb"),
 or runs on the laptop. This module builds the commands, runs them, and reads the answers; it is not an ADB

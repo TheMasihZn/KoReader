@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The cluster: all devices of one person that are paired under Devices, as one computer (functions/cluster.function). The Android app
 and the program on a computer keep the connections; this talks to the one on this device, over 127.0.0.1 with a key that only UniOS

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
 

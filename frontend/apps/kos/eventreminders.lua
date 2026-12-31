@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Event-driven reminders ("entropic" or frame reminders): a reminder fires when something happens, not at a time.
 

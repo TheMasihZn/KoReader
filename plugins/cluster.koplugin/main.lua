@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Cluster: all devices of one person as one computer. The list of the devices, and the programs that run on all of them at once: Lua files
 in <Q>/cluster, on every device the same through Q, and the examples that come with UniOS. apps/kos/cluster.lua does the work.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A program's dialogs open where its last dialog was closed: the eye and the finger are there already, and less
 of the screen has to be painted again.

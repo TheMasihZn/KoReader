@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Q sink: push the whole Q one level into the fractal, keep what is needed on top, and write
 the integral that makes the lower levels unnecessary to read. Pure Lua (5.1-5.5, LuaJIT);

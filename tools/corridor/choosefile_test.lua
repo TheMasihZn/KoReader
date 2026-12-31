@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Choosing a file (apps/kos/choosefile.lua), the parts without a screen. Run by tools/corridor/test.lua, or alone:
 --     luajit tools/corridor/choosefile_test.lua
 package.path = "frontend/?.lua;" .. package.path

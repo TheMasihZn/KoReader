@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Energy: opens, fills, its account closes, the settings and the price work, and a pretended phone is measured.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

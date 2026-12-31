@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 "qk": KOReader's English keyboard with the letters moved to an optimized (finger travel) layout.
 

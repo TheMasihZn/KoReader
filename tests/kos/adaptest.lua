@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 package.path = package.path
 local real = {}
 local function loader(name) local f = assert(loadfile("frontend/" .. name .. ".lua")); real[name] = f(); return real[name] end

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Gemma: the phone side of the Gemma bridge (tools/gemmaBridge/gemma_bridge.py
 runs on the laptop, in front of Ollama).

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and
 asks you to approve a new one. It is made once (device model plus 4 random characters) and kept.

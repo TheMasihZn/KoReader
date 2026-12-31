@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A sentence, spoken or written in any language, to QUI commands (apps/kos/qui.lua).
 Pure Lua: the caller sends the request (plugins/qui.koplugin) and shows the commands before they run.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Where a charger's energy goes, sums of jobs, optimizations as one number: luajit tests/kos/energytest.lua
 package.path = "frontend/?.lua;" .. package.path
 local Energy = require("apps/kos/energy")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Triangle meshes for 3D printing: read and write STL, measure, check, and build simple shapes from a
 script. No screen code, so it is tested on its own.

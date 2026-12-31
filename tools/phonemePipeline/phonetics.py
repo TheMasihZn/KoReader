@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Speech → .phonetics: only the sounds, written in IPA (the script linguists use).
 
 The recognizer hears phones, not words, and never writes English text. One pass

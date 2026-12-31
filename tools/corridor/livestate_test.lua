@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/livestate_test.lua   (run from the koreader root)
 package.path = "frontend/?.lua;" .. package.path
 local S = dofile("frontend/apps/kos/livestate.lua")

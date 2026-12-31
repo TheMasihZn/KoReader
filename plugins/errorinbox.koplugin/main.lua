@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Error inbox app. The model and the file format are in frontend/apps/kos/errorinbox.lua.
 

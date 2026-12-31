@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A DPI for each screen, for foldables (Galaxy Fold: cover screen vs unfolded).
 

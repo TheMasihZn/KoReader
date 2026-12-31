@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit, from the repository root: tests/kos/windowlayouttest.lua
 -- Runs functions/windowLayout.function: each input line is [name, argument, …] for a function of docklayout.lua.
 -- WRITE=1 in the environment writes the answers instead of comparing them.

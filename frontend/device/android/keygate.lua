@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Key gate: KOReader keeps a hardware key only while it has a use for it.
 

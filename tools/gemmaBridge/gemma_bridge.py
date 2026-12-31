@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """
 Gemma bridge: one Gemma conversation shared by your laptop and your phone.
 

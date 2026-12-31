@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The way to Telegram: calls in a process of their own, so the screen never waits, over TLS that is checked.
 

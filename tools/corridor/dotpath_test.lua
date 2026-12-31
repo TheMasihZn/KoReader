@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for frontend/apps/kos/dotpath.lua.  Run: texlua tools/corridor/dotpath_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local D = require("apps/kos/dotpath")

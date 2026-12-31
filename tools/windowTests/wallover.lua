@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The overview of the endless table and what belongs to it: the button of the taskbar, programs that go from the screen onto the table and
 -- back, two in one square, empty places, the resources above, the second row over the taskbar, the time until a long press, sizes above a keyboard.
 dofile(DIR .. "/pre.lua")

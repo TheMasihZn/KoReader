@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS Connect (Zorin Connect with commands and the layout log; folder connect/ of the Android repository) is an app of its own, so
 that the same file can be installed on every other phone. This opens it, and installs it from UniOS's own folder when it is missing.

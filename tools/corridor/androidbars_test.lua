@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests of apps/kos/androidbars (Android's bars, camera, back/home/recents), no device needed:
 --   luajit tools/corridor/androidbars_test.lua        (from the repository root)
 package.path = "frontend/?.lua;" .. package.path

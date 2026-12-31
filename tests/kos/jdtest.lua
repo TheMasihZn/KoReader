@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local store = {}
 G_reader_settings = { readSetting = function(_, k) return store[k] end, saveSetting = function(_, k, v) store[k] = v end }
 local J = dofile("frontend/apps/kos/johndoe.lua"); local T = dofile("frontend/apps/kos/theme.lua")

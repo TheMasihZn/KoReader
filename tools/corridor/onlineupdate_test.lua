@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- An online package that this build already contains is not offered as new.
 --     luajit tools/corridor/onlineupdate_test.lua      (from the repository root)
 package.path = "frontend/?.lua;" .. package.path

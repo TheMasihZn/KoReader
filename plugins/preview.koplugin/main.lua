@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Preview: "Preview" in the long-press menu of any file (File manager, History, Collections).
 Pictures come from apps/kos/thumbs (cached, size-capped); text shows its first lines.

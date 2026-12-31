@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """muscles — from points to whole muscles, in the order they contract.
 
 A dot where a finger touched is not enough: this layer says which *muscle*

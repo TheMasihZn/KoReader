@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for Files in the Windows look (apps/kos/winexplorer). Run by tools/corridor/test.lua,
 or alone from the repository root:  luajit tools/corridor/winexplorer_test.lua

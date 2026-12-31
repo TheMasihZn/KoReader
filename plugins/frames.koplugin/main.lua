@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Frames app: raw value frames now, labels later (apps/kos/lazyframes.lua).
 File: <home>/kosFrames/frames.record. New frames are appended; labelling rewrites the file with the same frames.

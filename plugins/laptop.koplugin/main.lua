@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS on a laptop: the program is an app of its own inside UniOS's APK (module door of the Android repository). This opens the
 Android screen that installs it when it is wanted, and starts it (zn.masih.apps.LaptopActivity).

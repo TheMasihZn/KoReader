@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests of the phone-keyboard bridge (apps/kos/systeminput), no device needed:
 --   luajit tools/corridor/systeminput_test.lua        (from the repository root)
 package.path = "frontend/?.lua;" .. package.path

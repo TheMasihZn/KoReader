@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Pages of a program as live sheets of the endless table, with a stand-in for Android. PAGES=<folder with <w>x<h>-<n>.png and scenes.json>: real pictures.
 dofile(DIR .. "/pre.lua")
 local UIManager, Device = require("ui/uimanager"), require("device")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The documentation: a long press opens the page of whatever was pressed, and .md files as pages (apps/kos/docs.lua, apps/kos/docpage.lua).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

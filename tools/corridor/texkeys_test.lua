@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/texkeys_test.lua  (from KoReader's root)
 package.path = "frontend/?.lua;" .. package.path
 local T = require("apps/kos/texkeys")

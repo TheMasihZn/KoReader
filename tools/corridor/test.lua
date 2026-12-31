@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Stand-alone checks for the pure-Lua parts of the corridor plugins.
 Runs on any Lua 5.1-5.4 / LuaJIT without KOReader:

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The documentation of UniOS as .md pages: one page for each part, with the whole source code in it, so that another AI can build it again.
 
     python3 tools/docs.py <out> [--android <IntellijCommunityAndroid>] [--more <folder>]...

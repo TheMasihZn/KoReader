@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Choose files of any type: in Files (apps/kos/choosefile.lua), or with Android's own file picker from any app that offers
 files (Drive included).

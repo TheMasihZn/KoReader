@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
 

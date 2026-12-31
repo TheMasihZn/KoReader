@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- An ordinary window's buttons and its ✕ take touches while its own keyboard is open (UIManager:_windowBeside).
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_keyboard_open", true)

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Markdown to blocks (apps/kos/markdown.lua), without a screen.
 package.path = "frontend/?.lua;" .. package.path
 local M = require("apps/kos/markdown")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A long press on a corner writes one ALM answer into ALM's line above the taskbar, and nothing opens over the page: on the desktop, over an app, over search,
 -- over dialogs with and without a keyboard.
 dofile(DIR .. "/pre.lua")

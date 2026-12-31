@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS's controls. A program describes its values (apps/kos/ui/values.lua says how) and never draws a control itself.
 

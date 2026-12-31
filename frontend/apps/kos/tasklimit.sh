@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 # Keeps programs under their limit of processing (functions/taskLimits.function). One small process of its own, so that a
 # limit also holds while UniOS sleeps or draws. Started by apps/kos/tasks.lua; written for Android's shell (mksh, 32-bit numbers).
 #

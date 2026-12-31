@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The + key of the LaTeX page with the keyboard docked as on Android: one keyboard at a time, and the field's own one comes back.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

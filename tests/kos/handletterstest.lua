@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The user's own hand becomes the font: strokes to Fourier terms, joined forms, dots, stretching, the file.
 --   luajit tests/kos/handletterstest.lua [folder]     with a folder, a font in which every letter is written is left there
 package.path = "frontend/?.lua;" .. package.path

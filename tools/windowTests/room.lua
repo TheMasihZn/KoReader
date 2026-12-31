@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Programs open in their smallest window, make room for each other, and come back as they were closed.
 dofile(DIR .. "/pre.lua")
 do local C = require("document/credocument") function C:getEPubCFIFromXPointer() end end -- newer than the release under test

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Programs translated from MATLAB against the original: same inputs, same numbers.
     luajit tests/kos/translationtest.lua             against the saved numbers (no Octave needed)

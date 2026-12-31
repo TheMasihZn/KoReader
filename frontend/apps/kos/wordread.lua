@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Reads the characters of words (apps/kos/wordsigns.lua) from the pixels of a picture. The same series that draws a character
 reads it: every known one is drawn from its terms and laid over the pixels, and the one that covers them best is the word.

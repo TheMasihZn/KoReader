@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every program is opened, closed in each way there is, and then gets new data, as when a sentence is heard after its page
 -- was closed. Nothing of it may stay: not in UIManager's stack, not in the workspace, not as pixels on the screen.
 G_reader_settings:saveSetting("kos_win_controls", "bottom")

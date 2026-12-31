@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Settings in Q (frontend/apps/kos/qsettings.lua): the pure parts, and two Qs exchanging changes.
 Run from the repo root:  lua tools/corridor/qsettings_test.lua

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/azarnava_test.lua   (run from the koreader-kos root)
 package.path = "frontend/?.lua;" .. package.path
 local A = dofile("frontend/apps/kos/azarnava.lua")

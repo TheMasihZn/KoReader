@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Android screens in windows (apps/kos/nativewindow.lua) against a launcher that only writes down what it is told.
 dofile(DIR .. "/pre.lua")
 local U = require("ui/uimanager")

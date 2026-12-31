@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Corridor: a UniOS inside a window of UniOS (apps/kos/corridor.lua). Each start opens one more.
 ]]

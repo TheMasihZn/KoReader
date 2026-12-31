@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A window is as large as what is in it needs, not as large as the screen (functions/fitWindows.function).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local K = dofile("frontend/apps/kos/keyboardmodel.lua")
 local L = K.qwerty()
 assert(math.abs(L.keys.q.x - 0.5) < 1e-9 and math.abs(L.keys.a.x - 1.0) < 1e-9 and L.keys.m.y == 2.5)

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- The table of icons (apps/kos/iconmeanings.lua). With Gemma's file also: does the nearest meaning find the icon of a translated word?
     luajit tools/corridor/iconmeanings_test.lua [gemma-3-1b-it-Q4_K_M.gguf] ]]
 package.path = "frontend/?.lua;" .. package.path

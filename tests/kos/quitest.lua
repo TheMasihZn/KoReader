@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- QUI: every command, ids and targets that must be refused, two devices, back (in-memory fs, fake windows)
 package.path = "frontend/?.lua;" .. package.path
 local S = require("apps/kos/qstate"); local U = require("apps/kos/qui")

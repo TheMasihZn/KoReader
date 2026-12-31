@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Pi as the sum 4 - 4/3 + 4/5 - …, a hundred pieces of a million terms each. Every device takes pieces until none is left.
 return {
     inputs = function() local t = {} for i = 1, 100 do t[i] = i end return t end,

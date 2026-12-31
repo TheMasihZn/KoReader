@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Docs: the documentation of UniOS (apps/kos/docs.lua) as a program, the viewer of .md files (apps/kos/docpage.lua), and the page UniOS opens in.
 That page is <Q>/docs/UniOS.md; setting kos_docs_start: another path, or false for none.

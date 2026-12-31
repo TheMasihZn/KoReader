@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """liveIpa — say something; when you stop, what you said comes back at once, in IPA.
 
 Offline: the phone recognizer (Allosaurus) runs on this machine, so no internet and

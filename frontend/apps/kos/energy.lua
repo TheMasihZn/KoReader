@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Energy: one account in joules for charging, work, chargers that only wait, and what optimizations save
 (functions/energyAccount.function). Pure, tested by tests/kos/energytest.lua; only Energy.battery() asks the phone.

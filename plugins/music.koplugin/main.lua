@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Music: the screen of apps/kos/music.lua. The piece as bars over time (higher = higher pitch), what sounds now with its
 name, frequency and ratio, and the sound itself. Opens .music and .mid files; a MIDI file is translated first.

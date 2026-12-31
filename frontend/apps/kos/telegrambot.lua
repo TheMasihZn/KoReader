@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One Telegram bot as a way into UniOS: what a message means, who may send it, what is asked first.
 Pure Lua, no network and no screen: updates go in, calls for Telegram come out in bot.out. The network is

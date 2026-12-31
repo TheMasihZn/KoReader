@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/triggers_test.lua   (run from the koreader-kos root)
 package.path = "frontend/?.lua;" .. package.path
 local T = dofile("frontend/apps/kos/triggers.lua")

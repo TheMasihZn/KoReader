@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for the Windows look (apps/kos/winstyle, wintaskbar, winstart, windesktop). Run by tools/corridor/test.lua,
 or alone from the repository root:  luajit tools/corridor/winlook_test.lua

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A character for every word that is typed: the line of a finger gliding over the word's keys, kept as its Fourier series.
 

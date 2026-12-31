@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for frontend/apps/kos/actionfile.lua.  Run: texlua tools/corridor/actionfile_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local Action = require("apps/kos/actionfile")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Snapshot file: where an unfinished discussion stands, as one plain Markdown file. Plain KOReader can open
 it, nothing else is needed; hand it to an agent and it continues from there.

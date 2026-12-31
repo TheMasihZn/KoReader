@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Where the pointer was at any moment, kept as its changes only: between two changes it stands still.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The page on which the user writes the font: page.html with the list of tools/handSlots.py in it.   build.py <out.html>"""
 import json
 import sys

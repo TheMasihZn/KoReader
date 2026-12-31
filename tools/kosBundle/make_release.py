@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Builds a versioned UniOS release into dist/.
 
     python3 tools/kosBundle/make_release.py [--check-tag TAG]

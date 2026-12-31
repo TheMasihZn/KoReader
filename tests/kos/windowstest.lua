@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- texlua or luajit, from the repository root: tests/kos/windowstest.lua
 local R = dofile("frontend/apps/kos/resources.lua")
 local T = dofile("frontend/apps/kos/threefinger.lua")

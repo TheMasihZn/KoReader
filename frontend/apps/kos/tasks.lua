@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What runs in UniOS, how much of the phone's processing it uses, and how much it may use (functions/taskLimits.function).
 

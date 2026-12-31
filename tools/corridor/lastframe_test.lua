@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Last pictures of programs (apps/kos/lastframe.lua) and the smooth wallpaper (winwall.lua): run by tools/corridor/test.lua
 return function(check)
     local LastFrame = require("apps/kos/lastframe")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Where controls stand: in rings around one point, the focus, that the user chooses (masih, 2026-12-29).
 

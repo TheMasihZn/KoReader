@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The pointer crossing a bent picture that leaps by 300 px: it glides over, with a made-up clock, screen and lens.
 package.path = "frontend/?.lua;" ..package.path
 local now,q=0,{}

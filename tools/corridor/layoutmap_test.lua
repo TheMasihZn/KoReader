@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/layoutmap_test.lua   (run from the koreader-kos root; Lua 5.1/LuaJIT or 5.3+)
 package.path = "frontend/?.lua;" .. package.path
 G_reader_settings = { readSetting = function() end, saveSetting = function() end, isFalse = function() return false end }

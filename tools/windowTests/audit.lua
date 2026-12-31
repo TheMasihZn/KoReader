@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Opens every part of UniOS and measures it against the rules of functions/motionRules.function: how big the things to
 -- touch are, how many choices a menu has, and how long it takes until something is seen. Writes OUT/audit-<size>.tsv.
 dofile(DIR .. "/pre.lua")

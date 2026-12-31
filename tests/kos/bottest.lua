@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The Telegram bot (apps/kos/telegrambot.lua): the cases of functions/telegramBot.function, then what must never happen;
 -- the REST router's secrets and the local HTTP door.  `luajit tests/kos/bottest.lua write` writes the .output again.
 package.path = "frontend/?.lua;" .. package.path

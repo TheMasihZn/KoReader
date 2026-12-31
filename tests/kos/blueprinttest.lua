@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit, from the repository root: tests/kos/blueprinttest.lua (functions/blueprint.function has the same numbers in words)
 package.path = "frontend/?.lua;" .. package.path
 local B = require("apps/kos/blueprint")

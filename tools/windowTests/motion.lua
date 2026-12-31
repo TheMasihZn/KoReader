@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The nine rules (functions/motionRules.function) in the running system: what moves, that it ends exactly in the picture
 -- that was painted, that a touch ends it, and that nothing moves with the setting off.
 dofile(DIR .. "/pre.lua")

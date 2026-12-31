@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/wordforms_test.lua  (from KoReader's root)
 package.path = "frontend/?.lua;" .. package.path
 local W = require("apps/kos/wordforms")

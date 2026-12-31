@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own
 (UniOS Sandbox, UniOS Connect) and for "open <app>" by voice. Names are ASCII, as package names are.

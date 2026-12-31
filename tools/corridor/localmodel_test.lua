@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Run from the repository root: luajit tools/corridor/localmodel_test.lua
 -- The model inside the APK: states, and what ALM does with them.
 package.path = "frontend/?.lua;" .. package.path

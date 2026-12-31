@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tests for frontend/apps/kos/pasteinstall.lua.  Run: texlua tools/corridor/pasteinstall_test.lua  (or luajit)
 package.path = "frontend/?.lua;" .. package.path
 local P = require("apps/kos/pasteinstall")

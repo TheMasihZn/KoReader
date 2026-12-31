@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Spoken replies for every app (`apps/kos/speech.lua`), at one speed that is always in force.
 

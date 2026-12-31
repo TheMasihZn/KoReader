@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Stand-alone tests for pop-up window scaling, keyboard metrics, live LaTeX preview,
 and Android-style Quick Toggles. Runs on stock Lua 5.1-5.4 or LuaJIT without KOReader:

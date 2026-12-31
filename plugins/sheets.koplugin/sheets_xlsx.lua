@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Minimal .xlsx reader: cell values (cached results for formulas), all sheets.
 -- An .xlsx is a zip of XML files; we only need a few of them.
 local M = {}

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The drawn wallpaper of the Windows look without visible steps. A screen has 256 levels of each colour, and over a
 large area a gradient shows them as stripes. So every pixel is computed by itself and rounded with a little noise,

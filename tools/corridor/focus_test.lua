@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Part of tools/corridor/test.lua: where controls stand (apps/kos/ui/focus.lua) and
 -- whether the keyboard that is always open belongs to a page (apps/kos/restkeyboard.lua)
 local Focus = require("apps/kos/ui/focus")

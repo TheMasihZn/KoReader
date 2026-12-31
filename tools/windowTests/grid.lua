@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The grid that everything stands on is drawn (apps/kos/ui/grid.lua): one dot where four cells meet, between the centres of mass of the icons, behind everything.
 dofile(DIR .. "/pre.lua")
 local Screen = require("device").screen

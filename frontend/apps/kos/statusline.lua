@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The one place for everything that comes and goes (masih 2026-12-29: "we only open what is stable, no temporary popups;
 one piece is kept for banners and things that change; ALM always has a line").

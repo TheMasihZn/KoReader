@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
 

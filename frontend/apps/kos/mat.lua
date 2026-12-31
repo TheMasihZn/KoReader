@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 MATLAB's own arithmetic for programs translated from MATLAB (functions/translateProgram.function).
 Stored once; every translated program uses this file instead of its own copy.

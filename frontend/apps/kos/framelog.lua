@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[==[--
 FrameLog: writes down every slow frame, so a lag on the phone can be found from its log
 instead of guessed (masih, 2026-12-22: "when the keyboard opens, 7 frames a second become

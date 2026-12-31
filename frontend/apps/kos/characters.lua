@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 All characters there are, as symbols for an icon and as text to copy (functions/characterSet.function).
 

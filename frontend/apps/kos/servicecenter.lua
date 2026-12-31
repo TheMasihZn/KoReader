@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 ServiceCenter: adaptive ping-pong message cadence predictor + reusable one-tap
 Service & Automation Hub (Google Colab background workers, Google Services/Actions,

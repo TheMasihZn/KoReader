@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Dice: the last N rolls against pure chance, and the next roll foretold (apps/kos/dice.lua). The screen is that of all simulations.
 Own rolls are kept in <data folder>/dice.rolls, one digit each, only ever added to; "-" takes the one before it back.

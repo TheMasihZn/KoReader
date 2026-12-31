@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- UniOS bundle: ONE file that installs everything.
 -- Put it in koreader/patches/ (named 2-kosBundle.lua) and restart KOReader.
 -- On start it unpacks its files into the koreader folder (once per version), then

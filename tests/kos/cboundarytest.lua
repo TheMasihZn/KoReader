@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 C is allowed only in the kernel (masih, 2026-12-22 and 23). This keeps UniOS's own Lua from calling C directly.
     luajit tests/kos/cboundarytest.lua

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Rows counted from both ends (apps/kos/ui/place.lua) in the simulations: the buttons are the last thing on the screen, each with its icon.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

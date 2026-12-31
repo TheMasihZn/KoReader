@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Rust kernel (kernel/qcore) from Lua, and the check that it does what qstate.lua does.
 On Android the APK holds it as libqcore.so. UniOS still runs qstate.lua; `QUI kernel` compares the two.

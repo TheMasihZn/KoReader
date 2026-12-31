@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! JSON with one spelling per value, the same as `encode` and `decode` in apps/kos/qstate.lua.
 //! Text is bytes: a log line that is not valid UTF-8 must come out as it went in.
 

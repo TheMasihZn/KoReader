@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 How much a sign tells, in bits: one measure for icons and for words (functions/infoSpace.function).
 

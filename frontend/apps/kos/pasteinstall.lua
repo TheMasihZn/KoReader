@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Paste to install: paste a whole reply from Claude (or any LLM) and every file in
 it that is marked for UniOS is installed.

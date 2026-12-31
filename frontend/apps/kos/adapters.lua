@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Virtual adapters. An adapter chain takes values (a number from a sensor, a key, a voice level) through steps that can
 disturb them on purpose, and ends in a place: another chain, a function, or a real device over the kosLink protocol.

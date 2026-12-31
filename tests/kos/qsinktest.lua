@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Q sink: sink, keep on top, pinned moves with links, integral (lossless), png, undo, hand-sunk Q
 local QSink = dofile("frontend/apps/kos/qsink.lua")
 package.preload["apps/kos/qpixels"] = function() return dofile("frontend/apps/kos/qpixels.lua") end

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A smaller window that nobody reported: a long press on the desktop fits the interface to it
 -- (apps/kos/displayprofiles.lua), and the menu opens with the same press.
 dofile(DIR .. "/pre.lua")

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """A stand-in for Google Drive on this machine, for tools/windowTests/pieces.lua:  driveStandIn.py <port>
 
 Speaks the part of Google's interface that apps/kos/drive.lua uses, slowly enough to watch and to pause. Over /test/ the test

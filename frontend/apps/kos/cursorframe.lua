@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Cursor frame: where we are, at every moment (stated by Masih, 2026-12-19).
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Writes INDEX.md: one flat map of everything in this repository, one line per item, with a link.
 
 No menus inside menus: every plugin, every kos module, every document and every tool is one line.

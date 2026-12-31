@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Windows are only as large as their content, the keyboard has one place, and no strip is seen behind the marks
 -- (functions/fitWindows.function).
 dofile(DIR .. "/pre.lua")

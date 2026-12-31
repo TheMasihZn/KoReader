@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 OledWear: non-black Ambient Home vs Lock Screen & Equal Pixel-Wear Law
 ("all pixels dying at the same time") for UniOS.

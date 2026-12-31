@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or
 the program ALM is opened. The card stays until it is tapped; only without a taskbar does it come and go by itself.

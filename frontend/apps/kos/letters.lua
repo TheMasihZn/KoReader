@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Letters: a written formula as lines that can be chosen and stretched (functions/letters.function). Plain Lua; test: tests/kos/letterstest.lua.
 

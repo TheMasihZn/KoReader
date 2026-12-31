@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Voice wave, the pure part: from microphone loudness to what the strip shows. No screen, no
 KOReader: tested on a desktop Lua (tools/corridor/voicewave_test.lua).

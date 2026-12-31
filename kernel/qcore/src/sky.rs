@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! The look of UniOS on its way to the screen: paper is a gradient, not white (functions/skyTheme.function).
 //! Programs paint black on white as always; here white becomes the gradient, so nothing on the screen can stay white.
 //! Pixels are four bytes, red, green, blue, and "light": 255, or 144 … 254 for what lies in the shade behind a question,

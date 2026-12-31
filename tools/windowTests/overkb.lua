@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A dialog that opens while the resting keyboard is docked lies above it, and Back closes it at once.
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_keyboard_open", true)

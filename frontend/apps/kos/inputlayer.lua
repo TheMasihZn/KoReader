@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Input layer: the one door the OS's local model (or any script) uses to act like a user.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The colour picker of UniOS, for every place where a colour is chosen (functions/colorPicker.function).
 

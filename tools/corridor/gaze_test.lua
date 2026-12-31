@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- What the eyes ask of UniOS (apps/kos/gaze.lua), without a screen. Run by tools/corridor/test.lua, or alone:
 --     luajit tools/corridor/gaze_test.lua
 package.path = "frontend/?.lua;" .. package.path

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One default set of edge gestures (`apps/kos/gestureset.lua`), applied to every surface that is placed on screen:
 the file browser and reader (through the Gestures plugin's defaults), every full-screen app window and every pane of

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A single-line, Windows Explorer style "address bar" showing a path as
 tappable segments, e.g.:

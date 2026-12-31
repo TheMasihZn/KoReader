@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The font of UniOS: is the file what is drawn, does Persian join, do formulas stand as masih asked?
     pip install fonttools skia-pathops uharfbuzz && python3 tests/kos/handfonttest.py"""
 import subprocess

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Run from the repository root: luajit tools/corridor/alm_test.lua
 -- ALM without a model, its chronicle, the files it finds, and what its windows do.
 package.path = "frontend/?.lua;" .. package.path

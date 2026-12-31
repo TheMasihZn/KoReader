@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command
 typing/pasting engine for UniOS.

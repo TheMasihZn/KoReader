@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 

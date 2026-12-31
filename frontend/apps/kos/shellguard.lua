@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 May a shell command run without asking? Only when every program in it is known to do nothing but read.
 

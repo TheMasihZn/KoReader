@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What the Close button of a window does: the program leaves the screen and UniOS's window list, but it isn't ended.
 It waits in Android's recents as an entry of its own, with its name, icon and last picture, and opens again

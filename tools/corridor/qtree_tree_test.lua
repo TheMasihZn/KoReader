@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Checks for QTree.pathTree / treeRows / treeDirs (Q lists shown as a folder tree).
 Run by tools/corridor/test.lua:  dofile("tools/corridor/qtree_tree_test.lua")(check)

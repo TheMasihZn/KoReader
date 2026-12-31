@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The right-click of a touch screen: hold something and a small menu opens right there (ButtonDialog:_besideFinger), with buttons big enough for a finger.
 

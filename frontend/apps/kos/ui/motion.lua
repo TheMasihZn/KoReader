@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 How things move in UniOS, for every window, menu, dialog and button at once (functions/motionRules.function):
 

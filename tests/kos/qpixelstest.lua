@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local P = dofile("frontend/apps/kos/qpixels.lua")
 assert(P.crc32("123456789") == 0xCBF43926, ("crc %x"):format(P.crc32("123456789")))
 local data = {}

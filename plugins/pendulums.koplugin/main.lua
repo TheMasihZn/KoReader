@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Pendulums: N point-mass pendulums on rigid rods (exact equations, RK4 steps).
 The picture is a LaTeX-art scene (apps/kos/latexart); each frame also lists its own formulas.

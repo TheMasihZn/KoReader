@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One more instance of Files, inside a window: the whole Explorer (address and command row, left pane, columns, menus,
 search, selection, cut and paste) with a folder, a history and a selection of its own.

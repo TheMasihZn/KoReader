@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Widgets of Android's apps as sheets of the endless table (masih, 2026-12-31: also what other programs have as widgets must be
 loadable beside whole programs). Android draws them and answers their touches (system/WidgetSheets.kt in the launcher); here

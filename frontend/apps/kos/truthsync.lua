@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 All files of a person on all devices, both ways, through حق (functions/fileSync.function). apps/kos/truth.lua has the connection and the store.
 

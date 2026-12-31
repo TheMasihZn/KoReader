@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every program, page and control of UniOS on the endless table: does it open there, in what, without an error? (masih, 2026-12-31: everything
 -- we built must be within reach there, each in its place and its sandbox.) One line for each: id, how, what is wrong.
 dofile(DIR .. "/pre.lua")

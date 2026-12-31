@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The one placeholder of UniOS, wherever something is being fetched or worked out again: what was there stays, but
 faint, and soft bubbles in the opposite colour rise and sink behind it.

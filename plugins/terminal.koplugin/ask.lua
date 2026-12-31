@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The model on this phone and the terminal, linked: a sentence becomes commands in the terminal that is open, and what they
 print goes back to the model (apps/kos/shellagent.lua). Only commands that just read run by themselves; every other one is

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Full screen with a blueprint: every program fills the screen, and its content lies on a drawing board that can be zoomed
 and moved.

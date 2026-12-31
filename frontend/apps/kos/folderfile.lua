@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it,
 `/a/something/something.jpg.md`: what the file is, where it came from, and the entropy of its bytes in LaTeX.

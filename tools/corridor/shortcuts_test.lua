@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What we built (frontend/apps/kos/shortcuts.lua): origins, gesture labels, the grouped list.
 Run from the repo root:  lua tools/corridor/shortcuts_test.lua

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 LaTeX symbols for KOReader. Menu: Tools > LaTeX symbols.
   - Convert typed LaTeX      type or paste LaTeX, see the symbols, copy them

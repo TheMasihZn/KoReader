@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- A character for every typed word: the glide over the keys, its Fourier series, what may be changed, how it is found again.
 package.path = "frontend/?.lua;" .. package.path
 local WS, MC = require("apps/kos/wordsigns"), require("apps/kos/magiccharset")

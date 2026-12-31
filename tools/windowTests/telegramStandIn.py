@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """A stand-in for Telegram's bot API on this machine, for tools/windowTests/telegram.lua.
 
 telegramStandIn.py <port>. The test drives it over /test/: update, code, fail; each answers with all calls so far.

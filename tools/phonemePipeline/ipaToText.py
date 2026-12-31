@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """IPA → Persian text: Masih's separate engine (he writes it; this is its frame).
 
 The table below is a STARTER, written by Claude from the standard Persian IPA

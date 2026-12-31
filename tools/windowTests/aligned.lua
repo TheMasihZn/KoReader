@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Which things of a page stand on the grid of quanta (apps/kos/ui/grid.lua), measured on what is really painted.
 -- local A = dofile(DIR .. "/aligned.lua"); A.record(windows) before a full repaint; A.off() → list of { what, why, x, y, w, h }, number of things
 local Screen = require("device").screen

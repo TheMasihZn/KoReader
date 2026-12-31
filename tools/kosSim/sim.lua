@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Fake KOReader for headless checks. Real Lua code of the apps runs; the screen, touch and Android are fakes.
 

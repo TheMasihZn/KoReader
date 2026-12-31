@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One device of a person, named حق, keeps the files of all the others (functions/sourceOfTruth.function). Each device is copied
 to it whole, over the network at home, and only when حق has read everything back from its own storage and found it equal is the

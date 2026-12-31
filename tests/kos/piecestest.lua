@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- apps/kos/pieces.lua and drive.lua without a network: names, which pieces are offered, what belongs together, Google's key file,
 -- and that no secret leaves with the settings.  luajit tests/kos/piecestest.lua
 package.path = "frontend/?.lua;" .. package.path

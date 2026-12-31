@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 UniOS Privileged Shell Bridge client (`apps/kos/privshell.lua`).
 

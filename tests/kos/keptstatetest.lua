@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- Simulations reopen as they were left (apps/kos/keptstate.lua).   luajit tests/kos/keptstatetest.lua
 Every simulation program is opened, changed, run, closed, forgotten and opened again, with the shared files in a folder of its own. ]]
 package.path = "frontend/?.lua;" .. package.path

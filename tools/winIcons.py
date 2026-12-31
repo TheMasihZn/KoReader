@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Makes the icons of the Windows look (apps/kos/winstyle.lua) from Microsoft's Fluent UI System Icons (MIT).
 
     npm pack @fluentui/svg-icons && tar xzf fluentui-svg-icons-*.tgz

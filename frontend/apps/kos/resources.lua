@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Which variant of a layout, text or picture fits here and now, the way Android picks resources.
 

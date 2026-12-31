@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What is installed on one Q is installed on all of them (functions/installEverywhere.function). A program from a .zip is kept in
 <Q>/packages/programs, which every Q of the user gets with its next sync or at once from a paired device; there it is installed too.

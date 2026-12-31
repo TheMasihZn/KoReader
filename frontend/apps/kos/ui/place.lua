@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Where the parts of a screen go: counted from both ends, as in a Python list (functions/fromTheEnd.function).
 

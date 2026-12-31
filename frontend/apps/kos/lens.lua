@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Lens: what a keyboard covers stays visible, bent into the space that is left.
 

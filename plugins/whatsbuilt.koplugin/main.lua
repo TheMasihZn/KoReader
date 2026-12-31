@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What we built: one list of every action our apps and plugins added (tap = run it now,
 hold = what it is and which gestures run it) and of the things that work by themselves.

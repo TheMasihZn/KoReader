@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The endless table (masih, 2026-12-31): you stand still, the table moves, like a cloth that two people pull. It has no end in
 either direction and comes back to where it began. On it stand all programs as icons, and open programs as sheets, each in a

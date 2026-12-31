@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Ising's magnet: tiny magnets on a square grid, each likes to point as its neighbours do, heat shakes them. Every device takes one
 -- temperature after another. Below 2.269 (Onsager's exact value) the grid stays magnetic by itself, above it does not.
 -- N, SWEEPS and the list of temperatures decide how exact it is and how long it takes.

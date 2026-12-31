@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/fit_test.lua: how large a window is (apps/kos/ui/fit.lua), without a screen.
 package.path = "frontend/?.lua;" .. package.path
 local Fit = dofile("frontend/apps/kos/ui/fit.lua")

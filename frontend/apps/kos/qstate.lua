@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 QState: one active state, saved only as its changes. Pure Lua (5.1-5.4, LuaJIT); the file
 system is passed in, so KOReader, a PC script and the tests run the same code.

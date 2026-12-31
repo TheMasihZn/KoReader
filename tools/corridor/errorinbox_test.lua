@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- run from the repository root:  luajit tools/corridor/errorinbox_test.lua
 package.path = (arg[1] or ".") .. "/frontend/?.lua;" .. package.path
 local E = require("apps/kos/errorinbox")

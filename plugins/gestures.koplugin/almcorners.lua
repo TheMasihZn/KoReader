@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Long-press on any corner asks ALM by default (all four corners, file browser and reader).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One set of own icons for all UniOS devices of a person, with the same address everywhere (functions/sharedIcons.function).
 

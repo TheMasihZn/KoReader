@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What was typed into the Home input line, newest last, so "when" can look back ("what was I about to say?").
 

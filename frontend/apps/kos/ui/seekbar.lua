@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Where you are in a list, and the way to another place: one thin line under the list (functions/seekBar.function).
 

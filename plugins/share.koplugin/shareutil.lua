@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Pure helpers for the Share app (testable without the UI).
 local U = {}
 

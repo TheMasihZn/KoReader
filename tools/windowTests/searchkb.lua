@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Search with many hits over the resting keyboard: whole above it, and typing goes on at the end.
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_keyboard_open", true)

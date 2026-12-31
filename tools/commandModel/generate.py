@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Makes sentences with their QUI commands to train the small command model.
 
     python3 tools/commandModel/generate.py <MASSIVE data folder> <out.jsonl> [count] [seed]

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Tiny, safe formula evaluator for CSV sheets (never runs Lua code).
 -- Supports numbers, cell refs (A1), ranges (A1:B3) in functions,
 -- + - * / ^, parentheses, unary minus, and SUM AVERAGE AVG MIN MAX COUNT ABS ROUND.

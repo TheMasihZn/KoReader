@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Everything that comes and goes is written in the fixed line above the taskbar; nothing opens over a page.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

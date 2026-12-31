@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local H = dofile("frontend/apps/kos/inputhistory.lua")
 local l = {}
 for i = 1, 205 do H.add(l, "line " .. i, i) end

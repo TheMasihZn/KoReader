@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- "Close UniOS" ends UniOS, with Home and other windows open and after a book as well.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

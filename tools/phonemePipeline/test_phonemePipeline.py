@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Tests: python3 -m unittest discover -s tools/phonemePipeline"""
 import sys
 import tempfile

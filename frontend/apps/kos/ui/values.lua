@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The numbers behind UniOS's controls: which control a value gets, and what a touch or a typed text makes of it.
 Plain Lua. The web controls (IntellijCommunityAndroid, apps/web-runtime/uniosUi.js) do exactly the same; the examples

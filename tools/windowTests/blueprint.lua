@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The full screen with a blueprint (apps/kos/blueprint.lua): windows of every kind, zoom by fingers and by the bar.
 dofile(DIR .. "/pre.lua")
 local U = require("ui/uimanager")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Settings of pointing and speaking (apps/kos/pointing.lua) and of the reader (apps/kos/screeneye.lua), and the lessons
 in which a person teaches sentences of their own.

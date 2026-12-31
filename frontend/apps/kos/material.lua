@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Material + Institutional Gray + Background-Invariant Dynamic Contrast engine
 for UniOS.

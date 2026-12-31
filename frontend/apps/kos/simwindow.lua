@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Simulation window: a picture drawn from a LaTeX-art scene, the formulas of the current frame
 underneath, and Play / Step / Reset / Parameters / LaTeX buttons.

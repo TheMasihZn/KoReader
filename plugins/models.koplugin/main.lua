@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Models: models from Hugging Face as abilities of the whole system. The program itself is an Android screen of UniOS
 (module models of the Android repository, zn.masih.models.ModelsActivity); this opens it, and puts "Models" into the menu of

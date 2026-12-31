@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Handwriting: characters written with a finger become the font of UniOS (apps/kos/handletters.lua, plugins/handwriting.koplugin).
 dofile(DIR .. "/pre.lua")
 local U = require("ui/uimanager")

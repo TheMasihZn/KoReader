@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The sandbox for Android apps (folder sandbox/ of the Android repository) is an app of its own, because the apps in it must not
 have UniOS's rights. With UniOS on the phone it has no icon of its own: this opens it. So at each start UniOS tells both parts

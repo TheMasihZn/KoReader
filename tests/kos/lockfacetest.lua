@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The rules of the lock screen, with the examples the phone's Kotlin answers too (IntellijCommunityAndroid,
 -- functions/lockFace.function; tests/kos/lockface is a copy). luajit tests/kos/lockfacetest.lua, from the root.
 package.path = "frontend/?.lua;" .. package.path

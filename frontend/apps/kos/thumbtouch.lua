@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What one touch on the thumb area means. Pure Lua: times in ms, places in pixels (apps/kos/thumbinput.lua).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- The master record and the gate (apps/kos/masterrecord.lua, filegate.lua, filewatch.lua).
     <koreader-linux>/luajit tests/kos/masterrecordtest.lua --lfs=<koreader-linux>/libs/libkoreader-lfs.so
 The gate works on real files in a temporary folder; without lfs only the record itself is tested. ]]

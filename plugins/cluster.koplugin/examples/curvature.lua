@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Curvature of space-time around a mass, from the metric alone. The metric g is a tensor field; its derivatives are taken numerically,
 -- and einsum does the rest: Christoffel symbols, the Riemann tensor, and its square K, the Kretschmann scalar.
 -- For Schwarzschild's metric K is known exactly, 48 M² / r⁶, so every row shows how good the numbers are. Units with G = c = 1.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Unit tests for frontend/apps/kos/privshell.lua
 package.path = "frontend/?.lua;frontend/?/init.lua;" .. package.path
 

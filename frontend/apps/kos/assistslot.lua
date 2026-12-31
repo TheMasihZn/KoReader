@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The 1/3 slot (`apps/kos/assistslot.lua`): the assistant panel, Azar-Nava, takes a third of the screen and the app
 you are using the other two thirds. Side by side when the screen is wide enough (landscape, or the Fold opened

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The desktop: programs as their last picture (apps/kos/lastframe.lua), the back button of the bar, which does what
 -- Android's Back does (apps/kos/startpage.lua), and the smooth wallpaper (apps/kos/winwall.lua).
 dofile(DIR .. "/pre.lua")

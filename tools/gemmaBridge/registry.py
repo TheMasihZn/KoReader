@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Registry: who is who, and what each one may do.
 
 One file, ~/.gemmaBridge/registry.json. Every app, device or other client that talks to the bridge is an

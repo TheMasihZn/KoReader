@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local K = dofile("frontend/apps/kos/keyjump.lua")
 assert(K.normalize("  Open windows… ›") == "open windows")
 assert(K.matches("Open windows", "win") and K.matches("Open windows", "OPE") and not K.matches("Open windows", "x"))

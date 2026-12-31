@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- With the keyboard open, a swipe on the page turns the page; only one that begins on a letter writes a word.
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_keyboard_open", true)

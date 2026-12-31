@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Voice wave: the microphone stays open, and while you talk a Gemini Live style animation (four
 pills in Google's colours over a glow rising from the bottom edge) moves with your voice.

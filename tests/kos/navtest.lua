@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local N = dofile("frontend/apps/kos/navbar.lua")
 assert(N.dots(2, 4) == "○ ● ○ ○" and N.dots(1, 1) == "●")
 -- Back: a left-pointing outline triangle inside the box, tip on the left, hollow in the middle

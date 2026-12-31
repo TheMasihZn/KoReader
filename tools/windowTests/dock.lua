@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The keyboard in a strip of its own (ui/dock.lua, as on Android): what is typed reaches the field, also in a dialog too high for a strip.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

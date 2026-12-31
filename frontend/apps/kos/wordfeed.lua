@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 WordFeed: each word finished on a keyboard, with the line a finger would glide along its keys (masih 2026-12-29: every
 typed word appears in the Characters program, drawn as the stroke of a finger gliding over the keys, as in swipe

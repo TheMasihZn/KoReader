@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/grid_test.lua   the grid every part of UniOS stands on (frontend/apps/kos/ui/grid.lua), the pure part
 local function run(check)
     package.path = "frontend/?.lua;" .. package.path

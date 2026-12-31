@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Plugins stay on the call stack, so that filegate.lua knows who writes.
 

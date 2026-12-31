@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Rust kernel (kernel/qcore) must answer byte for byte like qstate.lua.
     cargo build --release --manifest-path kernel/qcore/Cargo.toml && luajit tests/kos/qcoretest.lua [cases] [seed]

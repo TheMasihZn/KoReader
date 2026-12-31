@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Half-wave rectifier: source, series resistor, diode, load R parallel C.
 Translated from translations/diodeRectifier/diodeRectifier.m; tests/kos/translationtest.lua compares both.

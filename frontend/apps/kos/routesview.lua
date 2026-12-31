@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Shows the REST routes (built-in and added) on screen, beside the IDE and the embedded model.
 A route that waits for approval gets Approve and Remove buttons: approval can only happen here, on the device.

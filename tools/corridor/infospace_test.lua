@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- What a sign tells, in bits (apps/kos/infospace.lua).   luajit tools/corridor/infospace_test.lua ]]
 package.path = "frontend/?.lua;" .. package.path
 local I = require("apps/kos/infospace")

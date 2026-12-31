@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[-- Dice (apps/kos/dice.lua): is it honest about chance?   luajit tests/kos/dicetest.lua ]]
 package.path = "frontend/?.lua;" .. package.path
 local Dice = require("apps/kos/dice")

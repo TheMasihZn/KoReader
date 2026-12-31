@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 What the device uses, in an opening of the endless table (masih, 2026-12-31 19:21: one graph with one x axis and one y axis, all resources in it over each
 other; the programs lie on the surface of a black hole, and where that is empty one sees inside, where geodesics are the curves).

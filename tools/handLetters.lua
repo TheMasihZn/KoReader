@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The fonts of UniOS in the user's own hand, made on a computer, for what can't make them itself (Android's screens, web pages).
 

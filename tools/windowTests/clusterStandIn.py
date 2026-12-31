@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Stands in for the part of UniOS that keeps the connections of the cluster (cluster/Door.kt of the Android repository)."""
 import http.server, json, os, sys
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A text in a fire, to be painted anywhere: the program Animator and the pages of the documentation (```animation in a .md file) use the same.
 The fire is computed by apps/kos/animator.lua, the letters are outlines made from the system's font (apps/kos/iconfont.lua, apps/kos/letters.lua).

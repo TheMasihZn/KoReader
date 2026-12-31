@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The look of UniOS: one flat colour lies under everything, night blue or pale blue, and nothing on the screen is white
 (functions/uniosTheme.function). It is the look of the program Simulations.

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- In-memory file system for the Q tests: kind, list, read, write, append, mkdir, rmdir, rename, size.
 return function()
     local files, dirs = {}, {}

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Word vectors by meaning, read straight from the Gemma model file that is already on the phone.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Builds one HTML report from doc/osItems.md and kos/VERSION.
 People open it in a browser (colours, bars, a layer diagram). LLMs read the same file: real headings,
 real tables, and the whole ledger again as JSON in <script id="ledger" type="application/json">.

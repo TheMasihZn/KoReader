@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 A corridor of its own: a sandbox (functions/corridorOwn.function).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Diode rectifier: the screen of apps/kos/dioderectifier.lua, which is translated from
 translations/diodeRectifier/diodeRectifier.m. The fields come from DiodeRectifier.PARAMS.

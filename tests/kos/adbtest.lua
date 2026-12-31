@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local A = dofile("frontend/apps/kos/adb.lua")
 local seen
 local function fake(out, code) return function(cmd) seen = cmd; return out, code or 0 end end

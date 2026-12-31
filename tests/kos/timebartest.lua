@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The control for time (apps/kos/ui/timebar.lua): its place, the drag, and the past of a simulation.
 package.path = "frontend/?.lua;" .. package.path
 for _i, name in ipairs{ "ffi/blitbuffer", "device", "ui/font", "ui/geometry", "ui/widget/textwidget", "ui/uimanager" } do

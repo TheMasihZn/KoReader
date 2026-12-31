@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Shows a .md file as a page, the way IntelliJ previews it: headings, tables, coloured code, links, and texts in a fire (```animation).
 A long piece of code is one line until it is tapped. Only what is on the screen is drawn, so long pages open at once.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Checks and packs the functions in functions/ (format: functions/saveFunction.function).
 
     python3 tools/functionPack.py                 check all of them

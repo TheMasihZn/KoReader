@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The endless table (apps/kos/ui/wallmap.lua): luajit tools/corridor/wallmap_test.lua, from the repository root
 package.path = "frontend/?.lua;" .. package.path
 local M = require("apps/kos/ui/wallmap")

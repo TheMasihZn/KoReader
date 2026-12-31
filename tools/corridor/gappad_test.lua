@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit tools/corridor/gappad_test.lua   (from the repository root)
 -- With "write" as argument it writes the function's .output anew instead of checking it.
 package.path = "frontend/?.lua;" .. package.path

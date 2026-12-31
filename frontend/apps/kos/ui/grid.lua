@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The one grid of UniOS: every part stands on it, so that no two parts are out of line with each other (masih, 2026-12-31), and the
 grid itself is drawn: one dot where four cells meet, no line (masih, 2026-12-31, 13:06), also where a page packs its parts bent or round.

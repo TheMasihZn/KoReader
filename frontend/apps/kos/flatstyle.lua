@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Flat, Material-style look for UniOS: calm "paper" tones, soft lines,
 nothing that shouts. Meant for e-paper-like reading and developer tools.

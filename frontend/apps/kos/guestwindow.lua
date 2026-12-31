@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Puts something that was written for the whole screen into a window: the open book, and the Text editor.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The ball of controls (apps/kos/ui/ball.lua): luajit tools/corridor/ball_test.lua
 package.path = "frontend/?.lua;" .. package.path
 local B = require("apps/kos/ui/ball")

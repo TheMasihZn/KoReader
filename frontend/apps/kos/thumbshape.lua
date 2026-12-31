@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The area that a thumb reaches, as the user drew it: one closed line, smoothed (apps/kos/thumbinput.lua).
 

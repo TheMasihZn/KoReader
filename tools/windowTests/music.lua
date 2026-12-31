@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The Music program: shown, stepped, played with a pretended player, set, and a MIDI file opened from Files.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The Close button keeps the program: in UniOS's list, and in Android's recents through the launcher.
 dofile(DIR .. "/pre.lua")
 G_reader_settings:saveSetting("kos_make_room", true)

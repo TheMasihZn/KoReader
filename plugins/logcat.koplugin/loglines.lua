@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Parsing and filtering for the Logcat app (no UI here, so it can be tested alone).
 local LogLines = {}
 

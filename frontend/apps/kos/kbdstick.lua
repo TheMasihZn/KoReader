@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The red pointing stick of the split keyboard (masih 2026-12-26: one red stick, at the right or left side where the
 index finger rests easily). It sits at the outer side of one half, as tall as two keys, and works like the red

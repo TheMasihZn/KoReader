@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- What a job sees: Lua without files, system, C and compiled code. Values travel as JSON; an empty table is written as [].
 local recv, send = recv, send
 local type, pairs, tostring, tonumber, pcall, setfenv, loadstring = type, pairs, tostring, tonumber, pcall, setfenv, loadstring

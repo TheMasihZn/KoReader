@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """tools/pieces.py with the cases of functions/sourcePieces.function and with this repository:  python3 tests/kos/sourcepiecestest.py"""
 import json
 import subprocess

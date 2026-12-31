@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- apps/kos/idesync.lua: which files travel, and two phones with IntelliJ and one Q, with the real journals.
 -- In the folder of an unpacked koreader-linux with this source over it:  ./luajit <repository>/tests/kos/idesynctest.lua <empty folder>
 require("setupkoenv")

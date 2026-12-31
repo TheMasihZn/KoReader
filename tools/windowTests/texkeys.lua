@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- LaTeX keys and own keys on the main keyboard (apps/kos/texkeys.lua): masih's lim key, a new own key, and back to the letters.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

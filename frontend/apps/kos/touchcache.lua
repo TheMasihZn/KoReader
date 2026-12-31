@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 TouchCache: pre-rendered immediate-touch optimistic frame cache for UniOS.
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Characters beside the symbols of Holy Cart, one set of icons for all devices, and icon or word by what tells more.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

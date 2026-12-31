@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 FlowAround: text and items make room for a keyboard, like text around a picture in a document
 (masih 2026-12-23). For screens that UniOS lays out itself; what it doesn't lay out is bent instead

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Dock layout: where the tool windows, the centre and the floating windows go, the way IntelliJ
 arranges them. Pure geometry: no widgets, no state, tested on a desktop Lua (tests/kos/docktest.lua).

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 package.path = "plugins/icons.koplugin/?.lua;" .. package.path
 local Model = dofile("plugins/icons.koplugin/iconmodel.lua")
 local suits = dofile("plugins/icons.koplugin/holycart.lua")

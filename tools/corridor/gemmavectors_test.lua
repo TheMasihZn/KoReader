@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- lua tools/corridor/gemmavectors_test.lua [model.gguf]   (run from the koreader root, with LuaJIT)
 -- Without a model file: a small made-up GGUF checks the reader's refusals. With Gemma 3 1B: the vectors themselves and
 -- the examples of functions/wordVectors.function (add --print to print the answers, for new examples).

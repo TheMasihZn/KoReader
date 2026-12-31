@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 

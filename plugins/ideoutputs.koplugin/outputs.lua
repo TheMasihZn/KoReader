@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Finds what an IDE built: Android apps, jars, KOReader plugins, scripts and reports, in a few folders.
 

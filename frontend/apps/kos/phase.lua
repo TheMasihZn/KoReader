@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Phase and the t₋₀ construct (Masih notation, 30 Nov 2026).
 

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Home folder lookup that works on every KOReader build.
 -- Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
 local Home = {}

@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Makes the font of all icons: resources/icons/uniosIcons.ttf (functions/iconFont.function).
 

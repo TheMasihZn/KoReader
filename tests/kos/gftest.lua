@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local store = {}
 G_reader_settings = { readSetting = function(_, k) return store[k] end }
 local GF = dofile("frontend/apps/kos/gestureforward.lua")

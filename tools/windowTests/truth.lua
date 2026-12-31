@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The program Truth: a phone is copied to حق (a process of its own), a file that can't be copied is said, the steps before a reset,
 -- the files come back, and the window of حق itself.
 dofile(DIR .. "/pre.lua")

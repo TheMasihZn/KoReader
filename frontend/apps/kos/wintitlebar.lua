@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The Windows 11 style title bar of every app window: the app's icon and name on the left, then
 minimize, maximize (or restore) and close on the right. Home stays at the far left.

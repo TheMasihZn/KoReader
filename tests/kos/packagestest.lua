@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- What our own file types look like from the inside (apps/kos/packages.lua), without a screen.
 package.path = "frontend/?.lua;" .. package.path
 local P = require("apps/kos/packages")

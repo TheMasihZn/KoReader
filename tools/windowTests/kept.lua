@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Every simulation program: changed, played, closed and opened again, it is as it was left (apps/kos/keptstate.lua).
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

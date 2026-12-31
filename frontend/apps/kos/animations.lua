@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The animations of UniOS as formulas: plain data, one entry each, the first is the default (masih, 2026-12-30: one kind of animation for
 everything, made of mathematics; anybody can develop another one). What others develop is a .formulas file (apps/kos/formulafield.lua) in <Q>/formulas,

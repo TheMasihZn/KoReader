@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 local V = dofile("frontend/apps/kos/versions.lua")
 local dir = os.tmpname(); os.remove(dir); os.execute('mkdir -p "' .. dir .. '"')
 local vdir = assert(V.track(dir, "0000.record", "state A", "test", "sig"))

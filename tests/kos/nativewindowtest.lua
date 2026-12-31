@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- luajit, from the repository root: tests/kos/nativewindowtest.lua
 package.path = "frontend/?.lua;" .. package.path
 local N = dofile("frontend/apps/kos/nativewindow.lua")

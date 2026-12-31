@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 The words' characters (apps/kos/wordsigns.lua) on this device: every word typed on a UniOS keyboard or on the phone's gets
 one by itself (apps/kos/wordfeed.lua), and any word has one as an icon.

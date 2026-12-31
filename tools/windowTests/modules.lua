@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The program Modules with a pretended phone: what is missing, what was left out, and the buttons in the last row.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")

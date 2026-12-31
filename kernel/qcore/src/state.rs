@@ -1,3 +1,4 @@
+// UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 //! One active state and its changes. The rules and the line format are at the top of
 //! frontend/apps/kos/qstate.lua; this is the same behaviour, checked by tests/kos/qcoretest.lua.
 

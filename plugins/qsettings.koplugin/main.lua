@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Settings in Q: starts apps/kos/qsettings.lua once the Q root and this instance's id are known,
 and pulls other Qs' setting changes on start, on resume and every 10 minutes.

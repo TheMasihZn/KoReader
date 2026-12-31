@@ -1,3 +1,4 @@
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Test: python3 -m unittest tools/corridor/test_threadsToGit.py"""
 import subprocess
 import sys

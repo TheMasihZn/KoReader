@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """Threads of thought → a real git history, so IntelliJ's Git log shows them.
 
 Masih (2026-12-19): use the same UI git uses to show what happened to a

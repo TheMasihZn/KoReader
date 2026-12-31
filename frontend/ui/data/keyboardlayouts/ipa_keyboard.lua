@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- IPA keyboard: the alphabet linguists use for speech, UniOS's official script (Masih, 2026-12-19).
 -- Built on the English layout: numbers, Shift, Backspace, space and the symbol layer stay; the letter keys
 -- carry IPA. Four layers per key, as in every KOReader layout: R (Shift), r (normal), S and s (symbol layers).
