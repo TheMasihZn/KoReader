@@ -34,6 +34,10 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
 14. A widget of another Android program is a sheet too: Android draws it out of sight, its picture is mapped, a touch is given back to it. It
     updates itself. Android asks the person once for each.
 15. The grid is one dot where four cells meet, on bare ground only. A dot nearer than half a quantum to the next, or a sixth to anything, is left out.
+16. Two fingers lay a lens (softGrid.function, lens) on what lies between them. Middle = the place between the fingers, and it stays between
+    them; reach = half their first distance; how much larger = their distance now over the first, 0.25 to 4. Kept as a place on the table, so it
+    goes with it, with a reach as squeezed as the table is there. It acts on the screen after the two maps and before the bend of the pins. A
+    second gesture on it goes on with it; within 6 % of 1 it is gone. Under it icons may be larger than 1.
 
 ## Rules
 

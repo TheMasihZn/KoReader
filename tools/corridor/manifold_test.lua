@@ -245,8 +245,9 @@ ok(near(thumb.cx, -20, 6) and near(thumb.cy, 760, 6) and near(thumb.r, 260, 6) a
 ok(M.arc{ { 0, 0 }, { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 } } == nil, "a straight line is no arc")
 local spots = M.along(thumb, 60, 9)
 ok(#spots == 5 and near(math.sqrt((spots[2][1] - spots[1][1]) ^ 2 + (spots[2][2] - spots[1][2]) ^ 2), 60, 1e-6), "controls on the last line")
-local wide, key_at = M.expand({ L1, R1 }, screen, 1)
+local wide, key_at = M.expand({ L1, R1 }, screen, 1e9)
 ok(wide[1].x == 0 and wide[1].w == 360 and wide[2].x == 360 and wide[2].w == 360, "halves stretch up to each other")
+ok(wide[1].y == 0 and wide[1].h == 1000 and M.expand({ L1, R1 }, screen, 10)[1].y == L1.y - 10, "and up to the edges of the screen, step by step")
 ok(near((key_at(1, 25, 600)), 36) and near((key_at(2, 495, 600)), 396), "keys move apart")
 for _, k in ipairs{ key, L1, R1 } do
     local at, edge, lines = M.fill(M.soft(k == key and { key } or { L1, R1 }, screen), k, q)
@@ -273,6 +274,31 @@ for _, k in ipairs{ key, L1, R1 } do
     ok(most <= 1 and least > 0.5, "keys get smaller where the room is " .. least)
     print(string.format("keys: scale %.2f to %.2f", least, most))
     ok(near(lines[1] / q, math.floor(lines[1] / q + 0.5)) and near(lines[4] / q, math.floor(lines[4] / q + 0.5)), "its edge is a line of the grid")
+end
+
+-- space bent by hand, over the grid around the split keyboard
+do
+    local base, hand = M.soft({ L1, R1 }, screen), M.space(screen)
+    local strokes, clock = { { { { 200, 700 } }, { { 420, 300 } }, 150 }, { { { 300, 800 }, { 360, 800 } }, { { 90, 640 }, { 690, 960 } }, 120 }, { { { 700, 500 } }, { { -90, 1200 } }, 60 } }, os.clock()
+    for _, s in ipairs(strokes) do hand:pull(s[1], s[2], s[3]) end
+    local all, way, small = M.chain(base, hand), 0, 9
+    for u = 20, 700, 40 do for v = 20, 980, 40 do
+        local x, y = all:toScreen(u, v)
+        local a, b = hand:toSource(hand:toScreen(u, v))
+        way = math.max(way, math.abs(a - u), math.abs(b - v))
+        ok(x >= 0 and x <= 720 and y >= 0 and y <= 1000, "hand: stays on the screen")
+        local x1, y1 = hand:toScreen(u + 0.01, v) local x2, y2 = hand:toScreen(u - 0.01, v)
+        local x3, y3 = hand:toScreen(u, v + 0.01) local x4, y4 = hand:toScreen(u, v - 0.01)
+        small = math.min(small, ((x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)) / 4e-4)
+    end end
+    ok(small > 0, "hand: nothing folds " .. small) ok(way < 1e-3, "hand: way back " .. way)
+    local kept = M.space(screen, hand.steps)
+    ok(kept:toScreen(300, 700) == hand:toScreen(300, 700), "hand: kept as it was left")
+    print(("hand: %d steps, smallest area %.1e, way back %.1e px, %.1f s for all checks"):format(#hand.steps, small, way, os.clock() - clock))
+    clock = os.clock()
+    local new = hand:pull({ { 300, 600 } }, { { 306, 595 } }, 120)
+    for i = 1, 5000 do hand:move(new, i % 720, i % 1000) end
+    print(("hand: one movement of the finger for 5000 places %.1f ms"):format((os.clock() - clock) * 1000))
 end
 
 -- icons: their size follows the quantum around them, and no two of them touch
@@ -302,6 +328,138 @@ for name, shapes in pairs{ floating = { key }, split = { L1, R1 }, thumbs = disc
     ok(large <= 1, name .. ": never larger than normal")
     ok(hit == 0, name .. ": icons do not touch " .. hit)
     print(string.format("icons %-8s: scale %.2f to %.2f, %d of %d touch, %d hidden, %d partly covered", name, small, large, hit, #list, under, over))
+end
+
+-- the endless plane, alone and with a pinned icon
+for _, c in ipairs{ { 360, 500 }, { 430, 680 } } do
+    local p = M.plane(screen, c[1], c[2], 1000, -300)
+    local x, y = p:toScreen(1000, -300)
+    ok(near(x, c[1], 1e-9) and near(y, c[2], 1e-9), "plane: the hand's place")
+    local worst, last, most, columns = 0, 0, 0, 0
+    for u = -2000, 4000, 40 do
+        x, y = p:toScreen(u, u - 1300)
+        local a, b = p:toSource(x, y)
+        if x > 1 and x < 719 and y > 1 and y < 999 then worst = math.max(worst, math.abs(a - u), math.abs(b - u + 1300)) end
+        ok(x > last and x < 720, "plane: in order and on the screen")
+        last = x
+        local s = M.scale(p, u, u - 1300, 40)
+        most = math.max(most, s)
+        if s * 40 > 3 then columns = columns + 1 end
+    end
+    ok(worst < 1e-6, "plane: back " .. worst) ok(most <= 1, "plane: scale at most 1")
+    p:hold(1000, -300, 200, 300)
+    x, y = p:toScreen(1000, -300)
+    ok(near(x, 200, 1e-9) and near(y, 300, 1e-9), "plane: what is held stays under the finger")
+    print("plane: places larger than 3 px along the diagonal: " .. columns)
+end
+do -- zero = infinity: one round returns, and the seam is differentiable (first and second derivative the same on both sides)
+    local P = 3200
+    for _, period in ipairs{ P, false } do
+        local p = M.plane(screen, 430, 680, 0, 0, period or nil, period or nil)
+        if period then
+            for t = -1500, 1500, 100 do
+                local x, y = p:toScreen(t, t)
+                local a, b = p:toScreen(t + P, t - 2 * P)
+                ok(near(x, a, 1e-7) and near(y, b, 1e-7), "ring: back after one round")
+            end
+        end
+        -- roll by 300 px of the source; how the places near the seam move on the screen
+        local q = M.plane(screen, 430, 680, 300, 0, period or nil, period or nil)
+        local function roll(x) return (q:toScreen(p:toSource((x + 720) % 720, 500)) + 360) % 720 - 360 end
+        local z = roll(1e-6)
+        local h = 0.5
+        local r1, r2, l1, l2 = roll(h), roll(2 * h), roll(-h), roll(-2 * h)
+        local right, left = (4 * r1 - r2 - 3 * z) / (2 * h), (3 * z - 4 * l1 + l2) / (2 * h)
+        ok(near(right, left, 1e-4), "ring: slope on both sides of infinity " .. right .. " " .. left)
+        print(("ring: slope at infinity %.6f from the right, %.6f from the left"):format(right, left))
+    end
+    -- the whole endless line is exactly W long
+    local p, sum = M.plane(screen), 0
+    for t = -200000, 199999, 1 do sum = sum + 1 / (1 + (math.pi * (t + 0.5) / 720) ^ 2) end
+    ok(near(sum, 720, 0.6), "ring: length " .. sum)
+end
+do
+    local p = M.plane(screen)
+    local both = M.chain(p, M.soft({ { x = 100, y = 480, w = 40, h = 40 } }, screen))
+    local worst = 0
+    for x = 15, 705, 30 do for y = 15, 985, 30 do
+        local u, v = both:toSource(x, y)
+        local a, b = both:toScreen(u, v)
+        worst = math.max(worst, math.abs(a - x), math.abs(b - y))
+    end end
+    ok(worst < 1e-3, "plane and pin: back " .. worst)
+end
+
+do -- stress that goes frame by frame: no line folds in any frame, and 5 sigma is the softest sheet itself
+    local mesh = M.MESH
+    M.MESH = 40
+    for name, shapes in pairs{ halves = { { x = 0, y = 760, w = 300, h = 240 }, { x = 420, y = 760, w = 300, h = 240 } }, floating = { { cx = 300, cy = 420, r = 110 } } } do
+        local best, f, least, t = M.soft(shapes, screen), M.soft(shapes, screen, true), 1, os.clock()
+        local spent = 0
+        while not f:relaxed() and f.frame < 40000 do
+            local a = os.clock()
+            f:sweep(f.frame < 100 and 5 or 500)
+            spent = spent + os.clock() - a
+            for x = 3, 717, 34 do for y = 3, 997, 33 do
+                local _u, _v, a1, b1, c1, d1 = f:_at(x, y)
+                least = math.min(least, a1 * d1 - b1 * c1)
+            end end
+        end
+        local off = 0
+        for i = 1, f.nx * f.ny do off = math.max(off, math.abs(f.u[i] - best.u[i]), math.abs(f.v[i] - best.v[i])) end
+        ok(f:relaxed() and off < 0.001 and off <= f.left + 1e-9, "sweep: ends at the softest sheet " .. off)
+        ok(least > 0, "sweep: nothing folds " .. least)
+        local half = M.soft(shapes, screen, true):sweep(300)
+        local whole, rest = M.soft(shapes, screen, true):sweep(700), M.soft(shapes, screen, half):sweep(400)
+        ok(near(whole.u[900], rest.u[900], 1e-12) and rest.frame == 700, "sweep: goes on where it was")
+        print(("sweep, %s: %d frames to 5 sigma, %.4f ms each, off %.1e px, smallest area %.1e"):format(name, f.frame, spent * 1000 / f.frame, off, least))
+    end
+    M.MESH = mesh
+end
+
+do -- bodies as large as their shares, and the lines between them
+    local shares = { 0.05, 0.4, 0.13, 0.25, 0.01, 0.16 }
+    local c = M.pack(shares, screen, 50, { x = 720, y = 1000 }, 18)
+    ok(#c == 6, "pack: all of them")
+    for i = 1, 6 do for j = i + 1, 6 do ok((c[i].cx - c[j].cx) ^ 2 + (c[i].cy - c[j].cy) ^ 2 >= (c[i].r + c[j].r) ^ 2, "pack: none over another") end end
+    ok(near((c[2].r / c[4].r) ^ 2, 0.4 / 0.25, 1e-9), "pack: area = share")
+    local t = os.clock()
+    local map = M.soft(c, screen, nil, 65)
+    local C = map:crossings(50)
+    local D = M.dots(C, 18, { { c[2].cx, c[2].cy, 30 } })
+    print(("bodies: %d crossings, %d dots seen, %.0f ms"):format(#C, #D, 1000 * (os.clock() - t)))
+    local off, close, flat = 0, 1e9, M.soft({}, screen, true, 65):crossings(50)
+    for _i, p in ipairs(C) do -- how far from its crossing, in pixels of the screen
+        local u, v, ux, uy, vx, vy = map:_at(p[1], p[2])
+        local function beside(f, x, y) return math.abs(f - 50 * math.floor(f / 50 + 0.5)) / math.sqrt(x * x + y * y) end
+        off = math.max(off, beside(u, ux, uy), beside(v, vx, vy))
+    end
+    for i, p in ipairs(D) do for k = i + 1, #D do close = math.min(close, (p[1] - D[k][1]) ^ 2 + (p[2] - D[k][2]) ^ 2) end end
+    ok(#M.dots(flat, 18) == 14 * 19 and #D < #C and off < map.hx, "dots: on the crossings, px " .. off .. " " .. #flat)
+    ok(close >= 18 ^ 2, "dots: none crowds another")
+end
+do -- the lens of two fingers
+    for _i, g in ipairs{ { 100, 300 }, { 300, 60 } } do
+        local s = M.space(screen)
+        local new = s:lens({ { 400 - g[1], 500 }, { 400 + g[1], 500 } }, { { 400 - g[2], 500 }, { 400 + g[2], 500 } })
+        local x, y = s:toScreen(400, 500)
+        local z = s:toScreen(400.01, 500)
+        local _x, z2 = s:toScreen(400, 500.01)
+        z = math.sqrt((z - x) * (z2 - y)) / 0.01
+        print(("lens: %d steps, middle %.3f times as large, moved by %.1e px, fingers %.3f"):format(#new, z, x - 400, g[2] / g[1]))
+        ok(math.abs(z / g[2] * g[1] - 1) < 0.02 and near(x, 400, 0.01) and near(y, 500, 0.01) and (g[2] < g[1] or s:enlarged(new, 400, 500) >= z), "lens: middle as much larger as the fingers " .. z)
+        local back, least = 0, 1
+        for u = 0, 720, 45 do for v = 0, 1000, 50 do
+            local a, b = s:toScreen(u, v)
+            local e, f = s:toSource(a, b)
+            back = math.max(back, math.abs(e - u), math.abs(f - v))
+            local a1, b1 = s:toScreen(u + 1e-3, v)
+            local a2, b2 = s:toScreen(u, v + 1e-3)
+            least = math.min(least, ((a1 - a) * (b2 - b) - (b1 - b) * (a2 - a)) * 1e6)
+            if u == 0 or u == 720 then ok(near(a, u, 1e-9), "lens: the edge stays") end
+        end end
+        ok(back < 1e-5 and least > 0, "lens: back " .. back .. ", smallest area " .. least)
+    end
 end
 
 local cx, cy, mass = M.centre(4, 4, function(x, y) return (x == 0 or y == 3) and 1 or 0 end) -- an L
