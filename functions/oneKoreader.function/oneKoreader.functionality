@@ -54,6 +54,7 @@ without the user's settings, and never makes new ones that would win over them.
 
 ## Rules
 
+- A device with no old folder starts with UniOS's Home like any other: no guide of KOReader and no message at the first start. The guide stays in the menu Help.
 - Nothing is ever moved or deleted in an old folder.
 - No main file is replaced by an old file. The main folder's own values win.
 - Write under another name (`.unifypart`) and rename when complete, so a crash or a full disk leaves no half file.

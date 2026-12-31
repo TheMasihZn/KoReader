@@ -29,7 +29,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resources"
 APPS = {
     "files": "folder", "continue": "book_open", "history": "history", "favorites": "star", "collections": "library",
     "search": "search", "dictionary": "book_letter", "wikipedia": "globe", "audio": "speaker_2",
-    "windows": "window_multiple", "settings": "settings", "focus": "timer", "gemma": "chat_sparkle",
+    "windows": "window_multiple", "plainlist": "apps_list", "settings": "settings", "focus": "timer", "gemma": "chat_sparkle",
     "canvas": "draw_shape", "logcat": "document_text", "debugger": "bug", "share": "share_android",
     "phase": "data_trending", "restbot": "bot", "idetouchpad": "cursor_click", "entropy": "scales", "alphabet": "text_font", "handwriting": "signature", "livestate": "globe_arrow_forward",
     "formulas": "math_formula", "themes": "paint_brush", "quicktoggles": "options", "reminders": "alert",

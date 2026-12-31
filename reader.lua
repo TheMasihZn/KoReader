@@ -225,19 +225,7 @@ pcall(function() require("apps/kos/ui/motion").install() end)
 -- Apply developer patches
 userpatch.applyPatches(userpatch.late)
 
--- Inform once about color rendering on newly supported devices
--- (there are some android devices that may not have a color screen,
--- and we are not (yet?) able to guess that fact)
-if Device:hasColorScreen() and not G_reader_settings:has("color_rendering") then
-    -- enable it to prevent further display of this message
-    G_reader_settings:makeTrue("color_rendering")
-    local InfoMessage = require("ui/widget/infomessage")
-    UIManager:show(InfoMessage:new{
-        text = _("Documents will be rendered in color on this device.\nIf your device is grayscale, you can disable color rendering in the screen sub-menu for reduced memory usage."),
-    })
-end
-
--- Conversely, if color is enabled on a Grayscale screen (e.g., after importing settings from a color device), warn that it'll break stuff and adversely affect performance.
+-- If color is enabled on a Grayscale screen (e.g., after importing settings from a color device), warn that it'll break stuff and adversely affect performance.
 if G_reader_settings:isTrue("color_rendering") and not Device:hasColorScreen() then
     local ConfirmBox = require("ui/widget/confirmbox")
     UIManager:show(ConfirmBox:new{
@@ -305,12 +293,7 @@ else
     local last_file = G_reader_settings:readSetting("lastfile")
     local start_with = G_reader_settings:readSetting("start_with") or "filemanager"
 
-    local QuickStart = require("ui/quickstart")
-    if not QuickStart:isShown() then
-        start_with = "last"
-        last_file = QuickStart:getQuickStart()
-    end
-
+    -- A new device starts with UniOS's Home, too; the quickstart guide is in the menu Help.
     if start_with == "last" and last_file and lfs.attributes(last_file, "mode") ~= "file" then
         local function retryLastFile()
             local ConfirmBox = require("ui/widget/confirmbox")
