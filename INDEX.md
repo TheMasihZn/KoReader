@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (252)
+## kos modules (253)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -350,6 +350,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wall**: [frontend/apps/kos/wall.lua](frontend/apps/kos/wall.lua) — The endless table (masih, 2026-12-31): you stand still, the table moves, like a cloth that two people pull. It has no end in either direction and comes back to where it began. On…
 - **wallcontrol**: [frontend/apps/kos/wallcontrol.lua](frontend/apps/kos/wallcontrol.lua) — The controls of the phone and of UniOS as things on the endless table (masih, 2026-12-31: light and the like are items there too; no two in one place, whole quanta between them, w…
 - **wallkeys**: [frontend/apps/kos/wallkeys.lua](frontend/apps/kos/wallkeys.lua) — The keyboard and the touchpad as sheets of the endless table (masih, 2026-12-31: they are programs too, with a layout of their own at the side, and can be attached to a sheet). Th…
+- **wallpages**: [frontend/apps/kos/wallpages.lua](frontend/apps/kos/wallpages.lua) — Pages of the user's programs as things of the endless table (masih, 2026-12-31 17:21: all physics simulations on the table, each in a window of its own, all of them running side b…
 - **wallwidget**: [frontend/apps/kos/wallwidget.lua](frontend/apps/kos/wallwidget.lua) — Widgets of Android's apps as sheets of the endless table (masih, 2026-12-31: also what other programs have as widgets must be loadable beside whole programs). Android draws them a…
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
 - **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
@@ -430,7 +431,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (251)
+## Tools and tests (252)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -679,6 +680,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/wall.lua](tools/windowTests/wall.lua)
 - [tools/windowTests/wallall.lua](tools/windowTests/wallall.lua)
 - [tools/windowTests/wallover.lua](tools/windowTests/wallover.lua)
+- [tools/windowTests/wallpages.lua](tools/windowTests/wallpages.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)
