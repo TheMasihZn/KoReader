@@ -232,6 +232,15 @@ step(3, function()
         U.broadcastEvent = function() U.broadcastEvent = all error("stopped") end]])
     e:resize(410, 510)
     check(e.error and e.w == 410 and e.h == 510 and e.bb:getWidth() == 410, "a change of size that is stopped leaves no old picture")
+    -- a low window is drawn smaller; higher again its taskbar, below a window inside, grows too
+    e:resize(720, 600)
+    local bar = [[local T = require("apps/kos/workspace"):getInstance().bar_widget return T and T:getSize().h, require("apps/kos/navbar").height()]]
+    run(e, [[require("apps/kos/workspace"):getInstance():addPane({ title = "Tile", build = function(_w, w, h)
+        return require("ui/widget/widget"):new{ dimen = require("ui/geometry"):new{ x = 0, y = 0, w = w, h = h } } end }, "tile")]])
+    local low, wants = run(e, bar)
+    e:resize(720, 1200)
+    local high, wants_high = run(e, bar)
+    check(low and low == wants and high == wants_high and high > low, ("the taskbar inside follows the scale: %s %s, %s %s"):format(low, wants, high, wants_high))
     e.window:close(true)
     check(e.ended, "it ends")
     local _w, f = Own.open{ name = "Slices" }

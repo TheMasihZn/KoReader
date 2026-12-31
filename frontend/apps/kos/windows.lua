@@ -166,7 +166,7 @@ function Windows.barOptions(win, opts)
     opts.on_minimize, opts.on_maximize = nil, nil
     opts.on_close = function() Windows.putAway(win) end
     local ws = win.workspace
-    local app = win.kos_app or Windows.launching_app -- a window learns its app just after its first layout
+    local app = win.kos_app or not win.desk and Windows.launching_app or nil -- a window learns its app just after its first layout
     opts.on_full = function() Windows.fullView(win) end
     if win.blueprint and ws and ws.maximized == win then
         -- nothing but the program, its zoom, and the way back
