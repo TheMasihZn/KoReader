@@ -6,6 +6,7 @@ local Windows, Registry, Corridor, Style = require("apps/kos/windows"), require(
 require("apps/kos/scaling").install(Device) -- as on Android
 G_reader_settings:saveSetting("kos_win_controls", "bottom")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+G_reader_settings:saveSetting("kos_wall_own", false) -- light corridors first, whose inside can be looked at; sandboxes at the end
 Device.hasKeys = function() return true end
 require("document/credocument").getEPubCFIFromXPointer = function() end
 local n, failed = 0, 0
@@ -76,6 +77,7 @@ local steps = {
         local s1, t1 = wall.view.from(5 + wall.W * 0.4, wall.H * 0.6)
         local W = require("apps/kos/ui/wallmap").wrap
         check(math.abs(W(s1 + wall.s - s0, wall.wall.S)) < 8 and math.abs(W(t1 + wall.t - t0, wall.wall.T)) < 8, "what is under the finger stays under it")
+        check(wall.dots and wall.dots > 8, "dots where the cells meet: " .. tostring(wall.dots))
         shot("rolled")
         wall:show("bodies")
     end,
@@ -168,6 +170,39 @@ local steps = {
         check(got and got.search == "manifold", "an icon that is an intent")
         Corridor.intent = real
         shot("intent")
+        -- a widget of an app, with a stand-in for the launcher
+        local Native, WallWidget, said, id = require("apps/kos/nativewindow"), require("apps/kos/wallwidget"), {}, 77
+        local file = OUT .. "/widget-" .. TAG .. ".rgba"
+        local function draw(w, h, r) local f = io.open(file, "wb") f:write((string.char(r, 40, 40, 255)):rep(w * h)) f:close() end
+        Native.attach(function(name, text)
+            said[#said + 1] = name .. " " .. tostring(text)
+            if name == "nativeState" then return "1 moved zoom widgets" end
+            if name == "widgetList" then return "a.b/a.b.C\t0\tClock: large\nx.y/.Z\t0\tQTodo: today" end
+        end)
+        local list = WallWidget.parse(Native.call("widgetList"))
+        check(#list == 2 and list[2].name == "QTodo: today", "the list of widgets")
+        WallWidget.choose(function(o) wall:ahead(wall:_new(o, 0, 0)) end)
+        local menu = UIManager:getTopmostVisibleWidget()
+        menu.item_table[2].callback()
+        check(said[#said] == "widgetAdd x.y/.Z\t0", "Android is asked for this one: " .. said[#said])
+        WallWidget.event("added", id .. ",300,200")
+        local p = wall.sheets[#wall.sheets]
+        local s = wall.live[p.id]
+        check(p.kind == "widget" and p.widget == id and s and said[#said] == ("widgetOpen %d\t%d\t%d"):format(id, s.w, s.h), "it is a sheet: " .. said[#said])
+        draw(s.w, s.h, 200)
+        WallWidget.event("picture", ("%d,%d,%d,%s"):format(id, s.w, s.h, file))
+        UIManager:forceRePaint()
+        local x, y = on(p, p.w / 2, p.h / 2)
+        local c = Screen.bb:getPixel(math.floor(x), math.floor(y)):getColorRGB32()
+        local want = Style.dark() and 255 - 200 or 200
+        check(math.abs(c.r - want) < 4 or math.abs(c.r - 200) < 4, "its picture is on the table: " .. c.r .. " " .. c.g .. " " .. c.b)
+        shot("widget")
+        said = {}
+        send("touch", x, y) send("tap", x, y)
+        check(said[1] and said[1]:match("^widgetTouch 77\tdown") and said[2]:match("^widgetTouch 77\tup") and math.abs(tonumber(said[1]:match("down\t(%d+)")) - p.w / 2) < 3, "a touch reaches the widget where it is: " .. table.concat(said, "; "))
+        wall:close(p)
+        check(said[#said] == "widgetDelete 77", "closed for good: Android may forget it")
+        os.remove(file)
         real = nil
         Windows.list[1]:close()
     end,
@@ -178,8 +213,74 @@ local steps = {
     function() end,
     function()
         wall = require("apps/kos/wall").current
-        check(wall and #wall.sheets == 1 and wall.live[wall.sheets[1].id] and #wall.extras == 1, "it opens as it was left")
+        local p = wall and wall.sheets[1]
+        check(p and #wall.sheets == 1 and #wall.extras == 1, "it opens as it was left")
+        check(not wall.live[p.id] and wall.still[p.id], "a sheet is only its picture, no program was started")
         shot("again")
+        wall:ahead(p)
+        UIManager:forceRePaint()
+        shot("asleep")
+        local bb, ink = wall.still[p.id], 0
+        for i = 1, 60 do for j = 1, 60 do if bb:getPixel(math.floor(p.w * i / 61), math.floor(p.h * j / 61)):getColorRGB32().r ~= bb:getPixel(1, 1):getColorRGB32().r then ink = ink + 1 end end end
+        check(ink > 20, "with something on it: " .. ink)
+        local Wall = require("apps/kos/wall")
+        local low = Wall.low
+        check(low() == false or low() == true, "how much memory is left")
+        Wall.low = function() return true end
+        wall:_go(wall.s + wall.wall.S / 2, wall.t + wall.wall.T / 2) UIManager:forceRePaint()
+        check(wall.still[p.id]:getWidth() == math.floor(p.w / 2), "little memory: far away it keeps a quarter of its pixels")
+        shot("thin")
+        wall:ahead(p) UIManager:forceRePaint()
+        check(wall.still[p.id]:getWidth() == p.w, "and all of them when it is near again")
+        Wall.low = low
+        local x, y = on(p, p.w / 2, p.h / 3)
+        send("touch", x, y) send("tap", x, y)
+        check(wall.live[p.id] and not wall.still[p.id] and #windows(wall.live[p.id]) == 1, "a touch wakes it")
+        G_reader_settings:saveSetting("kos_wall_own", true)
+        wall:replace(p, "texteditor")
+    end,
+    function()
+        local p = wall.sheets[1]
+        local s = wall.live[p.id]
+        check(s and s.own, "a sheet is a sandbox of its own: " .. tostring(s and s.error))
+        UIManager:forceRePaint()
+        shot("sandbox")
+        wall:attach(p, "keys")
+        wall:attach(p, "pad")
+        s:ask("run", [[local d d = require("ui/widget/inputdialog"):new{ title = "Name", input = "", buttons = {{{ text = "OK", id = "close", callback = function() end }}} }
+            require("ui/uimanager"):show(d) d:onShowKeyboard() FIELD = d]])
+        s:turn()
+    end,
+    function()
+        local p, keys, pad = wall.sheets[1], wall.sheets[2], wall.sheets[3]
+        local s, k = wall.live[p.id], wall.live[keys.id]
+        wall.last = p.id
+        k:run(function() k.keyboard:addChar("u") k.keyboard:addChar("n") k.keyboard:addChar("i") k.keyboard:delChar() end)
+        local text = s:ask("run", "return FIELD:getInputText()")
+        check(text == "un", "the keyboard sheet types into the sandbox: " .. tostring(text) .. " " .. tostring(s.error))
+        check(not s.keyboard, "no second keyboard comes up beside the one on the table")
+        shot("sandboxkeys")
+        wall:ahead(pad) wall.last = p.id
+        local x, y = on(pad, pad.w / 3, pad.h / 3)
+        drag(x, y, x + 60, y + 40)
+        check(wall.pointer and wall.pointer.id == p.id, "the touchpad works on the sandbox")
+        wall.last = p.id
+        local t = require("ui/time").now()
+        wall:replace(p, "dice", true)
+        log("a sandbox starts:", require("ui/time").to_ms(require("ui/time").now() - t), "ms")
+        check(s.ended and wall.live[p.id].own, "replaced by another sandbox")
+        Windows.list[1]:close()
+    end,
+    function()
+        check(#Windows.list == 0 and not next(require("apps/kos/corridorown").open_ones), "closing the table ends the sandboxes")
+        Registry:launch(Registry.app("wall"))
+    end,
+    function() end,
+    function()
+        wall = require("apps/kos/wall").current
+        local p = wall.sheets[1]
+        check(p and p.app == "dice" and wall.still[p.id] and not wall.live[p.id], "and it opens again as a picture only")
+        shot("sandboxagain")
         Windows.list[1]:close()
     end,
 }
