@@ -564,8 +564,10 @@ function View:_waiting(bb, x, y)
     local Style = require("apps/kos/winstyle")
     local w, h = self.dimen.w, self.dimen.h
     local size, p = Style.q(2), Style.painter(bb, x, y)
-    if self.app then p:app(self.app, math.floor((w - size) / 2), math.floor(h / 2 - size), size) end
-    p:text(_("Loading…"), 0, math.floor(h / 2) + Style.pad(), w, p.c.text2, { size = 14, align = "center", middle = Style.q(1) })
+    local Grid = require("apps/kos/ui/grid")
+    local left = Grid.down((w - size) / 2) + Grid.inset() -- both begin where everything begins in a cell
+    if self.app then p:app(self.app, left, math.floor(h / 2 - size), size) end
+    p:text(_("Loading…"), left, math.floor(h / 2) + Style.pad(), w - left, p.c.text2, { size = 14, middle = Style.q(1) })
 end
 
 local KEYS = { onKeyPress = true, onKeyRepeat = true, onTextInput = true }
