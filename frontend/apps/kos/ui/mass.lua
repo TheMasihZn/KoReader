@@ -31,4 +31,25 @@ function Mass.of(key, bb, box)
     return hit[1], hit[2]
 end
 
+--- The picture was painted with its box at x, y: its point is told to the grid (ui/grid.lua), which draws the lines through them.
+function Mass.stands(bb, key, picture, box, x, y, w, h)
+    local cx, cy = Mass.of(key, picture, box)
+    local hit = known[key]
+    if not hit.signs then -- the darkest places of its four quarters and of the whole
+        local best = {}
+        local pw, ph = picture:getWidth(), picture:getHeight()
+        for j = 0, 15 do for i = 0, 15 do
+            local c = picture:getPixel(math.floor((i + 0.5) * pw / 16), math.floor((j + 0.5) * ph / 16))
+            local m = box and 255 - c:getColor8().a or c:getColorRGB32().alpha
+            for _i, k in ipairs{ 1, 2 + math.floor(i / 8) + 2 * math.floor(j / 8) } do
+                if not best[k] or m > best[k][3] then best[k] = { (i + 0.5) / 16, (j + 0.5) / 16, m } end
+            end
+        end end
+        hit.signs = best
+    end
+    local signs = {}
+    for i, s in ipairs(hit.signs) do signs[i] = { x + s[1] * w, y + s[2] * h } end
+    require("apps/kos/ui/grid").point(bb, x + cx * w, y + cy * h, signs)
+end
+
 return Mass

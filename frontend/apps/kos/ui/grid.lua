@@ -5,13 +5,22 @@ grid itself is drawn, as a very fine dashed line, straight here and round or ben
 A cell is one quantum wide and high (apps/kos/ui/quantum.lua). The first cell begins in the upper left corner of the screen; what is
 left over lies at the right side and in the bar at the lower end. In a cell everything begins at the same distance from its left line.
 
-    Grid.at(u, v)              pure: the crossing of line u and line v, in cells, as a point in cells: the shape of the space.
-                               This is the only place that says it; flat now. Another space (a manifold, a lens) is another function here.
+    Grid.map()                 the shape of the space: nil = flat, or a map of ui/manifold.lua (toScreen, toSource). The only place that says
+                               it: it is the map that places what one sees, so the lines are never beside the things that stand on them.
     Grid.near(px, q), down(px, q), up(px, q)   pure: the line nearest to px, before it, after it
     Grid.inset()               where a word or an icon begins in its cell, in pixels: an icon of 24 dp has it on both sides
     Grid.rect(r, w, h)         a window: its edges on the nearest lines, inside w x h
-    Grid.shown(), Grid.lines(paint, w, h)      is it drawn; calls paint(x, y) for each pixel of its lines
 
+How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Where an icon is painted it says where that point is:
+
+    Grid.point(bb, x, y, signs)       painted into bb: the point at x, y, and a few places that tell later whether it is still there
+    Grid.lines(points)                pure: { { "u"|"v", place, from, to }, … }: the lines on which at least two of them stand
+    Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dashes, only where the bare ground is, so they
+                                      lie behind everything, in every program, and never touch a letter
+    Grid.shown()                      is it drawn: not over a page of a book, not on paper (e-ink)
+
+A line has no corner and no break: it is the picture of a straight line through the one map, which has every derivative.
+What was painted over counts no more: its pixels are others now. A line belongs to the window its points stand in.
 Programs do nothing for it: windows, rows, button rows and lists place their parts on it by themselves.
 Setting kos_grid = false: the lines are not drawn; the places stay.  Test: tools/windowTests/run.sh grid
 ]]
@@ -20,7 +29,11 @@ local Quantum = require("apps/kos/ui/quantum")
 
 local Grid = {}
 
-function Grid.at(u, v) return u, v end
+function Grid.map()
+    local LensView = package.loaded["apps/kos/lensview"]
+    if not LensView or not LensView.enabled() then return nil end
+    return LensView.active()
+end
 
 function Grid.down(px, q) q = q or Quantum.rows(1) return math.floor(px / q + 1e-6) * q end
 function Grid.up(px, q) q = q or Quantum.rows(1) return math.ceil(px / q - 1e-6) * q end
@@ -62,6 +75,177 @@ function Grid.rect(r, w, h)
         out.y = math.max(0, math.min(Grid.near(r.y), Grid.down(h - out.h)))
     end
     return out, q
+end
+
+---------------------------------------------------------------- the lines
+
+local points, order, at = {}, {}, 0
+local MOST = 500 -- the oldest makes room for the newest
+
+local function pixel(bb, x, y)
+    if x < 0 or y < 0 or x >= bb:getWidth() or y >= bb:getHeight() then return -1 end
+    local px, py = bb:getPhysicalCoordinates(x, y)
+    return tonumber(require("ffi").cast("uint32_t *", bb.data)[py * (tonumber(bb.stride) / 4) + px])
+end
+
+--- signs = { { x, y }, … }: places whose colour tells later whether this picture is still there; the first one has ink.
+function Grid.point(bb, x, y, signs)
+    local Screen = require("device").screen
+    if bb ~= Screen.bb and bb ~= Screen.full_bb or bb:getType() ~= require("ffi/blitbuffer").TYPE_BBRGB32 then return end -- a picture that is kept is not seen yet
+    local r = require("apps/kos/subscreen").where()
+    local dx, dy = r and r.x or 0, r and r.y or 0
+    local p = { x + dx, y + dy }
+    for i, m in ipairs(signs) do
+        local sx, sy = math.floor(m[1]) + dx, math.floor(m[2]) + dy
+        p[i + 2] = { sx, sy, pixel(bb, sx, sy) }
+    end
+    local key = math.floor(p[1]) * 65536 + math.floor(p[2])
+    if not points[key] then
+        at = at % MOST + 1
+        if order[at] then points[order[at]] = nil end
+        order[at] = key
+    end
+    points[key] = p
+end
+
+function Grid.lines(list, near)
+    near = near or 3
+    local out = {}
+    for _i, axis in ipairs{ "u", "v" } do
+        local i, j = axis == "u" and 1 or 2, axis == "u" and 2 or 1
+        local sorted = { unpack(list) }
+        table.sort(sorted, function(a, b) return a[i] < b[i] or a[i] == b[i] and a[j] < b[j] end)
+        local from = 1
+        while from <= #sorted do
+            local to, sum, lo, hi = from, 0, math.huge, -math.huge
+            while sorted[to] and sorted[to][i] - sorted[from][i] <= near do
+                sum, lo, hi = sum + sorted[to][i], math.min(lo, sorted[to][j]), math.max(hi, sorted[to][j])
+                to = to + 1
+            end
+            if hi - lo > near then out[#out + 1] = { axis, math.floor(sum / (to - from)), lo, hi } end
+            from = to
+        end
+    end
+    return out
+end
+
+function Grid.shown()
+    if G_reader_settings:isFalse("kos_grid") or require("device"):hasEinkScreen() then return false end
+    local stack = require("ui/uimanager")._window_stack
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w.name == "ReaderUI" then return false end
+        if w.covers_fullscreen then return true end
+    end
+    return true
+end
+
+-- The windows that lie on the page, the lowest first: a line belongs to the one its points stand in and does not go on in another.
+local function windows(w, h)
+    local out, stack, first = {}, require("ui/uimanager")._window_stack, 1
+    for i = #stack, 1, -1 do if stack[i].widget.covers_fullscreen then first = i break end end
+    local function add(d)
+        if d and d.x and d.w and d.h and d.w > 0 and d.h > 0 and (d.w < w or d.h < h) then out[#out + 1] = d end
+    end
+    for i = first, #stack do
+        local win = stack[i].widget
+        if win.workspace then win = win.workspace end
+        if win.floats and win.isVisible then
+            for _j, pane in ipairs(win.floats) do if win:isVisible(pane) then add(pane.rect) end end
+        elseif i > first and not win.invisible then
+            local d = win.card or win.dialog_frame and win.dialog_frame.dimen or win.movable and win.movable.dimen
+            local part = win
+            for _j = 1, 6 do -- the first ground in it that is smaller than the screen
+                if d or type(part) ~= "table" then break end
+                if part.background and part.dimen then d = part.dimen end
+                part = part[1]
+            end
+            add(d or win.dimen)
+        end
+    end
+    return out
+end
+
+--- `out`, `ground`: the picture for the screen and the bare background, 32 bits, as they lie in memory; `page`: what the programs
+-- painted; r = the part that is new.
+function Grid.draw(out, ground, page, r)
+    if at == 0 or not Grid.shown() then return end
+    local ffi, bit = require("ffi"), require("bit")
+    local tobit, band, bor, rshift, floor = bit.tobit, bit.band, bit.bor, bit.rshift, math.floor
+    local o, g = ffi.cast("int32_t *", out.data), ffi.cast("int32_t *", ground.data)
+    local os, gs = tonumber(out.stride) / 4, tonumber(ground.stride) / 4
+    local w, h = out.w, out.h
+    local wide, high = out:getWidth(), out:getHeight()
+    local ink = require("device").screen.night_mode and rshift(0xFCFCFC, 2) or 0
+    local function faint(c) -- a quarter of the way from the ground to the colour of the letters
+        return bor(band(c, 0xFF000000), band(c, 0xFFFFFF) - rshift(band(c, 0xFCFCFC), 2) + ink)
+    end
+    local function bare(x, y)
+        if x < 0 or y < 0 or x >= w or y >= h then return true end
+        local c, s = o[y * os + x], g[y * gs + x]
+        return c == s or c == faint(s)
+    end
+    local map = Grid.map()
+    -- the points that are still there, each with the window it stands in
+    local rects = windows(wide, high)
+    local function owner(x, y)
+        for i = #rects, 1, -1 do
+            local d = rects[i]
+            if x >= d.x and y >= d.y and x < d.x + d.w and y < d.y + d.h then return i end
+        end
+        return 0
+    end
+    local groups = {}
+    for _key, p in pairs(points) do
+        local there = true
+        for i = 3, #p do
+            local m = p[i]
+            if not map then there = there and pixel(page, m[1], m[2]) == m[3]
+            elseif i == 3 then
+                local x, y = map:toScreen(m[1], m[2])
+                if x and x >= 0 and y >= 0 and x < wide and y < high then
+                    local px, py = out:getPhysicalCoordinates(floor(x), floor(y))
+                    there = not bare(px, py)
+                else there = false end
+            end
+        end
+        if there then
+            local who = owner(p[1], p[2])
+            groups[who] = groups[who] or {}
+            table.insert(groups[who], p)
+        end
+    end
+    local Manifold, Quantum = require("apps/kos/ui/manifold"), require("apps/kos/ui/quantum")
+    local clear = math.max(2, floor(Quantum.px() * 0.6)) -- so far from every ink
+    local rx, ry, rX, rY = r.x, r.y, r.x + r.w, r.y + r.h
+    local turned, one = out:getRotation() ~= 0, #rects == 0
+    local function dot(x, y, who)
+        if x < 0 or y < 0 or x >= wide or y >= high then return end
+        local px, py = x, y
+        if turned then px, py = out:getPhysicalCoordinates(x, y) end
+        if px < rx or py < ry or px >= rX or py >= rY or not one and owner(x, y) ~= who then return end
+        if bare(px, py) and bare(px - clear, py) and bare(px + clear, py) and bare(px, py - clear) and bare(px, py + clear) then
+            o[py * os + px] = faint(g[py * gs + px])
+        end
+    end
+    local half = math.max(2, floor(Quantum.px() / 2))
+    for who, list in pairs(groups) do for _i, l in ipairs(Grid.lines(list)) do
+        if not map then -- straight: the same dashes without a table for each
+            local place = l[2]
+            for t = floor(l[3]), floor(l[4]) do
+                if t % (2 * half) < half then
+                    if l[1] == "u" then dot(place, t, who) else dot(t, place, who) end
+                end
+            end
+        else
+            for _j, d in ipairs(Manifold.dashes(Manifold.line(map, l[1], l[2]), l[3], l[4], 2 * half)) do
+                local steps = math.max(1, math.ceil(math.max(math.abs(d[3] - d[1]), math.abs(d[4] - d[2]))))
+                for k = 0, steps - 1 do
+                    dot(floor(d[1] + (d[3] - d[1]) * k / steps), floor(d[2] + (d[4] - d[2]) * k / steps), who)
+                end
+            end
+        end
+    end end
 end
 
 return Grid

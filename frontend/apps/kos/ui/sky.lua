@@ -67,7 +67,10 @@ end
 
 -- x, y, w, h as they lie in memory
 local function put(out, page, x, y, w, h)
-    kernel.present(out, page, gradient(page.w, page.h, screen().night_mode == true), x, y, w, h, mode(page))
+    local ground = gradient(page.w, page.h, screen().night_mode == true)
+    kernel.present(out, page, ground, x, y, w, h, mode(page))
+    local s = screen()
+    if page == s.bb or page == s.full_bb then require("apps/kos/ui/grid").draw(out, ground, page, { x = x, y = y, w = w, h = h }) end -- behind everything
 end
 
 local function buffer(old, page)

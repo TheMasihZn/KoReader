@@ -291,6 +291,7 @@ local function loadIcon(file, size, keep_colour)
     local Mass = require("apps/kos/ui/mass") -- the icon as one point (ui/mass.lua)
     local cx, cy = Mass.of(file .. ":" .. stamp, bb)
     hit = { bb = bb, straight = straight }
+    hit.mass = file .. ":" .. stamp
     hit.dx, hit.dy = Mass.move(cx, cy, bb:getWidth(), bb:getHeight())
     icon_cache[key] = hit
     icon_px = icon_px + bb:getWidth() * bb:getHeight()
@@ -304,6 +305,7 @@ function Style.paintIcon(bb, file, x, y, size, keep_colour)
     x, y = x + icon.dx, y + icon.dy
     if icon.straight then bb:alphablitFrom(icon.bb, x, y, 0, 0, w, h)
     else bb:pmulalphablitFrom(icon.bb, x, y, 0, 0, w, h) end
+    require("apps/kos/ui/mass").stands(bb, icon.mass, icon.bb, false, x, y, w, h)
 end
 
 local walls = {} -- the newest first: the screen's, and those of corridors (apps/kos/corridor.lua), which have other sizes

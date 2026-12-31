@@ -536,6 +536,7 @@ function ImageWidget:paintTo(bb, x, y)
         self.dimen.x = x
         self.dimen.y = y
     end
+    local stands
     if self.is_icon and self.file and self._bb and not self.dim and not self.invert and require("apps/kos/winstyle").enabled() then
         -- the icon as one point: its centre of mass stands where the middle of its box would (apps/kos/ui/mass.lua)
         local Mass = require("apps/kos/ui/mass")
@@ -544,6 +545,7 @@ function ImageWidget:paintTo(bb, x, y)
         local cx, cy = Mass.of(self.file .. (clear and "" or "|box"), self._bb, not clear)
         local dx, dy = Mass.move(cx, cy, size.w, size.h)
         x, y = x + dx, y + dy
+        stands = function() Mass.stands(bb, self.file .. (clear and "" or "|box"), self._bb, not clear, x, y, size.w, size.h) end
     end
     logger.dbg("blitFrom", x, y, self._offset_x, self._offset_y, size.w, size.h)
     local do_alpha = false
@@ -607,6 +609,7 @@ function ImageWidget:paintTo(bb, x, y)
     if Screen.night_mode and self.original_in_nightmode and not self.is_icon then
         bb:invertRect(x, y, size.w, size.h)
     end
+    if stands then stands() end
 end
 
 -- This will normally be called by our WidgetContainer:free()
