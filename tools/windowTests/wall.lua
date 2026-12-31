@@ -94,10 +94,10 @@ local steps = {
         check(wall:back() and true, "a step back")
         wall:ahead(b)
         -- carry it
-        local col, t = b.col, b.t
+        local col, t = b.c, b.r
         local x, y = bar(b)
         drag(x, y, x - wall.W * 0.2, y - wall.H * 0.3)
-        check(not wall.carried and (b.col ~= col or b.t ~= t), "a sheet is carried by the line below it")
+        check(not wall.carried and (b.c ~= col or b.r ~= t), "a sheet is carried by the line below it")
         wall:ahead(b)
     end,
     function()
@@ -108,6 +108,14 @@ local steps = {
             send(ges, inward and X or x, inward and Y or y, { span = to, start_span = from, start_pos = inward and p or nil, end_pos = not inward and e or nil, distance = math.abs(to - from) })
         end
         local q = 2 * Style.q(1)
+        local got
+        local s_ = wall.live[b.id]
+        local send_ = s_.send
+        s_.send = function(_s, e) got = e.args[1] end
+        two("outward_pan", x, y, q, 2 * q)
+        s_.send = send_
+        check(got and got.ges == "outward_pan" and got.span == 2 * q and math.abs(got.pos.x - b.w / 2) < 3 and not wall.lens, "two fingers on a program are the program's")
+        wall._large = function() return false end -- from here on as on the bare table
         local function wide() local a, c = on(b, b.w / 2 - 10, b.h * 0.6), on(b, b.w / 2 + 10, b.h * 0.6) return (c - a) / 20 end
         local before = wide()
         for i = 1, 4 do two("outward_pan", x + 5 * i, y - 8 * i, q, q * (1 + i / 4)) UIManager:forceRePaint() end
@@ -151,6 +159,27 @@ local steps = {
         shot("lensdeep")
         for _j = 1, 3 do two("pinch", x, y, 8 * q, q / 2) end
         check(not wall.lens or wall.lens.goal < 1, "and the way back is open: " .. tostring(wall.lens and wall.lens.goal))
+        wall.lens = nil wall:_changed()
+        wall._large = nil
+        -- the small picture
+        local m = wall.mapAt
+        check(m and m.x >= wall.W and m.x + m.w <= wall.dimen.w and m.y + m.h <= wall.H - Style.q(1), "it has room of its own")
+        local at = wall.by[b.id]
+        local mx, my = wall.dimen.x + m.x + at.s * m.k, wall.dimen.y + m.y + at.t * m.k
+        send("touch", mx, my) send("tap", mx, my)
+        local W = require("apps/kos/ui/wallmap").wrap
+        check(math.abs(W(wall.s - at.s, wall.wall.S)) < 2 / m.k and math.abs(W(wall.t - at.t, wall.wall.T)) < 2 / m.k, "a touch on it goes there")
+        local d = at.s * m.k > m.w / 2 and -9 or 9
+        send("touch", mx, my)
+        send("pan", mx + d, my + 5, { start_pos = pos(mx, my), relative = { x = d, y = 5 } })
+        send("pan_release", mx + d, my + 5, { start_pos = pos(mx, my) })
+        check(math.abs(W(wall.s - at.s - d / m.k, wall.wall.S)) < 2 / m.k and not wall.moving, "and a finger that moves on it")
+        x, y = mx, my
+        two("outward_pan", x, y, 20, 40) two("spread", x, y, 20, 60)
+        check(wall.lens and wall.lens.goal > 1.5 and math.abs(W(wall.lens.s - at.s, wall.wall.S)) < 2 / m.k and math.abs(W(wall.s - at.s, wall.wall.S)) < 2 / m.k, "two fingers on it: larger, there: " .. tostring(wall.lens and wall.lens.goal))
+        shot("map")
+        two("pinch", x, y, 60, 10)
+        check(wall.lens == nil or wall.lens.goal < 1, "and smaller")
         wall.lens = nil wall:_changed()
         wall:ahead(b)
         send("tap", bar(b, 2))
@@ -273,10 +302,12 @@ local steps = {
         local low = Wall.low
         check(low() == false or low() == true, "how much memory is left")
         Wall.low = function() return true end
+        p.zoom = 0.5 wall:_changed()
         wall:_go(wall.s + wall.wall.S / 2, wall.t + wall.wall.T / 2) UIManager:forceRePaint()
         check(wall.still[p.id]:getWidth() == math.floor(p.w / 2), "little memory: far away it keeps a quarter of its pixels")
         shot("thin")
         wall:ahead(p) UIManager:forceRePaint()
+        p.zoom = 1 wall:_changed() wall:ahead(p) UIManager:forceRePaint()
         check(wall.still[p.id]:getWidth() == p.w, "and all of them when it is near again")
         Wall.low = low
         local x, y = on(p, p.w / 2, p.h / 3)
@@ -315,6 +346,28 @@ local steps = {
         wall:replace(p, "dice", true)
         log("a sandbox starts:", require("ui/time").to_ms(require("ui/time").now() - t), "ms")
         check(s.ended and wall.live[p.id].own, "replaced by another sandbox")
+        if Screen:getWidth() > 1500 then -- room between the halves of the keyboard
+            G_reader_settings:saveSetting("keyboard_mode", "split")
+            local d
+            d = require("ui/widget/inputdialog"):new{ title = "Split", input = "", buttons = {{{ text = "OK", id = "close", callback = function() end }}} }
+            UIManager:show(d) d:onShowKeyboard()
+            UIManager:forceRePaint()
+            wall:_dirty()
+            shot("gap")
+            local g = wall.gapMap
+            check(wall.inKeyboard and wall.W == wall.dimen.w and g, "the small picture lies between the halves of the keyboard, the table has the whole width")
+            if g then
+                local pad = require("apps/kos/kbdplace").keyboard.gap_widget
+                check(wall.dimen.y + wall.H <= require("apps/kos/kbdplace").get().rect.y + 1, "the table ends above the keyboard")
+                check(g.y + g.h <= pad.dimen.y + pad.strip_y, "above the own keys, not over them")
+                local s0 = wall.s
+                send("tap", g.x + g.w * 0.9, g.y + g.h * 0.1)
+                check(wall.s ~= s0 and math.abs(wall.s - 0.9 * wall.wall.S) < 2 / g.k, "a touch on it there goes there")
+            end
+            d:onCloseKeyboard() UIManager:close(d)
+            UIManager:forceRePaint() wall:_dirty() UIManager:forceRePaint()
+            check(not wall.inKeyboard and wall.W < wall.dimen.w and wall.mapAt, "the keyboard goes, it is back at the side")
+        end
         Windows.list[1]:close()
     end,
     function()

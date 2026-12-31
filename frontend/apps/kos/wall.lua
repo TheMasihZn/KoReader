@@ -10,7 +10,9 @@ corridor of its own (apps/kos/corridor.lua). Where things stand and how the tabl
     touch a sheet in front         goes into the program; a small one comes in front first
     the line below a sheet         drag: carry the sheet; tap the name: replace, zoom, attach keys; pin; close
     two fingers on a sheet         zoom
-    the strip at the lower end     left: the whole way round, touch or drag; then the wheel for up and down, then one step back
+    the small picture              the whole table, as the overview beside a file in VS Code: a frame shows where you are. Touch or drag: go there;
+                                   two fingers: a lens there. In a column of its own at the right, or between the halves of the keyboard; below
+                                   it one step back. The large picture is for working: two fingers on a program are the program's
 
 What is pinned stays where it is on the screen and the table bends around it. Icons are never deformed, only smaller. Two fingers lay
 a lens on what is between them; it stays there and goes with the table.
@@ -116,36 +118,40 @@ function Wall:back()
     for _i, p in ipairs(was.sheets) do by[p.id] = p end
     for _i, p in ipairs(self.sheets) do -- a sheet that was closed stays closed, a new one stays
         local o = by[p.id]
-        if o then p.col, p.t, p.zoom, p.pin = o.col, o.t, o.zoom, o.pin end
+        if o then p.c, p.r, p.zoom, p.pin = o.c, o.r, o.zoom, o.pin end
     end
     self:_changed()
     return true
 end
 
-function Wall:_strip() return Style.q(2) end
+--- Room of its own for the small picture (masih, 2026-12-31: nothing lies over anything else); none while it lies in the keyboard.
+function Wall:_column() return self.inKeyboard and 0 or floor(1.5 * Style.q(1)) end
 
 local function size(p) return floor(p.w * p.zoom), floor(p.h * p.zoom) + Style.q(1) end -- with the line below it
 
 --- The places of everything, and where you stand among them.
 function Wall:_lay()
     local q = Style.q(1)
-    self.W, self.H = self.dimen.w, max(q, self.dimen.h - self:_strip())
+    self.W, self.H = max(4 * q, self.dimen.w - self:_column()), max(4 * q, self.dimen.h - (self.covered or 0))
     local list, need, together = {}, 0, {}
     for _i, p in ipairs(self.sheets) do
         if not p.pin and p ~= self.carried then
             local w, h = size(p)
-            list[#list + 1] = { id = p.id, col = p.col, t = p.t, w = w, h = h }
+            if not p.c then p.c, p.r = p.col or 0, floor(((p.t or 0) - h / 2) / (3 * q) + 0.5) end -- as it was kept before
+            list[#list + 1] = { id = p.id, c = p.c, r = p.r, w = w, h = h }
             local of = p.attach or p.id -- a program with its keys is one tall thing
-            together[of] = (together[of] or 0) + h
+            together[of] = (together[of] or 0) + math.ceil(h / (3 * q))
             need = max(need, together[of])
         end
     end
     local l, on = self.lens, nil
     if l and self.wall then -- it stays on what it lies on when others come or go
         local at, g = self.wall:at(l.s, l.t).sheet, self.wall:segment(l.s)
-        on = at and { id = at.id, ds = wrap(l.s - at.s, self.wall.S), dt = wrap(l.t - at.t, self.wall.T) } or { col = g.col or g.after, ds = l.s - g.s }
+        on = at and { id = at.id, ds = wrap(l.s - at.s, self.wall.S), dt = wrap(l.t - at.t, self.wall.T) } or { col = g.col, ds = l.s - g.s }
     end
-    self.wall = WallMap.wall{ count = #self.items, cw = 2 * q, ch = 3 * q, W = self.W, H = self.H, sheets = list, rows = self.rows, need = need }
+    local hide = {} -- what is open on the table stands there itself
+    for _i, p in ipairs(self.sheets) do if p.app and not p.pin and self.of[p.app] then hide[self.of[p.app]] = true end end
+    self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.carried and self.wall.cols or nil, cw = 2 * q, ch = 3 * q, W = self.W, H = self.H, sheets = list, rows = self.rows, need = need }
     self.rows = self.wall.rows
     self.by = {}
     for _i, p in ipairs(self.wall.sheets) do self.by[p.id] = p end
@@ -192,13 +198,9 @@ function Wall:_go(s, t)
     self.s, self.t = floor(s + 0.5) % self.wall.S, floor(t + 0.5) % self.wall.T
     local g = self.wall:segment(self.s)
     self.place = { t = self.t }
-    if g.col then self.place.col, self.place.dx = g.col, self.s - g.s
-    else
-        self.place.col, self.place.dx = g.after, 0
-        for _i, p in ipairs(self.wall.sheets) do
-            if abs(wrap(self.s - p.s, self.wall.S)) <= g.w / 2 and p.s >= g.s and p.s < g.s + g.w then self.place.sheet, self.place.dx = p.id, wrap(self.s - p.s, self.wall.S) break end
-        end
-    end
+    local on = self.wall:at(self.s, self.t).sheet
+    if on then self.place.sheet, self.place.dx = on.id, wrap(self.s - on.s, self.wall.S)
+    else self.place.col, self.place.dx = g.col, self.s - g.s end
     self:_look()
     self:_dirty()
 end
@@ -343,17 +345,29 @@ function Wall:_seen(id)
     return s and s.bb or self.still[id]
 end
 
-function Wall:_new(o, col, t)
+--- A new sheet with its middle at s, t; or with c, r as its upper left cell.
+function Wall:_new(o, s, t, c, r)
     local q, id = Style.q(1), 0
     for _i, p in ipairs(self.sheets) do id = max(id, p.id) end
     -- as large as fits in front of you without being bent; whole quanta. It stays that size: only its picture is zoomed.
-    local w = o.w or floor((self.W > self.H and 0.45 or 0.78) * self.W / q) * q
-    local h = o.h or floor(0.72 * self.H / q) * q
-    local p = { id = id + 1, app = o.app, kind = o.kind, name = o.name, col = col, t = floor(t / q + 0.5) * q, w = max(w, 4 * q), h = max(h, 2 * q), zoom = 1, attach = o.attach, widget = o.widget }
+    -- With the line below it, it covers whole cells.
+    local cw, ch = self.wall.cw, self.wall.ch
+    local w = o.w or max(2, floor((self.W > self.H and 0.45 or 0.78) * self.W / cw)) * cw
+    local h = o.h or max(1, floor(0.72 * self.H / ch)) * ch - q
+    local p = { id = id + 1, app = o.app, kind = o.kind, name = o.name, w = max(w, 4 * q), h = max(h, 2 * q), zoom = 1, attach = o.attach, widget = o.widget }
+    if c then p.c, p.r = c, r else self:_cell(p, s, t) end
     self.sheets[#self.sheets + 1] = p
     self:_lay()
     self:_wake(p)
     return p
+end
+
+--- Its middle comes as near to s, t as whole cells allow.
+function Wall:_cell(p, s, t)
+    local w, h = size(p)
+    local cw, ch = self.wall.cw, self.wall.ch
+    p.c = floor(s / cw - math.ceil(w / cw) / 2 + 0.5) % self.wall.cols
+    p.r = floor(t / ch - math.ceil(h / ch) / 2 + 0.5) % self.wall.rows
 end
 
 function Wall:show(id, more)
@@ -366,8 +380,12 @@ function Wall:show(id, more)
         if p.pin then self.last = p.id return self:_dirty() end
         return self:ahead(p)
     end end end
-    local s, t = self.wall:place(i)
-    local p = self:_new({ app = id }, floor((i - 1) / self.rows), t, s)
+    local s, t = self.wall:place(i) -- in the very place of its icon
+    if not s then
+        s, t = self.s, self.t
+        for _i, p in ipairs(self.sheets) do if p.app == id and self.by[p.id] then s, t = self.by[p.id].s, self.by[p.id].t end end
+    end
+    local p = self:_new({ app = id }, s, t)
     self:ahead(p)
     return p
 end
@@ -393,7 +411,7 @@ function Wall:close(p, sure)
         if self.last == p.id then self.last = nil end
         if self.pointer and self.pointer.id == p.id then self.pointer = nil end
         for j = #self.sheets, 1, -1 do if self.sheets[j].attach == p.id then self:close(self.sheets[j]) end end
-        if self.place.sheet == p.id then self.place = { col = p.col, dx = Style.q(1), t = self.place.t } end
+        if self.place.sheet == p.id then self.place = { col = floor(self.s / self.wall.cw), dx = self.s % self.wall.cw, t = self.place.t } end
         self:_changed()
     end
     if not s then return gone() end
@@ -448,12 +466,9 @@ end
 
 ---------------------------------------------------------------- where is what
 
---- A place on the screen: { p = sheet, x, y in its corridor | bar = 0 … 1 }, { pinned = i }, { item, i }, { strip = "round"|"wheel"|"back" } or {}.
+--- A place on the screen: { p = sheet, x, y in its corridor | bar = 0 … 1 }, { pinned = i }, { item, i }, { strip = "map"|"back" } or {}.
 function Wall:_at(x, y)
-    if y >= self.H then
-        local q = Style.q(1)
-        return { strip = x >= self.W - 2 * q and "back" or x >= self.W - 4 * q and "wheel" or "round" }
-    end
+    if x >= self.W then return { strip = y >= self.H - Style.q(1.5) and "back" or "map" } end
     for i, p in ipairs(self.pins) do if (x - p.x) ^ 2 + (y - p.y) ^ 2 < (p.size * 0.8) ^ 2 then return { pinned = i } end end
     local q = Style.q(1)
     local function inside(p, dx, dy, slope) -- from its upper left corner, in lengths of the wall
@@ -778,23 +793,22 @@ function Wall:_dots(bb, p, ground)
     local q = require("apps/kos/ui/quantum").px()
     local near, free = q / 2, max(2, floor(q / 6)) -- to the next dot, to anything else
     local size = max(1, floor(Screen:getDPI() / 160 + 0.5))
-    local xs, ys, had = {}, {}, {}
-    for _i, g in ipairs(wall.seg) do if g.col then
-        for _j, s in ipairs{ g.s, g.s + wall.cw } do
-            local key = floor(s % wall.S + 0.5) % floor(wall.S + 0.5)
-            if not had[key] then had[key] = true xs[#xs + 1] = v.cx + v.X.x(wrap(s - self.s, wall.S)) end
-        end
-    end end
-    for r = 0, wall.rows - 1 do ys[#ys + 1] = v.cy + v.Y.x(wrap(r * wall.ch - self.t, wall.T)) end
-    table.sort(xs)
-    table.sort(ys)
+    local xs, ys = {}, {}
+    for c = 0, wall.cols - 1 do xs[c + 1] = { v.cx + v.X.x(wrap(c * wall.cw - self.s, wall.S)), c * wall.cw } end
+    for r = 0, wall.rows - 1 do ys[r + 1] = { v.cy + v.Y.x(wrap(r * wall.ch - self.t, wall.T)), r * wall.ch } end
+    table.sort(xs, function(a, b) return a[1] < b[1] end)
+    table.sort(ys, function(a, b) return a[1] < b[1] end)
+    local function covered(s, t) -- a sheet draws its own
+        for _i, o in ipairs(wall.sheets) do if abs(wrap(s - o.s, wall.S)) < o.w / 2 and abs(wrap(t - o.t, wall.T)) < o.h / 2 then return true end end
+        return false
+    end
     local at = {}
     for i, x in ipairs(xs) do
         at[i] = {}
         for j, y in ipairs(ys) do
-            local a, b = x, y
-            if self.warp then a, b = self.warp.forward(x, y) end
-            at[i][j] = { a, b }
+            local a, b = x[1], y[1]
+            if self.warp then a, b = self.warp.forward(a, b) end
+            at[i][j] = { a, b, covered(x[2], y[2]) }
         end
     end
     local function crowds(o, n) return n and (n[1] - o[1]) ^ 2 + (n[2] - o[2]) ^ 2 < near * near end
@@ -809,7 +823,7 @@ function Wall:_dots(bb, p, ground)
     local n = 0
     for i, column in ipairs(at) do
         for j, o in ipairs(column) do
-            if not (crowds(o, column[j - 1]) or crowds(o, column[j + 1]) or crowds(o, at[i - 1] and at[i - 1][j]) or crowds(o, at[i + 1] and at[i + 1][j])) then
+            if not (o[3] or crowds(o, column[j - 1]) or crowds(o, column[j + 1]) or crowds(o, at[i - 1] and at[i - 1][j]) or crowds(o, at[i + 1] and at[i + 1][j])) then
                 local a, b = floor(o[1] - size / 2 + 0.5), floor(o[2] - size / 2 + 0.5)
                 if bare(a, b) then
                     n = n + 1
@@ -848,42 +862,173 @@ function Wall:_bar(p, sheet, spot)
     end
 end
 
---- The strip under the hand: the whole way round with what is open on it, the wheel, and one step back.
-function Wall:_controls(p)
-    local q, W, H = Style.q(1), self.W, self.H
-    local wall, long = self.wall, W - 4 * q
-    p:rect(0, H, W, 2 * q, p.c.bar)
-    local one = max(1, Style.dp(1))
-    local y = H + q
-    for _i, g in ipairs(wall.seg) do
-        local a, b = floor(g.s / wall.S * long), floor((g.s + g.w) / wall.S * long)
-        if g.col then p:rect(floor((a + b) / 2), y - Style.dp(4), one, Style.dp(8), p.c.pill) end
-    end
-    for _i, at in ipairs(wall.sheets) do
-        local a, b = floor((at.s - at.w / 2) / wall.S * long), floor((at.s + at.w / 2) / wall.S * long)
-        p:rect(a + one, y - Style.dp(4), max(one, b - a - 2 * one), Style.dp(8), self.last == at.id and p.c.accent or p.c.pill)
-    end
-    local x = floor(self.s / wall.S * long)
-    p:rect(x - one, y - Style.dp(10), 2 * one, Style.dp(20), p.c.text)
-    -- the wheel: its teeth are the rows, seen from the side
-    local cx, r = W - 3 * q, q * 0.8
-    for i = 0, wall.rows - 1 do
-        local a = 2 * math.pi * ((i + 0.5) * wall.ch - self.t) / wall.T
-        if math.cos(a) > 0.1 then
-            local half = floor(Style.dp(9) * math.cos(a) + 0.5)
-            p:rect(cx - half, floor(y + r * math.sin(a)), 2 * half, one, p.c.pill)
+---------------------------------------------------------------- the small picture of the whole table
+
+--- As large as fits into w x h, at the lower end of that place, on whole pixels: { x, y, w, h, k }.
+function Wall:_mapIn(x, y, w, h)
+    local k = min(w / self.wall.S, h / self.wall.T)
+    local a, b = max(1, floor(self.wall.S * k)), max(1, floor(self.wall.T * k))
+    return { x = floor(x + (w - a) / 2), y = floor(y + h - b), w = a, h = b, k = k }
+end
+
+--- Painted once; again only when something on the table changed.
+function Wall:_mapPicture(m, kind)
+    local wall, had = self.wall, self.small
+    if had and had.of == wall and had:is(m, kind) and not self.mapStale then return had.bb end
+    if self.mapTimer and had and had.of == wall and had:is(m, kind) then return had.bb end -- something plays: not at every one of its pictures
+    if had then had.bb:free() end
+    local bb = BB.new(m.w, m.h, kind)
+    bb:setInverse(Screen.bb:getInverse())
+    local p, one = Style.painter(bb, 0, 0), max(1, Style.dp(1))
+    p:rect(0, 0, m.w, m.h, p.c.bar)
+    for i = 1, #self.items do
+        local s, t = wall:place(i)
+        if s then
+            local n = max(1, floor(min(wall.cw, wall.ch) * m.k * 0.45))
+            p:rect(floor(s * m.k - n / 2), floor(t * m.k - n / 2), n, n, p.c.pill)
         end
     end
-    p:rect(cx - Style.dp(10), y - one, Style.dp(20), 2 * one, p.c.text)
-    local icon = floor(q * 0.55)
-    p:icon("back", W - q - floor(icon / 2), y - floor(icon / 2), icon, #self.steps == 0 and p.c.pill or nil)
+    for _i, at in ipairs(wall.sheets) do
+        local sheet, picture = self:sheet(at.id), self:_seen(at.id)
+        local w, h = max(2, floor(at.w * m.k)), max(2, floor(sheet.h * sheet.zoom * m.k))
+        for a = -1, 1 do for b = -1, 1 do -- over the seam it goes on at the other side
+            local x, y = floor((at.s - at.w / 2 + a * wall.S) * m.k), floor((at.t - at.h / 2 + b * wall.T) * m.k)
+            if x < m.w and y < m.h and x + w > 0 and y + h > 0 then
+                p:rect(x, y, w, h, p.c.card)
+                if picture then
+                    local col, row = { from = x, to = x + w - 1 }, { from = y, to = y + h - 1 }
+                    for i = x, x + w - 1 do col[i] = (i - x + 0.5) * picture:getWidth() / w end
+                    for i = y, y + h - 1 do row[i] = (i - y + 0.5) * picture:getHeight() / h end
+                    gather(bb, picture, col, row, { x = 0, y = 0, w = m.w, h = m.h })
+                end
+                if self.last == at.id then p:rect(x, min(m.h, y + h) - one, w, one, p.c.accent) end
+            end
+        end end
+    end
+    self.mapStale = nil
+    self.small = { bb = bb, of = wall, is = function(_s, o, k) return o.w == m.w and o.h == m.h and k == kind end }
+    return bb
+end
+
+--- What a program paints is seen in the small picture a second later, not each time.
+function Wall:_mapLater()
+    self.mapStale = true
+    if self.mapTimer or self.gone then return end
+    self.mapTimer = function()
+        self.mapTimer = nil
+        if not self.gone then self:_dirty() end
+    end
+    UIManager:scheduleIn(1, self.mapTimer)
+end
+
+--- The small picture on bb at m, with the frame of what is in front of you.
+function Wall:_map(bb, m)
+    local wall, v = self.wall, self.view
+    local bb_ = self:_mapPicture(m, bb:getType())
+    bb:blitFrom(bb_, m.x, m.y, 0, 0, m.w, m.h)
+    local p, one = Style.painter(bb, m.x, m.y), max(1, Style.dp(1))
+    -- the part that is seen at half its size or more; under a lens, what fills the screen
+    local gain = self.lens and self.warp.gain and max(1, self.warp.gain(v.cx, v.cy)) or 1
+    local function reach(X, long, W)
+        local lo, hi = 0, long / 2
+        for _ = 1, 20 do local d = (lo + hi) / 2 if X.slope(d) >= 0.5 then lo = d else hi = d end end
+        return min(lo, W / 2 / gain)
+    end
+    local ds, dt = reach(v.X, wall.S, self.W), reach(v.Y, wall.T, self.H)
+    local s0, s1, t0, t1 = -ds, ds, -dt, dt
+    local x, y = floor((self.s + s0) * m.k), floor((self.t + t0) * m.k)
+    local w, h = max(3 * one, min(m.w, floor((s1 - s0) * m.k))), max(3 * one, min(m.h, floor((t1 - t0) * m.k)))
+    local function line(a, b, c, d) -- in one piece, or in two at the seam
+        for i = -1, 1 do for j = -1, 1 do
+            local X, Y = a + i * m.w, b + j * m.h
+            local x2, y2 = min(m.w, X + c), min(m.h, Y + d)
+            X, Y = max(0, X), max(0, Y)
+            if x2 > X and y2 > Y then p:rect(X, Y, x2 - X, y2 - Y, p.c.accent) end
+        end end
+    end
+    line(x, y, w, one) line(x, y + h - one, w, one) line(x, y, one, h) line(x + w - one, y, one, h)
+end
+
+--- A gesture on it; x, y from its corner m.
+function Wall:_mapTouch(m, ges, ox, oy)
+    local name = ges.ges
+    local function place(pos) return max(0, min(m.w, pos.x - ox - m.x)) / m.k, max(0, min(m.h, pos.y - oy - m.y)) / m.k end
+    if name == "touch" then self.mapping = nil return true end
+    if ges.span and ges.start_span then
+        if not self.mapping then
+            self:_step()
+            local s, t = place(ges.start_pos or ges.pos)
+            local l = self.lens
+            self.mapping = { goal = l and abs(wrap(l.s - self.s, self.wall.S)) < self.W / 4 and abs(wrap(l.t - self.t, self.wall.T)) < self.H / 4 and l.goal or 1 }
+            self.mapping.s, self.mapping.t = s, t
+        end
+        local g = self.mapping
+        local goal = g.goal * max(1, ges.span) / max(1, ges.start_span)
+        self.lens = { s = g.s, t = g.t, r = min(self.W, self.H) / 4 / max(1, goal), goal = goal }
+        self.moving = true
+        self:_go(g.s, g.t)
+        if name == "pinch" or name == "spread" then self.mapping = nil self:_lensDone() end
+        return true
+    end
+    if self.mapping and self.mapping.goal then self.mapping = nil self:_lensDone() return true end
+    if name == "hold" then return true end
+    if not self.mapping then self:_step() self.mapping = {} end
+    self.moving = name == "pan" or name == "hold_pan" or nil
+    self:_go(place(ges.end_pos or ges.pos))
+    if not self.moving then
+        self.mapping = nil
+        self:_changed()
+    end
+    return true
+end
+
+--- The column at the right: the small picture, and one step back below it, where the thumb is.
+function Wall:_controls(p, bb)
+    local w = self:_column()
+    self.mapAt = nil
+    if w == 0 then return end
+    local q, H, W = Style.q(1), self.H, self.dimen.w
+    p:rect(self.W, 0, W - self.W, H, p.c.bar)
+    local gap, icon = max(2, Style.dp(4)), floor(q * 0.55)
+    self.mapAt = self:_mapIn(self.W + gap, 0, w - 2 * gap, H - floor(1.5 * q))
+    self:_map(bb, self.mapAt)
+    p:icon("back", floor(self.W + (W - self.W - icon) / 2), H - floor(1.5 * q / 2 + icon / 2), icon, #self.steps == 0 and p.c.pill or nil)
+end
+
+--- Between the halves of the keyboard (apps/kos/gappad.lua): above the person's own keys, in the same room.
+function Wall:_keyboardRoom()
+    local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    local kb = ok and KbdPlace.keyboard
+    local pad = kb and kb.visible and kb.gap_widget
+    local top = pad and pad.is_gap_pad and pad.dimen and pad.h and pad.h - pad:stripH()
+    return top and top >= 2 * Style.q(1) and pad.w >= 2 * Style.q(1) and pad or nil
+end
+
+function Wall:_inKeyboard()
+    local GapPad = require("apps/kos/gappad")
+    local pad = self.window and not self.gone and self:_keyboardRoom() or nil
+    -- the table ends where the keyboard begins: nothing lies over anything
+    local r = pad and require("apps/kos/kbdplace").get().rect
+    local covered = r and max(0, min(self.dimen.h, self.dimen.y + self.dimen.h - r.y)) or 0
+    if (pad ~= nil) == (self.inKeyboard ~= nil) and covered == (self.covered or 0) then self.inKeyboard = pad return false end
+    self.inKeyboard, self.covered = pad, covered
+    GapPad.above = pad and {
+        paint = function(_a, bb, x, y, w, h)
+            local m = self:_mapIn(x, y, w, h)
+            self.gapMap = m
+            self:_map(bb, m)
+            return m
+        end,
+        touch = function(_a, ges) return self.gapMap and self:_mapTouch(self.gapMap, ges, 0, 0) end,
+    } or nil
+    return true
 end
 
 function Wall:_paint()
     local bb, W, H = self.canvas, self.W, self.H
     local p, q = Style.painter(bb, 0, 0), Style.q(1)
     local r = { x = 0, y = 0, w = W, h = H }
-    p:rect(0, 0, W, H, p.c.card)
+    p:rect(0, 0, self.dimen.w, self.dimen.h, p.c.card)
     local ground = pixels(bb)[0]
     self:_pictures(bb, r)
     if self.warp and #self.wall.sheets > 0 then
@@ -899,6 +1044,7 @@ function Wall:_paint()
     local base, v, wall = q * 1.1, self.view, self.wall
     for i, it in ipairs(self.items) do
         local s, t = wall:place(i)
+        if s then
         local ds, dt = wrap(s - self.s, wall.S), wrap(t - self.t, wall.T)
         local k = v.scale(ds, dt, wall.cw)
         local icon = rung(min(base * k, W, H)) -- larger than the screen nothing is seen of it
@@ -911,6 +1057,7 @@ function Wall:_paint()
             local w, under = floor(wall.cw * k) - 2, b + icon + 1
             p:rect(floor(x - w / 2), under, w, floor(p:lineHeight{ size = max(10, floor(10 * k)) }), p.c.card)
             p:name(it.name, floor(x - w / 2), under, w, p.c.text, { size = max(10, floor(10 * k)), align = "center" })
+        end
         end
     end
     for _i, at in ipairs(wall.sheets) do
@@ -942,7 +1089,7 @@ function Wall:_paint()
         self:_flat(bb, c, c.at.x, c.at.y, c.at.k)
         self:_bar(p, c, function(x, y) return c.at.x + x * c.at.k, c.at.y + y * c.at.k end)
     end
-    self:_controls(p)
+    self:_controls(p, bb)
 end
 
 function Wall:getSize() return self.dimen end
@@ -960,6 +1107,11 @@ function Wall:paintTo(bb, x, y)
         if self.dark ~= nil then for _i, p in ipairs(self.sheets) do self:_wake(p) end end -- the kept pictures have the other colours
         self.dark, self.stale = dark, true
     end
+    if self:_inKeyboard() then -- it comes or goes: the table gets the column, or gives it back
+        self:_lay()
+        self.stale = true
+        UIManager:setDirty("all", "ui")
+    end
     if self.q ~= scale then
         if self.q then self:_lay() end
         self.q, self.stale = scale, true
@@ -967,7 +1119,7 @@ function Wall:paintTo(bb, x, y)
     for _i, p in ipairs(self.sheets) do
         local s = self.live[p.id]
         local d = s and not s.ended and s:paint()
-        if d then self.fresh[p.id] = true end
+        if d then self.fresh[p.id] = true self:_mapLater() end
         if d and not self.stale then
             local r = self:_where(p, d)
             r.x, r.y = r.x - x, r.y - y
@@ -986,7 +1138,8 @@ end
 function Wall:_free()
     if self.canvas then self.canvas:free() end
     if self.under then self.under:free() end
-    self.canvas, self.under = nil, nil
+    if self.small then self.small.bb:free() end
+    self.canvas, self.under, self.small = nil, nil, nil
 end
 
 ---------------------------------------------------------------- the hand
@@ -1086,13 +1239,14 @@ end
 
 function Wall:_drop(p)
     local w, h = size(p)
-    local at, q = p.at, Style.q(1)
+    local at = p.at
     p.at, self.carried = nil, nil
     if p.pin then p.pin.x, p.pin.y = floor(max(0, min(self.W - w * at.k, at.x))), floor(max(0, min(self.H - h * at.k, at.y)))
     else
         local ds, dt = self.view.from(max(0, min(self.W - 1, at.x + w * at.k / 2)), max(0, min(self.H - 1, at.y + h * at.k / 2)))
-        local g = self.wall:segment(self.s + ds)
-        p.col, p.t = g.col or g.after, floor((self.t + dt) / q + 0.5) * q % self.wall.T
+        local c, r = p.c, p.r
+        self:_cell(p, self.s + ds, self.t + dt)
+        for _i, o in ipairs(self.sheets) do if o.attach == p.id and not o.pin then o.c, o.r = o.c + p.c - c, o.r + p.r - r end end -- its keys come along
     end
     self:_changed()
 end
@@ -1111,12 +1265,6 @@ function Wall:_move(g, x, y)
             if abs(ds) < 1 and abs(dt) < 1 then break end
             self:_go(self.s + ds, self.t + dt)
         end
-    elseif g.kind == "round" then
-        g.s = (g.s or self.s) + dx * self.wall.S / (self.W - 4 * Style.q(1))
-        self:_go(g.s, self.t)
-    elseif g.kind == "wheel" then
-        g.t = (g.t or self.t) + dy * self.wall.T / (4 * Style.q(1))
-        self:_go(self.s, g.t)
     elseif g.kind == "carry" then
         local p = g.hit.p
         if self.carried ~= p then self:_lift(p, g.x, g.y) end
@@ -1137,9 +1285,26 @@ function Wall:_gesture(ges)
     if not pos then return false end
     local ox, oy = self.dimen.x, self.dimen.y
     local name = ges.ges
-    if TWO[name] and ges.span and ges.start_span then
+    if self.mapAt and (self.mapping or self.hand == nil or name == "touch" or TWO[name]) and pos.x - ox >= self.W and pos.x - ox < self.dimen.w
+        and pos.y - oy < self.H - Style.q(1.5) and pos.y >= oy or self.mapping and self.mapAt then
+        if name == "touch" then self.hand = nil end
+        return self:_mapTouch(self.mapAt, ges, ox, oy)
+    end
+    local two = TWO[name] and ges.span and ges.start_span
+    if two and not self.lensing then -- in the large picture one works with the programs
+        local a = ges.start_pos or ges.pos
+        if Geom.contains(self.dimen, Geom:new{ x = a.x, y = a.y, w = 0, h = 0 }) then
+            local hit = self:_at(a.x - ox, a.y - oy)
+            if hit.p and hit.x and self.live[hit.p.id] and self:_large(hit, a.x - ox, a.y - oy) then
+                self:_send(hit.p, ges)
+                self.hand = nil
+                return true
+            end
+        end
+    end
+    if two then
         local a, b = ges.start_pos or ges.pos, ges.end_pos or ges.pos
-        if self.lensing or (Geom.contains(self.dimen, Geom:new{ x = a.x, y = a.y, w = 0, h = 0 }) and a.y - oy < self.H) then
+        if self.lensing or (Geom.contains(self.dimen, Geom:new{ x = a.x, y = a.y, w = 0, h = 0 }) and a.x - ox < self.W) then
             if self.carried then self:_drop(self.carried) end
             self:_twoFingers(a.x - ox, a.y - oy, ges.start_span, b.x - ox, b.y - oy, ges.span)
             if name == "pinch" or name == "spread" then self:_lensDone() end
@@ -1211,15 +1376,7 @@ end
 
 function Wall:_tap(g, x, y)
     local hit = g.hit
-    if g.kind == "round" then
-        self:_step()
-        self:_go(x / (self.W - 4 * Style.q(1)) * self.wall.S, self.t)
-        self:_save()
-    elseif g.kind == "wheel" then
-        self:_step()
-        self:_go(self.s, self.t + (y - self.H < Style.q(1) and -1 or 1) * self.wall.ch)
-        self:_save()
-    elseif g.kind == "back" then self:back()
+    if g.kind == "back" then self:back()
     elseif hit.pinned then
         local o = self.pins[hit.pinned]
         self:_tapItem(o.app and self.items[self.of[o.app]] or { extra = o.extra })
@@ -1273,6 +1430,7 @@ function Wall:_menuSheet(p)
             items[#items + 1] = { text = kind == "keys" and _("Keyboard below it") or _("Touchpad below it"), callback = function() self:attach(p, kind) end }
         end
     end
+    if p.app then items[#items + 1] = { text = _("One more sheet"), callback = function() self:show(p.app, true) end } end
     items[#items + 1] = { text = _("Larger"), callback = function() self:zoom(p, 1.25) self:ahead(p) end }
     items[#items + 1] = { text = _("Smaller"), callback = function() self:zoom(p, 0.8) self:ahead(p) end }
     if p.zoom ~= 1 then items[#items + 1] = { text = _("Its own size"), callback = function() self:zoom(p) self:ahead(p) end } end
@@ -1282,20 +1440,18 @@ end
 --- The keys or the touchpad as a sheet right below another one.
 function Wall:attach(p, kind)
     self:_step()
-    local q = Style.q(1)
-    local _w, h = size(p)
     local WallKeys = require("apps/kos/wallkeys")
     local o = WallKeys.layout(kind, p.w)
     for _i, old in ipairs(self.sheets) do if old.kind == kind and old.attach == p.id then return self:ahead(old) end end
-    local below = h / 2 + (o.h + q) / 2
-    for _i, old in ipairs(self.sheets) do if old.attach == p.id then below = below + select(2, size(old)) end end
+    local ch, at = self.wall.ch, self.by[p.id]
+    local c, r = at and at.c or p.c, (at and at.r or p.r) + math.ceil(select(2, size(p)) / ch)
+    for _i, old in ipairs(self.sheets) do if old.attach == p.id then r = r + math.ceil(select(2, size(old)) / ch) end end
     o.attach = p.id
-    local new = self:_new(o, p.col, p.t + below)
-    new.t = p.t + floor(below + (select(2, size(new)) - o.h - q) / 2) -- exactly below it, as high as it has become
+    local new = self:_new(o, nil, nil, c, r)
     self.last = p.id
     self:_changed()
-    local at = self.by[p.id]
-    if at then self:_go(at.s, at.t + below / 2) end
+    at = self.by[p.id]
+    if at then self:_go(at.s, at.t + select(2, size(new)) / 2) end
     self:_save()
     return new
 end
@@ -1309,7 +1465,7 @@ end
 
 function Wall:_hold(g, x, y)
     local hit = g.hit
-    if g.kind == "carry" or g.kind == "round" or g.kind == "wheel" then return true end -- it may be dragged on
+    if g.kind == "carry" or g.kind == "map" then return true end -- it may be dragged on
     if g.kind == "back" then
         self:_step()
         self.last = nil
@@ -1356,13 +1512,13 @@ function Wall:_hold(g, x, y)
     local WallWidget = require("apps/kos/wallwidget")
     if WallWidget.available() then
         local ds, dt = self.view.from(x, y)
-        local g_, t = self.wall:segment(self.s + ds), self.t + dt
+        local s, t = self.s + ds, self.t + dt
         table.insert(items, 1, { text = _("Widget"), callback = function() WallWidget.choose(function(o)
             if self.gone then return end
             self:_step()
             local q = Style.q(1)
             o.w, o.h = min(math.ceil(o.w / q), floor(0.78 * self.W / q)) * q, min(math.ceil(o.h / q), floor(0.72 * self.H / q)) * q
-            self:ahead(self:_new(o, g_.col or g_.after, t))
+            self:ahead(self:_new(o, s, t))
         end) end })
     end
     if self.lens then items[#items + 1] = { text = _("Take the lens away"), callback = function() self:_step() self.lens = nil self:_changed() end } end
@@ -1391,6 +1547,8 @@ function Wall:leave()
     self:_save()
     self.gone = true
     if self.resting then UIManager:unschedule(self.resting) end
+    if self.mapTimer then UIManager:unschedule(self.mapTimer) end
+    if self.inKeyboard then require("apps/kos/gappad").above = nil end
     for _i, p in ipairs(self.sheets) do self:_write(p) end
     for _i, p in ipairs(self.sheets) do self:_forget(p) end
     for _id, s in pairs(self.live) do if not s.ended then s:finish() end end

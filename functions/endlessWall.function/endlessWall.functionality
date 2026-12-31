@@ -20,8 +20,11 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
 7. A drag keeps the place under the finger under it. The controls are the outside of the wall: half their length is a quarter turn.
 
 8. In UniOS each open program is a sheet with a corridor of its own (corridors.function, Corridor.sheet): fixed size, only its picture is
-   mapped. A program is a sandbox (corridorOwn.function) with files and errors of its own; where that does not start, a light corridor. Sheets stand in lanes beside the column of their icon, none on another. The table is redrawn from the pictures; where it is squeezed a
-   pixel is the mean of those that fall on it.
+   mapped. A program is a sandbox (corridorOwn.function) with files and errors of its own; where that does not start, a light corridor. It opens in
+   the place of its icon and covers whole cells (columns x rows; the nearest free place when another sheet is there). The icons go on around it in
+   their order, from the lower end of each column up, over the cells that are left; its own icon is gone while it is open. They are never
+   deformed. Closed, they close up: exactly as before. The table gets columns when cells run out. It is redrawn from the pictures; where it is
+   squeezed a pixel is the mean of those that fall on it.
 9. A touch goes back through the map into the program. A sheet squeezed below one half comes in front first.
 10. The line below a sheet carries it, and has: replace, zoom, keyboard or touchpad below it, pin, close. Keyboard and touchpad are sheets too and
     work on the sheet touched last. An icon can also be an intent: a search, a link, an app of Android.
@@ -39,6 +42,10 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
     what lay between them fills the screen, or is one pixel. Kept as a place on the table, so it
     goes with it, with a reach as squeezed as the table is there. It acts on the screen after the two maps and before the bend of the pins. A
     second gesture on it goes on from what the first one reached, with a reach as much smaller, so there is no end but the pixel; within 6 % of 1 it is gone. Under it icons may be larger than 1.
+17. The small picture shows the whole table flat, with a frame round what is in front of you (at half its size or more). Touch or drag: go there.
+    Two fingers on it: a lens there, on the whole view. In the large picture two fingers on a program belong to the program. It has a column of
+    its own at the right with the step back below it; while a split keyboard is open it lies between the halves, above the own keys, and the
+    table takes the whole width and ends where the keyboard begins. Nothing lies over anything else.
 
 ## Rules
 
