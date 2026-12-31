@@ -76,6 +76,52 @@ ok(h_worst > 0.01, "hole: leaks")
 print(string.format("straight: quanta %.3f, bits %.3f, leak %.4f   bent: quanta %.3f, leak mean %.4f, worst %.4f",
     r_all, M.at(rows, 100, 600).bits, r_leak, h_all, h_leak, h_worst))
 
+-- beside: no line breaks anywhere, in place and in slope, and nothing is lost
+for _, c in ipairs{ { key }, { { x = 0, y = 500, w = 250, h = 300 }, { x = 470, y = 500, w = 250, h = 300 } }, { { x = 420, y = 0, w = 300, h = 250 } } } do
+    local map = M.beside(c, screen)
+    local worst, jump, kink, least = 0, 0, 0, math.huge
+    for u = 0, 720, 20 do
+        local x0, s0
+        for v = 0, 1000, 0.5 do
+            local x = map:toScreen(u, v)
+            local back = map:toSource(x, v)
+            worst = math.max(worst, math.abs(back - u))
+            if x0 then
+                jump = math.max(jump, math.abs(x - x0))
+                if s0 then kink = math.max(kink, math.abs(x - x0 - s0) / 0.5) end
+                s0 = x - x0
+            end
+            x0 = x
+        end
+    end
+    for x = 1, 719 do for y = 5, 995, 30 do least = math.min(least, M.at(map, x, y).N) end end
+    ok(worst < 1e-6, "beside: back " .. worst)
+    ok(least > 0, "beside: one-to-one")
+    local half = 0 -- the same with half the step: a break would keep its size, a smooth line halves
+    for u = 0, 720, 20 do
+        local x0
+        for v = 0, 1000, 0.25 do
+            local x = map:toScreen(u, v)
+            if x0 then half = math.max(half, math.abs(x - x0)) end
+            x0 = x
+        end
+    end
+    ok(half < 0.55 * jump, "beside: no jump " .. jump .. " " .. half)
+    local k = c[1]
+    local y = k.y + k.h / 2
+    local hidden = 0
+    for _i, s in ipairs(c) do hidden = hidden + map:toSource(s.x + s.w, y) - map:toSource(s.x, y) end
+    ok(near(map:toSource(0, y), 0, 1e-3) and near(map:toSource(720, y), 720, 1e-3), "beside: the edges stay")
+    ok(near(map:toSource(300, k.y > 0 and 5 or 995), 300, 0.01), "beside: far away nothing moves")
+    print(string.format("beside: step %.3f, half step %.3f, change of slope %.4f, density %.3f, hidden %.1f of 720", jump, half, kink, map.N, hidden))
+end
+
+local cx, cy, mass = M.centre(4, 4, function(x, y) return (x == 0 or y == 3) and 1 or 0 end) -- an L
+ok(near(cx, (4 * 0.5 + 1.5 + 2.5 + 3.5) / 7) and near(cy, (0.5 + 1.5 + 2.5 + 4 * 3.5) / 7) and mass == 7, "centre of an L")
+ok(M.centre(3, 3, function() return 0 end) == nil, "nothing has no centre")
+local px, py = M.place(nil, 80, 120, cx, cy)
+ok(math.abs(px + cx - 80) <= 0.5 and math.abs(py + cy - 120) <= 0.5, "the centre stands on the crossing")
+
 local ring = M.dashes(M.circle(0, 0, 80), 0, 2 * math.pi * 80, 4)
 local last, first = ring[#ring], ring[1]
 ok(near(#ring, math.floor(2 * math.pi * 20 + 0.5)), "ring: whole number of dashes")

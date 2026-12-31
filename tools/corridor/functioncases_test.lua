@@ -663,6 +663,12 @@ function STEPS.framalGrid()
         end,
         toSource = function(m, x, y) return pair(map(m):toSource(x, y)) end,
         toScreen = function(m, u, v) return pair(map(m):toScreen(u, v)) end,
+        besideSource = function(shapes, screen, room, x, y) return pair(M.beside(rects(shapes), rect(screen), room):toSource(x, y)) end,
+        besideScreen = function(shapes, screen, room, u, v) return pair(M.beside(rects(shapes), rect(screen), room):toScreen(u, v)) end,
+        centre = function(rows)
+            local x, y, mass = M.centre(#rows[1], #rows, function(i, j) return rows[j + 1][i + 1] end)
+            return x and { k(x), k(y), k(mass) } or false
+        end,
         ring = function(r, period)
             local d = M.dashes(M.circle(0, 0, r), 0, 2 * math.pi * r, period)
             return { #d, k(math.sqrt((d[1][3] - d[1][1]) ^ 2 + (d[1][4] - d[1][2]) ^ 2)) }
