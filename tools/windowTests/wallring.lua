@@ -16,39 +16,20 @@ local function send(ges, x, y, more)
     for k, v in pairs(more or {}) do g[k] = v end
     UIManager:sendEvent(Event:new("Gesture", g))
 end
-if not REAL then -- a timeline of the agreed form: a trunk that does not quite meet itself, one strand tied in, one that hangs outside
-    local T, saved = {}, nil
-    package.loaded["apps/kos/centraltimeline"] = T
-    T.saved = function() return saved end
-    function T.load() return { { id = "a", title = "A" }, { id = "b", title = "B" } }, { a = "tied", b = "loose" } end
-    function T.save(_dir, state) saved = state.b end
-    function T.join(chats, state) return { chats = chats, state = state } end
-    function T.shape(line)
-        local s = { trunk = {}, strands = {}, inner = 1.1, outer = 1.6 }
-        local function at(a, r) return r * math.sin(a), -r * math.cos(a) end
-        for i = 2, 298 do local a = i * math.pi / 150 s.trunk[#s.trunk + 1], s.trunk[#s.trunk + 2] = at(a, 1.3 + 0.02 * math.sin(9 * a)) end
-        for i, chat in ipairs(line.chats) do
-            local loose = line.state[chat.id] == "loose"
-            local o = { chat = chat, loose = loose, points = {}, knots = {} }
-            for k = 0, 80 do
-                local z = k / 80
-                local x, y = at(i * 1.5 + z * 1.2, 1.3 + (loose and 0.24 or 0.2 * math.sin(math.pi * z)))
-                o.points[#o.points + 1], o.points[#o.points + 2] = x, y
-                if k % 20 == 10 then o.knots[#o.knots + 1] = { x = x, y = y, message = { who = "masih", time = 1798740000, text = "A message that is long enough to need more than one row beside the disk, number " .. k } } end
-            end
-            if line.state[chat.id] ~= "pruned" then s.strands[#s.strands + 1] = o end
-        end
-        return s
-    end
-    function T.hit(shape, x, y)
-        local best
-        local function look(a, b, o) local d = math.sqrt((a - x) ^ 2 + (b - y) ^ 2) if not best or d < best.distance - 1e-9 then o.distance = d best = o end end
-        for _i, s in ipairs(shape.strands) do
-            for _j, k in ipairs(s.knots) do look(k.x, k.y, { strand = s, knot = k }) end
-            for j = 1, #s.points, 2 do look(s.points[j], s.points[j + 1], { strand = s }) end
-        end
-        return best
-    end
+-- a timeline of our own: three chats, the third hangs outside
+local dir = require("apps/kos/qfractal").here() .. "/snapshots"
+os.execute("rm -rf '" .. dir .. "' && mkdir -p '" .. dir .. "'")
+for i, name in ipairs{ "one", "two", "three" } do
+    local f = io.open(dir .. "/" .. name .. ".csv", "w")
+    f:write("time,speaker,text\n")
+    for k = 1, 12 do f:write(("2026-12-%02d %02d:%02d,%s,A message long enough to need more than one row beside the disk: chat %s number %d\n"):format(3 * i + math.floor(k / 5), 8 + k, 7 * i, k % 2 == 0 and "claude" or "masih", name, k)) end
+    f:close()
+end
+log("folder:", dir)
+local T = require("apps/kos/centraltimeline")
+T.save(dir, { ["one.csv"] = "tied", one = "tied", two = "tied", ["two.csv"] = "tied", three = "loose", ["three.csv"] = "loose" })
+local function strand(loose)
+    for _i, s in ipairs(T.shape(T.join(T.load(dir))).strands) do if s.loose == loose then return s end end
 end
 local Wall, Ring = require("apps/kos/wall"), require("apps/kos/wallring")
 local wall
@@ -92,19 +73,23 @@ local steps = {
         for i = 1, 4 do send("pan", x - 10 * i, y + 8 * i, { start_pos = Geom:new{ x = x, y = y, w = 0, h = 0 }, relative = { x = -10 * i, y = 8 * i } }) end
         send("pan_release", x - 40, y + 32)
         check(wall.s ~= s0 and wall.t ~= t0 and wall.outside, "a drag turns the surface below the disk")
-        if not REAL then
-            local T = require("apps/kos/centraltimeline")
-            local function strand(i) return T.shape(T.join(T.load())).strands[i] end
-            local b, a = strand(2), strand(1)
+        do
+            local b, a = strand(true), strand(false)
+            check(a and b, "one tied in, one hangs outside")
             local function on(px, py) return wall.dimen.x + o.x + px * o.r, wall.dimen.y + o.y + py * o.r end
             local kx, ky = on(a.knots[2].x, a.knots[2].y)
             send("tap", kx, ky)
-            check(Ring.said and Ring.said.who == "masih", "a tap on a knot: its message")
+            check(Ring.said and (Ring.said.message.text or ""):find("A message", 1, true), "a tap on a knot: its message")
             shot("message")
             send("tap", kx, ky)
             check(not Ring.said, "and again: gone")
-            send("tap", on(b.points[81], b.points[82]))
-            check(T.saved() == "tied", "a tap on a loose strand ties it in: " .. tostring(T.saved()))
+            send("tap", on((b.knots[5].x + b.knots[6].x) / 2, (b.knots[5].y + b.knots[6].y) / 2))
+            check(not strand(true), "a tap on a loose strand ties it in, and that is kept")
+            local clock = os.clock()
+            wall.moving = true
+            for i = 1, 10 do wall:_go(wall.s + 5, wall.t + 3) wall:_paint() end
+            wall.moving = nil
+            log("a step of a drag:", math.floor((os.clock() - clock) * 100 + 0.5), "ms")
             shot("tied")
         end
         two("spread", 200, 400)

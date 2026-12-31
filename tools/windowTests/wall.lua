@@ -241,10 +241,12 @@ local steps = {
     end,
     function()
         local x, y = on(b, b.w / 2, b.h * 0.6)
+        local clock = 1e12
         local function two(ges, X, Y, from, to)
+            clock = clock + 5e5 -- calmly: not thrown, however fast this computer is
             local p, e = pos(x, y), pos(X, Y)
             local inward = ges == "inward_pan" or ges == "pinch"
-            send(ges, inward and X or x, inward and Y or y, { span = to, start_span = from, start_pos = inward and p or nil, end_pos = not inward and e or nil, distance = math.abs(to - from) })
+            send(ges, inward and X or x, inward and Y or y, { time = clock, span = to, start_span = from, start_pos = inward and p or nil, end_pos = not inward and e or nil, distance = math.abs(to - from) })
         end
         local q = 2 * Style.q(1)
         local got

@@ -979,6 +979,7 @@ end
 --- One looks from the surface outward (apps/kos/wallring.lua), or is on it again.
 function Wall:_outside(yes)
     self.outside, self.hand, self.moving = yes or nil, nil, nil
+    if yes then Ring.forget() end -- newer chats may lie there
     self:_changed()
 end
 
@@ -2134,6 +2135,24 @@ function Wall:_hole(p, at)
     end end
 end
 
+--- The timeline around the round surface: painted once, then it is one picture for as long as nothing of it changes.
+function Wall:_disk(bb, p)
+    local o, d = self.ring, self.disk
+    if not o then
+        if d then d.bb:free() self.disk = nil end
+        return
+    end
+    local as = table.concat({ Ring.turn or 0, o.x, o.y, o.r, self.W, self.H, bb:getInverse(), tonumber(pixels(bb)[0]) }, " ")
+    if not d or d.as ~= as then
+        if d then d.bb:free() end
+        Ring.paint(p, o, self.W, self.H)
+        d = { as = as, bb = BB.new(self.dimen.w, self.dimen.h, bb:getType()) }
+        d.bb:setInverse(bb:getInverse())
+        d.bb:blitFrom(bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h)
+        self.disk = d
+    else bb:blitFrom(d.bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h) end
+end
+
 function Wall:_paint()
     self:_follow()
     local bb, W, H = self.canvas, self.W, self.H
@@ -2141,6 +2160,7 @@ function Wall:_paint()
     local r = { x = 0, y = 0, w = W, h = H }
     p:rect(0, 0, self.dimen.w, self.dimen.h, p.c.card)
     local ground = pixels(bb)[0]
+    self:_disk(bb, p)
     self:_pictures(bb, r)
     if self.warp and not self.over and #self.wall.sheets > 0 then
         self.under = self.under or BB.new(self.dimen.w, self.dimen.h, bb:getType())
@@ -2221,7 +2241,6 @@ function Wall:_paint()
         self:_flat(bb, c, c.at.x, c.at.y, c.at.k)
         self:_bar(p, c, function(x, y) return c.at.x + x * c.at.k, c.at.y + y * c.at.k end)
     end
-    if self.ring then Ring.paint(p, self.ring, W, H) end
     self:_controls(p, bb)
 end
 
@@ -2385,6 +2404,7 @@ function Wall:_free()
     if self.canvas then self.canvas:free() end
     if self.under then self.under:free() end
     if self.small then self.small.bb:free() end
+    if self.disk then self.disk.bb:free() self.disk = nil end
     self.canvas, self.under, self.small = nil, nil, nil
 end
 
