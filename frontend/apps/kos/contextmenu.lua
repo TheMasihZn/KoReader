@@ -17,7 +17,7 @@ local SIZES = { small = 1, medium = 1.5, large = 2 }
 
 function C.size()
     local name = G_reader_settings and G_reader_settings:readSetting("kos_context_size") or "large"
-    return Quantum.rows(SIZES[name] or SIZES.large)
+    return Quantum.rows(SIZES[name] or SIZES.large) - 2 * Quantum.padding() * Quantum.px() -- the table of buttons puts the padding around it
 end
 
 function C.show(o)
