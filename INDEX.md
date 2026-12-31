@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (94)
+## Plugins and apps (95)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -111,10 +111,11 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Voice notes** (app): [plugins/voicenotes.koplugin](plugins/voicenotes.koplugin) — Voice messages like Telegram's: hold the microphone and speak, let go to keep it. Slide left to throw it away, slide up to keep recording without holding. Each note shows its wave…
 - **Voice wave** (app): [plugins/voicewave.koplugin](plugins/voicewave.koplugin) — Keeps the microphone open and shows a Gemini Live style voice animation in its own strip along the bottom of the screen while you talk. Only loudness is measured: nothing is recor…
 - **Minecraft Voxel Room** (app): [plugins/voxelroom.koplugin](plugins/voxelroom.koplugin) — Scan a 3D room at 1:1 physical voxel resolution with live textures, move & build inside the isometric voxel preview, and export runnable Minecraft .mcfunction & JSON schematics to…
+- **Endless table** (app): [plugins/wall.koplugin](plugins/wall.koplugin) — All programs on a table without an end that you move under your hand. Each open one is a sheet, live, beside the others.
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (241)
+## kos modules (244)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -236,6 +237,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **lenswarp**: [frontend/apps/kos/lenswarp.lua](frontend/apps/kos/lenswarp.lua) — The pixel work of apps/kos/lens.lua on the processor, for screens that KOReader draws itself (LuaJIT). Android views and films use the same mapping as a shader on the graphics chi…
 - **letters**: [frontend/apps/kos/letters.lua](frontend/apps/kos/letters.lua) — Letters: a written formula as lines that can be chosen and stretched (functions/letters.function). Plain Lua; test: tests/kos/letterstest.lua.
 - **linkproto**: [frontend/apps/kos/linkproto.lua](frontend/apps/kos/linkproto.lua) — kosLink frame protocol, the Lua side. The same bytes are produced and read by embedded/kosLink/kosLink.c (ESP32, ATmega, anything with a C compiler). Frames are plain bytes, so an…
+- **listenwindow**: [frontend/apps/kos/listenwindow.lua](frontend/apps/kos/listenwindow.lua) — ListenWindow: a tap on the microphone (the four voice dots) opens a small window that writes what is said like Spotify's lyrics: the lines said before above and dimmed, the line b…
 - **listwindow**: [frontend/apps/kos/listwindow.lua](frontend/apps/kos/listwindow.lua) — Ready-made contents for app windows: a list, a text with buttons, or a set of buttons.
 - **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
 - **localmodel**: [frontend/apps/kos/localmodel.lua](frontend/apps/kos/localmodel.lua) — The language model inside this APK (`apps/kos/localmodel.lua`).
@@ -339,6 +341,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **voicelyrics**: [frontend/apps/kos/voicelyrics.lua](frontend/apps/kos/voicelyrics.lua) — VoiceLyrics: Spotify-lyrics-style background live transcription & voice-command typing/pasting engine for UniOS.
 - **voicenotes**: [frontend/apps/kos/voicenotes.lua](frontend/apps/kos/voicenotes.lua) — Voice messages like Telegram's (masih 2026-12-26: "we need to take voice, record it like Telegram and show it"). Hold the microphone, speak, let go: the note is kept with its wave…
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (UniOS).
+- **wall**: [frontend/apps/kos/wall.lua](frontend/apps/kos/wall.lua) — The endless table (masih, 2026-12-31): you stand still, the table moves, like a cloth that two people pull. It has no end in either direction and comes back to where it began. On…
+- **wallkeys**: [frontend/apps/kos/wallkeys.lua](frontend/apps/kos/wallkeys.lua) — The keyboard and the touchpad as sheets of the endless table (masih, 2026-12-31: they are programs too, with a layout of their own at the side, and can be attached to a sheet). Th…
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
 - **windowcontent**: [frontend/apps/kos/windowcontent.lua](frontend/apps/kos/windowcontent.lua) — Builds what an app shows in a window of a given size, for full-screen windows and panes alike.
 - **windows**: [frontend/apps/kos/windows.lua](frontend/apps/kos/windows.lua) — Every open app window, full screen or in the split view: a list, a switcher, and several windows (instances) of the same app.
@@ -418,7 +422,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (238)
+## Tools and tests (242)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -473,6 +477,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/layoutmap_test.lua](tools/corridor/layoutmap_test.lua)
 - [tools/corridor/lens_test.lua](tools/corridor/lens_test.lua)
 - [tools/corridor/librosa_seed.py](tools/corridor/librosa_seed.py)
+- [tools/corridor/listenwindow_test.lua](tools/corridor/listenwindow_test.lua)
 - [tools/corridor/livestate_test.lua](tools/corridor/livestate_test.lua)
 - [tools/corridor/localmodel_cases.lua](tools/corridor/localmodel_cases.lua)
 - [tools/corridor/localmodel_test.lua](tools/corridor/localmodel_test.lua)
@@ -516,6 +521,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/corridor/voicecompose_test.lua](tools/corridor/voicecompose_test.lua)
 - [tools/corridor/voicenotes_test.lua](tools/corridor/voicenotes_test.lua)
 - [tools/corridor/voicewave_test.lua](tools/corridor/voicewave_test.lua)
+- [tools/corridor/wallmap_test.lua](tools/corridor/wallmap_test.lua)
 - [tools/corridor/winexplorer_test.lua](tools/corridor/winexplorer_test.lua)
 - [tools/corridor/winlook_test.lua](tools/corridor/winlook_test.lua)
 - [tools/corridor/wordfeed_test.lua](tools/corridor/wordfeed_test.lua)
@@ -621,6 +627,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/keys.lua](tools/windowTests/keys.lua)
 - [tools/windowTests/leave.lua](tools/windowTests/leave.lua)
+- [tools/windowTests/listen.lua](tools/windowTests/listen.lua)
 - [tools/windowTests/lists.lua](tools/windowTests/lists.lua)
 - [tools/windowTests/loads.lua](tools/windowTests/loads.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
@@ -654,6 +661,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/timebar.lua](tools/windowTests/timebar.lua)
 - [tools/windowTests/truth.lua](tools/windowTests/truth.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
+- [tools/windowTests/wall.lua](tools/windowTests/wall.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)

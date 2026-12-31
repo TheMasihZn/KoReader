@@ -248,6 +248,8 @@ end
 VoiceLyrics.inject = function(text) return injectText(text) end -- for apps/kos/voicecompose.lua
 
 local function refreshOverviewIfVisible()
+    local lw = package.loaded["apps/kos/listenwindow"] -- the lyrics window, when it was opened
+    if lw and lw.isOpen() then pcall(lw.refresh) end
     local UIManager = require("ui/uimanager")
     local stack = UIManager._window_stack or {}
     for i = #stack, 1, -1 do

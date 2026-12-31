@@ -2,6 +2,7 @@
 // The page is an elastic sheet; it takes the shape of least energy, integral of stiff (|grad u|^2 + |grad v|^2), so its stress has no
 // divergence. Below a shape it is `stiff` times stiffer, by default as often as the screen has pixels: less than a pixel's worth of page stays there. The edges of the screen slide along themselves.
 // shapes: { x, y, w, h } or { cx, cy, r }.
+// stop = 0: nothing is solved, the sheet is still flat (or as in `from`, the u and v of an earlier one), and map.sweep(n) lets its stress go, frame by frame.
 const sg = t => t > 40 ? 1 : t < -40 ? 0 : 1 / (1 + Math.exp(-t))
 
 function relax(u, E, S, fix, nx, ny, stop) { // conjugate gradients
@@ -33,21 +34,42 @@ function relax(u, E, S, fix, nx, ny, stop) { // conjugate gradients
   }
 }
 
-export function soft(shapes, W, H, mesh = 90, stop = 1e-12, stiffer = Math.max(W, H) * (globalThis.devicePixelRatio || 1)) {
+export function soft(shapes, W, H, mesh = 90, stop = 1e-12, stiffer = Math.max(W, H) * (globalThis.devicePixelRatio || 1), from) {
   const nx = mesh + 1, hx = W / mesh, ny = Math.round(H / hx) + 1, hy = H / (ny - 1), e = hx / 2, n = nx * ny, C = Math.log(stiffer)
   const box = shapes.map(k => k.r ? k : { a: k.x < 1 ? -W : k.x, b: k.x + k.w > W - 1 ? 2 * W : k.x + k.w, c: k.y < 1 ? -H : k.y, d: k.y + k.h > H - 1 ? 2 * H : k.y + k.h })
-  const stiff = (x, y) => {
-    let s = 0
-    for (const k of box) s = Math.max(s, k.r ? sg((k.r - Math.hypot(x - k.cx, y - k.cy)) / e) : sg((x - k.a) / e) * sg((k.b - x) / e) * sg((y - k.c) / e) * sg((k.d - y) / e))
-    return Math.exp(C * s)
-  }
-  const U = new Float64Array(n), V = new Float64Array(n), E = new Float64Array(n), S = new Float64Array(n), fu = new Uint8Array(n), fv = new Uint8Array(n)
+  const part = (i, x, y) => { const k = box[i]; return k.r ? sg((k.r - Math.hypot(x - k.cx, y - k.cy)) / e) : sg((x - k.a) / e) * sg((k.b - x) / e) * sg((y - k.c) / e) * sg((k.d - y) / e) }
+  const stiff = (x, y) => { let s = 0; for (let i = 0; i < box.length; i++) s = Math.max(s, part(i, x, y)); return Math.exp(C * s) }
+  const U = new Float64Array(n), V = new Float64Array(n), E = new Float64Array(n), S = new Float64Array(n), fu = new Uint8Array(n), fv = new Uint8Array(n), n0 = n
   for (let j = 0, a = 0; j < ny; j++) for (let i = 0; i < nx; i++, a++) {
     const x = i * hx, y = j * hy
     U[a] = x; V[a] = y; fu[a] = +(i === 0 || i === nx - 1); fv[a] = +(j === 0 || j === ny - 1)
     E[a] = stiff(x + hx / 2, y) * hy / hx * (fv[a] ? .5 : 1); S[a] = stiff(x, y + hy / 2) * hx / hy * (fu[a] ? .5 : 1)
   }
-  if (shapes.length) { relax(U, E, S, fu, nx, ny, stop); relax(V, E, S, fv, nx, ny, stop) }
+  if (from) { U.set(from.u); V.set(from.v) }
+  if (shapes.length && stop) { relax(U, E, S, fu, nx, ny, stop); relax(V, E, S, fv, nx, ny, stop) }
+  let N = null, heavy, frame = 0, left = Math.max(W, H)
+  /** n frames: in each, every place goes to the mean of its four neighbours, weighted with the stiffness between them (every second place, then the
+   *  others); a heavy shape that is held nowhere goes as one body to where the pulls on it balance. Never ends by itself. Stress has to walk through the screen, so the number of frames grows with the square of its size. */
+  function sweep(n) {
+    if (!N) { N = new Float64Array(4 * n0); for (let a = 0; a < n0; a++) { const i = a % nx, j = a / nx | 0, k = [i ? E[a - 1] : 0, i < nx - 1 ? E[a] : 0, j ? S[a - nx] : 0, j < ny - 1 ? S[a] : 0], d = k[0] + k[1] + k[2] + k[3]; for (let q = 0; q < 4; q++) N[4 * a + q] = k[q] / d }
+      heavy = shapes.flatMap((_, i) => { // the places of the shape, and the links that hold it to the rest
+        const on = new Uint8Array(n0), A = []; for (let a = 0; a < n0; a++) if (part(i, a % nx * hx, (a / nx | 0) * hy) * C > .2) { on[a] = 1; A.push(a) }
+        const links = []; let K = 0
+        for (const a of A) { const i = a % nx, j = a / nx | 0; for (const [b, k] of [[i && a - 1, i ? E[a - 1] : 0], [a + 1, i < nx - 1 ? E[a] : 0], [a - nx, j ? S[a - nx] : 0], [a + nx, j < ny - 1 ? S[a] : 0]]) if (k && !on[b]) { links.push([a, b, k]); K += k } }
+        return [[U, fu], [V, fv]].filter(([, f]) => links.length && !A.some(a => f[a])).map(([X]) => () => { let F = 0; for (const [a, b, k] of links) F += k * (X[b] - X[a]); F /= K; for (const a of A) X[a] += F; return Math.abs(F) })
+      }) }
+    let most = 0
+    for (let f = 0; f < n; f++) { most = 0
+      for (let odd = 0; odd < 2; odd++) for (let j = 0; j < ny; j++) for (let i = j + odd & 1, a = j * nx + i; i < nx; i += 2, a += 2) {
+        const l = i ? a - 1 : a, r = i < nx - 1 ? a + 1 : a, t = j ? a - nx : a, b = j < ny - 1 ? a + nx : a, q = 4 * a, A = N[q], B = N[q + 1], C = N[q + 2], D = N[q + 3]
+        if (!fu[a]) { const x = A * U[l] + B * U[r] + C * U[t] + D * U[b], d = Math.abs(x - U[a]); if (d > most) most = d; U[a] = x }
+        if (!fv[a]) { const x = A * V[l] + B * V[r] + C * V[t] + D * V[b], d = Math.abs(x - V[a]); if (d > most) most = d; V[a] = x }
+      }
+      for (const go of heavy) most = Math.max(most, go()) }
+    // At most this is still to go, in pixels: the slowest wave, a quarter of it as long as the screen, loses this part of itself in a frame.
+    left = Math.min(left, most / (1 - Math.cos(Math.PI / 2 / Math.max(nx, ny)) ** 2)); frame += n
+    return map
+  }
   const w = t => { const s = 1 - t; return [s ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (3 * s ** 3 - 6 * s * s + 4) / 6, t ** 3 / 6, -s * s / 2, (3 * t * t - 4 * t) / 2, (4 * s - 3 * s * s) / 2, t * t / 2] }
   /** source place of x, y and its derivatives: [u, v, ux, uy, vx, vy]; cubic splines, so slope and second derivative are continuous */
   function at(x, y) {
@@ -82,7 +104,16 @@ export function soft(shapes, W, H, mesh = 90, stop = 1e-12, stiffer = Math.max(W
     const r = size / 2, d = r * Math.SQRT1_2, here = back(u, v)
     return Math.min(1, ...[[r, 0], [d, d], [0, r], [-d, d]].map(([a, b]) => { const p = back(u - a, v - b, here), q = back(u + a, v + b, here); return Math.hypot(p[0] - q[0], p[1] - q[1]) / size }))
   }
-  return { at, back, scale, W, H }
+  const map = { at, back, scale, W, H, u: U, v: V, sweep, get frame() { return frame }, /** pixels still to go */ get left() { return left }, /** the same in sigma, against the size of the screen */ get sigma() { return sigmas(left / Math.max(W, H)) } }
+  return map
+}
+
+/** How many sigma: the share p of a bell curve lies further out than this. 5 sigma: p = 5.7e-7, on a screen of 2400 pixels 0.0014 pixels */
+export function sigmas(p) {
+  const out = z => { const t = 1 / (1 + z / 2 / Math.SQRT2), x = z / Math.SQRT2; return t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (.37409196 + t * (.09678418 + t * (-.18628806 + t * (.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-.82215223 + t * .17087277))))))))) }
+  let a = 0, b = 38; if (p >= 1) return 0
+  for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (out(m) > p) a = m; else b = m }
+  return a
 }
 
 /** The circle on which a thumb turned, from its places [[x, y], ...]; null when they are no arc. from .. to: the directions it reached. */
@@ -160,12 +191,15 @@ export function expand(shapes, W, H, d) {
 
 /** Space bent by hand. A finger holds a place and takes it along; everything else moves as little as it can and stays smooth (reach R, a Gaussian).
  *  Made of small steps, each of which can be undone, so however far one pulls no line breaks, folds or crosses: there is no limit in it. The edges of
- *  the screen are mirrors: what lies on them slides along them, nothing leaves the screen. A step = [R, x, y, ax, ay, (x, y, ax, ay of a second finger)]. */
+ *  the screen are mirrors: what lies on them slides along them, nothing leaves the screen. A step = [R, x, y, ax, ay, (x, y, ax, ay of a second finger)].
+ *  A lens is made of steps [R, x, y, a]: around x, y everything goes away from it (a > 0) or towards it by a times its distance, less with the bell curve. */
 export function space(W, H) {
   const G = (z, R) => z > 6 * R || z < -6 * R ? 0 : Math.exp(-z * z / 2 / R / R)
   const mir = (x, p, L, R, s) => { let k = 0; const N = Math.ceil(3 * R / L) + 1; for (let n = -N; n <= N; n++) k += G(x - p - 2 * n * L, R) + s * G(x + p - 2 * n * L, R); return k }
   const kx = (x, y, p, q, R) => mir(x, p, W, R, -1) * mir(y, q, H, R, 1), ky = (x, y, p, q, R) => mir(x, p, W, R, 1) * mir(y, q, H, R, -1)
-  const go = (s, x, y) => { const R = s[0]; let a = x, b = y; for (let i = 1; i < s.length; i += 4) { if (s[i + 2]) a += s[i + 2] * kx(x, y, s[i], s[i + 1], R); if (s[i + 3]) b += s[i + 3] * ky(x, y, s[i], s[i + 1], R) } return [a, b] }
+  const lin = (x, p, L, R) => { let k = 0; const N = Math.ceil(3 * R / L) + 1; for (let n = -N; n <= N; n++) { const a = x - p - 2 * n * L, b = x + p - 2 * n * L; k += a * G(a, R) + b * G(b, R) } return k }
+  const go = (s, x, y) => { const R = s[0]; if (s.length === 4) return [x + s[3] * lin(x, s[1], W, R) * mir(y, s[2], H, R, 1), y + s[3] * lin(y, s[2], H, R) * mir(x, s[1], W, R, 1)]
+    let a = x, b = y; for (let i = 1; i < s.length; i += 4) { if (s[i + 2]) a += s[i + 2] * kx(x, y, s[i], s[i + 1], R); if (s[i + 3]) b += s[i + 3] * ky(x, y, s[i], s[i + 1], R) } return [a, b] }
   const undo = (s, X, Y) => { let x = X, y = Y; for (let i = 0; i < 60; i++) { const [a, b] = go(s, x, y), e = a - X, f = b - Y; x -= e; y -= f; if (e * e + f * f < 1e-18) break } return [x, y] }
   /** the steps that take the places held, P = [[x, y], ...] (1 or 2), to Q */
   function pull(P, Q, R) {
@@ -185,7 +219,22 @@ export function space(W, H) {
     }
     return out
   }
-  return { go, undo, pull, to: (S, x, y) => { for (const s of S) [x, y] = go(s, x, y); return [x, y] }, back: (S, x, y) => { for (let i = S.length - 1; i >= 0; i--) [x, y] = undo(S[i], x, y); return [x, y] } }
+  /** The lens of two fingers that go from P to Q: its centre is the middle between them (and goes with it), its width their distance, its dioptre how
+   *  far they open (a magnifying glass) or close (the opposite): what lies in the middle gets as much larger as the distance of the fingers. */
+  function lens(P, Q) {
+    const mid = A => [(A[0][0] + A[1][0]) / 2, (A[0][1] + A[1][1]) / 2], half = A => Math.max(1, Math.hypot(A[0][0] - A[1][0], A[0][1] - A[1][1]) / 2)
+    const c = mid(Q), r = half(P), end = half(Q) / r, out = pull([mid(P)], [c], r), h = .5
+    // three places in the middle tell how much larger it is by now; the edges of the screen, which stay, work against the lens and push its middle
+    let T = [c, [c[0] + h, c[1]], [c[0], c[1] + h]]; const put = s => { out.push(s); T = T.map(p => go(s, ...p)) }
+    for (let n = 0; n < 60; n++) {
+      const z = Math.sqrt(Math.max(1e-9, (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]))) / h, a = Math.max(-.2, Math.min(.2, end / z - 1)); if (Math.abs(a) < 1e-3) break
+      put([r * z, c[0], c[1], a].map(v => +v.toFixed(5))); for (const s of pull([T[0]], [c], r * z)) put(s)
+    }
+    return out
+  }
+  /** how much larger a lens step makes a small thing at x, y: the smaller one of along and across */
+  const grow = (s, x, y) => { if (s.length !== 4) return 1; const z = ((x - s[1]) ** 2 + (y - s[2]) ** 2) / s[0] ** 2, g = s[3] * Math.exp(-z / 2); return Math.min(1 + g, 1 + g * (1 - z)) }
+  return { go, undo, pull, lens, grow, to: (S, x, y) => { for (const s of S) [x, y] = go(s, x, y); return [x, y] }, back: (S, x, y) => { for (let i = S.length - 1; i >= 0; i--) [x, y] = undo(S[i], x, y); return [x, y] } }
 }
 
 /** A plane endless in width and in height, all of it on the screen; in each direction zero = infinity, so it closes like a circle (two circles: a
@@ -209,3 +258,17 @@ export function plane(W, H, cx = W / 2, cy = H / 2, o = [0, 0], p = [0, 0]) {
     hold(u, v, x, y) { if (x != null) o[0] = u - un(lim(x, W), cx, W, p[0]); if (y != null) o[1] = v - un(lim(y, H), cy, H, p[1]) }
   }
 }
+
+/** The grid is not drawn as lines but as one dot where four cells meet. Which dots are seen: none nearer than D to one that is seen already, none
+ *  nearer than D to the edge of a thing [x, y, half its size]. P = [[x, y], ...], the more important first (see `rank`). */
+export function dots(P, D, things = []) {
+  const cell = new Map(), key = (x, y) => Math.floor(x / D) * 65536 + Math.floor(y / D)
+  return P.filter(([x, y]) => {
+    if (things.some(([a, b, r]) => Math.hypot(Math.max(0, Math.abs(x - a) - r), Math.max(0, Math.abs(y - b) - r)) < D)) return false
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if ((cell.get(key(x + i * D, y + j * D)) || []).some(o => Math.hypot(o[0] - x, o[1] - y) < D)) return false
+    const k = key(x, y); if (cell.has(k)) cell.get(k).push([x, y]); else cell.set(k, [[x, y]])
+    return true
+  })
+}
+/** Crossings i, j counted from the middle: every second one goes before the others, every fourth before those, so where it gets narrow a coarser grid is left. */
+export const rank = (i, j) => { let k = 0; while (k < 8 && !(i >> k & 1) && !(j >> k & 1)) k++; return k }

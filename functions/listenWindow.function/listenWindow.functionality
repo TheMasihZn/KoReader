@@ -1,0 +1,38 @@
+# Function: listenWindow.function
+
+view(lines, interim, n) -> {past, before, word, after, live}
+
+## Input Contract
+
+**lines**: the finished sentences, oldest first ({text=...} or strings; blank ones are left out). **interim**: the words
+being said right now, or null. **n**: how many lines the window shows.
+
+The example lines are [lines, interim, n]; the output lines are the view.
+
+## Output Contract
+
+past = up to n-1 sentences said before, oldest first; the last line is before .. word .. after. While someone speaks
+(interim not empty, live = true) the last line is the interim and its last word is `word`, the one being said; otherwise
+it is the last finished sentence, unmarked (word = "").
+
+## Execution Behavior
+
+A tap on the voice dots opens the window (a second tap or ✕ closes it); it is as large as its lines, centred above
+the bottom bar, in the theme's colours. Head: "Listening…" or "Another app has the microphone" (see micYield), and the
+engine's name. Lines said before are dimmed, the word being said is bold on the accent colour at the END of
+its line: the right end in English, the left end in Persian (the first strong letter decides); the words before it get
+what the word leaves, a line too long shows its end with … in front. Flat (no card, no round frame), sizes in whole
+quanta on the grid; it lies above the bars and an open keyboard and moves when they change. A touch in it stays in it
+(owns_touch); touches beside it go on to the windows below. When the IPA stream is on, a last small row shows the sounds as IPA as they are heard. Listening
+stays as it is; if it was switched off, it is on while the window is open (held against the voice wave's own switch)
+and off again afterwards. No timer of its own: the voice wave reads the files while it listens and redraws the window
+after new words.
+
+## Rules
+
+- Taps outside the window go on to the windows below; it never takes the keyboard.
+- The window only reads what an engine wrote, so the engine can be exchanged without changing it.
+
+## Translate
+
+view and tail are pure. Around them: a small floating panel redrawn when the transcript files change.

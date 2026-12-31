@@ -26,6 +26,11 @@
      Set again when the system has changed it.
    - While nothing with a limit works, it looks twice a second at the list of process numbers and at nothing else.
 5. Look every 30 seconds whether that process still lives, and start it again. It begins by letting everything go on.
+6. The window shows the tasks as bodies on the grid of the system: a circle of dots for every task that uses at least half a percent, its area =
+   its share (all together 0.6 of the picture at 100 %), on crossings of the grid, the largest nearest to the hand, none over another. The grid is the
+   softest map around them (functions/softGrid.function), so what is left of it is what is free. Name and percent stand in the circle, or the percent
+   alone where the name does not fit; the list below has all. A tap on a body opens it. Computed again only when a share changes by a whole
+   percent; between that the same picture is painted.
 
 ## Rules
 
