@@ -58,6 +58,8 @@ The two families of lines are congruences: they fill the screen, never meet insi
     Manifold.key(at, edge, ...)             a key in that room: its centre and its scale, at most 1 (11:26)
     Manifold.plane(screen, cx, cy, ox, oy, px, py)  a plane endless in width and height, all of it on the screen (11:28); map:hold(u, v, x, y) rolls it;
                                             px, py: after this length it is back at zero (11:29)
+    Manifold.space(screen, steps)           space bent by hand (12:35): map:pull(from, to, R) with one or two fingers; no limit, never folds;
+                                            chain(soft, space) puts it over the grid; map.steps can be saved, {} = flat
     Manifold.chain(a, b)                    first a, then b: the endless plane, then the pinned things
     Manifold.beside(shapes, screen, room)   the map before: rows stay straight; nil when the shapes leave less than a tenth of the width
     Manifold.source(cx, cy, R, m, cut)      the map above; cut: the direction (radians) in which the two sides meet
@@ -609,6 +611,104 @@ function Manifold.key(at, edge, i, j, cols, rows, w, h, pw, ph)
         k = k * 0.95
     end
     return x, y, k
+end
+
+---------------------------------------------------------------- space bent by hand
+
+-- A finger holds a place and takes it along; everything else moves as little as it can and stays smooth (a Gaussian of reach R). Made of small
+-- steps, each of which can be undone, so however far one pulls no line breaks, folds or crosses: there is no limit in it (masih, 12:35). The
+-- edges of the screen are mirrors: what lies on them slides along them, nothing leaves the screen. Same as tools/space/space.mjs.
+-- A step = { R, x, y, ax, ay [, x, y, ax, ay of a second finger] } in pixels from the screen's corner: plain numbers, so it can be saved.
+local Space = {}
+Space.__index = Space
+
+function Manifold.space(screen, steps)
+    return setmetatable({ kind = "space", bounds = screen, steps = steps or {} }, Space)
+end
+
+local function mirrored(x, p, L, R, sign)
+    local sum, far = 0, math.ceil(3 * R / L) + 1
+    for n = -far, far do
+        local a, b = (x - p - 2 * n * L) / R, (x + p - 2 * n * L) / R
+        if a < 6 and a > -6 then sum = sum + math.exp(-a * a / 2) end
+        if b < 6 and b > -6 then sum = sum + sign * math.exp(-b * b / 2) end
+    end
+    return sum
+end
+
+function Space:_k(x, y, p, q, R, along) -- how much of a movement along x (or y) at p, q arrives at x, y
+    return mirrored(x, p, self.bounds.w, R, along and -1 or 1) * mirrored(y, q, self.bounds.h, R, along and 1 or -1)
+end
+
+function Space:_go(s, x, y)
+    local a, b = x, y
+    for i = 2, #s, 4 do
+        if s[i + 2] ~= 0 then a = a + s[i + 2] * self:_k(x, y, s[i], s[i + 1], s[1], true) end
+        if s[i + 3] ~= 0 then b = b + s[i + 3] * self:_k(x, y, s[i], s[i + 1], s[1], false) end
+    end
+    return a, b
+end
+
+function Space:toScreen(u, v)
+    local o = self.bounds
+    local x, y = u - o.x, v - o.y
+    for i = 1, #self.steps do x, y = self:_go(self.steps[i], x, y) end
+    return o.x + x, o.y + y
+end
+
+function Space:toSource(x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    for i = #self.steps, 1, -1 do
+        local X, Y = x, y
+        for _ = 1, 60 do
+            local a, b = self:_go(self.steps[i], x, y)
+            x, y = x - (a - X), y - (b - Y)
+            if (a - X) ^ 2 + (b - Y) ^ 2 < 1e-18 then break end
+        end
+    end
+    return o.x + x, o.y + y
+end
+
+--- Pulls the places held, from = { { x, y } [, { x, y }] }, to the places `to`, with reach R. Returns the new steps, already added:
+-- places that are kept on the screen need only these: map:move(new, x, y). To undo a pull, take its steps off the end again.
+function Space:pull(from, to, R)
+    local o, new, now, goal = self.bounds, {}, {}, {}
+    local function inside(p) return { math.max(1, math.min(o.w - 1, p[1] - o.x)), math.max(1, math.min(o.h - 1, p[2] - o.y)) } end
+    for i = 1, #from do now[i], goal[i] = inside(from[i]), inside(to[i]) end
+    local function solve(c, along) -- strengths so that every finger keeps its place exactly
+        local A, B = now[1], now[2]
+        local a, d = self:_k(A[1], A[2], A[1], A[2], R, along), goal[1][c] - A[c]
+        if not B then return { d / a }, { a } end
+        local e, f = self:_k(B[1], B[2], B[1], B[2], R, along), goal[2][c] - B[c]
+        local b, g = self:_k(A[1], A[2], B[1], B[2], R, along), self:_k(B[1], B[2], A[1], A[2], R, along)
+        local det = a * e - b * g
+        if det < 1e-6 * a * e then return { d / a / 2, f / e / 2 }, { a, e } end
+        return { (d * e - b * f) / det, (a * f - g * d) / det }, { a, e }
+    end
+    for _ = 1, 400 do
+        local ax, kx = solve(1, true)
+        local ay, ky = solve(2, false)
+        local part, most, s = 1, R / 6 / #now, { R } -- so small that the step can be undone
+        for i, p in ipairs(now) do
+            part = math.min(part, math.min(most, math.min(p[1], o.w - p[1]) / 4) / math.max(1e-9, math.abs(ax[i] * kx[i])),
+                math.min(most, math.min(p[2], o.h - p[2]) / 4) / math.max(1e-9, math.abs(ay[i] * ky[i])))
+        end
+        for i, p in ipairs(now) do
+            s[#s + 1] = p[1] s[#s + 1] = p[2] s[#s + 1] = part * ax[i] s[#s + 1] = part * ay[i]
+        end
+        new[#new + 1], self.steps[#self.steps + 1] = s, s
+        for i, p in ipairs(now) do now[i] = { self:_go(s, p[1], p[2]) } end
+        if part == 1 then break end
+    end
+    return new
+end
+
+function Space:move(steps, x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    for i = 1, #steps do x, y = self:_go(steps[i], x, y) end
+    return o.x + x, o.y + y
 end
 
 -- The endless plane: endless in width and in height, all of it on the screen, and in each direction zero = infinity: who goes on to infinity

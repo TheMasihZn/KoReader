@@ -276,6 +276,31 @@ for _, k in ipairs{ key, L1, R1 } do
     ok(near(lines[1] / q, math.floor(lines[1] / q + 0.5)) and near(lines[4] / q, math.floor(lines[4] / q + 0.5)), "its edge is a line of the grid")
 end
 
+-- space bent by hand, over the grid around the split keyboard
+do
+    local base, hand = M.soft({ L1, R1 }, screen), M.space(screen)
+    local strokes, clock = { { { { 200, 700 } }, { { 420, 300 } }, 150 }, { { { 300, 800 }, { 360, 800 } }, { { 90, 640 }, { 690, 960 } }, 120 }, { { { 700, 500 } }, { { -90, 1200 } }, 60 } }, os.clock()
+    for _, s in ipairs(strokes) do hand:pull(s[1], s[2], s[3]) end
+    local all, way, small = M.chain(base, hand), 0, 9
+    for u = 20, 700, 40 do for v = 20, 980, 40 do
+        local x, y = all:toScreen(u, v)
+        local a, b = hand:toSource(hand:toScreen(u, v))
+        way = math.max(way, math.abs(a - u), math.abs(b - v))
+        ok(x >= 0 and x <= 720 and y >= 0 and y <= 1000, "hand: stays on the screen")
+        local x1, y1 = hand:toScreen(u + 0.01, v) local x2, y2 = hand:toScreen(u - 0.01, v)
+        local x3, y3 = hand:toScreen(u, v + 0.01) local x4, y4 = hand:toScreen(u, v - 0.01)
+        small = math.min(small, ((x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)) / 4e-4)
+    end end
+    ok(small > 0, "hand: nothing folds " .. small) ok(way < 1e-3, "hand: way back " .. way)
+    local kept = M.space(screen, hand.steps)
+    ok(kept:toScreen(300, 700) == hand:toScreen(300, 700), "hand: kept as it was left")
+    print(("hand: %d steps, smallest area %.1e, way back %.1e px, %.1f s for all checks"):format(#hand.steps, small, way, os.clock() - clock))
+    clock = os.clock()
+    local new = hand:pull({ { 300, 600 } }, { { 306, 595 } }, 120)
+    for i = 1, 5000 do hand:move(new, i % 720, i % 1000) end
+    print(("hand: one movement of the finger for 5000 places %.1f ms"):format((os.clock() - clock) * 1000))
+end
+
 -- icons: their size follows the quantum around them, and no two of them touch
 ok(M.scale(nil, 80, 80, 80) == 1, "flat: normal size")
 do

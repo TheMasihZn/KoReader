@@ -4,7 +4,7 @@ Why: masih, 2026-12-31: "anywhere I must be able to warp space-time itself, so t
 no artificial limits: the model is mathematics and infinite, only what is drawn or touched has the device's own physical limits.
 
 - Kind: code
-- Code: tools/space/space.mjs
+- Code: frontend/apps/kos/ui/manifold.lua, tools/space/space.mjs
 - Translations: none yet
 - Used by: test page /mnt/project-files/thumbs/; not in UniOS yet
-- Check: node tools/space/space_test.mjs
+- Check: node tools/space/space_test.mjs; luajit tools/corridor/functioncases_test.lua

@@ -2,11 +2,11 @@
 
 ## Input Contract
 
-`[W, H, R, from, to, places]`: screen in pixels, reach R of the bend, from and to = one or two finger places `[[x, y], ...]`, places = `[[x, y], ...]`.
+A list of `["pull", W, H, R, from, to, places]`: screen in pixels, reach R of the bend, from and to = one or two finger places `[[x, y], ...]`, places = `[[x, y], ...]`.
 
 ## Output Contract
 
-Where each place lies after the pull, in hundredths of a pixel, rounded.
+For each: where each place lies after the pull, in hundredths of a pixel, rounded.
 
 ## Execution Behavior
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { soft, space, expand } from './space.mjs'
-const doc = new URL('../../functions/bendSpace.function/bendSpace.', import.meta.url), got = readFileSync(new URL(doc + 'input'), 'utf8').trim().split('\n').map(l => { const [W, H, R, P, Q, X] = JSON.parse(l), A = space(W, H), S = A.pull(P, Q, R); return JSON.stringify(X.map(p => A.to(S, ...p).map(v => Math.round(100 * v)))) }).join('\n')
+const doc = new URL('../../functions/bendSpace.function/bendSpace.', import.meta.url), got = readFileSync(new URL(doc + 'input'), 'utf8').trim().split('\n').map(l => { const [[, W, H, R, P, Q, X]] = JSON.parse(l), A = space(W, H), S = A.pull(P, Q, R); return JSON.stringify([X.map(p => A.to(S, ...p).map(v => Math.round(100 * v)))]) }).join('\n')
 if (process.argv[2] === '--print') { console.log(got); process.exit() }
 let bad = 0; const ok = (c, n, ...v) => { if (!c) bad++; console.log(c ? 'ok ' : 'BAD', n, ...v) }
 ok(got === readFileSync(new URL(doc + 'output'), 'utf8').trim(), 'examples of the function')
