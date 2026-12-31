@@ -74,12 +74,12 @@ Wall.__index = Wall
 
 function WallMap.wall(o)
     local cw, ch, W, H, count = o.cw, o.ch, o.W, o.H, o.count
-    local need = 0
+    local need = o.need or 0
     for _i, p in ipairs(o.sheets) do need = max(need, p.h) end
-    local rows = max(ceil(1.5 * H / ch), ceil(1.5 * need / ch), floor(math.sqrt(count * cw * H / ch / W)), 1)
+    local rows = max(ceil(1.1 * H / ch), ceil(1.3 * need / ch), floor(math.sqrt(count * cw * H / ch / W)), 1)
     -- a wall that was once laid out keeps its height as long as it fits: what stands on it stays where it is
     if o.rows and o.rows >= rows then rows = o.rows end
-    local cols = max(ceil(count / rows), ceil(1.5 * W / cw))
+    local cols = max(ceil(count / rows), ceil(1.1 * W / cw))
     local wall = setmetatable({ cw = cw, ch = ch, count = count, rows = rows, cols = cols, T = rows * ch, seg = {}, sheets = {} }, Wall)
     local s = 0
     for c = 0, cols - 1 do

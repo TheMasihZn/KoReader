@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>فضای بی‌انتهای برنامه‌ها</title>
+<meta name="claude:search" content="A phone home screen on an endless wall that closes on itself in width and height. Drag it, or turn the ring and wheel at the bottom, like a camera lens ring. Everything stays visible and gets smaller towards the edges. Programs open as pages on the wall, and pinned ones stay put while the grid bends around them. Night blue, Persian labels.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;background:#0e1e42;color:#e8eefb;font:16px/1.4 Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{flex:1;position:relative;min-height:0;touch-action:none}main canvas{position:absolute;inset:0;width:100%;height:100%;outline-offset:-3px}
+p{margin:0;height:30px;padding:2px 12px;text-align:center;overflow:hidden;white-space:nowrap;font-size:15px}
+nav{display:flex;height:88px;direction:ltr}nav canvas{height:100%;touch-action:none}
+#ring{flex:1;cursor:ew-resize}#wheel{width:64px;cursor:ns-resize}
+nav button{width:60px;background:none;border:0;color:#60cdff;padding:0}nav button:disabled{color:#4a6aa6}nav svg{width:32px;height:32px}
+nav :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+</style></head><body>
+<main id="m"><canvas id="gl"></canvas><canvas id="c"></canvas></main>
+<p id="say" aria-live="polite"></p>
+<nav><canvas id="ring" tabindex="0" role="slider" aria-label="چپ و راست" aria-valuemin="0" aria-valuemax="100"></canvas><canvas id="wheel" tabindex="0" role="slider" aria-orientation="vertical" aria-label="بالا و پایین" aria-valuemin="0" aria-valuemax="100"></canvas><button id="back" aria-label="برگشت به جای قبلی" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l-6 6 6 6M4 12h16"/></svg></button></nav>
+<script type="module">
+import { soft } from './soft.js'
+import { wall, view, tabulate, wrap } from './cylinder.js'
+import { APPS } from './icons.js'
+const $ = i => document.getElementById(i), m = $('m'), cv = $('c'), g = cv.getContext('2d'), rc = $('ring'), rg = rc.getContext('2d'), wc = $('wheel'), wg = wc.getContext('2d')
+const INK = '#e8eefb', LINE = '#4a6aa6', BLUE = '#60cdff', BG = '#0e1e42', FONT = 'Vazirmatn,"Noto Sans Arabic",system-ui,sans-serif'
+const HINT = 'به هر طرف بکش، بزن تا باز شود، نگه دار تا سنجاق شود'
+const COLS = {}; APPS.forEach((a, i) => COLS[a.id] = i)
+let W, H, q, wl, V, bend = null, table = null, dpr, s0 = null, t0 = 0, pics
+// everything is kept, and comes back as it was left
+let S = { at: null, pages: ['continue', 'sheets'], pins: [], ink: {}, on: [] }
+try { const o = JSON.parse(localStorage.getItem('endless') || 'null'); if (o) S = { ...S, ...o } } catch {}
+S.pages = S.pages.filter(i => i in COLS); S.pins = S.pins.filter(p => p.id in COLS)
+const app = id => APPS[COLS[id]]
+const say = t => { if ($('say').textContent !== t) $('say').textContent = t }
+const pinned = (id, page) => S.pins.find(p => p.id === id && !!p.page === !!page)
+const mod = (a, n) => ((a % n) + n) % n, clone = o => JSON.parse(JSON.stringify(o))
+/* where one is, told by what stands there, so that it still holds after the wall has grown */
+function here() {
+  const p = wl.at(s0, t0); if (p.page) return { page: p.page.id, a: p.a, b: p.b }
+  const g = wl.seg.find(g => mod(s0, wl.S) < g.s + g.w) || wl.seg[0]; return { col: g.col ?? g.after, a: g.col === undefined ? .5 : (mod(s0, wl.S) - g.s) / g.w, b: mod(t0, wl.T) / wl.T }
+}
+let past = [], last = null // earlier places, open pages and pins: the button at the lower right leads back to them
+const state = () => JSON.stringify({ at: S.at, pages: S.pages, pins: S.pins })
+function save() {
+  S.at = here(); const now = state(); if (last && now !== last) { past.push(last); if (past.length > 60) past.shift() } last = now; $('back').disabled = !past.length
+  try { localStorage.setItem('endless', JSON.stringify(S)) } catch {}
+}
+$('back').onclick = () => {
+  const o = past.pop(); if (!o) return
+  Object.assign(S, JSON.parse(o)); last = o; build(S.at); for (const id of PG.keys()) if (!S.pages.includes(id)) drop(id)
+  bends(); draw(); S.at = here(); last = state(); $('back').disabled = !past.length; say('یک قدم عقب‌تر')
+  try { localStorage.setItem('endless', JSON.stringify(S)) } catch {}
+}
+
+pics = Object.fromEntries(await Promise.all(APPS.map(a => new Promise(done => {
+  const im = new Image(), n = 132
+  im.onload = () => { const o = document.createElement('canvas'); o.width = o.height = n; const x = o.getContext('2d'); x.drawImage(im, 0, 0, n, n); x.globalCompositeOperation = 'source-in'; x.fillStyle = INK; x.fillRect(0, 0, n, n); done([a.id, o]) }
+  im.onerror = () => done([a.id, null])
+  im.src = 'data:image/svg+xml,' + encodeURIComponent(a.svg)
+}))))
+
+/* ---------- open pages: each is drawn once, flat, and its picture is laid on the wall */
+const PG = new Map()
+const POEM = ['الا یا ایها الساقی', 'ادر کاسا و ناولها', 'که عشق آسان نمود اول', 'ولی افتاد مشکل‌ها', '', 'به بوی نافه‌ای کاخر', 'صبا زان طره بگشاید', 'ز تاب جعد مشکینش', 'چه خون افتاد در دل‌ها', '', 'شب تاریک و بیم موج و', 'گردابی چنین هایل', 'کجا دانند حال ما', 'سبکباران ساحل‌ها']
+const kind = id => app(id).group === 'Read' && id !== 'sheets' ? 'text' : id === 'sheets' ? 'sheet' : 'sketch'
+const pageW = () => Math.max(5, Math.round(.7 * W / q)) * q, pageH = () => Math.max(5, Math.round(.72 * H / q)) * q
+const drop = id => { const P = PG.get(id); if (P && P.tex) gl.deleteTexture(P.tex); PG.delete(id) }
+function paint(id) {
+  const w = pageW(), h = pageH(), k = Math.min(dpr, 2.5); let P = PG.get(id)
+  if (!P) { P = { cv: document.createElement('canvas') }; PG.set(id, P) }
+  P.cv.width = w * k; P.cv.height = h * k; P.dirty = true
+  const x = P.cv.getContext('2d'); x.scale(k, k); x.fillStyle = BG; x.fillRect(0, 0, w, h)
+  x.fillStyle = INK; x.strokeStyle = LINE; x.lineWidth = 1; x.textBaseline = 'middle'; x.textAlign = 'center'
+  const b = h - q, K = kind(id)
+  if (K === 'text') { const l = Math.min(q, (b - q) / POEM.length); x.direction = 'rtl'; x.font = `${Math.min(20, l * .56)}px ${FONT}`; POEM.forEach((t, i) => x.fillText(t, w / 2, q * .6 + (i + .5) * l)) }
+  else if (K === 'sheet') {
+    const n = Math.round(w / q), r = Math.floor(b / q); x.font = `14px ${FONT}`; x.direction = 'ltr'
+    for (let j = 0; j < r; j++) for (let i = 0; i < n; i++) { const on = S.on.includes(j * 100 + i); if (on) { x.fillStyle = '#005fb8'; x.fillRect(i * q, j * q, q, q); x.fillStyle = INK } x.strokeRect(i * q + .5, j * q + .5, q, q); x.fillText((i + 1) * (j + 1), (i + .5) * q, (j + .5) * q) }
+  } else {
+    if (pics[id]) { x.globalAlpha = .16; x.drawImage(pics[id], w / 2 - 1.5 * q, b / 2 - 1.5 * q, 3 * q, 3 * q); x.globalAlpha = 1 }
+    if (!(S.ink[id] || []).length) { x.direction = 'rtl'; x.font = `16px ${FONT}`; x.fillText('اینجا با انگشت بکش', w / 2, b / 2 + 2.4 * q) }
+  }
+  x.strokeStyle = BLUE; x.lineWidth = 3; x.lineCap = x.lineJoin = 'round'
+  for (const l of S.ink[id] || []) { x.beginPath(); l.forEach(([a, c], i) => i ? x.lineTo(a * w, c * h) : x.moveTo(a * w, c * h)); if (l.length < 2) x.lineTo(l[0][0] * w + .1, l[0][1] * h); x.stroke() }
+  // the bar of the page is at its lower end, under the thumb: name, pin, close
+  x.strokeStyle = LINE; x.lineWidth = 1; x.beginPath(); x.moveTo(0, b); x.lineTo(w, b); x.stroke(); x.strokeRect(.5, .5, w - 1, h - 1)
+  if (pics[id]) x.drawImage(pics[id], q * .3, b + q * .24, q * .52, q * .52)
+  x.direction = 'ltr'; x.textAlign = 'left'; x.font = `16px ${FONT}`; x.fillText(app(id).name, q * 1.05, b + q / 2, w - 3.4 * q)
+  x.strokeStyle = INK; x.lineWidth = 2; x.beginPath()
+  const c = w - q / 2, y = b + q / 2, r = q * .15; x.moveTo(c - r, y - r); x.lineTo(c + r, y + r); x.moveTo(c + r, y - r); x.lineTo(c - r, y + r)
+  const n = w - 1.6 * q; x.moveTo(n - r, y - 1.4 * r); x.lineTo(n + r, y - 1.4 * r); x.moveTo(n - r * .6, y - 1.4 * r); x.lineTo(n - r * .6, y); x.lineTo(n - r * 1.3, y + r * .5); x.lineTo(n + r * 1.3, y + r * .5); x.lineTo(n + r * .6, y); x.lineTo(n + r * .6, y - 1.4 * r); x.moveTo(n, y + r * .5); x.lineTo(n, y + 2 * r); x.stroke()
+  return P
+}
+
+/* ---------- pages on the wall: a net of triangles through the same map as everything else */
+const gl = $('gl').getContext('webgl2', { antialias: true, alpha: true }) || $('gl').getContext('webgl', { antialias: true })
+let prog, vb, ib, aniso
+const NX = 72, NY = 96
+function setup() {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }
+  prog = gl.createProgram()
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec4 a;varying vec2 t;uniform vec2 r;void main(){t=a.zw;gl_Position=vec4(a.x/r.x*2.-1.,1.-a.y/r.y*2.,0.,1.);}'))
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 t;uniform sampler2D s;void main(){gl_FragColor=vec4(texture2D(s,t).rgb,1.);}'))
+  gl.linkProgram(prog); gl.useProgram(prog); vb = gl.createBuffer(); ib = gl.createBuffer(); aniso = gl.getExtension('EXT_texture_filter_anisotropic')
+  const I = []; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; I.push(a, a + 1, b, a + 1, b + 1, b) }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW)
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(gl.getAttribLocation(prog, 'a')); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'a'), 4, gl.FLOAT, false, 0, 0)
+  for (const P of PG.values()) { P.tex = null; P.dirty = true }
+}
+if (gl) { setup(); $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => { setup(); draw() }) }
+const verts = new Float32Array((NX + 1) * (NY + 1) * 4)
+function layPage(id, at) { // at(a, b) -> screen place of the page's point a, b (0 .. 1)
+  const P = PG.get(id) || paint(id)
+  if (!P.tex) { P.tex = gl.createTexture(); P.dirty = true }
+  gl.bindTexture(gl.TEXTURE_2D, P.tex)
+  if (P.dirty) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, P.cv); P.dirty = false
+    const v2 = window.WebGL2RenderingContext && gl instanceof WebGL2RenderingContext
+    if (v2) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, v2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  }
+  let k = 0
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const p = at(i / NX, j / NY); verts[k++] = p[0]; verts[k++] = p[1]; verts[k++] = i / NX; verts[k++] = j / NY }
+  gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW); gl.drawElements(gl.TRIANGLES, NX * NY * 6, gl.UNSIGNED_SHORT, 0)
+}
+
+/* ---------- the picture */
+function build(at = wl && s0 !== null ? here() : S.at) { // the wall anew; the place straight ahead stays
+  wl = wall(APPS.length, 2 * q, 3 * q, pageW(), pageH(), W, H, S.pages.filter(id => !pinned(id, true)).map(id => ({ id, i: COLS[id] })))
+  const p = at && at.page && wl.pages.find(p => p.id === at.page)
+  if (p) { s0 = p.s + (at.a - .5) * p.w; t0 = p.t + (at.b - .5) * p.h }
+  else if (at && at.page && at.page in COLS) { const c = wl.place(COLS[at.page]); s0 = c.s; t0 = c.t }
+  else { const c = at && at.col < wl.cols ? at : { col: 1, a: .5, b: .75 }, g = wl.seg.find(g => g.col === c.col); s0 = g.s + c.a * g.w; t0 = c.b * wl.T }
+}
+const box = p => { // where something pinned stands
+  if (!p.page) { const r = p.size * .5 + 7; return { cx: Math.max(r, Math.min(W - r, p.x * W)), cy: Math.max(r, Math.min(H - r, p.y * H)), r } }
+  const w = p.w * W, h = w * pageH() / pageW(); return { x: Math.max(0, Math.min(W - w, p.x * W - w / 2)), y: Math.max(0, Math.min(H - h, p.y * H - h / 2)), w, h }
+}
+function bends(quick) {
+  bend = S.pins.length ? soft(S.pins.map(box), W, H, quick ? 36 : 80, quick ? 1e-7 : 1e-11) : null
+  table = bend && tabulate(bend, quick ? 12 : 6)
+}
+function lines() { // the grid of quanta, one pixel, finely dashed; dashes are equally long on the wall
+  g.lineWidth = 1; g.strokeStyle = LINE
+  const st = q / 10, inPage = (s, t) => wl.pages.some(p => Math.abs(wrap(s - p.s, wl.S)) < p.w / 2 - .5 && Math.abs(wrap(t - p.t, wl.T)) < p.h / 2 - .5)
+  const steps = L => { const T = []; for (let t = -L.S; t < L.S;) { T.push(t); t += Math.max(2 * st, 1.6 / L.slope(t)) } T.push(L.S); return T } // never finer than a pixel
+  const family = (A, a0, B, b0, at, free) => {
+    const T = steps(B)
+    for (let i = Math.ceil((a0 - A.S) / q); i <= (a0 + A.S) / q; i++) {
+      const a = i * q - a0; g.globalAlpha = .25 + .55 * Math.min(1, A.slope(a) * q / 14); g.beginPath(); let o = null
+      T.forEach((b, j) => { if (!free(i * q, b + b0)) { o = null; return } const p = at(a, b); if (o) { if (j & 1 || Math.hypot(p[0] - o[0], p[1] - o[1]) < 2) { g.moveTo(o[0], o[1]); g.lineTo(p[0], p[1]) } } o = p })
+      g.stroke()
+    }
+  }
+  family(V.X, s0, V.Y, t0, (a, b) => V.to(a, b), (a, b) => !inPage(a, b))
+  family(V.Y, t0, V.X, s0, (a, b) => V.to(b, a), (a, b) => !inPage(b, a))
+  g.globalAlpha = 1
+}
+const spot = i => { const c = wl.place(i), s = wrap(c.s - s0, wl.S), t = wrap(c.t - t0, wl.T) - .35 * q; let k = V.scale(s, t, 2 * q); const p = V.to(s, t)
+  for (const n of S.pins) { const b = box(n), d = n.page ? Math.hypot(Math.max(b.x - p[0], 0, p[0] - b.x - b.w), Math.max(b.y - p[1], 0, p[1] - b.y - b.h)) : Math.hypot(p[0] - b.cx, p[1] - b.cy) - b.r; k = Math.min(k, Math.max(.05, d / q / .62)) } // never below something pinned
+  return { s, t, k, p } }
+const label = (name, x, y, k, w) => { if (k < .55) return; g.globalAlpha = Math.min(1, (k - .55) / .25); g.font = `${13 * k}px ${FONT}`; g.fillText(name, x, y, w); g.globalAlpha = 1 }
+function draw() {
+  V = view(wl, s0, t0, W, H, bend, table)
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); lines()
+  if (gl) {
+    gl.viewport(0, 0, $('gl').width, $('gl').height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform2f(gl.getUniformLocation(prog, 'r'), W, H)
+    const round = [0, 1, -1] // a page behind the observer shows at both edges
+    for (const p of wl.pages) { const s = wrap(p.s - s0, wl.S), t = wrap(p.t - t0, wl.T); for (const i of round) for (const j of round) { const x = s + i * wl.S, y = t + j * wl.T; if (Math.abs(x) < (wl.S + p.w) / 2 && Math.abs(y) < (wl.T + p.h) / 2) layPage(p.id, (a, b) => V.to(x + (a - .5) * p.w, y + (b - .5) * p.h)) } }
+  }
+  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'
+  APPS.forEach((a, i) => {
+    if (pinned(a.id)) return
+    const { s, t, k, p: [x, y] } = spot(i), z = q * 1.05 * k
+    if (pics[a.id]) g.drawImage(pics[a.id], x - z / 2, y - z / 2, z, z)
+    if (S.pages.includes(a.id) && k > .3) { g.fillStyle = BLUE; g.fillRect(x - 6 * k, y + z / 2 + 3 * k, 12 * k, 2); g.fillStyle = INK }
+    label(a.name, x, y + z / 2 + 14 * k, k, 1.95 * q * k)
+  })
+  for (const p of S.pins) {
+    const b = box(p)
+    if (p.page) { const P = PG.get(p.id) || paint(p.id); g.drawImage(P.cv, b.x, b.y, b.w, b.h); g.strokeStyle = BLUE; g.lineWidth = 1.5; g.strokeRect(b.x, b.y, b.w, b.h) }
+    else { g.beginPath(); g.arc(b.cx, b.cy, b.r, 0, 7); g.fillStyle = BG; g.fill(); g.strokeStyle = BLUE; g.lineWidth = 1.5; g.stroke(); g.fillStyle = INK; if (pics[p.id]) g.drawImage(pics[p.id], b.cx - p.size / 2, b.cy - p.size / 2, p.size, p.size) }
+  }
+  ring()
+}
+/* The ring and the wheel are the outside of the same wall, one for each direction. The mark of what is straight ahead stands in the middle. */
+function ring() { rule(rg, rc, W - 124, 88, s0, wl.S, wl.pages.map(p => p.s), false); rule(wg, wc, 88, 64, t0, wl.T, wl.pages.map(p => p.t), true) }
+function rule(x, c, len, wide, at, round, marks, up) {
+  const R = len / 2, D = 2 * Math.PI / round; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, 999, 999); if (up) x.transform(0, 1, 1, 0, 0, 0)
+  const tick = (t, a, b, c, w) => { const f = -wrap(t - at, round) * D; if (Math.abs(f) > 1.52) return; x.globalAlpha = .25 + .75 * Math.cos(f); x.strokeStyle = c; x.lineWidth = w * Math.max(.3, Math.cos(f)); const l = R + R * Math.sin(f); x.beginPath(); x.moveTo(l, a); x.lineTo(l, b); x.stroke() }
+  const n = Math.round(round / q)
+  for (let i = 0; i < n; i++) tick(i * round / n, i % 2 ? .4 * wide : .3 * wide, i % 2 ? .75 * wide : .85 * wide, '#9db4e0', 1.5)
+  for (const t of marks) tick(t, .24 * wide, .91 * wide, BLUE, 6)
+  x.globalAlpha = 1; x.fillStyle = '#ff9d5c'; x.beginPath(); x.moveTo(R - 7, 4); x.lineTo(R + 7, 4); x.lineTo(R, 14); x.fill()
+  c.setAttribute('aria-valuenow', Math.round(100 * mod(at, round) / round))
+}
+let due = 0; const soon = () => { if (!due) due = requestAnimationFrame(() => { due = 0; draw() }) }
+
+/* ---------- touch: every point of the screen goes back through the same map */
+function hit(x, y) {
+  for (let i = S.pins.length - 1; i >= 0; i--) {
+    const p = S.pins[i], b = box(p)
+    if (!p.page) { if (Math.hypot(x - b.cx, y - b.cy) <= Math.max(b.r, 22)) return { pin: p, id: p.id } }
+    else if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return { pin: p, id: p.id, page: true, a: (x - b.x) / b.w, b: (y - b.y) / b.h, k: b.w / pageW() }
+  }
+  const [s, t] = V.from(x, y), w = wl.at(s + s0, t + t0)
+  if (w.page) return { id: w.page.id, page: true, on: w.page, a: w.a, b: w.b }
+  return w.i === undefined || pinned(APPS[w.i].id) ? {} : { id: APPS[w.i].id }
+}
+const go = (s, t) => { s0 = s; t0 = t; settle() }, settle = () => { save(); draw() }
+const center = id => { const p = wl.pages.find(p => p.id === id); if (p) go(p.s, p.t) }
+function open(id) { if (pinned(id, true)) return say(app(id).name + ' سنجاق شده و باز است'); if (!S.pages.includes(id)) { S.pages.push(id); build() } center(id); say(app(id).name) }
+function close(id) {
+  const n = S.pins.length, at = here()
+  S.pages = S.pages.filter(p => p !== id); S.pins = S.pins.filter(p => !(p.page && p.id === id)); drop(id)
+  if (S.pins.length !== n) bends(); build(at); settle(); say(app(id).name + ' بسته شد')
+}
+function pin(h) {
+  if (h.pin) { S.pins = S.pins.filter(p => p !== h.pin); say(app(h.id).name + ' به جای خودش برگشت') }
+  else {
+    if (h.page) {
+      const p = h.on, s = wrap(p.s - s0, wl.S), t = wrap(p.t - t0, wl.T), a = V.to(s - p.w / 2, t), b = V.to(s + p.w / 2, t), c = V.to(s, t)
+      S.pins.push({ id: h.id, page: true, x: c[0] / W, y: c[1] / H, w: Math.max(.2, Math.min(.5, (b[0] - a[0]) / W)) })
+    } else { const { k, p } = spot(COLS[h.id]); S.pins.push({ id: h.id, x: p[0] / W, y: p[1] / H, size: Math.max(14, q * 1.05 * k) }) }
+    say(app(h.id).name + ' سنجاق شد؛ بقیه از کنارش می‌گذرند')
+  }
+  build(); bends(); settle()
+}
+function pageTap(h) {
+  const w = pageW(), H = pageH()
+  if (h.b * H > H - q) { const x = h.a * w; if (x > w - q) return close(h.id); if (x > w - 2.2 * q) return pin(h); if (!h.pin) center(h.id); return }
+  if (kind(h.id) === 'sheet') { const c = Math.floor(h.b * H / q) * 100 + Math.floor(h.a * w / q); S.on = S.on.includes(c) ? S.on.filter(o => o !== c) : [...S.on, c] }
+  else (S.ink[h.id] ||= []).push([[h.a, h.b]])
+  paint(h.id)
+  if (!h.pin && Math.min(V.X.slope(wrap(h.on.s - s0, wl.S)), V.Y.slope(wrap(h.on.t - t0, wl.T))) < .5) center(h.id); else settle()
+}
+let F = null
+const place = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] }
+cv.onpointerdown = e => {
+  if (F) return
+  cv.setPointerCapture(e.pointerId); const [x, y] = place(e), h = hit(x, y); F = { id: e.pointerId, x, y, x0: x, y0: y, h }
+  say(h.id ? app(h.id).name : HINT)
+  if (h.id && !(h.page && kind(h.id) === 'sketch' && h.b * pageH() < pageH() - q)) F.long = setTimeout(() => { if (F && !F.moved) { F.done = true; pin(h) } }, 480)
+}
+cv.onpointermove = e => {
+  if (!F || F.id !== e.pointerId || F.done) return
+  const [x, y] = place(e), h = F.h
+  if (!F.moved) {
+    if (Math.hypot(x - F.x0, y - F.y0) < 8) return
+    F.moved = true; clearTimeout(F.long)
+    F.mode = h.page && kind(h.id) === 'sketch' && h.b * pageH() < pageH() - q ? 'ink' : h.pin ? 'pin' : 'roll'
+    if (F.mode === 'ink') { F.line = [[+h.a.toFixed(4), +h.b.toFixed(4)]]; (S.ink[h.id] ||= []).push(F.line) }
+    if (F.mode === 'pin') F.from = [h.pin.x, h.pin.y]
+  }
+  if (F.mode === 'roll') { const a = V.from(F.x, F.y), b = V.from(x, y); s0 += a[0] - b[0]; t0 += a[1] - b[1] } // the place under the finger stays under it
+  else if (F.mode === 'pin') { h.pin.x = Math.max(0, Math.min(1, F.from[0] + (x - F.x0) / W)); h.pin.y = Math.max(0, Math.min(1, F.from[1] + (y - F.y0) / H)); if (!F.wait) { F.wait = true; const f = F; requestAnimationFrame(() => { f.wait = false; if (F === f) { bends(true); draw() } }) } F.x = x; F.y = y; return }
+  else { const p = hit(x, y); if (p.id === h.id && p.page) { F.line.push([+p.a.toFixed(4), +p.b.toFixed(4)]); paint(h.id) } }
+  F.x = x; F.y = y; soon()
+}
+cv.onpointerup = e => {
+  if (!F || F.id !== e.pointerId) return
+  const f = F; F = null; clearTimeout(f.long); if (f.done) return
+  if (f.moved) { if (f.mode === 'pin') bends(); save(); draw(); return }
+  if (f.h.page) pageTap(f.h); else if (f.h.id) open(f.h.id)
+}
+cv.onpointercancel = () => { if (!F) return; clearTimeout(F.long); const p = F.mode === 'pin'; F = null; if (p) bends(); save(); draw() }
+cv.oncontextmenu = e => e.preventDefault()
+
+function control(c, up) { // drag: as far as the outside of the wall turns; tap: to the nearest open page, or to that place
+  let T = null
+  const len = () => up ? 88 : W - 124, round = () => up ? wl.T : wl.S, pos = e => { const b = c.getBoundingClientRect(); return up ? e.clientY - b.top : e.clientX - b.left }
+  const angle = x => Math.asin(Math.max(-.995, Math.min(.995, 2 * x / len() - 1))), add = d => { if (up) t0 += d; else s0 += d }
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); T = { x: pos(e), x0: pos(e) } }
+  c.onpointermove = e => {
+    if (!T) return
+    const x = pos(e); if (Math.abs(x - T.x0) > 6) T.moved = true
+    if (T.moved) { add((angle(x) - angle(T.x)) * round() / 2 / Math.PI); T.x = x; const w = wl.at(s0, t0), id = w.page ? w.page.id : w.i === undefined ? null : APPS[w.i].id; say(id ? app(id).name : ''); soon() }
+  }
+  c.onpointerup = () => {
+    if (!T) return; const t = T; T = null; if (t.moved) return settle()
+    const now = up ? t0 : s0, d = -angle(t.x) * round() / 2 / Math.PI
+    const P = wl.pages.map(p => [Math.abs(wrap((up ? p.t : p.s) - now - d, round())), p]).sort((a, b) => a[0] - b[0])[0]
+    if (P && P[0] < 2 * q) { say(app(P[1].id).name); return go(P[1].s, P[1].t) }
+    add(d); settle()
+  }
+  c.onpointercancel = () => { T = null; settle() }
+  c.oncontextmenu = e => e.preventDefault()
+  c.onkeydown = e => { const d = up ? { ArrowUp: -3, ArrowDown: 3 }[e.key] : { ArrowRight: 2, ArrowLeft: -2 }[e.key]; if (d) { e.preventDefault(); add(d * q); settle() } }
+}
+control(rc, false); control(wc, true)
+
+new ResizeObserver(() => {
+  const w = m.clientWidth, h = m.clientHeight; if (!w || !h) return
+  W = w; H = h; dpr = Math.min(devicePixelRatio || 1, 3)
+  for (const c of [cv, $('gl')]) { c.width = W * dpr; c.height = H * dpr } rc.width = (W - 124) * dpr; wc.width = 64 * dpr; rc.height = wc.height = 88 * dpr
+  q = W / Math.max(6, Math.round(W / 40))
+  build(); for (const id of S.pages) paint(id); bends(); draw(); if (!last) save()
+}).observe(m)
+document.fonts?.ready.then(() => { if (wl) { for (const id of S.pages) paint(id); draw() } })
+say(HINT)
+window.endless = { hit: (x, y) => hit(x, y), get p() { return [s0, t0, wl.S, wl.T, wl.cols, wl.rows] }, S, draw } // for tests
+</script></body></html>
