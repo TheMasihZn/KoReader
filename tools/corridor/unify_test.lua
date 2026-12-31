@@ -104,15 +104,40 @@ check(U.finish(root .. "/slow", lfs) == 2 and r("slow/data/c") == "zz", "and com
 -- nothing anywhere: nothing is made
 local _, none = U.run(root .. "/none", { root .. "/nowhere" }, lfs)
 check(not none and not lfs.attributes(root .. "/none"), "fresh phone: nothing to do")
--- datastorage.lua as on the phone: always <storage>/koreader, whatever the app is called
+-- datastorage.lua as on the phone: always <storage>/Q/koreader, apart from the KOReader of the internet
 w("phone/Q/apps/koreadersecondinstance/settings.reader.lua", 'return { ["font"] = 30 }')
 package.loaded["android"] = { prop = { name = "koReaderSecondInstance" }, getExternalStoragePath = function() return root .. "/phone" end,
     LOGW = function(m) check(false, m) end }
 package.loaded["libs/libkoreader-lfs"], package.loaded["koreaderunify"] = lfs, U
 local DataStorage = dofile("datastorage.lua")
-check(DataStorage:getDataDir() == root .. "/phone/koreader", "the phone uses KOReader's default folder")
-check(dofile(root .. "/phone/koreader/settings.reader.lua").font == 30, "and the old settings are there at once")
+check(DataStorage:getDataDir() == root .. "/phone/Q/koreader", "the phone uses the folder in Q")
+check(dofile(root .. "/phone/Q/koreader/settings.reader.lua").font == 30, "and the old settings are there at once")
 check(r("phone/Q/apps/koreadersecondinstance/settings.reader.lua"), "and still in the old folder")
+
+-- a phone with UniOS 95 and the KOReader of the internet: both used <storage>/koreader until now
+w("two/Q/.q/x", "q")
+w("two/koreader/settings.reader.lua", 'return { ["font"] = 25, ["home_dir"] = "' .. root .. '/two/koreader/books" }')
+w("two/koreader/settings/statistics.sqlite3", "db")
+w("two/koreader/history.lua", 'return { { ["time"] = 5, ["file"] = "/b.epub" } }')
+w("two/koreader/unified.lua", "return {}")
+w("two/Q/apps/koreader/settings.reader.lua", 'return { ["deleted_since"] = 1 }')
+local before = snap(root .. "/two/koreader")
+local function start(phone)
+    package.loaded.android.getExternalStoragePath = function() return root .. "/" .. phone end
+    return dofile("datastorage.lua"):getDataDir()
+end
+check(start("two") == root .. "/two/Q/koreader", "UniOS goes to Q")
+local moved = dofile(root .. "/two/Q/koreader/settings.reader.lua")
+check(moved.font == 25 and moved.home_dir == root .. "/two/Q/koreader/books" and moved.deleted_since == nil, "with its settings, and no older ones")
+check(r("two/Q/koreader/settings/statistics.sqlite3") == "db" and dofile(root .. "/two/Q/koreader/history.lua")[1].file == "/b.epub", "statistics and history")
+check(snap(root .. "/two/koreader") == before, "nothing in the old folder changed")
+w("two/koreader/settings.reader.lua", 'return { ["font"] = 99, ["new"] = 1 }') -- the other KOReader goes on
+start("two")
+moved = dofile(root .. "/two/Q/koreader/settings.reader.lua")
+check(moved.font == 25 and moved.new == nil, "what the other KOReader does later stays there")
+w("old/koreader/Q/.q/x", "q")
+check(start("old") == root .. "/old/koreader/Q/koreader", "a device with its Q inside keeps that Q")
+check(start("fresh") == root .. "/fresh/Q/koreader" and not lfs.attributes(root .. "/fresh/koreader"), "a fresh phone: only Q")
 
 local function leftovers(dir)
     for n in lfs.dir(dir) do if n ~= "." and n ~= ".." then

@@ -62,6 +62,8 @@ function AlmCorner.handle(ges, top_widget)
     local InputContainer = require("ui/widget/container/inputcontainer")
     if InputContainer._onGesture then return false end -- touch input is switched off
     if AlmCorner.isTaken(top_widget, ges.pos) then return false end
+    local Own = package.loaded["apps/kos/corridorown"]
+    if Own and Own.inFront(ges.pos) then return false end -- it has corners and an ALM of its own
     local ui = currentUI()
     if not ui then return false end
     local Corridor = package.loaded["apps/kos/corridor"]

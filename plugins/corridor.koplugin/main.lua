@@ -5,6 +5,6 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
 local App = WidgetContainer:extend{ name = "corridor", is_doc_only = false }
 
-function App:launchApp() require("apps/kos/corridor").open() end
+function App:launchApp() require("apps/kos/corridorown").open() end
 
 return App

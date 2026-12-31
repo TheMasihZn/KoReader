@@ -5,6 +5,7 @@ local Event, Geom, Screen = require("ui/event"), require("ui/geometry"), Device.
 local Windows, Registry, Corridor = require("apps/kos/windows"), require("apps/kos/appregistry"), require("apps/kos/corridor")
 local Closed, KbdPlace = require("apps/kos/closedwindows"), require("apps/kos/kbdplace")
 require("apps/kos/scaling").install(Device) -- as on Android
+require("apps/kos/corridorown").open = function(o) return Corridor.open(o) end -- here the light kind; the other: test corridorown
 G_reader_settings:saveSetting("kos_win_controls", "bottom")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- the computer has real keys, a phone hasn't
 Device.hasKeys = function() return true end
@@ -168,14 +169,12 @@ local steps = {
     end,
     function() end,
     function()
-        G_reader_settings:saveSetting("kos_corridor_windows", true)
-        launch("dice")
+        Corridor.open{ app = app("dice") }
     end,
     function()
         local s = Corridor.inFront()
-        check(s and s.slot == "app.dice" and #windows(s) == 1, "with the choice on, a program opens in a corridor of its own")
+        check(s and s.slot == "app.dice" and #windows(s) == 1, "a program opens in a corridor made for it")
         shot("each")
-        G_reader_settings:delSetting("kos_corridor_windows")
         real(s.window):close()
         real(b.window):close()
     end,
