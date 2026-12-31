@@ -205,14 +205,17 @@ end
 
 --- You stand at s, t.
 function Wall:_look()
-    self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend)
+    -- masih, 2026-12-31: the band where things are smaller is narrow, half a quantum; zooming makes it narrower still before anything grows
+    local band, goal = WallMap.zoom(self.lens and self.lens.goal or 1, self.W, self.H, Style.q(1) / 2)
+    self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band)
     self.warp = self.bend
     local l = self.lens -- { s, t, r, goal }: lies on the table and goes with it, smaller where the table is squeezed
     if l then
         local ds, dt = wrap(l.s - self.s, self.wall.S), wrap(l.t - self.t, self.wall.T)
         local v = self.view
-        self.warp = WallMap.magnify(v.cx + v.X.x(ds), v.cy + v.Y.x(dt), max(1, l.r * min(1, v.X.slope(ds), v.Y.slope(dt))), l.goal, self.W, self.H, self.bend)
-        self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.warp)
+        self.warp = WallMap.magnify(v.cx + v.X.x(ds), v.cy + v.Y.x(dt), max(1, l.r * min(1, v.X.slope(ds), v.Y.slope(dt))), goal, self.W, self.H, self.bend)
+        self.warp.reached = self.warp.reached * l.goal / goal
+        self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.warp, band)
     end
 end
 
@@ -897,7 +900,7 @@ function Wall:_thin()
         local bb, p = self.still[at.id], self:sheet(at.id)
         if bb then
             local ds, dt = max(0, abs(wrap(at.s - self.s, self.wall.S)) - at.w / 2), max(0, abs(wrap(at.t - self.t, self.wall.T)) - at.h / 2)
-            local far = max(self.view.X.slope(ds), self.view.Y.slope(dt)) * p.zoom < 0.5
+            local far = min(self.view.X.slope(ds), self.view.Y.slope(dt)) * p.zoom < 0.5 -- in the band of one direction: a few pixels wide
             local whole = bb:getWidth() == p.w
             if whole and far then
                 if low == nil then low = Wall.low() end

@@ -1,37 +1,38 @@
 // Programs on a wall that is closed in both directions, seen from inside. The observer stands still; the wall turns.
 // One direction (the other works in the same way, on its own):
 // s = length along the wall from the place straight ahead, -S .. S (S = half the way round, so S and -S are one place, behind the observer).
-// The whole way round is shown on the width W:
-//     r(s) = s / (1 - (s / S)^8)                          the way as an endless line: nearly s, infinite at the place behind
-//     x(s) = m s + (1 - m) r / (1 + |r / a|^p)^(1/p)      a = (1 - edge) W / 2 / (1 - m),  m = edge W / 2 / S,  so x(S) = W / 2
-// Straight ahead dx/ds = 1. Towards the sides it falls smoothly to m > 0: nothing is ever hidden, and each touch has one way back. At the
-// place behind dx/ds - m vanishes like (S - s)^(p - 1), so the two ends join smoothly: x is at least 3 times continuously differentiable there
-// for p >= 4, and |s|^p at least 3 times in the middle. x(s + 2 S) = x(s) + W: the picture goes on for ever.
-// edge = the part of the width that is shared out evenly (m S); p = how flat the middle is.
-export function lens(S, W, edge, p) {
-  const m = edge * W / 2 / S, a = (1 - edge) * W / 2 / (1 - m)
+// masih, 2026-12-31: the plane is flat, only a narrow band at the edge is squeezed. With F = W / 2 - band:
+//     dx/ds = 1                                  |s| <= F         full size
+//             1 - (1 - m) h((|s| - F) / band)    F .. W / 2       h(u) = u^4 (35 - 84 u + 70 u^2 - 20 u^3)
+//             m = band / (2 S - W + band)        W / 2 .. S       all the rest of the round, evenly; so x(S) = W / 2
+// Never above 1, never below m > 0: nothing is ever hidden, and each touch has one way back. x is four times continuously differentiable, also
+// at the place behind. x(s + 2 S) = x(s) + W: the picture goes on for ever.
+export function lens(S, W, band) {
+  const F = W / 2 - band, m = band / (2 * S - W + band)
   const x = s => {
     const k = Math.round(s / 2 / S); s -= 2 * S * k
-    const e = 1 - (s / S) ** 8, r = e > 0 ? Math.abs(s / e / a) : Infinity
-    return k * W + m * s + (1 - m) * a * Math.sign(s) * (r > 1 ? (1 + r ** -p) ** (-1 / p) : r * (1 + r ** p) ** (-1 / p))
+    let z = Math.abs(s)
+    if (z > F) { const u = Math.min(1, (z - F) / band); z -= (1 - m) * (band * u ** 5 * (7 - 14 * u + 10 * u * u - 2.5 * u ** 3) + Math.max(0, z - W / 2)) }
+    return k * W + Math.sign(s) * z
   }
   const slope = s => {
-    s -= 2 * S * Math.round(s / 2 / S)
-    const z = (s / S) ** 8, e = 1 - z; if (e < 1e-9) return m
-    return m + (1 - m) * (1 + Math.abs(s / e / a) ** p) ** (-1 / p - 1) * (1 + 7 * z) / e / e
+    const u = Math.max(0, Math.min(1, (Math.abs(s - 2 * S * Math.round(s / 2 / S)) - F) / band))
+    return 1 - (1 - m) * u ** 4 * (35 - 84 * u + 70 * u * u - 20 * u ** 3)
   }
-  const s = X => { // Newton between two places on both sides of the answer
+  const mid = x(W / 2)
+  const s = X => {
     const k = Math.round(X / W); X -= k * W
     const z = Math.abs(X)
-    let lo = 0, hi = S, t = Math.min(z, S)
-    for (let i = 0; i < 80; i++) {
-      const o = x(Math.min(t, S * (1 - 1e-15))) - z; if (Math.abs(o) < 1e-10) break
+    let t = z
+    if (z >= mid) t = Math.min(S, W / 2 + (z - mid) / m)
+    else if (z > F) for (let i = 0, lo = F, hi = W / 2; i < 60; i++) { // Newton between two places on both sides of the answer
+      const o = x(t) - z; if (Math.abs(o) < 1e-10) break
       if (o < 0) lo = t; else hi = t
       t -= o / slope(t); if (t <= lo || t >= hi) t = (lo + hi) / 2
     }
     return 2 * S * k + (X < 0 ? -t : t)
   }
-  return { x, s, slope, S, m, a }
+  return { x, s, slope, S, m, F }
 }
 
 export const wrap = (t, C) => t - C * Math.round(t / C)
@@ -59,20 +60,13 @@ export function wall(count, cw, ch, pw, ph, W, H, pages) { // pages: [{ id, i }]
     const u = mod(x, S), g = seg.find(g => u < g.s + g.w) || seg[0]; if (g.col === undefined) return {}
     const i = g.col * rows + rows - 1 - Math.floor(mod(y, T) / ch); return i < count ? { i } : {}
   }
-  return { seg, pages: pg, S, T, cols, rows, place, at }
-}
-
-/** 1 where a page stands straight ahead, 0 far from every page, smooth between them */
-export function near(wl, s0, t0) {
-  let r = 1
-  for (const p of wl.pages) r *= 1 - 1 / (1 + (wrap(p.s - s0, wl.S) / (.62 * p.w)) ** 8 + (wrap(p.t - t0, wl.T) / (.62 * p.h)) ** 8)
-  return 1 - r
+  return { cw, seg, pages: pg, S, T, cols, rows, place, at }
 }
 
 /** The whole way from the wall (s, t from the place straight ahead) to the screen and back: two scales, one along and one up and down, each with
  * its own lens, laid over each other. bend = soft() around what is pinned, or null; table = its way to the screen. */
 export function view(wl, s0, t0, W, H, bend, table) {
-  const f = near(wl, s0, t0), e = .42 - .27 * f, p = 4 + 6 * f, X = lens(wl.S / 2, W, e, p), Y = lens(wl.T / 2, H, e, p)
+  const X = lens(wl.S / 2, W, wl.cw / 4), Y = lens(wl.T / 2, H, wl.cw / 4) // half a quantum on each side
   const to = (s, t) => { const u = W / 2 + X.x(s), v = H / 2 + Y.x(t); return table ? table(u, v) : [u, v] }
   const from = (x, y) => { const [u, v] = bend ? bend.at(x, y) : [x, y]; return [X.s(u - W / 2), Y.s(v - H / 2)] }
   /** masih's rule: an icon is not deformed; it is as much smaller as its quantum is squeezed: the smallest stretch in four directions, at most 1 */
@@ -81,7 +75,7 @@ export function view(wl, s0, t0, W, H, bend, table) {
     for (const [a, b] of [[r, 0], [d, d], [0, r], [-d, d]]) { const p = to(s - a, t - b), q = to(s + a, t + b); k = Math.min(k, Math.hypot(p[0] - q[0], p[1] - q[1]) / size) }
     return k
   }
-  return { X, Y, to, from, scale, f }
+  return { X, Y, to, from, scale }
 }
 
 /** back() of a bend on a mesh, so that a frame needs no equations */
