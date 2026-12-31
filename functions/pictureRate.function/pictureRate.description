@@ -1,0 +1,11 @@
+Every simulation shows as many pictures a second as the screen can, 24 when the device is too slow, and nothing in between unless the user sets it.
+
+Why: masih, 2026-12-31: 24 pictures a second are the least that an eye takes for a smooth movement, the most is the refresh rate of the screen;
+nothing in between as a default. "Always go with the refresh rate unless proven otherwise."
+
+- Kind: code
+- Code: frontend/apps/kos/ui/pictures.lua, frontend/apps/kos/simwindow.lua, frontend/apps/kos/ui/sky.lua (Sky.only)
+- Translations: JavaScript for web programs, in the repository unios-apps and in IntellijCommunityAndroid
+- Used by: every program made with SimWindow (Animator, Music, Pendulums, Bodies, Light lab, Dice, Diode rectifier, Energy)
+- Uses: timeBar, uniosTheme
+- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh simrate

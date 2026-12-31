@@ -13,7 +13,7 @@ local _ = require("gettext")
 local Pendulums = WidgetContainer:extend{ name = "pendulums", is_doc_only = false }
 
 local cfg = { n = 3, length = 1.0, mass = 1.0, g = 9.81, angle = 120 }
-local FRAME = 0.024 -- seconds that pass in one picture, when a swing takes about that long as on Earth
+local MOST, TRAIL = 0.024, 1.44 -- seconds: the most that passes in one picture (e-ink shows few), and how long the path is
 
 local function make()
     local lengths, masses, angles = {}, {}, {}
@@ -52,14 +52,15 @@ local function pace()
     return swing > 12 and swing / 4 or swing < 0.4 and swing / 2 or 1, swing
 end
 
-local function advance(p)
+local function advance(p, dt)
+    dt = math.min(dt, MOST)
     local fast, swing = pace()
-    local steps = math.ceil(FRAME * fast / (swing / 300 / math.sqrt(p.n)))
-    for _i = 1, steps do p:step(FRAME * fast / steps) end
+    local steps = math.ceil(dt * fast / (swing / 300 / math.sqrt(p.n)))
+    for _i = 1, steps do p:step(dt * fast / steps) end
     p.trail = p.trail or {} -- a place for each frame, also for those that nobody saw
     local last = p:positions()[p.n]
     table.insert(p.trail, { last[1], last[2] })
-    if #p.trail > 60 then table.remove(p.trail, 1) end
+    if #p.trail > TRAIL / dt then table.remove(p.trail, 1) end
 end
 
 local params = {
@@ -96,7 +97,6 @@ function Pendulums:launchApp()
         formulas = formulas,
         params = params, values = cfg, changed = changed,
         export = function(p) return LatexArt.tikz(scene(p)) end,
-        fps = 4,
     }
 end
 

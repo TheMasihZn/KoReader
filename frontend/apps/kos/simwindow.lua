@@ -6,7 +6,7 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
     SimWindow.open{
         title = "Pendulums",
         make = function() return sim end,              -- a fresh simulation (also on Reset)
-        advance = function(sim) end,                   -- one frame
+        advance = function(sim, dt) end,               -- one frame, dt seconds long: always the same dt while the window lives. false: nothing moved
         scene = function(sim) return LatexArt scene end, -- or { paint = function(bb, x, y, w, h) end }
         formulas = function(sim) return { "tex", ... } end,
         id = "pendulums",                              -- optional: under this name everything is kept, and the next opening goes on from there
@@ -17,14 +17,17 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         params = specs, values = cfg,                  -- optional: what can be set, for apps/kos/ui/controls.lua
         changed = function(sim, key) return new_sim, other end, -- after each change; returns a new sim to start again with; other = true: `params`
                                                        -- holds other controls now
-        fps = 4,                                       -- e-ink friendly
+        fps = 24,                                      -- only for stored frames: so many a second. Without it a frame is a picture of the screen
+        between = function(sim, part) end,             -- optional, with fps: the picture between this frame and the next, part 0 … 1. It is called
+                                                       -- after `advance`, at the screen's rate, not on Pause, Step and the control for time
+        paper = 4,                                     -- optional: pictures a second on e-ink, where a frame is 1 / paper seconds long
         time = {                                       -- optional: a time of its own, for the control for time (apps/kos/ui/timebar.lua)
             now = function(sim) return t end, length = function(sim) return seconds end,
             go = function(sim, t, last) return sim or nil end, -- nil: the same one; last: the finger has left
             say = function(t, length) return text end, whole = true },
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
         zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
-        step = function(sim) end,                      -- optional: what "Step" does, when it is not one frame
+        step = function(sim, frame) end,               -- optional: what "Step" does, when it is not one frame; frame() computes one
         touch = function(sim, what, x, y, x0, y0) end, -- optional: a finger on the picture: "tap", "move" or "up"; pixels from its corner, where it is and
                                                        -- where it came down. true: the picture is drawn again
         played = function(sim, on) end,                -- optional: Play or Pause was pressed, or the window closed (on = false)
@@ -34,6 +37,10 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
 The control for time lies on the page at the right: up is before, down is after. Without `time` it counts the frames since the start,
 and a frame that was seen can be seen again: SimWindow keeps the states (TimeBar.History). It has no last frame: a frame nobody saw yet is computed
 from the last one, a little at a time, so that the page never stands still; Step, Play or Pause, Reset and another touch end that.
+
+Pictures come at the refresh rate of the screen, or 24 a second when the device can't keep up (apps/kos/ui/pictures.lua); the time in the
+simulation goes on just as fast either way. The user can set another number under Parameters, for all simulations. For each picture only what
+changed is painted: the picture, the lines whose words are others, and the control for time. A window that nobody sees computes nothing.
 
 "Parameters" shows the controls in place of the formulas; the picture goes on and follows every change.
 
@@ -62,6 +69,9 @@ local _ = require("gettext")
 
 local SimWindow = {}
 
+local SCREENS = _("as the screen") -- the first choice, so the default
+local PICTURES = { key = "kos_pictures", name = _("Pictures per second"), options = { SCREENS, 48, 30, 24, 12, 4, 1 } }
+
 local Screen = require("device").screen
 
 local SceneWidget = InputContainer:extend{ scene = nil, formulas_face = nil, touch = nil }
@@ -83,6 +93,7 @@ function SceneWidget:getSize() return self.dimen end
 
 function SceneWidget:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
+    self.at = bb:getWidth() == Screen.bb:getWidth() and bb:getHeight() == Screen.bb:getHeight() and { x, y } or nil
     bb:paintRect(x, y, self.dimen.w, self.dimen.h, Blitbuffer.COLOR_WHITE)
     if self.scene.paint then return self.scene.paint(bb, x, y, self.dimen.w, self.dimen.h) end
     -- the letters shrink with a low picture, so that they do not lie on the curves
@@ -90,9 +101,44 @@ function SceneWidget:paintTo(bb, x, y)
     local face = Font:getFace("smallinfofont", size)
     LatexArt.paint(self.scene, bb, x, y, self.dimen.w, self.dimen.h, Blitbuffer, function(b, tx, ty, text)
         local tw = TextWidget:new{ text = text, face = face }
-        tw:paintTo(b, math.floor(tx - tw:getSize().w / 2), math.floor(ty - tw:getSize().h / 2))
+        local s, d = tw:getSize(), self.dimen -- inside the picture: only that is painted anew
+        tw:paintTo(b, math.floor(math.max(x, math.min(x + d.w - s.w, tx - s.w / 2))), math.floor(math.max(y, math.min(y + d.h - s.h, ty - s.h / 2))))
         tw:free()
     end)
+end
+
+--- A line of words that can be replaced where it stands. It knows where it was painted last on the page itself.
+local Line = require("ui/widget/container/widgetcontainer"):extend{}
+function Line:getSize() return self[1]:getSize() end
+function Line:paintTo(bb, x, y)
+    self.at = bb:getWidth() == Screen.bb:getWidth() and bb:getHeight() == Screen.bb:getHeight() and { x, y } or nil
+    self[1]:paintTo(bb, x, y)
+end
+
+--- Can anybody see the window, and may a part of it (Geom) be painted alone, because nothing lies on it?
+local function seen(window, part)
+    local stack, base = UIManager._window_stack, window.workspace or window
+    local free, here = true, false
+    for i = 1, #stack do here = here or stack[i].widget == base end
+    if not here then return true end -- it is shown by somebody else, such as another system
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w == base then
+            local room = window.rect and Geom:new{ x = stack[i].x + window.rect.x, y = stack[i].y + window.rect.y, w = window.rect.w, h = window.rect.h }
+                or Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+            if base == window then return true, free and part and room:contains(part) end
+            if not base:isVisible(window) then return false end
+            local above = false
+            for _i, pane in ipairs(base) do
+                if above and part and part:intersectWith(Geom:new{ x = stack[i].x + pane.rect.x, y = stack[i].y + pane.rect.y, w = pane.rect.w, h = pane.rect.h }) then free = false end
+                above = above or pane == window
+            end
+            if base.move or window.place == "float" and base.maximized ~= window and (window.opacity or 1) < 1 then free = false end
+            return true, free and part and room:contains(part)
+        end
+        if w.covers_fullscreen then return false end
+        if not w.invisible and part and (not w.dimen or part:intersectWith(w.dimen)) then free = false end
+    end
 end
 
 function SimWindow.open(o)
@@ -115,6 +161,8 @@ function SimWindow.open(o)
         UIManager:scheduleIn(0.5, keep)
     end
 
+    local clock = require("apps/kos/ui/pictures").clock{ frames = o.fps, between = o.between ~= nil, paper = o.paper }
+    local function frame(sim) return o.advance(sim, clock.dt) end
     local bar -- the control for time
     --- Kept here and not in the picture, which is a new one after each frame. What begins on the control for time is not for the picture.
     local function finger(what, pos, box)
@@ -148,7 +196,7 @@ function SimWindow.open(o)
                 if o.again then o.again(sim, copy) else Kept.unpack(sim, copy) end
                 return sim
             end,
-            advance = o.advance,
+            advance = frame,
         }, state.sim)
     end
     begin()
@@ -174,13 +222,16 @@ function SimWindow.open(o)
     end
     local function forward(f)
         state.goal = nil
-        local ok = pcall(f, state.sim)
-        if ok and state.past then state.past:seen(state.sim) end
+        local ok, moved = pcall(f, state.sim)
+        if not ok then logger.warn("SimWindow:", o.title, moved) end
+        if ok and moved ~= false and state.past then state.past:seen(state.sim) end
+        return ok and moved ~= false
     end
 
     --- The control for time over the picture and the words; beside the parameters only over the picture.
     local function over(width, height)
         return function(rows)
+            state.rows = rows
             if not bar then
                 local T = o.time
                 bar = TimeBar:new{
@@ -217,19 +268,101 @@ function SimWindow.open(o)
         keepSoon()
     end
 
-    local function tick()
-        if not state.playing or not window or window.closed then return end
-        if not (bar and bar.at) and not state.goal then -- while a finger is on the time, it stands
-            forward(o.advance)
-            window:refresh()
+    --- The lines under the picture: which line of the page says what.
+    local function words()
+        local list = {}
+        if o.zoom then
+            local okz, scale = pcall(o.zoom, state.sim)
+            local Phase = require("apps/kos/phase")
+            local decade, p = Phase.zoom(okz and scale or nil)
+            if decade then list[2] = string.format("zoom 10^%d · %s  %s", decade, Phase.describe(p), Phase.ring(p, 11)) end
         end
+        local okf, formulas = pcall(o.formulas, state.sim)
+        for i, tex in ipairs(okf and formulas or {}) do list[2 + i] = LatexArt.unicode(tex) end
+        return list
+    end
+
+    --- Only what the new frame changes, at once. false: more has changed than that, or something lies on it.
+    local function paint()
+        local picture, now = state.picture, state.rows
+        if not picture or not picture.at or not now or not now[1] or now[1].widget ~= state.first then return false end
+        local ok, scene = pcall(o.scene, state.sim)
+        if not ok or not scene then return false end
+        local x, y = picture.at[1], picture.at[2]
+        local all = Geom:new{ x = x, y = y, w = picture.dimen.w, h = picture.dimen.h }
+        local others = {}
+        if not state.params then
+            local texts = words()
+            for i in pairs(texts) do if not state.lines[i] then return false end end
+            for i, line in pairs(state.lines) do
+                local text = texts[i]
+                if not text then return false end
+                if text ~= line.text then
+                    local new, old = state.line(text), line[1]
+                    local a, b = old:getSize(), new:getSize()
+                    if a.h ~= b.h then new:free() return false end
+                    line.text, line[1] = text, new
+                    old:free()
+                    if now[i] and now[i].widget == line.row then -- not on another page
+                        if not line.at then return false end
+                        others[#others + 1] = { line, Geom:new{ x = line.at[1], y = line.at[2], w = math.max(a.w, b.w), h = a.h } }
+                    end
+                end
+            end
+        end
+        local r = bar and bar:rectNow()
+        local strip = r and Geom:new{ x = bar.dimen.x + r.x, y = bar.dimen.y + r.y, w = r.w, h = r.h }
+        if strip then all = all:combine(strip) end
+        for _i, other in ipairs(others) do all = all:combine(other[2]) end
+        local _visible, free = seen(window, all)
+        if not free then return false end
+        local bb = Screen.bb
+        Screen:beforePaint()
+        picture.scene = scene
+        picture:paintTo(bb, x, y)
+        for _i, other in ipairs(others) do
+            local g = other[2]
+            bb:paintRect(g.x, g.y, g.w, g.h, Blitbuffer.COLOR_WHITE)
+            other[1]:paintTo(bb, g.x, g.y)
+        end
+        if strip then
+            bb:paintRect(strip.x, strip.y, strip.w, strip.h, Blitbuffer.COLOR_WHITE)
+            bar:paintTo(bb, bar.dimen.x, bar.dimen.y)
+        end
+        if require("device"):hasEinkScreen() then UIManager:setDirty(nil, "ui", all)
+        else require("apps/kos/ui/sky").only(Screen, all.x, all.y, all.w, all.h) end
+        return true
+    end
+
+    local tick
+    local function painted() UIManager:scheduleIn(clock:painted(), tick) end
+    tick = function()
+        if not state.playing or not window or window.closed then return end
         if os.time() - (state.kept or 0) >= 10 then keep() end
-        UIManager:scheduleIn(1 / (o.fps or 4), tick)
+        local visible = seen(window)
+        if not visible or bar and bar.at or state.goal then -- nobody sees it, or a finger is on the time: it stands
+            if not visible and o.played then forward(frame) end -- what sounds goes on
+            clock:stand()
+            return UIManager:scheduleIn(visible and 0.1 or 0.5, tick)
+        end
+        local n, part = clock:next()
+        local moved = false
+        for _i = 1, n do moved = forward(frame) or moved end
+        if o.between and part > 0 then
+            local ok, other = pcall(o.between, state.sim, part)
+            moved = moved or ok and other ~= false
+        end
+        clock:computed(n)
+        if moved and not paint() then window:refresh() end
+        UIManager:scheduleIn(0, painted) -- after the painting
     end
 
     local function setPlaying(on)
         if o.played and on ~= state.playing then pcall(o.played, state.sim, on) end
         state.playing, state.goal = on, nil
+        UIManager:unschedule(tick)
+        UIManager:unschedule(painted)
+        clock:stand()
         if on then UIManager:scheduleIn(0.05, tick) end
         if not window.closed then
             window:refresh()
@@ -242,9 +375,13 @@ function SimWindow.open(o)
         if state.panel then
             state.panel:setWidth(width, height)
         else
+            local specs, Pictures = { unpack(o.params) }, require("apps/kos/ui/pictures")
+            specs[#specs + 1] = PICTURES
+            o.values[PICTURES.key] = Pictures.chosen() or SCREENS
             state.panel = require("apps/kos/ui/controls").new{
-                width = width, height = height, specs = o.params, state = o.values, show_parent = win,
+                width = width, height = height, specs = specs, state = o.values, show_parent = win,
                 changed = function(key)
+                    if key == PICTURES.key then return Pictures.choose(tonumber(o.values[key])) end
                     local ok, new_sim, other = pcall(o.changed, state.sim, key)
                     if ok and new_sim then state.sim = new_sim end
                     if ok and other then UIManager:nextTick(function() -- not while the finger is still on the old ones
@@ -271,7 +408,14 @@ function SimWindow.open(o)
             { text = state.playing and _("Pause") or _("Play"), means = state.playing and "pause" or "play",
                 callback = function() setPlaying(not state.playing) end },
             { text = _("Step"), means = "step", callback = function()
-                forward(o.step or o.advance)
+                if o.step then
+                    local single = false
+                    local function one() single = true return forward(frame) end
+                    local f = function(sim) return o.step(sim, one) end
+                    if o.time then forward(f) else pcall(f, state.sim) if not single then forward(frame) end end
+                else
+                    forward(frame)
+                end
                 win:refresh()
                 keepSoon()
             end },
@@ -325,14 +469,16 @@ function SimWindow.open(o)
                 t:free()
                 t = require("ui/widget/textboxwidget"):new{ text = text, face = face, width = wide }
             end
-            return beside(t)
+            return t
         end
+        state.line, state.lines, state.picture, state.rows = line, {}, nil, nil
         local y = { [-1] = buttons }
         local ok, scene = pcall(o.scene, state.sim)
         y[1] = ok and scene and { rest = state.params and 0.3 or 0.4, function(_w, h)
             state.picture = SceneWidget:new{ scene = scene, touch = o.touch and finger, dimen = Geom:new{ w = wide, h = h } }
-            return beside(state.picture)
-        end } or line(tostring(scene))
+            state.first = beside(state.picture)
+            return state.first
+        end } or beside(line(tostring(scene)))
         if state.params then -- the picture gets what the controls leave, at least 0.3
             local below = buttons:getSize().h + Quantum.scale(14)
             y[2] = controls(win, width, math.floor(height * 0.7) - below)
@@ -341,16 +487,11 @@ function SimWindow.open(o)
             end
             return { y = y, height = height, over = y[2] and over(width, height) or nil }
         end
-        if o.zoom then
-            local okz, scale = pcall(o.zoom, state.sim)
-            local Phase = require("apps/kos/phase")
-            local decade, p = Phase.zoom(okz and scale or nil)
-            if decade then
-                y[2] = line(string.format("zoom 10^%d · %s  %s", decade, Phase.describe(p), Phase.ring(p, 11)))
-            end
+        for i, text in pairs(words()) do
+            local l = Line:new{ text = text, line(text) }
+            l.row = beside(l)
+            y[i], state.lines[i] = l.row, l
         end
-        local okf, formulas = pcall(o.formulas, state.sim)
-        for i, tex in ipairs(okf and formulas or {}) do y[2 + i] = line(LatexArt.unicode(tex)) end
         return { y = y, height = height, gap = Quantum.scale(4), over = over(width, height) }
     end
 

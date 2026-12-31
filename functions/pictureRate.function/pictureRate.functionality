@@ -1,0 +1,41 @@
+# Function: pictureRate.function
+
+## Input Contract
+
+The refresh rate of the screen in Hz (Android: Display.getRefreshRate, SDL: the display's mode, 60 when nobody says it), the work of the pictures
+until now in seconds, and the user's own number, if there is one.
+
+## Output Contract
+
+Pictures a second, and for each picture how many frames are to be computed. The examples: `rate` (work of one picture, Hz, rate until now) = rate;
+`due` (open part of a frame, seconds gone, frames a second, most at once, only whole ones) = [frames, open part]; `mean` (mean, value) = mean.
+
+## Execution Behavior
+
+1. A frame is as long as one picture of the screen, dt = 1 / Hz, and dt stays the same as long as the window lives, so that a frame computed again is
+   the same frame (function timeBar, 6). Every speed in a program is said for one second, never for one picture.
+2. The rate begins with that of the screen. It is 24 only when it is proven that the device can't do more: the mean work of one picture with its frame
+   (each new one counts 1/30, the mean begins with 0) is more than 1 / Hz. Back again when it is less than 0.85 / Hz.
+3. At each picture the frames of the time that has gone are computed, the nearest whole number of them; the rest is carried on. So a simulation is as
+   fast at 24 pictures as at 120. A device that is too slow for that too leaves time out: at most the frames of two pictures.
+4. Stored frames, such as an animation of 24 a second, keep their own length. When the program can show what lies between two of them, `between` with the
+   part 0 to 1 is called at the screen's rate; the frames are then counted whole.
+5. The user's own number ("Pictures per second" under Parameters, the first choice is the screen's) counts for all simulations, setting kos_pictures.
+6. E-ink keeps its own rate, 3 to 12 as the program says, and a frame is as long as one of its pictures.
+7. For a picture only what changed is painted: the picture, the lines whose words are others, and the control for time; and only this part is sent to
+   the screen. When something lies on it, or the number or the height of the lines changes, the whole window is painted.
+8. Paused: no timer. A window that nobody sees computes nothing and looks twice a second whether it is seen again. While a finger is on the control for
+   time it stands. The time of standing is not made up for.
+
+## Rules
+
+- Nothing between 24 and the screen's rate is ever chosen by the system.
+- What was painted in parts looks exactly as if it had been painted whole (the test compares every pixel).
+- Words of a picture stay inside the picture.
+- `advance` gives false when nothing moved; then nothing is painted.
+- Between two pictures there is always time for a finger.
+
+## Translate
+
+Translate `rate`, `due` and `mean` and run the examples. In a web page requestAnimationFrame already comes at the screen's rate: count there how many
+come, and take every nth when 24 is wanted.

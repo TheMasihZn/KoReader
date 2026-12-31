@@ -184,12 +184,12 @@ local steps = {
         local panel = look(window, function(w) return w.specs and w.items end, 0)
         local c = panel.items[3]
         check(table.concat(c.spec.options, " ") == "Fire waves", "to choose from: " .. table.concat(c.spec.options, " "))
-        check(#panel.items == 4 and panel.items[4].spec.key == "heat", "the fire has its heat")
+        check(#panel.items == 5 and panel.items[4].spec.key == "heat", "the fire has its heat")
         panel:set(c, "waves")
     end,
     function()
         local panel = look(window, function(w) return w.specs and w.items end, 0)
-        check(#panel.items == 4 and panel.items[4].spec.name == "speed", "the waves have their speed")
+        check(#panel.items == 5 and panel.items[4].spec.name == "speed", "the waves have their speed")
         shot("waves-parameters")
         panel:set(panel.items[4], 3)
         press("Formulas")

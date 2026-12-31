@@ -22,7 +22,7 @@ Energy.new = function(...) e = make(...) return e end
 local steps = {
     function() UIManager:broadcastEvent(Event:new("KosOpenApp", "energy")) end,
     function() end,
-    function() check(e ~= nil, "the program is open") press("Step") check(e.t == 60, "a step is a minute: " .. e.t) press("Play") end,
+    function() check(e ~= nil, "the program is open") press("Step") check(e.t >= 60 - 1e-6 and e.t < 86, "a step is a minute, in whole pictures: " .. e.t) press("Play") end,
     function() end, function() end,
     function() press("Pause") check(e.t > 600, "it fills") check(math.abs(e:account().open) < 1e-3, "every joule is explained") shot("filling") end,
     function() for _ = 1, 600 do e:advance(60) end press("Step") shot("full") end,

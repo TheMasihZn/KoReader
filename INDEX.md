@@ -195,7 +195,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **folderfile**: [frontend/apps/kos/folderfile.lua](frontend/apps/kos/folderfile.lua) — Folder per file. `/a/something.jpg` becomes `/a/something/something.jpg` with a plain text note beside it, `/a/something/something.jpg.md`: what the file is, where it came from, a…
 - **formulafield**: [frontend/apps/kos/formulafield.lua](frontend/apps/kos/formulafield.lua) — A .formulas file as an animation: each definition is computed in every cell of an n by n tensor, frame by frame (functions/formulaField.function).
 - **fourierseed**: [frontend/apps/kos/fourierseed.lua](frontend/apps/kos/fourierseed.lua) — FourierSeed: Fourier-domain signal processing used strictly as a generative seed for low-pixel-budget artistic motion in UniOS [KNOWN SIGNAL PROCESSING].
-- **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — [==[--
+- **framelog**: [frontend/apps/kos/framelog.lua](frontend/apps/kos/framelog.lua) — UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system [==[--
 - **gappad**: [frontend/apps/kos/gappad.lua](frontend/apps/kos/gappad.lua) — The touchpad with the person's own keys in the free middle of the split keyboard (masih 2026-12-23: the custom keys of IntelliJ's touchpad belong there, so that the keyboards and…
 - **gaze**: [frontend/apps/kos/gaze.lua](frontend/apps/kos/gaze.lua) — What the eyes ask of UniOS. The eyes themselves, the ring and the person's rules (Q/gaze/gaze.txt) are Android's part (IntellijCommunityAndroid, module gaze: GazeDo.kt); a step th…
 - **gdriveui**: [frontend/apps/kos/gdriveui.lua](frontend/apps/kos/gdriveui.lua) — GDriveUI: Pure-Lua core for the sidebar-free Google Drive workspace inside UniOS.
@@ -205,9 +205,9 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **gestureset**: [frontend/apps/kos/gestureset.lua](frontend/apps/kos/gestureset.lua) — One default set of edge gestures (`apps/kos/gestureset.lua`), applied to every surface that is placed on screen: the file browser and reader (through the Gestures plugin's default…
 - **guestwindow**: [frontend/apps/kos/guestwindow.lua](frontend/apps/kos/guestwindow.lua) — Puts something that was written for the whole screen into a window: the open book, and the Text editor.
 - **handletters**: [frontend/apps/kos/handletters.lua](frontend/apps/kos/handletters.lua) — The font of UniOS in the user's own hand (functions/myHand.function).
-- **handslots**: [frontend/apps/kos/handslots.lua](frontend/apps/kos/handslots.lua) — Made by tools/handSlots.py, which says what is what. Do not change it here.
+- **handslots**: [frontend/apps/kos/handslots.lua](frontend/apps/kos/handslots.lua) — UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system Made by tools/handSlots.py, which says what is what. Do not change it here.
 - **holdrow**: [frontend/apps/kos/holdrow.lua](frontend/apps/kos/holdrow.lua) — A second bar right above the first one while a finger rests (masih, 2026-12-31 17:26). It lies over nothing: it takes the row of the bar above the buttons, which the messages have…
-- **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHomeFolder(), so never call it blindly.
+- **home**: [frontend/apps/kos/home.lua](frontend/apps/kos/home.lua) — UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system Home folder lookup that works on every KOReader build. Older builds have no filemanagerutil.getHo…
 - **hostscreen**: [frontend/apps/kos/hostscreen.lua](frontend/apps/kos/hostscreen.lua) — Screens that are not there: each one is a window of its own on the system of whoever looks (functions/hostWindows.function).
 - **hostserver**: [frontend/apps/kos/hostserver.lua](frontend/apps/kos/hostserver.lua) — Carries UniOS's windows to a viewer on another system (functions/hostWindows.function). It listens on this device only (127.0.0.1): others reach it through a tunnel that knows who…
 - **httpadapter**: [frontend/apps/kos/httpadapter.lua](frontend/apps/kos/httpadapter.lua) — Plain HTTP in and out for the REST router: turns the text of one request into a router request, and the router's answer into the text of a response. The socket loop lives in the p…
@@ -431,7 +431,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (254)
+## Tools and tests (255)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -666,6 +666,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/run.sh](tools/windowTests/run.sh)
 - [tools/windowTests/searchkb.lua](tools/windowTests/searchkb.lua)
 - [tools/windowTests/share.lua](tools/windowTests/share.lua)
+- [tools/windowTests/simrate.lua](tools/windowTests/simrate.lua)
 - [tools/windowTests/sizeleast.lua](tools/windowTests/sizeleast.lua)
 - [tools/windowTests/statusline.lua](tools/windowTests/statusline.lua)
 - [tools/windowTests/swipekb.lua](tools/windowTests/swipekb.lua)
