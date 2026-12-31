@@ -281,4 +281,25 @@ function WallMap.magnify(x, y, r, goal, W, H, under)
     return B
 end
 
+--- The nearest place for r = { x, y, w, h } inside W x H where it lies on none of the others, or nil. It touches the edges of what is in its
+-- way, so only those have to be tried.
+function WallMap.free(r, others, W, H)
+    local xs, ys, bx, by, best = { max(0, min(W - r.w, r.x)), 0, W - r.w }, { max(0, min(H - r.h, r.y)), 0, H - r.h }, nil, nil, 1 / 0
+    for _i, o in ipairs(others) do
+        xs[#xs + 1], xs[#xs + 2] = o.x - r.w, o.x + o.w
+        ys[#ys + 1], ys[#ys + 2] = o.y - r.h, o.y + o.h
+    end
+    for _i, x in ipairs(xs) do for _j, y in ipairs(ys) do
+        local far = (x - r.x) ^ 2 + (y - r.y) ^ 2
+        if far < best and x >= 0 and y >= 0 and x + r.w <= W and y + r.h <= H then
+            local clear = true
+            for _k, o in ipairs(others) do
+                if x < o.x + o.w and o.x < x + r.w and y < o.y + o.h and o.y < y + r.h then clear = false break end
+            end
+            if clear then bx, by, best = x, y, far end
+        end
+    end end
+    return bx, by
+end
+
 return WallMap

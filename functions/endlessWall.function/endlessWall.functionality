@@ -48,6 +48,8 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
     table takes the whole width and ends where the keyboard begins. Nothing lies over anything else.
 18. In the Start menu "All" opens the table: it is the list of all programs, with the open ones in it. While the table is in front, a program
     chosen in Start opens on it, in the place of its icon.
+19. What is pinned lies on nothing else that is pinned: it goes to the nearest free place (it touches the edges of what was in its way); a
+    pinned sheet gets smaller when there is no such place. The name of an icon stays in its cell: smaller letters, or none.
 
 ## Rules
 

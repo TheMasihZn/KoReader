@@ -52,5 +52,13 @@ for _i, d in ipairs{ { 720, 1500, 80, { { id = 1, c = 0, r = 1, w = 560, h = 104
         ok(v.scale(0, 0, 2 * q) > 0.6 and v.scale(w.S / 2, 0, 2 * q) < 1, "icons get smaller towards the edge")
     end
 end
+do
+    local O = { { x = 40, y = 40, w = 30, h = 30 }, { x = 70, y = 40, w = 20, h = 60 } }
+    local x, y = M.free({ x = 10, y = 10, w = 20, h = 20 }, O, 100, 100)
+    ok(x == 10 and y == 10, "a free place stays")
+    x, y = M.free({ x = 45, y = 25, w = 20, h = 20 }, O, 100, 100)
+    ok(x == 45 and y == 20, "just above what is in the way")
+    ok(M.free({ x = 0, y = 0, w = 90, h = 90 }, O, 100, 100) == nil, "no room")
+end
 print(n .. " checks, " .. bad .. " failed")
 os.exit(bad == 0 and 0 or 1)

@@ -441,6 +441,28 @@ function Wall:zoom(p, by)
     self:_changed()
 end
 
+--- What is pinned lies on nothing else that is: `one` (a sheet or an icon) goes to the nearest free place, a sheet smaller when there is none.
+function Wall:_apart(one)
+    local others, mine = {}, nil
+    local function add(o, r) if o == one then mine = r else others[#others + 1] = r end end
+    for _i, p in ipairs(self.sheets) do if p.pin then
+        local w, h = size(p)
+        add(p, { x = p.pin.x, y = p.pin.y, w = math.ceil(w * p.pin.k), h = math.ceil(h * p.pin.k) })
+    end end
+    for _i, o in ipairs(self.pins) do add(o, { x = floor(o.x - o.size / 2), y = floor(o.y - o.size / 2), w = o.size, h = o.size }) end
+    for _i = 1, 40 do
+        local x, y = WallMap.free(mine, others, self.W, self.H)
+        if x then
+            if one.pin then one.pin.x, one.pin.y = x, y else one.x, one.y = x + floor(one.size / 2), y + floor(one.size / 2) end
+            return
+        end
+        if not one.pin then return end
+        one.pin.k = one.pin.k * 0.9
+        local w, h = size(one)
+        mine.w, mine.h = math.ceil(w * one.pin.k), math.ceil(h * one.pin.k)
+    end
+end
+
 function Wall:pin(p)
     self:_step()
     if p.pin then
@@ -452,6 +474,7 @@ function Wall:pin(p)
     local w, h = size(p)
     local k = min(1, r.w / w, r.h / h, 0.6 * self.W / w, 0.6 * self.H / h) -- there has to be a table beside it
     p.pin = { k = k, x = floor(max(0, min(self.W - w * k, r.x + (r.w - w * k) / 2))), y = floor(max(0, min(self.H - h * k, r.y + (r.h - h * k) / 2))) }
+    self:_apart(p)
     self:_changed()
 end
 
@@ -1247,7 +1270,9 @@ function Wall:_drop(p)
     local w, h = size(p)
     local at = p.at
     p.at, self.carried = nil, nil
-    if p.pin then p.pin.x, p.pin.y = floor(max(0, min(self.W - w * at.k, at.x))), floor(max(0, min(self.H - h * at.k, at.y)))
+    if p.pin then
+        p.pin.x, p.pin.y = floor(at.x), floor(at.y)
+        self:_apart(p)
     else
         local ds, dt = self.view.from(max(0, min(self.W - 1, at.x + w * at.k / 2)), max(0, min(self.H - 1, at.y + h * at.k / 2)))
         local c, r = p.c, p.r
@@ -1351,6 +1376,7 @@ function Wall:_gesture(ges)
                 if to then self:_move(g, to.x - ox, to.y - oy) end
                 self.moving = nil
             end
+            if g.kind == "pin" and g.moved then self:_apart(self.pins[g.hit.pinned]) end
             if self.carried then self:_drop(self.carried) else self:_changed() end
         end
         return true
@@ -1491,6 +1517,7 @@ function Wall:_hold(g, x, y)
         local items = { { text = _("Pin it here"), callback = function()
             self:_step()
             self.pins[#self.pins + 1] = { app = it.app and it.app.id, extra = it.extra, x = floor(x), y = floor(min(self.H - Style.q(1), y)), size = floor(Style.q(1) * 1.1) }
+            self:_apart(self.pins[#self.pins])
             self:_changed()
         end } }
         if it.app then

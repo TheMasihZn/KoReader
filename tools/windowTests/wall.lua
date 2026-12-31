@@ -185,6 +185,12 @@ local steps = {
         send("tap", bar(b, 2))
         check(b.pin, "the pin")
         shot("pinned")
+        local r = { x = b.pin.x, y = b.pin.y, w = b.w * b.pin.k, h = (b.h + Style.q(1)) * b.pin.k }
+        local o = { app = "dice", x = r.x + r.w / 2, y = r.y + 20, size = Style.q(1) }
+        wall.pins[1] = o
+        wall:_apart(o)
+        check(o.x + o.size / 2 <= r.x + 1 or o.x - o.size / 2 >= r.x + r.w - 1 or o.y + o.size / 2 <= r.y + 1 or o.y - o.size / 2 >= r.y + r.h - 1, "a pinned icon lies beside the pinned sheet, not on it")
+        wall.pins = {} wall:_changed()
         x, y = on(b, b.w / 2, b.h / 2)
         drag(wall.dimen.x + wall.W - 5, wall.dimen.y + wall.H - 5, wall.dimen.x + wall.W * 0.5, wall.dimen.y + wall.H - 9)
         local X, Y = on(b, b.w / 2, b.h / 2)
