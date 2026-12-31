@@ -751,7 +751,11 @@ end
 
 --- Opens an app through the launcher plugin, which closes the desktop first.
 -- Apps without a window of their own (Files, History…) show underneath app windows, so those are minimized.
+function Style.appOf(id) for _i, a in ipairs(Style.apps()) do if a.id == id then return a end end end
+
 function Style.open(app)
+    local wall = package.loaded["apps/kos/wall"]
+    if wall and wall.bring(app.id) then return end -- it is open on the endless table
     local UIManager = require("ui/uimanager")
     if app.tap_only then return require("apps/kos/appregistry"):launch(app) end -- its own Android window; UniOS stays as it is
     if app.action or app.event then

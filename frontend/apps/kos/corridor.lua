@@ -11,7 +11,7 @@ programs, messages and ALM line. A corridor in a corridor works the same way, as
     Corridor.open{ app = app, target = target }   a new one in a window; app: opens in it at once
     Corridor.sheet{ app =, w =, h =, slot =, title =, window =, view = }   one that `view`, a part of `window`, shows; it answers
                                 view:holds(pos) -> the place in the corridor or nil, view:region(damage) -> what to refresh, view:front(),
-                                view:bring(). bare = true: an empty screen without Home, for keys. The endless table (apps/kos/wall.lua) has many in one window
+                                view:bring(). barless = true: without a taskbar. bare = true: an empty screen without Home, for keys. The endless table (apps/kos/wall.lua) has many in one window
                                 What a sheet understands, whether it shares the running program or is one of its own (corridorown.lua):
                                 s:paint() (brings s.bb up to date; the changed part or nil), s:pending(), s:send(event), s:launch(id),
                                 s:intent{ app = | package = | url = | search = | action =, extras = }, s:resize(w, h), s:sleep(yes),
@@ -365,7 +365,7 @@ end
 function Corridor.sheet(o)
     Corridor.install()
     if o.own then -- a sandbox: a second UniOS with memory, files and errors of its own
-        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view, later = o.later }
+        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view, later = o.later, barless = o.barless }
         if s and o.made then o.made(s) end
         return s, why
     end
@@ -375,6 +375,7 @@ function Corridor.sheet(o)
     open[#open + 1] = s
     if o.made then o.made(s) end
     if not o.bare then run(s, function()
+        if o.barless then require("apps/kos/wintaskbar").hosted = true end
         home()
         if o.app then require("apps/kos/appregistry"):launch(o.app, { new = true }) end
     end) end

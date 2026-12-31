@@ -349,6 +349,12 @@ function QuickToggles:context()
                 local ok_sp, Speech = pcall(require, "apps/kos/speech")
                 if ok_sp then return Speech.setRate(v) end
             end
+            if name == "hold" then
+                v = math.floor(v + 0.5)
+                require("device/gesturedetector").ges_hold_interval = require("ui/time").ms(v)
+                require("apps/kos/hostscreen").HOLD = v / 1000
+                G_reader_settings:saveSetting("kos_hold_chosen", true) -- Android's own value no longer changes it (apps/kos/executor.lua)
+            end
             return v
         end,
     }
