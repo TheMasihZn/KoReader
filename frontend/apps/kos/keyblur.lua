@@ -88,9 +88,9 @@ end
 
 --- The rectangles a keyboard lies on.
 function KeyBlur.rects(keyboard)
-    local h = keyboard.halves_rect
-    if not h then return { keyboard.placement_rect } end
-    local all, pad = { h.left, h.right }, keyboard.gap_widget
+    local h, bent = keyboard.halves_rect, keyboard.bent and require("apps/kos/bendkeys").spans(keyboard)
+    if not h then return bent or { keyboard.placement_rect } end
+    local all, pad = bent or { h.left, h.right }, keyboard.gap_widget
     for _, r in ipairs(keyboard.gap_rect and pad and pad.covers and pad:covers() or {}) do all[#all + 1] = r end -- own keys between the halves
     return all
 end
@@ -120,6 +120,7 @@ end
 -- itself, all windows under it are painted again, down to the one that fills the screen. When only a dialog beside it changes,
 -- such as the one that is typed into, the keyboard and what is under it stay as they are. Returns true then.
 function KeyBlur.renew(stack, dirty, keyboard)
+    if require("apps/kos/bendkeys").pulling(keyboard) then return false end -- it has a copy of what is under it
     local at, base = nil, 1
     for i = #stack, 1, -1 do
         if stack[i].widget == keyboard then at = i end
@@ -149,7 +150,8 @@ function KeyBlur.install()
     VirtualKeyboard.paintTo = function(self, bb, ...)
         if self.glass and self.visible then
             if stays == self then return end
-            for _, r in ipairs(KeyBlur.rects(self)) do KeyBlur.paint(bb, r) end
+            if self.bent then require("apps/kos/bendkeys").under(self, bb) end
+            for _, r in ipairs(KeyBlur.rects(self)) do KeyBlur.paint(bb, r, r.spans) end
         end
         return paint(self, bb, ...)
     end

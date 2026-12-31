@@ -7,6 +7,7 @@ docked or floated. With these they are ordinary AppWindows (apps/kos/windows.lua
     ListWindow.list{ title, subtitle, items = function() return item_table end }
         items: Menu items { text, mandatory, dim, callback, hold_callback }. The window stays open after a tap
         and lists the items again, so a changed state shows. win:reload() does it by hand.
+        head = function(win, width, height) return widget end: a picture above the list.
     ListWindow.buttons{ title, buttons = function() return rows end }
         rows as for ButtonDialog, shown as a list (an entry with enabled = false is a heading).
     ListWindow.text{ title, text = string or function, buttons = rows, monospace = bool }
@@ -51,8 +52,9 @@ function ListWindow.list(o)
         build = function(win, width, height)
             local Menu = require("ui/widget/menu")
             local page = last_menu and last_menu.page or 1
+            local head = o.head and o.head(win, width, height)
             local menu = Menu:new{
-                width = width, height = height,
+                width = width, height = height - (head and head:getSize().h or 0),
                 no_title = true, is_borderless = true, is_popout = false, fit_content = win.fit,
                 item_table = o.items(),
                 show_parent = win,
@@ -72,7 +74,7 @@ function ListWindow.list(o)
             if page > 1 and page <= (menu.page_num or 1) then menu:onGotoPage(page) end
             last_menu = menu
             win.natural_width = menu.fit_rows and menu:naturalWidth() or nil
-            return menu
+            return head and require("ui/widget/verticalgroup"):new{ align = "left", head, menu } or menu
         end,
     }
     window.reload = function()

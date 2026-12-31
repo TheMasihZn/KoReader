@@ -27,29 +27,30 @@ local function run(check)
     check(ok and y == 400, "rows are whole cells high, a thin line takes no room: " .. y)
     check(Grid.content(200, 700) == 230 and Grid.content(900, 700) == 680, "the width between the two insets")
 
-    -- lines: only where two points stand, from the first to the last of them
-    local lines = Grid.lines{ { 25, 25 }, { 75.4, 24.8 }, { 25, 125 }, { 300, 300 } }
-    local u, v = 0, 0
-    for _, l in ipairs(lines) do
-        if l[1] == "u" then u = u + 1 check(l[2] == 25 and l[3] == 25 and l[4] == 125, "the upright line") else v = v + 1 check(l[2] == 24 and l[3] == 25 and l[4] == 75.4, "the lying line") end
-    end
-    check(u == 1 and v == 1, "one line each, none for a point alone")
-    check(#Grid.lines{ { 25, 25 }, { 25, 25.5 } } == 0, "the same point twice is no line")
+    -- one dot where four cells meet
+    local dots = Grid.dots{ { 25, 25 }, { 75, 25 }, { 125, 25 }, { 25, 75 }, { 75, 75 }, { 125, 75 } }
+    check(#dots == 2 and dots[1][1] == 50 and dots[1][2] == 50 and dots[2][1] == 100, "six things: two dots")
+    check(#Grid.dots{ { 25, 25 }, { 75, 25 }, { 75, 75 } } == 1 and #Grid.dots{ { 25, 25 }, { 75, 75 } } == 0, "one of the four may be empty, not two")
+    dots = Grid.dots{ { 25, 25 }, { 75, 25 }, { 125, 25 }, { 40, 225 }, { 25, 75 }, { 75, 75 }, { 90, 300 } }
+    check(#dots == 2 and dots[1][1] == 50 and dots[2][1] == 100, "what stands elsewhere does not move them")
+    check(#Grid.dots{ { 25, 25 }, { 75, 25 }, { 25, 500 }, { 75, 500 } } == 0, "nor are far things neighbours")
+    check(#Grid.dots{ { 25, 25 }, { 75, 25 }, { 125, 25 } } == 0, "a row alone has none")
+    check(#Grid.apart({ { 0, 0 }, { 5, 0 }, { 12, 0 }, { 13, 3 } }, 10) == 2, "one that comes too near is not seen")
 
-    -- the circle around the hand: it begins and ends at a control and goes through every one of them
-    local always, arc = Grid.always
-    Grid.always = function(_id, at, from, to, stands) arc = at and { at, from, to, stands } end
+    -- the circle around the hand: a dot in the middle between each two controls on it
+    local always, arc, held = Grid.always
+    Grid.always = function(_id, at, stands) arc, held = at, stands end
     local on = {}
     for i = 0, 3 do on[i + 1] = { 600 - 200 * math.cos(i * math.pi / 6), 900 - 200 * math.sin(i * math.pi / 6) } end
     Grid.circle("hand", 600, 900, 200, on)
-    ok = arc and math.abs(arc[3] - arc[2] - 100 * math.pi) < 1e-6 and #arc[4] == 4
-    for i, s in ipairs(on) do
-        local x, y = arc[1](arc[3] - (i - 1) / 3 * (arc[3] - arc[2]))
-        ok = ok and math.abs(x - s[1]) < 1e-6 and math.abs(y - s[2]) < 1e-6
+    ok = arc and #arc == 3 and #held == 4
+    for i, d in ipairs(arc) do
+        local a = (3 - i + 0.5) * math.pi / 6
+        ok = ok and math.abs(d[1] - 600 + 200 * math.cos(a)) < 1e-6 and math.abs(d[2] - 900 + 200 * math.sin(a)) < 1e-6
     end
-    check(ok, "the circle goes through its controls")
+    check(ok, "the dots lie on the circle, between its controls")
     Grid.circle("hand", 600, 900, 200, { on[1] })
-    check(arc == nil, "one control has no circle")
+    check(arc == nil, "one control has no dot")
     Grid.always = always
 
     -- on a bent page a thing is as much smaller as the quantum at its place

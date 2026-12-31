@@ -309,6 +309,29 @@ do
                     end,
                 },
                 {
+                    text = _("All keys back to their places"),
+                    help_text = _("Two fingers on the keys are a lens: open or close them. One finger that rests a moment and then pulls takes the keys along. ↶ on the keyboard takes the last of it back, this takes all of it back."),
+                    enabled_func = function() return require("apps/kos/bendkeys").shaped() end,
+                    callback = function() require("apps/kos/bendkeys").change(require("apps/kos/bendkeys").flat) end,
+                },
+                {
+                    text_func = function() return T(_("Reach of a pull: %1 dp"), string.format("%.4g", require("apps/kos/bendkeys").reach())) end,
+                    help_text = _("How far around the finger the keys go along when you bend the space of the keyboard."),
+                    keep_menu_open = true,
+                    callback = function(touchmenu_instance)
+                        local BendKeys = require("apps/kos/bendkeys")
+                        UIManager:show(require("ui/widget/spinwidget"):new{
+                            title_text = _("Reach of a pull"), unit = "dp",
+                            value = math.floor(BendKeys.reach() + 0.5), value_min = BendKeys.FINGER / 2, value_max = math.floor(math.max(Device.screen:getWidth(), Device.screen:getHeight()) * 160 / Device.screen:getDPI()),
+                            value_step = 5, value_hold_step = 50, default_value = BendKeys.REACH,
+                            callback = function(spin)
+                                G_reader_settings:saveSetting("keyboard_bend_reach", spin.value)
+                                if touchmenu_instance then touchmenu_instance:updateItems() end
+                            end,
+                        })
+                    end,
+                },
+                {
                     text = _("Show what the keyboard covers"),
                     help_text = _("Instead of the blur. Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
                     checked_func = function() return require("apps/kos/lensview").enabled() end,

@@ -1,0 +1,37 @@
+# Function: bendKeys.function
+
+## Input Contract
+
+Keys as rectangles [x, y, width, height] in pixels, the size of the keyboard's room, and one or two fingers: where they came down and where they are now.
+
+## Output Contract
+
+The examples: `dots` (keys) = where four keys meet; `lens` (keys, width, height, fingers before, fingers now) = the keys' new rectangles in whole pixels.
+
+## Execution Behavior
+
+1. There is no switch. Two fingers on the keys bend as soon as one of them goes further than a finger trembles (8 dp). One finger bends when it rested 0.25 s
+   before it moves; when it moves at once it writes a word, when it does not move it types, when it stays it opens the other characters.
+2. Two fingers are a lens: its middle is between them, its width their distance, its strength the ratio of the distances. One finger takes along what is under
+   it, and the reach (90 dp, a setting) tells how far around.
+3. While the fingers are down every picture is computed from where they came down, so the way does not matter. When a finger leaves or another one comes
+   the step is kept, and the next one bends the space that is there.
+4. A key is a point. Its centre goes where space takes it; it is not turned or deformed. Its size is that of the space around it, never larger than on
+   the flat page, except under a lens. Two keys that would touch both get smaller, so far that they do not. No key leaves the room.
+5. No letter gets smaller than 9 dp (1.4 mm): there the bend stops, found in six halvings between the last picture that could be read and the wish.
+6. A touch beside a small key belongs to the nearest one, as far as half a fingertip (24 dp) reaches.
+7. No borders. A dot of 0.09 mm stands where four keys meet; where the rows are shifted against each other, in the middle between the two joints. It is not
+   drawn within one inset of a letter, nor nearer than 9 dp to another dot. The dots go with the space.
+8. The steps are kept, plain numbers, for each size of the screen and each kind of keyboard. One button on the keyboard takes the last one back, held it takes
+   all of them back.
+
+## Rules
+
+- Everything moves only while it is touched. Afterwards it is a still picture until the next touch.
+- The word written by a quick finger must stay possible: never bend with one finger that did not rest.
+- No limit that is not one of the device: fingertip 48 dp, trembling 8 dp, letter 9 dp, the edge, one pixel.
+
+## Translate
+
+Translate `space`, `lens` and `enlarged` of bendSpace.function first, then `dots`, then `place`: centre = image of the centre; the size factor is the smallest of
+1 (or `enlarged`) and the ratios of the images of opposite edges and corners to their flat distance; then neighbours are parted.

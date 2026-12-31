@@ -8,7 +8,9 @@ forward gives its state instead, and a function that puts a state back.
 ## Output Contract
 
 A line on the page. The examples: `rect` (room, place, quantum, rows) = x, y, width, height; `placeAt` (room, x, y, width, height) = place;
-`move` (moment, how far the finger went down, length of the line, whole time, how far beside the line in units of 60 dp) = moment.
+`move` (moment, how far the finger went down, length of the line, whole time, how far beside the line in units of 60 dp) = moment;
+`stroke` (moment, how far down, length of the line, known whole, one page, how far beside) = moment; `short` (number) = text;
+`thumb` (moment, whole, length of the line, shortest thumb) = how far down it begins, how long it is.
 
 ## Execution Behavior
 
@@ -24,8 +26,18 @@ A line on the page. The examples: `rect` (room, place, quantum, rows) = x, y, wi
 6. The past of a simulation: its state is kept after each frame. At 240 states (fewer when they are large) every second one is dropped, so the whole
    past stays; a frame between two kept states is computed again from the one before. Going on from an earlier moment begins a new future. A reset
    or a changed setting begins a new past.
+7. Time without an end (a simulation): there is no last frame. The bar stands still and works like a scroll bar. Its ends say the least (0) and the most
+   that is known, in at most five signs. The thumb is one page, a frame for every pixel of the line: length * length / (length + whole). A tap below or
+   above it goes one page on or back. A drag begins at the present frame, wherever the finger is. T = the larger of the known whole and one page; inside T
+   a pixel is T / length; past it t = T * e^(d / length). So n whole strokes reach T * e^n, and the same stroke back leads back.
+8. A frame that nobody saw yet is computed from the nearest known one, 30 ms at a time, and the page shows how far it is. Step, Play or Pause, Reset, a
+   changed setting or another touch of the bar end that way.
 
 ## Rules
+
+- A simulation has no last frame: that would be an artificial limit (masih, 2026-12-31). The only limit is how many strokes a user makes. What really ends
+  keeps its end: a film, a piece of music, a text that has burned.
+- What a picture needs of earlier frames (a trail) is kept by the step, never by the painting.
 
 - One direction only. There is no lying time line in UniOS.
 - It is not the seek bar: that one is for places in a list or a text.

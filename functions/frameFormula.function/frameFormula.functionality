@@ -1,0 +1,35 @@
+# Function: frameFormula.function
+
+## Input Contract
+
+One line: a list of `[mu, gamma, sigma, V, X, before, count]`. X = n places on a line (one number each), before = the frame before it,
+count = how many frames. sigma joins neighbours; 0 = none. V = null, `["hold", [[place], ...], k]` or `["quantum", A, q]`.
+
+## Output Contract
+
+For each: the places after count frames, in thousandths, rounded.
+
+## Execution Behavior
+
+1. The next frame is the X with the least
+   1/2 mu |X - 2 X[F] + X[F-1]|^2 + 1/2 gamma |X - X[F]|^2 + 1/2 sum sigma (X_b + off - X_a)^2 + V(X).
+   Its slope is zero there: mu times the second difference over frames = div(sigma grad X) - dV/dX - gamma times the first: m a = F.
+2. hold: V = k/2 (X - place)^2. quantum: V = -A cos(2 pi X / q).
+3. To find it: put in place of V the parabola that touches it at the present X and lies above it (its curvature >= that of V), solve the linear
+   equations with conjugate gradients, repeat until nothing changes. The sum never rises.
+4. mu = gamma = 0 gives the frame at rest (phi = infinity).
+5. What each effect needs:
+   grid around a keyboard: sigma larger below it by as many times as the screen has pixels. Closed endless plane: sigma = cos^2 a + (W / P)^2 sin^2 a, a = pi (x - W/2) / W,
+   and off = P over the seam. Light: V = -n^2 / 2, n = N^2. Thumb: V = K/2 (distance from the joint - R)^2. Finger: hold.
+   Blur: only gamma and sigma. Seen again: hold with k / (k + gamma) = 1 / number of times seen.
+
+## Rules
+
+- Same formula, same past: same frame. So a frame is stored and computed anew only when mu, gamma, sigma, V or its past changed.
+- Frames that must move without friction lose a little of their motion in each step; smaller steps lose less.
+- Nothing runs by itself: UniOS shows the frame at rest or the one that the finger chooses.
+- An icon is not deformed: its size is read from the finished frame (function softGrid, scale), it does not come from the formula.
+
+## Translate
+
+Any language; only sums, products and conjugate gradients.

@@ -74,7 +74,16 @@ add(3.2, function()
     check(row("Paint").mandatory:find("asleep", 1, true), "a program that sleeps")
     check(row("IntelliJ") and row("DJAI") and row("UniOS, this screen"), "programs and parts")
     shot("list")
-    row("gemma").callback()
+    local space = part(top(), function(w) return w.circles end) or part(W.list[#W.list], function(w) return w.circles end)
+    check(space and #space.circles >= 1 and #space.dots > 60, "the bodies on the grid")
+    local whole, before = 0, space.dots
+    for i, c in ipairs(space.circles) do
+        whole = whole + math.pi * c.r ^ 2
+        for j = i + 1, #space.circles do local d = space.circles[j] check((c.cx - d.cx) ^ 2 + (c.cy - d.cy) ^ 2 >= (c.r + d.r) ^ 2, "no body over another") end
+    end
+    log(#space.circles .. " bodies, they cover " .. math.floor(100 * whole / space.dimen.w / space.dimen.h) .. " %")
+    space:onTap(nil, { pos = Geom:new{ x = space.dimen.x + space.circles[1].cx, y = space.dimen.y + space.circles[1].cy, w = 0, h = 0 } })
+    check(before == space.dots, "the picture stays")
 end)
 add(0.6, function()
     local p = panel()

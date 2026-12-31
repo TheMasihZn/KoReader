@@ -101,9 +101,10 @@ end
 function App:launchApp()
     local window
     local function reload() if window then window.reload() end end
+    local list
     local function items()
         local out = {}
-        for i, task in ipairs(Tasks.list()) do
+        for i, task in ipairs(list or Tasks.list()) do
             local right = state(task)
             if task.running then right = right .. " · " .. memory(task.memory) end
             if task.limit < 100 then right = right .. " · " .. T(_("at most %1"), limitText(task.limit)) end
@@ -116,6 +117,16 @@ function App:launchApp()
     window = require("apps/kos/listwindow").list{
         title = _("Task manager"),
         items = items,
+        head = function(_win, width, height)
+            list = Tasks.list()
+            local bodies = {}
+            for _i, task in ipairs(list) do
+                if task.running and (task.share or 0) >= 0.5 then
+                    bodies[#bodies + 1] = { name = name(task), share = task.share, callback = function() self:open(task, reload) end }
+                end
+            end
+            return require("apps/kos/ui/taskspace"):new{ width = width, height = height * 0.45, tasks = bodies }
+        end,
         on_close = function(w) if w == (window and (window.moved_to or window)) then window = nil end end,
     }
     local function again()

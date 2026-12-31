@@ -1,0 +1,11 @@
+One formula for every frame of the system: grid, lens, thumb, snapping, moving on, blur, transitions. Its variable is the frame, not time.
+
+Why: masih, 2026-12-31: as Newton tried to show everything with F = ma, one formula of our own from which every effect of the operating system
+follows, transitions too; every frame has it, with phi (the frame) in place of t; a frame may be computed as long as it needs, is then shown for
+ever, and can be changed at any time.
+
+- Kind: code
+- Code: tools/frame/frame.mjs
+- Translations: none yet
+- Used by: nothing in UniOS yet; test page /mnt/project-files/one-formula/
+- Check: node tools/frame/frame_test.mjs
