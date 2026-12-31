@@ -441,7 +441,7 @@ function Soft:relaxed() return self.left <= 5.7330314e-7 * math.max(self.bounds.
 -- often both numbers of a crossing, counted from the middle, can be halved). No place is searched for, so it is quick. Then Manifold.dots.
 function Soft:crossings(q)
     local out, nx, ny, hx, hy, o, floor = {}, self.nx, self.ny, self.hx, self.hy, self.bounds, math.floor
-    local middle = floor(o.w / q / 2)
+    local middle, seen, near = floor(o.w / q / 2), {}, 1e-6 -- a crossing on the border of two cells of the mesh belongs to both, and counts once
     for j = 0, ny - 2 do for i = 0, nx - 2 do
         local at = j * nx + i + 1
         local function cell(f)
@@ -452,10 +452,11 @@ function Soft:crossings(q)
         local mv, c, d = cell(self.v)
         local det, su, sv = a * d - b * c, (math.abs(a) + math.abs(b)) / 2, (math.abs(c) + math.abs(d)) / 2
         if det > 0 then
-            for m = math.ceil((mu - su) / q), floor((mu + su) / q) do for n = math.ceil((mv - sv) / q), floor((mv + sv) / q) do
+            for m = math.ceil((mu - su) / q - near), floor((mu + su) / q + near) do for n = math.ceil((mv - sv) / q - near), floor((mv + sv) / q + near) do
                 local e, f = m * q - mu, n * q - mv
                 local x, y = (d * e - b * f) / det + 0.5, (a * f - c * e) / det + 0.5
-                if x >= 0 and x < 1 and y >= 0 and y < 1 and m > 0 and n > 0 and m * q < o.w and n * q < o.h then
+                if x >= -near and x <= 1 + near and y >= -near and y <= 1 + near and m > 0 and n > 0 and m * q < o.w and n * q < o.h and not seen[m * 65536 + n] then
+                    seen[m * 65536 + n] = true
                     out[#out + 1] = { o.x + (i + x) * hx, o.y + (j + y) * hy, Manifold.rank(m - middle, n) }
                 end
             end end
