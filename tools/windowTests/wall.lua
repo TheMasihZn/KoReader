@@ -108,6 +108,12 @@ local steps = {
         wall:_tapItem(pen)
         check(G_reader_settings:isTrue("kos_spen_mode") ~= was and #wall.sheets == 1, "a tap changes a switch where it stands")
         wall:_tapItem(pen)
+        local hand = wall:_item{ control = "hand" }
+        local name = hand and hand.name
+        if hand then wall:_tapItem(hand) end
+        check(hand and wall:_item{ control = "hand" }.name ~= name, "the hand in use: " .. tostring(name))
+        for _i = 1, 2 do wall:_tapItem(wall:_item{ control = "hand" }) end
+        check(wall:_item{ control = "hand" }.name == name and wall:_item{ control = "power" } and wall:_item{ control = "search" }, "and back; power and search are there")
         local slow = wall:_item{ control = "tile.voice_speed" }
         wall:_tapItem(slow) wall:_grown()
         local c = wall.sheets[2]

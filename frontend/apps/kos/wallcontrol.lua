@@ -3,7 +3,7 @@ The controls of the phone and of UniOS as things on the endless table (masih, 20
 one place, whole quanta between them, which the cells of apps/kos/ui/wallmap.lua give by themselves).
 
     WallControl.items()            { { control = id, name, file (its picture), state(), tap(done) | specs, state table … }, … }: the light, the
-                                   sound, and the switches of Quick settings in the user's order (plugins/quicktoggles.koplugin)
+                                   sound, and the controls around the hand, and the switches of Quick settings in the user's order (plugins/quicktoggles.koplugin)
     WallControl.size(it, w)        the height its controls need in the width w
     WallControl.open(it, s)        fills the sheet of one with values (light, sound, speed of the voice): UniOS's own controls (ui/controls.lua)
 
@@ -41,6 +41,17 @@ local function sound()
         read = function() return { sound = Apps.volume() or now } end, write = function(_key, v) Apps.volume(math.floor(v + 0.5)) end }
 end
 
+-- The controls around the hand (apps/kos/focusring.lua) that are neither a program nor a switch of their own.
+local AROUND = { speak = true, keyboard = true, search = true, hand = true, power = true }
+local function around(out)
+    for _i, one in ipairs(require("apps/kos/focusring").items("over")) do
+        if AROUND[one.id] then
+            out[#out + 1] = { control = one.id, name = one.text, icon = one.icon, state = function() return one.on end, again = true,
+                tap = function(done) one.tap() done() end, hold = one.hold }
+        end
+    end
+end
+
 local function switches(out)
     local plugin = require("pluginloader"):getPluginInstance("quicktoggles")
     local quick = plugin and plugin:switches()
@@ -63,7 +74,7 @@ end
 
 function WallControl.items()
     local out = {}
-    for _i, one in ipairs{ light, sound, switches } do
+    for _i, one in ipairs{ light, sound, around, switches } do
         local ok, it = pcall(one, out)
         if not ok then logger.warn("WallControl:", it) elseif it then out[#out + 1] = it end
     end
@@ -90,6 +101,8 @@ function Page:paintTo(bb, x, y)
 end
 
 function WallControl.open(it, s)
+    local Scaling = require("apps/kos/scaling")
+    s.parts = { { Scaling, "popupAutoscaleEnabled", value = function() return false end } } -- a small sheet, but not a small window: letters as everywhere
     s:run(function() UIManager:show(Page:new{ it = it, dimen = Geom:new{ x = 0, y = 0, w = s.w, h = s.h } }) end)
 end
 

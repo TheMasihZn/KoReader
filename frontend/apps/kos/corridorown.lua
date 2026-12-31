@@ -294,7 +294,7 @@ local function start(s, source)
         settings = copyable(G_reader_settings.data), w = s.w, h = s.h, dpi = Screen:getDPI(), bb_type = Screen.bb:getType(),
         night = Screen.night_mode == true, cbb = BB:getUseCBB(), scaling = require("apps/kos/scaling").installed, keys = Device:hasKeys(),
         home = G_reader_settings:readSetting("home_dir") or Device.home_dir or lfs.currentdir(), mothers = set, apps = apps,
-        android = Own.android, hung = Own.hung,
+        docs = require("apps/kos/docs").folder(), android = Own.android, hung = Own.hung,
     }
     local file = "frontend/apps/kos/corridorinner.lua"
     local code = read((source and source .. "/" or "") .. file) or read(file)
@@ -317,6 +317,7 @@ function Own.new(o)
         for n in lfs.dir(here() .. "/settings") do if n:match("%.lua$") or n:match("%.json$") then names[#names + 1] = n end end
         return names
     end)(), function() return true end)
+    pcall(mirror, here(), s.data, { "history.lua" }, function() return true end) -- the books of the mother, which also opens them
     local source = ready() and Own.source() or nil
     local ok, err = start(s, source)
     if not ok and source then -- a file in it was changed so that nothing starts any more

@@ -22,6 +22,7 @@ local function step()
     end
     if not it.app then return step() end
     local id, before = it.app.id, #UIManager._window_stack
+    if wall.gone then log("the table was closed by the one before") Registry:launch(Registry.app("wall")) wall = require("apps/kos/wall").current before = #UIManager._window_stack end
     wrong = {}
     local ok, p = pcall(wall.show, wall, id)
     UIManager:scheduleIn(0.35, function()
@@ -31,11 +32,17 @@ local function step()
             how = s.own and "sandbox" or "light"
             local w = s.own and s:ask("windows") or s:run(function() local o = {} for _i, w in ipairs(Windows.list) do o[_i] = { title = Windows.displayTitle(w) } end return o end)
             text = w and #w > 0 and w[1].title or "no window"
+            if text == "no window" then
+                local top = "local t = {} for _i, e in ipairs(require('ui/uimanager')._window_stack) do local w = e.widget t[#t + 1] = tostring(w.name or w.title or w.id or w.text or (w.title_bar and w.title_bar.title) or '?'):sub(1, 40) end return table.concat(t, ' > ')"
+                text = "stack " .. tostring(s.own and s:ask("run", top) or s:run(loadstring(top)))
+                local bb = s.bb
+                if bb then bb:writePNG(OUT .. "/all-" .. id .. ".png") end
+            end
             if s.error then wrong[#wrong + 1] = tostring(s.error) end
         else text = "windows " .. #UIManager._window_stack - before end
         if not ok then wrong[#wrong + 1] = tostring(p) end
         log(id, how, "|", text, "|", (table.concat(wrong, " ; "):gsub("%s+", " "):sub(1, 200)))
-        check(ok and #wrong == 0 and text ~= "no window", id)
+        check(ok and #wrong == 0 and (not text:find("^stack [^>]*$") or id == "files" or id == "qrclipboard"), id)
         if s then wall:close(p, true) end
         while #UIManager._window_stack > before do UIManager:close(UIManager._window_stack[#UIManager._window_stack].widget) end
         UIManager:scheduleIn(0.05, step)

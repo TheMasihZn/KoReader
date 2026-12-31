@@ -66,7 +66,9 @@ end
 
 --- Programs that can't be in a sheet: what Android draws, what has no window. They open as always.
 local function fits(app)
-    return app.id ~= "wall" and not (app.card or app.action or app.event or app.tap_only) and HostScreen.can(app)
+    if app.id == "wall" or app.card or app.tap_only or not HostScreen.can(app) or require("apps/kos/completeness").isSwitch(app.id) then return false end
+    -- a command to Explorer or to a menu: a sandbox has an Explorer of its own, a light corridor shares the one below the table
+    return not (app.action or app.event) or Wall.sandboxes() and not require("apps/kos/corridorown").isMothers(app.id)
 end
 
 function Wall:init()
@@ -375,7 +377,12 @@ function Wall:_room(o)
     -- With the line below it, it covers whole cells.
     local cw, ch = self.wall.cw, self.wall.ch
     local w = o.w or max(2, floor((self.W > self.H and 0.45 or 0.78) * self.W / cw)) * cw
-    local h = o.h or max(1, floor(0.72 * self.H / ch)) * ch - q
+    local rows = max(1, floor(0.72 * self.H / ch))
+    if o.app then -- what the program needs, with the two lines at the bottom of its corridor; one row stays for the others
+        local _w, least = require("apps/kos/windows").smallest(require("apps/kos/appregistry").app(o.app))
+        rows = max(rows, min(floor(self.H / ch) - 1, math.ceil((least + 3 * q) / ch)))
+    end
+    local h = o.h or rows * ch - q
     if o.control then
         w = min(w, 5 * cw)
         h = min(h, math.ceil((require("apps/kos/wallcontrol").size(self:_item(o), w) + q) / ch) * ch - q)
@@ -585,7 +592,8 @@ end
 function Wall:_tapItem(it)
     if it.tap then
         return it.tap(function()
-            for _i, o in ipairs(self.items) do if o.state then o.on = o.state() end end
+            if it.again then self:_items() -- its name may be another one now
+            else for _i, o in ipairs(self.items) do if o.state then o.on = o.state() end end end
             self:_dirty()
         end)
     elseif it.extra then return self:_intent(it.extra)
@@ -910,6 +918,7 @@ end
 
 function Wall:_icon(p, it, x, y, size_)
     if it.app then p:app(it.app, x, y, size_)
+    elseif it.icon then p:icon(it.icon, x, y, size_, it.on and p.c.accent or nil)
     elseif it.control then Style.paintIcon(p.bb, it.file, p.x + x, p.y + y, size_, it.on and p.c.accent)
     else p:icon(it.extra.kind == "search" and "search" or it.extra.kind == "link" and "share" or "new", x, y, size_) end
 end

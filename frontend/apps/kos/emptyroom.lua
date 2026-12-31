@@ -2,8 +2,9 @@
 Empty room is never only empty: it belongs to the page it lies on, so a finger that drags there scrolls that page
 (masih, 2026-12-31). Two questions about a widget and everything in it:
 
-    Room.takes(widget, x, y)       does something at x, y do something with a drag of its own?
+    Room.takes(widget, x, y, up)   does something at x, y do something with a drag of its own? up: the drag goes up or down, and pages turn sideways
     Room.scroller(widget, x, y)    the place that scrolls and lies nearest to x, y: widget, rectangle; or nil
+    Room.lead(widget, ges, rect)   gives a drag that nobody used to that place (apps/kos/gestureforward.lua)
 
 A list that is shown whole has nothing to scroll and counts as empty.
 ]]
@@ -35,15 +36,19 @@ end
 
 function Room.each(widget, found) walk(widget, found, {}) end
 
-function Room.takes(widget, x, y)
+function Room.takes(widget, x, y, upright)
     local yes = false
-    Room.each(widget, function(_w, r) yes = yes or x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h end)
+    Room.each(widget, function(w, r) yes = yes or not (upright and w.onTurnPage) and x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h end)
     return yes
 end
 
-function Room.scroller(widget, x, y)
+function Room.scroller(widget, x, y, rect)
     local best, at, near = nil, nil, 1 / 0
     Room.each(widget, function(w, r)
+        if not (w._scrollBy or w.scrollText or w.onTurnPage) then return end -- a slider or a drawing also takes drags, but not from elsewhere
+        r = w.dimen or r
+        if rect then r = r:intersect(rect) end
+        if r.w <= 0 or r.h <= 0 then return end
         local dx, dy = math.max(r.x - x, 0, x - r.x - r.w + 1), math.max(r.y - y, 0, y - r.y - r.h + 1)
         local far = dx * dx + dy * dy
         if far < near then best, at, near = w, r, far end
@@ -51,17 +56,42 @@ function Room.scroller(widget, x, y)
     return best, at
 end
 
+local DRAG = { pan = true, pan_release = true, swipe = true }
+
+--- `rect`: the window or pane it belongs to. The drag goes on as if it had begun at the nearest place that scrolls.
+function Room.lead(widget, ges, rect)
+    if Room.outside or not DRAG[ges.ges] or not ges.pos or ges.mousewheel_direction or ges.from_mousewheel then return false end
+    local from = ges.start_pos or ges.pos
+    if ges.ges ~= "pan_release" then
+        local w, r = Room.scroller(widget, from.x, from.y, rect)
+        Room.led = w and { w = w, dx = math.max(r.x, math.min(r.x + r.w - 1, from.x)) - from.x, dy = math.max(r.y, math.min(r.y + r.h - 1, from.y)) - from.y }
+    end
+    local led = Room.led
+    if not led then return false end
+    if ges.ges ~= "pan" then Room.led = nil end
+    local moved = setmetatable({}, { __index = ges })
+    for k, v in pairs(ges) do moved[k] = v end
+    for _i, k in ipairs{ "pos", "start_pos", "end_pos" } do
+        if ges[k] then moved[k] = ges[k]:copy() moved[k].x, moved[k].y = ges[k].x + led.dx, ges[k].y + led.dy end
+    end
+    return led.w:onGesture(moved) and true or false -- not first to what is in it: a slider there was not touched
+end
+
 --- Sends an event to the windows. False when it was a drag and nothing there does anything with one.
 function Room.send(event)
     local UIManager = require("ui/uimanager")
-    if UIManager:sendEvent(event) then return true end
+    Room.outside = true -- the page around it scrolls, not what is in it
+    local ok, used = pcall(UIManager.sendEvent, UIManager, event)
+    Room.outside = nil
+    if not ok then error(used, 0) end
+    if used then return true end
     local ges = event.handler == "onGesture" and event.args[1]
     if not ges or ges.ges ~= "pan" and ges.ges ~= "swipe" then return true end
     if ges.ges == "swipe" then return false end
     local at = ges.start_pos or ges.pos -- a quick one ends as a swipe: is somebody waiting for that?
     for i = #UIManager._window_stack, 1, -1 do
         local w = UIManager._window_stack[i].widget
-        if not w.toast then return Room.takes(w, at.x, at.y) end
+        if not w.toast then return Room.takes(w, at.x, at.y, ges.relative and math.abs(ges.relative.y) > math.abs(ges.relative.x)) end
     end
     return false
 end

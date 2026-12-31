@@ -231,6 +231,8 @@ end
 -- KOReader's engine for books keeps its state for the whole program, so a book opens in the mother too.
 require("apps/reader/readerui").showReader = function(_reader, file) mother("read", file) end
 
+require("apps/kos/docs").folder = function() return o.docs end -- one set of pages for the whole device
+
 local Corridor = require("apps/kos/corridor") -- its name, on the card of ALM
 Corridor.intent = function(i) return mother("intent", i) end
 local path = Corridor.path
@@ -301,6 +303,7 @@ function Do.text(s) UIManager:sendEvent(Event:new("TextInput", s)) end
 function Do.launch(id)
     local app = Registry.app(id)
     if not app then return nil, "no such program" end
+    UIManager:_checkTasks() -- its Home, which waits for its turn at the start, would come up over what has no window of its own
     return Registry:launch(app, { new = true })
 end
 
