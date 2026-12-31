@@ -284,9 +284,10 @@ function AppRegistry:launch(app, opts)
             return
         end
     end
-    if not (opts and opts.check) and G_reader_settings:isTrue("kos_corridor_windows") and require("apps/kos/corridor").wraps(app) then
+    if not (opts and opts.check) and G_reader_settings:isTrue("kos_corridor_windows") and require("apps/kos/corridor").wraps(app)
+        and not require("apps/kos/corridorown").isMothers(app.id) then
         if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end
-        require("apps/kos/corridor").open{ app = app, target = split }
+        require("apps/kos/corridorown").open{ name = app.title, app = app, target = split }
         return true
     end
     if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end

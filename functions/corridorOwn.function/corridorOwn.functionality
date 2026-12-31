@@ -1,0 +1,40 @@
+# Function: corridorOwn.function
+
+## Input Contract
+
+- A running UniOS, the mother, and a name for the sandbox. Optional: a program to open, a size, a window or a part of one to show it in.
+- The cases are a program's id.
+
+## Output Contract
+
+A picture in memory that holds a whole UniOS, and calls to it: touch, key, text, open a program, another size, sleep, wake, finish.
+The cases say where the program runs: "sandbox", or "mother" when it holds something there is only one of.
+
+## Execution Behavior
+
+1. Make a second state of the language in the same process. Load UniOS there from its first file, from <data>/source; if that does not
+   start, from the mother's own files. <data>/source is filled in small steps after the first sandbox was opened; a file the user
+   changed there is kept.
+2. Its folder is <data>/corridors/<name>/. It begins with the mother's settings; its own file holds only what was changed inside. So a
+   change in the mother reaches it at its next start, unless the sandbox has its own value.
+3. One door between the two, for packed plain values only. No object of one is ever seen by the other.
+4. The mother gives it turns: what it scheduled runs, what changed is painted into its picture, the window shows that part. With nothing
+   to do it is only that picture, for ever: no turn, no painting, until a touch or a time it set itself. Out of sight it does not paint.
+5. The mother has the devices. Keyboard, clipboard, links, sharing and Android's intents are asked of her through the door.
+6. An error ends at the door and is written to the log. A call without an answer for 15 seconds is ended with an error.
+7. A sandbox starts sandboxes the same way; what it asks of its mother goes on outwards.
+8. Finish: ask for what is not saved, save the settings, close the state. Its folder stays.
+
+## Rules
+
+- Writing outside its folder is refused, except for a file the user chose.
+- Our data lies in <storage>/Q/koreader. What was in <storage>/koreader is copied once; nothing there is moved or deleted. That folder
+  belongs to the public KOReader.
+- On Android compiled Lua is off inside a sandbox: KOReader keeps the memory for it at one address, for one state.
+- It is not a wall against a hostile program: C code called from inside can do what UniOS can, and a crash in C ends all.
+- Android's own apps can't run in it (androidSandbox in the other repository).
+
+## Translate
+
+Any language whose interpreter can exist twice in one process will do; else use a second process with shared memory for the picture.
+Keep the door narrow: plain values, one function in, one function out.

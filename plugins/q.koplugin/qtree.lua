@@ -71,7 +71,7 @@ QTree.SECRET_EXCLUDES = '--ignore-case --exclude "*.key" --exclude "*.token" --e
 --- KOReader's own folder inside Q (Q/koreader, since 2026-12-22) holds this device's settings, cache,
 -- history and logs: they never travel as files (settings go key by key through Q/.q/settings).
 QTree.DEVICE_LOCAL = { "settings.reader.lua", "settings", "cache", "history", "history.lua", "docsettings",
-    "ota", "clipboard", "crash.log", "crash.prev.log", "unified.lua" }
+    "ota", "clipboard", "crash.log", "crash.prev.log", "unified.lua", "corridors", "source" }
 
 function QTree.isDeviceLocal(rel)
     local low = rel:lower()

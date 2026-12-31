@@ -478,6 +478,7 @@ function FileGate.discard(program, folder) return settle(program, FileGate.path(
 
 --- The user picked this path in "Save as".
 function FileGate.chosen(p) if place.hold then picked[FileGate.path(p)] = true end end
+function FileGate.wasChosen(p) return picked[p] == true end
 
 ---------------------------------------------------------------- the wrapped calls
 

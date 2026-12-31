@@ -1,5 +1,8 @@
 # Function: corridors.function
 
+This is the light kind: one program, one set of data. The program "Corridor" and the choice in the menu of Home open the other kind,
+a sandbox with a state of its own (corridorOwn.function). Corridor.sheet makes either.
+
 ## Input Contract
 
 - A running UniOS, the mother. The program "Corridor", or the choice "Open each program in a corridor of its own" in the menu of Home

@@ -16,6 +16,7 @@ programs, messages and ALM line. A corridor in a corridor works the same way, as
                                 s:paint() (brings s.bb up to date; the changed part or nil), s:pending(), s:send(event), s:launch(id),
                                 s:intent{ app = | package = | url = | search = | action =, extras = }, s:resize(w, h), s:sleep(yes),
                                 s:unsaved() (asks the user first?), s:finish(); s.bb, s.w, s.h, s.title, s.ended
+                                own = "<name>": a sandbox (corridorown.lua) that keeps its files and settings under that name; nil and why if it can't start
     Corridor.current()          the one something runs in right now, or nil: the mother
     Corridor.path(s)            its name for people, "Corridor › Corridor 2"; nil for the mother
     Corridor.at(pos)            the innermost one shown at this place of the mother's screen, or nil
@@ -343,6 +344,11 @@ end
 
 function Corridor.sheet(o)
     Corridor.install()
+    if o.own then -- a sandbox: a second UniOS with memory, files and errors of its own
+        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view }
+        if s and o.made then o.made(s) end
+        return s, why
+    end
     local s = HostScreen.blank(o.w, o.h, Screen.bb:getType())
     for name, method in pairs(Sheet) do s[name] = method end
     s.corridor, s.parent, s.window, s.view, s.slot, s.title_here, s.parts = not o.bare, o.parent or HostScreen.current, o.window, o.view, o.slot, o.title, parts()
