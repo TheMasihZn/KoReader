@@ -104,12 +104,16 @@ function App:launchApp()
     SimWindow.open{
         id = "energy",
         title = _("Energy"),
-        make = make, advance = function(e) for _i = 1, 5 do e:advance(60) end end, step = function(e) e:advance(60) end,
+        make = make, advance = function(e, dt) -- 25 minutes in a second, in steps of a minute at most
+            local seconds = 1500 * dt
+            for _i = 1, math.ceil(seconds / 60) do e:advance(seconds / math.ceil(seconds / 60)) end
+        end,
+        step = function(e, frame) local want = e.t + 60 - 1e-6 repeat frame() until e.t >= want end,
         scene = scene, formulas = formulas, params = params, values = cfg,
         changed = function(_e, key) if key ~= "price" then return make() end end,
         export = function(e) return LatexArt.tikz(scene(e)) end,
         actions = { { text = _("Measure"), means = false, callback = measure } },
-        fps = 5,
+        paper = 5,
     }
 end
 
