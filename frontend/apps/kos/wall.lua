@@ -1055,8 +1055,14 @@ function Wall:_paint()
         self:_icon(p, it, a, b, icon)
         if k > 0.8 then
             local w, under = floor(wall.cw * k) - 2, b + icon + 1
-            p:rect(floor(x - w / 2), under, w, floor(p:lineHeight{ size = max(10, floor(10 * k)) }), p.c.card)
-            p:name(it.name, floor(x - w / 2), under, w, p.c.text, { size = max(10, floor(10 * k)), align = "center" })
+            local look = { size = max(10, floor(10 * k)), align = "center" }
+            local _x, low = v.to(ds, dt + wall.ch / 2)
+            low = min(low, H)
+            while look.size > 7 and under + (p:measure(it.name, look) > w and 2 or 1) * p:lineHeight(look) > low do look.size = look.size - 1 end
+            if look.size > 7 then -- the name stays in its own cell too
+                p:rect(floor(x - w / 2), under, w, floor(p:lineHeight(look)), p.c.card)
+                p:name(it.name, floor(x - w / 2), under, w, p.c.text, look)
+            end
         end
         end
     end
