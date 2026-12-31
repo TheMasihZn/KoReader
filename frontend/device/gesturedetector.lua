@@ -240,9 +240,12 @@ function GestureDetector:feedEvent(tevs)
             -- This is what allows us to only do this once on contact creation ;).
             contact.current_tev = tev
         end
-        local ges = contact.state(contact)
+        local ges, late_release = contact.state(contact)
         if ges then
             table.insert(gestures, ges)
+        end
+        if late_release then
+            table.insert(gestures, late_release)
         end
     end
     return gestures
@@ -563,6 +566,16 @@ function Contact:tapState(new_tap)
                     time = tev.timev,
                 }
             end
+        elseif self.down and self.pending_hold_timer and not self.pending_double_tap_timer and self.initial_tev
+               and tev.timev - self.initial_tev.timev >= gesture_detector.ges_hold_interval then
+            -- We were too busy to run the hold timer, and got the contact down & its lift in one go:
+            -- the events' own time says that this was a hold, so send it together with its release.
+            local release = self:holdState()
+            return {
+                ges = "hold",
+                pos = release.pos:copy(),
+                time = release.time,
+            }, release
         elseif self.down or self.pending_double_tap_timer then
             -- Hand over to the double tap handler, it's responsible for downgrading to single tap
             return self:handleDoubleTap()

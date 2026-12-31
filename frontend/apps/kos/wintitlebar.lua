@@ -146,7 +146,7 @@ function WinTitleBar:_build()
     -- a window learns its app just after its first layout; until then it is the one being launched
     local parent = self.show_parent
     local app = self.app or (parent and (parent.kos_app
-        or parent.in_switcher ~= false and require("apps/kos/windows").launching_app))
+        or parent.in_switcher ~= false and not parent.desk and require("apps/kos/windows").launching_app)) -- desk: it is in the list already
     if self.on_zoomfit and self.width - left_w - right_w < Screen:scaleBySize(100) then app = nil end -- the percent needs the room
     local title_face = Font:getFace("cfont", self.subtitle and self.subtitle ~= "" and 14 or 16)
     local app_size, app_gap = Style.beside(title_face)
