@@ -164,7 +164,8 @@ function Button:init()
             self._min_needed_width = self.label_widget:getSize().w + checkmark_width + outer_pad_width
         end
         self.did_truncation_tweaks = false
-        if icon_size and self.icon_file and self.signs and #self.signs > 1 and self.label_widget:isTruncated() then
+        if self.only_icon then self.told_by = "icon"
+        elseif icon_size and self.icon_file and self.signs and #self.signs > 1 and self.label_widget:isTruncated() then
             -- not enough room for icon and word in letters one can read: the one that tells more (apps/kos/infospace.lua)
             local me
             for i, s in ipairs(self.signs) do if s[1] == self.text then me = i end end
@@ -172,7 +173,7 @@ function Button:init()
                 room = (self.max_width or self.width) - outer_pad_width + icon_size + icon_gap, icon = icon_size, gap = icon_gap }) or nil
             if self.told_by == "word" then
                 self.label_widget:free(true)
-                self.line_icon = nil
+                self.line_icon, self.left_out = nil, self.line_icon
                 return self:init()
             elseif self.told_by then -- the beginning of the word says enough, or is not shown at all
                 self.label_widget:free(true)
@@ -220,6 +221,11 @@ function Button:init()
                     bold = self.text_font_bold,
                     face = Font:getFace(self.text_font_face, new_size),
                 }
+            end
+            if self.label_widget.has_split_inside_word and (self.icon_file or icon_size) then -- a word in pieces tells nothing: its icon alone
+                self.label_widget:free(true)
+                self.line_icon, self.only_icon = self.line_icon or self.left_out, true
+                return self:init()
             end
         end
     else

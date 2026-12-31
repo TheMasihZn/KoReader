@@ -27,6 +27,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local md5 = require("ffi/sha2").md5
+local time = require("ui/time")
 local util = require("util")
 local _ = require("gettext")
 
@@ -43,6 +44,7 @@ local EMOJI = QEmoji.parse(EMOJI_TSV)
 -- Active ASAP watch interval while KOReader is on screen (mtime+size cache makes unchanged
 -- scans cost <5ms, so newly added files are detected, appended, and synced ASAP).
 local PUBLISH_INTERVAL = 30 -- seconds
+local SLICE = time.ms(40) -- longest look at the files in one go
 local QUIET = 4 -- seconds without a touch before it publishes
 local SYNC_COOLDOWN = 15 -- minimum seconds between automatic async Drive dispatches
 local CHUNK = 64 * 1024
@@ -107,15 +109,40 @@ function Q:init()
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
     if self.ui.addFileDialogButtons then require("apps/kos/qshare").addButton(self.ui) end
+    -- Looking at every file of Q takes long on a slow phone (17 s for 900 files on an emulator), so the watch does it in
+    -- slices between which touches are answered, and then rests ten times as long as it worked.
     self.publish_task = function()
         if touching() then return self:schedule(QUIET) end
-        local _m, _s, delta = self:publish()
+        if not self.looking then
+            local list, spent = {}, 0
+            local work = coroutine.wrap(function()
+                local t = time.now()
+                fs.walk(self.root, function(rel, size, mtime)
+                    list[#list + 1] = { rel, size, mtime }
+                    if time.now() - t > SLICE then
+                        spent = spent + time.now() - t
+                        coroutine.yield()
+                        t = time.now()
+                    end
+                end)
+                spent = spent + time.now() - t
+                return list
+            end)
+            self.looking = function()
+                local found = work()
+                return found, time.to_s(spent)
+            end
+        end
+        local list, spent = self.looking()
+        if not list then return self:schedule(0.05) end
+        self.looking = nil
+        local _m, _s, delta = self:publish(list)
         -- Share and download ASAP: trigger async Drive upload+pull on startup or any file change
         if self:syncAsap() and (delta ~= nil or not self._startup_synced) then
             self._startup_synced = true
             self:triggerAsapTransport()
         end
-        self:schedule()
+        self:schedule(math.max(PUBLISH_INTERVAL, 10 * spent))
     end
     self:schedule(2) -- start sharing & downloading ASAP after launch
 end
@@ -393,7 +420,10 @@ function Q:onKosQPublishChanged()
 end
 
 -- Nothing runs hidden: publishing only happens while KOReader is on screen.
-function Q:stop() UIManager:unschedule(self.publish_task) end
+function Q:stop()
+    UIManager:unschedule(self.publish_task)
+    self.looking = nil
+end
 function Q:onResume()
     self._startup_synced = false -- re-check Drive for remote updates ASAP on resume
     self:schedule(1)
@@ -599,8 +629,8 @@ function Q:appendUpdateScripts(diff, fingerprint)
 end
 
 --- Scans Q and publishes manifest, presence, and append-only ledger/update scripts.
--- Returns manifest, stats, delta_info or nil, error.
-function Q:publish()
+-- list: the files as fs.walk found them, when somebody has looked already. Returns manifest, stats, delta_info or nil, error.
+function Q:publish(list)
     local ok, err = util.makePath(self:sessionDir())
     if not ok then
         logger.warn("Q: cannot create", self:sessionDir(), err)
@@ -612,7 +642,9 @@ function Q:publish()
     local cache_settings = LuaSettings:open(DataStorage:getSettingsDir() .. "/q_hashcache.lua")
     local cache = cache_settings:readSetting("files", {})
     local t0 = os.time()
-    local manifest, stats = QTree.scan(fs, self.root, cache, t0)
+    local manifest, stats = QTree.scan(list and {
+        md5 = fs.md5, walk = function(_root, cb) for _i, f in ipairs(list) do cb(f[1], f[2], f[3]) end end,
+    } or fs, self.root, cache, t0)
     local settings_hashes = self:settingsHashes(cache)
     cache_settings:saveSetting("files", cache)
     cache_settings:flush()

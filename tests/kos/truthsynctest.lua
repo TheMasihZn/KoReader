@@ -193,6 +193,20 @@ for _, p in pairs(st.phones) do for name in lfs.dir(H .. "/Truth") do if name ==
     local f = io.popen("grep -rlx 'of haqq' '" .. H .. "/Truth'") old = (f:read("*a") or "") ~= "" f:close() end end end
 check(old, "also the older one of the file of حق")
 
+-- changed on حق only, and the others did not touch it: it is replaced, twice in a row, and the older ones are safe
+put(H .. "/srt", "first") sync(A, idA, "A") sync(B, idB, "B")
+for i, words in ipairs{ "other", "third version" } do -- "other" has the same size as "first"
+    put(H .. "/srt", words, 1600000100 + i)
+    r = sync(A, idA, "A")
+    check(r.replaced == 1 and r.beside == 0 and get(A .. "/srt") == words and not get(A .. "/srt (حق)"), "changed on حق only: it is replaced on the other device, " .. i)
+end
+do
+    local f = io.popen("cat '" .. H .. "/Truth/A/'srt*") local all = f:read("*a") f:close()
+    check(all:find("first") and all:find("other"), "both older versions lie in Truth")
+end
+r = sync(B, idB, "B")
+check(r.replaced == 1 and get(B .. "/srt") == "third version", "also on one that missed a version")
+
 -- both change the same file
 put(A .. "/Documents/نامه.txt", "of A", 1600000200)
 put(B .. "/Documents/نامه.txt", "of B", 1600000300)

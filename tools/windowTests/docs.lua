@@ -32,7 +32,7 @@ local steps = {
         Docs.install(function() done = true log("installed", ("%.2f s"):format(os.clock() - t0)) end)
         check(not done, "installing goes on beside the rest")
     end,
-    "wait", "wait", "wait", "wait",
+    "wait", "wait", "wait", "wait", "wait", "wait", "wait", "wait", -- more pages come with every version
     function()
         check(read(folder .. "/.edition"), "all pages are there")
         check(read(folder .. "/animator.md"), "a page")

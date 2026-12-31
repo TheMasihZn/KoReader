@@ -26,7 +26,7 @@ local steps, before, base = {}
 local function add(wait, fn) steps[#steps + 1] = { wait, fn } end
 local said, asks
 add(1, function()
-    check(Taskbar.height() == 2 * Style.q(1), "the bar with its line is two quanta")
+    check(Taskbar.height() == 2 * Style.q(1) + Screen:getHeight() % Style.q(1), "the bar with its line is two quanta, and what the screen has over whole ones")
     check(StatusLine.visible(), "the line is there")
     said, asks = StatusLine.place(SW, StatusLine.height(), SW >= Style.dp(600), require("apps/kos/ui/focus").hand() == "left")
     for _i, r in ipairs{ said, asks } do r.cx, r.cy = r.x + math.floor(r.w / 2), SH - Taskbar.height() + r.y + math.floor(r.h / 2) end
