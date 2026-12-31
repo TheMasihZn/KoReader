@@ -656,6 +656,19 @@ function STEPS.flowAround()
     }
 end
 
+function STEPS.bendSpace()
+    local M = require("apps/kos/ui/manifold")
+    return { pull = function(w, h, reach, from, to, places)
+        local map, out = M.space({ x = 0, y = 0, w = w, h = h }), {}
+        map:pull(from, to, reach)
+        for i, p in ipairs(places) do
+            local x, y = map:toScreen(p[1], p[2])
+            out[i] = { math.floor(100 * x + 0.5), math.floor(100 * y + 0.5) }
+        end
+        return out
+    end }
+end
+
 function STEPS.softGrid()
     local M = require("apps/kos/ui/manifold")
     local function k(x) return math.floor(x * 1000 + 0.5) end
@@ -683,6 +696,8 @@ function STEPS.softGrid()
             for i, r in ipairs(out) do out[i] = { k(r.x), k(r.y), k(r.w), k(r.h) } end
             return out
         end,
+        plane = function(screen, cx, cy, ox, oy, px, py, u, v) return pair(M.plane(rect(screen), cx, cy, ox, oy, px, py):toScreen(u, v)) end,
+        planeBack = function(screen, cx, cy, ox, oy, px, py, x, y) return pair(M.plane(rect(screen), cx, cy, ox, oy, px, py):toSource(x, y)) end,
         scale = function(shapes, screen, u, v, size) return k(M.scale(M.soft(all(shapes), rect(screen)), u, v, size)) end,
         key = function(shapes, screen, i, q, ...)
             local list = all(shapes)
