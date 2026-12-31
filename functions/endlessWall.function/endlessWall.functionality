@@ -84,6 +84,8 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     too, laid out anew at each size. One more icon opens all of them as one square around where one stands, all running; again: all away.
 34. A page that is not seen (another program on the whole screen, another window in front) is told to stand still, and to go on when it is seen.
 35. When the table is bent, a cell of 8 x 8 pixels that takes only from places of the one plain colour is not worked out: it is filled before.
+36. In the overview an icon is no larger than 0.8 of the largest upright square inside its own bent cell (area of the cell / the larger of the
+    two sums |x| + |y| of its sides), and that square is cut at the strip above and at the edges. So no icon is cut and no two lie on each other.
 
 ## Rules
 
