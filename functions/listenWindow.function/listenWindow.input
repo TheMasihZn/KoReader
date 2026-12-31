@@ -1,0 +1,4 @@
+[["one", "two", "three", "four"], "and now I am say", 4]
+[["one", "two", "three", "four"], null, 4]
+[[], "hello", 4]
+[[], null, 4]
