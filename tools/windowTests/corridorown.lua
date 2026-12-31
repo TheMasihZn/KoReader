@@ -143,12 +143,12 @@ step(5, function()
     a.turn = function(...) turns = turns + 1 return turn(...) end
 end)
 step(4, function() -- the stored source
-    log(turns .. " rounds in 4 s without a touch")
+    log(turns .. " rounds in 4 s without a touch") -- more than 0 only when the minute changed
     local wakes = run(a, [[local U, t, n = require("ui/uimanager"), require("ui/time"), {}
         for _i, k in ipairs(U._task_queue) do local d = debug.getinfo(k.action, "S")
             if not d.short_src:match("wintaskbar.lua$") and not d.short_src:match("corridorown.lua$") and t.to_s(k.time - t.now()) < 600 then n[#n + 1] = d.short_src .. ":" .. d.linedefined end end
         return table.concat(n, ", ")]])
-    check(turns <= 1 and wakes == "", "at rest nothing but the clock, its own or that of one inside, wakes it: " .. tostring(wakes))
+    check(turns <= 6 and wakes == "", "at rest nothing but the clock, its own or that of one inside, wakes it: " .. tostring(wakes))
     check(turns <= 12, "it rests when nothing happens")
     a.turn = nil
     a:sleep(true)

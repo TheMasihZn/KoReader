@@ -20,12 +20,11 @@ local o = buffer.decode(start)
 if o.android then jit.off() jit.flush() end
 
 -- What only the mother may do. Plain values in, plain values out.
-local door = ffi.cast("const char *(*)(const char *, size_t, size_t *)", ffi.cast("uintptr_t", o.door))
-local size = ffi.new("size_t[1]")
+package.path, package.cpath = o.first .. o.path, o.cpath
+local QCore = require("apps/kos/qcore")
+local ask = QCore.outer(o.door)
 local function mother(what, ...)
-    local s = buffer.encode{ what = what, n = select("#", ...), ... }
-    local p = door(s, #s, size)
-    local r = buffer.decode(ffi.string(p, size[0]))
+    local r = buffer.decode(ask(buffer.encode{ what = what, n = select("#", ...), ... }))
     if not r.ok then return nil, r.err end
     return unpack(r, 1, r.n)
 end
@@ -52,7 +51,7 @@ if o.android then -- for ffi/loadlib.lua alone
         LOGW = function(s) mother("log", tostring(s)) end, LOGE = function(s) mother("log", tostring(s)) end,
         getExternalStoragePath = function() return o.android.storage end }
 end
-package.path, package.cpath = o.path, o.cpath
+package.path = o.path
 ffi.log = function() end -- luacheck: ignore
 require("setupkoenv")
 package.path = o.first .. package.path -- the stored source before everything
@@ -252,13 +251,14 @@ function Do.turn(asleep)
     local again = UIManager._task_queue_dirty
     local d = damage
     damage = nil
+    if d then Corridor.lines(d) end
     return d, again and 0 or wait and math.max(0, time.to_s(wait - time.now())) or nil
 end
 
 local bb
 function Do.picture()
     bb = Device.screen.bb
-    return ffi.cast("uint64_t", ffi.cast("uintptr_t", bb.data)), tonumber(bb.stride), bb.w, bb.h, bb:getType(), bb:getInverse()
+    return QCore.address(bb.data), tonumber(bb.stride), bb.w, bb.h, bb:getType(), bb:getInverse()
 end
 
 function Do.resize(w, h)

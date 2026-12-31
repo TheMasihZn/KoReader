@@ -91,7 +91,9 @@ end
 
 ---------------------------------------------------------------- the lines
 
-local points, order, at = {}, {}, 0
+--- What stands on one screen. A corridor has its own (apps/kos/corridor.lua).
+function Grid.fresh() return { points = {}, order = {}, at = 0, kept = {}, seen = {} } end -- seen: the pixels of the dots that are painted
+Grid.now = Grid.fresh()
 local MOST = 500 -- the oldest makes room for the newest
 
 local function pixel(bb, x, y)
@@ -111,16 +113,17 @@ function Grid.point(bb, x, y, signs)
         local sx, sy = math.floor(m[1]) + dx, math.floor(m[2]) + dy
         p[i + 2] = { sx, sy, pixel(bb, sx, sy) }
     end
+    local points, order = Grid.now.points, Grid.now.order
     local close = Quantum.rows(1) * 0.4 -- two icons never stand so close: the older one is gone
     for k, o in pairs(points) do
         if math.abs(o[1] - p[1]) < close and math.abs(o[2] - p[2]) < close then points[k] = nil end
     end
     local key = math.floor(p[1]) * 65536 + math.floor(p[2])
-    if not points[key] then
-        at = at % MOST + 1
-        if order[at] then points[order[at]] = nil end
-        order[at] = key
-    end
+    local at = Grid.now.at % MOST + 1
+    Grid.now.at, p.at = at, at
+    local old = order[at] and points[order[at]]
+    if old and old.at == at then points[order[at]] = nil end -- one that was painted again since then has a newer number
+    order[at] = key
     points[key] = p
 end
 
@@ -131,8 +134,7 @@ function Grid.seat(map, x, y, size)
     return sx, sy, size * require("apps/kos/ui/manifold").scale(map, x, y, size) -- never larger than on the flat page (masih, 2026-12-31)
 end
 
-local kept = {}
-function Grid.always(id, dots, stands) kept[id] = dots and { dots, stands } or nil end
+function Grid.always(id, dots, stands) Grid.now.kept[id] = dots and { dots, stands } or nil end
 
 function Grid.circle(id, cx, cy, r, stands)
     local angles, dots = {}, {}
@@ -214,6 +216,8 @@ local function windows(w, h)
     local function add(d)
         if d and d.x and d.w and d.h and d.w > 0 and d.h > 0 and (d.w < w or d.h < h) then out[#out + 1] = d end
     end
+    local Corridor = package.loaded["apps/kos/corridor"]
+    if Corridor then for _i, d in ipairs(Corridor.places()) do add(d) end end -- they have lines of their own
     for i = first, #stack do
         local win = stack[i].widget
         if win.workspace then win = win.workspace end
@@ -234,21 +238,35 @@ local function windows(w, h)
 end
 
 --- `out`, `ground`: the picture for the screen and the bare background, 32 bits, as they lie in memory; `page`: what the programs
--- painted; r = the part that is new.
+-- painted; r = the part that is new. ground = nil: into the page itself, as a corridor does, whose picture is only a part of a page.
 function Grid.draw(out, ground, page, r)
-    if at == 0 and not next(kept) or not Grid.shown() then return end
+    local points, kept = Grid.now.points, Grid.now.kept
+    if Grid.now.at == 0 and not next(kept) or not Grid.shown() then return end
     local ffi, bit = require("ffi"), require("bit")
     local band, floor = bit.band, math.floor
-    local o, g = ffi.cast("int32_t *", out.data), ffi.cast("int32_t *", ground.data)
-    local os, gs = tonumber(out.stride) / 4, tonumber(ground.stride) / 4
+    local o, g = ffi.cast("int32_t *", out.data), ground and ffi.cast("int32_t *", ground.data)
+    local os, gs = tonumber(out.stride) / 4, ground and tonumber(ground.stride) / 4
     local w, h = out.w, out.h
     local wide, high = out:getWidth(), out:getHeight()
     local ink = require("device").screen.night_mode and 0xFFFFFF or 0
+    local plain -- the empty page as programs paint it (ui/sky.lua)
+    if not ground then
+        plain = require("apps/kos/ui/sky").turned(page) and 0 or 0xFFFFFF
+        ink = 0xFFFFFF - plain
+    end
+    local seen = Grid.now.seen -- beside the part that is new the dots of before are still there
+    for at in pairs(seen) do
+        local x, y = at % w, floor(at / w)
+        if x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h then seen[at] = nil end
+    end
     local function bare(x, y)
         if x < 0 or y < 0 or x >= w or y >= h then return true end
-        local c, s = o[y * os + x], g[y * gs + x]
-        -- beside the part that is new the dots of before are still there
-        return c == s or (x < r.x or y < r.y or x >= r.x + r.w or y >= r.y + r.h) and c == bit.bor(band(s, 0xFF000000), ink)
+        local c = o[y * os + x]
+        local s = plain and bit.bor(band(c, 0xFF000000), plain) or g[y * gs + x]
+        return c == s or seen[y * w + x] and c == bit.bor(band(s, 0xFF000000), ink)
+    end
+    local function same(now, before) -- a dot may lie there meanwhile
+        return now == before or plain and band(before, 0xFFFFFF) == plain and band(now, 0xFFFFFF) == ink
     end
     local map = Grid.map()
     -- the points that are still there, each with the window it stands in
@@ -265,7 +283,7 @@ function Grid.draw(out, ground, page, r)
         local there = true
         for i = 3, #p do
             local m = p[i]
-            if not map then there = there and pixel(page, m[1], m[2]) == m[3]
+            if not map then there = there and same(pixel(page, m[1], m[2]), m[3])
             elseif i == 3 then
                 local x, y = map:toScreen(m[1], m[2])
                 if x and x >= 0 and y >= 0 and x < wide and y < high then
@@ -330,7 +348,8 @@ function Grid.draw(out, ground, page, r)
             local px, py = out:getPhysicalCoordinates(p[1] + dx, p[2] + dy)
             if px >= r.x and py >= r.y and px < rX and py < rY then
                 local at_ = py * os + px
-                o[at_] = bit.bor(band(g[py * gs + px], 0xFF000000), ink)
+                seen[py * w + px] = true
+                o[at_] = bit.bor(band(plain and o[at_] or g[py * gs + px], 0xFF000000), ink)
             end
         end end
     end

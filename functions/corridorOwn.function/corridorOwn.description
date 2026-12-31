@@ -4,5 +4,5 @@ Why: masih, 2026-12-31: every sandbox is a corridor of its own that can bring up
 Corridor stored on the SD card with the same settings; ours uses Q and is apart from the public KOReader, so nothing collides.
 
 - Kind: code
-- Code: frontend/apps/kos/corridorown.lua, frontend/apps/kos/corridorinner.lua, frontend/apps/kos/corridor.lua, datastorage.lua, frontend/apps/kos/filegate.lua, plugins/corridor.koplugin/main.lua
+- Code: frontend/apps/kos/corridorown.lua, frontend/apps/kos/corridorinner.lua, frontend/apps/kos/qcore.lua, frontend/apps/kos/ui/grid.lua, frontend/apps/kos/corridor.lua, datastorage.lua, frontend/apps/kos/filegate.lua, plugins/corridor.koplugin/main.lua
 - Check: KO_RUN=<koreader-linux> tools/windowTests/run.sh corridorown; luajit tools/corridor/unify_test.lua
