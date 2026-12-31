@@ -2,8 +2,8 @@
 
 ## Input Contract
 
-- The main folder. On Android always `<phone storage>/koreader`, whatever the app is called. It may not exist yet.
-- The old folders, the most trusted first. On Android: `Q/apps/koreader`, `Q/apps/koreadersecondinstance`,
+- The main folder. On Android `<phone storage>/Q/koreader` (masih, 2026-12-31: apart from the public KOReader). It may not exist yet.
+- The old folders, the most trusted first. On Android: `<phone storage>/koreader`, `Q/apps/koreader`, `Q/apps/koreadersecondinstance`,
   `koreadersecondinstance`, all in the phone storage. One that does not exist is skipped.
 - Optional: other spellings of the storage root (`/sdcard` for the real path).
 
