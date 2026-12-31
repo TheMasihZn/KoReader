@@ -228,6 +228,10 @@ end)
 step(3, function()
     check(not e.starting and e.bb and #e:ask("windows") == 1, "then it runs, with its program")
     check(longest < 0.4, "no long stop: " .. longest)
+    run(e, [[local U = require("ui/uimanager") local all = U.broadcastEvent
+        U.broadcastEvent = function() U.broadcastEvent = all error("stopped") end]])
+    e:resize(410, 510)
+    check(e.error and e.w == 410 and e.h == 510 and e.bb:getWidth() == 410, "a change of size that is stopped leaves no old picture")
     e.window:close(true)
     check(e.ended, "it ends")
     local _w, f = Own.open{ name = "Slices" }

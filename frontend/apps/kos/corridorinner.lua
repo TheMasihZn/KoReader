@@ -411,6 +411,7 @@ end
 function __corridor(s) -- luacheck: ignore
     local q = buffer.decode(s)
     begin()
+    if q.what == "resize" then deadline = last end -- everything is laid out again; half of it would stay cut
     local r = { pcall(Do[q.what], unpack(q, 1, q.n)) }
     deadline = nil
     local n = table.maxn(r)

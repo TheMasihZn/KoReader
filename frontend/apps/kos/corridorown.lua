@@ -429,7 +429,9 @@ function Own:resize(w, h)
     w, h = math.max(120, math.floor(w)), math.max(120, math.floor(h))
     if self.starting then self.want = { w = w, h = h } return end
     if self.ended or w == self.w and h == self.h then return end
-    self:_picture(self:ask("resize", w, h))
+    local p, stride, width, height, kind, inverse = self:ask("resize", w, h)
+    if not p and not self.ended then p, stride, width, height, kind, inverse = self:ask("picture") end -- stopped in the middle: the old picture is gone already
+    self:_picture(p, stride, width, height, kind, inverse)
     self:turn()
 end
 
