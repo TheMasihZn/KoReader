@@ -48,6 +48,21 @@ local steps = {
         if W < 0.75 * H or W > 1.33 * H then check(first.mate == wall.sheets[2].id or wall.sheets[2].mate == first.id, "two halves make one square") end
         check(wall.measured, "the resources stand above")
         shot("two")
+        do -- nothing is cut by the strip above or by the edges, and no icon lies on another
+            local all, whole, apart = {}, true, true
+            local real = wall._icon
+            wall._icon = function(w, p, it, x, y, size) all[#all + 1] = { x = x, y = y, s = size, n = it.name } return real(w, p, it, x, y, size) end
+            wall:_dirty() UIManager:forceRePaint()
+            wall._icon = nil
+            for i_, a in ipairs(all) do
+                if a.x < 0 or a.y < Style.q(2) or a.x + a.s > wall.W or a.y + a.s > wall.H then whole = false log("cut:", a.n, a.x, a.y, a.s) end
+                for j = i_ + 1, #all do local b = all[j]
+                    if a.x < b.x + b.s - 1 and b.x < a.x + a.s - 1 and a.y < b.y + b.s - 1 and b.y < a.y + a.s - 1 then apart = false log("on each other:", a.n, b.n, a.x, a.y, a.s, b.x, b.y, b.s) end
+                end
+            end
+            check(whole and #all > 40, "no icon is cut: " .. #all)
+            check(apart, "and none lies on another")
+        end
         local opened
         local Use = require("apps/kos/deviceuse")
         local real = Use.open
