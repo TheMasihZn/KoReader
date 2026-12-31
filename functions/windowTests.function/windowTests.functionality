@@ -31,6 +31,9 @@ Logs and pictures are in the output folder (OUT, default /tmp/windowTests).
 - Anything from outside can put a dialog over the windows and take the touches. The search for a new version online is
   therefore switched off here. When touches suddenly do nothing, look at the picture and the window stack first.
 
+- Test low opens every program in a third of a small phone's height; LOW_PART=1/3 takes a third of them, so three runs can go side by side.
+  A part that says it is lower than its content is the fault to look for: the rest lies on the window's bar.
+
 ## Translate
 
 Carry the steps out as they are. For another program: the same three parts, a start without a screen, touches as events,

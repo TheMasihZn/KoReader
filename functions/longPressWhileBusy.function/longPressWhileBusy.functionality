@@ -1,0 +1,25 @@
+## Input Contract
+
+One line per case, JSON: { "hold", "pan", "touches" }. hold: milliseconds of rest that make a long press. pan: distance in pixels that makes a movement.
+touches: [time, x, y] of one finger in the kernel's own time, the last one is the lift. All of them are read at once, after the program was busy.
+
+## Output Contract
+
+The gestures in their order: "tap", "hold", "hold_release", "hold_pan", or "pan".
+
+## Execution Behavior
+
+1. Remember the first touch: its own time and place.
+2. For each next touch: has it moved by at least pan?
+   - No, and it is the lift: if its time minus the first time is at least hold, give "hold" and "hold_release", else "tap".
+   - Yes: if the finger rested at least hold before this first movement, give "hold", then "hold_pan", and "hold_release" at the lift. Else give "pan".
+3. When the program is not busy, the timer gives "hold" as soon as the time is over; the rules above then find it already given.
+
+## Rules
+
+- Use the time in the event, never the clock at the moment of reading: both touches are read in the same millisecond.
+- "hold" always comes before what follows from it, so receivers need no second path.
+
+## Translate
+
+A pure function over the list of touches; any language with lists will do.
