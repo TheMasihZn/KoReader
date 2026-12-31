@@ -30,7 +30,21 @@ of the screen the map is therefore the integral of a density that is smooth ever
 With softplus(t) = ln(1 + e^t) as the integral of 1 / (1 + e^-t), all of it is written in closed form and has every derivative. The price: the
 lines pass below the shape (they are hidden, not cut), and what lies in its edges, a few pixels, is hidden with them.
 
-    Manifold.beside(shapes, screen, room)   that map; nil when the shapes leave less than a tenth of the width
+Lines that fall towards each other (masih, 2026-12-31, 11:03: they need not cross at right angles; bend the picture until it comes near the
+formula, and where a derivative is 0 use the next one, with l'Hopital). Einstein's lens equation, source = image - ring^2 / image, made
+smooth and closed below the shape. Each axis is first stretched to an endless line on which the shape is -1 .. 1, so the edges of the screen
+stay where they are; s^6 = X^6 + Y^6 is the distance there, and
+
+    beta(s) = K ln(1 + e^(z / K)) + EPS s g,   z = s - ring^2 g / s,   g = e^-(s / REACH)^6
+    (X, Y) source = (X, Y) screen * beta(s) / s
+
+In the middle beta / s is 0 / 0, and the first part has every derivative 0 there; l'Hopital leaves beta'(0) = EPS, so there is one way back.
+The two families of lines are congruences: they fill the screen, never meet inside their own family, and crowd towards the ring.
+
+    Manifold.gather(shapes, screen)         that map; several shapes must stand side by side; nil when there is no room at all
+    Manifold.core(cx, cy, R, m, core)       one source with a soft middle: beta / r = (R / core)^(1 - m) (1 + (r / core)^2)^((m - 1) / 2).
+                                            Far away N falls like Manifold.source's, no angle is missing, any m, smooth in c as well
+    Manifold.beside(shapes, screen, room)   the map before: rows stay straight; nil when the shapes leave less than a tenth of the width
     Manifold.source(cx, cy, R, m, cut)      the map above; cut: the direction (radians) in which the two sides meet
     Manifold.centre(w, h, ink)              the centre of mass of a picture, ink(x, y) = how dark pixel x, y is (0 .. 1); nil if empty
     Manifold.place(map, u, v, cx, cy)       where the upper left corner of a picture with this centre goes, in whole pixels
@@ -159,6 +173,132 @@ function Beside:toScreen(u, v)
         if x <= lo or x >= hi then x = (lo + hi) / 2 end
     end
     return o.x + x, v
+end
+
+---------------------------------------------------------------- lines that fall towards each other
+
+local Gather = {}
+Gather.__index = Gather
+Manifold.SOFT = 0.05  -- how soft the ring around a shape is, in half sizes of the shape
+Manifold.REACH = 3    -- how far its pull reaches, in half sizes
+local P = 6           -- even: s^P is a polynomial, so everything stays smooth in the middle, where s itself is not
+local RING2 = 2 ^ (2 / P) -- the ring s^2 = RING2 passes through the corners of the shape
+
+-- One axis of a box from 0 to len as an endless line on which the shape a .. b is -1 .. 1. Where the shape touches an end of the box, that
+-- end is 0, and the shape 0 .. 1 or -1 .. 0; touching both, the axis has no room (nil).
+local function axis(a, b, len)
+    if a < 1 and b > len - 1 then return nil end
+    if a < 1 then
+        local k = (len - b) / b
+        return function(t) return k * t / (len - t) end, function(X) return len * X / (k + X) end
+    elseif b > len - 1 then
+        local k = a / (len - a)
+        return function(t) return -k * (len - t) / t end, function(X) return len * k / (k - X) end
+    end
+    local la, lb = math.log(a / (len - a)), math.log(b / (len - b))
+    local half, mid = (lb - la) / 2, (lb + la) / 2
+    return function(t) return (math.log(t / (len - t)) - mid) / half end, function(X) return len / (1 + math.exp(-(X * half + mid))) end
+end
+
+-- source distance over distance, beta(s) / s, and d beta / ds. At s = 0 both parts are 0 / 0: l'Hopital gives beta'(0) = EPS.
+local function pull(s)
+    if s < 1e-3 then return Manifold.EPS, Manifold.EPS end
+    local k, h = Manifold.SOFT, (s / Manifold.REACH) ^ P
+    local g = math.exp(-h)
+    local z = (s - RING2 * g / s) / k
+    return Manifold.EPS * g + k * softplus(z) / s,
+        Manifold.EPS * g * (1 - P * h) + sigma(z) * (1 + RING2 * g * (1 + P * h) / (s * s))
+end
+
+function Manifold.gather(shapes, screen)
+    local list = {}
+    for i, k in ipairs(shapes) do list[i] = k end
+    table.sort(list, function(a, b) return a.x < b.x end)
+    local self = setmetatable({ kind = "gather", bounds = screen, source = screen, shapes = shapes, parts = {} }, Gather)
+    local from = screen.x
+    for i, k in ipairs(list) do
+        local after, to = list[i + 1], screen.x + screen.w
+        if after then
+            if after.x - k.x - k.w < 2 then return nil end
+            to = (k.x + k.w + after.x) / 2
+        end
+        local part = { x = from, w = to - from }
+        part.X, part.x_of = axis(k.x - from, k.x + k.w - from, part.w)
+        part.Y, part.y_of = axis(k.y - screen.y, k.y + k.h - screen.y, screen.h)
+        if not part.X and not part.Y then return nil end
+        self.parts[i], from = part, to
+    end
+    return self
+end
+
+Gather.contains = Beside.contains
+
+function Gather:_map(x, y, factor)
+    local o = self.bounds
+    if x < o.x or x > o.x + o.w or y < o.y or y > o.y + o.h then return nil end
+    local part = self.parts[#self.parts]
+    for _i, p in ipairs(self.parts) do if x < p.x + p.w then part = p break end end
+    local tx, ty = x - part.x, y - o.y
+    local X, Y = part.X and part.X(tx) or 0, part.Y and part.Y(ty) or 0
+    local big = math.max(math.abs(X), math.abs(Y))
+    if big > 4 * Manifold.REACH then return x, y end -- also the ends of an axis, which lie endlessly far away
+    local s = big > 0 and big * ((X / big) ^ P + (Y / big) ^ P) ^ (1 / P) or 0
+    local f = factor(s)
+    return part.X and part.x + part.x_of(X * f) or x, part.Y and o.y + part.y_of(Y * f) or y
+end
+
+function Gather:toSource(x, y) return self:_map(x, y, pull) end
+
+local function push(b) -- s / beta(s) for a given beta
+    if b == 0 then return 1 / Manifold.EPS end
+    local lo, hi = 0, b + 2 * Manifold.REACH
+    local s = math.min(b + 1, hi)
+    for _ = 1, 100 do
+        local f, slope = pull(s)
+        local off = f * s - b
+        if math.abs(off) < 1e-13 * (1 + b) then break end
+        if off < 0 then lo = s else hi = s end
+        s = s - off / slope
+        if s <= lo or s >= hi then s = (lo + hi) / 2 end
+    end
+    return s / b
+end
+
+function Gather:toScreen(u, v) return self:_map(u, v, push) end
+
+-- One source with a soft core: far away as Manifold.source, but no direction is missing and the middle is smooth as well.
+local Core = {}
+Core.__index = Core
+
+function Manifold.core(cx, cy, R, m, core)
+    assert(m > 0 and m <= 1 and R > 0 and core > 0)
+    return setmetatable({ kind = "core", cx = cx, cy = cy, m = m, core = core, N = (R / core) ^ (1 - m) }, Core)
+end
+
+function Core:_f(r) return self.N * (1 + (r / self.core) ^ 2) ^ ((self.m - 1) / 2) end
+
+function Core:toSource(x, y)
+    local dx, dy = x - self.cx, y - self.cy
+    local f = self:_f(math.sqrt(dx * dx + dy * dy))
+    return self.cx + dx * f, self.cy + dy * f
+end
+
+function Core:toScreen(u, v)
+    local du, dv = u - self.cx, v - self.cy
+    local b = math.sqrt(du * du + dv * dv)
+    if b == 0 then return u, v end
+    local lo, hi = 0, b / self.N
+    while hi * self:_f(hi) < b do lo, hi = hi, 2 * hi end
+    local r = hi
+    for _ = 1, 100 do
+        local f, q = self:_f(r), (r / self.core) ^ 2
+        local off = f * r - b
+        if math.abs(off) < 1e-12 * (1 + b) then break end
+        if off < 0 then lo = r else hi = r end
+        r = r - off / (f * (1 + self.m * q) / (1 + q))
+        if r <= lo or r >= hi then r = (lo + hi) / 2 end
+    end
+    return self.cx + du * r / b, self.cy + dv * r / b
 end
 
 function Manifold.at(map, x, y)

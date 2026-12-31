@@ -116,6 +116,94 @@ for _, c in ipairs{ { key }, { { x = 0, y = 500, w = 250, h = 300 }, { x = 470, 
     print(string.format("beside: step %.3f, half step %.3f, change of slope %.4f, density %.3f, hidden %.1f of 720", jump, half, kink, map.N, hidden))
 end
 
+-- gather and core: a way back, one-to-one, no jump in place, slope or second derivative, l'Hopital in the middle
+local function smooth(name, map, W, H, mx, my, slope)
+    local worst, least = 0, math.huge
+    for x = 3, W - 3, 9 do for y = 3, H - 3, 9 do
+        local u, v = map:toSource(x, y)
+        local x2, y2 = map:toScreen(u, v)
+        worst = math.max(worst, math.abs(x2 - x), math.abs(y2 - y))
+        local h = 1e-3
+        local a, c = map:toSource(x + h, y) local a1, c1 = map:toSource(x - h, y)
+        local b, d = map:toSource(x, y + h) local b1, d1 = map:toSource(x, y - h)
+        least = math.min(least, ((a - a1) * (d - d1) - (b - b1) * (c - c1)) / 4 / h / h)
+    end end
+    ok(worst < 1e-5, name .. ": back " .. worst)
+    ok(least > 0, name .. ": one-to-one " .. least)
+    -- along many lines of the screen: the largest change of the 1st, 2nd derivative over a step halves with the step
+    local function change(h)
+        local first, second = 0, 0
+        for _, y in ipairs{ my, my + 37.3, my - 61.7, H * 0.3, H * 0.62 } do
+            local p, d1, d2
+            for x = 20, W - 20, h do
+                local u, v = map:toSource(x, y)
+                local w = u + 0.37 * v
+                local e1 = p and (w - p) / h
+                local e2 = e1 and d1 and (e1 - d1) / h
+                if e1 and d1 then first = math.max(first, math.abs(e1 - d1)) end
+                if e2 and d2 then second = math.max(second, math.abs(e2 - d2)) end
+                p, d1, d2 = w, e1, e2
+            end
+        end
+        return first, second
+    end
+    local f1, s1 = change(0.5) local f2, s2 = change(0.25)
+    ok(f2 < 0.6 * f1, name .. ": slope has no jump " .. f1 .. " " .. f2)
+    ok(s2 < 0.6 * s1, name .. ": second derivative has no jump " .. s1 .. " " .. s2)
+    local u, v = map:toSource(mx + 1e-4, my) local u0, v0 = map:toSource(mx, my)
+    ok(near((u - u0) / 1e-4, slope, slope * 0.02) and near(v, v0, 1e-6), name .. ": l'Hopital in the middle " .. (u - u0) / 1e-4)
+    return least
+end
+local function middle(a, b, len) -- the place that is 0 on the endless line
+    if a <= 0 then return 0 elseif b >= len then return len end
+    local t = math.exp((math.log(a / (len - a)) + math.log(b / (len - b))) / 2)
+    return len * t / (1 + t)
+end
+local L1, R1 = { x = 0, y = 500, w = 250, h = 300 }, { x = 470, y = 500, w = 250, h = 300 }
+for _, c in ipairs{ { "floating", { key } }, { "split", { L1, R1 } }, { "corner", { { x = 420, y = 0, w = 300, h = 250 } } }, { "docked", { { x = 0, y = 700, w = 720, h = 300 } } } } do
+    local map, k = M.gather(c[2], screen), c[2][1]
+    local wide = #c[2] == 1 and 720 or 360
+    local my = middle(k.y, k.y + k.h, 1000)
+    if c[1] == "docked" then
+        local worst = 0
+        for y = 1, 999 do
+            local u, v = map:toSource(300, y)
+            local x2, y2 = map:toScreen(u, v)
+            worst = math.max(worst, math.abs(x2 - 300), math.abs(y2 - y))
+        end
+        ok(worst < 1e-5, "docked: back")
+    elseif c[1] == "floating" then smooth(c[1], map, 720, 1000, middle(k.x, k.x + k.w, wide), my, M.EPS)
+    else
+        local worst, least = 0, math.huge
+        for x = 3, 717, 7 do for y = 3, 997, 7 do
+            local x2, y2 = map:toScreen(map:toSource(x, y))
+            worst = math.max(worst, math.abs(x2 - x), math.abs(y2 - y))
+            least = math.min(least, M.at(map, x, y).N)
+        end end
+        ok(worst < 1e-5 and least > 0, c[1] .. ": back " .. worst)
+        if c[1] == "split" then -- the seam between the halves
+            local a, b, d = map:toSource(360 - 1e-2, 650), map:toSource(360, 650), map:toSource(360 + 1e-2, 650)
+            ok(near((b - a) / 1e-2, 1, 1e-6) and near((d - b) / 1e-2, 1, 1e-6), "split: smooth where the halves meet")
+        end
+    end
+    for t = 0, 720, 60 do
+        local u, v = map:toSource(t, 1000)
+        if k.y + k.h < 1000 then ok(near(v, 1000, 1e-6), c[1] .. ": lower edge stays") end
+        u, v = map:toSource(t, 0)
+        ok(near(v, 0, 1e-6), c[1] .. ": upper edge stays")
+    end
+    local sum, all, most = 0, 0, 0
+    for x = 0.5, 719.5, 2 do for y = 0.5, 999.5, 2 do
+        local a = M.at(map, x, y)
+        if a then all = all + a.N ^ 2 * 4 if map:contains(x, y) then most = math.max(most, a.N) else sum = sum + a.N ^ 2 * 4 end end
+    end end
+    print(string.format("gather %-8s: quanta %.3f, hidden %.2f %% (covered %.1f %%), densest %.2f", c[1], all / 720000, sum / 7200,
+        (function() local s = 0 for _i, r in ipairs(c[2]) do s = s + r.w * r.h end return s / 7200 end)(), most))
+end
+smooth("core", M.core(360, 500, 300, 0.5, 60), 720, 1000, 360, 500, 5 ^ 0.5)
+local far = M.core(0, 0, 300, 0.5, 1)
+ok(near(far:toSource(90000, 0) / (300 * (90000 / 300) ^ 0.5), 1, 1e-6), "core: far away as the source")
+
 local cx, cy, mass = M.centre(4, 4, function(x, y) return (x == 0 or y == 3) and 1 or 0 end) -- an L
 ok(near(cx, (4 * 0.5 + 1.5 + 2.5 + 3.5) / 7) and near(cy, (0.5 + 1.5 + 2.5 + 4 * 3.5) / 7) and mass == 7, "centre of an L")
 ok(M.centre(3, 3, function() return 0 end) == nil, "nothing has no centre")

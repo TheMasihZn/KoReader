@@ -7,6 +7,8 @@ Items stand on whole quanta in a "source" plane; the "screen" shows its picture 
 - `["at", map, x, y]`, `["toSource", map, x, y]`, `["toScreen", map, u, v]`: map is false (flat) or `[cx, cy, R, m, cut]`,
   one source at (cx, cy); 0 < m <= 1; cut is a direction in radians. Lengths in pixels.
 - `["besideSource", shapes, screen, room, x, y]`, `["besideScreen", shapes, screen, room, u, v]`: rectangles `[x, y, w, h]` that cover the screen.
+- `["gatherSource", shapes, screen, x, y]`, `["gatherScreen", shapes, screen, u, v]`: the same rectangles, side by side.
+- `["coreSource", cx, cy, R, m, core, x, y]`, `["coreScreen", cx, cy, R, m, core, u, v]`: one source with a soft middle.
 - `["centre", rows]`: a picture as rows of ink, 0 .. 1.
 - `["ring", r, period]`: the dashes of a circle around (0, 0).
 - `["shared", places, q, least]`: places are `[u, v]`, q is the quantum.
@@ -14,7 +16,7 @@ Items stand on whole quanta in a "source" plane; the "screen" shows its picture 
 ## Output Contract
 
 Lengths in thousandths of a pixel. at: `[N, bits, leak]` in thousandths. toSource, toScreen: `[x, y]`, false in the part that is missing.
-besideSource, besideScreen: `[x, y]`. centre: `[x, y, mass]`, false for an empty picture.
+besideSource, besideScreen, gatherSource, gatherScreen, coreSource, coreScreen: `[x, y]`. centre: `[x, y, mass]`, false for an empty picture.
 ring: `[number of dashes, length of the first one]`. shared: `[whole u, whole v]`, the lines that at least `least` places stand on.
 
 ## Execution Behavior
@@ -31,6 +33,12 @@ ring: `[number of dashes, length of the first one]`. shared: `[whole u, whole v]
    U(width) = width. b(y) = s((y - top) / S) s((bottom - y) / S), S = room / 12, top and bottom moved 6 S outwards.
    u = x + b(y) (U(x) - x), v = y. Back: Newton between two bounds, because u rises with x.
 5. centre: the mean place of the pixels' middles, weighted by their ink. That point stands on the crossing, rounded to whole pixels.
+6. gather: the screen is cut half way between neighbouring shapes. In each part an axis from 0 to n with the shape at a .. b becomes endless:
+   X = (ln(t / (n - t)) - mid) / half, so that a is -1 and b is 1; a shape at the start: X = c t / (n - t) with b at 1; at the end:
+   X = -c (n - t) / t with a at -1; at both ends the axis is left alone. s = (X^6 + Y^6)^(1/6), g = e^-(s / 3)^6,
+   z = s - 2^(1/3) g / s, beta = 0.05 ln(1 + e^(z / 0.05)) + 0.01 s g. X and Y are multiplied by beta / s and brought back.
+   For s < 0.001 beta / s is 0.01, by l'Hopital. For |X| or |Y| > 12 nothing moves. Back: solve beta(s) = distance, Newton between bounds.
+7. core: both offsets from the centre times (R / core)^(1 - m) (1 + (r / core)^2)^((m - 1) / 2). Back: Newton, it rises with r.
 
 ## Rules
 
