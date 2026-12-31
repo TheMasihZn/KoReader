@@ -13,9 +13,10 @@ What run(target, sources) does, once per source folder, before any settings file
     is added. Text values that point into the source folder point into the target afterwards.
   * history.lua and settings/collection.lua: the books of both lists.
   * Every target file that gets merged is first kept as <file>.before-unify.
-  * Settings and history come first and without a limit, corridors' own too. Lost while they were saved, they come from the
-    copy beside them (.old).
-  * Files over BIG bytes (dictionaries, fonts), and all after the first AT_START bytes or AT_TIME seconds, are listed as pending; finish() copies them after start-up.
+  * Settings and history come first. Lost while they were saved, they come from the copy beside them (.old).
+  * Files over BIG bytes (dictionaries, fonts), and all after the first AT_START bytes, are listed as pending; finish() copies them after start-up.
+    After AT_TIME seconds the folders in LATER wait too, except corridors' settings and history. All else must be there at once:
+    UniOS would make a new one (permissions, lists, looks), and that would win over the user's.
 What was done is written to <target>/unified.lua, so a source is read only once. Ended in the middle, or without the settings
 (sources[source] is nil then, and the old folder has to be used once more), it goes on at the next start.
 
@@ -35,10 +36,10 @@ local SKIP_TOP = {
 }
 local WHOLE_TOP = { overrides = true, packages = true }
 local FIRST = { ["settings.reader.lua"] = 1, ["defaults.custom.lua"] = 2, ["history.lua"] = 3, settings = 4 }
+local LATER = { corridors = 10, data = 11, fonts = 12, screenshots = 13, source = 14 } -- many files, and none that UniOS makes at its start
 
---- Settings and history, of this folder or of a corridor in it: never left for later.
-local function isOwn(rel)
-    return FIRST[rel:match("[^/]+$")] ~= nil or rel:match("settings/[^/]+%.lua$") ~= nil
+local function mayWait(rel)
+    return LATER[rel:match("^[^/]+")] and not (FIRST[rel:match("[^/]+$")] or rel:find("/settings/", 1, true))
 end
 -- Keys that say what was already done to one folder's files, or where that folder is.
 local SKIP_KEYS = { gestures_alm_hold_corners = true, extra_plugin_paths = true }
@@ -278,7 +279,7 @@ local function mergeSource(fs, source, target, aliases, state)
         if sub == "" then
             table.insert(list, "settings.reader.lua")
             table.sort(list, function(a, b)
-                local x, y = FIRST[a] or 9, FIRST[b] or 9
+                local x, y = FIRST[a] or LATER[a] or 9, FIRST[b] or LATER[b] or 9
                 if x ~= y then return x < y end
                 return a < b
             end)
@@ -299,7 +300,7 @@ local function mergeSource(fs, source, target, aliases, state)
                 if name:match("%.koplugin$") or name:match("%.sdr$") or (sub == "" and WHOLE_TOP[name]) then
                     if there then
                         note("kept", rel)
-                    elseif rel:match("source/") and os.time() - began > Unify.AT_TIME then
+                    elseif mayWait(rel) and os.time() - began > Unify.AT_TIME then
                         table.insert(state.pending, { src, dst }) -- the program's own files: a hundred folders, five minutes on an emulator
                     else
                         note(mkdirs(fs, dst:match("^(.+)/")) and copyWhole(fs, src, dst) and "copied" or "failed", rel)
@@ -311,9 +312,9 @@ local function mergeSource(fs, source, target, aliases, state)
                 if mkdirs(fs, dst:match("^(.+)/")) then mergeLua(rel, merger, src, dst) else note("failed", rel) end
             elseif there or (db and not copied[db]) then
                 note("kept", rel) -- a database journal only goes along with its own database
-            elseif not db and not isOwn(rel) and not name:match("%.sqlite3?$") and ((fs.attributes(src, "size") or 0) > Unify.BIG
+            elseif not db and not name:match("%.sqlite3?$") and ((fs.attributes(src, "size") or 0) > Unify.BIG
                     or total + (fs.attributes(src, "size") or 0) > Unify.AT_START
-                    or os.time() - began > Unify.AT_TIME) then
+                    or mayWait(rel) and os.time() - began > Unify.AT_TIME) then
                 table.insert(state.pending, { src, dst })
             elseif mkdirs(fs, dst:match("^(.+)/")) and copyFile(fs, src, dst) then
                 copied[name] = true

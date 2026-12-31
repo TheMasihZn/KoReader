@@ -145,7 +145,12 @@ w("cut/koreader/settings.reader.lua.old", 'return { ["font"] = 26 }')
 check(start("cut") == root .. "/cut/Q/koreader" and dofile(root .. "/cut/Q/koreader/settings.reader.lua").font == 26, "settings from the copy beside them")
 
 -- a slow storage (time is up at once): settings, history and corridors' own settings do not wait, the program's files do
-w("late/koreader/aaa/x", "x")
+w("late/koreader/data/x", "x")
+w("late/koreader/truth.state", "t")
+w("late/koreader/settings/filePermissions.tsv", "p")
+w("late/koreader/held/list.tsv", "h")
+w("late/koreader/corridors/c/settings/theme.json", "j")
+w("late/koreader/corridors/c/Q/docs/a.md", "a")
 w("late/koreader/settings.reader.lua", 'return { ["font"] = 27 }')
 w("late/koreader/settings/gestures.lua", 'return { ["g"] = 1 }')
 w("late/koreader/corridors/c/settings.reader.lua", 'return { ["font"] = 12 }')
@@ -157,8 +162,10 @@ start("late")
 local late = root .. "/late/Q/koreader"
 check(dofile(late .. "/settings.reader.lua").font == 27 and dofile(late .. "/settings/gestures.lua").g == 1
     and dofile(late .. "/corridors/c/settings.reader.lua").font == 12 and dofile(late .. "/corridors/c/settings/a.lua").a == 1, "slow storage: all settings at once")
-check(not r("late/Q/koreader/source/plugins/p.koplugin/main.lua") and not r("late/Q/koreader/aaa/x"), "the rest later")
-check(U.finish(late, lfs) == 2 and r("late/Q/koreader/source/plugins/p.koplugin/main.lua") == "main" and r("late/Q/koreader/aaa/x") == "x", "also a whole folder")
+check(r("late/Q/koreader/truth.state") == "t" and r("late/Q/koreader/settings/filePermissions.tsv") == "p" and r("late/Q/koreader/held/list.tsv") == "h"
+    and r("late/Q/koreader/corridors/c/settings/theme.json") == "j", "and all that UniOS would make anew")
+check(not r("late/Q/koreader/source/plugins/p.koplugin/main.lua") and not r("late/Q/koreader/corridors/c/Q/docs/a.md") and not r("late/Q/koreader/data/x"), "the rest later")
+check(U.finish(late, lfs) == 3 and r("late/Q/koreader/source/plugins/p.koplugin/main.lua") == "main" and r("late/Q/koreader/data/x") == "x", "also a whole folder")
 U.AT_TIME = at_time
 
 -- UniOS ended in the middle of the copy, at every single file: the settings are the first thing there, and the next start ends the work
