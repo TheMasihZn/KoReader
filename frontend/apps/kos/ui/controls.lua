@@ -109,6 +109,8 @@ end
 -- control's corner; c = { spec =, w =, h =, zoom = 0…3, … } lives as long as the panel.
 local KIND = {}
 
+-- between words of one line: a word never touches the next, whatever the padding is
+local WORD = 8
 local function dp(n) return Style.dp(n) end
 
 local function fine(n) return Style.fine(n) end -- parts of a drawing
@@ -352,8 +354,6 @@ KIND.color = {
 
 local PAD = { { "1", "2", "3", "4", "5", "6", "⌫" }, { "7", "8", "9", "0", ".", "−", "✓" } }
 
--- between words of one line: a word never touches the next, whatever the padding is
-local WORD = 8
 local function unitGap(s) return s.unit == "°" and 0 or Style.size(4) end
 
 local Panel
@@ -508,6 +508,9 @@ local function class()
         step()
     end
 
+    --- Inside a page with a margin it moves that much, so that its cells are those of the grid. What one touches moves too.
+    local function shift(self) return require("apps/kos/ui/grid").near(self.dimen.x) - self.dimen.x end
+
     --- The value of control c was set for good: it glows once.
     function Panel:confirm(c)
         Motion.pulse(function()
@@ -526,9 +529,6 @@ local function class()
         if self.changed then self.changed(c.spec.key, v) end
         self:repaint()
     end
-
-    --- Inside a page with a margin it moves that much, so that its cells are those of the grid. What one touches moves too.
-    local function shift(self) return require("apps/kos/ui/grid").near(self.dimen.x) - self.dimen.x end
 
     function Panel:draw(p)
         local col = p.c

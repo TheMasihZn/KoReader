@@ -246,6 +246,8 @@ if type(filemanagerutil.openFile) == "function" and not filemanagerutil._appinst
     end
 end
 
+local function qRoot() return require("apps/kos/qfractal").here() end
+
 --- Guides in <koreader>/doc/guides are copied into Q/docs at every start (only when changed),
 -- so the documentation of each update is in Q, on every device, ready to be read.
 local function guidesToQ()
@@ -298,8 +300,6 @@ function AppInstaller:init()
         end)
     end
 end
-
-local function qRoot() return require("apps/kos/qfractal").here() end
 
 --- Opens a web micro-app from Q/microapps through the local micro-app server (Colab AI plugin).
 function AppInstaller.openMicroApp(name)
