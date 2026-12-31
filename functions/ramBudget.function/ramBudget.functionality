@@ -1,0 +1,30 @@
+# Function: ramBudget.function
+
+## Input Contract
+
+Either share: M, R, K, A in bytes: all memory, what the device and other programs hold, the formulas once, the room to work in.
+Or plane: W, H, w, h in pixels: the screen, and one sheet at normal size.
+
+## Output Contract
+
+share: the usable part of the memory, 1 - (R + K + A) / M, four decimals.
+plane: 4 (W + 3w)(H + 3h), more pixels than all pictures of the plane together ever need.
+
+## Execution Behavior
+
+1. A = two frames of the screen and one program that is awake: only what is touched moves.
+2. What is left divided by the size of one last state is how many fit.
+3. A sheet keeps its picture, in each direction by itself, at the least power of two as fine as the largest scale within it. Less than a pixel: nothing.
+   The full picture stays on the disk and is read again when the sheet comes nearer.
+
+## Rules
+
+- The bound holds only where the scale is at most 1 and falls away from the middle, and the lens is not used.
+- Measured 2026-12-31 on a computer, median of 54 programs: awake 36.4 MB, picture 3.92 MB, packed 57 kB, numbers of a simulation at most 5 kB
+  (7 simulations). At least 92 % of the Lua memory of a sandbox is what every sandbox loads again: formulas are not yet held once.
+- Necessary on 8 GiB: 14 MB of source, 20 MB of frames, 36 MB awake: 99.2 % usable. Today about 30 % (2.8 GB free by an owner's word, not measured).
+- Rule 3 is not built: the wall halves far pictures once, and only when memory is short.
+
+## Translate
+
+Read M and what is free from the device (/proc/meminfo: MemTotal, MemAvailable); never write a number of a phone into the code.
