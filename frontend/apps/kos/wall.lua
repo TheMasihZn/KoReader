@@ -2152,6 +2152,8 @@ function Wall:_paint()
         elseif it and (it.app or it.page or not sheet) then
             local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
             local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
+            local o = sheet and self:_rect(at.id) -- where its line stands, also where the table bends around the ball
+            if o then x0, y0, x1, y1 = o.x, o.y, o.x + o.w, o.y + o.h - q * o.k end
             local icon = rung(0.55 * min(x1 - x0, y1 - y0))
             self:_icon(p, it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon)
         end
