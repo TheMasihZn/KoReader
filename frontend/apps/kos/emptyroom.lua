@@ -128,6 +128,7 @@ function Room.send(event)
     if not ok then error(used, 0) end
     if used then return true end
     local ges = event.handler == "onGesture" and event.args[1]
+    if ges and ges.span then return false end -- two fingers: the table's (masih, 2026-12-31 19:23)
     if not ges or ges.ges ~= "pan" and ges.ges ~= "swipe" then return true end
     if ges.ges == "swipe" then return false end
     local at = ges.start_pos or ges.pos -- a quick one ends as a swipe: is somebody waiting for that?
