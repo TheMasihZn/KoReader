@@ -48,8 +48,8 @@ local det=Dev.input.gesture_detector
 local function fingers(k,id) local t={} for i,p in ipairs(k) do t[i]={slot=i-1,id=id or i,x=p[1],y=p[2],timev=time.now()} end det:feedEvent(t) end
 local function three(cx,cy,r1,r2) for i=0,5 do local r=r1+(r2-r1)*i/5 fingers{{cx-r,cy},{cx+r,cy-r/2},{cx,cy+r}} end fingers({{cx-r2,cy},{cx+r2,cy},{cx,cy+r2}},-1) end
 add(function() D=open("formulas",{place="float"}) local r=D.rect:copy() g("pan",{r.x+r.w+60,r.y+r.h/2},{r.x+r.w+5,r.y+r.h/2}) g("pan_release",{r.x+r.w+60,r.y+r.h/2}) check(D.rect.w>=r.w+50,"right edge from just outside "..D.rect.w-r.w)
- r=D.rect:copy() g("pan",{r.x+r.w/2,r.y+30},{r.x+r.w/2,r.y-6}) g("pan_release",{r.x+r.w/2,r.y+30}) check(D.rect.h<=r.h-30,"top edge") end)
-add(function() local r=D.rect:copy() three(r.x+r.w/2,r.y+r.h/2,150,100) check(D.rect.w<r.w*0.75 and D.rect.w>r.w*0.6 or D.rect.w==ws().min_size,"pinch float "..r.w.."->"..D.rect.w) check(not ws():_dragging(),"done") shot("pinched") end)
+ r=D.rect:copy() local down=math.max(30,require("apps/kos/ui/quantum").rows(1)) g("pan",{r.x+r.w/2,r.y+down},{r.x+r.w/2,r.y-6}) g("pan_release",{r.x+r.w/2,r.y+down}) check(D.rect.h<=r.h-30,"top edge") end)
+add(function() local r=D.rect:copy() three(r.x+r.w/2,r.y+r.h/2,150,100) check(D.rect.w<r.w*0.75 and D.rect.w>=r.w*0.6 or D.rect.w==ws().min_size,"pinch float "..r.w.."->"..D.rect.w) check(not ws():_dragging(),"done") shot("pinched") end)
 add(function() W.minimize(D) local r=A.rect:copy() three(r.x+r.w/2,r.y+r.h/2,100,130) check(A.rect.w>r.w*1.15 or A.rect.h>r.h*1.15,"spread dock "..r.w.."->"..A.rect.w) end)
 add(function() local r=C.rect:copy() three(r.x+r.w/2,r.y+r.h/2,150,90) check(C.place=="float" and C.rect.w<r.w*0.8,"pinch centre floats") end)
 -- fold: another screen size

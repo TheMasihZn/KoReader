@@ -203,7 +203,10 @@ function MovableContainer:paintTo(bb, x, y)
     if not self._moving and not self._touch_pre_pan_was_inside and require("apps/kos/winstyle").enabled() then -- UniOS: every window stands on the grid
         local Grid, border = require("apps/kos/ui/grid"), self[1].bordersize or 0
         self.dimen.x = Grid.stand(self.dimen.x, self.dimen.w, border, Screen:getWidth())
-        self.dimen.y = Grid.stand(self.dimen.y, self.dimen.h, border, Screen:getHeight())
+        local low = require("apps/kos/ui/fit").area().h -- what stood above the bar stays above it
+        if self.dimen.y + self.dimen.h > low + 2 * border then low = Screen:getHeight() end
+        self.dimen.y = Grid.stand(self.dimen.y, self.dimen.h, border, low)
+        self._seen_x, self._seen_y = self.dimen.x - x, self.dimen.y - y
     end
 
     if self.alpha then
@@ -246,8 +249,10 @@ end
 function MovableContainer:_moveBy(dx, dy, restrict_to_screen)
     logger.dbg("MovableContainer:_moveBy:", dx, dy)
     if dx and dy then
-        self._moved_offset_x = self._moved_offset_x + Math.round(dx)
-        self._moved_offset_y = self._moved_offset_y + Math.round(dy)
+        -- moved from where it is seen, on the grid
+        self._moved_offset_x = (self._seen_x or self._moved_offset_x) + Math.round(dx)
+        self._moved_offset_y = (self._seen_y or self._moved_offset_y) + Math.round(dy)
+        self._seen_x, self._seen_y = nil, nil
         if restrict_to_screen then
             local screen_w, screen_h = Screen:getWidth(), Screen:getHeight()
             if self._orig_x + self._moved_offset_x < 0 then

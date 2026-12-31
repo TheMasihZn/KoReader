@@ -56,13 +56,13 @@ off(nil)
 local d = dialog.movable.dimen
 local inside = 0 -- without the column of its own icons
 pw, gw = ffi.cast("int32_t *", with.data), ffi.cast("int32_t *", without.data)
-for y = d.y + 3, d.y + d.h - 4 do for x = d.x + 40, d.x + d.w - 4 do if pw[y * stride + x] ~= gw[y * stride + x] then inside = inside + 1 end end end
+for y = d.y + 3, d.y + d.h - 4 do for x = d.x + require("apps/kos/ui/quantum").rows(1), d.x + d.w - 4 do if pw[y * stride + x] ~= gw[y * stride + x] then inside = inside + 1 end end end
 check(inside == 0, inside .. " pixels of the page's lines in a dialog")
 with:free() without:free()
 UIManager:close(dialog)
 
 -- a bent page: the lines go through the same map as the things, without a break
-local map = require("apps/kos/ui/manifold").gather({ { x = math.floor(w * 0.3), y = math.floor(h * 0.4), w = math.floor(w * 0.4), h = math.floor(h * 0.2) } }, { x = 0, y = 0, w = w, h = h })
+local map = require("apps/kos/ui/manifold").soft({ { x = math.floor(w * 0.3), y = math.floor(h * 0.4), w = math.floor(w * 0.4), h = math.floor(h * 0.2) } }, { x = 0, y = 0, w = w, h = h })
 check(map, "a map")
 local own = Grid.map
 Grid.map = function() return map end

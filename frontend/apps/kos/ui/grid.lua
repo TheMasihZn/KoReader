@@ -124,8 +124,7 @@ function Grid.seat(map, x, y, size)
     if not map then return x, y, size end
     local sx, sy = map:toScreen(x, y)
     if not sx then return nil end
-    local here = require("apps/kos/ui/manifold").at(map, sx, sy)
-    return sx, sy, here and math.min(size, size / here.N) or size -- never larger than on the flat page (masih, 2026-12-31)
+    return sx, sy, size * require("apps/kos/ui/manifold").scale(map, x, y, size) -- never larger than on the flat page (masih, 2026-12-31)
 end
 
 local kept = {}

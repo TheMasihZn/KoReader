@@ -569,11 +569,13 @@ function Workspace:_pushAside(pane)
     if #others == 0 then return end
     local new, places = DockLayout.makeRoom(self:area(), taken, pane.float_want, Size.line.thick, self.min_size)
     if not new then return end
-    pane.float_want, pane.pushed = new, {}
+    local area = self:area()
+    local function lines(r) return Grid.rect(r, area.w, area.h, true) end -- windows side by side meet on one line
+    pane.float_want, pane.pushed = lines(new), {}
     for i, p in ipairs(others) do
         if places[i] ~= taken[i] then
-            pane.pushed[#pane.pushed + 1] = { pane = p, from = p.float_want, to = places[i] }
-            p.float_want = places[i]
+            pane.pushed[#pane.pushed + 1] = { pane = p, from = p.float_want, to = lines(places[i]) }
+            p.float_want = pane.pushed[#pane.pushed].to
         end
     end
 end
@@ -2273,7 +2275,7 @@ function Workspace:spread()
         require("apps/kos/windows").barAtBottom())
     for i, p in ipairs(all) do
         self:_release(p)
-        p.float_want, p.fit = places[i], nil
+        p.float_want, p.fit = Grid.rect(places[i], self:area().w, self:area().h, true), nil
         self:_attach(p, "float")
     end
 end

@@ -38,10 +38,9 @@ local function run(check)
 
     -- on a bent page a thing is as much smaller as the quantum at its place
     local M = require("apps/kos/ui/manifold")
-    local map = M.gather({ { x = 200, y = 700, w = 300, h = 300 } }, { x = 0, y = 0, w = 720, h = 1700 })
+    local map = M.soft({ { x = 200, y = 700, w = 300, h = 300 } }, { x = 0, y = 0, w = 720, h = 1700 })
     local x, y, size = Grid.seat(map, 360, 640, 30)
-    local N = M.at(map, x, y).N
-    check(size < 30 and math.abs(size * N - 30) < 1e-6, "the size follows the quantum: " .. tostring(size))
+    check(size < 30 and size == 30 * M.scale(map, 360, 640, 30) and y ~= 640, "the size follows the quantum: " .. tostring(size))
     local _, _, same = Grid.seat(nil, 360, 640, 30)
     check(same == 30, "on a flat page nothing changes")
 end

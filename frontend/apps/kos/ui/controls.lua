@@ -291,7 +291,7 @@ KIND.loop = {
     size = function(panel, s)
         local w = s.presets and panel:measure(_("My value")) or 0
         for _i, o in ipairs(s.options or s.presets) do w = math.max(w, panel:measure(tostring(s.presets and o[1] or o))) end
-        return w + dp(8), 3 * dp(22)
+        return w, 3 * dp(22)
     end,
     draw = function(panel, p, c, x, y, w)
         local names, at = entries(panel, c)
@@ -302,7 +302,7 @@ KIND.loop = {
             local d = i - pos
             local a = 1 - math.abs(d) * 0.62
             if a > 0 then
-                p:text(names[(i - 1) % n + 1], x + dp(4), math.floor(y + row + d * row), w, faded(col.text, col.card, a), { size = SIZE, middle = row })
+                p:text(names[(i - 1) % n + 1], x, math.floor(y + row + d * row), w, faded(col.text, col.card, a), { size = SIZE, middle = row })
             end
         end
     end,

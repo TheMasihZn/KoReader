@@ -41,7 +41,7 @@ local function whole(when)
     local d = require("ui/widget/buttondialog"):new{ buttons = rows }
     check(d.buttontable:getSize().h == 3 * q, when .. ": three lines of a menu are three quanta: " .. d.buttontable:getSize().h .. " of " .. q)
     d:free()
-    check(require("apps/kos/navbar").height() == 2 * q, when .. ": the bar is two quanta: messages and ALM, the buttons")
+    check(require("apps/kos/navbar").height() == 2 * q + Screen:getHeight() % q, when .. ": the bar is two quanta, messages and ALM, the buttons, and what is left below the last line of the grid")
 end
 local rows_before, half
 local STEP = Quantum.px()

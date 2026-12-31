@@ -83,7 +83,8 @@ function WinTitleBar:init()
     self:_build()
 end
 
-function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
+--- `over`: pixels at its right that a finger hits too, up to the window's edge.
+function WinTitleBar:_button(icon, callback, hold, size_dp, over, active)
     local size = Quantum.size(size_dp or ICON_DP)
     local w = Quantum.rows(1)
     local opts = {
@@ -92,7 +93,7 @@ function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
         height = size,
         padding = 0,
         padding_left = math.floor((w - size) / 2),
-        padding_right = w - size - math.floor((w - size) / 2),
+        padding_right = w - size - math.floor((w - size) / 2) + (over or 0),
         padding_top = math.floor((self.bar_h - size) / 2),
         padding_bottom = self.bar_h - size - math.floor((self.bar_h - size) / 2),
         allow_flash = false,
@@ -122,21 +123,20 @@ function WinTitleBar:_build()
         left_w = left_w + button_w
     end
     -- a button without a callback is left out, and the title gets its space
-    local right, cell_dp = {}, BUTTON_DP
+    local right = {}
     local elsewhere = WinTitleBar.caption_elsewhere
     if self.bottom or not (elsewhere and elsewhere(self.show_parent)) then
         local has = {}
         for _, name in ipairs(Style.CAPTION) do has[name] = self["on_" .. name] ~= nil end
         local dp100 = Screen:scaleBySize(100)
-        local names
-        names, cell_dp = Style.captionPlan(math.floor((self.width - left_w) * 100 / dp100), has)
-        for _, name in ipairs(names) do
+        local names = Style.captionPlan(math.floor((self.width - left_w) * 100 / dp100), has)
+        for i, name in ipairs(names) do
             local icon = name == "maximize" and self.maximized and "restore" or name
             if name == "float" and self.floating then icon = "dock" end -- the same button puts the window back
             icon = Style.CAPTION_ICON[icon] or icon
             if name == "full" and self.full then icon = "unfull" end
             local active = name == "split" and self.split
-            right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, cell_dp, active)
+            right[#right + 1] = self:_button("kos.win." .. icon, self["on_" .. name], nil, nil, i == #names and full_w - self.width, active)
         end
     end
     self.buttons = { self.left_button }

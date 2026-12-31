@@ -703,18 +703,17 @@ function Style.textField(frame, input)
     function frame:paintTo(bb, x, y)
         local border = self.bordersize
         self.bordersize = 0 -- KOReader's own black border; the space for it stays
-        self._padding_left, self._padding_top = self._padding_left + border, self._padding_top + border
+        self.padding = self.padding + border -- so what is inside stays where it is
         local size = self:getSize()
         local c, one = Style.palette(Style.dark()), math.max(1, Style.dp(1))
         local m = self.margin
-        local fx, fy, fw, fh, r = x + m, y + m, size.w + 2 * border - 2 * m, size.h + 2 * border - 2 * m, Style.size(4)
+        local fx, fy, fw, fh, r = x + m, y + m, size.w - 2 * m, size.h - 2 * m, Style.size(4)
         local round = require("apps/kos/material").paintRoundedRect
         local white = require("ffi/blitbuffer").COLOR_WHITE -- what the text itself is painted on
         round(bb, fx, fy, fw, fh, r, white)
         paint(self, bb, x, y)
         self.bordersize = border
-        self._padding_left, self._padding_top = self._padding_left - border, self._padding_top - border
-        if self.dimen then self.dimen.w, self.dimen.h = size.w + 2 * border, size.h + 2 * border end
+        self.padding = self.padding - border
         local line = input.focused and 2 * one or one
         bb:paintRectRGB32(fx + r, fy + fh - line, fw - 2 * r, line, Style.color(input.focused and c.accent or c.pill))
     end
