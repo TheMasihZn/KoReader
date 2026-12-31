@@ -19,7 +19,7 @@ The cases say where the program runs: "sandbox", or "mother" when it holds somet
    change in the mother reaches it at its next start, unless the sandbox has its own value.
 3. One door between the two, for packed plain values only. No object of one is ever seen by the other.
 4. The mother gives it turns: what it scheduled runs, what changed is painted into its picture, the window shows that part. With nothing
-   to do it gets no turn. Asleep (out of sight) it does not paint.
+   to do it is only that picture, for ever: no turn, no painting, until a touch or a time it set itself. Out of sight it does not paint.
 5. The mother has the devices. Keyboard, clipboard, links, sharing and Android's intents are asked of her through the door.
 6. An error ends at the door and is written to the log. A call without an answer for 15 seconds is ended with an error.
 7. A sandbox starts sandboxes the same way; what it asks of its mother goes on outwards.
