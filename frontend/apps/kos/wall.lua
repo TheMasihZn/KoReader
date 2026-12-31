@@ -128,9 +128,10 @@ function Wall:_step()
     if #self.steps > STEPS then table.remove(self.steps, 1) end
 end
 
-function Wall:back()
+function Wall:back(now)
+    if #self.steps == 0 then return false end
+    if not now and not self.over then return self:_away(function() return self:back(true) end) end
     local was = table.remove(self.steps)
-    if not was then return false end
     self.place, self.pins, self.lens = was.place, was.pins, was.lens
     local by = {}
     for _i, p in ipairs(was.sheets) do by[p.id] = p end
@@ -599,6 +600,11 @@ function Wall:_showControl(it)
     return p
 end
 
+local function atHome(s)
+    if s.own then return s:ask("home") end
+    return s:run(function() return require("apps/kos/startpage").inFront() end)
+end
+
 local GLIDE, GROW = 0.18, 0.18 -- seconds
 
 --- The place of an icon comes to the middle; there it grows, cell by cell, to the room that its program needs, and at each step the others
@@ -653,6 +659,100 @@ function Wall:_grown()
     done()
 end
 
+--- masih, 2026-12-31 19:07: back, closing and the way to the overview do not glide and do not jump, they zoom out. What is seen now is kept as
+-- a picture, `change` does what it does at once, and the picture shrinks to where the same piece of the table lies after it, as long as an icon
+-- takes to grow. `from`: the piece of the screen, nil: all of it; `to()`: where it goes, x, y, w, h.
+function Wall:_shrink(from, to, change)
+    self:_still()
+    local own = self.full and self.live[self.full]
+    local seen, dx, dy = self.canvas, 0, 0
+    if own then
+        if own.bb and not own.ended and not atHome(own) then seen = own.bb else seen, dx, dy = Screen.bb, self.dimen.x, self.dimen.y end
+    end
+    from = from or { x = 0, y = 0, w = self.dimen.w, h = self.dimen.h }
+    local x, y = max(0, floor(from.x)), max(0, floor(from.y))
+    local w = seen and min(floor(from.x + from.w), self.dimen.w, seen:getWidth() - dx) - x or 0
+    local h = seen and min(floor(from.y + from.h), self.dimen.h, seen:getHeight() - dy) - y or 0
+    if self.gone or w < 8 or h < 8 or Device:hasEinkScreen() or Wall.inFront() ~= self then return change() end
+    local bb = BB.new(w, h, seen:getType())
+    bb:setInverse(seen:getInverse())
+    bb:blitFrom(seen, 0, 0, dx + x, dy + y, w, h)
+    if seen == self.canvas then -- the controls stay where they are
+        local c = Style.painter(bb, 0, 0)
+        self:_ballRows(function(bx, by, n) c:rect(bx - x, by - y, n, 1, c.c.card) end)
+    end
+    local z = { bb = bb, x = x, y = y, w = w, h = h }
+    self.zooming = z
+    local out = change()
+    local a, b, c, d = to()
+    if self.zooming ~= z then return out end
+    if not a or c >= w then self:_still() return out end -- it would not get smaller
+    z.to = { x = a, y = b, w = max(1, c), h = max(1, d) }
+    local function frame()
+        if self.gone or self.zooming ~= z then return end
+        if z.start and require("ui/time").to_s(require("ui/time").now() - z.start) >= GROW then return self:_still() end
+        UIManager:setDirty(self.window.moved_to or self.window, "ui")
+        UIManager:nextTick(frame)
+    end
+    frame()
+    return out
+end
+
+--- One picture of it. The time starts with the first one: before it the table itself had to be painted.
+function Wall:_paintShrink(bb, x, y)
+    local z, time = self.zooming, require("ui/time")
+    if not z.to then return end
+    z.start = z.start or time.now()
+    local k = require("apps/kos/ui/motion").cross(time.to_s(time.now() - z.start), GROW)
+    local w = max(1, floor(z.w + k * (z.to.w - z.w) + 0.5)) -- one scale for both ways: nothing in it is deformed
+    local h = max(1, floor(z.h * w / z.w + 0.5))
+    local small = w == z.w and z.bb or require("ffi/mupdf").scaleBlitBuffer(z.bb, w, h)
+    small:setInverse(z.bb:getInverse())
+    local left, top = floor(z.x + k * (z.to.x - z.x) + 0.5), floor(z.y + k * (z.to.y - z.y) + 0.5)
+    h = min(h, max(1, floor(z.h + k * (z.to.h - z.h) + 0.5)))
+    local cx, cy = max(0, -left), max(0, -top)
+    w, h = min(w, self.dimen.w - left) - cx, min(h, self.dimen.h - top) - cy
+    if w > 0 and h > 0 then bb:blitFrom(small, x + left + cx, y + top + cy, cx, cy, w, h) end
+    if small ~= z.bb then small:free() end
+    if self.over then bb:blitFrom(self.canvas, x, y, 0, 0, self.W, self:_top()) end
+    self:_ballRows(function(bx, by, n) bb:blitFrom(self.canvas, x + bx, y + by, bx, by, n, 1) end)
+end
+
+--- The rows of pixels under the balls of controls.
+function Wall:_ballRows(fn)
+    for _i, o in ipairs(self.corners or {}) do
+        for i = 0, min(floor(o.r), o.y) - 1 do
+            local n = floor(math.sqrt(o.r ^ 2 - i ^ 2))
+            fn(o.side == "left" and 0 or max(0, o.x - n), o.y - i - 1, n)
+        end
+    end
+end
+
+--- It is there, or somebody touched the table: at rest.
+function Wall:_still()
+    local z = self.zooming
+    if not z then return end
+    self.zooming = nil
+    z.bb:free()
+    if not self.gone then UIManager:setDirty(self.window.moved_to or self.window, "ui") end
+end
+
+--- Where a piece of the table around s, t is seen now; `flat`: a whole page, which the bend around the ball must not push aside.
+function Wall:_seenAt(s, t, w, h, flat)
+    local ds, dt, v = wrap(s - self.s, self.wall.S), wrap(t - self.t, self.wall.T), self.view
+    local to = flat and function(a, b) return v.cx + v.X.x(a), v.cy + v.Y.x(b) end or v.to
+    local x0, y0 = to(ds - w / 2, dt - h / 2)
+    local x1, y1 = to(ds + w / 2, dt + h / 2)
+    return x0, y0, x1 - x0, y1 - y0
+end
+
+--- `change` leads away from where one stands: the page that was seen shrinks to its place on the table. `same`: one stands where one stood,
+-- only the table is another one.
+function Wall:_away(change, same)
+    local s, t, W, H = self.s, self.t, self.W, self.H
+    return self:_shrink(nil, function() return self:_seenAt(same and self.s or s, same and self.t or t, W, H, true) end, change)
+end
+
 --- The sheet of a page (apps/kos/wallpages.lua), in the place of its icon.
 function Wall:_page(it, c, r)
     for _i, p in ipairs(self.sheets) do if p.page == it.page then return p end end
@@ -671,7 +771,7 @@ function Wall:allPages()
         list[#list + 1] = o
     end end
     self:_step()
-    if open == #list then for _i, o in ipairs(list) do self:close(o.p, true) end return end
+    if open == #list then for _i, o in ipairs(list) do self:close(o.p, true, true) end return end
     self.over, self.lens = true, nil
     local k, i, turn = math.ceil(math.sqrt(#list)), 0, {}
     local c, r = max(0, floor(self.s / self.wall.cw + 0.5) - k), max(0, floor(self.t / self.wall.ch + 0.5) - math.ceil(#list / k))
@@ -720,17 +820,13 @@ end
 
 ---------------------------------------------------------------- the three levels
 
-local function atHome(s)
-    if s.own then return s:ask("home") end
-    return s:run(function() return require("apps/kos/startpage").inFront() end)
-end
-
 --- A program reaches the four corners of the screen; nothing of it starts anew, only its room is larger.
 function Wall:snap(p)
     if type(p) ~= "table" then return end -- it opened outside the table
     if p.kind and not p.page then return self:ahead(p) end
     if self.full and self.full ~= p.id then self:detach(true) end
     if self.growth then self:_grown() end
+    self:_still()
     self.last, self.full, self.hand, self.moving, self.voids = p.id, p.id, nil, nil, nil
     self:_wake(p)
     self:_save()
@@ -738,8 +834,14 @@ function Wall:snap(p)
 end
 
 --- It comes off the screen and lies on the table again, where it goes on: there it is itself as long as it is open, never an icon.
-function Wall:detach(quiet)
+function Wall:detach(quiet, now)
     local p = self.full and self:sheet(self.full)
+    if p and not quiet and not now then
+        return self:_shrink(nil, function()
+            local o = self:_rect(p.id)
+            if o then return o.x, o.y, p.w * p.zoom * o.k, p.h * p.zoom * o.k end
+        end, function() return self:detach(nil, true) end)
+    end
     self.full, self.voids = nil, nil
     if self.voidTimer then UIManager:unschedule(self.voidTimer) self.voidTimer = nil end
     if not p then return end
@@ -777,8 +879,10 @@ end
 function Wall:out()
     if self.full then return self:detach() end
     if self.over then return end
-    self.over, self.lens = true, nil
-    self:_changed()
+    self:_away(function()
+        self.over, self.lens = true, nil
+        self:_changed()
+    end, true)
 end
 
 function Wall:deeper()
@@ -907,7 +1011,7 @@ local function unsaved(s, go)
     return true
 end
 
-function Wall:close(p, sure)
+function Wall:close(p, sure, quick)
     local s = self.live[p.id]
     local function gone()
         self.live[p.id] = nil
@@ -919,14 +1023,32 @@ function Wall:close(p, sure)
         if p.kind == "widget" or p.page then require("apps/kos/wallwidget").close(p, true) end
         if self.last == p.id then self.last = nil end
         if self.pointer and self.pointer.id == p.id then self.pointer = nil end
-        for j = #self.sheets, 1, -1 do if self.sheets[j].attach == p.id then self:close(self.sheets[j]) end end
+        for j = #self.sheets, 1, -1 do if self.sheets[j].attach == p.id then self:close(self.sheets[j], nil, true) end end
         if self.place.sheet == p.id then self.place = { col = floor(self.s / self.wall.cw), dx = self.s % self.wall.cw, t = self.place.t } end
         self:_changed()
     end
-    if not s then return gone() end
-    if not sure and unsaved(s, function() self:close(p, true) end) then return end
-    s:finish()
-    gone()
+    if s and not sure and unsaved(s, function() self:close(p, true) end) then return end
+    local function go()
+        if s then s:finish() end
+        gone()
+    end
+    if quick or self.full and self.full ~= p.id then return go() end
+    local from
+    if self.full ~= p.id then
+        from = self:_rect(p.id)
+        if not from then
+            from = self:_where(p)
+            from.x, from.y = from.x - self.dimen.x, from.y - self.dimen.y
+        end
+    end
+    local at = self.by[p.id]
+    self:_shrink(from, function() -- into its icon, which stands in its place again; without one, into the place where it was
+        local _it, i = self:_item(p)
+        local s1, t1 = nil, nil
+        if i then s1, t1 = self.wall:place(i) end
+        if not s1 then s1, t1 = at and at.s or self.s, at and at.t or self.t end
+        return self:_seenAt(s1, t1, self.wall.cw, self.wall.ch)
+    end, go)
 end
 
 --- Another program in the same place.
@@ -1863,7 +1985,9 @@ function Wall:_paintFull(bb, x, y)
     if not atHome(s) then p.opened = true
     elseif p.opened then -- its last window was closed
         p.opened = nil
+        -- what it showed last stays until then
         UIManager:nextTick(function() if not self.gone and self:sheet(p.id) then self:close(p, true) end end)
+        return true
     end
     bb:blitFrom(s.bb, x, y, 0, 0, min(W, s.w), min(H, s.h))
     if d then
@@ -1993,6 +2117,7 @@ function Wall:paintTo(bb, x, y)
         self:_paint()
     end
     bb:blitFrom(self.canvas, x, y, 0, 0, self.dimen.w, self.dimen.h)
+    if self.zooming then self:_paintShrink(bb, x, y) end
 end
 
 function Wall:_free()
@@ -2185,6 +2310,7 @@ end
 
 function Wall:_gesture(ges)
     if self.growth then self:_grown() end
+    self:_still() -- a touch ends it at once
     local pos = ges.start_pos or ges.pos
     if not pos then return false end
     local ox, oy = self.dimen.x, self.dimen.y
@@ -2479,6 +2605,7 @@ function Wall:leave()
     if self.full then self:detach(true) end
     self:_save()
     self.gone = true
+    self:_still()
     if self.resting then UIManager:unschedule(self.resting) end
     if self.mapTimer then UIManager:unschedule(self.mapTimer) end
     if self.inKeyboard then require("apps/kos/gappad").above = nil end
