@@ -4,7 +4,8 @@ What runs, drawn on the one grid: every task is a body, its area = its share of 
 
     TaskSpace:new{ width =, height =, tasks = { { name =, share = 0 to 100, callback = }, … } }
 
-A static picture: it is computed only when a share has changed by a whole percent, otherwise the same dots are painted again.
+A static picture: it is computed only when a task came or went or its share moved by more than NEWS points, otherwise the same dots are painted
+again. The bodies are there at once; the bent grid, 0.1 to 0.3 s of work, follows after the first picture and is never made for a page nobody sees.
 ]]
 local Blitbuffer = require("ffi/blitbuffer")
 local Font = require("ui/font")
@@ -14,37 +15,41 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local Manifold = require("apps/kos/ui/manifold")
 local Quantum = require("apps/kos/ui/quantum")
 local TextWidget = require("ui/widget/textwidget")
+local UIManager = require("ui/uimanager")
 
 local TaskSpace = InputContainer:extend{ width = nil, height = nil, tasks = nil }
 
-local kept -- { key =, circles =, dots = }: the last picture
+local NEWS = 2
+local kept -- { key =, shares =, room =, circles =, edges =, dots = }: the last picture; dots = nil: the grid is not made yet
+
+-- everything is drawn in dots: the edges of the bodies, then the grid where four of its cells meet
+local function grid(k)
+    local D, q, dots, shapes = Quantum.scale(9), k.q, { unpack(k.edges) }, {}
+    for _i, c in pairs(k.circles) do shapes[#shapes + 1] = c end
+    local map = Manifold.soft(shapes, k.room, nil, math.max(20, math.floor(k.room.w / Quantum.scale(5))))
+    for _i, p in ipairs(map:crossings(q)) do if map:contains(p[1], p[2]) then dots[#dots + 1] = p end end
+    k.dots = Manifold.dots(dots, D)
+end
 
 function TaskSpace:init()
     local q = Quantum.rows(1)
     local w, h = self.width, math.max(2 * q, math.floor(self.height / q) * q)
     self.dimen = Geom:new{ x = 0, y = 0, w = w, h = h }
     local shares, key = {}, { w, h, q }
-    for i, t in ipairs(self.tasks) do
-        shares[i] = math.floor(t.share + 0.5) / 100
-        key[#key + 1] = t.name .. "=" .. shares[i]
-    end
+    for i, t in ipairs(self.tasks) do shares[i], key[i + 3] = math.floor(t.share + 0.5) / 100, t.name end
     key = table.concat(key, "|")
-    if not kept or kept.key ~= key then
+    local same = kept and kept.key == key
+    for i, share in ipairs(shares) do same = same and math.abs(share - kept.shares[i]) * 100 < NEWS + 0.5 end
+    if not same then
         local room = { x = 0, y = 0, w = w, h = h }
-        local circles = Manifold.pack(shares, room, q, { x = w, y = h }, Quantum.scale(9))
-        local shapes = {}
-        for _i, c in pairs(circles) do shapes[#shapes + 1] = c end
-        -- everything is drawn in dots: the edges of the bodies, then the grid where four of its cells meet
-        local D, dots = Quantum.scale(9), {}
-        for _i, c in ipairs(shapes) do
-            local n = math.max(6, math.floor(2 * math.pi * c.r / D / 1.5 + 0.5))
-            for k = 1, n do dots[#dots + 1] = { c.cx + c.r * math.cos(2 * math.pi * k / n), c.cy + c.r * math.sin(2 * math.pi * k / n) } end
+        local circles, edges = Manifold.pack(shares, room, q, { x = w, y = h }, Quantum.scale(9)), {}
+        for _i, c in pairs(circles) do
+            local n = math.max(6, math.floor(2 * math.pi * c.r / Quantum.scale(9) / 1.5 + 0.5))
+            for k = 1, n do edges[#edges + 1] = { c.cx + c.r * math.cos(2 * math.pi * k / n), c.cy + c.r * math.sin(2 * math.pi * k / n) } end
         end
-        local map = Manifold.soft(shapes, room, nil, math.max(20, math.floor(w / Quantum.scale(5))))
-        for _i, p in ipairs(map:crossings(q)) do if map:contains(p[1], p[2]) then dots[#dots + 1] = p end end
-        kept = { key = key, circles = circles, dots = Manifold.dots(dots, D) }
+        kept = { key = key, shares = shares, room = room, q = q, circles = circles, edges = edges }
     end
-    self.circles, self.dots = kept.circles, kept.dots
+    self.picture, self.circles, self.dots = kept, kept.circles, kept.dots or kept.edges
     self.ges_events = { Tap = { GestureRange:new{ ges = "tap", range = self.dimen } } }
 end
 
@@ -52,6 +57,16 @@ function TaskSpace:getSize() return self.dimen end
 
 function TaskSpace:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
+    local k = self.picture
+    self.dots = k.dots or k.edges
+    if not k.dots and not k.asked then
+        k.asked = true
+        UIManager:scheduleIn(0.05, function()
+            if k ~= kept then return end -- another one is asked for by now
+            grid(k)
+            UIManager:setDirty("all", function() return "ui", self.dimen end)
+        end)
+    end
     local px = require("apps/kos/ui/grid").size()
     for _i, p in ipairs(self.dots) do bb:paintRect(math.floor(x + p[1] - px / 2), math.floor(y + p[2] - px / 2), px, px, Blitbuffer.COLOR_BLACK) end
     for i, c in pairs(self.circles) do
