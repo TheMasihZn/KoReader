@@ -20,6 +20,7 @@ local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
+local HorizontalSpan = require("ui/widget/horizontalspan")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
@@ -75,6 +76,12 @@ function CheckButton:initCheckButton(checked)
 
     local fgcolor = self.fgcolor or Blitbuffer.COLOR_BLACK
     local max_width = (self.width or self.parent:getAddedWidgetAvailableWidth()) - self._checkmark.dimen.w
+    local room = 0
+    if require("apps/kos/winstyle").enabled() then -- the word begins in the next cell of the grid
+        local Grid = require("apps/kos/ui/grid")
+        room = Grid.up(self._checkmark.dimen.w + 1) - self._checkmark.dimen.w
+        max_width = max_width - room
+    end
     local textwidget
     if self.single_line then
         local checkmark_h = self._checkmark:getSize().h
@@ -114,6 +121,7 @@ function CheckButton:initCheckButton(checked)
     self._horizontalgroup = HorizontalGroup:new{
         align = "top",
         self._checkmark,
+        HorizontalSpan:new{ width = room },
         textwidget,
     }
     self._frame = FrameContainer:new{

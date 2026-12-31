@@ -302,7 +302,7 @@ local function headerClass()
         end
         for i = first, #segments do
             local s, sw = segments[i], widths[i]
-            p:icon("right", px - Style.size(8), y + math.floor((h - Style.size(12)) / 2), Style.size(12))
+            p:icon("right", px - math.floor(Style.size(12) / 2), y + math.floor((h - Style.size(12)) / 2), Style.size(12))
             p:text(s.text, px + sep, y, math.min(sw - sep, x + w - px - sep), s.path and c.text or c.text2, { size = 14, middle = h })
             if s.path and i < #segments then
                 p:hit(px, top, sw, tall, function() fm:onBreadcrumbTap(s.path) end, function() fm:showGoToPathDialog() end)
@@ -577,7 +577,7 @@ local function headingsClass()
         local function heading(text, x, cw, key, align)
             if cw <= 0 then return end
             p:text(text, x + inset, 0, cw - 2 * inset, c.text2, { size = 12, middle = h, align = align })
-            if id == key then p:icon(reverse and "sort_down" or "sort_up", x + math.floor(cw / 2) - dp(5), 0, Style.size(10)) end
+            if id == key then p:icon(reverse and "sort_down" or "sort_up", x + math.floor((cw - Style.size(10)) / 2), 0, Style.size(10)) end
             p:rect(x, dp(6), math.max(1, dp(1)), h - dp(12), c.stroke)
             p:hit(x, 0, cw, h, function() sortBy(key) end)
         end
@@ -586,7 +586,7 @@ local function headingsClass()
         local name_x = pad + (list.iconRoom and list:iconRoom() or dp(34))
         p:text(_("Name"), name_x, 0, dp(100), c.text2, { size = 12, middle = h })
         if id == "strcoll" or id == "natural" then
-            p:icon(reverse and "sort_down" or "sort_up", name_x + dp(46), 0, Style.size(10))
+            p:icon(reverse and "sort_down" or "sort_up", name_x - inset + Style.q(1) - math.floor(Style.size(10) / 2), 0, Style.size(10))
         end
         p:hit(0, 0, date_x, h, function() sortBy(id == "natural" and "natural" or "strcoll") end)
         heading(_("Date modified"), date_x, dp(cols.date), "date")

@@ -31,9 +31,9 @@ local function run(win, width, height)
     Menu.side = not win.edge and 0 or nil -- the window's own margin is there already
     local ok, result = pcall(SubScreen.run, width, height, win.build, win, width, height)
     ButtonTable.natural = natural
-    Menu.side = side
+    local Place = require("apps/kos/ui/place")
+    if not (ok and Place.is(result)) then Menu.side = side end
     if ok then
-        local Place = require("apps/kos/ui/place")
         if not Place.is(result) then
             if type(result) == "table" and result._offsets and result.align and result.grid == nil and not win.edge then result.grid = true end
             return result
@@ -41,6 +41,7 @@ local function run(win, width, height)
         win.place_state = win.place_state or {}
         local placed, widget = pcall(SubScreen.run, width, height, Place.new, {
             x = result.x, y = result.y, gap = result.gap, over = result.over, width = width, height = height, state = win.place_state, show_parent = win })
+        Menu.side = side
         if placed then
             win.placed = widget
             return widget
@@ -106,9 +107,10 @@ function WindowContent.build(win, full_width, full_height)
         content = scroller
     end
     if side == 0 and content_w >= width then return content end
+    local aside = require("apps/kos/ui/grid").down((width - content_w) / 2) -- narrower content in the middle: on the nearest line
     return require("ui/widget/container/framecontainer"):new{
         bordersize = 0, margin = 0, padding = 0,
-        padding_left = side + math.floor((width - content_w) / 2), padding_right = side + math.floor((width - content_w) / 2), -- both: right to left
+        padding_left = side + aside, padding_right = side + aside, -- both: right to left
         padding_top = above,
         width = full_width,
         content,

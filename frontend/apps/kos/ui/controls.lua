@@ -515,7 +515,7 @@ local function class()
             local x, y, w, h = c.left + c.x, c.top - self.offset + c.y, c.w, c.h
             if c.value_x then x, y, w, h = c.value_x - dp(6), c.value_y + dp(4), c.value_w + c.unit_w + dp(12), c.line - dp(8) end
             if y < 0 or y + h > self.height then return end
-            return { x = d.x + x, y = d.y + y, w = w, h = h }
+            return { x = d.x + shift(self) + x, y = d.y + y, w = w, h = h }
         end)
     end
 
@@ -527,9 +527,14 @@ local function class()
         self:repaint()
     end
 
+    --- Inside a page with a margin it moves that much, so that its cells are those of the grid. What one touches moves too.
+    local function shift(self) return require("apps/kos/ui/grid").near(self.dimen.x) - self.dimen.x end
+
     function Panel:draw(p)
         local col = p.c
         p:rect(0, 0, self.width, self.height, col.card)
+        local over = shift(self)
+        if over ~= 0 then p.x = p.x + over end
         for _i, c in ipairs(self.items) do
             local y = c.top - self.offset
             if self:seen(c) then
@@ -549,6 +554,7 @@ local function class()
                 KIND[c.kind].draw(self, p, c, c.left + c.x, y + c.y, c.w, c.h)
             end
         end
+        if over ~= 0 then p.x = p.x - over end
         if self.full > self.height then -- more to see: where this part lies in the whole
             local w = math.min(self.width / 3, dp(160))
             p:rect(math.floor((self.width - w) / 2 + self.offset / self.full * w), self.height - dp(4), math.floor(w * self.height / self.full), dp(2), col.pill)
@@ -621,6 +627,7 @@ local function class()
                 return nil, nil, x >= px and x < px + pw and row[math.floor((x - px) / (pw / 7)) + 1] or "none"
             end
         end
+        x = x - shift(self)
         for _i, c in ipairs(self.items) do
             local cx, cy = x - c.left - c.x, y - (c.top - self.offset) - c.y
             if self:seen(c) then
@@ -640,7 +647,7 @@ local function class()
     end
 
     local function inner(self, c, pos)
-        return pos.x - self.dimen.x - c.left - c.x, pos.y - self.dimen.y - (c.top - self.offset) - c.y
+        return pos.x - self.dimen.x - shift(self) - c.left - c.x, pos.y - self.dimen.y - (c.top - self.offset) - c.y
     end
 
     function Panel:rest(seconds)

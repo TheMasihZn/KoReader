@@ -75,15 +75,7 @@ local Tile = InputContainer:extend{
 local Inked = Widget:extend{}
 function Inked:getSize() return Geom:new{ w = self.size, h = self.size } end
 function Inked:paintTo(bb, x, y)
-    local ink = Blitbuffer.new(self.size, self.size, Blitbuffer.TYPE_BBRGB32)
-    ink:fill(Blitbuffer.COLOR_WHITE)
-    self.icon:paintTo(ink, 0, 0)
-    ink:invertRect(0, 0, self.size, self.size)
-    local mask = Blitbuffer.new(self.size, self.size, Blitbuffer.TYPE_BB8)
-    mask:blitFrom(ink, 0, 0, 0, 0, self.size, self.size)
-    ink:free()
-    bb:colorblitFromRGB32(mask, x, y, 0, 0, self.size, self.size, self.color:getColorRGB32())
-    mask:free()
+    require("apps/kos/winstyle").paintIcon(bb, self.icon.file, x, y, self.size, self.color)
 end
 function Inked:free() self.icon:free() end
 
@@ -118,7 +110,7 @@ function Tile:init()
         args.icon, args.file = "kos.qs.plugin", nil
         icon = IconWidget:new(args)
     end
-    icon = Inked:new{ icon = icon, color = active and Style.color(palette.accent) or fg, size = icon_size }
+    icon = Inked:new{ icon = icon, color = active and palette.accent or nil, size = icon_size }
 
     local label = require("apps/kos/winstyle").fit{
         text = _(self.tile.title),
@@ -585,7 +577,8 @@ function QuickToggles:launchApp()
                 end)
             end }
         end
-        local bar = ButtonTable:new{ width = inner_w, show_parent = w, buttons = { row } }
+        local Style = require("apps/kos/winstyle")
+        local bar = ButtonTable:new{ width = inner_w - 2 * Style.inset(), show_parent = w, buttons = { row } }
         -- where we are when the tiles fill more than one page; its room is kept, so that nothing jumps in edit mode
         local place = require("apps/kos/ui/seekbar"):new{ width = inner_w, height = require("apps/kos/ui/quantum").rows(1), show_parent = w,
             get = function() return state.page, pages end, go = function(page) go(page - state.page) end }
@@ -636,7 +629,8 @@ function QuickToggles:launchApp()
         body[#body + 1] = grid
         body[#body + 1] = VerticalSpan:new{ width = filler }
         body[#body + 1] = place
-        body[#body + 1] = bar
+        local side = Style.inset() -- the words of the buttons begin where every word begins
+        body[#body + 1] = HorizontalGroup:new{ HorizontalSpan:new{ width = side }, bar }
 
         return Panel:new{
             width = width,
@@ -654,6 +648,7 @@ function QuickToggles:launchApp()
     win = AppWindow:open{
         title = _("Quick settings"),
         subtitle = _("Tap to switch · Hold for settings"),
+        edge = true, -- its tiles stand on the grid by themselves
         build = build,
         on_close = function()
             if state.edit then save() end

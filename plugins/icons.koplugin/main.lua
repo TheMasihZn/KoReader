@@ -360,7 +360,7 @@ end
 function Icons:build(window, width, height)
     local s = window.icon_session
     s.window = window
-    local margin = Size.padding.default
+    local margin = 0 -- the window has one
     local inner = width - 2 * margin
 
     local title = TextWidget:new{

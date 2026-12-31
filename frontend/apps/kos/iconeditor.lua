@@ -291,7 +291,7 @@ function IconEditor.open(opts)
     for _i, a in ipairs(Style.apps()) do if a.id == (opts.name and "icons" or "characters") then Windows.launching_app = a end end
     local window = require("apps/kos/appwindow"):open{
         title = opts.name and _("Icon") or opts.title,
-        max_content_dp = 560,
+        max_content_dp = 560, edge = true, -- it stands on the grid by itself
         build = function(window, w, h) return drawPanel(state, window, w, h) end,
         on_close = function() AppIcons.freeSuits() require("apps/kos/characters").free() end,
     }

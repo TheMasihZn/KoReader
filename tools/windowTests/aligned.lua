@@ -68,6 +68,11 @@ function A.off()
                 if g.kind == "icon" and s.x > g.x and s.x - g.x - g.w < q * 0.75 and math.abs(s.y + math.min(s.h, q) / 2 - g.y - g.h / 2) < q * 0.75 then fine = true end
             end
         end
+        if not fine and s.kind == "text" then -- a unit directly behind its value
+            for _j, g in ipairs(good) do
+                if g.kind == "text" and math.abs(s.x - g.x - g.w) < q * 0.25 and math.abs(s.y - g.y) < q * 0.5 then fine = true end
+            end
+        end
         if fine then good[#good + 1] = s else
             s.why = ("%+d"):format(math.floor(((s.x - inset + q / 2) % q) - q / 2 + 0.5))
             out[#out + 1] = s

@@ -945,6 +945,7 @@ function Menu:_build()
         icon_width = require("apps/kos/ui/quantum").size(24), -- whole q with its padding, as every key
         icon_height = require("apps/kos/ui/quantum").size(24),
         padding = WinStyle.inset(),
+        padding_h = WinStyle.inset(),
         callback = function()
             if self.onReturn then self:onReturn() end
         end,
@@ -980,10 +981,10 @@ function Menu:_build()
     if self.bar_low then return_dimen.h = return_dimen.h - self.title_bar:getHeight() end
     local page_return = BottomContainer:new{
         dimen = return_dimen,
-        WidgetContainer:new{
+        LeftContainer:new{
             dimen = Geom:new{
                 x = 0, y = 0,
-                w = self.screen_w,
+                w = self.inner_dimen.w,
                 h = self.page_return_arrow:getSize().h,
             },
             self.return_button,

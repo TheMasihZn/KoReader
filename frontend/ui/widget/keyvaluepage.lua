@@ -388,6 +388,10 @@ function KeyValuePage:_build()
     --- @todo: alternative icon if BD.mirroredUILayout()
     self.page_return_arrow = self.page_return_arrow or Button:new{
         icon = BD.mirroredUILayout() and "back.top.rtl" or "back.top",
+        icon_width = require("apps/kos/ui/quantum").size(24), -- a whole cell with its padding
+        icon_height = require("apps/kos/ui/quantum").size(24),
+        padding = require("apps/kos/ui/grid").inset(),
+        padding_h = require("apps/kos/ui/grid").inset(),
         callback = function() self:onReturn() end,
         bordersize = 0,
         show_parent = self.show_parent,
@@ -399,11 +403,11 @@ function KeyValuePage:_build()
     end
     self.return_button = HorizontalGroup:new{
         HorizontalSpan:new{
-            width = Size.span.horizontal_small,
+            width = 0,
         },
         self.page_return_arrow,
         HorizontalSpan:new{
-            width = self.dimen.w - self.page_return_arrow:getSize().w - Size.span.horizontal_small,
+            width = self.dimen.w - self.page_return_arrow:getSize().w,
         },
     }
 

@@ -117,7 +117,7 @@ local function partClass()
         local Grid = require("apps/kos/ui/grid")
         local h = Style.q(1)
         local w = self.kind == "icon" and h or math.min(Grid.down(self.width), Grid.up(dp(BUTTON_W)))
-        local x, y, ic = Grid.near((self.width - w) / 2), Grid.down(self.height - h), Style.size(24)
+        local x, y, ic = Grid.near(p.x + (self.width - w) / 2) - p.x, Grid.down(self.height - h), Style.size(24)
         p:card(x, y, w, h, math.floor(h / 2), c.field, c.stroke)
         if self.kind == "icon" then
             p:icon("view", x + math.floor((w - ic) / 2), y + math.floor((h - ic) / 2), ic)
