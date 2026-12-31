@@ -275,7 +275,8 @@ function BendKeys.pulling(keyboard) return keyboard.bent and keyboard.bent.pulli
 function BendKeys.mark(keyboard, bb, x, y, near)
     local m = keyboard.marks
     if not m then return end
-    local s, b = require("apps/kos/ui/grid").size(), keyboard.bent
+    local Grid = require("apps/kos/ui/grid")
+    local s, clear, b = Grid.size(), Grid.inset(), keyboard.bent -- the padding round a dot is that of the grid
     local at = b and b.now or m.at
     if m.seen_of ~= at then
         m.seen_of, m.seen = at, {}
@@ -285,7 +286,7 @@ function BendKeys.mark(keyboard, bb, x, y, near)
             local n = 0
             for _g, g in ipairs(m.groups) do for _k, k in ipairs(g.keys) do
                 n = n + 1
-                local r, letter = b and b.rects[n] or k, k.vk.face.size / 2 + dp(2)
+                local r, letter = b and b.rects[n] or k, k.vk.face.size / 2 + clear
                 if abs(r.x + r.w / 2 - p[1]) < letter and abs(r.y + r.h / 2 - p[2]) < letter then free = false end
             end end
             for _j, o in ipairs(put) do free = free and (o[1] - p[1]) ^ 2 + (o[2] - p[2]) ^ 2 >= gap * gap end

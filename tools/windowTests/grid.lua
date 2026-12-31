@@ -44,6 +44,14 @@ local pw, gw, stride = ffi.cast("int32_t *", with.data), ffi.cast("int32_t *", w
 local ground = gw[(h - 1) * stride + w - 1]
 for y = 0, h - 1 do for x = 0, w - 1 do local i = y * stride + x if pw[i] ~= gw[i] and gw[i] ~= ground then touched = touched + 1 end end end
 check(touched == 0, touched .. " pixels of letters or icons were changed")
+local clear, close = Grid.inset() - size, 0 -- the padding of the grid: nothing else so near to a dot
+for y = 0, h - 1 do for x = 0, w - 1 do if pw[y * stride + x] ~= gw[y * stride + x] then
+    for dy = -clear, clear do for dx = -clear, clear do
+        local u, v = x + dx, y + dy
+        if dx * dx + dy * dy <= clear * clear and u >= 0 and v >= 0 and u < w and v < h and gw[v * stride + u] ~= ground then close = close + 1 end
+    end end
+end end end
+check(close == 0, close .. " pixels of letters or icons nearer than " .. clear .. " to a dot")
 with:free() without:free()
 
 -- a dialog over it: the dots of the page do not go on in it

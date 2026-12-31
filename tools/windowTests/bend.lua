@@ -57,6 +57,23 @@ local function overlaps()
     end end
     return count
 end
+-- pixels of letters nearer to a dot than the padding; seen on the plain paper of a docked keyboard
+local function crowded()
+    local Grid = require("apps/kos/ui/grid")
+    local size, clear, dots, count = Grid.size(), Grid.inset() - 3, {}, 0
+    BendKeys.mark(kb, { paintRect = function(_, x, y) dots[#dots + 1] = { x, y } end }, kb.dimen.x, kb.dimen.y)
+    for _, p in ipairs(dots) do
+        local g = Screen.bb:getPixel(p[1] - 2, p[2] - 2):getColorRGB32()
+        for v = -clear, clear do for u = -clear, clear do
+            local x, y = p[1] + u, p[2] + v
+            if u * u + v * v <= clear * clear and not (u >= 0 and v >= 0 and u < size and v < size) and x >= 0 and x < W and y < H then
+                local c = Screen.bb:getPixel(x, y):getColorRGB32()
+                if c.r ~= g.r or c.g ~= g.g or c.b ~= g.b then count = count + 1 end
+            end
+        end end
+    end
+    return count, #dots
+end
 local function text() return dialog:getInputText() end
 
 local steps = {}
@@ -162,11 +179,13 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         UIManager:forceRePaint()
         -- a lens: what lies between the two fingers gets larger, around their middle
         local hx, hy = middle(key("h")) local wide = key("h").dimen.w
-        pull({ { hx - 18 * dp, hy }, { hx + 18 * dp, hy } }, { { hx - 30 * dp, hy }, { hx + 30 * dp, hy } })
+        local half = math.max(wide * 0.45, 18 * dp) -- more than a trembling finger
+        pull({ { hx - half, hy }, { hx + half, hy } }, { { hx - half * 5 / 3, hy }, { hx + half * 5 / 3, hy } })
         UIManager:forceRePaint() shot(mode .. "-7-lens")
         local nx, ny = middle(key("h"))
         check(key("h").dimen.w > wide * 1.1 and math.abs(nx - hx) < 3 and math.abs(ny - hy) < 3, mode .. ": under the lens larger, in its place: " .. wide .. " to " .. key("h").dimen.w .. ", " .. nx - hx .. " " .. ny - hy)
         check(overlaps() == 0, mode .. ": under a lens no two keys touch")
+        if mode == "docked" then local near, dots = crowded() check(near == 0 and dots > 5, "docked: " .. near .. " pixels of letters too near to one of " .. dots .. " dots") end
         BendKeys.change(BendKeys.undo) UIManager:forceRePaint()
         -- as small as a letter can be read, not smaller
         local ax, ay = middle(key("a")) local gx, gy = middle(key("g"))

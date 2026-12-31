@@ -20,7 +20,7 @@ How it is drawn. Every icon is one point, its centre of mass (ui/mass.lua). Wher
     Grid.apart(dots, d)               pure: those that are seen: none nearer than d to one before it
     Grid.size()                       how large a dot is: what the eye still sees at 30 cm, one minute of arc, 0.09 mm
     Grid.draw(out, ground, page, r)   the last step to the screen (ui/sky.lua): the dots, only where the bare ground is, so they
-                                      lie behind everything, in every program, and never touch a letter
+                                      lie behind everything, in every program; one Grid.inset() round a dot stays empty
     Grid.seat(map, x, y, size)        pure: where a thing of the flat page is seen on a bent one, and how large: x, y, size. Icons are not
                                       deformed; the quantum at that place is the measure of their size
     Grid.always(id, dots, stands)     dots, { { x, y }, … }, that nobody has to stand around; without `dots` they are gone again. stands: they
@@ -301,10 +301,9 @@ function Grid.draw(out, ground, page, r)
             table.insert(groups[who], p)
         end
     end
-    local side, clear = Grid.size(), Grid.inset() -- so far from everything else
+    local side, clear = Grid.size(), Grid.inset() -- one inset stays empty between a dot and every letter, icon, line or edge (masih, 13:26)
     local around = {}
-    for k = -clear, clear do for _i, a in ipairs{ { k, 0 }, { 0, k }, { floor(k * 0.7), floor(k * 0.7) }, { floor(k * 0.7), -floor(k * 0.7) } } do around[#around + 1] = a end end
-    for dy = 0, side - 1 do for dx = 0, side - 1 do around[#around + 1] = { dx - floor(side / 2), dy - floor(side / 2) } end end
+    for dy = -clear, clear do for dx = -clear, clear do if dx * dx + dy * dy <= clear * clear then around[#around + 1] = { dx, dy } end end end
     local dots = {}
     for who, list in pairs(groups) do for _i, p in ipairs(Grid.dots(list)) do
         local x, y = p[1], p[2]
