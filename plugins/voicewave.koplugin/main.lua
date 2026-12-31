@@ -232,6 +232,10 @@ local function dictate()
         -- the speech model inside the APK; an APK without it falls back to Termux
         local dictating = Device:isAndroid() and callInt("voiceDictate")
         if dictating == 2 then return end -- Android is asking for the microphone: tap again afterwards
+        if dictating == 3 then -- the microphone is let go while another app records (function micYield)
+            UIManager:show(InfoMessage:new{ text = _("Another app has the microphone."), timeout = 2 })
+            return
+        end
         VoiceLyrics.state.listening = true
         if Device:isAndroid() and dictating ~= 1 then
             VoiceLyrics.triggerAndroidDictation(q_root)
