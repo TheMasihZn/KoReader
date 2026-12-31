@@ -651,6 +651,40 @@ function STEPS.flowAround()
     }
 end
 
+function STEPS.softGrid()
+    local M = require("apps/kos/ui/manifold")
+    local function k(x) return math.floor(x * 1000 + 0.5) end
+    local function rect(r) return { x = r[1], y = r[2], w = r[3], h = r[4] } end
+    local function all(list)
+        local out = {}
+        for i, r in ipairs(list) do out[i] = #r == 3 and { cx = r[1], cy = r[2], r = r[3] } or rect(r) end
+        return out
+    end
+    local function pair(x, y) return { k(x), k(y) } end
+    return {
+        source = function(shapes, screen, x, y) return pair(M.soft(all(shapes), rect(screen)):toSource(x, y)) end,
+        screen = function(shapes, screen, u, v) return pair(M.soft(all(shapes), rect(screen)):toScreen(u, v)) end,
+        arc = function(points)
+            local a = M.arc(points)
+            return a and { k(a.cx), k(a.cy), k(a.r), k(a.from), k(a.to) } or false
+        end,
+        along = function(a, step, n)
+            local out = M.along({ cx = a[1], cy = a[2], r = a[3], from = a[4], to = a[5] }, step, n)
+            for i, p in ipairs(out) do out[i] = pair(p[1], p[2]) end
+            return out
+        end,
+        expand = function(shapes, screen, t)
+            local out = M.expand(all(shapes), rect(screen), t)
+            for i, r in ipairs(out) do out[i] = { k(r.x), k(r.y), k(r.w), k(r.h) } end
+            return out
+        end,
+        room = function(shapes, screen, i, q, s, t)
+            local list = all(shapes)
+            return pair(M.fill(M.soft(list, rect(screen)), list[i], q)(s, t))
+        end,
+    }
+end
+
 function STEPS.framalGrid()
     local M = require("apps/kos/ui/manifold")
     local function k(v) return v and math.floor(v * 1000 + 0.5) or false end

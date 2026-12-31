@@ -1,0 +1,38 @@
+# Function: softGrid.function
+
+## Input Contract
+
+- `["source", shapes, screen, x, y]`, `["screen", shapes, screen, u, v]`: shapes are `[x, y, w, h]` or round, `[cx, cy, r]`; screen `[x, y, w, h]`.
+- `["arc", points]`: places a thumb touched while it turned. `["along", [cx, cy, r, from, to], step, n]`.
+- `["expand", shapes, screen, t]`, t from 0 to 1. `["room", shapes, screen, i, q, s, t]`: a place in the room of shape i, s and t from 0 to 1.
+
+## Output Contract
+
+Lengths and radians in thousandths. source, screen, room: `[x, y]`. arc: `[cx, cy, r, from, to]`, false when it is no arc.
+along: list of `[x, y]`. expand: list of `[x, y, w, h]`.
+
+## Execution Behavior
+
+1. Mesh: 120 parts of the width, about square cells. Stiffness of a link: e^(ln 300 * c), c = how far its middle lies inside a shape,
+   0 .. 1, joined by 1 / (1 + e^-t) over half a cell; a shape that touches an edge of the screen goes on behind it.
+2. u is held at the left and right edge (u = x), v at the upper and lower one (v = y); the other edges are free. Every other place has the mean of its
+   neighbours, weighted by the stiffness of the links (half at an edge). That is the least energy; solved with conjugate gradients.
+3. Between the mesh: cubic B-splines with the values as their coefficients, mirrored behind the edges.
+4. Back: Newton from the nearest place of the mesh, half the step when it does not come nearer.
+5. arc: quick circle through the points by least squares, then twenty steps to the least distance. from .. to: the directions reached.
+6. along: step is the straight distance; as many as fit in from .. to, at most n, around its middle.
+7. expand: each side moves by t towards the middle of the gap, or towards the edge of the screen.
+8. room: the shape hides one point of the source. Its edge becomes the nearest lines u = n q and v = n q around that point, leaving out a line nearer than
+   a quarter q, which passes below the shape. s and t go evenly between left and right line at that height, upper and lower line at that place, never
+   inside the shape's own edges.
+
+## Rules
+
+- No line breaks; slope and second derivative have no jump; every place has one way back.
+- Keys, icons and letters keep their size and stay upright; only their distance changes.
+- The last line of a page held with two hands is the thumb's circle.
+
+## Translate
+
+Any language with floating point. A JavaScript copy with the same names stands in the test page of the thumbs (soft.js). A coarse mesh (32 parts)
+follows a moving thumb; the fine one is made when the thumb leaves.

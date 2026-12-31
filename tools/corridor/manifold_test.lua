@@ -204,6 +204,67 @@ smooth("core", M.core(360, 500, 300, 0.5, 60), 720, 1000, 360, 500, 5 ^ 0.5)
 local far = M.core(0, 0, 300, 0.5, 1)
 ok(near(far:toSource(90000, 0) / (300 * (90000 / 300) ^ 0.5), 1, 1e-6), "core: far away as the source")
 
+-- soft: least energy, one-to-one, also between two halves; round shapes; the thumb's circle; stretched shapes and their room
+local function energy(map)
+    local sum, most = 0, 0
+    for x = 2, 718, 6 do for y = 2, 998, 6 do
+        local _a, _b, _c, e = M.stress(map, x, y)
+        if e and map:contains(x, y) then sum, most = sum + (e - 1) * 36 / 720000, math.max(most, e) end
+    end end
+    return sum, most
+end
+local disc = { { cx = -20, cy = 700, r = 230 }, { cx = 740, cy = 660, r = 200 } }
+for _, c in ipairs{ { "floating", { key } }, { "split", { L1, R1 } }, { "thumbs", disc } } do
+    local map = M.soft(c[2], screen)
+    local worst, least = 0, math.huge
+    for x = 3, 717, 21 do for y = 3, 997, 21 do
+        local u, v = map:toSource(x, y)
+        local x2, y2 = map:toScreen(u, v)
+        worst = math.max(worst, math.abs(x2 - x), math.abs(y2 - y))
+        local _u, _v, a, b, d, e = map:_at(x, y)
+        least = math.min(least, a * e - b * d)
+    end end
+    ok(worst < 1e-4, c[1] .. " soft: back " .. worst)
+    ok(least > 0, c[1] .. " soft: one-to-one " .. least)
+    local e, most = energy(map)
+    print(string.format("soft %-8s: energy %.3f, largest %.1f, steps %d", c[1], e, most, map.steps))
+    if c[1] ~= "thumbs" then
+        local g, high = energy(M.gather(c[2], screen))
+        ok(e < g, c[1] .. " soft: less energy than gather " .. e .. " " .. g)
+        print(string.format("     gather  : energy %.3f, largest %.1f", g, high))
+    end
+    if c[1] == "split" then -- the lines share the gap evenly: also those in its middle move
+        local a, b, d = map:toScreen(300, 650), map:toScreen(360, 650), map:toScreen(420, 650)
+        ok(near(b, 360, 0.01) and near(b - a, d - b, 0.1) and b - a < 30, "split soft: the middle takes its part " .. b - a)
+    end
+end
+local turned = {}
+for i = 0, 40 do local t = -1.2 + i / 40 turned[#turned + 1] = { -20 + 260 * math.cos(t) + math.sin(9 * i), 760 + 260 * math.sin(t) + math.cos(7 * i) } end
+local thumb = M.arc(turned)
+ok(near(thumb.cx, -20, 6) and near(thumb.cy, 760, 6) and near(thumb.r, 260, 6) and near(thumb.to - thumb.from, 1, 0.03), "the thumb's circle " .. thumb.r)
+ok(M.arc{ { 0, 0 }, { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 } } == nil, "a straight line is no arc")
+local spots = M.along(thumb, 60, 9)
+ok(#spots == 5 and near(math.sqrt((spots[2][1] - spots[1][1]) ^ 2 + (spots[2][2] - spots[1][2]) ^ 2), 60, 1e-6), "controls on the last line")
+local wide, key_at = M.expand({ L1, R1 }, screen, 1)
+ok(wide[1].x == 0 and wide[1].w == 360 and wide[2].x == 360 and wide[2].w == 360, "halves stretch up to each other")
+ok(near((key_at(1, 25, 600)), 36) and near((key_at(2, 495, 600)), 396), "keys move apart")
+for _, k in ipairs{ key, L1, R1 } do
+    local at, edge, lines = M.fill(M.soft(k == key and { key } or { L1, R1 }, screen), k, q)
+    local out, pitch = 0, math.huge
+    for i = 0, 20 do for j = 0, 20 do
+        local x, y, c = k.x + 3 + (k.w - 6) * i / 20, k.y + 3 + (k.h - 6) * j / 20, false
+        for e = 1, #edge do
+            local a, b = edge[e], edge[e % #edge + 1]
+            if (a[2] > y) ~= (b[2] > y) and x < (b[1] - a[1]) * (y - a[2]) / (b[2] - a[2]) + a[1] then c = not c end
+        end
+        if not c then out = out + 1 end
+    end end
+    for r = 0, 3 do for i = 0, 3 do pitch = math.min(pitch, at((i + 1.5) / 5, (r + 0.5) / 4) - at((i + 0.5) / 5, (r + 0.5) / 4)) end end
+    ok(out == 0, "the room holds the shape " .. out)
+    ok(pitch >= k.w / 5 - 1e-6, "keys only move apart " .. pitch)
+    ok(near(lines[1] / q, math.floor(lines[1] / q + 0.5)) and near(lines[4] / q, math.floor(lines[4] / q + 0.5)), "its edge is a line of the grid")
+end
+
 local cx, cy, mass = M.centre(4, 4, function(x, y) return (x == 0 or y == 3) and 1 or 0 end) -- an L
 ok(near(cx, (4 * 0.5 + 1.5 + 2.5 + 3.5) / 7) and near(cy, (0.5 + 1.5 + 2.5 + 4 * 3.5) / 7) and mass == 7, "centre of an L")
 ok(M.centre(3, 3, function() return 0 end) == nil, "nothing has no centre")

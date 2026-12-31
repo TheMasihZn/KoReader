@@ -44,6 +44,17 @@ The two families of lines are congruences: they fill the screen, never meet insi
     Manifold.gather(shapes, screen)         that map; several shapes must stand side by side; nil when there is no room at all
     Manifold.core(cx, cy, R, m, core)       one source with a soft middle: beta / r = (R / core)^(1 - m) (1 + (r / core)^2)^((m - 1) / 2).
                                             Far away N falls like Manifold.source's, no angle is missing, any m, smooth in c as well
+    Manifold.soft(shapes, screen)           the softest map (masih, 11:15: "take the stress tensor and bring it to the softest state"); the one to use.
+                                            The page is a sheet that takes the shape of least energy: integral of stiff (|grad u|^2 + |grad v|^2),
+                                            so its stress T_ab = d_a u d_b u + d_a v d_b v - delta_ab |grad|^2 / 2 has no divergence. Below a shape
+                                            the sheet is STIFF times stiffer. All lines share the bending, also those between two halves of a
+                                            keyboard; the page slides along the edges of the screen. Shapes: {x, y, w, h} or round {cx, cy, r}.
+                                            Computed on a mesh, cubic splines between: slope and second derivative have no jump.
+    Manifold.stress(map, x, y)              T_xx, T_xy, T_yy and the energy |grad|^2 / 2 at a place (1 on a flat page)
+    Manifold.arc(points)                    the circle on which a thumb turned; as a round shape its edge is the LAST LINE of the page (11:17)
+    Manifold.along(arc, step, n)            places for controls on that line, within the thumb's reach
+    Manifold.expand(shapes, screen, t)      shapes that stretch into the room beside them, keys keep their size (11:15)
+    Manifold.fill(map, shape, q)            a shape that takes the empty room up to the nearest lines (11:18); places for its keys
     Manifold.beside(shapes, screen, room)   the map before: rows stay straight; nil when the shapes leave less than a tenth of the width
     Manifold.source(cx, cy, R, m, cut)      the map above; cut: the direction (radians) in which the two sides meet
     Manifold.centre(w, h, ink)              the centre of mass of a picture, ink(x, y) = how dark pixel x, y is (0 .. 1); nil if empty
@@ -265,6 +276,297 @@ local function push(b) -- s / beta(s) for a given beta
 end
 
 function Gather:toScreen(u, v) return self:_map(u, v, push) end
+
+---------------------------------------------------------------- the softest map: least energy
+
+local Soft = {}
+Soft.__index = Soft
+Manifold.STIFF = 300 -- how much stiffer the sheet is below a shape: almost nothing of the page is left there
+Manifold.MESH = 120  -- parts of the width in which the sheet is computed
+
+-- a x = b for the sheet; w and n are the stiffness of the links to the right and downwards, `fixed` says which places are held
+local function relax(u, east, south, fixed, nx, ny)
+    local n = nx * ny
+    local r, p, Ap, diag = {}, {}, {}, {}
+    local function apply(x, out)
+        for i = 1, n do out[i] = 0 end
+        for j = 0, ny - 1 do for i = 1, nx do
+            local a = j * nx + i
+            if i < nx then local f = east[a] * (x[a] - x[a + 1]) out[a], out[a + 1] = out[a] + f, out[a + 1] - f end
+            if j < ny - 1 then local f = south[a] * (x[a] - x[a + nx]) out[a], out[a + nx] = out[a] + f, out[a + nx] - f end
+        end end
+        for i = 1, n do if fixed[i] then out[i] = 0 end end
+    end
+    for i = 1, n do diag[i] = 0 end
+    for j = 0, ny - 1 do for i = 1, nx do
+        local a = j * nx + i
+        if i < nx then diag[a], diag[a + 1] = diag[a] + east[a], diag[a + 1] + east[a] end
+        if j < ny - 1 then diag[a], diag[a + nx] = diag[a] + south[a], diag[a + nx] + south[a] end
+    end end
+    apply(u, r)
+    local rz = 0
+    for i = 1, n do r[i] = -r[i] p[i] = r[i] / diag[i] rz = rz + r[i] * p[i] end
+    local first, steps = rz, 0
+    while rz > 1e-16 * first and rz > 1e-20 and steps < 4000 do
+        apply(p, Ap)
+        local pAp = 0
+        for i = 1, n do pAp = pAp + p[i] * Ap[i] end
+        local a, new = rz / pAp, 0
+        for i = 1, n do u[i], r[i] = u[i] + a * p[i], r[i] - a * Ap[i] new = new + r[i] * r[i] / diag[i] end
+        for i = 1, n do p[i] = r[i] / diag[i] + new / rz * p[i] end
+        rz, steps = new, steps + 1
+    end
+    return steps
+end
+
+function Manifold.soft(shapes, screen)
+    local W, H = screen.w, screen.h
+    local nx = Manifold.MESH + 1
+    local hx = W / (nx - 1)
+    local ny = math.floor(H / hx + 0.5) + 1
+    local hy, e, C = H / (ny - 1), hx / 2, math.log(Manifold.STIFF)
+    local boxes = {}
+    for i, k in ipairs(shapes) do
+        if k.r then boxes[i] = { r = k.r, cx = k.cx - screen.x, cy = k.cy - screen.y } goto next end
+        local a, b, c, d = k.x - screen.x, k.x - screen.x + k.w, k.y - screen.y, k.y - screen.y + k.h
+        boxes[i] = { a < 1 and -W or a, b > W - 1 and 2 * W or b, c < 1 and -H or c, d > H - 1 and 2 * H or d }
+        ::next::
+    end
+    local function stiff(x, y)
+        local s = 0
+        for _i, b in ipairs(boxes) do
+            s = math.max(s, b.r and sigma((b.r - math.sqrt((x - b.cx) ^ 2 + (y - b.cy) ^ 2)) / e) or sigma((x - b[1]) / e) * sigma((b[2] - x) / e) * sigma((y - b[3]) / e) * sigma((b[4] - y) / e))
+        end
+        return math.exp(C * s)
+    end
+    local u, v, east, south, fu, fv = {}, {}, {}, {}, {}, {}
+    for j = 0, ny - 1 do for i = 1, nx do
+        local a, x, y = j * nx + i, (i - 1) * hx, j * hy
+        u[a], v[a] = x, y
+        -- the edges of the screen slide along themselves: only the way out is closed
+        fu[a], fv[a] = i == 1 or i == nx, j == 0 or j == ny - 1
+        east[a] = stiff(x + hx / 2, y) * hy / hx * ((j == 0 or j == ny - 1) and 0.5 or 1)
+        south[a] = stiff(x, y + hy / 2) * hx / hy * ((i == 1 or i == nx) and 0.5 or 1)
+    end end
+    local steps = math.max(relax(u, east, south, fu, nx, ny), relax(v, east, south, fv, nx, ny))
+    return setmetatable({ kind = "soft", bounds = screen, source = screen, shapes = shapes, steps = steps,
+        u = u, v = v, nx = nx, ny = ny, hx = hx, hy = hy }, Soft)
+end
+
+function Soft:contains(x, y)
+    local o = self.bounds
+    if x < o.x or x >= o.x + o.w or y < o.y or y >= o.y + o.h then return false end
+    for _i, k in ipairs(self.shapes) do
+        if k.r then
+            if (x - k.cx) ^ 2 + (y - k.cy) ^ 2 < k.r ^ 2 then return false end
+        elseif x >= k.x and x < k.x + k.w and y >= k.y and y < k.y + k.h then return false end
+    end
+    return true
+end
+
+-- the values between the places of the mesh, by cubic B-splines: slope and second derivative are continuous. Also d/dx and d/dy.
+local function weights(t)
+    local s = 1 - t
+    return s * s * s / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (3 * s * s * s - 6 * s * s + 4) / 6, t * t * t / 6,
+        -s * s / 2, (3 * t * t - 4 * t) / 2, (4 * s - 3 * s * s) / 2, t * t / 2
+end
+
+function Soft:_at(x, y)
+    local nx, ny, U, V = self.nx, self.ny, self.u, self.v
+    local i = math.max(0, math.min(nx - 2, math.floor(x / self.hx)))
+    local j = math.max(0, math.min(ny - 2, math.floor(y / self.hy)))
+    local X, dX, Y, dY = {}, {}, {}, {}
+    X[1], X[2], X[3], X[4], dX[1], dX[2], dX[3], dX[4] = weights(x / self.hx - i)
+    Y[1], Y[2], Y[3], Y[4], dY[1], dY[2], dY[3], dY[4] = weights(y / self.hy - j)
+    local u, ux, uy, v, vx, vy = 0, 0, 0, 0, 0, 0
+    for l = 1, 4 do
+        local m = j + l - 2
+        local mm = m < 0 and -m or m > ny - 1 and 2 * (ny - 1) - m or m -- behind an edge: its mirror image
+        for k = 1, 4 do
+            local n = i + k - 2
+            local nn = n < 0 and -n or n > nx - 1 and 2 * (nx - 1) - n or n
+            local a = mm * nx + nn + 1
+            local uu, vv = U[a], V[a]
+            if n < 0 then uu = -uu elseif n > nx - 1 then uu = 2 * self.bounds.w - uu end
+            if m < 0 then vv = -vv elseif m > ny - 1 then vv = 2 * self.bounds.h - vv end
+            local w, wx, wy = X[k] * Y[l], dX[k] * Y[l] / self.hx, X[k] * dY[l] / self.hy
+            u, ux, uy, v, vx, vy = u + w * uu, ux + wx * uu, uy + wy * uu, v + w * vv, vx + wx * vv, vy + wy * vv
+        end
+    end
+    return u, v, ux, uy, vx, vy
+end
+
+function Soft:toSource(x, y)
+    local o = self.bounds
+    x, y = x - o.x, y - o.y
+    if x < 0 or y < 0 or x > o.w or y > o.h then return nil end
+    local u, v = self:_at(x, y)
+    return o.x + u, o.y + v
+end
+
+-- Newton in the plane, from the nearest place of the mesh, with shorter steps where a whole one does not come nearer
+function Soft:toScreen(u, v)
+    local o = self.bounds
+    u, v = u - o.x, v - o.y
+    if u < 0 or v < 0 or u > o.w or v > o.h then return nil end
+    local best, x, y = math.huge, 0, 0
+    for a = 1, self.nx * self.ny do
+        local d = (self.u[a] - u) ^ 2 + (self.v[a] - v) ^ 2
+        if d < best then best, x, y = d, (a - 1) % self.nx * self.hx, math.floor((a - 1) / self.nx) * self.hy end
+    end
+    local pu, pv, a, b, c, d = self:_at(x, y)
+    local off = (pu - u) ^ 2 + (pv - v) ^ 2
+    for _ = 1, 60 do
+        if off < 1e-18 then break end
+        local det = a * d - b * c
+        local dx, dy = (d * (pu - u) - b * (pv - v)) / det, (a * (pv - v) - c * (pu - u)) / det
+        local step, done = 1, true
+        for _j = 1, 30 do
+            local x2, y2 = math.max(0, math.min(o.w, x - step * dx)), math.max(0, math.min(o.h, y - step * dy))
+            local u2, v2, a2, b2, c2, d2 = self:_at(x2, y2)
+            local off2 = (u2 - u) ^ 2 + (v2 - v) ^ 2
+            if off2 < off then
+                x, y, pu, pv, a, b, c, d, off, done = x2, y2, u2, v2, a2, b2, c2, d2, off2, false
+                break
+            end
+            step = step / 2
+        end
+        if done then break end
+    end
+    return o.x + x, o.y + y
+end
+
+--- The stress of the sheet at a place of the screen: xx, xy, yy, and its energy. T = sum over u, v of (d_a u d_b u - delta_ab |grad u|^2 / 2).
+function Manifold.stress(map, x, y)
+    local h = 1e-3
+    local u1, v1 = map:toSource(x - h, y)
+    local u2, v2 = map:toSource(x + h, y)
+    local u3, v3 = map:toSource(x, y - h)
+    local u4, v4 = map:toSource(x, y + h)
+    if not (u1 and u2 and u3 and u4) then return nil end
+    local a, b, c, d = (u2 - u1) / 2 / h, (u4 - u3) / 2 / h, (v2 - v1) / 2 / h, (v4 - v3) / 2 / h
+    local xx, yy = a * a + c * c, b * b + d * d
+    return (xx - yy) / 2, a * b + c * d, (yy - xx) / 2, (xx + yy) / 2
+end
+
+--- The circle on which a thumb turned while the hand held still, from the places it touched ({ {x, y}, ... }), or nil when they are no arc.
+-- Returns { cx, cy, r, from, to }: from .. to are the directions it reached. As a shape of Manifold.soft its edge is the last line of the page.
+function Manifold.arc(points)
+    local n, mx, my = #points, 0, 0
+    if n < 5 then return nil end
+    for _i, p in ipairs(points) do mx, my = mx + p[1] / n, my + p[2] / n end
+    local xx, xy, yy, xz, yz, zz = 0, 0, 0, 0, 0, 0
+    for _i, p in ipairs(points) do
+        local x, y = p[1] - mx, p[2] - my
+        local z = x * x + y * y
+        xx, xy, yy, xz, yz, zz = xx + x * x / n, xy + x * y / n, yy + y * y / n, xz + x * z / n, yz + y * z / n, zz + z / n
+    end
+    local det = xx * yy - xy * xy
+    if det < 1e-4 * zz * zz then return nil end -- a straight line
+    local a, b = (yy * xz - xy * yz) / det / 2, (xx * yz - xy * xz) / det / 2
+    local r = math.sqrt(a * a + b * b + zz)
+    for _ = 1, 20 do -- from the quick answer to the least distance from the circle
+        local sx, sy, sr = 0, 0, 0
+        for _i, p in ipairs(points) do
+            local x, y = p[1] - mx - a, p[2] - my - b
+            local d = math.sqrt(x * x + y * y)
+            sx, sy, sr = sx + x / d / n, sy + y / d / n, sr + d / n
+        end
+        a, b, r = -sr * sx, -sr * sy, sr
+    end
+    local cx, cy = mx + a, my + b
+    local mid, from, to = math.atan2(-b, -a), 0, 0
+    for _i, p in ipairs(points) do
+        local t = (math.atan2(p[2] - cy, p[1] - cx) - mid + pi) % (2 * pi) - pi
+        from, to = math.min(from, t), math.max(to, t)
+    end
+    return { cx = cx, cy = cy, r = r, from = mid + from, to = mid + to }
+end
+
+--- Places for controls on the last line, `step` apart, as many of n as the thumb reached, around the middle of its way: { {x, y}, ... }
+function Manifold.along(arc, step, n)
+    local a = 2 * math.asin(math.min(1, step / 2 / arc.r))
+    n = math.min(n, math.floor((arc.to - arc.from) / a + 1e-9) + 1)
+    local out, mid = {}, (arc.from + arc.to) / 2
+    for i = 1, n do
+        local t = mid + (i - (n + 1) / 2) * a
+        out[i] = { arc.cx + arc.r * math.cos(t), arc.cy + arc.r * math.sin(t) }
+    end
+    return out
+end
+
+--- Shapes that stretch into the free room beside them: t = 0 as they are, t = 1 up to each other and to the edges of the screen.
+-- Returns the new shapes and key(i, x, y): where a key of shape i whose centre was at x, y stands now. Keys keep their size.
+function Manifold.expand(shapes, screen, t)
+    local order, out = {}, {}
+    for i = 1, #shapes do order[i] = i end
+    table.sort(order, function(a, b) return shapes[a].x < shapes[b].x end)
+    for n, i in ipairs(order) do
+        local k, before, after = shapes[i], shapes[order[n - 1]], shapes[order[n + 1]]
+        local left = before and (before.x + before.w + k.x) / 2 or screen.x
+        local right = after and (k.x + k.w + after.x) / 2 or screen.x + screen.w
+        local x = k.x + t * (left - k.x)
+        out[i] = { x = x, y = k.y, w = k.x + k.w + t * (right - k.x - k.w) - x, h = k.h }
+    end
+    return out, function(i, x, y)
+        local k, o = shapes[i], out[i]
+        return o.x + (x - k.x) * o.w / k.w, y
+    end
+end
+
+--- A shape that takes the empty room around it: its edge becomes the nearest lines of the grid (masih, 2026-12-31).
+-- A shape hides one point of the source, so it lies in one cell of the grid; the picture of that cell is the shape's own room.
+-- Returns at(s, t) -> x, y for s, t in 0 .. 1: evenly between the lines left and right, above and below, so keys only move apart;
+-- the edge as a closed way { {x, y}, ... }; and the lines { u0, u1, v0, v1 }.
+function Manifold.fill(map, shape, q)
+    local o = map.bounds
+    local function mid(a, w, from, len) -- at an edge of the screen the shape lies on that edge
+        if a <= from + 1 and a + w >= from + len - 1 then return nil end
+        return a <= from + 1 and from or a + w >= from + len - 1 and from + len or a + w / 2
+    end
+    local mx, my = mid(shape.x, shape.w, o.x, o.w), mid(shape.y, shape.h, o.y, o.h)
+    local u, v = map:toSource(mx or shape.x + shape.w / 2, my or shape.y + shape.h / 2)
+    local function between(c, from, len, all)
+        if all then return from, from + len end
+        local n = (c - from) / q
+        -- a line that passes below the shape itself is no edge
+        return math.max(from, from + q * math.ceil(n - 1.25)), math.min(from + len, from + q * math.floor(n + 1.25))
+    end
+    local u0, u1 = between(u, o.x, o.w, not mx)
+    local v0, v1 = between(v, o.y, o.h, not my)
+    local n = 64
+    local function side(ax, ay, bx, by)
+        local x, y = {}, {}
+        for i = 0, n do x[i], y[i] = map:toScreen(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) end
+        return x, y
+    end
+    local function on(x, y, c) -- the y of a line at the place x = c, or at its nearer end
+        if c <= x[0] then return y[0] end
+        for i = 1, n do
+            if c <= x[i] then return y[i - 1] + (y[i] - y[i - 1]) * (c - x[i - 1]) / (x[i] - x[i - 1]) end
+        end
+        return y[n]
+    end
+    local tx, ty = side(u0, v0, u1, v0)
+    local bx, by = side(u0, v1, u1, v1)
+    local lx, ly = side(u0, v0, u0, v1)
+    local rx, ry = side(u1, v0, u1, v1)
+    local edge = {}
+    for i = 0, n - 1 do edge[#edge + 1] = { tx[i], ty[i] } end
+    for i = 0, n - 1 do edge[#edge + 1] = { rx[i], ry[i] } end
+    for i = n, 1, -1 do edge[#edge + 1] = { bx[i], by[i] } end
+    for i = n, 1, -1 do edge[#edge + 1] = { lx[i], ly[i] } end
+    return function(s, t)
+        local x, y = shape.x + s * shape.w, shape.y + t * shape.h
+        for _ = 1, 8 do
+            local a, b = math.min(shape.x, on(ly, lx, y)), math.max(shape.x + shape.w, on(ry, rx, y)) -- never less than it had
+            x = a + s * (b - a)
+            a, b = math.min(shape.y, on(tx, ty, x)), math.max(shape.y + shape.h, on(bx, by, x))
+            y = a + t * (b - a)
+        end
+        return x, y
+    end, edge, { u0, u1, v0, v1 }
+end
 
 -- One source with a soft core: far away as Manifold.source, but no direction is missing and the middle is smooth as well.
 local Core = {}

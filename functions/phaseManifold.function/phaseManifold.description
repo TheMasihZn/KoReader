@@ -1,0 +1,10 @@
+Treats the lines of a manifold as a phase: the same formula builds a surface from its lines, by Fourier, and shows it.
+
+Why: masih, 2026-12-31: because a manifold is differentiable, its lines can be taken as a phase, and with Fourier and all other known mathematics
+one's own face can be put into a 3D program as a manifold, pixel beside pixel; the same mathematics makes the 3D and shows it.
+
+- Kind: code
+- Code: tools/phase/phase.mjs
+- Translations: none yet
+- Used by: the 3D mirror takes the definition from here (function faceManifold)
+- Check: node tools/phase/phase_test.mjs

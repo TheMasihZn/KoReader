@@ -1,0 +1,12 @@
+The softest map of a page around what covers it, the thumbs' arcs as the last line of the page, and keyboards that fill the empty room beside them.
+
+Why: masih, 2026-12-31: take the stress tensor and bring the manifold to its softest state, the middle between two keyboards must take its part;
+the last line has to be the way each thumb turns by itself when the phone is held with two hands, it carries the controls, and the movement of the
+hand decides how much and how the whole space bends; the keyboard stretches into free room, its keys do not change, only the room between them;
+the lines that are empty directly beside the keyboard are filled by the keyboard.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/manifold.lua
+- Translations: none yet
+- Used by: nothing yet; offered to the part that draws the grid
+- Check: luajit tools/corridor/manifold_test.lua; luajit tools/corridor/functioncases_test.lua
