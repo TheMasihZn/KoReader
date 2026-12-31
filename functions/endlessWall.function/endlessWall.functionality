@@ -43,10 +43,9 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     what lay between them fills the screen, or is one pixel. Kept as a place on the table, so it
     goes with it, with a reach as squeezed as the table is there. It acts on the screen after the two maps and before the bend of the pins. A
     second gesture on it goes on from what the first one reached, with a reach as much smaller, so there is no end but the pixel; within 6 % of 1 it is gone. Under it icons may be larger than 1.
-17. The small picture shows the whole table flat, with a frame round what is in front of you (at half its size or more). Touch or drag: go there.
-    Two fingers on it: a lens there, on the whole view. In the large picture two fingers on a program belong to the program. It has a column of
-    its own at the right with the step back below it; while a split keyboard is open it lies between the halves, above the own keys, and the
-    table takes the whole width and ends where the keyboard begins. Nothing lies over anything else.
+17. The small picture shows the whole table flat, with a frame round what is in front of you. It lies on the ball of controls (26); while a split
+    keyboard is open it lies between the halves, and the table ends where the keyboard begins. Touch or drag there: go there; two fingers: a lens.
+    On the table two fingers on a program belong to the program.
 18. In the Start menu "All" opens the table: it is the list of all programs, with the open ones in it. While the table is in front, a program
     chosen in Start opens on it, in the place of its icon.
 19. What is pinned lies on nothing else that is pinned: it goes to the nearest free place (it touches the edges of what was in its way); a
@@ -61,6 +60,25 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     without a window only switch. Pages of Docs and the history of books are the mother's.
 24. A sandbox starts in slices (Own.new, later): until it runs, its kept picture or its icon stands in its place and the table goes on. Where it
     does not start, a light corridor. What is touched meanwhile is not sent to it: the program may not be where its picture was.
+25. Three levels: the overview (the wide band: x(s) with the earlier, longer way down to m), the table (the narrow band, to work in), the program on
+    the whole screen. The controller, first in the taskbar, takes the program off the screen into the overview, where it goes on live. A tap on it
+    there: the whole screen again. A program opened anywhere else comes in the same way: its window is rebuilt in a sheet, nothing is started twice.
+26. The controls lie on a ball held at its middle in the lower corner of the hand (both hands: two balls). A finger turns it as if it were real;
+    what lies under the finger stays under it. A tap there is that control's. Its size R makes the least J = onTable * area(R) / area(screen) +
+    (1 - onTable) * sum of share_i * turns_i(R): room and steps weighed by how often each is pressed; the most used lies under the thumb.
+27. Squares: a program keeps its layout of the whole screen, and with its line it fills n x n cells, or exactly half of that; then a second one
+    fills the other half and stays with it. In the overview it is only made smaller, the same in both directions. On a large screen n is one
+    less where a corner would lie under the ball, and what comes to the front stands clear of the ball and of what is pinned.
+28. A place of a program on the whole screen that is empty and takes no touch shows the icons of the table that would lie below it. A cell with ink
+    or a touch in it counts as mass; the icons keep whole cells away from it. A tap on such an icon is the icon's.
+29. Above the overview: room, processor, memory, storage: percent used, by what most, and what it was when the overview was opened before.
+    A tap opens the task manager, where limits are set.
+30. A finger that rests on something in the taskbar opens a second row right above the bar, in a row that is there already, so over nothing. First the name,
+    then what is wanted most; after as long again the next menu. The finger slides sideways and is lifted on what it wants. The time until a
+    long press is one setting for everything (200 to 1500 ms).
+31. On a large screen a finger to the left or right brings what is nearest to the middle exactly into it, at least one thing further in that
+    direction. It is underlined; a tap where the finger was lifted (within 1.5 quanta) opens it. A tap elsewhere is for what lies there.
+32. 3 seconds after the last touch the arrangement is written to the disk too. A sheet opened above a keyboard is as large as without it.
 
 ## Rules
 

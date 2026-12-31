@@ -1,8 +1,9 @@
 --[[--
-The taskbar, counted from the hand (setting kos_hand): Back, Home, the controls, the voice, the apps; Wi-Fi, battery and
+The taskbar, counted from the hand (setting kos_hand): Back, the controller, the controls, the voice, the apps; Wi-Fi, battery and
 the clock at the far end. With the right hand Back lies at the lower right, with the left hand at the lower left.
-The Home button opens the page with the open windows, all programs, the switches and search (windesktop.lua), so the
-bar has no buttons for those; on that page it goes back to the window that was in front. Hold it for the window list.
+The controller (masih, 2026-12-31 17:13, in the place of the Windows button): the program in front comes off the screen and lies on the
+endless table with its controls (apps/kos/wall.lua, Wall.button); again: it has the whole screen. Hold it: its name, Home, the windows.
+No place on the bar stays empty (masih, 17:25): after the pinned and running apps the others follow as far as there is room.
 It takes the place of the navigation bar (navbar.lua hands over to it while the Windows look is on),
 so every app window and the desktop have it.
 
@@ -83,6 +84,17 @@ function Taskbar.layout(w, count, q, has)
     return l
 end
 
+--- Other apps after them until the bar is full.
+function Taskbar.fill(entries, apps, n)
+    local out, there = {}, {}
+    for i, e in ipairs(entries) do out[i] = e if e.id then there[e.id] = true end end
+    for _i, a in ipairs(apps) do
+        if #out >= n then break end
+        if not there[a.id] then out[#out + 1] = { id = a.id, app = a, windows = {}, pinned = false } end
+    end
+    return out
+end
+
 --- Keeps running apps when space is short: drops pinned apps that have no window first, from the end.
 function Taskbar.fit(entries, n)
     local out = {}
@@ -127,9 +139,12 @@ local function battery()
     return ok and tonumber(level) or nil
 end
 
+local function wall() return require("apps/kos/wall") end
+
 --- Is this window the one in front?
 local function isFront(win)
     local Windows = require("apps/kos/windows")
+    if win.sheet then return wall().inFront() == win.wall and win.wall.full == win.sheet.id end -- on the endless table
     if Windows.isActive then return Windows.isActive(win) end
     if win._minimized then return false end
     local stack = require("ui/uimanager")._window_stack or {}
@@ -164,7 +179,9 @@ local function tapEntry(e)
     if #e.windows == 0 then return Style.open(e.app) end
     if #e.windows == 1 then
         local w = e.windows[1]
-        if isFront(w) then Windows.minimize(w) else Windows.raise(w) end
+        if w.sheet then
+            if isFront(w) then w.wall:detach() else wall().bring(e.id) end
+        elseif isFront(w) then Windows.minimize(w) else Windows.raise(w) end
         return
     end
     local UIManager = require("ui/uimanager")
@@ -173,17 +190,45 @@ local function tapEntry(e)
     for _, w in ipairs(e.windows) do
         rows[#rows + 1] = {{ text = Windows.displayTitle(w), align = "left", callback = function()
             UIManager:close(dialog)
-            Windows.raise(w)
+            if w.sheet then wall().bring(e.id) else Windows.raise(w) end
         end }}
     end
     dialog = require("ui/widget/buttondialog"):new{ title = e.app and e.app.title, buttons = rows }
     UIManager:show(dialog)
 end
 
+-- A long press opens a second row above the buttons (apps/kos/holdrow.lua): the name, then what is wanted most; as long again: the rest.
+local function holdRow(title, ...) require("apps/kos/holdrow").open(title, { ... }, Taskbar.repaint) end
+
 local function holdEntry(e)
     closeStart()
-    if #e.windows > 0 then return require("apps/kos/windows").windowMenu(e.windows[#e.windows]) end
-    Style.appMenu(e.app)
+    local _ = require("gettext")
+    local Windows = require("apps/kos/windows")
+    local function pin(key, on, off)
+        return { text = Style.isPinned(key, e.app.id) and off or on, callback = function()
+            Style.togglePin(key, e.app.id)
+            require("ui/uimanager"):setDirty("all", "ui")
+        end }
+    end
+    local win = e.windows[#e.windows]
+    if win and win.sheet then
+        return holdRow(win.title, { { text = _("Close"), callback = function() win.wall:close(win.sheet) end }, { text = _("One more sheet"), callback = function()
+            wall().open()
+            win.wall:show(e.id, true)
+        end }, pin("kos_win_taskbar", _("Pin"), _("Unpin")) }, { { text = _("Everything…"), callback = function() Style.appMenu(e.app) end } })
+    elseif win then
+        local first = { { text = _("Close"), callback = function() win:close() end } }
+        if win.kos_app then first[2] = { text = _("New window"), callback = function() Windows.newInstance(win) end } end
+        if e.app then first[#first + 1] = pin("kos_win_taskbar", _("Pin"), _("Unpin")) end
+        return holdRow(Windows.displayTitle(win), first, {
+            { text = _("Left"), callback = function() Windows.place(win, "left") end },
+            { text = _("Below"), callback = function() Windows.place(win, "bottom") end },
+            { text = _("Right"), callback = function() Windows.place(win, "right") end },
+            { text = _("Float"), callback = function() Windows.place(win, "float") end },
+            { text = _("Everything…"), callback = function() Windows.windowMenu(win) end } })
+    end
+    holdRow(e.app.title, { { text = _("Open"), callback = function() Style.open(e.app) end }, pin("kos_win_taskbar", _("Pin"), _("Unpin")), pin("kos_win_desktop", _("On Home"), _("Not on Home")) },
+        { { text = _("Its page"), callback = function() require("apps/kos/docs").openFor(function() tapEntry(e) end) end }, { text = _("Everything…"), callback = function() Style.appMenu(e.app) end } })
 end
 
 -- One timer for all bars: at each full minute the bar on screen is redrawn, so the clock stays right.
@@ -234,7 +279,8 @@ local function barClass()
         local dp, c = Style.dp, p.c
         local w, line_h = self.width, StatusLine.height()
         p:rect(0, 0, w, self.height, c.bar)
-        StatusLine.paint(p, w)
+        local HoldRow = require("apps/kos/holdrow")
+        if HoldRow.now then HoldRow.paint(p, w, line_h) else StatusLine.paint(p, w) end
         p = Style.painter(p.bb, p.x, p.y + line_h, self) -- the buttons below it
         local q, inset, low = Style.q(1), Style.inset(), self.height - line_h -- `low`: down to the edge of the screen a finger counts
         local h, out = q, w % q
@@ -243,7 +289,7 @@ local function barClass()
         local Windows = require("apps/kos/windows")
         local StartPage = require("apps/kos/startpage")
         local apps = Style.apps()
-        local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), Windows.list, apps)
+        local all = Taskbar.entries(Style.pick(apps, Style.pins("kos_win_taskbar")), wall().windows(Windows.list), apps)
         local twelve = G_reader_settings:isTrue("twelve_hour_clock")
         local level = battery()
         local voice = Taskbar.voice
@@ -279,7 +325,11 @@ local function barClass()
         local tray_x = w - l.tray - far
         p:hit(at(tray_x, l.tray), 0, l.tray, low, function()
             closeStart()
-            for _, a in ipairs(Style.apps()) do if a.id == "quicktoggles" then return Style.open(a) end end
+            Style.open(Style.appOf("quicktoggles"))
+        end, function()
+            local _ = require("gettext")
+            holdRow(level and ("%s %d %%"):format(_("Battery"), level) or os.date("%H:%M"), { { text = _("Quick settings"), callback = function() Style.open(Style.appOf("quicktoggles")) end },
+                { text = _("Task manager"), callback = function() Style.open(Style.appOf("tasks")) end }, { text = _("Desktop"), callback = function() Windows.minimizeAll() end } })
         end)
         local corner = dp(24) -- easy to hit: the finger is stopped by the corner of the screen
         if not both then p:hit(at(w - corner, corner), 0, corner, low, function() closeStart(); Windows.minimizeAll() end) end
@@ -289,13 +339,16 @@ local function barClass()
             -- the arrow in the accent colour, no disc; it gives way a little while it is pressed
             local size = ic - (self.back_pressed and dp(4) or 0)
             p:icon("back", at(0, q) + math.floor((q - size) / 2), math.floor((h - size) / 2), size, c.accent)
-            p:hit(at(0, l.arrow), 0, l.arrow + (right and out or 0), low, function() Focus.press("back") self:pressBack(StartPage.back) end, function() self:pressBack(StartPage.go) end)
+            p:hit(at(0, l.arrow), 0, l.arrow + (right and out or 0), low, function() Focus.press("back") self:pressBack(StartPage.back) end, function()
+                local _ = require("gettext")
+                holdRow(_("Back"), { { text = _("Home"), callback = function() self:pressBack(StartPage.go) end } })
+            end)
         end
 
         -- Home, the controls, the voice, the programs
         local icon, cell = ic, l.cell
         local first = both and 1 or 0
-        local shown = Taskbar.plan(w, cell, l.fixed - first, #all, l.tray + far, l.left).shown
+        local shown = Taskbar.plan(w, cell, l.fixed - first, #apps, l.tray + far, l.left).shown
         local iy = math.floor((h - icon) / 2)
         local function button(i, front)
             local bx = at(l.arrow + (i > l.fixed and l.voice or 0) + (i - 1 - first) * cell, cell)
@@ -304,13 +357,38 @@ local function barClass()
             if front then p:round(bx + dp(2), dp(4), cell - dp(4), h - dp(8), dp(4), c.active) end
             return bx, bx + math.floor((cell - icon) / 2)
         end
-        local bx, ix = button(1, StartPage.inFront())
-        p:icon("home", ix, iy, icon)
-        p:hit(bx, 0, cell, low, function() closeStart(); Focus.press("home"); StartPage.toggle() end, function() closeStart(); Windows.showSwitcher() end)
+        local _ = require("gettext")
+        local bx, ix = button(1, wall().inFront() ~= nil)
+        p:app(Style.appOf("wall") or { id = "wall" }, ix, iy, icon)
+        p:hit(bx, 0, cell, low, function() closeStart(); Focus.press("controller"); wall().button() end, function()
+            closeStart()
+            local there = wall().current
+            there = there and not there.gone and there or nil
+            holdRow(_("Endless table"), { { text = _("Home"), callback = StartPage.toggle }, { text = _("Windows"), callback = function() Windows.showSwitcher() end } },
+                there and { { text = _("To work on"), callback = function()
+                    wall().open()
+                    if there.full then there:detach(true) end
+                    there.over = false
+                    there:_changed()
+                end }, { text = _("Close the table"), callback = function()
+                    if there.full then there:detach(true) end
+                    local window = there.window.moved_to or there.window
+                    window:close()
+                end } } or {})
+        end)
         bx, ix = button(2)
         p:icon("rings", ix, iy, icon)
         local ring_x = p.x + bx + math.floor(cell / 2)
-        p:hit(bx, 0, cell, low, function() closeStart(); require("apps/kos/focusring").open(ring_x, require("device").screen:getHeight()) end)
+        p:hit(bx, 0, cell, low, function() closeStart(); require("apps/kos/focusring").open(ring_x, require("device").screen:getHeight()) end,
+            function()
+                closeStart()
+                local rows = { {}, {}, {} }
+                for i, it in ipairs(require("apps/kos/focusring").items("over")) do
+                    local row = rows[math.ceil(i / 5)]
+                    if row then row[#row + 1] = { text = it.text, callback = function() it.tap(function() require("ui/uimanager"):setDirty("all", "ui") end) end } end
+                end
+                holdRow(_("Controls"), unpack(rows))
+            end)
 
         self.voice_rect = nil
         if voice then
@@ -321,7 +399,7 @@ local function barClass()
             p:hit(vx, 0, l.voice, low, function() closeStart(); voice.tap() end)
         end
 
-        for i, e in ipairs(Taskbar.fit(all, shown)) do
+        for i, e in ipairs(Taskbar.fill(Taskbar.fit(all, shown), apps, shown)) do
             local front = false
             for _, win in ipairs(e.windows) do front = front or isFront(win) end
             local running = #e.windows > 0

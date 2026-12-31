@@ -155,6 +155,7 @@ local function wide()
     local dpi = screen:getDPI()
     return screen:getWidth() / ((dpi and dpi > 0 and dpi or 160) / 160) >= Focus.WIDE_DP
 end
+Focus.wide = wide
 local function key(name) return wide() and name .. "_wide" or name end
 
 function Focus.hand()

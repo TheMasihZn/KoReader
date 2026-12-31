@@ -12,15 +12,18 @@ masih, 2026-12-31: the plane is flat, only a narrow band at the edge is squeezed
 Never above 1, never below m > 0: nothing is hidden and each touch has one way back. x has four continuous derivatives, also where the ends join.
 
     WallMap.lens(S, W, band)             { x(s), s(x), slope(s) }
+    WallMap.wide(S, W, near)             the same for the overview (masih, 2026-12-31 17:16: the version before this one): everything is smaller the
+                                         further away it is, r = s / (1 - (s / S)^8), x = m s + (1 - m) r / (1 + |r / a|^p)^(1/p)
+    WallMap.near(wall, s, t)             1 where a sheet stands straight ahead, 0 far from every one: there the overview is flatter
     WallMap.zoom(goal, W, H, band)       two fingers: first the band gets narrower, down to a pixel or two, and the flat middle wider; what is
                                          left of the zoom after that is for the lens: band, rest
     WallMap.wrap(t, n)                   t as the shortest way round n
-    WallMap.wall(o)                      what stands where: o = { count, cw, ch, W, H, sheets = { { id, c, r, w, h }, … }, hide, rows, cols, need }:
+    WallMap.wall(o)                      what stands where: o = { count, cw, ch, W, H, sheets = { { id, c, r, w, h }, … }, hide, rows, cols, need, square }:
                                          sheets on whole cells of cw x ch, their upper left one at column c, row r, or the nearest place that
                                          is free; the `count` icons in the cells that are left; hide[i]: that one is open as a sheet
         wall.S, T, cols, rows, sheets    each sheet with s, t: its middle
         wall:place(i), wall:at(s, t)     the middle of a cell; what stands at a place: { sheet, dx, dy } from its middle, or { i }, or {}
-    WallMap.view(wall, s, t, W, H, bend, band) to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1, or
+    WallMap.view(wall, s, t, W, H, bend, band, top) band = "wide": the overview; top = rows of the screen above it. to(ds, dt) -> x, y;  from(x, y) -> ds, dt;  scale(ds, dt, size): how large an icon is there, at most 1, or
                                          what a lens makes of it
     WallMap.bend(shapes, W, H, quick)    what is pinned stays, all else bends around it (Manifold.soft): toSource(x, y), forward(u, v)
     WallMap.magnify(x, y, r, goal, W, H, under)   the lens of two fingers, before the bend of the pins: the same, and gain(u, v)
@@ -76,6 +79,54 @@ function WallMap.lens(S, W, band)
     return L
 end
 
+function WallMap.near(wall, s, t)
+    local r = 1
+    for _i, p in ipairs(wall.sheets) do
+        r = r * (1 - 1 / (1 + (wrap(p.s - s, wall.S) / (0.62 * p.w)) ^ 8 + (wrap(p.t - t, wall.T) / (0.62 * p.h)) ^ 8))
+    end
+    return 1 - r
+end
+
+function WallMap.wide(S, W, f)
+    local edge, p = 0.42 - 0.27 * f, 4 + 6 * f
+    local m = edge * W / 2 / S
+    local a = (1 - edge) * W / 2 / (1 - m)
+    local L = { S = S, W = W, m = m, a = a }
+    local function x(s)
+        local k = floor(s / 2 / S + 0.5)
+        s = s - 2 * S * k
+        local z = s / S
+        z = z * z z = z * z z = z * z
+        local r = z < 1 and abs(s) / (1 - z) / a or math.huge
+        local way = r > 1 and (1 + r ^ -p) ^ (-1 / p) or r * (1 + r ^ p) ^ (-1 / p)
+        return k * W + m * s + (1 - m) * a * (s < 0 and -way or way)
+    end
+    local function slope(s)
+        s = wrap(s, 2 * S)
+        local z = s / S
+        z = z * z z = z * z z = z * z
+        local e = 1 - z
+        if e < 1e-9 then return m end
+        return m + (1 - m) * (1 + (abs(s) / e / a) ^ p) ^ (-1 / p - 1) * (1 + 7 * z) / e / e
+    end
+    L.x, L.slope = x, slope
+    function L.s(X) -- Newton between two places on both sides of the answer
+        local k = floor(X / W + 0.5)
+        X = X - k * W
+        local z, lo, hi = abs(X), 0, S
+        local t = min(z, S)
+        for _ = 1, 80 do
+            local o = x(min(t, S * (1 - 1e-15))) - z
+            if abs(o) < 1e-9 then break end
+            if o < 0 then lo = t else hi = t end
+            t = t - o / slope(t)
+            if t <= lo or t >= hi then t = (lo + hi) / 2 end
+        end
+        return 2 * S * k + (X < 0 and -t or t)
+    end
+    return L
+end
+
 function WallMap.zoom(goal, W, H, band)
     local long, least = min(W, H) / 2, min(2, band)
     local first = max(1, min(goal, (long - least) / (long - band)))
@@ -118,10 +169,12 @@ function WallMap.wall(o)
         tall, wide = max(tall, p.m), max(wide, p.n)
     end
     tall = max(tall, o.need or 0)
-    local rows = max(ceil(1.1 * H / ch), tall + 1, floor(math.sqrt(count * cw * H / ch / W)), 1)
+    -- masih, 2026-12-31: everything square and symmetric: as many columns as rows, at most one more
+    local over = o.square and 1.02 or 1.1 -- a round is a little more than the page
+    local rows = max(ceil(over * H / ch), tall + 1, o.square and floor(math.sqrt(count) + 0.5) or floor(math.sqrt(count * cw * H / ch / W)), 1)
     -- a wall that was once laid out keeps its height as long as it fits: what stands on it stays where it is
     if o.rows and o.rows >= rows then rows = o.rows end
-    local cols = max(ceil(count / rows), ceil(1.1 * W / cw), wide + 1, o.cols or 0)
+    local cols = max(ceil(count / rows), ceil(over * W / cw), wide + 1, o.cols or 0)
     local wall, taken
     local function free(c, r, p)
         for i = 0, p.n - 1 do for j = 0, p.m - 1 do if taken[(c + i) % cols * rows + (r + j) % rows] then return false end end end
@@ -192,10 +245,12 @@ function Wall:at(s, t)
     return i and { i = i } or {}
 end
 
-function WallMap.view(wall, s, t, W, H, bend, band) -- luacheck: ignore 212
-    band = band or wall.cw / 4 -- half a quantum: a cell is two wide
-    local X, Y = WallMap.lens(wall.S / 2, W, band), WallMap.lens(wall.T / 2, H, band)
-    local cx, cy = floor(W / 2), floor(H / 2)
+function WallMap.view(wall, s, t, W, H, bend, band, top)
+    band, top = band or wall.cw / 4, top or 0 -- half a quantum: a cell is two wide
+    local lens = band == "wide" and WallMap.wide or WallMap.lens
+    if band == "wide" then band = WallMap.near(wall, s, t) end
+    local X, Y = lens(wall.S / 2, W, band), lens(wall.T / 2, H - top, band)
+    local cx, cy = floor(W / 2), top + floor((H - top) / 2)
     local V = { X = X, Y = Y, cx = cx, cy = cy }
     function V.to(ds, dt)
         local u, v = cx + X.x(ds), cy + Y.x(dt)
