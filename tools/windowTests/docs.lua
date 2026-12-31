@@ -27,6 +27,8 @@ local steps = {
     function()
         folder = Docs.folder()
         os.execute("rm -rf '" .. folder .. "'")
+        require("util").makePath(folder)
+        write(folder .. "/UniOS.md", read(DIR .. "/../../doc/UniOS.md")) -- as version 95.1 to 95.6 left it, never touched
         t0 = os.clock()
         local done
         Docs.install(function() done = true log("installed", ("%.2f s"):format(os.clock() - t0)) end)
@@ -35,6 +37,7 @@ local steps = {
     "wait", "wait", "wait", "wait", "wait", "wait", "wait", "wait", -- more pages come with every version
     function()
         check(read(folder .. "/.edition"), "all pages are there")
+        check(read(folder .. "/UniOS.md"):find("Masih Zarafshan", 1, true), "an untouched main page is brought up to date")
         check(read(folder .. "/animator.md"), "a page")
         check(lfs.attributes(folder .. "/.edition"), "installed once")
         write(folder .. "/UniOS.md", read(folder .. "/UniOS.md") .. "\nmine\n")
@@ -43,7 +46,20 @@ local steps = {
         Docs.install()
     end,
     "wait", "wait", "wait", "wait",
+    function() -- who UniOS is by, in About and on its page, with the papers
+        for _i, item in ipairs{ require("ui/elements/common_info_menu_table").about } do item.callback() end
+        dialog = UIManager:getTopmostVisibleWidget()
+        check(dialog.title:find("Masih Zarafshan", 1, true) and dialog.title:find("koreader.rocks", 1, true), "About names masih, and KOReader")
+        UIManager:forceRePaint()
+        shot("credit-about")
+        dialog.buttons[1][1].callback()
+        check(page and page.path:find("about.md$") and page.text:find("papers/endless-plane.pdf", 1, true), "About leads to the papers")
+        check(lfs.attributes(folder .. "/papers/endless-plane.pdf"), "the paper is there")
+    end,
     function()
+        shot("credit-papers")
+        page.window:close()
+        opened = nil
         check(read(folder .. "/UniOS.md"):find("mine"), "the main page stays its owner's")
         t0 = os.clock()
         Docs.open()

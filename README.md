@@ -1,3 +1,13 @@
+# UniOS
+
+**مسیح زرافشان**، پدر این گونه سیستم‌عامل‌ها
+
+**Masih Zarafshan**, father of this kind of operating system
+
+UniOS is built on KOReader. What follows is KOReader's own page, by its authors.
+
+---
+
 [![KOReader](https://raw.githubusercontent.com/koreader/koreader.github.io/master/koreader-logo.png)](https://koreader.rocks)
 
 #### KOReader is a document viewer primarily aimed at e-ink readers.

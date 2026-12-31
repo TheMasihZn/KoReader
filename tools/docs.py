@@ -8,6 +8,8 @@
 
 A page is made from functions/<name>.function (what it does, in words) and from the files on its line "Code". Plugins and files of
 frontend/apps/kos that no function names get a page of their own: the comment at their head and the code.
+Every page ends with who UniOS is by (frontend/apps/kos/credit.tsv) and leads to about.md, which lists the papers: papers/papers.tsv of the
+Android repository, one line each: file, title, web address or DOI (empty until it is published; from then on the link goes there).
 where.tsv says for each source file which page is its own; apps/kos/docs.lua reads it. In words: functions/docPages.function.
 """
 import argparse
@@ -25,6 +27,22 @@ LANG = {"lua": "lua", "kt": "kotlin", "kts": "kotlin", "java": "java", "py": "py
 # Programs whose work is done in the Android repository: the page about that.
 ANDROID = {"djai": "separateSong", "gaze": "gazePoint", "models": "fetchModel", "lockscreen": "lockFace", "laptop": "laptopDoor", "sandbox": "androidSandbox",
            "connect": "commandOnPhone", "cluster": "cluster"}
+
+
+CREDIT = dict(line.split("\t", 1) for line in (ROOT / "frontend/apps/kos/credit.tsv").read_text("utf-8").splitlines())
+FOOT = "\n---\n\n[{nameFa}](about.md)، {roleFa}\n\n[{name}](about.md), {role}\n".format(**CREDIT)
+
+
+def about_page(papers):
+    """papers: the text of papers.tsv"""
+    out = ["# UniOS\n", "**{nameFa}**، {roleFa}\n\n**{name}**, {role}\n".format(**CREDIT), "## Papers\n"]
+    for line in papers.splitlines():
+        file, title, url = (line.split("\t") + ["", ""])[:3]
+        out.append(f"- [{title}]({url or 'papers/' + file}), {CREDIT['name']}" + ("" if url else " (draft, not published yet)"))
+    if not papers.strip():
+        out.append("The papers are not part of this copy.")
+    return "\n".join(out + ["\n## Built on\n", "UniOS is built on KOReader and other free software. Their authors and licences stay named where their work is: "
+                            "KOReader, Affero GPL v3, https://koreader.rocks\n\n[Start](UniOS.md)\n"])
 
 
 def words(name):
@@ -45,7 +63,8 @@ def fenced(text, lang=""):
 
 
 def head(text):
-    """The comment a source file begins with."""
+    """The comment a source file begins with, without the line that tools/credit.py puts above it."""
+    text = re.sub(r"\A((?:#!.*\n)?)(?:--|//|#) UniOS, by .*\n", r"\1", text)
     m = re.match(r"\s*--\[(=*)\[-*\n?(.*?)\]\1\]", text, re.S) or re.match(r'\s*(?:#!.*\n)?("{3})(.*?)"{3}', text, re.S) or re.match(r"\s*(/)\*\*?(.*?)\*/", text, re.S)
     if m:
         return re.sub(r"^ \* ?", "", m[2], flags=re.M).strip()
@@ -184,7 +203,12 @@ def build(roots, more):
     pages["records/parts.record"] = "---record\ntype: docPages\n---\n" + "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in parts)
     pages["records/README.md"] = RECORDS
     pages["chats/README.md"] = "# All chats\n\nThe chats are not part of this copy.\n"
+    pages = {n: t.rstrip("\n") + "\n" + FOOT if n.endswith(".md") and "/" not in n else t for n, t in pages.items()}
+    papers = next((r / "papers" for r in roots if (r / "papers/papers.tsv").is_file()), None)
+    pages["about.md"] = about_page((papers / "papers.tsv").read_text("utf-8") if papers else "")
     out = {n: t.encode() for n, t in pages.items()}
+    if papers:
+        out.update({f"papers/{f.name}": f.read_bytes() for f in papers.glob("*.pdf")})
     for folder in more:
         out.update({f.relative_to(folder).as_posix(): f.read_bytes() for f in sorted(folder.rglob("*")) if f.is_file()})
     return out

@@ -91,6 +91,10 @@ local function edition()
     return table.concat(out, " ")
 end
 
+--- Main pages of earlier versions. A page that is still the same as one of these was never touched by its owner.
+local SHIPPED = { ["65e28d522597ccec664e3d61931f2ae4"] = true }
+local function owned(path) return not SHIPPED[require("ffi/sha2").md5(read(path) or "")] end
+
 local installing
 function Docs.install(done)
     done = done or function() end
@@ -109,8 +113,8 @@ function Docs.install(done)
                 for entry in arc:iterate() do
                     local path = folder .. "/" .. entry.path
                     local old = entry.mode == "file" and not entry.path:find("%.%./") and lfs.attributes(path)
-                    -- the main page belongs to its owner: once it is there, it is never written again
-                    if entry.mode == "file" and not entry.path:find("%.%./") and not (old and entry.path == Docs.MAIN) then
+                    -- the main page belongs to its owner: once changed there, it is never written again
+                    if entry.mode == "file" and not entry.path:find("%.%./") and not (old and entry.path == Docs.MAIN and owned(path)) then
                         local text = entry.size == 0 and "" or arc:extractToMemory(entry.index)
                         if not text then all = false
                         elseif not (old and old.size == #text and read(path) == text) then
@@ -149,7 +153,7 @@ local function own(file)
     local text = read(file)
     if not text then return nil end
     local util = require("util")
-    local comment = text:match("^%s*%-%-%[=*%[%-*\n?(.-)%]=*%]") or ""
+    local comment = text:gsub("^%-%- UniOS, by [^\n]*\n", ""):match("^%s*%-%-%[=*%[%-*\n?(.-)%]=*%]") or ""
     local fence = "```"
     while text:find(fence, 1, true) do fence = fence .. "`" end
     local path = require("datastorage"):getDataDir() .. "/cache/docs/" .. file:gsub("/", "-") .. ".md"

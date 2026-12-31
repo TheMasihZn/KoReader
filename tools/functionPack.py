@@ -15,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+CREDIT = dict(line.split("\t", 1) for line in (ROOT / "frontend/apps/kos/credit.tsv").read_text(encoding="utf-8").splitlines())
 PARTS = ["description", "functionality", "input", "output"]
 FIELDS = ["Kind", "Check"]
 HEADINGS = ["Input Contract", "Output Contract", "Execution Behavior", "Rules", "Translate"]
@@ -63,7 +64,7 @@ def load(folder):
 def pack(name, files, out):
     commit = subprocess.run(["git", "log", "-1", "--format=%h %cI"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     files = {f"{name}.{part}": files[f"{name}.{part}"] for part in PARTS}
-    files[f"{name}.description"] = files[f"{name}.description"].rstrip("\n") + f"\n- Packed from: KoReader {commit}\n"
+    files[f"{name}.description"] = files[f"{name}.description"].rstrip("\n") + f"\n- Packed from: KoReader {commit}\n- UniOS, by {CREDIT['name']} ({CREDIT['nameFa']}), {CREDIT['role']}\n"
     whole = "\n".join(f"=== {file} ===\n{text}" for file, text in files.items())
     (out / f"{name}.function").write_text(whole, encoding="utf-8")
     with zipfile.ZipFile(out / f"{name}.function.zip", "w", zipfile.ZIP_DEFLATED) as z:
