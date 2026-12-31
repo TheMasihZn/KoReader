@@ -81,6 +81,10 @@ AppRegistry.builtins = {
       available = function() return require("apps/kos/nativewindow").available() end,
       launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("idetouchpad"), single = true,
           component = "dev.apkintellij.PadActivity" } end },
+    { id = "plainlist", title = _("Plain list"), icon = "appbar.menu", order = 19,
+      description = _("The plain list of Android: every app, the phone's home screen, touch lock. It opens by itself when UniOS can't start, and by holding UniOS's icon."),
+      available = function() return require("apps/kos/nativewindow").available() end,
+      launch = function() require("apps/kos/androidapps").start("zn.masih.unios.LIST") end },
     { id = "settings", title = _("Settings"), icon = "appbar.settings", action = "show_menu", order = 20,
       description = _("The KOReader menu.") },
 }
