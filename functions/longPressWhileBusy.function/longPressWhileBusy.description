@@ -1,0 +1,9 @@
+Tells a long press from a tap by the touches' own times, so a busy program that reads them late still understands the finger.
+
+Why: a hold was only known by a timer. While the main loop was busy, contact and lift arrived in one go, the timer never ran,
+and a long press became a tap; a rest followed by a slide became a drag or a swipe.
+
+- Kind: code
+- Code: frontend/device/gesturedetector.lua
+- Used by: everything in UniOS (long press on icons, the second row over the taskbar)
+- Check: the spec of gesturedetector in spec/unit (long press while busy)
