@@ -34,7 +34,8 @@ its files in name order. The first line that fits decides:
    When one of the two cannot be read as a table, leave the main file as it is and note the file as failed.
 4. A file that the main folder has: keep the main one.
 5. A database journal (`-wal`, `-shm`, `-journal`): only together with its own database copied in this same pass.
-6. A file over 8 MiB (8388608 bytes), or one that would take the plain files copied from this folder over 64 MiB, waits.
+6. A file over 8 MiB (8388608 bytes), or one that would take the plain files copied from this folder over 64 MiB, waits,
+   and every plain file once this folder has taken 6 seconds: settings, history and books' sidecars still come at once.
    Databases (`.sqlite`, `.sqlite3`) never wait.
 7. Copy every other file and give the copy the time of the original.
 
@@ -60,6 +61,6 @@ Write it from this text, run every line of `.input` and compare with the same li
 
 Input, one JSON object per line: `main` (leave out: the folder does not exist) and `old` (a list of folders) map a path to
 its content. An object or a list is a Lua table file, `size:N` is a file of N bytes. `$MAIN`, `$old1`, `$old2` stand for
-the folders. `atStart` replaces the 64 MiB, `starts` is how often KOReader starts, `finish` also runs the second process.
+the folders. `atStart` replaces the 64 MiB, `seconds` the 6 (-1: time is up at once), `starts` is how often KOReader starts, `finish` also runs the second process.
 Output: `files`, the main folder afterwards without `unified.lua`, and `waiting`, the files that wait after the start.
 An empty list and an empty object are written the same way.

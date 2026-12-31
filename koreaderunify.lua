@@ -12,7 +12,7 @@ What run(target, sources) does, once per source folder, before any settings file
     is added. Text values that point into the source folder point into the target afterwards.
   * history.lua and settings/collection.lua: the books of both lists.
   * Every target file that gets merged is first kept as <file>.before-unify.
-  * Files over BIG bytes (dictionaries, fonts), and all after the first AT_START bytes, are listed as pending; finish() copies them after start-up.
+  * Files over BIG bytes (dictionaries, fonts), and all after the first AT_START bytes or AT_TIME seconds, are listed as pending; finish() copies them after start-up.
 What was done is written to <target>/unified.lua, so a source is read only once.
 
 Needs only an lfs-like module, so tools/corridor/unify_test.lua runs it on a PC.
@@ -21,6 +21,7 @@ local Unify = {
     MARKER = "unified.lua",
     BIG = 8 * 1024 * 1024,
     AT_START = 64 * 1024 * 1024, -- start-up copies at most this much: Android closes an app that is stuck for long
+    AT_TIME = 6, -- seconds: small files take long too (1700 of them ten minutes on an emulator), and nothing is seen meanwhile
 }
 
 -- Not data: caches, logs, downloads. "Q" is a whole Q folder: copying it would change which Q is used.
@@ -239,7 +240,7 @@ local function mergerFor(rel)
 end
 
 local function mergeSource(fs, source, target, aliases, state)
-    local total = 0
+    local total, began = 0, os.time()
     local function note(kind, rel) table.insert(state[kind], rel) end
 
     local function mergeLua(rel, merger, src, dst)
@@ -287,7 +288,8 @@ local function mergeSource(fs, source, target, aliases, state)
             elseif there or (db and not copied[db]) then
                 note("kept", rel) -- a database journal only goes along with its own database
             elseif not db and not name:match("%.sqlite3?$") and ((fs.attributes(src, "size") or 0) > Unify.BIG
-                    or total + (fs.attributes(src, "size") or 0) > Unify.AT_START) then
+                    or total + (fs.attributes(src, "size") or 0) > Unify.AT_START
+                    or os.time() - began > Unify.AT_TIME) then
                 table.insert(state.pending, { src, dst })
             elseif mkdirs(fs, dst:match("^(.+)/")) and copyFile(fs, src, dst) then
                 copied[name] = true
