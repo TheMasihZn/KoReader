@@ -1,0 +1,37 @@
+# Function: centralTimeline.function
+
+## Input Contract
+
+`together`: messages [chat, minute, last minute, text] in any order, and how many minutes count as the same time.
+Whole files: .snapshot, .snapshot.md, .srt, .csv with columns time, speaker, text, and chats as .md with headings "## who · 2026-12-31 20:40" (UTC).
+
+## Output Contract
+
+`together` = [the messages by time, equal words within one minute in another chat only once; the runs [first, last, chats] that are simultaneous, counted from 1].
+
+## Execution Behavior
+
+1. Read each file into blocks: who, how, text, from, to, whether the minute is known. A block without a time stays readable but is not on the line. Nothing of the text is lost.
+   A time counts in the zone the file names; without one in Rome's, in the form 2026-12-04T00:46 in UTC.
+2. A chat is tied in, loose or pruned: what the person said (timeline.tsv: word, tab, file name), else tied when it follows another snapshot or is followed.
+3. Order all messages by time, then file name, then place in the file.
+4. From message to message the line advances by 1 + ln(1 + silence / 60 minutes); 0.35 when there is no time between them. u is the part of the whole, 0 … 1.
+5. Ring: angle = −π/2 + π·gap + 2π(1 − gap)·u, clockwise from the top. The radius drifts by the mismatch, which gets smaller with the share of loose strands.
+   The trunk is five fibres, sines around it that do not close.
+6. A tied strand: trunk + side · lane · lift, lift = the smooth step 6p⁵ − 15p⁴ + 10p³ up and down again, so it leaves and returns without a corner.
+   A short strand goes less far out. A loose strand lies outside and touches nothing.
+7. Lanes: the shorter of two strands that overlap lies nearer to the trunk; each goes to the side where its lane is nearer, equal: to the side with fewer messages.
+8. A conversation out of stretches: the blocks from … to of each chosen chat, ordered as in 3; written as a snapshot that can be read again.
+
+## Rules
+
+- Radius 1 is the rim of the hole; everything lies between 1 and 1.6 (in IntelliJ wider: only the numbers of the formulas differ).
+- Computed once, painted once. Nothing moves until somebody touches it.
+- A click on a loose strand ties it in, holding it prunes it, holding a tied one loosens it, holding beside them brings the last pruned one back.
+- No snapshot is ever changed or deleted; pruning only writes a word into timeline.tsv.
+- Snapshots are private: test with made-up ones, never put real ones into a repository.
+- Plain Lua without %f in patterns: LuaJ fails with it at the end of a text.
+
+## Translate
+
+Translate `together` first and run the examples, then the reading of the files, then the shape.
