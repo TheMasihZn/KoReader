@@ -1,11 +1,13 @@
 --[[--
-Truth: one device, حق, gathers the files of all the others, and gives them back after a reset (apps/kos/truth.lua does the work).
+Truth: all files on all devices, both ways, through one of them, حق (apps/kos/truthsync.lua), and a whole copy of a phone before a reset
+(apps/kos/truth.lua). The first device with UniOS becomes حق by itself; the person can choose another one.
 ]]
 local ConfirmBox = require("ui/widget/confirmbox")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local Net = require("apps/kos/telegramnet")
 local Truth = require("apps/kos/truth")
+local Sync = require("apps/kos/truthsync")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
@@ -13,13 +15,15 @@ local T = require("ffi/util").template
 
 local App = WidgetContainer:extend{ name = "truth", is_doc_only = false }
 
--- { role = "truth" or "phone", address, id, name, result, done = { [step] = true } }. "secret" in the name: the settings of a device go
+-- { role = "truth" or "phone", address, id, name, result, done = { [step] = true }, sync = the person said yes to sharing all files,
+-- born = since when UniOS is here, chosen = the person chose this one as حق, asked, synced = what the last exchange did, net, last }. "secret" in the name: the settings of a device go
 -- to the others, this one never does (apps/kos/qsettings.lua).
 -- The code lies apart, in the folder that Android shows to no other app: the settings lie in the shared storage.
 local KEY = "kos_truth_secret"
 local WHY = {
     network = _("The connection broke off. Is حق on the same Wi-Fi, with this program open?"),
     find = _("حق was not found in this Wi-Fi. Open this program there and leave it open. Or type its address after the code."),
+    away = _("This is not the Wi-Fi where حق was the last time. Tap Sync now to look for it here."),
     code = _("This is not the code that حق shows."), busy = _("حق is busy with another phone. This one goes on by itself afterwards."),
     right = _("Android hides the files of other apps from UniOS, without saying so. Give UniOS the right \"All files access\" (Android's settings, Apps, UniOS, Permissions), then start again."),
     full = _("There is no room left. Everything copied so far stays."), process = _("The work was ended by Android. Start it again, it goes on where it stopped."),
@@ -156,7 +160,7 @@ end
 
 local run -- { job, state, kind }: one work at a time
 
-function App:start(kind, work, done)
+function App:start(kind, work, done, quiet)
     if run then return end
     if not App.sees() then
         self.wrong = WHY.right
@@ -164,7 +168,7 @@ function App:start(kind, work, done)
     end
     local state = data() .. "/truth-" .. kind .. ".state"
     os.remove(state)
-    awake(true)
+    if not quiet then awake(true) end
     local mine = { kind = kind, state = state }
     run, self.told = mine, nil
     mine.job = Net.job(function() return work(state) end, function(r, why)
@@ -187,7 +191,45 @@ function App:stop()
 end
 
 local function options(t, state)
-    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, secret = secret(), gate = gate(), extra = extra, port = App._port, own = App._own }
+    return { home = home(), code = t.code, address = t.address, id = t.id, name = t.name, state = state, secret = secret(), gate = gate(), extra = extra, port = App._port, own = App._own,
+        book = data() .. "/truth-sync.files", hint = t.last }
+end
+
+--- Since when is UniOS on this device? Android knows it, also after updates; a reset or a new installation begins anew.
+function App.born()
+    local ok, android = pcall(require, "android")
+    if not ok or type(android) ~= "table" or not android.jni then return os.time() end
+    local fine, ms = pcall(function()
+        return android.jni:context(android.app.activity.vm, function(jni)
+            local env, activity = jni.env, android.app.activity.clazz
+            local name = jni:callObjectMethod(activity, "getPackageName", "()Ljava/lang/String;")
+            local manager = jni:callObjectMethod(activity, "getPackageManager", "()Landroid/content/pm/PackageManager;")
+            local info = jni:callObjectMethod(manager, "getPackageInfo", "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;", name, require("ffi").new("int", 0))
+            local class = env[0].GetObjectClass(env, info)
+            local field = env[0].GetFieldID(env, class, "firstInstallTime", "J")
+            local value = tonumber(env[0].GetLongField(env, info, field))
+            for _i, o in ipairs{ class, info, manager, name } do env[0].DeleteLocalRef(env, o) end
+            return value
+        end)
+    end)
+    local at = fine and ms and math.floor(ms / 1000)
+    return at and at > 1500000000 and at <= os.time() and at or os.time()
+end
+
+--- What every device needs, whatever it becomes.
+local function prepare(t)
+    t.id = t.id or (random(16):gsub(".", function(c) return ("%02x"):format(c:byte()) end))
+    t.born = t.born or App.born()
+    return t
+end
+
+--- In a network at home? Mobile data costs money and has no other device in it.
+local function wifi()
+    if App._wifi ~= nil then return App._wifi end
+    local ok, android = pcall(require, "android")
+    if not ok or type(android) ~= "table" or not android.getNetworkInfo then return true end
+    local fine, text = pcall(function() return require("device"):retrieveNetworkInfo() end)
+    return fine and (text == _("Connected to Wi-Fi") or text == _("Connected to Ethernet"))
 end
 
 ---------------------------------------------------------------- what the user chooses
@@ -198,45 +240,212 @@ function App:beTruth()
         ok_text = _("This phone is حق"),
         ok_callback = function()
             local t = read()
-            t.role, t.code, t.name = "truth", t.role == "truth" and t.code or Truth.newCode(random(10)), Truth.NAME
-            save(t)
-            permit(home() .. "/" .. Truth.FOLDER, "this device is حق")
-            self:serve()
+            t.chosen = true
+            self:become(t)
         end,
     })
 end
 
-function App:serve()
-    local t = read()
-    self:start("truth", function(state) return Truth.serve{ root = home() .. "/" .. Truth.FOLDER, code = t.code, name = t.name, state = state, port = App._port } end, function(_r, why)
+--- This device is حق from now on.
+function App:become(t)
+    prepare(t)
+    t.role, t.code, t.name = "truth", t.code or Truth.newCode(random(10)), Truth.NAME
+    save(t)
+    permit(home() .. "/" .. Truth.FOLDER, "this device is حق")
+    self.wrong = nil
+    self:serve()
+end
+
+function App:serve(quiet)
+    self.held = nil
+    local t = prepare(read())
+    save(t)
+    self:start("truth", function(state)
+        return Truth.serve{ root = home() .. "/" .. Truth.FOLDER, code = t.code, name = t.name, state = state, port = App._port, id = t.sync and t.id or nil, born = t.born, chosen = t.chosen }
+    end, function(r, why)
+        if r and r.handover then -- the device with UniOS for longer is حق; the code stays the same
+            t = read()
+            t.role, t.name, t.result = "phone", Truth.folderName(require("device").model or "phone"), nil
+            save(t)
+            UIManager:scheduleIn(5, function() self:sync() end) -- the other one opens its door meanwhile
+            return
+        end
         self.wrong = why == "busy" and _("Another program uses the port. Close UniOS and open it again.") or WHY[why] or why
+    end, quiet)
+end
+
+---------------------------------------------------------------- all files on all devices
+
+--- How many other devices keep files here.
+local function stored(t)
+    local ok, store = pcall(Truth.store, home() .. "/" .. Truth.FOLDER)
+    local n = 0
+    for id, p in pairs(ok and store.phones or {}) do if id ~= t.id and next(p.files) then n = n + 1 end end
+    return n
+end
+
+--- The one question. Without a yes nothing is read, written or searched.
+function App:ask()
+    local t = read()
+    t.asked = os.time()
+    save(t)
+    UIManager:show(ConfirmBox:new{
+        text = _("Keep all files the same on all your devices? Each device gives its files to the others and gets theirs, over your Wi-Fi. What Android and the apps keep for one device stays there. Nothing is deleted. A newer version replaces an older one, and the older one stays on حق.\n\nThe first of your devices becomes حق by itself: it keeps a copy of everything. On each further one you type its code once."),
+        ok_text = _("Share all files"), cancel_text = _("Not now"),
+        ok_callback = function() self:share() end,
+    })
+end
+
+function App:share()
+    if not App.sees() then
+        self.wrong = WHY.right
+        self:launchApp()
+        return self:again()
+    end
+    local t = prepare(read())
+    t.sync, t.asked = true, t.asked or os.time()
+    save(t)
+    permit(home(), "all files on all devices")
+    if t.role == "truth" then
+        self:stop() -- it has to look at its own files too
+        self:serve()
+        return self:launchApp()
+    elseif t.role == "phone" and t.code then
+        self:launchApp()
+        return self:sync()
+    end
+    local wait = InfoMessage:new{ text = _("Looking for your other devices…") }
+    UIManager:show(wait)
+    Net.job(function()
+        local o = { code = Truth.newCode(random(10)), id = t.id, name = "?", port = App._port, own = App._own }
+        local _address, why = Truth.find(o) -- nobody has this code: one that listens says so
+        return why
+    end, function(why)
+        UIManager:close(wait)
+        if why == "code" or why == "busy" then return self:join() end
+        self:become(read())
+        self:launchApp()
     end)
 end
 
---- Asks for the code once; then(t) goes on.
-function App:code(go)
+--- Asks for the code of the other device; the two find out which of them is حق.
+function App:join()
+    local t = prepare(read())
+    self:typed(_("The code of your other device"), _("Open the program Truth on it: the code stands on top. Both devices are on the same Wi-Fi."), function(code, address)
+        t.sync = true
+        permit(home(), "all files on all devices")
+        local o = options(t)
+        o.code, o.address, o.hint, o.born, o.chosen, o.stored = code, address, nil, t.born, t.chosen, stored(t)
+        o.name = Truth.folderName(require("device").model or "phone")
+        self:stop()
+        local wait = InfoMessage:new{ text = _("Looking for حق…") }
+        UIManager:show(wait)
+        Net.job(function() return Sync.join(o) end, function(r, why)
+            UIManager:close(wait)
+            if not r then
+                self.wrong = WHY[why] or tostring(why) -- what this device was before, it still is
+                self:launchApp()
+                return self:again()
+            end
+            t.code, t.last, t.address, t.result = code, r.address, nil, nil
+            if r.answer == "you" then self:become(t)
+            else
+                t.role, t.name, t.chosen = "phone", o.name, nil
+                save(t)
+                self:sync()
+            end
+            self:launchApp()
+        end)
+    end)
+end
+
+function App:sync(quiet)
+    self.held = nil
+    local t = prepare(read())
+    if t.role ~= "phone" or not t.code then return self:join() end
+    if not t.sync then return self:share() end
+    self.tried = os.time()
+    if not quiet then self.wrong = nil end
+    self:start("sync", function(state)
+        local o = options(t, state)
+        if quiet then o.tries, o.only = 2, t.last and t.last:match("^%d+%.%d+%.%d+%.") end
+        return Sync.sync(o)
+    end, function(r, why)
+        if not r then
+            self.misses = (self.misses or 0) + 1
+            if quiet and why ~= "code" and why ~= "full" then return end -- not at home, or حق sleeps: the next time
+            return self:failed(why)
+        end
+        self.misses, self.wrong = 0, nil
+        t = read()
+        t.synced = { at = r.at, sent = r.sent, got = r.got, beside = r.beside, replaced = r.replaced, kept = r.kept, kept_bytes = r.kept_bytes, failed = r.failed }
+        t.last = r.address
+        save(t)
+    end, quiet)
+end
+
+--- Pure: is it time for the next exchange? With the charger every half hour, else every six hours; when حق is not found, more seldom.
+function App.due(t, now, tried, misses, charging, percent)
+    if not charging and percent < 40 then return false end
+    local wait = (charging and 1800 or 21600) * 2 ^ math.min(misses or 0, 4)
+    return now - math.max(t.synced and t.synced.at or 0, tried or 0) >= math.min(wait, 21600)
+end
+
+--- Once a minute: حق listens as long as UniOS runs, the others come by themselves.
+function App:auto()
+    if run or self.held then return end
     local t = read()
-    if t.role == "phone" and t.code then return go(t) end
+    if not t.sync or not t.code or not App.sees() then return end
+    if t.role == "truth" then return wifi() and self:serve(true) end
+    local power = require("device"):getPowerDevice()
+    if t.role == "phone" and App.due(t, os.time(), self.tried, self.misses, power:isCharging(), power:getCapacity()) and wifi() then self:sync(true) end
+end
+
+local clock -- one for all instances of the plugin (the file manager and the reader have one each)
+function App:begin()
+    if clock then return end
+    clock = self
+    local function tick()
+        UIManager:scheduleIn(60, tick)
+        clock:auto()
+    end
+    UIManager:scheduleIn(20, function()
+        local t = read()
+        if not t.sync and not t.asked and not App._quiet and not require("apps/kos/drive").guest() then clock:ask() end
+        tick()
+    end)
+end
+
+--- A window for the code of another device; go(code, address).
+function App:typed(title, description, go)
     local d
     d = InputDialog:new{
-        title = _("The code that حق shows"), input = "", input_hint = "ABCD-EFGH-JKLM-NPQR",
-        description = _("Open the program Truth on حق and leave it open. Both phones are on the same Wi-Fi."),
+        title = title, input = "", input_hint = "ABCD-EFGH-JKLM-NPQR", description = description,
         buttons = { {
             { text = _("Cancel"), id = "close", callback = function() UIManager:close(d) end },
             { text = _("Connect"), is_enter_default = true, callback = function()
                 local code, address = Truth.readCode(d:getInputText())
                 if not code then return UIManager:show(InfoMessage:new{ text = _("The code has 16 letters and digits, without 0, 1, I and O.") }) end
                 UIManager:close(d)
-                t.role, t.code, t.address = "phone", code, address
-                t.id = t.id or (random(16):gsub(".", function(c) return ("%02x"):format(c:byte()) end))
-                t.name = t.name or Truth.folderName(require("device").model or "phone")
-                save(t)
-                go(t)
+                go(code, address)
             end },
         } },
     }
     UIManager:show(d)
     d:onShowKeyboard()
+end
+
+--- Asks for the code once; go(t) goes on.
+function App:code(go)
+    local t = read()
+    if t.role == "phone" and t.code then return go(t) end
+    self:typed(_("The code that حق shows"), _("Open the program Truth on حق and leave it open. Both phones are on the same Wi-Fi."), function(code, address)
+        t.role, t.code, t.address = "phone", code, address
+        prepare(t)
+        t.name = t.name ~= Truth.NAME and t.name or Truth.folderName(require("device").model or "phone")
+        save(t)
+        go(t)
+    end)
 end
 
 function App:failed(why)
@@ -296,12 +505,23 @@ function App:forget()
     UIManager:show(ConfirmBox:new{ text = _("Choose anew what this phone is? No file is deleted, here or there."), ok_text = _("Choose anew"), ok_callback = function()
         self:stop()
         self.wrong = nil
-        save({ id = read().id })
+        local t = read()
+        save({ id = t.id, born = t.born, asked = t.asked or os.time() })
         self:again()
     end })
 end
 
 ---------------------------------------------------------------- the window
+
+--- Pure: what the last exchange did.
+function App.exchanged(x)
+    local line = T(_("Your files are the same as on حق, last on %1. Sent: %2. Came: %3."), day(x.at), x.sent, x.got)
+    if x.replaced > 0 then line = line .. "\n" .. T(_("Newer versions that came: %1. The older ones are on حق."), x.replaced) end
+    if x.beside > 0 then line = line .. "\n" .. T(_("Files with another version beside them: %1. Both were changed; keep the one you want."), x.beside) end
+    if x.kept > 0 then line = line .. "\n" .. T(_("Only on حق, because this device is full: %1 files, %2."), x.kept, amount(x.kept_bytes)) end
+    if x.failed > 0 then line = line .. "\n" .. T(_("Not done yet: %1 files. The next time they are tried again."), x.failed) end
+    return line
+end
 
 --- Pure: what stands on top. t: the setting; told: how far the work is; kind: the work that runs.
 function App.headline(t, told, kind, wrong)
@@ -310,18 +530,22 @@ function App.headline(t, told, kind, wrong)
         local line = T(_("This phone is حق. Code: %1"), t.code) .. (t.own and "\n" .. T(_("Address: %1"), t.own) or "")
         if told.checking then return line .. "\n" .. T(_("%1: reading everything back, %2 of %3"), told.phone, amount(told.bytes), amount(told.total)) end
         if told.checked then return line .. "\n" .. T(_("%1: %2 files are here and were read back."), told.phone, told.files) end
+        if told.synced then return line .. "\n" .. T(_("%1 was here on %2 and has everything."), told.phone, day(told.at)) end
         if told.phone then return line .. "\n" .. T(_("%1: %2 came, now %3"), told.phone, amount(told.bytes), told.path:match("[^/]*$")) end
-        return line .. "\n" .. _("Waiting for a phone. Leave this open and the phone on its charger. Delete nothing in the folder Truth: phones share files there.")
+        return line .. "\n" .. (t.sync and _("Your other devices come by themselves while UniOS is open here. Delete nothing in the folder Truth: the devices share files there.")
+            or _("Waiting for a phone. Leave this open and the phone on its charger. Delete nothing in the folder Truth: phones share files there."))
     elseif kind then
         if told.again then return told.again == "busy" and WHY.busy or _("The connection broke off. Trying again.") end
         if told.looking then return T(_("Looking for files: %1"), told.looking) end
         if told.checking then return T(_("حق reads everything back from its storage: %1 of %2"), amount(told.bytes or 0), amount(told.total or 0)) end
-        if told.path then return T(_("%1 of %2, file %3 of %4"), amount(told.bytes), amount(told.total), told.files, told.of) .. "\n" .. told.path end
+        if told.summing then return T(_("Reading the files once: %1 of %2"), told.summing, told.of) .. "\n" .. told.path end
+        if told.path then return (told.back and _("From حق: ") or "") .. T(_("%1 of %2, file %3 of %4"), amount(told.bytes), amount(told.total), told.files, told.of) .. "\n" .. told.path end
         return _("Looking for حق…")
     end
     if wrong then return wrong end
     local r = t.result
     if t.role == "truth" then return _("This phone is حق. It does not take files now.") end
+    if t.synced and (not r or t.synced.at > r.at + 3600) then return App.exchanged(t.synced) end
     if not r then return _("One phone, named حق, keeps the files of all your phones. Choose what this phone is.") end
     if r.none then return _("Do not reset this phone. UniOS saw no file on it at all, so nothing is proven.") end
     if not r.whole then return T(_("Do not reset this phone. Files that are not on حق: %1."), r.missing.n + r.unread.n + r.closed.n) end
@@ -342,14 +566,21 @@ function App:rows(t, kind)
         for _i, p in pairs(ok and store.phones or {}) do
             local n, b = 0, 0
             for _j, e in pairs(p.files) do n, b = n + 1, b + e.size end
-            if n > 0 then
+            if n > 0 and p.id ~= t.id then
                 local whole = p.checked and not next(p.broken)
-                out[#out + 1] = { text = p.name, mandatory = whole and "✓" or _("open"), callback = function()
+                out[#out + 1] = { text = p.name, mandatory = (whole or t.sync) and "✓" or _("open"), callback = function()
                     UIManager:show(InfoMessage:new{ text = amount(b) .. ", " .. (whole and T(_("read back %1"), day(p.checked.at)) or _("not complete")) .. "\n\n" .. T(_("%1 files of %2 lie in the folder %3. Delete nothing in the folder %4: a file that several phones have lies there only once."), n, p.name, Truth.FOLDER .. "/" .. p.name, Truth.FOLDER) .. (next(p.broken) and "\n\n" .. _("Some copies are damaged. Copy that phone once more.") or "") })
                 end }
             end
         end
         table.sort(out, function(a, b) return a.text < b.text end)
+        local d = Sync.known(home() .. "/" .. Truth.FOLDER)
+        if d then
+            out[#out + 1] = { text = _("Duplicates"), mandatory = ("%d"):format(d.files), callback = function()
+                UIManager:show(InfoMessage:new{ text = T(_("Files that a device has more than once: %1. The further copies take %2.\n\nAll devices together have %3; حق needs %4 for them, because the same content lies here only once.\n\nThe list is %5. Nothing was deleted."),
+                    d.files, amount(d.extra), amount(d.all), amount(d.once), Truth.FOLDER .. "/" .. Sync.LIST) })
+            end }
+        end
         return out
     end
     local r = t.result
@@ -380,10 +611,19 @@ end
 
 function App:buttons(t, kind)
     local function button(text, f) return { text = text, callback = function() f(self) end } end
-    if kind then return { { button(_("Stop"), App.stop) } } end
-    if t.role == "truth" then return { { button(_("Take files"), App.serve), button(_("Choose anew"), App.forget) } } end
-    if t.role == "phone" then return { { button(_("Copy to حق"), App.send), button(_("Bring files back"), App.back) }, { button(_("Choose anew"), App.forget) } } end
-    return { { button(_("This phone is حق"), App.beTruth) }, { button(_("Copy this phone to حق"), App.send) }, { button(_("Bring files back from حق"), App.back) } }
+    local function hold(app) app.held = true app:stop() end
+    if t.role == "truth" then
+        local out = { { kind and button(_("Stop"), hold) or button(_("Take files"), App.serve), button(_("Choose anew"), App.forget) } }
+        table.insert(out, 1, { button(_("Type another code"), App.join) })
+        if not t.sync then table.insert(out, 1, { button(_("Share all files"), App.share) }) end
+        return out
+    end
+    if kind then return { { button(_("Stop"), hold) } } end
+    if t.role == "phone" then
+        return { { button(_("Sync now"), App.sync) }, { button(_("Copy before reset"), App.send), button(_("Bring files back"), App.back) }, { button(_("Choose anew"), App.forget) } }
+    end
+    return { { button(_("Share all files"), App.share) }, { button(_("This phone is حق"), App.beTruth), button(_("Type another code"), App.join) },
+        { button(_("Copy before reset"), App.send), button(_("Bring files back"), App.back) } }
 end
 
 --- Shows a new text on top. A copy takes hours, so nothing is painted for the same text or a window out of sight, and else only these lines.
@@ -405,7 +645,9 @@ function App:look()
         local told = Truth.told(mine.state)
         local fresh = told and told.checked and not (self.told or {}).checked
         self.told = told
-        if fresh then self:again()
+        if fresh or told and told.synced and told.at ~= self.came then
+            self.came = told.at
+            self:again()
         elseif self.window and self.head then
             self:say(App.headline(self:facts(), told, mine.kind))
         end
@@ -423,7 +665,10 @@ function App:again()
     if self.window then (self.window.moved_to or self.window):refresh() end
 end
 
-function App:init() self.ui.menu:registerToMainMenu(self) end
+function App:init()
+    self.ui.menu:registerToMainMenu(self)
+    self:begin()
+end
 
 function App:addToMainMenu(items)
     items.truth = { text = _("Truth"), sorting_hint = "tools", callback = function() self:launchApp() end }
@@ -433,7 +678,10 @@ function App:launchApp()
     if self.window then return require("apps/kos/windows").raise(self.window.moved_to or self.window) end
     self.window = require("apps/kos/appwindow"):open{
         title = _("Truth") .. " · " .. Truth.NAME,
-        on_close = function() self.window, self.head = nil, nil end, -- the work goes on
+        on_close = function() -- the work goes on
+            self.window, self.head = nil, nil
+            if run and run.kind == "truth" then awake(false) end -- it needs no light for that
+        end,
         build = function(win, width, height)
             local t, kind = self:facts(), run and run.kind
             self.head = require("ui/widget/textboxwidget"):new{ text = App.headline(t, run and self.told, kind, self.wrong), face = require("ui/font"):getFace("smallinfofont"), width = width }
@@ -447,7 +695,9 @@ function App:launchApp()
             } }
         end,
     }
-    if read().role == "truth" and not run then self:serve() end
+    if read().role == "truth" then
+        if run then awake(true) else self:serve() end
+    end
 end
 
 return App

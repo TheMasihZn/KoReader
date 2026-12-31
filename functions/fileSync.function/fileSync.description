@@ -1,0 +1,8 @@
+All files of a person on all devices, both ways, through one of them, حق. Nothing is deleted, nothing is kept twice, and what is double is listed.
+
+Why: masih, 2026-12-31: "I only install. You decide which one was installed first, or let me set it at the very beginning. I want all files synced back and forth, deduplicated, and the deduplication kept."
+
+- Kind: code
+- Code: frontend/apps/kos/truthsync.lua, frontend/apps/kos/truth.lua, plugins/truth.koplugin/main.lua
+- Translations: none
+- Check: tests/kos/truthsynctest.lua, tools/windowTests/run.sh fileshare
