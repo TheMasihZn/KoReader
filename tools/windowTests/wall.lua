@@ -101,11 +101,45 @@ local steps = {
         wall:ahead(b)
     end,
     function()
-        local x, y = on(b, b.w / 2, b.h / 2)
-        send("spread", x, y, { distance = wall.W * 0.2 })
-        check(b.zoom > 1.2, "two fingers zoom it: " .. b.zoom)
-        shot("zoomed")
-        wall:zoom(b)
+        local x, y = on(b, b.w / 2, b.h * 0.6)
+        local function two(ges, X, Y, from, to)
+            local p, e = pos(x, y), pos(X, Y)
+            local inward = ges == "inward_pan" or ges == "pinch"
+            send(ges, inward and X or x, inward and Y or y, { span = to, start_span = from, start_pos = inward and p or nil, end_pos = not inward and e or nil, distance = math.abs(to - from) })
+        end
+        local q = 2 * Style.q(1)
+        local function wide() local a, c = on(b, b.w / 2 - 10, b.h * 0.6), on(b, b.w / 2 + 10, b.h * 0.6) return (c - a) / 20 end
+        local before = wide()
+        for i = 1, 4 do two("outward_pan", x + 5 * i, y - 8 * i, q, q * (1 + i / 4)) UIManager:forceRePaint() end
+        local X, Y = on(b, b.w / 2, b.h * 0.6)
+        check(math.abs(X - x - 20) < 3 and math.abs(Y - y + 32) < 3, ("what lay between two fingers stays between them: %d %d"):format(X - x, Y - y))
+        check(math.abs(wide() / before - 2) < 0.15, "and is as much larger as they opened: " .. wide() / before)
+        two("spread", x + 20, y - 32, q, 2 * q)
+        check(wall.lens and not wall.moving and b.zoom == 1, "the lens stays when they are lifted")
+        shot("lens")
+        log("lens:", ms(function() wall:_dirty() UIManager:_repaint() end, 5), "ms, moving:", ms(function() wall.moving = true wall:_go(wall.s + 7, wall.t) UIManager:_repaint() end, 5), "ms")
+        wall.moving = nil
+        local hx, hy = on(b, b.w * 0.4, b.h * 0.55)
+        local hit = wall:_at(hx - wall.dimen.x, hy - wall.dimen.y)
+        check(math.abs(hit.x - b.w * 0.4) < 3 and math.abs(hit.y - b.h * 0.55) < 3, "a touch under the lens meets what is seen there")
+        local s0 = wall.lens.s
+        wall:_go(wall.s + wall.W * 0.2, wall.t)
+        check(wall.lens.s == s0 and wall:_spot(b, b.w / 2, b.h * 0.6) < X - wall.dimen.x, "it goes with the table")
+        wall:ahead(b)
+        x, y = on(b, b.w / 2, b.h * 0.6)
+        two("pinch", x, y, 2 * q, q)
+        check(not wall.lens, "closed as far as opened: flat again")
+        two("inward_pan", x, y, 2 * q, q) two("pinch", x, y, 2 * q, q)
+        check(wall.lens and wide() < 0.6 * before, "closing is the opposite lens")
+        wall:ahead(wall.sheets[1]) wall:ahead(b)
+        shot("lenssmall")
+        check(wall:back() and wall:back() and wall:back() and not wall.lens, "back takes it away")
+        wall:_go(wall.wall.cw / 2, wall.wall.T / 2) UIManager:forceRePaint()
+        x, y = wall.dimen.x + wall.W / 2, wall.dimen.y + wall.H / 2
+        for i = 1, 3 do two("outward_pan", x, y, q, q * (1 + 0.4 * i)) end
+        two("spread", x, y, q, 2.2 * q)
+        shot("lensicons")
+        wall.lens = nil wall:_changed()
         wall:ahead(b)
         send("tap", bar(b, 2))
         check(b.pin, "the pin")
