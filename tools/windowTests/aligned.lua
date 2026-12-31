@@ -28,7 +28,7 @@ hook(require("ui/widget/textboxwidget"), "box", function(t)
     if type(t.text) == "string" and not t.text:find("%S") then return end
     return t.width, t:getSize().h, t.text, t.alignment
 end)
-hook(require("ui/widget/imagewidget"), "icon", function(t) local s = t:getSize() return s.w, s.h, t.file end)
+hook(require("ui/widget/imagewidget"), "icon", function(t) if t.hide then return end local s = t:getSize() return s.w, s.h, t.file end)
 local paintIcon = Style.paintIcon
 Style.paintIcon = function(bb, file, x, y, size, ...) put("icon", file, x, y, size, size) return paintIcon(bb, file, x, y, size, ...) end
 
@@ -88,5 +88,21 @@ function A.off()
         if s.kind == "icon" and mod(s.y + s.h / 2, q / 4) > TOL then rows[#rows + 1] = s end
     end
     return out, n, rows
+end
+--- Pairs of things that lie over one another (masih, 2026-12-31, 13:34: everything has its own place). The air above and below the letters
+-- of a text belongs to nobody.
+function A.over()
+    local last, list, out = {}, {}, {}
+    for _i, s in ipairs(seen) do last[table.concat({ s.kind, s.text, s.x, s.y }, "|")] = s end
+    for _k, s in pairs(last) do
+        local air = s.kind == "icon" and s.w * 0.1 or 0
+        local up = s.kind == "icon" and air or math.min(s.h, Quantum.rows(1)) * 0.25
+        list[#list + 1] = { s = s, x0 = s.x + air, x1 = s.x + s.w - air, y0 = s.y + up, y1 = s.y + s.h - up }
+    end
+    for i = 1, #list do for k = i + 1, #list do
+        local a, b = list[i], list[k]
+        if math.min(a.x1, b.x1) - math.max(a.x0, b.x0) > 1 and math.min(a.y1, b.y1) - math.max(a.y0, b.y0) > 1 then out[#out + 1] = { a.s, b.s } end
+    end end
+    return out, #list
 end
 return A

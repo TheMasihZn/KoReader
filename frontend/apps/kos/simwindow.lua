@@ -312,22 +312,24 @@ function SimWindow.open(o)
         end
         local buttons = ButtonTable:new{ buttons = rows, width = width, show_parent = win }
         local face = Font:getFace("infont", 15)
-        local wide = width - Quantum.rows(1) -- beside the control for time
+        local left, wide = TimeBar.beside(width) -- the control for time has a strip of its own
+        local function beside(part)
+            if left == 0 then return part end
+            return require("ui/widget/horizontalgroup"):new{ require("ui/widget/horizontalspan"):new{ width = left }, part }
+        end
         local function line(text) -- a long one goes on below instead of being cut
             local t = TextWidget:new{ text = text, face = face, max_width = wide }
             if t:isTruncated() then
                 t:free()
                 t = require("ui/widget/textboxwidget"):new{ text = text, face = face, width = wide }
             end
-            if TimeBar.place()[1] >= 0.5 then return t end
-            -- the control for time stands at the left: the words begin beside it
-            return require("ui/widget/horizontalgroup"):new{ require("ui/widget/horizontalspan"):new{ width = width - wide }, t }
+            return beside(t)
         end
         local y = { [-1] = buttons }
         local ok, scene = pcall(o.scene, state.sim)
-        y[1] = ok and scene and { rest = state.params and 0.3 or 0.4, function(w, h)
-            state.picture = SceneWidget:new{ scene = scene, touch = o.touch and finger, dimen = Geom:new{ w = w, h = h } }
-            return state.picture
+        y[1] = ok and scene and { rest = state.params and 0.3 or 0.4, function(_w, h)
+            state.picture = SceneWidget:new{ scene = scene, touch = o.touch and finger, dimen = Geom:new{ w = wide, h = h } }
+            return beside(state.picture)
         end } or line(tostring(scene))
         if state.params then -- the picture gets what the controls leave, at least 0.3
             local below = buttons:getSize().h + Quantum.scale(14)

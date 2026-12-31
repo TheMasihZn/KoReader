@@ -2,7 +2,9 @@
 The one control for time: before is above, after is below, as a formula is read (functions/timeBar.function).
 
 masih, 2026-12-30: "from top to bottom, this is the only direction"; wherever time is set or changed in UniOS there is one control for
-it, upright, near the lower right corner where the fingers reach, and the user can put it at any other place.
+it, upright, near the lower right corner where the fingers reach, and the user can put it at any other height, at the right or the left.
+
+Nothing lies under it: the page keeps a strip free for it, TimeBar.beside(width).
 
 A drag along it goes through time; the further beside the line the finger is, the finer. A tap goes to that moment. Held still first, it comes
 along with the finger and stays where it is left (setting kos_time_place, for every program). The seek bar (ui/seekbar.lua) is for places in a
@@ -141,9 +143,18 @@ end
 
 ---------------------------------------------------------------- the control
 
+--- It has a strip of its own, one quantum wide, at the left or the right side: nothing else is painted there (masih, 2026-12-31, 13:34).
+function TimeBar.side(place) return { place[1] < 0.5 and 0 or 1, place[2] } end
+
+--- What stands beside the strip: how far from the left it begins, and how wide it is.
+function TimeBar.beside(width)
+    local q = Quantum.rows(1)
+    return TimeBar.place()[1] == 0 and q or 0, width - q
+end
+
 function TimeBar.place()
     local kept = G_reader_settings and G_reader_settings:readSetting("kos_time_place")
-    if type(kept) == "table" and tonumber(kept[1]) and tonumber(kept[2]) then return kept end
+    if type(kept) == "table" and tonumber(kept[1]) and tonumber(kept[2]) then return TimeBar.side(kept) end
     return { require("apps/kos/ui/focus").hand() == "left" and 0 or 1, 1 }
 end
 
@@ -252,6 +263,7 @@ function TimeBar:onGesture(ges)
         if kind == "hold_pan" or kind == "pan" then
             self.moving = TimeBar.placeAt(room, px - self.grip.x, py - self.grip.y, r.w, r.h)
         elseif kind == "hold_release" or kind == "pan_release" or kind == "swipe" then
+            self.moving = TimeBar.side(self.moving) -- at the side it is nearer to
             G_reader_settings:saveSetting("kos_time_place", self.moving)
             require("apps/kos/theme").publish() -- films and web pages follow
             self.moving = nil
