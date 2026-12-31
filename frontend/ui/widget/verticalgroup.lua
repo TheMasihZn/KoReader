@@ -8,6 +8,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local VerticalGroup = WidgetContainer:extend{
     align = "center",
     allow_mirroring = true,
+    grid = nil, -- UniOS: true = each part begins on a line of the grid (apps/kos/ui/grid.lua), a single line of text in the middle of its row
     _size = nil,
     _offsets = {},
 }
@@ -22,7 +23,11 @@ function VerticalGroup:getSize()
                 x = w_size.w,
                 y = self._size.h,
             }
-            self._size.h = self._size.h + w_size.h
+            if self.grid then
+                self._offsets[i].y, self._size.h = require("apps/kos/ui/grid").row(self._size.h, w_size.h, w_size.w == 0)
+            else
+                self._size.h = self._size.h + w_size.h
+            end
             if w_size.w > self._size.w then
                 self._size.w = w_size.w
             end

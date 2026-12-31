@@ -100,7 +100,11 @@ function TouchMenuItem:init()
         checked = true,
     }
 
-    self.checkmark_tap_width = checked_widget:getSize().w + 2*Size.padding.default
+    -- UniOS: the mark, the icon and the word each begin in a cell of the grid (apps/kos/ui/grid.lua)
+    local WinStyle = require("apps/kos/winstyle")
+    local on_grid = WinStyle.enabled()
+    local mark_w = on_grid and WinStyle.q(1) or checked_widget:getSize().w
+    self.checkmark_tap_width = on_grid and mark_w or checked_widget:getSize().w + 2*Size.padding.default
 
     -- text_max_width should be the TouchMenuItem width minus the below
     -- FrameContainer default paddings minus the checked widget width
@@ -111,7 +115,7 @@ function TouchMenuItem:init()
     local icon_size, icon_gap = require("apps/kos/winstyle").beside(self.face)
     local icon_widget = AppIcons.widget(self.icon_file, icon_size, item_enabled == false)
     self.icon_right = self.checkmark_tap_width + icon_size + math.floor(icon_gap / 2)
-    local text_max_width = self.dimen.w - 2*Size.padding.default - checked_widget:getSize().w - icon_size - icon_gap
+    local text_max_width = self.dimen.w - 2*Size.padding.default - mark_w - icon_size - icon_gap
     local face = self.face
     local forced_baseline, forced_height
     if self.item.font_func then
@@ -142,12 +146,14 @@ function TouchMenuItem:init()
         width = self.dimen.w,
         bordersize = 0,
         color = Blitbuffer.COLOR_BLACK,
+        padding_left = on_grid and 0 or nil,
         HorizontalGroup:new {
             align = "center",
             CenterContainer:new{
-                dimen = Geom:new{ w = checked_widget:getSize().w },
+                dimen = Geom:new{ w = mark_w },
                 checkmark_widget,
             },
+            HorizontalSpan:new{ width = on_grid and WinStyle.inset() or 0 },
             icon_widget,
             HorizontalSpan:new{ width = icon_gap },
             text_widget,
@@ -328,6 +334,14 @@ function TouchMenuBar:init()
     local content_width = icon_width * #self.icons + icons_sep_width
     local spacing_width = (self.width - content_width)/(#self.icons*2)
     local icon_padding = math.min(spacing_width, Screen:scaleBySize(16))
+    if windows_look and self.width >= #self.icons * Style.q(1) then -- one cell of the grid for each
+        icon_sep_width, icons_sep_width = 0, 0
+        icon_width = Style.size(24)
+        icon_height = icon_width
+        content_width = icon_width * #self.icons
+        icon_padding = math.min(require("apps/kos/ui/grid").down(self.width / #self.icons), Style.q(2)) / 2 - icon_width / 2
+        self.height = Style.q(1) - Size.line.thick -- with the line below it
+    end
     self.height = icon_height + 2*Size.padding.default
     self.show_parent = self.show_parent or self
     self.bar_icon_group = HorizontalGroup:new{}
@@ -353,6 +367,8 @@ function TouchMenuBar:init()
             callback = nil,
             padding_left = icon_padding,
             padding_right = icon_padding,
+            padding_top = windows_look and math.floor((self.height - icon_height) / 2) or nil,
+            padding_bottom = windows_look and self.height - icon_height - math.floor((self.height - icon_height) / 2) or nil,
             menu = self.menu,
         }
 
@@ -570,6 +586,7 @@ function TouchMenu:init()
     self.key_events.NextPage = { { Input.group.PgFwd } }
     self.key_events.PrevPage = { { Input.group.PgBack } }
 
+    if require("apps/kos/winstyle").enabled() then self.padding = 0 end -- UniOS: every line begins in the first cell of the grid
     local icons = {}
     for _, v in ipairs(self.tab_item_table) do
         table.insert(icons, v.icon)

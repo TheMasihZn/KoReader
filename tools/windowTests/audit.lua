@@ -16,6 +16,7 @@ local SMALL, SLOW = 36, 400 -- dp, with 10 dp around it that count too; millisec
 local ALLOWED = { terminal = 2, texteditor = 2, jsonview = 2 } -- the keyboard's own small keys and handle
 local out = io.open(OUT .. "/" .. TAG .. ".tsv", "w")
 local dp = Style.dp(100) / 100
+local Aligned, ON_GRID = dofile(DIR .. "/aligned.lua"), 0.0 -- how many of the things of a page may stand beside the grid
 
 --- Every thing in a widget that takes a tap: { name, x, y, w, h }.
 local function targets(root)
@@ -174,7 +175,13 @@ local function step()
     local ms = time.to_ms(time.now() - t0)
     UIManager:scheduleIn(0.5, function()
         pcall(measure, job[1], before, ms)
+        Aligned.record(shown(before))
+        UIManager:setDirty("all", "ui")
         UIManager:forceRePaint()
+        local off, all = Aligned.off()
+        local names = {}
+        for i, t in ipairs(off) do names[i] = ("%s %s %d,%d %dx%d %s"):format(t.kind, t.text:gsub("%s+", " "):match("[^/]*$"):sub(1, 30), t.x, t.y, t.w, t.h, t.why) end
+        if #off > 0 then log("OFFGRID", job[1], #off .. "/" .. all, table.concat(names, " | ")) end
         local fine, why = pcall(looks, job[1], before)
         check(fine, job[1] .. ": " .. tostring(why))
         if os.getenv("AUDIT_PICTURES") ~= "no" then Screen:shot(OUT .. "/" .. TAG .. "-" .. job[1]:gsub("%W", "") .. ".png") end

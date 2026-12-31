@@ -1,0 +1,78 @@
+-- Which things of a page stand on the grid of quanta (apps/kos/ui/grid.lua), measured on what is really painted.
+-- local A = dofile(DIR .. "/aligned.lua"); A.record(windows) before a full repaint; A.off() → list of { what, why, x, y, w, h }, number of things
+local Screen = require("device").screen
+local Quantum, Grid = require("apps/kos/ui/quantum"), require("apps/kos/ui/grid")
+local Style, SubScreen = require("apps/kos/winstyle"), require("apps/kos/subscreen")
+local A = {}
+local seen, on = {}, false
+
+local function put(kind, text, x, y, w, h, align)
+    local r = SubScreen.where()
+    if r then x, y = x + r.x, y + r.y end
+    if on and w > 0 and h > 0 and x < Screen:getWidth() and y < Screen:getHeight() and x + w > 0 and y + h > 0 then
+        seen[#seen + 1] = { kind = kind, text = tostring(text or ""), x = x, y = y, w = w, h = h, align = align }
+    end
+end
+local function hook(class, kind, size)
+    local paint = class.paintTo
+    class.paintTo = function(self, bb, x, y)
+        if on then local w, h, text, align = size(self) if w then put(kind, text, x, y, w, h, align) end end
+        return paint(self, bb, x, y)
+    end
+end
+hook(require("ui/widget/textwidget"), "text", function(t)
+    local s = t:getSize()
+    if (t.text or ""):find("%S") then return s.w, s.h, t.text end
+end)
+hook(require("ui/widget/textboxwidget"), "box", function(t)
+    if type(t.text) == "string" and not t.text:find("%S") then return end
+    return t.width, t:getSize().h, t.text, t.alignment
+end)
+hook(require("ui/widget/imagewidget"), "icon", function(t) local s = t:getSize() return s.w, s.h, t.file end)
+local paintIcon = Style.paintIcon
+Style.paintIcon = function(bb, file, x, y, size, ...) put("icon", file, x, y, size, size) return paintIcon(bb, file, x, y, size, ...) end
+
+--- Only what these windows paint counts.
+function A.record(windows)
+    seen = {}
+    for _i, w in ipairs(windows) do
+        if not rawget(w, "_a_paint") then
+            w._a_paint = w.paintTo
+            w.paintTo = function(self, ...)
+                local before = on
+                on = true
+                local ok, err = pcall(self._a_paint, self, ...)
+                on = before
+                if not ok then error(err, 0) end
+            end
+        end
+    end
+end
+
+local TOL = 2
+function A.off()
+    local q, inset = Quantum.rows(1), Grid.inset()
+    local function mod(v, m) v = v % m return math.min(v, m - v) end
+    local out, n, good, last = {}, 0, {}, {}
+    for _i, s in ipairs(seen) do last[table.concat({ s.kind, s.text, s.x, s.y }, "|")] = s end
+    local list = {}
+    for _k, s in pairs(last) do list[#list + 1] = s end
+    table.sort(list, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
+    for _i, s in ipairs(list) do
+        n = n + 1
+        local left, right, mid = mod(s.x - inset, q), mod(s.x + s.w + inset, q), mod(s.x + s.w / 2, q / 2)
+        local fine = left <= TOL or right <= TOL or mid <= TOL
+        if s.kind == "box" and s.align ~= "center" and s.align ~= "right" then fine = left <= TOL end
+        if not fine and s.kind ~= "icon" then -- the word of an icon that stands right
+            for _j, g in ipairs(good) do
+                if g.kind == "icon" and s.x > g.x and s.x - g.x - g.w < q * 0.75 and math.abs(s.y + math.min(s.h, q) / 2 - g.y - g.h / 2) < q * 0.75 then fine = true end
+            end
+        end
+        if fine then good[#good + 1] = s else
+            s.why = ("%+d"):format(math.floor(((s.x - inset + q / 2) % q) - q / 2 + 0.5))
+            out[#out + 1] = s
+        end
+    end
+    return out, n
+end
+return A

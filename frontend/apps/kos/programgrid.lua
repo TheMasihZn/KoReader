@@ -135,9 +135,13 @@ function Grid.paint(p, x, y, w, h, state, on)
     local groups = Grid.groups(state.apps or Style.apps(), require("apps/kos/ui/focus").order("programs", Style.pins("kos_win_desktop")))
     local name, heading = { size = 12, align = "center" }, { size = 13, bold = true }
     local q, pad = Style.q, Style.pad()
-    -- whole columns, in the middle of what there is
-    local whole = math.max(1, math.floor(w / q(2))) * q(2)
-    if whole <= w then x, w = x + math.floor((w - whole) / 2), whole end
+    -- whole columns, on the lines of the grid (ui/grid.lua): what is left over lies beside them, at the right end
+    local whole, inset = nil, Style.inset()
+    -- (their cells hold the inset already, so they may begin where the margin of a page does)
+    local line = require("apps/kos/ui/grid").near(p.x + x) - p.x
+    local room = x + w - line + inset
+    whole = math.max(1, math.floor(room / q(2))) * q(2)
+    if whole <= room then x, w = line, whole end
     local m, pages, cols
     local side = state.side or require("apps/kos/ui/focus").hand()
     local function try(n, room) -- a program is n x n quanta
@@ -162,10 +166,10 @@ function Grid.paint(p, x, y, w, h, state, on)
         local group = groups[part.group]
         local align = side == "left" and "left" or "right"
         local hx, hw = Grid.free(part.x, part.w, cell_w, side, m.taken and function(cx) return m.taken(cx, part.y, cell_w, m.head) end)
-        p:text(_(group.title), x + hx + dp(6), y + part.y, hw - dp(12), c.text2, { size = heading.size, bold = true, align = align, middle = m.head })
+        p:text(_(group.title), x + hx + inset, y + part.y, hw - 2 * inset, c.text2, { size = heading.size, bold = true, align = align, middle = m.head })
         local left = #group.apps - part.last
         if left > 0 and hw >= 2 * cell_w then -- the group goes on on the next page
-            p:text("+" .. left, x + hx + dp(6), y + part.y, hw - dp(12), c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
+            p:text("+" .. left, x + hx + inset, y + part.y, hw - 2 * inset, c.accent, { size = heading.size, align = align == "left" and "right" or "left", middle = m.head })
             p:hit(x + (align == "left" and hx + hw - dp(60) or hx), y + part.y, dp(60), m.head, function()
                 Grid.turn(state, 1)
                 on.refresh()
@@ -191,7 +195,8 @@ function Grid.paint(p, x, y, w, h, state, on)
         first[part.group] = first[part.group] or n
         if n == state.page then here[part.group] = true end
     end end
-    local iw, iy = Style.whole(w / #groups), y - index_h
+    local iw, iy = require("apps/kos/ui/grid").down(w / #groups), y - index_h
+    if iw == 0 then iw = Style.whole(w / #groups) end
     local size = 13
     for _i, group in ipairs(groups) do -- one size for all of them
         while size > 9 and p:measure(_(group.title), { size = size, bold = true }) > iw - dp(4) do size = size - 1 end

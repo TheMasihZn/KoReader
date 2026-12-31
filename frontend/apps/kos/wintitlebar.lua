@@ -65,8 +65,8 @@ local WinTitleBar = WidgetContainer:extend{
     show_parent = nil,
 }
 
-local BUTTON_DP = 48  -- width of one caption button (the tap area)
-local ICON_DP = 16    -- caption glyphs are small in Windows 11; the tap area is not
+local BUTTON_DP = 40  -- one caption button is one cell of the grid (apps/kos/ui/grid.lua)
+local ICON_DP = 24
 
 function WinTitleBar.atBottom()
     return G_reader_settings:readSetting("kos_win_controls") ~= "top"
@@ -75,7 +75,7 @@ end
 local function barHeight() return Quantum.rows(1) end
 
 --- The height any of these bars has now, for layouts that need it before the bar exists.
-function WinTitleBar.heightFor() return barHeight() + Size.line.medium end
+function WinTitleBar.heightFor() return barHeight() end
 
 function WinTitleBar:init()
     self.bottom = WinTitleBar.atBottom()
@@ -85,7 +85,7 @@ end
 
 function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
     local size = Quantum.size(size_dp or ICON_DP)
-    local w = Quantum.scale(width_dp or BUTTON_DP)
+    local w = Quantum.rows(1)
     local opts = {
         icon = icon,
         width = size,
@@ -106,8 +106,9 @@ function WinTitleBar:_button(icon, callback, hold, size_dp, width_dp, active)
 end
 
 function WinTitleBar:_build()
-    local button_w = Quantum.scale(BUTTON_DP)
-    local pad = Size.padding.large
+    local button_w, pad = Quantum.rows(1), Style.inset()
+    local full_w = self.width
+    self.width = require("apps/kos/ui/grid").down(full_w) -- what is left over whole cells stays free at the right side
     local row = HorizontalGroup:new{ align = "center" }
     local left_w = 0
     if self.on_menu then
@@ -140,7 +141,7 @@ function WinTitleBar:_build()
     end
     self.buttons = { self.left_button }
     for _, b in ipairs(right) do self.buttons[#self.buttons + 1] = b end
-    local right_w = #right * Quantum.scale(cell_dp)
+    local right_w = #right * button_w
 
     -- a window learns its app just after its first layout; until then it is the one being launched
     local parent = self.show_parent
@@ -210,14 +211,17 @@ function WinTitleBar:_build()
         dimen = Geom:new{ w = self.width, h = Size.line.medium },
         background = Blitbuffer.Color8(0xE0),
     }
-    self[1] = self.bottom and VerticalGroup:new{ align = "left", line, row } or VerticalGroup:new{ align = "left", row, line }
+    line.overlap_offset = { 0, self.bottom and 0 or self.bar_h - Size.line.medium } -- on the row's edge: the bar is one quantum high with it
+    self[1] = require("ui/widget/overlapgroup"):new{ dimen = Geom:new{ w = full_w, h = self.bar_h }, row, line }
     -- the grip: a short bar in the free part, which says that the window can be dragged by it
     local used = left_w + pad + app_w + lines:getSize().w + pad
     local free = self.width - right_w - used
     local grip = Quantum.scale(36)
     self.grip = self.bottom and not self.fixed and free >= grip + 2 * pad and { x = used + math.floor((free - grip) / 2), w = grip } or nil
     if self.grip and require("ui/bidi").mirroredUILayout() then self.grip.x = self.width - self.grip.x - grip end
-    self.dimen = Geom:new{ w = self.width, h = self.bar_h + Size.line.medium }
+    self.width = full_w
+    line.dimen.w = full_w
+    self.dimen = Geom:new{ w = full_w, h = self.bar_h }
 end
 
 function WinTitleBar:paintTo(bb, x, y)
@@ -231,7 +235,7 @@ function WinTitleBar:paintTo(bb, x, y)
 end
 
 function WinTitleBar:getHeight()
-    return self.bar_h + Size.line.medium
+    return self.bar_h
 end
 
 function WinTitleBar:getSize()

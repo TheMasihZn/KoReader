@@ -123,9 +123,10 @@ end
 function StatusLine.paint(p, w)
     local Style = require("apps/kos/winstyle")
     local dp, c, h = Style.dp, p.c, StatusLine.height()
+    w = require("apps/kos/ui/grid").down(w)
     local left = require("apps/kos/ui/focus").hand() == "left"
     local said, asks = StatusLine.place(w, h, w >= dp(600), left)
-    local edge, look = 2 * math.max(Style.pad(), dp(4)), { size = 12 }
+    local edge, look = Style.inset(), { size = 12 }
     local function line(r, text, colour, x, room)
         local rtl = StatusLine.rtl(text)
         if rtl then text = text .. "\226\128\143" end -- the mark that keeps a full stop at the left end

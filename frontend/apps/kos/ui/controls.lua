@@ -116,7 +116,7 @@ local function fine(n) return Style.fine(n) end -- parts of a drawing
 local function trackWidth(room) return math.max(dp(110), math.min(dp(180), room)) end
 
 KIND.ruler = {
-    size = function(_, _s, room) return trackWidth(room), dp(46) end,
+    size = function(_, _s, room) return trackWidth(room), Style.q(1) end,
     draw = function(panel, p, c, x, y, w)
         local s, v, col = c.spec, panel:value(c), p.c
         local q, gap, mid = (s.step or 1) / 10 ^ c.zoom, dp(8), w / 2
@@ -130,19 +130,19 @@ KIND.ruler = {
                 local big = i % 10 == 0
                 if a > 0 then
                     local t = big and math.max(1, fine(2)) or math.max(1, fine(1))
-                    p:rect(math.floor(x + mid + dx - t / 2), y + dp(14), t, dp(big and 13 or i % 5 == 0 and 9 or 6), faded(col.pill, col.card, a))
+                    p:rect(math.floor(x + mid + dx - t / 2), y + dp(10), t, dp(big and 13 or i % 5 == 0 and 9 or 6), faded(col.pill, col.card, a))
                     if big then
                         local text = Values.fmt(tonumber(("%.10f"):format(Values.inside(s, at))))
                         local tw = p:measure(text, { size = 10 })
                         if math.abs(dx) + tw / 2 < mid then
-                            p:text(text, math.floor(x + mid + dx - tw / 2), y + dp(30), tw + 2, faded(col.text2, col.card, a), { size = 10 })
+                            p:text(text, math.floor(x + mid + dx - tw / 2), y + dp(26), tw + 2, faded(col.text2, col.card, a), { size = 10 })
                         end
                     end
                 end
             end
         end
         triangle(p, { x + mid - fine(6), y + fine(2) }, { x + mid + fine(6), y + fine(2) }, { x + mid, y + fine(11) }, col.accent)
-        p:rect(math.floor(x + mid - dp(1)), y + dp(9), dp(2), dp(18), col.accent)
+        p:rect(math.floor(x + mid - dp(1)), y + dp(5), dp(2), dp(18), col.accent)
     end,
     down = function(panel, c) c.raw, c.past = panel:value(c), 0 end,
     move = function(panel, c, _x, _y, dx)
@@ -161,7 +161,7 @@ KIND.ruler = {
 }
 
 KIND.arrow = {
-    size = function(_, _s, room) return trackWidth(room), dp(46) end,
+    size = function(_, _s, room) return trackWidth(room), Style.q(1) end,
     --- The part of the line that is shown: from decade a, over c.span decades.
     range = function(panel, c)
         local s = c.spec
@@ -176,7 +176,7 @@ KIND.arrow = {
     draw = function(panel, p, c, x, y, w)
         local s, col = c.spec, p.c
         local u = KIND.arrow.range(panel, c)
-        local len, mid = w - dp(16), y + dp(16)
+        local len, mid = w - dp(16), y + dp(12)
         local function X(d) return (d - c.a) / c.span * len end
         local function tick(v, text)
             local at = X(math.log10(v))
@@ -184,7 +184,7 @@ KIND.arrow = {
             p:rect(math.floor(x + at), mid, math.max(1, dp(1)), dp(text and 10 or 5), col.pill)
             if text then
                 local tw = p:measure(text, { size = 10 })
-                p:text(text, math.floor(x + math.max(0, math.min(w - tw, at - tw / 2))), y + dp(30), tw + 2, col.text2, { size = 10 })
+                p:text(text, math.floor(x + math.max(0, math.min(w - tw, at - tw / 2))), y + dp(26), tw + 2, col.text2, { size = 10 })
             end
         end
         if c.span >= 1 then
@@ -208,7 +208,7 @@ KIND.arrow = {
         p:rect(x, mid, len, math.max(1, dp(1)), col.pill)
         p:rect(x, mid - fine(1), math.max(0, math.floor(tip - fine(9))), fine(3), col.accent)
         triangle(p, { x + tip - fine(12), mid - fine(9) }, { x + tip + fine(2), mid }, { x + tip - fine(12), mid + fine(9) }, col.accent)
-        if not s.max then p:text("∞", x + len + dp(4), y, dp(14), col.text2, { size = 14, middle = dp(32) }) end
+        if not s.max then p:text("∞", x + len + dp(4), y, dp(14), col.text2, { size = 14, middle = dp(24) }) end
     end,
     down = function(panel, c, x) KIND.arrow.range(panel, c); c.held = true; KIND.arrow.move(panel, c, x) end,
     move = function(panel, c, x)
@@ -264,7 +264,7 @@ KIND.dial = {
 }
 
 KIND.switch = {
-    size = function(panel, s) return fine(38) + Style.size(WORD) + panel:measure(s.name), dp(44) end,
+    size = function(panel, s) return fine(38) + Style.size(WORD) + panel:measure(s.name), Style.q(1) end,
     draw = function(panel, p, c, x, y, _w, h)
         local on, col = panel:value(c), p.c
         local top, two = y + math.floor((h - fine(20)) / 2), math.max(1, fine(1.5))
@@ -332,7 +332,7 @@ KIND.presets = KIND.loop
 
 --- A colour: a patch of it. A tap opens the picker, and what is picked there is the value at once.
 KIND.color = {
-    size = function() return dp(44), dp(44) end,
+    size = function() return dp(44), Style.q(1) end,
     draw = function(panel, p, c, x, y, w, h)
         local rgb = Theme.rgb(panel:value(c)) or { 0, 0, 0 }
         local top, one = y + math.floor((h - dp(26)) / 2), math.max(1, dp(1))
@@ -400,34 +400,40 @@ local function class()
 
     function Panel:setWidth(width, max_height)
         self.width, self.max_height = width, max_height or self.max_height
-        local side, gap = dp(12), Style.size(WORD)
-        local room = width - 2 * side
+        -- Everything stands in the cells of the grid (ui/grid.lua): a name begins in its cell, a value in the next free one, and the
+        -- control again. So values and controls of different rows stand below each other by themselves.
+        local Grid, q = require("apps/kos/ui/grid"), Style.q(1)
+        local side, gap = Grid.inset(), 2 * Grid.inset()
+        local function cells(px) return Grid.up(px + gap) end
+        local room = Grid.down(width) - 2 * side
         local boxes = {}
         for i, c in ipairs(self.items) do
             local s, kind = c.spec, KIND[c.kind]
             local text = 0
             if c.kind ~= "switch" then
                 c.name_w = self:measure(s.name)
-                text = c.name_w + gap
+                text = cells(c.name_w)
+                c.value_at = text
                 if c.kind ~= "loop" then
                     c.value_w = valueWidth(self, c)
                     c.unit_w = s.unit and self:measure(s.unit) + unitGap(s) or 0
-                    text = text + c.value_w + c.unit_w + gap
+                    text = text + cells(c.value_w + c.unit_w)
                 end
             end
             c.w, c.h = kind.size(self, s, room - text)
             c.w = math.min(c.w, room)
             if text + c.w <= room then
-                c.box = { w = text + c.w, h = math.max(c.h, dp(44)) }
+                c.box = { w = text + c.w, h = Grid.up(c.h) }
                 c.x, c.y, c.line = text, math.floor((c.box.h - c.h) / 2), c.box.h
             else -- too narrow: the control goes below its name
-                c.line = dp(32)
-                c.box = { w = math.max(math.min(text, room), c.w), h = c.line + c.h }
+                c.line = q
+                c.box = { w = math.max(math.min(text, room), c.w), h = c.line + Grid.up(c.h) }
                 c.x, c.y = 0, c.line
             end
+            c.box.w = Grid.up(c.box.w + 2 * side) - 2 * side
             boxes[i] = c.box
         end
-        local places, h = Values.flow(boxes, room, dp(28))
+        local places, h = Values.flow(boxes, room, 2 * side)
         -- Values that stand alone in their rows form a column: their controls start at the same place.
         local column, alone = 0, {}
         for i, c in ipairs(self.items) do
@@ -441,24 +447,24 @@ local function class()
             c.box.w = c.x + c.w
         end
         for i, c in ipairs(self.items) do
-            c.left, c.top = side + places[i].x, dp(6) + places[i].y + math.floor((places[i].h - c.box.h) / 2)
+            c.left, c.top = side + places[i].x, places[i].y + math.floor((places[i].h - c.box.h) / 2)
         end
         -- Too high for its place, and wide enough for two: the second half goes beside the first.
-        local half, widest = math.floor((room - dp(28)) / 2), 0
+        local half, widest = Grid.down((room + 2 * side) / 2) - 2 * side, 0
         for _i, c in ipairs(self.items) do widest = math.max(widest, c.box.w) end
-        if h + dp(12) > (self.max_height or math.huge) and widest <= half then
+        if h > (self.max_height or math.huge) and widest <= half then
             local total = 0
             for _i, c in ipairs(self.items) do total = total + c.box.h end
             local x, y, highest = 0, 0, 0
             for _i, c in ipairs(self.items) do
-                if x == 0 and y > 0 and y + c.box.h / 2 > total / 2 then x, y = half + dp(28), 0 end
-                c.left, c.top = side + x, dp(6) + y
+                if x == 0 and y > 0 and y + c.box.h / 2 > total / 2 then x, y = half + 2 * side, 0 end
+                c.left, c.top = side + x, y
                 y = y + c.box.h
                 highest = math.max(highest, y)
             end
             h = highest
         end
-        self.full = h + dp(12)
+        self.full = h
         self.height = math.min(self.full, self.max_height or self.full)
         self.offset = math.max(0, math.min(self.offset or 0, self.full - self.height))
         self.dimen.w, self.dimen.h = width, self.height
@@ -532,7 +538,7 @@ local function class()
                     p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = SIZE, middle = c.line })
                 end
                 if c.kind ~= "switch" and c.kind ~= "loop" then
-                    local x = c.left + c.name_w + Style.size(WORD)
+                    local x = c.left + c.value_at
                     local text = c.edit or Values.fmt(self:value(c))
                     local tw = p:measure(text, { size = SIZE, bold = true })
                     p:text(text, x, y, c.value_w + c.w, col.text, { size = SIZE, bold = true, middle = c.line })

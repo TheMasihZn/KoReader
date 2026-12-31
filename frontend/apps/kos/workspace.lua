@@ -47,6 +47,7 @@ local Fit = require("apps/kos/ui/fit")
 local Event = require("ui/event")
 local DragShape = require("apps/kos/dragshape")
 local FrameContainer = require("ui/widget/container/framecontainer")
+local Grid = require("apps/kos/ui/grid")
 local Geom = require("ui/geometry")
 local Motion = require("apps/kos/ui/motion")
 local Resources = require("apps/kos/resources")
@@ -122,9 +123,8 @@ end
 function Pane:_fitContent(border)
     local WindowContent = require("apps/kos/windowcontent")
     local area = self.workspace:area()
-    local gap = Size.padding.default
     local fresh = self.fit_fresh
-    local widths = fresh and Fit.widths(area, gap, Quantum.scale(520)) or { math.min(self.rect.w, area.w) }
+    local widths = fresh and Fit.widths({ w = Grid.down(area.w) }, 0, Quantum.scale(520)) or { math.min(self.rect.w, area.w) }
     local function build(w)
         local bar = self:_titleBar(w - 2 * border)
         local room = area.h - 2 * border - bar:getHeight()
@@ -138,28 +138,29 @@ function Pane:_fitContent(border)
         local wanted = h and fresh and self.natural_width and math.max(self.natural_width + 2 * border, Quantum.scale(360))
         if wanted and wanted < widths[#widths] and wanted ~= w then
             content:free()
-            w = math.floor(wanted)
+            w = math.min(widths[#widths], Grid.up(wanted))
             content, bar, h = build(w)
         end
         for _ = 1, 7 do -- wide enough for its name too (a wider bar may get one more button)
-            local wider = h and fresh and bar.missing > 0 and math.min(widths[#widths], w + math.ceil(bar.missing) + 1)
+            local wider = h and fresh and bar.missing > 0 and math.min(widths[#widths], Grid.up(w + bar.missing))
             if not wider or wider <= w then break end
             content:free()
             w = wider
             content, bar, h = build(w)
         end
         if h and fresh and Fit.fits(area, h) or i == #widths and (not fresh or self.fit == "sure") then
+            h = h and Grid.up(h)
             if fresh then
-                h = math.min(h or area.h, area.h - 2 * gap)
+                h = math.min(h or area.h, area.h)
                 -- others made room for it there (Workspace:_pushAside): it stays in that place
                 self.float_want = (self.pushed or self.rescaled) and self.float_want and Fit.again(area, self.float_want, { w = w, h = h })
-                    or Fit.place(area, { w = w, h = h }, { gap = gap, any = true, n = fresh - 1, step = Quantum.scale(36) })
+                    or Fit.place(area, { w = w, h = h }, { gap = 0, any = true, n = fresh - 1, step = Quantum.rows(1) })
             else
                 self.float_want = Fit.again(area, self.float_want, { w = w, h = h or area.h })
             end
             self.fit_fresh, self.rescaled = nil, nil
             self.filled = (h or area.h) > area.h * Fit.SHARE and { h = area.h, want = self.float_want } or nil
-            self.rect = Geom:new(DockLayout.fitFloat(area, self.float_want, 1))
+            self.rect = Geom:new(Grid.rect(DockLayout.fitFloat(area, self.float_want, 1), area.w, area.h))
             local room = self.rect.h - 2 * border - bar:getHeight()
             if self.placed and self.placed.needs then -- its last rows stand at the bottom: once more, in the height it got
                 content:free()
@@ -185,7 +186,7 @@ function Pane:_layout()
     -- Same border width for every pane, so focusing one never changes its size:
     -- only the border colour shows which pane has focus (see paintTo).
     local win = require("apps/kos/winstyle").enabled() -- Windows 11: a hairline, the grab zone around it stays wide
-    local border = win and Size.line.thin or Size.border.thick * 2
+    local border = win and 0 or Size.border.thick * 2 -- (the hairline is painted over the content: what is in the window begins on the grid)
     local WindowContent = require("apps/kos/windowcontent")
     self.bar_low = require("apps/kos/windows").barAtBottom()
     local content, bar, content_h
@@ -236,7 +237,7 @@ function Pane:paintTo(bb, x, y)
     local spare = self.workspace:spareBuffer(screen_w, screen_h, bb:getType())
     spare:setInverse(bb:getInverse()) -- of the same kind: copying is much faster
     self[1]:paintTo(spare, x, y)
-    local w, h, border = self.rect.w, self.rect.h, self[1].bordersize
+    local w, h, border = self.rect.w, self.rect.h, math.max(self[1].bordersize, Size.line.thin)
     local Style = require("apps/kos/winstyle")
     -- A floating window can let what is behind it show through.
     local opacity = self.place == "float" and self.workspace.maximized ~= self and self.opacity or 1
@@ -360,7 +361,7 @@ function Workspace:init()
     self.hidden = {} -- centre windows taken off the screen (docked and floating ones keep their slot)
     self.docks = {}
     for _, side in ipairs(DockLayout.SIDES) do self.docks[side] = { panes = {}, open = false } end
-    self.stripe_w = Quantum.scale(44)
+    self.stripe_w = Quantum.rows(1)
     self.stripe_buttons = {}
     self:_installDirty()
     if Device:hasKeys() then
@@ -1090,6 +1091,10 @@ function Workspace:_layoutNode(node, rect)
     for i, child in ipairs(node.children) do
         local len = (i == n) and ((horizontal and rect.x + rect.w or rect.y + rect.h) - pos)
             or math.floor(total * node.sizes[i] + 0.5)
+        if i < n then
+            -- the next window begins on a line of the grid
+            len = math.max(1, Grid.near(pos + len + self.divider_w) - self.divider_w - pos)
+        end
         local child_rect = horizontal
             and Geom:new{ x = pos, y = rect.y, w = len, h = rect.h }
             or Geom:new{ x = rect.x, y = pos, w = rect.w, h = len }
@@ -1206,7 +1211,7 @@ function Workspace:_solve()
     local K = side and kbdPlace()
     local info = K and K.get()
     return DockLayout.solve(self:area(), {
-        stripe = self.stripe_w, divider = self.divider_w, min = self.min_size, sizes = sizes,
+        stripe = self.stripe_w, divider = self.divider_w, min = self.min_size, sizes = sizes, q = Quantum.rows(1),
         stripes = { left = #docks.left.panes + #docks.bottom.panes > 0, right = #docks.right.panes > 0 },
         open = { left = docks.left.open, right = docks.right.open, bottom = docks.bottom.open },
         keyboard = info and info.visible and { side = side, h = self._kbd_h } or nil,
@@ -1324,7 +1329,7 @@ function Workspace:relayout()
             if not p.off then
                 local f = p.filled -- opened in little space, as above the keyboard, and nobody gave it a size since: measured anew
                 if f and area.h > f.h and p.float_want == f.want then p.filled, p.fit, p.fit_fresh, p._laid_key = nil, true, 1, nil end
-                p:setRect(DockLayout.fitFloat(area, p.float_want, p.fit and 1 or self.min_size))
+                p:setRect(Geom:new(Grid.rect(DockLayout.fitFloat(area, p.float_want, p.fit and 1 or self.min_size), area.w, area.h)))
                 table.insert(self, p)
             end
         end

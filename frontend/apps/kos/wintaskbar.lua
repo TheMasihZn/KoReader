@@ -65,26 +65,18 @@ function Taskbar.plan(w, cell, fixed, count, tray_w, left_w)
     return { x = x, shown = shown }
 end
 
---- What the bar shows when it is `w` wide. A narrow bar (a folded phone) gives up the least needed parts, one step at
--- a time, until Home and `count` apps fit (counted up to 5): the date, Wi-Fi and battery, and last some width of the
--- back arrow and the voice.
--- dp(n) = n units in pixels; has = { arrow, voice, battery, twelve } = what there is to show, twelve = 12-hour clock.
+--- What the bar shows when it is `w` wide, in cells of `q` pixels (apps/kos/ui/grid.lua). A narrow bar (a folded phone) gives up
+-- the least needed parts, one step at a time, until Home and `count` apps fit (counted up to 5): Wi-Fi and battery, then the date,
+-- and last some width of the voice.
+-- has = { arrow, voice, battery } = what there is to show.
 -- Returns { arrow, voice, clock = widths (0 = not shown), date, status = shown or not, left, tray = widths
 -- of the two ends, fixed = buttons before the apps (Home, the controls), cell = least width of a button }.
-function Taskbar.layout(w, count, dp, has)
+function Taskbar.layout(w, count, q, has)
     local l
-    for step = 0, 3 do
-        local small = step == 3
-        l = {
-            arrow = has.arrow and dp(small and 36 or 44) or 0,
-            voice = has.voice and dp(small and 48 or 60) or 0,
-            clock = dp(step == 0 and 76 or has.twelve and 62 or 42),
-            date = step == 0, status = step < 2,
-            cell = dp(small and 36 or 38),
-        }
+    for step = 0, 2 do
+        l = { arrow = has.arrow and q or 0, voice = has.voice and (step == 2 and q or 2 * q) or 0, clock = 2 * q, date = true, status = step == 0, cell = q }
         l.left = l.arrow + l.voice
-        l.tray = dp(12) + l.clock + dp(8) + dp(8)
-        if l.status then l.tray = l.tray + dp(20) + (has.battery and dp(20) + dp(6) or 0) end
+        l.tray = l.clock + (l.status and (has.battery and 2 or 1) * q or 0)
         l.fixed = 2
         if l.left + l.tray + (l.fixed + math.min(count, 5)) * l.cell <= w then break end
     end
@@ -112,7 +104,10 @@ function Taskbar.enabled() return Style.enabled() end
 --- On Android the bar fills the rows that Android's own taskbar covers when it slides up: nothing else is hidden then.
 function Taskbar.height()
     local covered = require("apps/kos/androidbars").coveredRows()
-    return StatusLine.height() + math.max(Style.q(1), math.min(covered, Style.q(2))) -- it lies on the lower edge, which stops the finger
+    local screen = require("device").screen
+    -- it lies on the lower edge, which stops the finger, and has what is left there over whole quanta: all above it is whole
+    local over = (screen.full_bb or screen.bb):getHeight() % Style.q(1)
+    return StatusLine.height() + math.max(Style.q(1), math.min(covered, Style.q(2))) + over
 end
 function Taskbar.heightInWindow() return Taskbar.hosted and 0 or Taskbar.height() end
 
@@ -241,7 +236,9 @@ local function barClass()
         p:rect(0, 0, w, self.height, c.bar)
         StatusLine.paint(p, w)
         p = Style.painter(p.bb, p.x, p.y + line_h, self) -- the buttons below it
-        local h = self.height - line_h
+        local q, inset, low = Style.q(1), Style.inset(), self.height - line_h -- `low`: down to the edge of the screen a finger counts
+        local h, out = q, w % q
+        w = w - out
 
         local Windows = require("apps/kos/windows")
         local StartPage = require("apps/kos/startpage")
@@ -251,7 +248,7 @@ local function barClass()
         local level = battery()
         local voice = Taskbar.voice
         voice = voice and voice.shown() and voice or nil
-        local l = Taskbar.layout(w, #all, dp, { arrow = StartPage.arrowEnabled(), voice = voice ~= nil, battery = level ~= nil, twelve = twelve })
+        local l = Taskbar.layout(w, #all, q, { arrow = StartPage.arrowEnabled(), voice = voice ~= nil, battery = level ~= nil })
 
         -- Everything is counted from the hand (apps/kos/ui/focus.lua): Back lies at its end of the bar, then Home, the
         -- controls, the voice and the programs; the clock stands at the far end. at(x, width) = where that is on the bar.
@@ -261,48 +258,42 @@ local function barClass()
 
         -- the far end
         local datetime = require("datetime")
-        local ends, ic = dp(12), dp(20)
+        local ic = Style.size(24)
         local align = right and "left" or "right"
         -- with both hands Home lies at the other end, under the other thumb
         local both = Focus.hand() == "both"
         local far = both and l.cell or 0
-        local x = w - far - ends
-        p:rect(at(x + math.floor(ends / 3), math.max(1, dp(1))), math.floor(h * 0.3), math.max(1, dp(1)), math.floor(h * 0.4), c.pill)
-        x = x - l.clock
-        local line = math.floor(h * 0.36)
-        p:text(datetime.secondsToHour(os.time(), twelve), at(x, l.clock), math.floor(h * (l.date and 0.14 or 0.32)), l.clock, c.text, { size = 13, align = align, middle = line })
-        if l.date then p:text(os.date("%d/%m/%Y"), at(x, l.clock), math.floor(h * 0.50), l.clock, c.text, { size = 13, align = align, middle = line }) end
-        x = x - dp(8)
+        local x = w - far - l.clock
+        local line = math.floor(h / 2)
+        for i, text in ipairs{ datetime.secondsToHour(os.time(), twelve), os.date("%d/%m/%Y") } do
+            p:text(text, at(x, l.clock) + inset, (i - 1) * line, l.clock - inset, c.text, { size = 12, align = align, middle = line })
+        end
         if l.status then
             if level then
-                x = x - ic
-                p:icon("battery" .. math.max(0, math.min(10, math.floor(level / 10 + 0.5))), at(x, ic), math.floor((h - ic) / 2), ic)
-                x = x - dp(6)
+                x = x - q
+                p:icon("battery" .. math.max(0, math.min(10, math.floor(level / 10 + 0.5))), at(x, q) + inset, inset, ic)
             end
-            x = x - ic
-            p:icon(wifiOn() and "wifi" or "wifi_off", at(x, ic), math.floor((h - ic) / 2), ic)
+            x = x - q
+            p:icon(wifiOn() and "wifi" or "wifi_off", at(x, q) + inset, inset, ic)
         end
         local tray_x = w - l.tray - far
-        p:hit(at(tray_x, l.tray - ends), 0, l.tray - ends, h, function()
+        p:hit(at(tray_x, l.tray), 0, l.tray, low, function()
             closeStart()
             for _, a in ipairs(Style.apps()) do if a.id == "quicktoggles" then return Style.open(a) end end
         end)
-        local corner = math.max(ends, dp(24)) -- easy to hit: the finger is stopped by the corner of the screen
-        if not both then p:hit(at(w - corner, corner), 0, corner, h, function() closeStart(); Windows.minimizeAll() end) end
+        local corner = dp(24) -- easy to hit: the finger is stopped by the corner of the screen
+        if not both then p:hit(at(w - corner, corner), 0, corner, low, function() closeStart(); Windows.minimizeAll() end) end
 
         -- the hand's end: one step back
         if l.arrow > 0 then
             -- the arrow in the accent colour, no disc; it gives way a little while it is pressed
-            local size = math.min(dp(32), l.arrow - dp(6)) - (self.back_pressed and dp(4) or 0)
-            local bx, by, arrow = at(math.floor((l.arrow - size) / 2) + dp(1), size), math.floor((h - size) / 2), math.floor(size * 0.6)
-            p:icon("back", bx + math.floor((size - arrow) / 2), by + math.floor((size - arrow) / 2), arrow, c.accent)
-            p:hit(at(0, l.arrow), 0, l.arrow, h, function() Focus.press("back") self:pressBack(StartPage.back) end, function() self:pressBack(StartPage.go) end)
+            local size = ic - (self.back_pressed and dp(4) or 0)
+            p:icon("back", at(0, q) + math.floor((q - size) / 2), math.floor((h - size) / 2), size, c.accent)
+            p:hit(at(0, l.arrow), 0, l.arrow + (right and out or 0), low, function() Focus.press("back") self:pressBack(StartPage.back) end, function() self:pressBack(StartPage.go) end)
         end
 
         -- Home, the controls, the voice, the programs
-        local icon = dp(26)
-        -- the buttons move closer together before an app is left out
-        local cell = math.max(l.cell, math.min(dp(46), Style.whole((tray_x - l.left) / (l.fixed + #all))))
+        local icon, cell = ic, l.cell
         local first = both and 1 or 0
         local shown = Taskbar.plan(w, cell, l.fixed - first, #all, l.tray + far, l.left).shown
         local iy = math.floor((h - icon) / 2)
@@ -315,11 +306,11 @@ local function barClass()
         end
         local bx, ix = button(1, StartPage.inFront())
         p:icon("home", ix, iy, icon)
-        p:hit(bx, 0, cell, h, function() closeStart(); Focus.press("home"); StartPage.toggle() end, function() closeStart(); Windows.showSwitcher() end)
+        p:hit(bx, 0, cell, low, function() closeStart(); Focus.press("home"); StartPage.toggle() end, function() closeStart(); Windows.showSwitcher() end)
         bx, ix = button(2)
         p:icon("rings", ix, iy, icon)
         local ring_x = p.x + bx + math.floor(cell / 2)
-        p:hit(bx, 0, cell, h, function() closeStart(); require("apps/kos/focusring").open(ring_x, require("device").screen:getHeight()) end)
+        p:hit(bx, 0, cell, low, function() closeStart(); require("apps/kos/focusring").open(ring_x, require("device").screen:getHeight()) end)
 
         self.voice_rect = nil
         if voice then
@@ -327,7 +318,7 @@ local function barClass()
             local vx = at(l.arrow + (l.fixed - first) * cell, l.voice)
             self.voice_rect = { x = p.x + vx, y = p.y + top, w = l.voice, h = h - top }
             self:paintVoice(p.bb)
-            p:hit(vx, 0, l.voice, h, function() closeStart(); voice.tap() end)
+            p:hit(vx, 0, l.voice, low, function() closeStart(); voice.tap() end)
         end
 
         for i, e in ipairs(Taskbar.fit(all, shown)) do
@@ -336,12 +327,12 @@ local function barClass()
             local running = #e.windows > 0
             if e.id == "files" then running, front = filesState() end
             bx, ix = button(i + l.fixed, front)
-            p:app(e.app, ix, iy - dp(1), icon)
+            p:app(e.app, ix, iy, icon)
             if running then
                 local lw = front and dp(16) or dp(6)
-                p:round(bx + math.floor((cell - lw) / 2), h - dp(7), lw, dp(3), dp(1), front and c.accent or c.pill)
+                p:round(bx + math.floor((cell - lw) / 2), h - dp(4), lw, dp(3), dp(1), front and c.accent or c.pill)
             end
-            p:hit(bx, 0, cell, h, function() tapEntry(e) end, function() holdEntry(e) end)
+            p:hit(bx, 0, cell, low, function() tapEntry(e) end, function() holdEntry(e) end)
         end
     end
     --- Shows the back button pressed, then acts: one step back, or on a long press straight to the desktop.

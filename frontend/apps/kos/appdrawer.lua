@@ -108,20 +108,21 @@ local function partClass()
     function Part:draw(p)
         local dp, c = Style.dp, p.c
         if self.kind == "grid" then
-            local pad = dp(8)
+            local pad = 0 -- its cells are those of the grid
             require("apps/kos/programgrid").paint(p, pad, pad, self.width - 2 * pad, self.height - 2 * pad, self, {
                 open = function(app) AppDrawer.open(app, self.win) end, hold = Style.appMenu,
                 refresh = function() self:refresh() end })
             return
         end
-        local h = dp(BUTTON_H)
-        local w = self.kind == "icon" and h or math.min(self.width - 2 * dp(ROOM), dp(BUTTON_W))
-        local x, y, ic = math.floor((self.width - w) / 2), self.height - dp(ROOM) - h, dp(20)
+        local Grid = require("apps/kos/ui/grid")
+        local h = Style.q(1)
+        local w = self.kind == "icon" and h or math.min(Grid.down(self.width), Grid.up(dp(BUTTON_W)))
+        local x, y, ic = Grid.near((self.width - w) / 2), Grid.down(self.height - h), Style.size(24)
         p:card(x, y, w, h, math.floor(h / 2), c.field, c.stroke)
         if self.kind == "icon" then
             p:icon("view", x + math.floor((w - ic) / 2), y + math.floor((h - ic) / 2), ic)
         else
-            p:labelled("view", require("gettext")("Programs"), x + dp(16), y, w - dp(26), h, c.text, { size = 14 })
+            p:labelled("view", require("gettext")("Programs"), x + Style.inset(), y, w - 2 * Style.inset(), h, c.text, { size = 14 })
         end
         p:hit(x, y, w, h, function() AppDrawer.show(self.win) end)
     end

@@ -104,8 +104,8 @@ function Tile:init()
     local sub_fg = active and fg or Style.color(palette.text2)
     local border = self.selected and dp(3) or 0
     local border_color = Blitbuffer.COLOR_BLACK
-    local pad_x = dp(14)
-    local icon_size = dp(D.icon)
+    local pad_x = Style.inset()
+    local icon_size = Style.q(1) - 2 * Style.inset()
     local title_face = face("cfont", 14, self.ppd)
     local high, icon_gap = Style.beside(title_face, true)
     icon_size = math.max(icon_size, high)
@@ -504,8 +504,10 @@ function QuickToggles:launchApp()
         local ppd = pxPerDp()
         local dp = function(v) return math.floor(v * ppd + 0.5) end
         local D = QuickTiles.DP
-        local pad = dp(D.pad)
-        local inner_w = width - 2 * pad
+        local cell = require("apps/kos/ui/quantum").rows(1)
+        width = require("apps/kos/ui/grid").down(width)
+        local pad = 0
+        local inner_w = width
         local list = (state.edit and state.pool_view) and lay.pool or lay.shown
 
         -- Edit mode explains itself in its own line above the tiles.
@@ -528,7 +530,7 @@ function QuickToggles:launchApp()
         local header_h = header and (header:getSize().h + dp(D.gap)) or 0
 
         -- The bottom bar, built first so its real height is known.
-        local g0 = QuickTiles.grid(width, height - header_h, ppd, #list)
+        local g0 = QuickTiles.grid(width, height - header_h, ppd, #list, nil, cell)
         local pages = g0.pages
         state.page = math.max(1, math.min(state.page, pages))
         local function go(delta)
@@ -589,7 +591,7 @@ function QuickToggles:launchApp()
             get = function() return state.page, pages end, go = function(page) go(page - state.page) end }
         local bar_h = bar:getSize().h + place.height
 
-        local g = QuickTiles.grid(width, height - header_h, ppd, #list, bar_h)
+        local g = QuickTiles.grid(width, height - header_h, ppd, #list, bar_h, cell)
         pages = g.pages
         state.page = math.max(1, math.min(state.page, pages))
         local on_page = QuickTiles.page(list, g, state.page)
@@ -601,7 +603,7 @@ function QuickToggles:launchApp()
             for c = 1, g.cols do
                 local t = on_page[(r - 1) * g.cols + c]
                 if t then
-                    if c > 1 then hg[#hg + 1] = HorizontalSpan:new{ width = g.gap } end
+                    if c > 1 and g.gap > 0 then hg[#hg + 1] = HorizontalSpan:new{ width = g.gap } end
                     shown[t.id] = Tile:new{
                         tile = t,
                         state = QuickTiles.state(t, ctx),
@@ -620,7 +622,7 @@ function QuickToggles:launchApp()
                 end
             end
             grid[#grid + 1] = hg
-            if r < rows then grid[#grid + 1] = VerticalSpan:new{ width = g.gap } end
+            if r < rows and g.gap > 0 then grid[#grid + 1] = VerticalSpan:new{ width = g.gap } end
         end
 
         -- tiles, then empty room, then the bar in its own strip at the bottom

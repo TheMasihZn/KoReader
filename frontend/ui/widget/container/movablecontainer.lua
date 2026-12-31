@@ -200,6 +200,11 @@ function MovableContainer:paintTo(bb, x, y)
     -- We just need to shift painting by our _moved_offset_x/y
     self.dimen.x = x + self._moved_offset_x
     self.dimen.y = y + self._moved_offset_y
+    if not self._moving and not self._touch_pre_pan_was_inside and require("apps/kos/winstyle").enabled() then -- UniOS: every window stands on the grid
+        local Grid, border = require("apps/kos/ui/grid"), self[1].bordersize or 0
+        self.dimen.x = Grid.stand(self.dimen.x, self.dimen.w, border, Screen:getWidth())
+        self.dimen.y = Grid.stand(self.dimen.y, self.dimen.h, border, Screen:getHeight())
+    end
 
     if self.alpha then
         -- Create/Recreate the compose cache if we changed screen geometry

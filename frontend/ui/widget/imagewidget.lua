@@ -536,6 +536,15 @@ function ImageWidget:paintTo(bb, x, y)
         self.dimen.x = x
         self.dimen.y = y
     end
+    if self.is_icon and self.file and self._bb and not self.dim and not self.invert and require("apps/kos/winstyle").enabled() then
+        -- the icon as one point: its centre of mass stands where the middle of its box would (apps/kos/ui/mass.lua)
+        local Mass = require("apps/kos/ui/mass")
+        local kind = self._bb:getType()
+        local clear = self.alpha == true and (kind == Blitbuffer.TYPE_BB8A or kind == Blitbuffer.TYPE_BBRGB32)
+        local cx, cy = Mass.of(self.file .. (clear and "" or "|box"), self._bb, not clear)
+        local dx, dy = Mass.move(cx, cy, size.w, size.h)
+        x, y = x + dx, y + dy
+    end
     logger.dbg("blitFrom", x, y, self._offset_x, self._offset_y, size.w, size.h)
     local do_alpha = false
     if self.alpha == true then

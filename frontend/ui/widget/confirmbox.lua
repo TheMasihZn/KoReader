@@ -97,8 +97,14 @@ function ConfirmBox:init()
         end
     end
 
+    local WinStyle, Grid = require("apps/kos/winstyle"), require("apps/kos/ui/grid")
+    local on_grid = WinStyle.enabled() -- UniOS: the frame and everything in it stands on the grid
     self.text_widget_width = math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * 2/3)
     if not self._added_widgets then self.text_widget_width = self:_needed(self.text_widget_width) end
+    if on_grid then
+        local icon, gap = WinStyle.beside(self.face)
+        self.text_widget_width = Grid.content(self.text_widget_width + icon + gap, math.min(Screen:getWidth(), Screen:getHeight())) - icon - gap
+    end
     local text_widget = TextBoxWidget:new{
         text = self.text,
         face = self.face,
@@ -178,13 +184,15 @@ function ConfirmBox:init()
     local frame = FrameContainer:new{
         background = Blitbuffer.COLOR_WHITE,
         radius = Size.radius.window,
-        padding = self.padding,
+        padding = on_grid and Grid.inset() or self.padding,
+        padding_top = on_grid and 0 or nil,
         padding_bottom = 0, -- no padding below buttontable
         VerticalGroup:new{
             align = "left",
+            grid = on_grid,
             content,
             -- Add same vertical space after than before content
-            VerticalSpan:new{ width = self.margin + self.padding },
+            VerticalSpan:new{ width = on_grid and 0 or self.margin + self.padding },
             button_table,
         }
     }
