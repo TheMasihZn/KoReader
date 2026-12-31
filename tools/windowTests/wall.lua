@@ -430,6 +430,8 @@ local steps = {
             UIManager:forceRePaint() wall:_dirty() UIManager:forceRePaint()
             check(not wall.inKeyboard and wall.W < wall.dimen.w and wall.mapAt, "the keyboard goes, it is back at the side")
         end
+    end,
+    function()
         Windows.list[1]:close()
     end,
     function()
@@ -459,6 +461,8 @@ local steps = {
 }
 local i = 0
 local function nextStep()
+    local W = require("apps/kos/wall").current -- a sandbox starts in slices: the next step waits for it
+    for _id, c in pairs(W and W.live or {}) do if c.starting then return UIManager:scheduleIn(0.1, nextStep) end end
     i = i + 1
     if not steps[i] then log(n .. " checks, " .. failed .. " failed") return UIManager:quit(failed == 0 and 0 or 1) end
     local ok, err = xpcall(steps[i], debug.traceback)

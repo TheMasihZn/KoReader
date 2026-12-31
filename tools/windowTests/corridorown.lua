@@ -23,6 +23,16 @@ end
 local steps, at = {}, 0
 local function step(wait, fn) steps[#steps + 1] = { wait, fn } end
 local a, b, turns
+-- Own.open starts it in slices. Most steps here want it at once; the slices have a step of their own.
+local new, slices = Own.new, false
+Own.new = function(o)
+    local later = o.later
+    if slices or not later then return new(o) end
+    o.later = nil
+    local s, why = new(o)
+    later(s, why)
+    return s, why
+end
 
 step(0.5, function()
     G_reader_settings:saveSetting("test_mine", "mother")
@@ -137,7 +147,7 @@ step(1.5, function()
     check(run(a, [[return DEEP:ask("run", "return require('datastorage'):getDataDir()")]]) == a.data .. "/corridors/Deep", "its folder lies in the outer one's")
     check(run(a, [[DEEP:ask("run", "error('deep')") return 7]]) == 7, "its errors stay there")
 end)
-step(5, function()
+step(7, function()
     turns = 0
     local turn = a.turn
     a.turn = function(...) turns = turns + 1 return turn(...) end
@@ -148,6 +158,7 @@ step(4, function() -- the stored source
         for _i, k in ipairs(U._task_queue) do local d = debug.getinfo(k.action, "S")
             if not d.short_src:match("wintaskbar.lua$") and not d.short_src:match("corridorown.lua$") and t.to_s(k.time - t.now()) < 600 then n[#n + 1] = d.short_src .. ":" .. d.linedefined end end
         return table.concat(n, ", ")]])
+    check(run(a, [[return require("apps/kos/docs").folder()]]) == require("apps/kos/docs").folder(), "the pages of Docs are the mother's")
     check(turns <= 6 and wakes == "", "at rest nothing but the clock, its own or that of one inside, wakes it: " .. tostring(wakes))
     check(turns <= 12, "it rests when nothing happens")
     a.turn = nil
@@ -185,6 +196,38 @@ step(0.5, function()
     os.remove(Own.source() .. "/ready")
     Own.store(function() check(read(p) == "return nonsense(", "a changed file is not written over") end)
 end)
+local e, longest, began, last
+step(1, function() -- in slices: UniOS goes on meanwhile
+    slices, longest, began, last = true, 0, seconds(), seconds()
+    local _w
+    _w, e = Own.open{ name = "Slices", app = Registry.app("dice") }
+    check(e and e.starting and not e.bb and e:ask("windows") == nil and not e:unsaved(), "it is there at once and still starting")
+    shot("starting")
+    e:resize(400, 500)
+    log(("the first slice and the window: %.0f ms"):format((seconds() - began) * 1000))
+    last = seconds()
+    local function beat()
+        longest, last = math.max(longest, seconds() - last), seconds()
+        if e.starting then return UIManager:scheduleIn(0.001, beat) end
+        log(("in slices: %.2f s, the longest time without an answer %.0f ms"):format(seconds() - began, longest * 1000))
+    end
+    beat()
+end)
+step(3, function()
+    check(not e.starting and e.bb and #e:ask("windows") == 1, "then it runs, with its program")
+    check(longest < 0.4, "no long stop: " .. longest)
+    e.window:close(true)
+    check(e.ended, "it ends")
+    local _w, f = Own.open{ name = "Slices" }
+    f.window:close(true)
+    check(f.ended and not Own.open_ones.Slices, "one that is still starting can be closed")
+    _w, f = Own.open{ name = "Slices" }
+    UIManager:scheduleIn(0.1, function() f.window:close(true) end)
+end)
+step(1, function()
+    check(not Own.open_ones.Slices, "also in the middle")
+    slices = false
+end)
 step(3, function() -- as on Android: libraries without a version in their name, interpreted, colours turned by the screen
     local dir = os.tmpname()
     os.remove(dir)
@@ -198,6 +241,8 @@ step(3, function() -- as on Android: libraries without a version in their name, 
         for _i = 1, 5 do run(d, [[require("ui/uimanager"):setDirty("all", "ui")]]) d:turn() end
         log(("interpreted: one painting: %.0f ms"):format((seconds() - t) * 200))
         shot("phone")
+        check(run(d, [[local s, why = require("apps/kos/corridorown").new{ name = "Deeper", w = 300, h = 400 }
+            if not s then error(why) end local on = s:ask("run", "return jit.status()") s:finish() return on]]) == false, "one inside it runs too")
         t = seconds()
         run(d, "while true do end")
         check(d.error:find("did not answer") and seconds() - t < 4 and run(d, "return 7") == 7, "an endless loop is ended")

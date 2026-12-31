@@ -365,7 +365,7 @@ end
 function Corridor.sheet(o)
     Corridor.install()
     if o.own then -- a sandbox: a second UniOS with memory, files and errors of its own
-        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view }
+        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view, later = o.later }
         if s and o.made then o.made(s) end
         return s, why
     end

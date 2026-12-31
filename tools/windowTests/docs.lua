@@ -20,6 +20,17 @@ local function took(what, want)
     opened = nil
     if page and page.window then page.window:close() end
 end
+local function small(name)
+    shot(name)
+    local win = page.window.moved_to or page.window
+    local bb, d, ink = Screen.bb, page.view.dimen, 0
+    for y = d.y, math.min(d.y + d.h, Screen:getHeight()) - 1, 3 do for x = d.x, math.min(d.x + d.w, Screen:getWidth()) - 1, 3 do
+        if math.abs(bb:getPixel(x, y):getColor8().a - bb:getPixel(d.x + 1, d.y + 1):getColor8().a) > 60 then ink = ink + 1 end
+    end end
+    log(name, win.rect and win.rect.w .. "x" .. win.rect.h or "full", "ink", ink, "content", win.content_height, "view", page.view.height)
+    check(ink > 100, name .. ": the page is seen")
+    check(not win._scroller, name .. ": the window has no second scroll area")
+end
 local function hold(pos) return { ges = "hold", pos = require("ui/geometry"):new{ x = pos.x, y = pos.y, w = 0, h = 0 } } end
 local dialog, t0
 local out = require("ffi/util").realpath(OUT)
@@ -27,6 +38,8 @@ local steps = {
     function()
         folder = Docs.folder()
         os.execute("rm -rf '" .. folder .. "'")
+        require("util").makePath(folder)
+        write(folder .. "/UniOS.md", read(DIR .. "/../../doc/UniOS.md")) -- as version 95.1 to 95.6 left it, never touched
         t0 = os.clock()
         local done
         Docs.install(function() done = true log("installed", ("%.2f s"):format(os.clock() - t0)) end)
@@ -35,6 +48,7 @@ local steps = {
     "wait", "wait", "wait", "wait", "wait", "wait", "wait", "wait", -- more pages come with every version
     function()
         check(read(folder .. "/.edition"), "all pages are there")
+        check(read(folder .. "/UniOS.md"):find("Masih Zarafshan", 1, true), "an untouched main page is brought up to date")
         check(read(folder .. "/animator.md"), "a page")
         check(lfs.attributes(folder .. "/.edition"), "installed once")
         write(folder .. "/UniOS.md", read(folder .. "/UniOS.md") .. "\nmine\n")
@@ -43,7 +57,20 @@ local steps = {
         Docs.install()
     end,
     "wait", "wait", "wait", "wait",
+    function() -- who UniOS is by, in About and on its page, with the papers
+        for _i, item in ipairs{ require("ui/elements/common_info_menu_table").about } do item.callback() end
+        dialog = UIManager:getTopmostVisibleWidget()
+        check(dialog.title:find("Masih Zarafshan", 1, true) and dialog.title:find("koreader.rocks", 1, true), "About names masih, and KOReader")
+        UIManager:forceRePaint()
+        shot("credit-about")
+        dialog.buttons[1][1].callback()
+        check(page and page.path:find("about.md$") and page.text:find("papers/endless-plane.pdf", 1, true), "About leads to the papers")
+        check(lfs.attributes(folder .. "/papers/endless-plane.pdf"), "the paper is there")
+    end,
     function()
+        shot("credit-papers")
+        page.window:close()
+        opened = nil
         check(read(folder .. "/UniOS.md"):find("mine"), "the main page stays its owner's")
         t0 = os.clock()
         Docs.open()
@@ -62,7 +89,33 @@ local steps = {
     end,
     function()
         shot("half")
+        local win = page.window.moved_to or page.window
+        local edge = win.edge
+        win.edge = nil -- as in a window that does not fill the screen
+        win:refresh()
+        UIManager:forceRePaint()
+        check(not win._scroller, "in a small window the page itself scrolls, not the window")
+        win.edge = edge
+        win:refresh()
         page.view:scroll(0)
+        -- in a small window, a program that was moved there and one that opens there; what is seen fills it and nothing is cut off
+        require("apps/kos/windows").place(page.window, "float", { want = { x = 0, y = 0, w = 630, h = 540 } })
+    end,
+    function() small("moved") require("apps/kos/windows").place(page.window, "left") end,
+    function() small("docked") page.window:close() require("apps/kos/appwindow").pending_target = { place = "float", shares = { x = 0, y = 0, w = 0.9, h = 0.25 } } Docs.open() end,
+    "wait",
+    function()
+        small("opened")
+        local win, first = page.window, page.view
+        check(win.edge, "a window that opens small keeps its edge")
+        win:build(first.width, first.height) -- a window may try another height and keep the first content
+        first:paintTo(Screen.bb, first.dimen.x, first.dimen.y)
+        check(page.view == first and #first.list > 1, "what is shown is the page")
+        page.window:close()
+        Docs.open()
+    end,
+    "wait",
+    function()
         page:follow("README.md")
         check(page.title == "All pages", "a link: " .. page.title)
     end,

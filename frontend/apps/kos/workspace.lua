@@ -452,7 +452,9 @@ function Workspace:_installDirty()
                 if board then board.stale = true end -- its picture has to be made anew
                 -- what is refreshed on a sheet lies elsewhere on the screen
                 local rect = board and not board:plain() and board.dimen or SubScreen.rectOf(widget)
-                widget = ws.covers_fullscreen and ws or "all"
+                -- What lies below stays as it is: a window covers its own place. Only a blueprint board can be seen through. (Painting
+                -- all of it made every letter paint Home too, behind the windows above the keyboard.)
+                widget = (ws.covers_fullscreen or not board) and ws or "all"
                 if rect then -- a guest measures from its own corner: refresh its whole part
                     local mode, _region, dither = ...
                     if type(mode) == "function" then
@@ -488,6 +490,7 @@ function Workspace:addPane(params, opts)
         on_close = params.on_close,
         confirm_close = params.confirm_close,
         max_content_dp = params.max_content_dp,
+        edge = params.edge,
         workspace = self,
     }
     for k, v in pairs(opts.window or opts.like or {}) do
@@ -1569,6 +1572,13 @@ end
 function Workspace:_paintGrip(bb, x, y, r, low)
     local step, t = Quantum.scale(4), Size.line.medium
     local bx, by = x + r.x + r.w - Size.border.thick * 2 - step, y + r.y + r.h - Size.border.thick * 2 - step
+    -- not over what stands there already: the corner can be dragged without them too
+    local function at(px, py) return px >= 0 and py >= 0 and px < bb:getWidth() and py < bb:getHeight() and bb:getPixel(px, py):getColorRGB32() end
+    local ground = at(bx + 1, low and 2 * (y + r.y) + r.h - by or by)
+    for dy = 0, 3 * step + t do for dx = 0, 3 * step do
+        local c = at(bx - dx, low and 2 * (y + r.y) + r.h - by + dy or by - dy)
+        if c and ground and (c.r ~= ground.r or c.g ~= ground.g or c.b ~= ground.b) then return end
+    end end
     for i = 1, 3 do
         for k = 0, i * step do
             local py = by - i * step + k

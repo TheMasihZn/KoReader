@@ -276,11 +276,21 @@ function Shown:region(d) return self.wall:_where(self.p, d) end
 function Wall.sandboxes() return G_reader_settings:nilOrTrue("kos_wall_own") end
 
 local function sandbox(self, p, app)
-    if p.kind or not app or not Wall.sandboxes() then return end
+    if p.kind or not app or p.light or not Wall.sandboxes() then return end
     local Own = require("apps/kos/corridorown")
     if Own.isMothers(app.id) then return end
     local ok, s, why = pcall(Corridor.sheet, { own = ("Table %s %d %s"):format(self.key, p.id, app.id), app = app, w = p.w, h = p.h, title = app.title,
-        window = self.window, view = setmetatable({ wall = self, p = p }, Shown) })
+        window = self.window, view = setmetatable({ wall = self, p = p }, Shown), later = function(there, reason) -- it starts in slices, the table goes on
+            if self.gone or not self:sheet(p.id) then return end
+            if there then self.fresh[p.id] = true self:_forget(p) -- until now what was kept, or its icon, was seen
+            else
+                logger.warn("Wall: no sandbox for", app.id, reason)
+                p.light, self.live[p.id] = true, nil
+                self:_wake(p)
+                p.light = nil
+            end
+            self:_dirty()
+        end })
     if ok and s then return s end
     logger.warn("Wall: no sandbox for", app.id, ok and why or s)
 end
@@ -293,7 +303,7 @@ function Wall:_wake(p)
         window = self.window, view = setmetatable({ wall = self, p = p }, Shown), bare = p.kind ~= nil }) end
     if not ok then logger.err("Wall: a sheet did not open:", s) return end
     self.live[p.id] = s
-    self:_forget(p) -- from now on its own picture is there
+    if not s.starting then self:_forget(p) end -- from now on its own picture is there
     if p.kind == "widget" then require("apps/kos/wallwidget").open(p, s)
     elseif p.kind == "control" then
         local it = self:_item(p)
@@ -1207,12 +1217,15 @@ function Wall:_paint()
         end
         end
     end
-    if self.growing then
-        local at = self.by.grow
-        local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
-        local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
-        local icon = rung(0.55 * min(x1 - x0, y1 - y0))
-        self:_icon(p, self.growing.it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon)
+    for _i, at in ipairs(wall.sheets) do -- one that grows, or whose program is still starting: its icon in its place
+        local sheet = at.id ~= "grow" and not self:_seen(at.id) and self:sheet(at.id)
+        local it = at.id == "grow" and self.growing and self.growing.it or sheet and sheet.app and { app = require("apps/kos/appregistry").app(sheet.app) }
+        if it and (it.app or not sheet) then
+            local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
+            local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
+            local icon = rung(0.55 * min(x1 - x0, y1 - y0))
+            self:_icon(p, it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon)
+        end
     end
     for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" then
         local sheet = self:sheet(at.id)
@@ -1548,7 +1561,7 @@ function Wall:_send(p, ges)
     end
     self:_rest()
     local s = self.live[p.id]
-    if not s or s.ended then return false end
+    if not s or s.ended or s.starting and (ges.ges == "pan" or ges.ges == "swipe") then return false end
     if self.last ~= p.id and not p.kind then self.last = p.id self:_dirty() end -- the keys work on the last program, not on themselves
     return s:send(Event:new("Gesture", self:_into(p, ges))) ~= false
 end

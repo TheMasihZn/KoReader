@@ -20,10 +20,9 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
 7. A drag keeps the place under the finger under it. The controls are the outside of the wall: half their length is a quarter turn.
 
 8. In UniOS each open program is a sheet with a corridor of its own (corridors.function, Corridor.sheet): fixed size, only its picture is
-   mapped. A program is a sandbox (corridorOwn.function) with files and errors of its own; where that does not start, a light corridor. It opens in
-   the place of its icon and covers whole cells (columns x rows; the nearest free place when another sheet is there). The icons go on around it in
-   their order, from the lower end of each column up, over the cells that are left; its own icon is gone while it is open. They are never
-   deformed. Closed, they close up: exactly as before. The table gets columns when cells run out. It is redrawn from the pictures; where it is
+   mapped. A program is a sandbox (corridorOwn.function) with files and errors of its own; where that does not start, a light corridor. Only the
+   rows it covers make room, whole cells, each side in order, and the table gets a column when a row is full (fermionTable.function). First places
+   are kept: closed, everything is exactly as before. Icons are never deformed. It is redrawn from the pictures; where it is
    squeezed a pixel is the mean of those that fall on it.
 9. A touch goes back through the map into the program. A sheet squeezed below one half comes in front first.
 10. The line below a sheet carries it, and has: replace, zoom, keyboard or touchpad below it, pin, close. Keyboard and touchpad are sheets too and
@@ -50,10 +49,20 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
     chosen in Start opens on it, in the place of its icon.
 19. What is pinned lies on nothing else that is pinned: it goes to the nearest free place (it touches the edges of what was in its way); a
     pinned sheet gets smaller when there is no such place. The name of an icon stays in its cell: smaller letters, or none.
+20. A tapped icon: its place glides to the middle, then the sheet grows there cell by cell to what its program needs (its smallest window and
+    the lines at the bottom of its corridor, one row stays for others). Each step is a whole table without overlap. On e-ink: at once.
+21. Controls are things on the table like icons, one per place: light, warmth, sound, those around the hand (search, keyboard, hand, power,
+    speak), every quick switch. A switch changes where it stands; one with values opens as a small sheet.
+22. Empty room is the page it lies on: a drag that nothing under the finger uses scrolls the table, also inside a program (pages turn sideways,
+    so a drag up or down there is the table's). In a window of its own it scrolls the nearest list of that window, never a slider (emptyroom.lua).
+23. Every program of the completeness list is on the table (test wallall). In its sandbox its Home comes first, then the program over it. Programs
+    without a window only switch. Pages of Docs and the history of books are the mother's.
+24. A sandbox starts in slices (Own.new, later): until it runs, its kept picture or its icon stands in its place and the table goes on. Where it
+    does not start, a light corridor. What is touched meanwhile is not sent to it: the program may not be where its picture was.
 
 ## Rules
 
-- 0 < m < 1, p >= 4. dx/ds is never below m, so nothing is hidden and there is one way back. Nothing moves after the finger is lifted.
+- 0 < m < 1, p >= 4. dx/ds is never below m, so nothing is hidden and there is one way back. Nothing moves after the finger is lifted, but for 20.
 
 ## Translate
 

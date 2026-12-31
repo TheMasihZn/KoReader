@@ -25,8 +25,9 @@ local function step()
     if wall.gone then log("the table was closed by the one before") Registry:launch(Registry.app("wall")) wall = require("apps/kos/wall").current before = #UIManager._window_stack end
     wrong = {}
     local ok, p = pcall(wall.show, wall, id)
-    UIManager:scheduleIn(0.35, function()
+    local function look()
         local s = ok and type(p) == "table" and wall.live[p.id]
+        if s and s.starting then return UIManager:scheduleIn(0.1, look) end
         local how, text = "outside", ""
         if s then
             how = s.own and "sandbox" or "light"
@@ -46,7 +47,8 @@ local function step()
         if s then wall:close(p, true) end
         while #UIManager._window_stack > before do UIManager:close(UIManager._window_stack[#UIManager._window_stack].widget) end
         UIManager:scheduleIn(0.05, step)
-    end)
+    end
+    UIManager:scheduleIn(0.35, look)
 end
 Registry:launch(Registry.app("wall"))
 UIManager:scheduleIn(1, function() wall = require("apps/kos/wall").current step() end)

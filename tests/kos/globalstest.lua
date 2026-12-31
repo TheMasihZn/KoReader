@@ -1,6 +1,6 @@
 -- A name that no one has made: a local function used above the line it stands on is nil there, and nobody hears of it before it is called.
 --     luajit tests/kos/globalstest.lua
-local KNOWN = { G_reader_settings = true, G_defaults = true, tensor = true } -- tensor: what a program of the cluster is given
+local KNOWN = { G_reader_settings = true, G_defaults = true, tensor = true, __start = true } -- tensor: what a program of the cluster is given; __start: the way into a corridor that starts in slices
 for name in pairs(_G) do KNOWN[name] = true end
 local n, wrong = 0, 0
 for path in io.popen("git ls-files 'frontend/apps/kos/*.lua' 'plugins/*.lua' 'frontend/ui/*.lua'"):lines() do

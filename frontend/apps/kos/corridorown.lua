@@ -11,6 +11,8 @@ memory there ends at its door. It draws into a picture in memory that is shown i
     Own.open{ name =, app =, target = }   in a window; app: opens in it at once
     Own.new{ name =, w =, h =, app =, title =, window =, view = }   one that `view`, a part of `window`, shows. Corridor.sheet{ own = name, … }
         comes here; what it understands and what it asks of the view is written there (apps/kos/corridor.lua). s:run doesn't exist.
+        later = fn(s, why): it returns at once and starts in slices while UniOS goes on; then fn(s), or fn(nil, why). Until then s.starting
+        is true, s.bb is nil, and what is asked of it does nothing; resize and sleep are kept.
     Own.names()                           the ones there are, open or not
     Own.store(done)                       puts the source into Q, in small steps
 
@@ -52,8 +54,8 @@ local Own = {
 }
 Own.__index = Own
 
-local android = os.getenv("IS_ANDROID") and require("android") or nil
-Own.android = android and { libs = android.nativeLibraryDir, dir = android.dir, storage = android.getExternalStoragePath() } or nil
+local there, android = pcall(require, "android") -- not inside a corridor: there corridorinner.lua gives it what is below
+Own.android = there and { libs = android.nativeLibraryDir, dir = android.dir, storage = android.getExternalStoragePath() } or nil
 ---------------------------------------------------------------- folders
 
 local function here() return DataStorage:getFullDataDir() end
@@ -149,7 +151,7 @@ end
 
 local ROOTS = { "frontend", "plugins", "ffi", "common", "datastorage.lua", "defaults.lua", "koreaderunify.lua", "setupkoenv.lua" }
 
-function Own.source() return here() .. "/source" end
+function Own.source() return Own.stored or here() .. "/source" end -- stored: in a corridor, the one of the outermost
 
 -- What the mother runs now: changes with an update and with every module.
 local function edition()
@@ -169,7 +171,7 @@ local function ready() return read(Own.source() .. "/ready") == edition() end
 
 local storing
 function Own.store(done)
-    if storing or ready() then return done and done() end
+    if storing or Own.stored or ready() then return done and done() end
     storing = true
     local now = require("ui/time").now
     local work = coroutine.create(function()
@@ -245,7 +247,7 @@ end
 
 --- Asks the corridor. Returns what its function returns; nil after an error, which is written down.
 function Own:ask(what, ...)
-    if self.ended or not self.lua or self.busy then return end
+    if self.ended or not self.lua or self.busy or self.starting then return end
     local q = buffer.encode{ what = what, n = select("#", ...), ... }
     local ok, text = call(self, "__corridor", q)
     local r = ok and buffer.decode(text)
@@ -281,7 +283,9 @@ local function mothersPrograms()
     return set, apps
 end
 
-local function start(s, source)
+local SLICE = 0.05 -- seconds that it may take from UniOS in one go while it starts
+
+local function start(s, source, slice)
     local err
     s.lua, err = QCore.inner(serve)
     if not s.lua then return false, err end
@@ -294,7 +298,7 @@ local function start(s, source)
         settings = copyable(G_reader_settings.data), w = s.w, h = s.h, dpi = Screen:getDPI(), bb_type = Screen.bb:getType(),
         night = Screen.night_mode == true, cbb = BB:getUseCBB(), scaling = require("apps/kos/scaling").installed, keys = Device:hasKeys(),
         home = G_reader_settings:readSetting("home_dir") or Device.home_dir or lfs.currentdir(), mothers = set, apps = apps,
-        docs = require("apps/kos/docs").folder(), android = Own.android, hung = Own.hung,
+        android = Own.android, stored = Own.source(), docs = require("apps/kos/docs").folder(), hung = Own.hung, slice = slice,
     }
     local file = "frontend/apps/kos/corridorinner.lua"
     local code = read((source and source .. "/" or "") .. file) or read(file)
@@ -304,6 +308,24 @@ local function start(s, source)
     return call(s, nil, values)
 end
 
+-- Goes on until it runs. again(fn): when the next slice comes; nil: all in one go. done(ok, why).
+local function boot(s, source, again, done)
+    local function step(ok, out)
+        if s.ended then return end
+        if ok and out == "more" then
+            return again(function() if s.ended then return end step(call(s, "__start", "")) end)
+        end
+        if not ok and source then -- a file in it was changed so that nothing starts any more
+            logger.warn("Corridor: its stored source does not start:", out)
+            s.source_error, source = out, nil
+            s.lua:free()
+            return step(start(s, nil, again and SLICE))
+        end
+        done(ok, out)
+    end
+    step(start(s, source, again and SLICE))
+end
+
 --- Makes it. Returns nil and why, when it can't start.
 function Own.new(o)
     local s = setmetatable({ own = true, name = Own.clean(o.name), window = o.window, view = o.view,
@@ -311,31 +333,39 @@ function Own.new(o)
     if Own.open_ones[s.name] then return nil, _("It is open already.") end -- two would write the same files
     s.title, s.data = o.title or s.name, Own.folder(s.name)
     util.makePath(s.data .. "/Q")
-    -- its programs' own settings files start as the mother's
-    pcall(mirror, here() .. "/settings", s.data .. "/settings", (function()
-        local names = {}
-        for n in lfs.dir(here() .. "/settings") do if n:match("%.lua$") or n:match("%.json$") then names[#names + 1] = n end end
-        return names
-    end)(), function() return true end)
-    pcall(mirror, here(), s.data, { "history.lua" }, function() return true end) -- the books of the mother, which also opens them
-    local source = ready() and Own.source() or nil
-    local ok, err = start(s, source)
-    if not ok and source then -- a file in it was changed so that nothing starts any more
-        logger.warn("Corridor: its stored source does not start:", err)
-        s.source_error = err
-        s.lua:free()
-        ok, err = start(s, nil)
+    local why
+    Own.open_ones[s.name], s.starting = s, true
+    local function done(ok, err)
+        s.starting = nil
+        if not ok then
+            logger.err("Corridor", s.name, "did not start:", err)
+            Own.open_ones[s.name], s.ended, why = nil, true, err
+            if s.lua then s.lua:free() s.lua = nil end
+            if o.later then o.later(nil, err) end
+            return
+        end
+        s:_picture(s:ask("picture"))
+        if s.want then s:resize(s.want.w, s.want.h) end
+        if o.app then s:launch(type(o.app) == "table" and o.app.id or o.app) end
+        s:turn()
+        UIManager:scheduleIn(5, Own.store)
+        if o.later then o.later(s) end
     end
-    if not ok then
-        logger.err("Corridor", s.name, "did not start:", err)
-        if s.lua then s.lua:free() end
-        return nil, err
+    local function go()
+        if s.ended then return end
+        -- its programs' own settings files start as the mother's
+        pcall(mirror, here() .. "/settings", s.data .. "/settings", (function()
+            local names = {}
+            for n in lfs.dir(here() .. "/settings") do if n:match("%.lua$") or n:match("%.json$") then names[#names + 1] = n end end
+            return names
+        end)(), function() return true end)
+        pcall(mirror, here(), s.data, { "history.lua" }, function() return true end) -- the books of the mother, which also opens them
+        -- looking through all fonts of a phone takes seconds; the mother's list is as good
+        pcall(mirror, here() .. "/cache/fontlist", s.data .. "/cache/fontlist", { "fontinfo.dat" }, function() return true end)
+        boot(s, ready() and Own.source() or nil, o.later and function(fn) UIManager:scheduleIn(0.01, fn) end, done)
     end
-    Own.open_ones[s.name] = s
-    s:_picture(s:ask("picture"))
-    if o.app then s:launch(type(o.app) == "table" and o.app.id or o.app) end
-    s:turn()
-    UIManager:scheduleIn(5, Own.store)
+    if o.later then UIManager:scheduleIn(0.05, go) else go() end -- so that the window is seen first
+    if why then return nil, why end
     return s
 end
 
@@ -348,7 +378,7 @@ end
 
 --- One round of its main loop. The next one comes by itself when something is due there.
 function Own:turn()
-    if self.ended or self.busy then return end
+    if self.ended or self.busy or self.starting then return end
     if self.timer then UIManager:unschedule(self.timer) end
     local d, wait = self:ask("turn", self.asleep)
     if d then
@@ -377,7 +407,7 @@ function Own:pending() return self.damage ~= nil end
 
 --- What changed in its picture since the last time: { x, y, x2, y2 }, or nil.
 function Own:paint()
-    if self.ended then return end
+    if self.ended or self.starting then return end
     local night = Screen.night_mode == true
     if self.night ~= nil and self.night ~= night then
         self:ask("night", night)
@@ -392,6 +422,7 @@ end
 
 function Own:resize(w, h)
     w, h = math.max(120, math.floor(w)), math.max(120, math.floor(h))
+    if self.starting then self.want = { w = w, h = h } return end
     if self.ended or w == self.w and h == self.h then return end
     self:_picture(self:ask("resize", w, h))
     self:turn()
@@ -453,8 +484,7 @@ function Own:finish()
     if self.timer then UIManager:unschedule(self.timer) end
     Own.open_ones[self.name] = nil
     self.bb = nil -- its memory goes with it
-    self.lua:free()
-    self.lua = nil
+    if self.lua then self.lua:free() self.lua = nil end
 end
 
 ---------------------------------------------------------------- the mother's keyboard types into it
@@ -577,10 +607,18 @@ function Own.open(o)
     if not view then return window end
     local function win() return window.moved_to or window end
     if not win().edge then win().edge = true win():refresh() end
-    s = Own.new{ name = name, w = view.dimen.w, h = view.dimen.h, app = o.app, window = window, view = view }
-    if not s then
+    view.show_parent = win()
+    local ready_now = require("apps/kos/ui/loading").start(view, { parent = win() }) -- on a phone it takes seconds
+    local why
+    s, why = Own.new{ name = name, w = view.dimen.w, h = view.dimen.h, app = o.app, window = window, view = view, later = function(there)
+        ready_now()
+        if there then return end
         window:close(true)
-        return require("apps/kos/corridor").open{ app = o.app, target = o.target } -- one that shares the mother's program is better than none
+        require("apps/kos/corridor").open{ app = o.app, target = o.target } -- one that shares the mother's program is better than none
+    end }
+    if not s then
+        if why then logger.warn("Corridor:", why) end
+        return
     end
     view.screen = s
     UIManager:setDirty(win(), "ui")
