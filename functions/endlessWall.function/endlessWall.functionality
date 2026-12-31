@@ -29,7 +29,7 @@ p = how flat the middle is (4 programs, 10 an open page), s = place on the wall 
     work on the sheet touched last. An icon can also be an intent: a search, a link, an app of Android.
 11. Kept (kos_wall): where you stand, sheets, pins, own icons. The back arrow goes one step back.
 
-12. At rest everything is a picture. When the table opens, the kept pictures are read and no program starts; a touch wakes the one it meets.
+12. At rest everything is a picture. When the table opens, the kept pictures are read and no program starts; one without a picture shows its icon. A touch wakes the one it meets.
     A live one is painted only when something in it changed; 3 seconds after the last touch its picture is written down.
 13. Memory is the only limit: below 15 % free, a sleeping sheet squeezed below one half in both directions keeps every second pixel each way.
     The whole picture stays on the disk and comes back when it is near.
