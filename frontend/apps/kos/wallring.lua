@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One step further out than the overview of the endless table (masih, 2026-12-31 21:43): the table is the surface of a black hole; who looks from it
 outward sees the central timeline all around, as its accretion disk. What the timeline is made of, how its strands run and what is tied into it:

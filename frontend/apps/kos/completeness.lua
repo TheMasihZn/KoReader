@@ -28,9 +28,9 @@ M.PROGRAMS = {
     { "alm" }, { "alphabet" }, { "animator" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "connect", "it is an app of its own, opened by Android" }, { "debugger" }, { "dice" }, { "docs" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "energy" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gaze", "it is a screen of Android, looked up there" }, { "gdrive" },
     { "gemma" }, { "handwriting" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "laptop", "it is a screen of Android, looked up there" }, { "latexsymbols" }, { "latexview" },
-    { "lightlab" }, { "livestate" }, { "lockscreen", "it is a screen of Android, looked up there" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "masterrecord" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "pointspeak" }, { "privbridge" }, { "qui" },
+    { "lightlab" }, { "livestate" }, { "lockscreen", "it is a screen of Android, looked up there" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "masterrecord" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "plainlist", "it is a screen of Android, looked up there" }, { "pointspeak" }, { "privbridge" }, { "qui" },
     { "quicktoggles" }, { "readingcomfort" }, { "reminders" }, { "restbot" }, { "servicecenter" }, { "share" },
-    { "sandbox", "it is an app of its own, opened by Android" }, { "sheets" }, { "snapshot" }, { "studio" }, { "tasks" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "truth" }, { "updates" }, { "versions" },
+    { "sandbox", "it is an app of its own, opened by Android" }, { "sheets" }, { "size" }, { "snapshot" }, { "studio" }, { "tasks" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "truth" }, { "updates" }, { "versions" },
     { "viewer3d" }, { "voicenotes" }, { "voicewave", SWITCH }, { "voxelroom" }, { "whatsbuilt" }, { "zorinremote" },
 }
 --- Programs without a window: a tap only switches something on or off.
@@ -215,7 +215,7 @@ function M.run(done)
             local came = closeNew(UIManager, Windows, before)
             if not ok then finish("fail", err or "it did not start")
             elseif paint_error then finish("fail", paint_error)
-            elseif not came and StatusLine.message() == said and id ~= "files" then -- a message is an answer too finish("fail", "no window came")
+            elseif not came and StatusLine.message() == said and id ~= "files" then finish("fail", "no window came") -- a message is an answer too
             else finish("ok") end
         end)
     end
