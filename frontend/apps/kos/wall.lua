@@ -183,7 +183,7 @@ function Wall:_look()
     if l then
         local ds, dt = wrap(l.s - self.s, self.wall.S), wrap(l.t - self.t, self.wall.T)
         local v = self.view
-        self.warp = WallMap.magnify(v.cx + v.X.x(ds), v.cy + v.Y.x(dt), max(Style.q(1) / 2, l.r * min(1, v.X.slope(ds), v.Y.slope(dt))), l.goal, self.W, self.H, self.bend)
+        self.warp = WallMap.magnify(v.cx + v.X.x(ds), v.cy + v.Y.x(dt), max(1, l.r * min(1, v.X.slope(ds), v.Y.slope(dt))), l.goal, self.W, self.H, self.bend)
         self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.warp)
     end
 end
@@ -587,7 +587,7 @@ local function tableOf(bend, W, H, N, quick)
     local nx, ny = math.ceil(W / N), math.ceil(H / N)
     local t = ffi.new("float[?]", (nx + 1) * (ny + 1) * 2)
     local before = bend.lens and bend.under and tableOf(bend.under, W, H, N)
-    local step = quick and 32 or 16
+    local step = max(8, floor(math.sqrt(W * H / (quick and 1000 or 4000)))) -- as many places on every screen
     local mesh, mx, my
     if bend.lens then mesh, mx, my = bend.mesh(step) end
     for j = 0, ny do for i = 0, nx do
@@ -897,7 +897,8 @@ function Wall:_paint()
         local s, t = wall:place(i)
         local ds, dt = wrap(s - self.s, wall.S), wrap(t - self.t, wall.T)
         local k = v.scale(ds, dt, wall.cw)
-        local icon = rung(base * k)
+        local icon = rung(min(base * k, W, H)) -- larger than the screen nothing is seen of it
+        k = min(k, max(1, W / wall.cw))
         local x, y = v.to(ds, dt)
         local a, b = floor(x - icon / 2), floor(y - icon / 2)
         p:rect(a, b, icon, icon, p.c.card)
@@ -1019,7 +1020,7 @@ end
 -- On a lens that is there already it goes on with that one. Opened as far as closed before, the table is flat again.
 function Wall:_twoFingers(x0, y0, from, x, y, to)
     local g = self.lensing
-    from = max(from, Style.q(1) / 2)
+    from = max(1, from)
     if not g then
         self:_step()
         x0, y0 = max(0, min(self.W - 1, x0)), max(0, min(self.H - 1, y0))
@@ -1029,12 +1030,11 @@ function Wall:_twoFingers(x0, y0, from, x, y, to)
         g = { s = (self.s + ds) % self.wall.S, t = (self.t + dt) % self.wall.T, r = from / 2 / k, goal = 1 }
         if was then
             local cx, cy = v.to(wrap(was.s - self.s, self.wall.S), wrap(was.t - self.t, self.wall.T))
-            if (cx - x0) ^ 2 + (cy - y0) ^ 2 < (was.r * max(1, was.goal)) ^ 2 then g.r, g.goal = g.r / was.goal, was.goal end
+            if (cx - x0) ^ 2 + (cy - y0) ^ 2 < max(from / 2, was.r * k * was.goal) ^ 2 then g.r, g.goal = g.r / was.goal, was.goal end
         end
         self.lensing = g
     end
-    local goal = max(0.25, min(4, g.goal * max(to, 1) / from))
-    self.lens = { s = g.s, t = g.t, r = min(g.r, self.W), goal = goal }
+    self.lens = { s = g.s, t = g.t, r = g.r, goal = g.goal * max(to, 1) / from } -- no range: the screen ends it, and the next two fingers go on
     self.moving = true
     x, y = max(1, min(self.W - 1, x)), max(1, min(self.H - 1, y))
     self:_look()
@@ -1049,6 +1049,8 @@ end
 
 function Wall:_lensDone()
     self.lensing, self.moving, self.hand = nil, nil, nil
+    -- as large as it really became: the next two fingers go on from there, with a reach as much smaller
+    if self.lens then self.lens.goal = self.warp.reached end
     if self.lens and abs(self.lens.goal - 1) < 0.06 then self.lens = nil end
     self:_changed()
 end

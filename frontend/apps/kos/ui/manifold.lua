@@ -832,15 +832,26 @@ function Space:toScreen(u, v)
     return o.x + x, o.y + y
 end
 
-function Space:toSource(x, y)
+--- off: how far from the exact place is near enough, in pixels (for whole pictures); nearly nothing without it.
+function Space:toSource(x, y, off)
     local o = self.bounds
+    off = off and off * off or 1e-18
     x, y = x - o.x, y - o.y
     for i = #self.steps, 1, -1 do
-        local X, Y = x, y
+        local X, Y, s = x, y, self.steps[i]
+        local xx, xy, yx, yy, det -- how it stretches there, taken once: a step is small
         for _ = 1, 60 do
-            local a, b = self:_go(self.steps[i], x, y)
-            x, y = x - (a - X), y - (b - Y)
-            if (a - X) ^ 2 + (b - Y) ^ 2 < 1e-18 then break end
+            local a, b = self:_go(s, x, y)
+            if not det then
+                local h = 1e-3
+                local a1, b1 = self:_go(s, x + h, y)
+                local a2, b2 = self:_go(s, x, y + h)
+                xx, yx, xy, yy = (a1 - a) / h, (b1 - b) / h, (a2 - a) / h, (b2 - b) / h
+                det = xx * yy - xy * yx
+            end
+            local da, db = a - X, b - Y
+            x, y = x - (yy * da - xy * db) / det, y - (xx * db - yx * da) / det
+            if (a - X) ^ 2 + (b - Y) ^ 2 < off then break end
         end
     end
     return o.x + x, o.y + y
@@ -893,10 +904,15 @@ function Space:lens(from, to)
     -- three places in the middle tell how much larger it is by now; the edges of the screen, which stay, work against the lens and push its middle
     local T = { { c[1], c[2] }, { c[1] + h, c[2] }, { c[1], c[2] + h } }
     local function put(s) for i, t in ipairs(T) do T[i] = { self:_go(s, t[1], t[2]) } end end
-    for _ = 1, 60 do
-        local z = math.sqrt(math.max(1e-9, (T[2][1] - T[1][1]) * (T[3][2] - T[1][2]))) / h
+    -- no range: it ends where the screen does. The edges stay, so what is enlarged takes its room from the rest; when it fills the screen in
+    -- one direction a step gives nearly nothing there any more; going on would only pull it long. The other way it ends at one pixel.
+    local bx, by, last
+    while true do
+        local zx, zy = math.max(1e-6, T[2][1] - T[1][1]) / h, math.max(1e-6, T[3][2] - T[1][2]) / h
+        local z = math.sqrt(zx * zy)
         local a = math.max(-0.2, math.min(0.2, goal / z - 1)) -- so small that the step can be undone
-        if math.abs(a) < 1e-3 then break end
+        if math.abs(a) < 1e-3 or last and math.min(math.abs(zx / bx - 1), math.abs(zy / by - 1)) < 0.2 * math.abs(last) then break end
+        bx, by, last = zx, zy, a
         local s = { r * z, c[1], c[2], a }
         new[#new + 1], self.steps[#self.steps + 1] = s, s
         put(s)

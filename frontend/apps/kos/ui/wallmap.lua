@@ -243,14 +243,17 @@ end
 ---------------------------------------------------------------- the lens of two fingers
 
 --- masih, 2026-12-31: zooming lays a lens on the table; its middle is what lies between the fingers, its length and dioptre come from the gesture.
--- x, y = its middle on the screen, r = how far it reaches, goal = how many times larger the middle is (below 1: the opposite lens). The curve
--- itself is Space:lens (ui/manifold.lua); the edges of the screen stay. `under` = the bend of the pins, which comes after it, or nil.
+-- x, y = its middle on the screen, r = how far it reaches, goal = how many times larger the middle shall be (below 1: the opposite lens); no
+-- range, B.reached = what the screen has room for. The curve itself is Space:lens (ui/manifold.lua); the edges of the screen stay. `under` = the bend of the pins, which comes after it, or nil.
 -- mesh(step) = { [2 k], [2 k + 1] }: the places it comes from, every `step` pixels, for whole pictures.
 function WallMap.magnify(x, y, r, goal, W, H, under)
     local space = require("apps/kos/ui/manifold").space({ x = 0, y = 0, w = W, h = H })
     x, y = max(1, min(W - 1, x)), max(1, min(H - 1, y))
     local steps = space:lens({ { x - r, y }, { x + r, y } }, { { x - r * goal, y }, { x + r * goal, y } })
-    local B = { W = W, H = H, under = under, lens = true }
+    local h, a, b = 0.25, { x, y }, { x, y }
+    a[1], a[2] = space:toScreen(x - h, y - h)
+    b[1], b[2] = space:toScreen(x + h, y + h)
+    local B = { W = W, H = H, under = under, lens = true, reached = math.sqrt(max(1e-9, (b[1] - a[1]) * (b[2] - a[2]))) / 2 / h }
     function B.gain(u, v) return space:enlarged(steps, u, v) end
     function B.forward(u, v)
         if u < 0 or u > W or v < 0 or v > H then return u, v end
@@ -267,7 +270,7 @@ function WallMap.magnify(x, y, r, goal, W, H, under)
         local nx, ny, t = ceil(W / step), ceil(H / step), {}
         for j = 0, ny do for i = 0, nx do
             local k = 2 * (j * (nx + 1) + i)
-            t[k], t[k + 1] = space:toSource(i * step, j * step) -- a little beyond the edge the mirror images go on
+            t[k], t[k + 1] = space:toSource(i * step, j * step, 0.02) -- a little beyond the edge the mirror images go on
         end end
         return t, nx, ny
     end

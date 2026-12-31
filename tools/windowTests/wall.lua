@@ -139,6 +139,18 @@ local steps = {
         for i = 1, 3 do two("outward_pan", x, y, q, q * (1 + 0.4 * i)) end
         two("spread", x, y, q, 2.2 * q)
         shot("lensicons")
+        local z = {}
+        for i = 1, 4 do -- again and again on the same thing
+            for j = 1, 3 do two("outward_pan", x, y, 2 * q, 2 * q * (1 + j)) end
+            two("spread", x, y, 2 * q, 8 * q)
+            z[i] = wall.lens.goal
+        end
+        UIManager:forceRePaint()
+        log("lens after more and more:", z[1], z[2], z[3], z[4])
+        check(z[1] > 4 and z[2] > z[1] * 1.5 and z[3] > z[2] * 1.5 and z[4] > z[3], "no range: the next two fingers go on from the ones before")
+        shot("lensdeep")
+        for _j = 1, 3 do two("pinch", x, y, 8 * q, q / 2) end
+        check(not wall.lens or wall.lens.goal < 1, "and the way back is open: " .. tostring(wall.lens and wall.lens.goal))
         wall.lens = nil wall:_changed()
         wall:ahead(b)
         send("tap", bar(b, 2))
