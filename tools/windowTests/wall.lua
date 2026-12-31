@@ -456,6 +456,12 @@ local steps = {
     end,
     function()
         check(require("apps/kos/wall").inFront() and not require("apps/kos/winstart").isOpen(), "All in Start is the table")
+        wall = require("apps/kos/wall").current
+        local p = wall.sheets[#wall.sheets]
+        check(p.app == "bodies" and not wall.still[p.id] and not wall.live[p.id], "a program without a kept picture waits for a touch too")
+        shot("waits")
+        wall:_send(p, { ges = "tap", pos = require("ui/geometry"):new{ x = 0, y = 0, w = 0, h = 0 } })
+        check(wall.live[p.id], "and the touch wakes it")
         Windows.list[1]:close()
     end,
 }

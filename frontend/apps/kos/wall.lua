@@ -89,7 +89,7 @@ function Wall:init()
     Wall.current = self
     for _i, p in ipairs(self.sheets) do
         if p.kind ~= "widget" then self.still[p.id] = self:_read(p) end -- a widget updates itself
-        if not self.still[p.id] then UIManager:nextTick(function() self:_wake(p) end) end -- one after the other
+        if not self.still[p.id] and not p.app then UIManager:nextTick(function() self:_wake(p) end) end -- one after the other; a program waits for a touch, its icon stands there
     end
 end
 
