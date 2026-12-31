@@ -23,7 +23,7 @@ time: 2026-12-09T02:12+01:00
 open (Masih decides):
 1. sugar or not
 ]])
-assert(a.number == "0101" and a.title == "tea" and a.follows[1] == "0100" and a.by == "Claude")
+assert(a.number == "0101" and a.title == "0101  tea" and a.follows[1] == "0100" and a.by == "Claude")
 local m = timed(a)
 assert(#m == 3 and at(m[1]) == "2026-12-09 01:23" and m[1].who == "Masih" and m[1].text == '"is the tea ready?"')
 assert(m[2].who == "Claude" and m[2].t == m[1].t and m[2].text:find("still warm", 1, true))
@@ -86,6 +86,7 @@ for i, x in ipairs(talk) do
     assert(again[i].t == x.t and again[i].who == x.who and again[i].text == x.text, i)
 end
 assert(again[3].chat == "tea.md")
+assert(T.join{ a, b, T.read("0106.snapshot", T.write(talk, { number = "0106" })) }.by["0106.snapshot"].state == "loose")
 
 -- the state
 local state = T.stateRead(T.stateWrite{ ["a b.md"] = "tied", x = "pruned" })
@@ -109,4 +110,22 @@ assert(hit.knot == k and hit.strand == s.strands[1] and hit.distance < 0.002 and
 assert(#T.shape(T.join{}).strands == 0)
 local none, why = T.shape(line, nil, "step = 1\nangle = u\nfibre = nothing\n")
 assert(none == nil and why:find("fibre"))
+-- the examples of functions/centralTimeline.function
+local function together(list, minutes)
+    local chats, by = {}, {}
+    for i, m in ipairs(list) do
+        if not by[m[1]] then by[m[1]] = { id = m[1], follows = {}, blocks = {}, first = 0 } chats[#chats + 1] = by[m[1]] end
+        local blocks = by[m[1]].blocks
+        blocks[#blocks + 1] = { id = m[1], n = i, t = m[2], to = m[3], text = m[4], exact = true }
+    end
+    local state = {}
+    for id in pairs(by) do state[id] = "tied" end
+    local l, out = T.join(chats, state), {}
+    for i, m in ipairs(l.order) do out[i] = m.id .. " " .. m.text end
+    for _, x in ipairs(T.together(l.order, minutes)) do out[#out + 1] = x.from .. " " .. x.to .. " " .. x.chats end
+    return table.concat(out, ", ")
+end
+assert(together({ { "b", 12, 12, "two" }, { "a", 10, 10, "one" }, { "a", 40, 40, "three" } }, 5) == "a one, b two, a three, 1 2 2")
+assert(together({ { "a", 10, 10, "one" }, { "b", 10, 10, "one" }, { "b", 20, 20, "two" } }, 5) == "a one, b two")
+assert(together({ { "a", 10, 30, "long" }, { "b", 28, 28, "in it" }, { "c", 31, 31, "after" } }, 5) == "a long, b in it, c after, 1 2 2")
 print("central timeline: all fine")

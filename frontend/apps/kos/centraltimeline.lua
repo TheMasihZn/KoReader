@@ -10,7 +10,7 @@ It is the disk around the black hole of the endless table: radius 1 is the rim o
     local chat = T.read("0025.snapshot", text)      .snapshot, .snapshot.md, .srt, .csv or one of our chats as .md; nothing of the text is lost
         chat.id, .title, .by, .follows              chat.blocks: { { text =, who =, how =, t =, to =, exact =, chat = } … } in the order of the file
         t, to = minutes since 1970, UTC             exact = false: only the day is known. A block without t has no time (a heading, a list)
-    local line = T.join({ chat … }, state)          state[id] = "tied", "loose" or "pruned"; without it: tied when it follows a snapshot or is followed
+    local line = T.join({ chat … }, state)          state[id] = "tied", "loose" or "pruned"; without it: tied when it follows a snapshot or is followed (not what T.write made)
         line.strands, line.order                    order: every message of the tied strands once, by time; line.all: also the loose ones
     T.together(messages, minutes)                   the messages written at the same time in different chats: { { from =, to = } … } into messages
     T.talk(line, { { chat = id, from =, to = } … }) stretches of several chats (numbers of blocks) as one conversation of one person
@@ -45,12 +45,14 @@ thickness = 0.01
 apart = 1 + 2.5·(exp(−u·40) + exp(−(1 − u)·40))
 fibre = trunk + thickness·apart·sin(2·π·(fibre_waves·u + phase))
 % a strand leaves the trunk and comes back with the smooth step 6p⁵ − 15p⁴ + 10p³, flat at both ends
-edge = 0.3
+% a short strand goes less far out, so it stays an arc
+edge = 0.42
+far = 0.25 + 0.75·min(1, 9·length)
 p = min(1, v/edge)
 q = min(1, (1 − v)/edge)
 lift = p^3·(p·(6·p − 15) + 10)·q^3·(q·(6·q − 15) + 10)
 width = 0.13
-strand = trunk + side·width·lane·lift
+strand = trunk + side·width·lane·far·lift
 % a strand that is not tied in hangs outside; its ends reach nothing
 outside = 1.44
 room = 0.12
@@ -161,10 +163,11 @@ end
 --- Which times a file means: those of Rome unless it says otherwise.
 local function zoneOf(head)
     local fixed, iso
+    head = "\n" .. head .. "\n" -- no %f here: LuaJ fails with it at the end of a text
     local low = head:lower()
-    local sign, h, m = head:match("%f[%w]time:[^\n]-%d%d:%d%d([%+%-])(%d%d):(%d%d)")
+    local sign, h, m = head:match("[^%w]time:[^\n]-%d%d:%d%d([%+%-])(%d%d):(%d%d)")
     if h then fixed = (sign == "+" and 1 or -1) * (h * 60 + m) end
-    if low:match("times[^\n]- utc%f[^%w%+]") or low:match("started %d[^\n]- utc%f[^%w%+]") then fixed = 0 end
+    if low:match("times[^\n]- utc[^%w%+]") or low:match("started %d[^\n]- utc[^%w%+]") then fixed = 0 end
     local plus = low:match("utc%+(%d+)")
     if plus and tonumber(plus) <= 14 and fixed ~= 0 then fixed = plus * 60 end
     iso = 0 -- 2026-12-04T00:46 without a zone is UTC in our snapshots
@@ -273,6 +276,7 @@ local function readText(chat, text)
     if ours then zone = { of = function() return 0 end } end -- their times are UTC
 
     local joined = head:find("\ntype: " .. T.JOINED, 1, true) ~= nil -- written by T.write: what is indented belongs to the message above
+    chat.joined = joined or nil
 
     local block, last, topic, srt
     local function put(b)
@@ -370,8 +374,9 @@ function T.read(name, text)
     local chat = { id = id, title = nil, follows = {}, blocks = {} }
     if id:lower():match("%.csv$") then chat = readCsv(chat, text) else chat = readText(chat, text) end
     if not chat then return nil end
-    chat.title = chat.title or id:gsub("%.snapshot.*$", ""):gsub("%.%w+$", "")
+    chat.title = chat.title or id:match("^(.*)%.snapshot") or id:gsub("%.%w+$", "")
     chat.number = id:match("^(%d%d%d%d+)%.snapshot")
+    if chat.number and chat.title ~= chat.number then chat.title = chat.number .. "  " .. chat.title end
     for i, b in ipairs(chat.blocks) do
         b.id, b.n = chat.id, i
         if b.t and (not chat.first or b.t < chat.first) then chat.first = b.t end
@@ -417,7 +422,7 @@ function T.join(chats, state)
     local line = { strands = {}, by = {}, untimed = {} }
     local tied, all = {}, {}
     for _, c in ipairs(chats) do
-        local s = { chat = c, id = c.id, state = state[c.id] or (c.number and followed[c.number]) and "tied" or "loose", messages = {} }
+        local s = { chat = c, id = c.id, state = state[c.id] or (c.number and not c.joined and followed[c.number]) and "tied" or "loose", messages = {} }
         if state[c.id] then s.state = state[c.id] end
         line.by[c.id] = s
         if c.first then
@@ -642,10 +647,10 @@ function T.shape(line, values, text)
             local side, lane = e.side, (e.loose and e.lane - 1 or e.lane) / max(1, n)
             local function here(at_u)
                 return at(e.loose and "loose" or "strand",
-                    { u = at_u, v = (at_u - e.u1) / max(1e-9, e.u2 - e.u1), open = open, side = side, lane = lane, phase = i * 0.618 % 1 })
+                    { u = at_u, v = (at_u - e.u1) / max(1e-9, e.u2 - e.u1), open = open, side = side, lane = lane, length = e.u2 - e.u1, phase = i * 0.618 % 1 })
             end
             e.points, e.knots = {}, {}
-            local count = max(16, floor((e.u2 - e.u1) * 360))
+            local count = max(24, floor((e.u2 - e.u1) * 360))
             for k = 0, count do
                 local x, y, r = here(e.u1 + (e.u2 - e.u1) * k / count)
                 e.points[#e.points + 1], e.points[#e.points + 2] = x, y
