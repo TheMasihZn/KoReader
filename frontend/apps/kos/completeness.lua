@@ -32,6 +32,12 @@ M.PROGRAMS = {
     { "sandbox", "it is an app of its own, opened by Android" }, { "sheets" }, { "snapshot" }, { "studio" }, { "tasks" }, { "telegram" }, { "themes" }, { "thumbinput" }, { "truth" }, { "updates" }, { "versions" },
     { "viewer3d" }, { "voicenotes" }, { "voicewave", SWITCH }, { "voxelroom" }, { "whatsbuilt" }, { "zorinremote" },
 }
+--- Programs without a window: a tap only switches something on or off.
+function M.isSwitch(id)
+    for _i, p in ipairs(M.PROGRAMS) do if p[1] == id then return p[2] == SWITCH end end
+    return false
+end
+
 -- Parts without a window of their own: their plugin must be loaded.
 M.PARTS = { "applauncher", "folderfile", "overview", "preview", "q", "qe", "qsettings" }
 

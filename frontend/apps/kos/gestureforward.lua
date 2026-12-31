@@ -86,7 +86,7 @@ function GestureForward.handle(widget, event, inner)
         end
         if inner(widget, event) then return true end
         if ges and not GestureForward.isPriority(ges) then
-            return GestureForward.forward(ges)
+            return GestureForward.forward(ges) or require("apps/kos/emptyroom").lead(widget, ges, (surfaceOf(widget, ges)))
         end
         return false
     end

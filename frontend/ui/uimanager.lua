@@ -974,7 +974,7 @@ function UIManager:sendEvent(event)
             -- (In particular, because we want them to close on user input).
             -- The one exception is a touch on a bar that has the bottom of the screen to itself (the taskbar):
             -- nothing below it is under the finger.
-            if widget:handleEvent(event) and widget.owns_touch then return end
+            if widget:handleEvent(event) and widget.owns_touch then return true end
         else
             -- The first widget to consume events as designed is the topmost non-toast one
             top_widget = widget
@@ -991,17 +991,17 @@ function UIManager:sendEvent(event)
     -- UniOS: a long-press on a corner shows an answer of ALM, before a window can take it (apps/kos/almcorner.lua)
     if event.handler == "onGesture" and event.args and event.args[1] and event.args[1].ges == "hold" then
         local ok, taken = pcall(function() return require("apps/kos/almcorner").handle(event.args[1], top_widget) end)
-        if ok and taken then return end
+        if ok and taken then return true end
         if not ok then logger.warn("ALM corner:", taken) end
     end
 
     if top_widget:handleEvent(event) then
-        return
+        return true
     end
     if top_widget.active_widgets then
         for _, active_widget in ipairs(top_widget.active_widgets) do
             if active_widget:handleEvent(event) then
-                return
+                return true
             end
         end
     end
@@ -1028,7 +1028,7 @@ function UIManager:sendEvent(event)
             if widget.active_widgets then
                 for _, active_widget in ipairs(widget.active_widgets) do
                     if active_widget:handleEvent(event) then
-                        return
+                        return true
                     end
                 end
             end
@@ -1036,7 +1036,7 @@ function UIManager:sendEvent(event)
                 -- Widget itself is flagged always active, let it handle the event
                 -- NOTE: is_always_active widgets are currently widgets that want to show a VirtualKeyboard or listen to Dispatcher events
                 if widget:handleEvent(event) then
-                    return
+                    return true
                 end
             end
             -- As mentioned above, event handlers might have shown/closed widgets,

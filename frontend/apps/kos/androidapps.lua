@@ -26,6 +26,7 @@ local function java(fn)
             if threw() or method == nil then return nil end
             local result
             if signature:sub(-1) == "V" then e.CallVoidMethod(env, object, method, ...) result = true
+            elseif signature:sub(-2) == ")I" then result = tonumber(e.CallIntMethod(env, object, method, ...))
             else result = e.CallObjectMethod(env, object, method, ...) end
             if threw() or result == nil then return nil end
             return result
@@ -90,6 +91,20 @@ function M.start(action, extras)
         end
         return flags(call, intent, FLAG_NEW_TASK) and call(activity, "startActivity", "(Landroid/content/Intent;)V", intent)
     end)
+end
+
+--- How loud music and films are: now, at most; nil when Android does not say. With `to` it is set first.
+function M.volume(to)
+    local now, most
+    java(function(call, str, activity)
+        local audio, int = call(activity, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;", str("audio")), require("ffi").typeof("int32_t")
+        if not audio then return end
+        local MUSIC = int(3)
+        if to then call(audio, "setStreamVolume", "(III)V", MUSIC, int(to), int(0)) end
+        most, now = call(audio, "getStreamMaxVolume", "(I)I", MUSIC), call(audio, "getStreamVolume", "(I)I", MUSIC)
+        return true
+    end)
+    if now and most and most > 0 then return now, most end
 end
 
 return M

@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (248)
+## kos modules (250)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -172,6 +172,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **dotpath**: [frontend/apps/kos/dotpath.lua](frontend/apps/kos/dotpath.lua) — Dotted paths: onion-style addresses for Q (stated by Masih, 2026-12-19, corrected the same evening).
 - **dragshape**: [frontend/apps/kos/dragshape.lua](frontend/apps/kos/dragshape.lua) — One shape that follows the finger, for everything that is dragged.
 - **drive**: [frontend/apps/kos/drive.lua](frontend/apps/kos/drive.lua) — Q on Google Drive, from UniOS itself: no Termux and no rclone. Every function here waits for the network, so it runs inside Net.job (apps/kos/telegramnet.lua), beside UniOS. Its T…
+- **emptyroom**: [frontend/apps/kos/emptyroom.lua](frontend/apps/kos/emptyroom.lua) — Empty room is never only empty: it belongs to the page it lies on, so a finger that drags there scrolls that page (masih, 2026-12-31). Two questions about a widget and everything…
 - **energy**: [frontend/apps/kos/energy.lua](frontend/apps/kos/energy.lua) — Energy: one account in joules for charging, work, chargers that only wait, and what optimizations save (functions/energyAccount.function). Pure, tested by tests/kos/energytest.lua…
 - **entropycalc**: [frontend/apps/kos/entropycalc.lua](frontend/apps/kos/entropycalc.lua) — Entropy calculator with LaTeX output. STAND-IN: this is Shannon entropy. Your Framal Entropy (events, positions, frames) has no definition yet; until it has one, the "frame" funct…
 - **entropyframes**: [frontend/apps/kos/entropyframes.lua](frontend/apps/kos/entropyframes.lua) — Entropy frames: a chain of states, one page for each, turned over in KOReader's own page browser (functions/entropyFrames.function).
@@ -345,6 +346,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **voicenotes**: [frontend/apps/kos/voicenotes.lua](frontend/apps/kos/voicenotes.lua) — Voice messages like Telegram's (masih 2026-12-26: "we need to take voice, record it like Telegram and show it"). Hold the microphone, speak, let go: the note is kept with its wave…
 - **voxelroom**: [frontend/apps/kos/voxelroom.lua](frontend/apps/kos/voxelroom.lua) — VoxelRoom: 3D Room Scan -> 1:1 Metric Textured Minecraft Voxel Engine Bridge (UniOS).
 - **wall**: [frontend/apps/kos/wall.lua](frontend/apps/kos/wall.lua) — The endless table (masih, 2026-12-31): you stand still, the table moves, like a cloth that two people pull. It has no end in either direction and comes back to where it began. On…
+- **wallcontrol**: [frontend/apps/kos/wallcontrol.lua](frontend/apps/kos/wallcontrol.lua) — The controls of the phone and of UniOS as things on the endless table (masih, 2026-12-31: light and the like are items there too; no two in one place, whole quanta between them, w…
 - **wallkeys**: [frontend/apps/kos/wallkeys.lua](frontend/apps/kos/wallkeys.lua) — The keyboard and the touchpad as sheets of the endless table (masih, 2026-12-31: they are programs too, with a layout of their own at the side, and can be attached to a sheet). Th…
 - **wallwidget**: [frontend/apps/kos/wallwidget.lua](frontend/apps/kos/wallwidget.lua) — Widgets of Android's apps as sheets of the endless table (masih, 2026-12-31: also what other programs have as widgets must be loadable beside whole programs). Android draws them a…
 - **windesktop**: [frontend/apps/kos/windesktop.lua](frontend/apps/kos/windesktop.lua) — Home of UniOS while the Windows look is on: one page that holds everything there is to do. From top to bottom:
@@ -426,7 +428,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (247)
+## Tools and tests (249)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -616,6 +618,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/drag.lua](tools/windowTests/drag.lua)
 - [tools/windowTests/drawer.lua](tools/windowTests/drawer.lua)
 - [tools/windowTests/driveStandIn.py](tools/windowTests/driveStandIn.py)
+- [tools/windowTests/emptyroom.lua](tools/windowTests/emptyroom.lua)
 - [tools/windowTests/energy.lua](tools/windowTests/energy.lua)
 - [tools/windowTests/entropyFrames.lua](tools/windowTests/entropyFrames.lua)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
@@ -671,6 +674,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/truth.lua](tools/windowTests/truth.lua)
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/wall.lua](tools/windowTests/wall.lua)
+- [tools/windowTests/wallall.lua](tools/windowTests/wallall.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)

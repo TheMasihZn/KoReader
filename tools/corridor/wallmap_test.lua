@@ -12,23 +12,21 @@ for _i, d in ipairs{ { 720, 1500, 80, { { id = 1, c = 0, r = 1, w = 560, h = 104
     local W, H, q = d[1], d[2], d[3]
     local w = M.wall{ count = 73, cw = 2 * q, ch = 3 * q, W = W, H = H, sheets = d[4] }
     for i = 1, 73 do local s, t = w:place(i) ok(w:at(s, t).i == i, "a free place for each icon " .. i) end
-    do -- the icons go on around the sheets: no hole before the last one, and the same places as before when none is open
-        local last, holes = w.cell[73], 0
-        local function order(k) return math.floor(k / w.rows) * w.rows + w.rows - 1 - k % w.rows end
-        for k = 0, w.cols * w.rows - 1 do
-            local s, t = (math.floor(k / w.rows) + 0.5) * w.cw, (k % w.rows + 0.5) * w.ch
-            if order(k) < order(last) and not w.icon[k] and not w:at(s, t).sheet then
-                local covered = false -- a cell that a sheet covers only in part
-                for _j, p in ipairs(w.sheets) do if (math.floor(k / w.rows) - p.c) % w.cols < math.ceil(p.w / w.cw) and (k % w.rows - p.r) % w.rows < math.ceil(p.h / w.ch) then covered = true end end
-                if not covered then holes = holes + 1 end
-            end
-        end
-        ok(holes == 0, "no hole between the icons " .. holes)
+    do -- one thing in a cell; only the rows that are covered move, each side in its order (functions/fermionTable.function)
         local shut = M.wall{ count = 73, cw = 2 * q, ch = 3 * q, W = W, H = H, sheets = {}, rows = w.rows }
-        local one = M.wall{ count = 73, cw = 2 * q, ch = 3 * q, W = W, H = H, rows = w.rows, hide = { [20] = true }, sheets = { { id = 9, c = math.floor(shut.cell[20] / w.rows), r = 2, w = 4 * q, h = 6 * q } } }
-        local stay = 0
-        for i = 1, 73 do if one.cell[i] == shut.cell[i] then stay = stay + 1 end end
-        ok(stay > 0 and stay < 72 and not one:place(20), "some stay, some make room, the open one has no icon")
+        local c0, r0 = math.floor(shut.cell[20] / w.rows), shut.cell[20] % w.rows
+        local one = M.wall{ count = 73, cw = 2 * q, ch = 3 * q, W = W, H = H, rows = w.rows, hide = { [20] = true }, sheets = { { id = 9, c = c0 - 1, r = r0, w = 6 * q, h = 3 * q } } }
+        local other, order, far = 0, 0, 0
+        for i = 1, 73 do if i ~= 20 then
+            local c, r, C, R = math.floor(shut.cell[i] / w.rows), shut.cell[i] % w.rows, math.floor(one.cell[i] / w.rows), one.cell[i] % w.rows
+            if r ~= R or r ~= r0 and c ~= C then other = other + 1 end
+            if r == r0 then
+                local a, b = M.wrap(c - c0, one.cols), M.wrap(C - c0, one.cols)
+                if a * b < 0 and math.abs(a) < one.cols / 2 - 2 or math.abs(b) < 2 then order = order + 1 end
+                far = math.max(far, math.abs(M.wrap(b - a, one.cols)))
+            end
+        end end
+        ok(other == 0 and order == 0 and far == 1 and not one:place(20), "three wide: its row moves one cell to each side, nothing else moves " .. other .. " " .. order .. " " .. far)
         local again = M.wall{ count = 73, cw = 2 * q, ch = 3 * q, W = W, H = H, sheets = {}, rows = one.rows }
         for i = 1, 73 do ok(again.cell[i] == shut.cell[i], "closed: every icon is back") end
     end

@@ -8,6 +8,7 @@ G_reader_settings:saveSetting("kos_win_controls", "bottom")
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
 G_reader_settings:saveSetting("kos_wall_own", false) -- light corridors first, whose inside can be looked at; sandboxes at the end
 Device.hasKeys = function() return true end
+Device.hasEinkScreen = function() return false end
 require("document/credocument").getEPubCFIFromXPointer = function() end
 local n, failed = 0, 0
 local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
@@ -24,7 +25,7 @@ local function drag(x, y, X, Y, steps)
     for i = 1, steps or 5 do send("pan", x + (X - x) * i / (steps or 5), y + (Y - y) * i / (steps or 5), { start_pos = pos(x, y), relative = { x = X - x, y = Y - y } }) UIManager:forceRePaint() end
     send("pan_release", X, Y, { start_pos = pos(x, y) })
 end
-local wall, a, b, dice, field
+local wall, a, b, dice, field, grown
 local function on(p, x, y) local X, Y = wall:_spot(p, x * p.zoom, y * p.zoom) return X + wall.dimen.x, Y + wall.dimen.y end
 local function bar(p, fromRight) -- a place on the line below a sheet
     local w = math.floor(p.w * p.zoom)
@@ -50,8 +51,28 @@ local steps = {
         wall:_go(wall.wall:place(wall.of.dice)) -- on a low screen it is too small at the edge for a pixel to meet it
         wall:_go(wall.s + 30, wall.t + 20)
         send("tap", icon("dice"))
+        check(wall.growth and #wall.sheets == 0, "its place comes to the middle first")
+        local seen, go = {}, wall._go
+        wall._go = function(self, ...)
+            go(self, ...)
+            if not self.growing then return end
+            local g, w = self.by.grow, self.wall
+            for i = 1, #self.items do
+                local s, t = w:place(i)
+                if s then
+                    local W = require("apps/kos/ui/wallmap").wrap
+                    if math.abs(W(s - g.s, w.S)) < g.w / 2 and math.abs(W(t - g.t, w.T)) < g.h / 2 then seen.met = true end
+                end
+            end
+            if #seen == 0 or seen[#seen] ~= g.w * g.h then seen[#seen + 1] = g.w * g.h end
+            if #seen == 2 and not seen.shot then seen.shot = true shot("grow") end
+        end
+        grown = function() wall._go = nil return seen end
     end,
-    function() end,
+    function()
+        local seen = grown()
+        check(#seen > 1 and seen[1] < seen[#seen] and not seen.met, "it grows there step by step and no icon is ever under it: " .. #seen)
+    end,
     function()
         dice = wall.sheets[1]
         a = wall.live[dice.id]
@@ -70,6 +91,41 @@ local steps = {
         a.send = nil
         for k, v in pairs{ send = real } do a[k] = v end
         check(seen == 1 and math.abs(asked.pos.x - dice.w / 2) < 3, "a tap goes into the program")
+        -- every empty place is the table's: in a program, beside the table; a switch changes, a control with values opens
+        local function moved(what, x, y)
+            local s1, t1 = wall.s, wall.t
+            drag(x, y, x + 24, y + 40)
+            check(wall.s ~= s1 and wall.t ~= t1, "a drag scrolls the table: " .. what)
+            wall:back()
+        end
+        moved("empty room in a program", on(dice, dice.w * 0.5, Style.q(1.2)))
+        moved("above the small picture", wall.dimen.x + wall.W + 9, wall.dimen.y + 40)
+        moved("from the arrow", wall.dimen.x + wall.W + 9, wall.dimen.y + wall.H - 9)
+        local it = wall:_item{ control = "tile.text_size" }
+        check(it, "the switches are on the table")
+        local pen = wall:_item{ control = "tile.spen_mode" }
+        local was = G_reader_settings:isTrue("kos_spen_mode")
+        wall:_tapItem(pen)
+        check(G_reader_settings:isTrue("kos_spen_mode") ~= was and #wall.sheets == 1, "a tap changes a switch where it stands")
+        wall:_tapItem(pen)
+        local hand = wall:_item{ control = "hand" }
+        local name = hand and hand.name
+        if hand then wall:_tapItem(hand) end
+        check(hand and wall:_item{ control = "hand" }.name ~= name, "the hand in use: " .. tostring(name))
+        for _i = 1, 2 do wall:_tapItem(wall:_item{ control = "hand" }) end
+        check(wall:_item{ control = "hand" }.name == name and wall:_item{ control = "power" } and wall:_item{ control = "search" }, "and back; power and search are there")
+        local slow = wall:_item{ control = "tile.voice_speed" }
+        wall:_tapItem(slow) wall:_grown()
+        local c = wall.sheets[2]
+        check(c and c.control == "tile.voice_speed" and wall.live[c.id], "one with values opens")
+        shot("control")
+        if c then
+            wall.live[c.id]:run(function() UIManager._window_stack[1].widget[1]:set(UIManager._window_stack[1].widget[1].items[1], 2) end)
+            check(G_reader_settings:readSetting("voice_tts_rate") == 2, "and sets what it is for: " .. tostring(G_reader_settings:readSetting("voice_tts_rate")))
+            wall:close(c)
+        end
+        wall:ahead(dice)
+        log("controls:", table.concat((function() local o = {} for _i, i in ipairs(wall.items) do if i.control then o[#o + 1] = i.control end end return o end)(), " "))
         -- the table follows the finger
         local s0, t0 = wall.view.from(5, wall.H * 0.9)
         s0, t0 = s0 + wall.s, t0 + wall.t
@@ -374,6 +430,8 @@ local steps = {
             UIManager:forceRePaint() wall:_dirty() UIManager:forceRePaint()
             check(not wall.inKeyboard and wall.W < wall.dimen.w and wall.mapAt, "the keyboard goes, it is back at the side")
         end
+    end,
+    function()
         Windows.list[1]:close()
     end,
     function()
@@ -403,6 +461,8 @@ local steps = {
 }
 local i = 0
 local function nextStep()
+    local W = require("apps/kos/wall").current -- a sandbox starts in slices: the next step waits for it
+    for _id, c in pairs(W and W.live or {}) do if c.starting then return UIManager:scheduleIn(0.1, nextStep) end end
     i = i + 1
     if not steps[i] then log(n .. " checks, " .. failed .. " failed") return UIManager:quit(failed == 0 and 0 or 1) end
     local ok, err = xpcall(steps[i], debug.traceback)

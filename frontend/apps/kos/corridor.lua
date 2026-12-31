@@ -210,7 +210,8 @@ function Sheet:paint()
     return s.painted
 end
 
-function Sheet:send(event) run(self, UIManager.sendEvent, UIManager, event) end
+--- Returns false when a drag began on empty room there (apps/kos/emptyroom.lua).
+function Sheet:send(event) return run(self, require("apps/kos/emptyroom").send, event) end
 function Sheet:sleep(yes) self.asleep = yes or nil end
 
 function Sheet:launch(id)
@@ -364,7 +365,7 @@ end
 function Corridor.sheet(o)
     Corridor.install()
     if o.own then -- a sandbox: a second UniOS with memory, files and errors of its own
-        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view }
+        local s, why = require("apps/kos/corridorown").new{ name = o.own, w = o.w, h = o.h, app = o.app, title = o.title, window = o.window, view = o.view, later = o.later }
         if s and o.made then o.made(s) end
         return s, why
     end

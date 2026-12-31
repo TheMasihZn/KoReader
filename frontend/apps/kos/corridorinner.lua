@@ -340,7 +340,7 @@ end
 
 function Do.gesture(ges)
     for _i, key in ipairs{ "pos", "start_pos", "end_pos" } do if ges[key] then ges[key] = Geom:new(ges[key]) end end
-    UIManager:sendEvent(Event:new("Gesture", ges))
+    return require("apps/kos/emptyroom").send(Event:new("Gesture", ges))
 end
 
 function Do.key(name, modifiers, again)
@@ -361,6 +361,7 @@ function Do.text(s) UIManager:sendEvent(Event:new("TextInput", s)) end
 function Do.launch(id)
     local app = Registry.app(id)
     if not app then return nil, "no such program" end
+    UIManager:_checkTasks() -- its Home, which waits for its turn at the start, would come up over what has no window of its own
     return Registry:launch(app, { new = true })
 end
 

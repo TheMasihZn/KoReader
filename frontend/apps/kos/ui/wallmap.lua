@@ -74,22 +74,43 @@ end
 local Wall = {}
 Wall.__index = Wall
 
--- masih, 2026-12-31, 13:30: a program opens in the place of its icon. The icons around it are not deformed, they move to other cells and make
--- room; when it closes they close up again. So a sheet covers whole cells, and the icons go on around it like words around a picture: columns
--- from the lower end up, in their order.
+-- masih, 2026-12-31: a program opens in the place of its icon, the icons around it move aside without being deformed, and when it closes no
+-- hole stays. The law is that of functions/fermionTable.function: one thing in a cell. Each icon has a first place that it never loses (columns
+-- from the lower end up, in their order). Only the rows that a sheet covers move, to both sides of it, by whole cells and no further than they
+-- must; so when it closes everything is back. The table has no end: where a row is full it gets more columns.
+
+--- One row: `icons` = { { i, u }, … } in their order, `cells` = the free places in theirs. Which cell for which icon: the shortest ways together.
+local function row(icons, cells)
+    local K, F, before, from = #icons, #cells, {}, {}
+    for f = 0, F do before[f] = 0 end
+    for k = 1, K do
+        local now, took = { [0] = math.huge }, {}
+        for f = 1, F do
+            local here = before[f - 1] + abs(icons[k][2] - cells[f])
+            if f >= k and here < now[f - 1] then now[f], took[f] = here, true else now[f] = now[f - 1] end
+        end
+        before, from[k] = now, took
+    end
+    local out, f = {}, F
+    for k = K, 1, -1 do
+        while not from[k][f] do f = f - 1 end
+        out[k], f = cells[f], f - 1
+    end
+    return out
+end
+
 function WallMap.wall(o)
     local cw, ch, W, H, hide = o.cw, o.ch, o.W, o.H, o.hide or {}
-    local tall, wide, covered, count = 0, 0, 0, 0
+    local tall, wide, count = 0, 0, o.count
     for _i, p in ipairs(o.sheets) do
         p.n, p.m = ceil(p.w / cw), ceil(p.h / ch)
-        tall, wide, covered = max(tall, p.m), max(wide, p.n), covered + p.n * p.m
+        tall, wide = max(tall, p.m), max(wide, p.n)
     end
-    for i = 1, o.count do if not hide[i] then count = count + 1 end end
     tall = max(tall, o.need or 0)
     local rows = max(ceil(1.1 * H / ch), tall + 1, floor(math.sqrt(count * cw * H / ch / W)), 1)
     -- a wall that was once laid out keeps its height as long as it fits: what stands on it stays where it is
     if o.rows and o.rows >= rows then rows = o.rows end
-    local cols = max(ceil((count + covered) / rows), ceil(1.1 * W / cw), wide + 1, o.cols or 0)
+    local cols = max(ceil(count / rows), ceil(1.1 * W / cw), wide + 1, o.cols or 0)
     local wall, taken
     local function free(c, r, p)
         for i = 0, p.n - 1 do for j = 0, p.m - 1 do if taken[(c + i) % cols * rows + (r + j) % rows] then return false end end end
@@ -107,16 +128,35 @@ function WallMap.wall(o)
             for i = 0, p.n - 1 do for j = 0, p.m - 1 do taken[(c0 + i) % cols * rows + (r0 + j) % rows] = true end end
             wall.sheets[#wall.sheets + 1] = { id = p.id, c = c0, r = r0, s = floor((c0 + p.n / 2) * cw) % wall.S, t = floor((r0 + p.m / 2) * ch) % wall.T, w = p.w, h = p.h }
         end
+        for r = 0, rows - 1 do -- room for a whole row beside what covers it
+            local full = 0
+            for c = 0, cols - 1 do if taken[c * rows + r] then full = full + 1 end end
+            if wall and full > 0 then
+                for i = rows - r, count, rows do if not hide[i] then full = full + 1 end end
+                if full > cols then wall = nil end
+            end
+        end
         if not wall then cols = cols + 1 end
     end
     for c = 0, cols - 1 do wall.seg[c + 1] = { col = c, s = c * cw, w = cw } end
-    local at = 0
-    for i = 1, o.count do if not hide[i] then
-        while taken[floor(at / rows) * rows + rows - 1 - at % rows] do at = at + 1 end
-        local k = floor(at / rows) * rows + rows - 1 - at % rows
-        wall.cell[i], wall.icon[k] = k, i
-        at = at + 1
-    end end
+    for r = 0, rows - 1 do
+        local m, icons, cells = nil, {}, {}
+        local function along(c) return m and (c - m) % cols or c end -- from the middle of what covers it to the right, all the way round to its left side
+        for _i, p in ipairs(wall.sheets) do if (r - p.r) % rows < ceil(p.h / ch) then m = p.c + (ceil(p.w / cw) - 1) / 2 end end
+        for i = rows - r, count, rows do if not hide[i] then
+            local c = floor((i - 1) / rows)
+            icons[#icons + 1] = { i, along(c) }
+        end end
+        for c = 0, cols - 1 do if not taken[c * rows + r] then cells[#cells + 1] = along(c) end end
+        if m then
+            table.sort(icons, function(a, b) return a[2] < b[2] end)
+            table.sort(cells)
+        end
+        for k, u in ipairs(row(icons, cells)) do
+            local at = floor((u + (m or 0)) % cols + 0.5) % cols * rows + r
+            wall.cell[icons[k][1]], wall.icon[at] = at, icons[k][1]
+        end
+    end
     return wall
 end
 

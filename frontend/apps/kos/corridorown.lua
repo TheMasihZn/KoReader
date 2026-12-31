@@ -359,6 +359,7 @@ function Own.new(o)
             for n in lfs.dir(here() .. "/settings") do if n:match("%.lua$") or n:match("%.json$") then names[#names + 1] = n end end
             return names
         end)(), function() return true end)
+        pcall(mirror, here(), s.data, { "history.lua" }, function() return true end) -- the books of the mother, which also opens them
         -- looking through all fonts of a phone takes seconds; the mother's list is as good
         pcall(mirror, here() .. "/cache/fontlist", s.data .. "/cache/fontlist", { "fontinfo.dat" }, function() return true end)
         boot(s, ready() and Own.source() or nil, o.later and function(fn) UIManager:scheduleIn(0.01, fn) end, done)
@@ -440,11 +441,12 @@ end
 
 --- A gesture in its own coordinates, a key or text.
 function Own:send(event)
-    local a, name = event.args[1], event.handler
-    if name == "onGesture" then self:ask("gesture", plain(a))
+    local a, name, used = event.args[1], event.handler, nil
+    if name == "onGesture" then used = self:ask("gesture", plain(a))
     elseif name == "onTextInput" then self:ask("text", a)
     elseif name == "onKeyPress" or name == "onKeyRepeat" then self:ask("key", a.key, a.modifiers, name == "onKeyRepeat") end
     self:turn()
+    return used
 end
 
 --- A finger or wheel elsewhere (the touchpad): "down" | "move" | "up" | "wheel", as HostScreen:pointer.
