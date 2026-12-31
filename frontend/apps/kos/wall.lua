@@ -6,7 +6,7 @@ corridor of its own (apps/kos/corridor.lua). Where things stand and how the tabl
     drag the table                 it follows the finger; nothing goes on moving after that
     tap an icon                    the program opens in a sheet beside it, or the sheet it has comes in front of you
     hold an icon                   pin it, open one more, open it in a window
-    hold an empty place            an icon for a search, a link or an app of Android (an intent), the keys, the touchpad
+    hold an empty place            a widget (apps/kos/wallwidget.lua), an icon for a search, a link or an app of Android (an intent)
     touch a sheet in front         goes into the program; a small one comes in front first
     the line below a sheet         drag: carry the sheet; tap the name: replace, zoom, attach keys; pin; close
     two fingers on a sheet         zoom
@@ -18,6 +18,10 @@ What is pinned stays where it is on the screen and the table bends around it. Ic
     Wall.current                   the one of the screen something runs in, or nil
     wall:show(app_id)              opens a program in a sheet, or brings its sheet in front
     wall:target()                  the sheet that was touched last: what the keys and the touchpad work on (apps/kos/wallkeys.lua)
+
+A sheet that nobody touches is only its picture (masih, 2026-12-31: dynamic while one works with it, afterwards dead pixels that stay for
+ever, unless it updates itself or is touched again). When the table opens, the pictures are read from the disk and no program is started; a
+touch wakes the one it meets. A live one is painted only when something in it changed.
 
 Kept in the setting kos_wall (a table inside a corridor has its own). Function: endlessWall. Test: tools/windowTests/run.sh wall
 ]]
@@ -71,10 +75,15 @@ function Wall:init()
     self.extras = kept.extras or {}          -- icons of the user: { kind = "search"|"link"|"android", what, name }
     self.rows, self.last, self.steps = kept.rows, kept.last, {}
     self.live = {}                           -- id -> corridor
+    self.still = {}                          -- id -> the picture of one that is not awake
+    self.fresh = {}                          -- id -> its picture on the disk is older than what is seen
     self:_items()
     self:_lay()
     Wall.current = self
-    for _i, p in ipairs(self.sheets) do UIManager:nextTick(function() self:_wake(p) end) end -- one after the other
+    for _i, p in ipairs(self.sheets) do
+        if p.kind ~= "widget" then self.still[p.id] = self:_read(p) end -- a widget updates itself
+        if not self.still[p.id] then UIManager:nextTick(function() self:_wake(p) end) end -- one after the other
+    end
 end
 
 function Wall:_items()
@@ -195,6 +204,7 @@ end
 
 function Wall:target()
     local p = self.last and self:sheet(self.last)
+    if p then self:_wake(p) end
     local s = p and self.live[p.id]
     return s and not s.ended and s or nil, p
 end
@@ -218,8 +228,74 @@ function Wall:_wake(p)
         window = self.window, view = setmetatable({ wall = self, p = p }, Shown), bare = p.kind ~= nil })
     if not ok then logger.err("Wall: a sheet did not open:", s) return end
     self.live[p.id] = s
-    if p.kind then require("apps/kos/wallkeys").open(self, p, s) end
+    self:_forget(p) -- from now on its own picture is there
+    if p.kind == "widget" then require("apps/kos/wallwidget").open(p, s)
+    elseif p.kind then require("apps/kos/wallkeys").open(self, p, s) end
     self:_dirty()
+end
+
+---------------------------------------------------------------- what is left of one that sleeps: its pixels
+
+function Wall:_file(p) return require("datastorage"):getSettingsDir() .. "/wall/" .. self.key .. "-" .. p.id .. ".still" end
+
+--- Writes the picture of a live sheet: colours as they lie in memory, packed.
+function Wall:_write(p)
+    local s = self.live[p.id]
+    if not s or s.ended or not s.bb or not self.fresh[p.id] or p.kind == "widget" then return end
+    local bb = s.bb
+    local n = tonumber(bb.stride) * bb:getHeight()
+    local ok, err = pcall(function()
+        local bytes, size = require("ffi/zstd").zstd_compress(bb.data, n, 1)
+        bytes = ffi.gc(bytes, ffi.C.free)
+        local lfs = require("libs/libkoreader-lfs")
+        lfs.mkdir(require("datastorage"):getSettingsDir() .. "/wall")
+        local name = self:_file(p)
+        local f = assert(io.open(name .. ".new", "wb"))
+        f:write(("%s %d %d %d %d %s\n"):format(p.app or p.kind or "", bb:getWidth(), bb:getHeight(), tonumber(bb:getType()), tonumber(bb.stride), tostring(Style.dark())))
+        f:write(ffi.string(bytes, size))
+        f:close()
+        os.rename(name .. ".new", name)
+    end)
+    if ok then self.fresh[p.id] = nil else logger.warn("Wall: a picture was not kept:", err) end
+end
+
+--- The picture of a sheet that sleeps, or nil: none there, or of another size, program or for the other half of the day.
+function Wall:_read(p)
+    local f = io.open(self:_file(p), "rb")
+    if not f then return nil end
+    local head, data = f:read("*l"), f:read("*a")
+    f:close()
+    local app, w, h, kind, stride, dark = (head or ""):match("^(%S*) (%d+) (%d+) (%d+) (%d+) (%a+)$")
+    w, h, kind, stride = tonumber(w), tonumber(h), tonumber(kind), tonumber(stride)
+    if not w or app ~= (p.app or p.kind or "") or w ~= p.w or h ~= p.h or kind ~= tonumber(Screen.bb:getType()) or dark ~= tostring(Style.dark()) then return nil end
+    local ok, bb = pcall(function()
+        local bytes, size = require("ffi/zstd").zstd_uncompress(data, #data)
+        bytes = ffi.gc(bytes, ffi.C.free)
+        local out = BB.new(w, h, Screen.bb:getType())
+        if tonumber(size) ~= stride * h or tonumber(out.stride) ~= stride then out:free() return nil end
+        ffi.copy(out.data, bytes, stride * h)
+        out:setInverse(Screen.bb:getInverse())
+        return out
+    end)
+    return ok and bb or nil
+end
+
+function Wall:_forget(p, forever)
+    if self.still[p.id] then self.still[p.id]:free() self.still[p.id] = nil end
+    if forever then os.remove(self:_file(p)) end
+end
+
+--- Some seconds after the last touch the pictures of what was touched are written down.
+function Wall:_rest()
+    if not self.resting then self.resting = function() if not self.gone then for _i, p in ipairs(self.sheets) do self:_write(p) end end end end
+    UIManager:unschedule(self.resting)
+    UIManager:scheduleIn(3, self.resting)
+end
+
+--- What is seen of a sheet: the picture of the live one, or what was kept.
+function Wall:_seen(id)
+    local s = self.live[id]
+    return s and s.bb or self.still[id]
 end
 
 function Wall:_new(o, col, t)
@@ -228,7 +304,7 @@ function Wall:_new(o, col, t)
     -- as large as fits in front of you without being bent; whole quanta. It stays that size: only its picture is zoomed.
     local w = o.w or floor((self.W > self.H and 0.45 or 0.78) * self.W / q) * q
     local h = o.h or floor(0.72 * self.H / q) * q
-    local p = { id = id + 1, app = o.app, kind = o.kind, name = o.name, col = col, t = floor(t / q + 0.5) * q, w = max(w, 4 * q), h = max(h, 2 * q), zoom = 1, attach = o.attach }
+    local p = { id = id + 1, app = o.app, kind = o.kind, name = o.name, col = col, t = floor(t / q + 0.5) * q, w = max(w, 4 * q), h = max(h, 2 * q), zoom = 1, attach = o.attach, widget = o.widget }
     self.sheets[#self.sheets + 1] = p
     self:_lay()
     self:_wake(p)
@@ -258,7 +334,10 @@ function Wall:close(p)
         local _p, i = self:sheet(p.id)
         if not i then return end
         table.remove(self.sheets, i)
+        self:_forget(p, true)
+        if p.kind == "widget" then require("apps/kos/wallwidget").close(p, true) end
         if self.last == p.id then self.last = nil end
+        if self.pointer and self.pointer.id == p.id then self.pointer = nil end
         for j = #self.sheets, 1, -1 do if self.sheets[j].attach == p.id then self:close(self.sheets[j]) end end
         if self.place.sheet == p.id then self.place = { col = p.col, dx = Style.q(1), t = self.place.t } end
         self:_changed()
@@ -274,7 +353,10 @@ function Wall:replace(p, id)
     local s = self.live[p.id]
     if s and s:unsaved() then return end
     if s then s:finish() end
+    if p.kind == "widget" then require("apps/kos/wallwidget").close(p, true) end
     self.live[p.id] = nil
+    self:_forget(p, true)
+    p.widget = nil
     p.app, p.kind, p.name = id, nil, nil
     self:_wake(p)
     self:_changed()
@@ -381,7 +463,16 @@ local function mean4(a, b, c, d) -- of four colours, two channels at a time; bit
 end
 
 --- to[x, y] = from[col[x], row[y]], the mean of four places a quarter of a step away (one while it moves). col, row = { [0] = …, from =, to = }
-local function gather(to, from, col, row, r, quick)
+-- f: `from` is so much smaller than the sheet it is a picture of.
+local function gather(to, from, col, row, r, quick, f)
+    if f and f ~= 1 then
+        local function less(t)
+            local out = { from = t.from, to = t.to, step = t.step and t.step * f }
+            for i = t.from, t.to do out[i] = t[i] * f end
+            return out
+        end
+        col, row = less(col), less(row)
+    end
     local d, ds = pixels(to)
     local s, ss = pixels(from)
     local x0, x1, y0, y1 = max(col.from, r.x), min(col.to, r.x + r.w - 1), max(row.from, r.y), min(row.to, r.y + r.h - 1)
@@ -516,28 +607,69 @@ function Wall:_pictures(bb, r, only)
     end
     local W, H, q = self.W, self.H, Style.q(1)
     for _i, at in ipairs(self.wall.sheets) do
-        local p, s = self:sheet(at.id), self.live[at.id]
-        if s and s.bb and (not only or only == p) then
+        local p, picture = self:sheet(at.id), self:_seen(at.id)
+        if picture and (not only or only == p) then
             local c = self.ways.parts[at.id]
             if not c then
                 c = { cut(self.ways.x, W, at.s - at.w / 2 - self.s, at.w, p.zoom, self.wall.S), cut(self.ways.y, H, at.t - at.h / 2 - self.t, at.h - q, p.zoom, self.wall.T) }
                 self.ways.parts[at.id] = c
             end
-            for _j, col in ipairs(c[1]) do for _k, row in ipairs(c[2]) do gather(bb, s.bb, col, row, r, self.moving) end end
+            for _j, col in ipairs(c[1]) do for _k, row in ipairs(c[2]) do gather(bb, picture, col, row, r, self.moving, picture:getWidth() / p.w) end end
         end
     end
 end
 
 --- One that lies on the screen itself: pinned, or carried by the finger.
 function Wall:_flat(bb, p, x, y, k, r)
-    local s = self.live[p.id]
+    local picture = self:_seen(p.id)
     local w, h = size(p)
     local step = 1 / (p.zoom * k)
     local col = { from = max(0, floor(x)), to = min(self.W, floor(x + w * k)) - 1, step = step }
     local row = { from = max(0, floor(y)), to = min(self.H, floor(y + (h - Style.q(1)) * k)) - 1, step = step }
     for i = col.from, col.to do col[i] = (i + 0.5 - x) * step end
     for i = row.from, row.to do row[i] = (i + 0.5 - y) * step end
-    if s and s.bb then gather(bb, s.bb, col, row, r or { x = 0, y = 0, w = self.W, h = self.H }, self.moving) end
+    if picture then gather(bb, picture, col, row, r or { x = 0, y = 0, w = self.W, h = self.H }, self.moving, picture:getWidth() / p.w) end
+end
+
+--- Is the memory of the device nearly used up?
+function Wall.low()
+    local f = io.open("/proc/meminfo", "r")
+    if not f then return false end
+    local text = f:read("*a")
+    f:close()
+    local all, free = tonumber(text:match("MemTotal:%s*(%d+)")), tonumber(text:match("MemAvailable:%s*(%d+)"))
+    return all ~= nil and free ~= nil and free < 0.15 * all
+end
+
+--- When memory gets short, a sleeping sheet that is squeezed below half its size in both directions keeps only every second pixel each way, a
+-- quarter of the memory and all that can be seen of it; the whole picture stays on the disk and is read again when it comes nearer.
+function Wall:_thin()
+    local low
+    for _i, at in ipairs(self.wall.sheets) do
+        local bb, p = self.still[at.id], self:sheet(at.id)
+        if bb then
+            local ds, dt = max(0, abs(wrap(at.s - self.s, self.wall.S)) - at.w / 2), max(0, abs(wrap(at.t - self.t, self.wall.T)) - at.h / 2)
+            local far = max(self.view.X.slope(ds), self.view.Y.slope(dt)) * p.zoom < 0.5
+            local whole = bb:getWidth() == p.w
+            if whole and far then
+                if low == nil then low = Wall.low() end
+                if low then
+                    local w, h = floor(p.w / 2), floor(p.h / 2)
+                    local small = BB.new(w, h, bb:getType())
+                    small:setInverse(bb:getInverse())
+                    local col, row = { from = 0, to = w - 1, step = 2 }, { from = 0, to = h - 1, step = 2 }
+                    for i = 0, w - 1 do col[i] = 2 * i + 1 end
+                    for i = 0, h - 1 do row[i] = 2 * i + 1 end
+                    gather(small, bb, col, row, { x = 0, y = 0, w = w, h = h })
+                    bb:free()
+                    self.still[at.id] = small
+                end
+            elseif not whole and not far then
+                local new = self:_read(p)
+                if new then bb:free() self.still[at.id] = new end
+            end
+        end
+    end
 end
 
 --- Sizes in few steps, so that each picture of an icon is made once and serves for many places.
@@ -551,37 +683,58 @@ function Wall:_icon(p, it, x, y, size_)
     else p:icon(it.extra.kind == "search" and "search" or it.extra.kind == "link" and "share" or "new", x, y, size_) end
 end
 
---- The lines of the grid: the middle of each column and row, one pixel wide, finely dashed, only on the bare ground.
-function Wall:_lines(bb, p, ground)
+--- The grid: one dot where four cells meet, only on the bare ground (masih, 2026-12-31: dots as between the keys, no dashed lines; dots that
+-- crowd together or come near an icon are not seen).
+function Wall:_dots(bb, p, ground)
     p:rect(0, 0, 1, 1, p.c.stroke)
     local d, ds = pixels(bb)
     local ink = d[0]
     d[0] = ground
     local W, H, v, wall = self.W, self.H, self.view, self.wall
-    local half = max(2, floor(require("apps/kos/ui/quantum").px() / 2))
-    local function dash(x, y, X, Y)
-        local n = max(1, math.ceil(max(abs(X - x), abs(Y - y))))
-        for i = 0, n - 1 do
-            local a, b = floor(x + (X - x) * i / n), floor(y + (Y - y) * i / n)
-            if a >= 0 and b >= 0 and a < W and b < H and d[b * ds + a] == ground then d[b * ds + a] = ink end
-        end
-    end
-    -- along the screen, so that the dashes stay as fine where the table is squeezed
-    local function line(point, length)
-        for i = 0, length, 2 * half do
-            local x, y = point(i)
-            dash(x, y, point(min(length, i + half)))
-        end
-    end
-    local bend = self.bend
+    local q = require("apps/kos/ui/quantum").px()
+    local near, free = q / 2, max(2, floor(q / 6)) -- to the next dot, to anything else
+    local size = max(1, floor(Screen:getDPI() / 160 + 0.5))
+    local xs, ys, had = {}, {}, {}
     for _i, g in ipairs(wall.seg) do if g.col then
-        local x = floor(v.cx + v.X.x(wrap(g.s + wall.cw / 2 - self.s, wall.S)))
-        line(bend and function(i) return bend.forward(x, i) end or function(i) return x, i end, H)
+        for _j, s in ipairs{ g.s, g.s + wall.cw } do
+            local key = floor(s % wall.S + 0.5) % floor(wall.S + 0.5)
+            if not had[key] then had[key] = true xs[#xs + 1] = v.cx + v.X.x(wrap(s - self.s, wall.S)) end
+        end
     end end
-    for r = 0, wall.rows - 1 do
-        local y = floor(v.cy + v.Y.x(wrap((r + 0.5) * wall.ch - self.t, wall.T)))
-        line(bend and function(i) return bend.forward(i, y) end or function(i) return i, y end, W)
+    for r = 0, wall.rows - 1 do ys[#ys + 1] = v.cy + v.Y.x(wrap(r * wall.ch - self.t, wall.T)) end
+    table.sort(xs)
+    table.sort(ys)
+    local at = {}
+    for i, x in ipairs(xs) do
+        at[i] = {}
+        for j, y in ipairs(ys) do
+            local a, b = x, y
+            if self.bend then a, b = self.bend.forward(x, y) end
+            at[i][j] = { a, b }
+        end
     end
+    local function crowds(o, n) return n and (n[1] - o[1]) ^ 2 + (n[2] - o[2]) ^ 2 < near * near end
+    local function bare(a, b)
+        if a < free or b < free or a + size + free > W or b + size + free > H then return false end
+        for y = b - free, b + size - 1 + free do
+            local row = d + y * ds
+            for x = a - free, a + size - 1 + free do if row[x] ~= ground then return false end end
+        end
+        return true
+    end
+    local n = 0
+    for i, column in ipairs(at) do
+        for j, o in ipairs(column) do
+            if not (crowds(o, column[j - 1]) or crowds(o, column[j + 1]) or crowds(o, at[i - 1] and at[i - 1][j]) or crowds(o, at[i + 1] and at[i + 1][j])) then
+                local a, b = floor(o[1] - size / 2 + 0.5), floor(o[2] - size / 2 + 0.5)
+                if bare(a, b) then
+                    n = n + 1
+                    for y = b, b + size - 1 do for x = a, a + size - 1 do d[y * ds + x] = ink end end
+                end
+            end
+        end
+    end
+    self.dots = n
 end
 
 --- The line below a sheet, painted on the screen itself: nothing in it is deformed.
@@ -599,7 +752,7 @@ function Wall:_bar(p, sheet, spot)
     local app = sheet.app and self.of[sheet.app] and self.items[self.of[sheet.app]].app
     local function put(at, draw) draw(floor(at - icon / 2), floor(y - icon / 2)) end
     p:rect(floor(x0), floor(top), floor(x1) - floor(x0), floor(low) - floor(top), p.c.bar)
-    put(x0 + cell / 2, function(a, b) if app then p:app(app, a, b, icon) else p:icon(sheet.kind == "pad" and "ui.edit" or "kbd.docked", a, b, icon) end end)
+    put(x0 + cell / 2, function(a, b) if app then p:app(app, a, b, icon) else p:icon(sheet.kind == "pad" and "ui.edit" or sheet.kind == "widget" and "view" or "kbd.docked", a, b, icon) end end)
     put(x1 - cell / 2, function(a, b) p:icon("close", a, b, icon) end)
     if x1 - x0 > 3.5 * cell then put(x1 - 1.5 * cell, function(a, b) p:icon("star", a, b, icon, sheet.pin and p.c.accent or nil) end) end
     if high > 0.7 * q and x1 - x0 > 4 * q then
@@ -657,7 +810,7 @@ function Wall:_paint()
         bb = self.canvas
         p = Style.painter(bb, 0, 0)
     end
-    self:_lines(bb, p, ground)
+    self:_dots(bb, p, ground)
     -- the programs: as large as their quantum is
     local base, v, wall = q * 1.1, self.view, self.wall
     for i, it in ipairs(self.items) do
@@ -718,7 +871,10 @@ function Wall:paintTo(bb, x, y)
         self.stale = true
     end
     local dark, scale = Style.dark(), Style.q(1)
-    if self.dark ~= dark then self.dark, self.stale = dark, true end
+    if self.dark ~= dark then
+        if self.dark ~= nil then for _i, p in ipairs(self.sheets) do self:_wake(p) end end -- the kept pictures have the other colours
+        self.dark, self.stale = dark, true
+    end
     if self.q ~= scale then
         if self.q then self:_lay() end
         self.q, self.stale = scale, true
@@ -726,6 +882,7 @@ function Wall:paintTo(bb, x, y)
     for _i, p in ipairs(self.sheets) do
         local s = self.live[p.id]
         local d = s and not s.ended and s:paint()
+        if d then self.fresh[p.id] = true end
         if d and not self.stale then
             local r = self:_where(p, d)
             r.x, r.y = r.x - x, r.y - y
@@ -735,6 +892,7 @@ function Wall:paintTo(bb, x, y)
     end
     if self.stale then
         self.stale = nil
+        if next(self.still) and not self.moving then self:_thin() end
         self:_paint()
     end
     bb:blitFrom(self.canvas, x, y, 0, 0, self.dimen.w, self.dimen.h)
@@ -897,6 +1055,14 @@ function Wall:_gesture(ges)
 end
 
 function Wall:_send(p, ges)
+    if not self.live[p.id] then -- it slept: this touch wakes it, the next ones are for the program
+        if ges.ges ~= "touch" then
+            self.last = p.kind and self.last or p.id
+            self:_wake(p)
+        end
+        return
+    end
+    self:_rest()
     local s = self.live[p.id]
     if not s or s.ended then return end
     if self.last ~= p.id and not p.kind then self.last = p.id self:_dirty() end -- the keys work on the last program, not on themselves
@@ -1039,14 +1205,27 @@ function Wall:_hold(g, x, y)
         return true
     end
     if hit.p then return true end
-    menu(_("On the table"), {
+    local items = {
         { text = _("Search"), callback = function() ask(_("Search for"), nil, function(text) self:add("search", text, text) end) end },
         { text = _("Link"), callback = function() ask(_("Link"), "https://", function(text)
             if not text:match("^%a[%w+.-]*:") then text = "https://" .. text end
             self:add("link", text, text:match("^%a[%w+.-]*:/*([^/?#]+)") or text)
         end) end },
         { text = _("App of Android"), callback = function() ask(_("Its package"), "org.example.app", function(text) self:add("android", text, text:match("[^.]+$")) end) end },
-    })
+    }
+    local WallWidget = require("apps/kos/wallwidget")
+    if WallWidget.available() then
+        local ds, dt = self.view.from(x, y)
+        local g_, t = self.wall:segment(self.s + ds), self.t + dt
+        table.insert(items, 1, { text = _("Widget"), callback = function() WallWidget.choose(function(o)
+            if self.gone then return end
+            self:_step()
+            local q = Style.q(1)
+            o.w, o.h = min(math.ceil(o.w / q), floor(0.78 * self.W / q)) * q, min(math.ceil(o.h / q), floor(0.72 * self.H / q)) * q
+            self:ahead(self:_new(o, g_.col or g_.after, t))
+        end) end })
+    end
+    menu(_("On the table"), items)
     return true
 end
 
@@ -1068,7 +1247,11 @@ function Wall:leave()
     if self.gone then return end
     self:_save()
     self.gone = true
+    if self.resting then UIManager:unschedule(self.resting) end
+    for _i, p in ipairs(self.sheets) do self:_write(p) end
+    for _i, p in ipairs(self.sheets) do self:_forget(p) end
     for _id, s in pairs(self.live) do if not s.ended then s:finish() end end
+    for _i, p in ipairs(self.sheets) do if p.kind == "widget" then require("apps/kos/wallwidget").close(p) end end
     self.live = {}
     self:_free()
     if Wall.current == self then Wall.current = nil end

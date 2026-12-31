@@ -112,6 +112,10 @@ end
 
 function NativeWindow.available() return call ~= nil end
 
+--- For other modules that talk with the launcher: does it know this word ("widgets"), and one of its methods.
+function NativeWindow.has(word) return call ~= nil and call("nativeState"):find(word, 1, true) ~= nil end
+function NativeWindow.call(name, text) return call and call(name, text) end
+
 local function windowOf(n) return n.win and (n.win.moved_to or n.win) end
 
 --- The open window of an app, or nil.
@@ -470,6 +474,9 @@ function NativeWindow.wake()
             if e.id == "program" then
                 local ok, err = pcall(openProgram, e.text)
                 if not ok then require("logger").err("NativeWindow: program", err) end
+            elseif e.id == "widget" then
+                local ok, err = pcall(require("apps/kos/wallwidget").event, e.name, e.text)
+                if not ok then require("logger").err("WallWidget:", err) end
             elseif e.id == "recents" then
                 local ok, err = pcall(require("apps/kos/closedwindows").event, e.name, e.text)
                 if not ok then require("logger").err("ClosedWindows:", err) end
