@@ -275,7 +275,8 @@ function Pane:refresh()
     if not self.workspace:isVisible(self) then return end
     local now = self.rect
     local same = was.x == now.x and was.y == now.y and was.w == now.w and was.h == now.h
-    self.workspace:dirty("ui", same and self.dimen or nil)
+    if same then UIManager:setDirty(self, "ui", self.dimen) -- in its place: what lies below stays as it is (_installDirty)
+    else self.workspace:dirty("ui") end
 end
 
 function Pane:setTitle(title, subtitle)

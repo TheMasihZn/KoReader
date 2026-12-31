@@ -18,17 +18,20 @@ local function top(id) for _i, w in ipairs(Windows.list) do if w.kos_app and w.k
 for _i, id in ipairs{ "dice", "corridor", "bodies" } do Registry:launch(Registry.app(id), { split = { place = "float" } }) end
 UIManager:scheduleIn(3, function()
     local home = 0
-    for _i, e in ipairs(UIManager._window_stack) do
-        if e.widget.name == "kos_desktop" then local paint = e.widget.paintTo e.widget.paintTo = function(...) home = home + 1 return paint(...) end end
-    end
+    local below = UIManager._window_stack[1].widget -- what lies below all windows
+    local paint = below.paintTo
+    below.paintTo = function(...) home = home + 1 return paint(...) end
     for _i, w in ipairs(Windows.list) do
         w = w.moved_to or w
         check(w.workspace and not w.workspace.covers_fullscreen, "a window over Home")
         UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+        check(home > 0, "what lies below was painted once")
         local before, b = home, pixels()
         for _j = 1, 3 do UIManager:setDirty(w, "ui") UIManager:forceRePaint() end
         local d, where = places(b, pixels())
         check(home == before and d == 0, ("%s: Home painted %d times, %d bytes differ from %s"):format(Windows.displayTitle(w), home - before, d, where))
+        w:refresh() UIManager:forceRePaint() -- built anew, as Tasks does by itself
+        check(home == before, ("%s: Home painted %d times when it was built anew"):format(Windows.displayTitle(w), home - before))
     end
     Screen:shot(OUT .. "/" .. TAG .. ".png")
     log(n .. " checks, " .. failed .. " failed")
