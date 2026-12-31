@@ -8,9 +8,12 @@ no light, no radio. Those are the mother's. Whatever needs them asks her through
 Input: `...` = the start values, packed (string.buffer). Defines the global function __corridor(packed) -> packed, the only door.
 ]]
 
+local start = ...
+if type(start) ~= "string" or start == "apps/kos/corridorinner" then return end -- only corridorown.lua may start it
+
 local buffer = require("string.buffer")
 local ffi = require("ffi")
-local o = buffer.decode((...))
+local o = buffer.decode(start)
 
 -- On Android KOReader reserves the memory for compiled code at one address, for one state: here Lua is interpreted. What takes
 -- time while painting is C there. Elsewhere there is no such reserve.
@@ -30,7 +33,7 @@ end
 ---------------------------------------------------------------- where it lives
 
 local getenv = os.getenv
-local env = { KO_HOME = o.data, KO_MULTIUSER = false, HOME = getenv("HOME") }
+local env = { KO_HOME = o.data, KO_MULTIUSER = false, IS_ANDROID = o.android and "true" or false }
 os.getenv = function(name) -- luacheck: ignore
     if env[name] ~= nil then return env[name] or nil end
     return getenv(name)
@@ -38,23 +41,26 @@ end
 os.exit = function() mother("end") error("this corridor was ended", 0) end -- luacheck: ignore
 
 -- A program that never comes back would stop the mother too: after HUNG seconds it gets an error instead.
-local HUNG, deadline = 15, nil
+local HUNG, deadline = o.hung or 15, nil
 debug.sethook(function()
     if deadline and os.time() > deadline then error("it did not answer for " .. HUNG .. " seconds and was stopped", 2) end
 end, "", 1000000)
 
-if o.android then -- only what loads libraries and files; Android itself is asked through the mother
-    package.loaded.android = setmetatable({ nativeLibraryDir = o.android.libs, dir = o.android.dir,
+if o.android then -- for ffi/loadlib.lua alone
+    package.loaded.android = { nativeLibraryDir = o.android.libs, dir = o.android.dir,
         LOGI = function() end, LOGV = function() end, LOGD = function() end,
         LOGW = function(s) mother("log", tostring(s)) end, LOGE = function(s) mother("log", tostring(s)) end,
-        getExternalStoragePath = function() return o.android.storage end }, {
-        __index = function(_t, name) error("Android's " .. tostring(name) .. " belongs to the mother corridor", 2) end })
+        getExternalStoragePath = function() return o.android.storage end }
 end
 package.path, package.cpath = o.path, o.cpath
 ffi.log = function() end -- luacheck: ignore
 require("setupkoenv")
 package.path = o.first .. package.path -- the stored source before everything
 ffi.log = nil
+if o.android then -- from here on there is no Android: programs do what they do elsewhere, and Device asks the mother
+    package.loaded.android = nil
+    package.preload.android = function() error("Android belongs to the mother corridor", 0) end
+end
 
 local logger = require("logger")
 
@@ -149,8 +155,8 @@ local Device = Generic:extend{
     needsScreenRefreshAfterResume = no, canHWInvert = no, hasClipboard = yes, isDesktop = no, isDefaultFullscreen = yes,
     canOpenLink = yes, canShareText = yes, hasExitOptions = no, home_dir = o.home, display_dpi = o.dpi, in_corridor = o.name,
 }
-function Device:openLink(link) return mother("intent", { action = "android.intent.action.VIEW", data = link }) end
-function Device:doShareText(text) return mother("intent", { action = "android.intent.action.SEND", type = "text/plain", text = text }) end
+function Device:openLink(link) return mother("intent", { url = link }) end
+function Device:doShareText(text) return mother("intent", { text = text }) end
 function Device:initNetworkManager(NetworkMgr)
     function NetworkMgr:isWifiOn() return true end
     function NetworkMgr:isConnected() return mother("online") end
@@ -227,6 +233,7 @@ end
 require("apps/reader/readerui").showReader = function(_reader, file) mother("read", file) end
 
 local Corridor = require("apps/kos/corridor") -- its name, on the card of ALM
+Corridor.intent = function(i) return mother("intent", i) end
 local path = Corridor.path
 Corridor.path = function(s)
     local below = path(s)
@@ -278,6 +285,13 @@ end
 
 function Do.key(name, modifiers, again)
     UIManager:sendEvent(Event:new(again and "KeyRepeat" or "KeyPress", require("device/key"):new(name, modifiers)))
+end
+
+local HostScreen, finger = require("apps/kos/hostscreen"), nil
+function Do.pointer(...)
+    finger = finger or setmetatable({ run = function(_s, fn, ...) return fn(...) end }, { __index = HostScreen })
+    finger.w, finger.h = Device.screen:getWidth(), Device.screen:getHeight()
+    finger:pointer(...)
 end
 
 function Do.search(text) require("apps/kos/usearch").show(text) end

@@ -9,14 +9,17 @@ It is a second Lua state inside the same program: UniOS is loaded there once mor
 memory there ends at its door. It draws into a picture in memory that is shown in a window here. As deep as there is memory.
 
     Own.open{ name =, app =, target = }   in a window; app: opens in it at once
-    Own.new{ name =, w =, h =, app =, title =, changed = fn(rect), ended = fn() }   without a window. What it answers to is the
-        same as for a light corridor (apps/kos/corridor.lua): paint, pending, send, launch, intent, resize, sleep, unsaved, finish
+    Own.new{ name =, w =, h =, app =, title =, window =, view = }   one that `view`, a part of `window`, shows. Corridor.sheet{ own = name, … }
+        comes here; what it understands and what it asks of the view is written there (apps/kos/corridor.lua). s:run doesn't exist.
     Own.names()                           the ones there are, open or not
     Own.store(done)                       puts the source into Q, in small steps
 
 Its folder: <data>/corridors/<name>/ with its files, its Q and settings.reader.lua, which holds only what was changed there; the rest
 follows the mother's settings each time it starts. Its source: <data>/source/, the mother's own files. A file the user changed there
 is kept and is what the corridors run; when they can't start with it, the mother's own is used.
+
+What nobody touches and what does not change by itself is only its picture: no turn, no painting, until a touch or a time it set itself
+(the clock, once a minute).
 
 There is one of each device, and the mother has it: the screen, touch, keyboard, microphone, camera, sound, light, network services,
 Android and its programs, and the open book. A corridor asks for them (Door below).
@@ -44,7 +47,7 @@ local Own = {
     -- Programs that hold something there is only one of, or serve the whole device in the background.
     MOTHERS = { "SSH", "autosuspend", "cloudstorage", "cluster", "connect", "coverbrowser", "djai", "energy", "gaze", "gdrive", "hostwindows",
         "httpinspector", "idehandoff", "ideoutputs", "kosync", "laptop", "livestate", "lockscreen", "logcat", "masterrecord", "models", "modules",
-        "pointspeak", "privbridge", "qsettings", "reminders", "restbot", "sandbox", "servicecenter", "share", "snapshot", "statistics", "tasks", "telegram",
+        "pointspeak", "privbridge", "q", "qsettings", "reminders", "restbot", "sandbox", "servicecenter", "share", "snapshot", "statistics", "tasks", "telegram",
         "truth", "updates", "voicenotes", "voicewave", "zorinremote" },
 }
 Own.__index = Own
@@ -64,6 +67,7 @@ void lua_settop(lua_State *L, int index);
 local GLOBALS = -10002
 
 local android = os.getenv("IS_ANDROID") and require("android") or nil
+Own.android = android and { libs = android.nativeLibraryDir, dir = android.dir, storage = android.getExternalStoragePath() } or nil
 local C -- the interpreter this runs in
 local function engine()
     if C then return C end
@@ -219,17 +223,15 @@ function Door.launch(_s, id)
     return app ~= nil
 end
 function Door.read(_s, file) UIManager:nextTick(function() require("apps/reader/readerui"):showReader(file) end) end
---- What a program wants from Android or another program: { action, data, type, text }.
+--- What a program wants from Android or from the mother: Corridor.intent, or { text = } to share.
 function Door.intent(_s, i)
     if type(i) ~= "table" then return false end
-    if i.action == "android.intent.action.SEND" and i.text then
+    if i.text then
         if not Device:canShareText() then return false end
-        UIManager:nextTick(function() Device:doShareText(i.text, i.title, nil, i.type) end)
+        Device:doShareText(i.text, i.title, nil, i.type)
         return true
     end
-    if not (i.data and Device:canOpenLink()) then return false end
-    UIManager:nextTick(function() Device:openLink(i.data) end)
-    return true
+    return require("apps/kos/corridor").intent(i) and true or false
 end
 function Door.keyboard(s, on)
     UIManager:nextTick(function() if not s.ended then s:_keyboard(on) end end)
@@ -327,7 +329,7 @@ local function start(s, source)
         settings = copyable(G_reader_settings.data), w = s.w, h = s.h, dpi = Screen:getDPI(), bb_type = Screen.bb:getType(),
         night = Screen.night_mode == true, cbb = BB:getUseCBB(), scaling = require("apps/kos/scaling").installed, keys = Device:hasKeys(),
         home = G_reader_settings:readSetting("home_dir") or Device.home_dir or lfs.currentdir(), mothers = set, apps = apps,
-        android = android and { libs = android.nativeLibraryDir, dir = android.dir, storage = android.getExternalStoragePath() } or nil,
+        android = Own.android, hung = Own.hung,
     }
     local file = "frontend/apps/kos/corridorinner.lua"
     local code = read((source and source .. "/" or "") .. file) or read(file)
@@ -342,7 +344,7 @@ end
 --- Makes it. Returns nil and why, when it can't start.
 function Own.new(o)
     engine()
-    local s = setmetatable({ own = true, name = Own.clean(o.name), changed = o.changed, on_end = o.ended,
+    local s = setmetatable({ own = true, name = Own.clean(o.name), window = o.window, view = o.view,
         w = math.max(120, math.floor(o.w)), h = math.max(120, math.floor(o.h)) }, Own)
     if Own.open_ones[s.name] then return nil, _("It is open already.") end -- two would write the same files
     s.title, s.data = o.title or s.name, Own.folder(s.name)
@@ -368,7 +370,7 @@ function Own.new(o)
     end
     Own.open_ones[s.name] = s
     s:_picture(s:ask("picture"))
-    if o.app then s:launch(o.app) end
+    if o.app then s:launch(type(o.app) == "table" and o.app.id or o.app) end
     s:turn()
     UIManager:scheduleIn(5, Own.store)
     return s
@@ -389,12 +391,23 @@ function Own:turn()
     if d then
         self.damage = self.damage and { x = math.min(d.x, self.damage.x), y = math.min(d.y, self.damage.y), x2 = math.max(d.x2, self.damage.x2),
             y2 = math.max(d.y2, self.damage.y2) } or d
-        if self.changed then self.changed(self.damage) end
+        self:_show()
     end
     if wait then
         self.timer = self.timer or function() self:turn() end
         UIManager:scheduleIn(math.max(self.asleep and 1 or 0.01, wait), self.timer)
     end
+end
+
+local function windowOf(s) return s.window and (s.window.moved_to or s.window) end
+
+function Own:_show()
+    if not (self.window and self.view) then return end
+    UIManager:setDirty(windowOf(self), function()
+        local p = self.painted or self.damage
+        self.painted = nil
+        return "ui", not self.ended and self.view:region(p) or nil
+    end)
 end
 
 function Own:pending() return self.damage ~= nil end
@@ -410,7 +423,7 @@ function Own:paint()
     end
     self.night = night
     local d = self.damage
-    self.damage = nil
+    self.damage, self.painted = nil, d
     return d
 end
 
@@ -441,13 +454,15 @@ function Own:send(event)
     self:turn()
 end
 
+--- A finger or wheel elsewhere (the touchpad): "down" | "move" | "up" | "wheel", as HostScreen:pointer.
+function Own:pointer(...) self:ask("pointer", ...) self:turn() end
+
 function Own:launch(id)
-    local ok, why = self:ask("launch", type(id) == "table" and id.id or id)
+    local ok, why = self:ask("launch", id)
     self:turn()
     return ok, why
 end
 
---- Something the corridor should do: an address or a file for it, or a program ({ app = id }).
 function Own:intent(i)
     if i.app then return self:launch(i.app) end
     return Door.intent(self, i)
@@ -476,7 +491,6 @@ function Own:finish()
     self.bb = nil -- its memory goes with it
     C.lua_close(self.L)
     self.L = nil
-    if self.on_end then self.on_end() end
 end
 
 ---------------------------------------------------------------- the mother's keyboard types into it
@@ -528,6 +542,9 @@ end
 local View = Widget:extend{ screen = nil }
 
 function View:getSize() return self.dimen end
+function View:front() return self.at ~= nil end
+function View:holds(pos) return self.at and self.at:contains(pos) and Geom:new{ x = pos.x - self.at.x, y = pos.y - self.at.y, w = 0, h = 0 } or nil end
+function View:region(d) return self.at and (d and Geom:new{ x = self.at.x + d.x, y = self.at.y + d.y, w = d.x2 - d.x, h = d.y2 - d.y } or self.at) end
 
 function View:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
@@ -593,18 +610,12 @@ function Own.open(o)
     if not view then return window end
     local function win() return window.moved_to or window end
     if not win().edge then win().edge = true win():refresh() end
-    s = Own.new{ name = name, w = view.dimen.w, h = view.dimen.h, app = o.app, changed = function()
-        UIManager:setDirty(win(), function()
-            local d, at = s and s.damage, view.at
-            if not (at and d) then return "ui" end
-            return "ui", Geom:new{ x = at.x + d.x, y = at.y + d.y, w = d.x2 - d.x, h = d.y2 - d.y }
-        end)
-    end }
+    s = Own.new{ name = name, w = view.dimen.w, h = view.dimen.h, app = o.app, window = window, view = view }
     if not s then
         window:close(true)
         return require("apps/kos/corridor").open{ app = o.app, target = o.target } -- one that shares the mother's program is better than none
     end
-    s.window, s.view, view.screen = window, view, s
+    view.screen = s
     UIManager:setDirty(win(), "ui")
     return window, s
 end
@@ -617,8 +628,7 @@ function Own.inFront(pos)
         if not (w.toast or w.is_keyboard) then
             local win = w.allPanes and (pos and w:_paneAt(pos) or not pos and w.focused) or w
             for _n, s in pairs(Own.open_ones) do
-                local v = s.window and s.window.moved_to or s.window
-                if v and v == win and s.view.at and (not pos or s.view.at:contains(pos)) then return s end
+                if win == windowOf(s) and s.view and (pos and s.view:holds(pos) or not pos and s.view:front()) then return s end
             end
             return nil
         end

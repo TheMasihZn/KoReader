@@ -1,0 +1,8 @@
+Starts a second UniOS as a sandbox inside the running one: own memory, errors, files and settings, no APK, as deep as wanted.
+
+Why: masih, 2026-12-31: every sandbox is a corridor of its own that can bring up further corridors, needs no APK, and is loaded from the
+Corridor stored on the SD card with the same settings; ours uses Q and is apart from the public KOReader, so nothing collides.
+
+- Kind: code
+- Code: frontend/apps/kos/corridorown.lua, frontend/apps/kos/corridorinner.lua, frontend/apps/kos/corridor.lua, datastorage.lua, frontend/apps/kos/filegate.lua, plugins/corridor.koplugin/main.lua
+- Check: KO_RUN=<koreader-linux> tools/windowTests/run.sh corridorown; luajit tools/corridor/unify_test.lua

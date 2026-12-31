@@ -96,9 +96,31 @@ step(0.6, function()
     check(run(a, [[return require("apps/kos/statusline").now.alm ~= nil]]) and not require("apps/kos/statusline").now.alm, "ALM answers inside, not in the mother")
     local asked
     local link = Device.openLink
-    Device.openLink, Device.canOpenLink = function(_d, l) asked = l end, function() return true end
+    Device.openLink, Device.canOpenLink = function(_d, l) asked = l return true end, function() return true end
     run(a, [[require("device"):openLink("https://example.org/")]])
-    UIManager:nextTick(function() Device.openLink = link check(asked == "https://example.org/", "an address goes through the mother") end)
+    Device.openLink = link
+    check(asked == "https://example.org/", "an address goes through the mother")
+end)
+step(0.2, function() -- a sheet, as the endless table has them
+    local seen
+    local s = require("apps/kos/corridor").sheet{ own = "Sheet", w = 500, h = 700, app = Registry.app("dice"), window = a.window,
+        view = { region = function(_v, d) seen = d or seen end, holds = function() end, front = function() return false end } }
+    check(s and s.w == 500 and s.bb:getWidth() == 500 and #s:ask("windows") == 1, "a sheet of its own, with a program")
+    s:paint()
+    s:resize(400, 600)
+    check(s.bb:getWidth() == 400 and s:pending() and s:paint() and not s:pending(), "it takes another size")
+    s:sleep(true)
+    run(s, [[require("ui/uimanager"):setDirty("all", "ui")]]) s:turn()
+    check(not s:pending(), "asleep it keeps its picture")
+    s:sleep(false)
+    check(s:pending(), "and paints when it wakes")
+    s:paint() s:turn() s:paint()
+    s:sleep(true) s:sleep(false)
+    check(not s:pending(), "at rest it is only its picture: nothing is painted anew when it comes back")
+    s:pointer("down", 200, 300) s:pointer("up", 200, 300)
+    check(s:unsaved() == false, "nothing to save")
+    s:finish()
+    check(s.ended and not s.bb and s:ask("windows") == nil and s:finish() == nil, "it ends")
 end)
 step(0.3, function()
     local s = a:ask("memory")
@@ -122,6 +144,11 @@ step(5, function()
 end)
 step(4, function() -- the stored source
     log(turns .. " rounds in 4 s without a touch")
+    local wakes = run(a, [[local U, t, n = require("ui/uimanager"), require("ui/time"), {}
+        for _i, k in ipairs(U._task_queue) do local d = debug.getinfo(k.action, "S")
+            if d.short_src:match("[^/]*$") ~= "wintaskbar.lua" and t.to_s(k.time - t.now()) < 600 then n[#n + 1] = d.short_src .. ":" .. d.linedefined end end
+        return table.concat(n, ", ")]])
+    check(turns <= 1 and wakes == "", "at rest nothing but the clock wakes it: " .. tostring(wakes))
     check(turns <= 12, "it rests when nothing happens")
     a.turn = nil
     a:sleep(true)
@@ -158,7 +185,28 @@ step(0.5, function()
     os.remove(Own.source() .. "/ready")
     Own.store(function() check(read(p) == "return nonsense(", "a changed file is not written over") end)
 end)
-step(4, function()
+step(3, function() -- as on Android: libraries without a version in their name, interpreted, colours turned by the screen
+    local dir = os.tmpname()
+    os.remove(dir)
+    os.execute("mkdir " .. dir .. " && for f in $PWD/libs/*.so*; do ln -sf $f " .. dir .. "/$(basename $f | sed 's/\\.so.*/.so/'); done")
+    Own.android, Own.hung = { libs = dir, dir = lfs.currentdir(), storage = "/nowhere" }, 1
+    local t = seconds()
+    local _w, d = Own.open{ name = "Phone" }
+    log(("interpreted: opened in %.2f s"):format(seconds() - t))
+    if check(d and run(d, "return jit.status()") == false and run(d, [[return os.getenv("IS_ANDROID")]]), "it runs as on Android") then
+        t = seconds()
+        for _i = 1, 5 do run(d, [[require("ui/uimanager"):setDirty("all", "ui")]]) d:turn() end
+        log(("interpreted: one painting: %.0f ms"):format((seconds() - t) * 200))
+        shot("phone")
+        t = seconds()
+        run(d, "while true do end")
+        check(d.error:find("did not answer") and seconds() - t < 4 and run(d, "return 7") == 7, "an endless loop is ended")
+        d.window:close(true)
+    end
+    Own.android = nil
+    os.execute("rm -r " .. dir)
+end)
+step(1, function()
     log(n .. " checks, " .. failed .. " failed")
     UIManager:quit(failed)
 end)
