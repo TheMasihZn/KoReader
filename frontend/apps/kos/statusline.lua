@@ -9,7 +9,7 @@ ALM: tap for the whole answer (it stays until it is closed), hold for a new one.
 
     StatusLine.visible()                 is there a bar with this line? If not, messages open as they always did
     StatusLine.say(text, seconds, kind)  kind: nil = kept in the list; "work" = until done(text); "voice" = spoken words
-    StatusLine.done(text)                the work is over
+    StatusLine.done(text, where)         the work is over
     StatusLine.takes(message)            does this InfoMessage go here instead of over the page?
     StatusLine.answer(answer, opts)      ALM's answer; opts as in almglance.lua
     StatusLine.height(), StatusLine.paint(p, w)     used by wintaskbar.lua
@@ -75,7 +75,9 @@ end
 function StatusLine.say(text, seconds, kind)
     local UIManager = require("ui/uimanager")
     text = tostring(text or "")
-    StatusLine.now.message = { text = StatusLine.oneLine(text), new = true, kind = kind }
+    local now = StatusLine.now -- of this corridor; when the work is over, another one may be in front
+    now.message = { text = StatusLine.oneLine(text), new = true, kind = kind }
+    local message = now.message
     if not kind then
         local past = require("ui/widget/notification"):getPastMessages()
         table.insert(past, 1, os.date("%X: ") .. text)
@@ -84,18 +86,21 @@ function StatusLine.say(text, seconds, kind)
     if StatusLine.now.fade then UIManager:unschedule(StatusLine.now.fade) StatusLine.now.fade = nil end
     if kind ~= "work" then
         StatusLine.now.fade = function()
-            StatusLine.now.fade = nil
-            StatusLine.now.message.new = false
+            now.fade = nil
+            message.new = false
             bar().repaint()
         end
         UIManager:scheduleIn(math.max(4, seconds or 0), StatusLine.now.fade)
     end
     bar().repaint()
+    return now
 end
 
-function StatusLine.done(text)
-    if StatusLine.now.message and StatusLine.now.message.kind == "work" and StatusLine.now.message.text == StatusLine.oneLine(text) then
-        StatusLine.now.message = nil
+--- where: what say() gave back.
+function StatusLine.done(text, where)
+    local now = where or StatusLine.now
+    if now.message and now.message.kind == "work" and now.message.text == StatusLine.oneLine(text) then
+        now.message = nil
         bar().repaint()
     end
 end

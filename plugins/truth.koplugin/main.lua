@@ -260,6 +260,7 @@ end
 
 --- This device is حق from now on.
 function App:become(t)
+    self:found()
     shut()
     prepare(t)
     t.role, t.code, t.name = "truth", t.code or Truth.newCode(random(10)), Truth.NAME
@@ -299,17 +300,28 @@ end
 
 --- The one question. Without a yes nothing is read, written or searched.
 function App:ask()
-    local t = read()
-    t.asked = os.time()
-    save(t)
+    local function answered() -- not before: UniOS may end while the question is open, then it comes again
+        local t = read()
+        t.asked = os.time()
+        save(t)
+    end
     UIManager:show(ConfirmBox:new{
         text = _("Share all files between your devices, over your Wi-Fi? What Android and the apps keep for one device stays there. Nothing is deleted.\n\nThe device with the most storage takes everything first, the others the most important, so that all fill up equally. The rest opens with a tap from the device that has it. On each further device you type one code."),
         ok_text = _("Share all files"), cancel_text = _("Not now"),
-        ok_callback = function() self:share() end,
+        ok_callback = function() answered() self:share() end, cancel_callback = answered,
     })
 end
 
+--- The search for other devices is over, or not wanted any more: it can take minutes where many devices answer slowly.
+function App:found()
+    if not self.search then return end
+    UIManager:close(self.search.wait)
+    self.search.job.stop()
+    self.search = nil
+end
+
 function App:share()
+    if self.search then return end
     if not App.sees() then
         self.wrong = WHY.right
         self:launchApp()
@@ -329,12 +341,15 @@ function App:share()
     end
     local wait = InfoMessage:new{ text = _("Looking for your other devices…") }
     UIManager:show(wait)
-    Net.job(function()
+    local search = { wait = wait }
+    self.search = search
+    search.job = Net.job(function()
         local o = { code = Truth.newCode(random(10)), id = t.id, name = "?", port = App._port, own = App._own }
         local _address, why = Truth.find(o) -- nobody has this code: one that listens says so
         return why
     end, function(why)
-        UIManager:close(wait)
+        if self.search ~= search then return end
+        self:found()
         if why == "code" or why == "busy" then return self:join() end
         self:become(read())
         self:launchApp()
@@ -343,6 +358,7 @@ end
 
 --- Asks for the code of the other device; the two find out which of them is حق.
 function App:join()
+    self:found()
     local t = prepare(read())
     self:typed(_("The code of your other device"), _("Open the program Truth on it: the code stands on top. Both devices are on the same Wi-Fi."), function(code, address)
         t.sync = true
@@ -519,6 +535,7 @@ end
 
 function App:forget()
     UIManager:show(ConfirmBox:new{ text = _("Choose anew what this phone is? No file is deleted, here or there."), ok_text = _("Choose anew"), ok_callback = function()
+        self:found()
         self:stop()
         shut()
         self.browse = nil
@@ -776,7 +793,9 @@ end
 --- Shows a new text on top. A copy takes hours, so nothing is painted for the same text or a window out of sight, and else only these lines.
 function App:say(text)
     local win, head = self.window.moved_to or self.window, self.head
-    if win._minimized or text == head.text then return end
+    if win._minimized or text == self.said then return end
+    if self.short then return self:again() end
+    self.said = text
     local before = head:getSize().h
     head:setText(text)
     if head:getSize().h ~= before then return self:again() end -- the list below moves
@@ -831,14 +850,23 @@ function App:launchApp()
         end,
         build = function(win, width, height)
             local t, kind = self:facts(), run and run.kind
-            self.head = require("ui/widget/textboxwidget"):new{ text = App.headline(t, run and self.told, kind, self.wrong), face = require("ui/font"):getFace("smallinfofont"), width = width }
+            local buttons, rows = require("ui/widget/buttontable"):new{ width = width, buttons = self:buttons(t, kind), show_parent = win }, self:rows(t, kind)
+            local function text(words) return require("ui/widget/textboxwidget"):new{ text = words, face = require("ui/font"):getFace("smallinfofont"), width = width } end
+            self.said, self.short = App.headline(t, run and self.told, kind, self.wrong), false
+            self.head = text(self.said)
+            -- the keyboard is open and little is left: the rows count more than the end of the text
+            local least = #rows > 0 and require("apps/kos/winstyle").q(1) * math.min(#rows, 3) or 0
+            if height - self.head:getSize().h - buttons:getSize().h < 1.3 * least and self.said:find("\n") then
+                self.short = true
+                self.head = text(self.said:match("^[^\n]*"))
+            end
             return { y = {
                 [1] = self.head,
-                [2] = { rest = 0.4, function(w, h)
-                    return require("ui/widget/menu"):new{ width = w, height = h, no_title = true, is_borderless = true, is_popout = false, item_table = self:rows(t, kind), show_parent = win,
+                [2] = { rest = 0.1, function(w, h)
+                    return require("ui/widget/menu"):new{ width = w, height = h, no_title = true, is_borderless = true, is_popout = false, item_table = rows, show_parent = win,
                         onMenuSelect = function(_self, item) item.callback() return true end }
                 end },
-                [-1] = require("ui/widget/buttontable"):new{ width = width, buttons = self:buttons(t, kind), show_parent = win },
+                [-1] = buttons,
             } }
         end,
     }

@@ -502,8 +502,8 @@ function Commands.W(c, rest)
     for _i, e in ipairs(Sync.plan(c.store, c.phone.id)) do if c.store:has(e.sha, e.size, true) then plan[#plan + 1] = e end end
     local list, n, bytes = Sync.spread(plan, tonumber(used), size and tonumber(total), size and full / size)
     for _i, e in ipairs(list) do
-        if e.act == "replace" and not c.store:secure(e.old, alive) then e.act = "beside" end
-        send(c.conn, Truth.line{ sha = e.sha, size = e.size, time = e.time, path = e.path, at = e.act .. "\t" .. (e.act == "replace" and e.old or e.from) } .. "\n")
+        if e.act == "replace" and not c.store:secure(e.old, alive) then e.act = "give" end -- it was written over on حق: the device gives the older one first
+        send(c.conn, Truth.line{ sha = e.sha, size = e.size, time = e.time, path = e.path, at = e.act .. "\t" .. (e.act == "beside" and e.from or e.act ~= "new" and e.old or e.from) } .. "\n")
         alive()
     end
     send(c.conn, ("#later %d %d\n\n"):format(n, bytes))
@@ -731,9 +731,18 @@ function Sync.sync(o)
                 if ok then
                     local real = o.home .. "/" .. path
                     local a = lfs.attributes(real)
-                    if act == "replace" then -- only the very file whose older version حق has
+                    if act == "replace" or act == "give" then -- only the very file whose older version حق has
                         local b = book[e.path]
-                        if not (a and b and b.sha == e.more and a.size == b.size and a.modification == b.time) then ok = false end
+                        local function same() return a and b and b.sha == e.more and a.size == b.size and a.modification == b.time end
+                        if not same() then ok = false
+                        elseif act == "give" then
+                            act = "replace"
+                            if inner.give(conn, { path = e.path, size = b.size, time = b.time, real = real }, b.sha, function() end) ~= "D" then
+                                act, path = "beside", Sync.beside(path, name, function(p) return not inner.gone(o.home .. "/" .. p) end) -- no room there: both stay
+                            end
+                            a = lfs.attributes(real)
+                            if act == "replace" and not same() then ok = false end
+                        end
                     elseif act == "beside" or a then
                         act = "beside"
                         path = Sync.beside(path, act == e.act and e.more or name, function(p) return not inner.gone(o.home .. "/" .. p) end)
