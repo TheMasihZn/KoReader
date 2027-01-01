@@ -64,7 +64,16 @@ local steps = {
         for _, w in ipairs(UIManager._window_stack) do if w.widget.title == "Ask ALM" then window = w.widget end end
         check(not card() and window, "the three dots open the window")
         shot("window")
+        local x = window.title_bar.right_button
+        check(x and x.dimen and x.dimen.x + x.dimen.w <= W, "the window has a small cross")
+        if x then touch("tap", x.dimen.x + x.dimen.w / 2, x.dimen.y + x.dimen.h / 2) end
+        check(not UIManager:isWidgetShown(window), "the cross closes the window")
         UIManager:close(window)
+        local cross = openCard().close
+        check(not cross:intersectWith(card().more), "the cross and the dots have places of their own")
+        shot("card")
+        touch("tap", cross.x + cross.w / 2, cross.y + cross.h / 2)
+        check(not card() and top() ~= window, "the cross closes the card and opens nothing")
         local all, long = require("apps/kos/almanswers").load("plugins/alm.koplugin/source.csv")
         for i = 1, 603, 2 do local x = all:at(i) if x and (not long or #x.verse > #long.verse) then long = x end end
         for _, night in ipairs{ false, true } do
@@ -75,7 +84,7 @@ local steps = {
                 local w, x, y = c.parts[i][1], c.parts[i][2], c.parts[i][3]
                 local size = w:getSize()
                 check(x >= 0 and x + size.w <= c.dimen.w and y >= 0 and y + size.h <= c.dimen.h, "the longest answer: part " .. i .. " lies on the card")
-                if i > 4 then check(y + size.h <= c.parts[3][3] + 1, "the longest answer: part " .. i .. " ends above the symbol") end
+                if i > 5 then check(y + size.h <= c.parts[4][3] + 1, "the longest answer: part " .. i .. " ends above the symbol") end
                 low = low + 1
             end
             check(low >= 5, "the longest answer: everything is there")

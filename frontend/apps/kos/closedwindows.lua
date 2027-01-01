@@ -133,6 +133,7 @@ function Closed.putAway(win)
     win = win.moved_to or win
     local app = win.kos_app
     if not (app and app.id) or win.in_switcher == false then win:close() return end
+    if app.id == "wall" and require("apps/kos/wall").isHome() then win:close() return end -- it is Home and stays
     local Screen = require("device").screen
     local rect = win.workspace and win.rect or { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     if win.guest then -- a book or the Text editor: they save or ask themselves

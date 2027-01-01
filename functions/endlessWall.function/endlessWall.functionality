@@ -126,6 +126,13 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     rows = sqrt(cells H / W); near it is square again. Farthest: z = min(S / W, T / H), the whole table flat on the page, each icon readable. What
     lay between the fingers stays there. Programs that were only pictures are loaded, one after the other, while there is memory. Closed once more
     from there: point 44. Opened: nearer, at z = 1 the overview as before, then into the table.
+47. The table is the page of the operating system. The simple page (Home of the Windows look) is seen while UniOS starts, once; 0.1 s later the
+    table comes. From then on every way Home ends on the table's overview: the Home button, Back with nothing left, a program closed or minimized,
+    a book closed, another desktop, coming back from another app. Whenever the simple page would be seen again, the table opens instead; only if it
+    fails to open the simple page stays, so that nobody is locked out. Going Home brings every open window along as a sheet, the last one in the
+    middle; Home once more leads back into it. The table is no window among the others: it is not docked, minimized or closed. What only the
+    simple page had is in the menu of an empty place ("Home and windows"). Inside a corridor a program keeps its own Home.
+    Setting kos_table_home = false: as before.
 
 ## Rules
 

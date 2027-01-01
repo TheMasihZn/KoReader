@@ -29,6 +29,7 @@ so that its centre of mass (in parts of its box) is where the middle of the box 
 - What cannot stand on the grid is counted, not hidden: the audit has a list of numbers per program (keys of the terminal, labels at places a drawing computes). A new fault makes it fail.
 - Things on rings around the hand count as in line with their ring and are not moved.
 - In a row, a part of fixed width that is no whole number of cells wide (an icon) keeps the rest of its last cell empty: distance to the next part = up(width + distance) - width. Without that the word behind it, moved to the line before it, lies on the icon.
+- The first picture is the final one: an Android screen is not drawn while the grid still changes its sizes (masih, 2027-01-01: icons, then letters moved after the screen was seen).
 - Never a second measure for margins: no padding that is not the inset or whole cells.
 
 ## Translate
