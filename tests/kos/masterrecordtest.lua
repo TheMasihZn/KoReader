@@ -205,6 +205,22 @@ FileGate.refuse("dice", top .. "/Q/music", "asked")
 check(#FileGate.waiting() == 0 and calls.read(top .. "/Q/music/dice") == nil, "no throws the copy away")
 local refused, denied = dice("/Q/music/dice", "d")
 check(refused == nil and denied:find("Permission denied"), "and the program is told")
+local no = FileGate.refusal("dice", top .. "/Q/music/dice")
+check(denied:find("Master record") and no.folder == top .. "/Q/music" and no.why == "asked" and not FileGate.refusal("music", top .. "/Q/music/a"), "with the reason, which can be asked for")
+-- ALM's chronicle after a "Never" (functions/almChronicle.function): nothing is lost, and a yes brings all lines to their place
+local Chronicle = require("apps/kos/chronicle")
+local chronicle, waiting = top .. "/Q/music/fold.chronicle.jsonl", top .. "/data/settings/alm.waiting.jsonl"
+raw(chronicle, '{"ts":"2026-12-30T00:00:00Z","kind":"note","note":"old"}\n')
+local function keep(note) return FileGate.as("dice", function() return Chronicle.keep(chronicle, waiting, { kind = "note", note = note }) end) end
+local ok1, why1, kept1 = keep("one")
+check(ok1 == nil and why1:find("Permission denied") and kept1, "a chronicle that may not be written: the line is kept")
+keep("two")
+local function notes() local o = {} for i, e in ipairs(Chronicle.read(chronicle, waiting)) do o[i] = e.note end return table.concat(o, " ") end
+check(notes() == "old one two" and not real("/Q/music/fold.chronicle.jsonl"):find("one"), "and read after the older ones")
+FileGate.allow("dice", top .. "/Q/music", "asked")
+check(FileGate.as("dice", function() return Chronicle.flush(chronicle, waiting) end) and real("/data/settings/alm.waiting.jsonl") == nil and notes() == "old one two", "a yes puts them behind the old lines")
+check(keep("three") == true and notes() == "old one two three" and select(2, real("/Q/music/fold.chronicle.jsonl"):gsub("\n", "")) == 4, "and it goes on")
+FileGate.refuse("dice", top .. "/Q/music", "asked")
 -- a program makes its own folder in Q and saves in it
 check(program("dice", [[ local top = ... return function(p) local ok = require("libs/libkoreader-lfs").mkdir(top .. p) return ok end ]])("/Q/diceNew") and #FileGate.waiting() == 1 and FileGate.waiting()[1].folder == top .. "/Q/diceNew" and not FileGate.waiting()[1].wish, "a new folder is asked about by its own name")
 check(dice("/Q/diceNew/one", "1") and #FileGate.waiting() == 1 and #FileGate.waiting()[1].files == 1, "with a file in it: still one question")

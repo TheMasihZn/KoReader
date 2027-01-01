@@ -213,6 +213,17 @@ local function answer(program, folder, what, why)
     return true
 end
 
+--- The user's "no" that holds for this program and path: { folder =, why =, time = }, or nil when there is none.
+function FileGate.refusal(program, p)
+    if not place.list then return nil end
+    p = FileGate.path(p)
+    if FileGate.verdict(program, p) ~= "refuse" then return nil end
+    for _, by in ipairs{ program, FileGate.SYSTEM } do
+        local a, where = FileGate.deepest(answers[by], p)
+        if a then return { folder = where, why = reasons[by][where].why, time = reasons[by][where].time } end
+    end
+end
+
 --- The answers in use: { { program =, folder =, answer =, why =, time = } }.
 function FileGate.list()
     if place.list then pcall(readList) end
@@ -485,6 +496,8 @@ function FileGate.wasChosen(p) return picked[p] == true end
 
 local DENIED = 13
 local function denied(p) return nil, tostring(p) .. ": Permission denied", DENIED end
+-- The user's own "Never" is no fault of the storage: the program's message says where it can be taken back.
+local function refusedByUser(p) return nil, tostring(p) .. ": Permission denied by your answer in Master record, Permissions", DENIED end
 
 local function open(p, mode)
     if type(p) ~= "string" then return raw.open(p, mode) end
@@ -503,7 +516,7 @@ local function open(p, mode)
         realParent(full)
         return raw.open(p, mode)
     elseif v == "refuse" then
-        return denied(p)
+        return refusedByUser(p)
     end
     local there = attributes(full, "mode")
     if there == "directory" or there and there ~= "file" or mode:sub(1, 1) == "r" and not there then return raw.open(p, mode) end
@@ -532,7 +545,7 @@ local function rename(a, b)
     local h = FileGate.held[from]
     local v = FileGate.verdict(program, to)
     if h then
-        if v == "refuse" then return denied(b) end
+        if v == "refuse" then return refusedByUser(b) end
         if h.dir then -- with everything held in it
             local moves = {}
             for p in pairs(FileGate.held) do if under(p, from) then moves[#moves + 1] = p end end
@@ -605,7 +618,8 @@ local function remove(p, how)
         return how(p)
     end
     if not attributes(full, "mode") then return how(p) end -- its own error: no such file
-    if v == "ask" then wish(program, full) end
+    if v == "refuse" then return refusedByUser(p) end
+    wish(program, full)
     return denied(p)
 end
 
@@ -619,7 +633,7 @@ local function mkdir(p)
         realParent(full)
         return raw.mkdir(p)
     end
-    if v == "refuse" then return denied(p) end
+    if v == "refuse" then return refusedByUser(p) end
     if not FileGate.held[full] then
         hold(full, program, true)
         saveHeld()
