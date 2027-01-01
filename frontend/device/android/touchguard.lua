@@ -263,7 +263,7 @@ function Guard.install(android, input, framebuffer, libs)
     local ok, why = pcall(function()
         ffi.cdef(SHARED .. [[ int uniosThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); void *uniosKeep(size_t, size_t) __asm__("calloc"); void uniosDrop(void *) __asm__("free"); ]])
         local QCore = require("apps/kos/qcore")
-        local other = assert(QCore.inner(function() return "" end))
+        local other = assert(QCore.inner())
         assert(other:load("return (function() " .. THREAD .. " end)()(...)", "touchguard"))
         clock = ffi.new("int64_t[2]")
         local app = android.app

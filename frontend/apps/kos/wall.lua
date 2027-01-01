@@ -1513,10 +1513,11 @@ local function gather(to, from, col, row, r, quick, f)
     end
     -- where the table is squeezed many pixels of the picture fall on one: their mean, else it would be noise
     local most, wide = 1, ffi.new("int32_t[?]", n)
-    for i = 0, n - 1 do
-        local k = col.step or abs((col[min(x0 + i + 1, col.to)] or 0) - (col[max(x0 + i - 1, col.from)] or 0)) / 2
-        wide[i] = max(1, min(8, floor(k + 0.3)))
-        most = max(most, wide[i])
+    for i = col.from, col.to do -- all columns, also for a part of them: a part looks as in the whole
+        local k = col.step or abs((col[min(i + 1, col.to)] or 0) - (col[max(i - 1, col.from)] or 0)) / 2
+        local m = max(1, min(8, floor(k + 0.3)))
+        if i >= x0 and i <= x1 then wide[i - x0] = m end
+        most = max(most, m)
     end
     for y = y0, y1 do
         local c = row[y]
@@ -2317,11 +2318,13 @@ function Wall:_paint()
     self:_dots(bb, p, ground)
     -- the programs: as large as their quantum is
     local v, wall = self.view, self.wall
+    local rim = max(2, floor(require("apps/kos/ui/quantum").px() / 6)) -- as in _dots
     for _i, o in ipairs(self:_icons()) do
         local it, icon, k, x, y = o.it, o.icon, o.k, o.x, o.y
         local a, b = floor(x - icon / 2), floor(y - icon / 2 - (k > 0.8 and 0.16 * wall.ch * k or 0)) -- with its name in the middle of its square
         a, b = max(0, min(W - icon, a)), max(0, min(H - icon, b)) -- none is cut where the table meets itself
-        p:rect(a, b, icon, icon, p.c.card)
+        local u, w = max(rim, a), max(rim, b) -- no dot lies nearer to the rim, only the edge of a sheet: that stays
+        p:rect(u, w, min(W - rim, a + icon) - u, min(H - rim, b + icon) - w, p.c.card)
         self:_icon(p, it, a, b, icon)
         if self.aimed and self.aimed.it == it then p:rect(a, b + icon, icon, max(2, Style.dp(2)), p.c.accent) end
         if k > 0.8 then
