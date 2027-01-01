@@ -244,6 +244,7 @@ local function size(p) return floor(p.w * p.zoom), floor(p.h * p.zoom) + Style.q
 
 --- The places of everything, and where you stand among them.
 function Wall:_lay()
+    self.unlaid = nil
     local q = Style.q(1)
     self.W, self.H = max(4 * q, self.dimen.w), max(4 * q, self.dimen.h - (self.covered or 0))
     -- a keyboard that comes takes room only for as long as it is there: sizes are those without it
@@ -505,13 +506,22 @@ function Wall:around()
     guests.as = as
     if as == (self.due or self.standing or { as = "" }).as then return end
     if guests.live then self.due = nil return self:_bendAround(guests) end
-    -- the window is there at once, over the table as it still is; the table bends once, afterwards: that is the longer work
-    if not self.due then UIManager:tickAfterNext(function()
+    self.due = guests
+    self:_bendSoon()
+end
+
+--- The window is there at once, over the table as it still is; the table bends once, afterwards: that is the longer work. What changes until then,
+-- other windows, a keyboard that comes, another size, is in that one bend.
+function Wall:_bendSoon()
+    if self.bending then return end
+    self.bending = true
+    UIManager:tickAfterNext(function()
+        self.bending = nil
         local due = self.due
         self.due = nil
-        if due and not self.gone and due.as ~= (self.standing and self.standing.as or "") then self:_bendAround(due) end
-    end) end
-    self.due = guests
+        if self.gone then return end
+        if self.unlaid or due and due.as ~= (self.standing and self.standing.as or "") then self:_bendAround(due or self.standing or {}) end
+    end)
 end
 
 function Wall:_bendAround(guests)
@@ -2693,6 +2703,22 @@ end
 function Wall:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self:around() -- docks may have moved the table itself
+    if self:_inKeyboard() then -- it comes or goes: the table gets the column, or gives it back
+        self.unlaid = true
+        UIManager:setDirty("all", "ui")
+    end
+    if self.unlaid then
+        if self.canvas and not self.full and self.q == Style.q(1) and self.dark == Style.dark() and self.canvas:getInverse() == bb:getInverse() then
+            -- the picture as it is, cut off where the table ends now; where there is none yet lies the plain ground
+            local w, h = min(self.dimen.w, self.canvas:getWidth()), min(self.dimen.h - (self.covered or 0), self.canvas:getHeight())
+            local p = Style.painter(bb, x, y)
+            p:rect(0, 0, self.dimen.w, self.dimen.h, p.c.card)
+            bb:blitFrom(self.canvas, x, y, 0, 0, w, h)
+            return self:_bendSoon()
+        end
+        self:_lay()
+        self.stale = true
+    end
     if self.full and self:_paintFull(bb, x, y) then self.measured = nil return end
     if not self.over then self.measured = nil
     elseif not self.measured then
@@ -2702,7 +2728,7 @@ function Wall:paintTo(bb, x, y)
             UIManager:scheduleIn(2.1, function() if not self.gone then require("apps/kos/deviceuse").look(self) end end)
         else UIManager:nextTick(function() self:_measure(true) end) end
     end
-    if not self.canvas or self.canvas:getInverse() ~= bb:getInverse() then
+    if not self.canvas or self.canvas:getInverse() ~= bb:getInverse() or self.canvas:getWidth() ~= self.dimen.w or self.canvas:getHeight() ~= self.dimen.h then
         self:_free()
         self.canvas = BB.new(self.dimen.w, self.dimen.h, bb:getType() == BB.TYPE_BB8 and BB.TYPE_BB8 or BB.TYPE_BBRGB32)
         self.canvas:setInverse(bb:getInverse())
@@ -2712,11 +2738,6 @@ function Wall:paintTo(bb, x, y)
     if self.dark ~= dark then
         if self.dark ~= nil then for _i, p in ipairs(self.sheets) do self:_wake(p) end end -- the kept pictures have the other colours
         self.dark, self.stale = dark, true
-    end
-    if self:_inKeyboard() then -- it comes or goes: the table gets the column, or gives it back
-        self:_lay()
-        self.stale = true
-        UIManager:setDirty("all", "ui")
     end
     if self.q ~= scale then
         if self.q then self:_lay() end
@@ -3444,11 +3465,8 @@ function Wall.open()
         edge = true, no_bar = true,
         in_switcher = not Wall.isHome() and nil, -- Home is no window among the others: nothing docks it, puts it away or minimizes it
         build = function(win, w, h)
-            if wall then -- another size: the same table
-                wall.dimen.w, wall.dimen.h = w, h
-                wall:_free()
-                wall:_lay()
-                wall.stale = true
+            if wall then -- another size: the same table; it is laid out when it is painted
+                if wall.dimen.w ~= w or wall.dimen.h ~= h then wall.dimen.w, wall.dimen.h, wall.unlaid = w, h, true end
             else wall = Wall:new{ width = w, height = h, window = win } end
             return wall
         end,
