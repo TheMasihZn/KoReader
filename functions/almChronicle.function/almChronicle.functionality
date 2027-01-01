@@ -51,7 +51,10 @@ that is not one whole JSON object is skipped.
 
 - Nothing already written is changed or removed. A note is a new line.
 - The same words are never kept twice: the next delta starts after heard_to.
-- When it can't be written the person is told; the answer is still shown.
+- When it can't be written the answer is still shown, and its line waits in `<settings>/alm.waiting.jsonl`, in the same format. Lines that
+  wait count as the newest lines of the chronicle when it is read. Before the next line is added, they are put at its end, then the
+  waiting file goes. The person is told once for each reason, not at every answer.
+- When the reason is the person's own "Never" (filePermission.function), one question offers to allow it; "Leave it so" is for good.
 - The speech store is only read. When more was said than fits, it is still there; heard_from and heard_to say which part
   this line holds.
 

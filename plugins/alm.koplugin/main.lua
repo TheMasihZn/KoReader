@@ -59,6 +59,7 @@ local Alm = WidgetContainer:extend{
 -- Shared by every ALM instance (reader and file manager), so the
 -- conversation survives switching between them.
 local conversation = {}
+local told -- why the chronicle could not be written, as the user was last told
 local answers -- the table of the first ALM, read when it is first needed
 
 local function show(text, timeout) UIManager:show(InfoMessage:new{ text = text, timeout = timeout }) end
@@ -67,6 +68,11 @@ local function qRoot() return require("apps/kos/qfractal").here() end
 
 local function chroniclePath()
     return Chronicle.path(qRoot(), G_reader_settings:readSetting("q_device_id") or require("device").model)
+end
+
+-- Lines that could not be written yet, in UniOS's own settings, where ALM may always write.
+local function waitingPath()
+    return require("datastorage"):getSettingsDir() .. "/alm.waiting.jsonl"
 end
 
 --- The last characters of a text, never cutting one in half.
@@ -256,7 +262,7 @@ end
 
 function Alm:openAsk(text, files, new_files, a)
     local dialog
-    local heard = Chronicle.heard(qRoot(), chroniclePath())
+    local heard = Chronicle.heard(qRoot(), chroniclePath(), nil, waitingPath())
     local names = {}
     for i, path in ipairs(files) do names[i] = "+ " .. path:match("[^/]*$") end
     local sources = {
@@ -326,15 +332,23 @@ end
 function Alm:record(entry)
     local path = chroniclePath()
     if entry.kind == "ask" then
-        local heard = Chronicle.heard(qRoot(), path)
+        local heard = Chronicle.heard(qRoot(), path, nil, waitingPath())
         if heard then entry.heard, entry.heard_from, entry.heard_to = heard.text, heard.from, heard.to end
     end
-    local ok, err = Chronicle.append(path, entry, require("util").makePath)
+    local makePath = require("util").makePath
+    local ok, err, kept = Chronicle.keep(path, waitingPath(), entry, makePath)
     if not ok then
         logger.warn("ALM: chronicle not written", err)
-        show(T(_("ALM could not write its chronicle: %1"), err or "?"))
+        local later = kept and _("ALM's answers are kept in UniOS's settings until they can go into the chronicle.") or _("This answer is not kept.")
+        -- the user's own "Never" can be taken back here; anything else is told once, not at every answer
+        if not require("apps/kos/filewatch").reconsider("alm", path, later, function() Chronicle.flush(path, waitingPath(), makePath) end)
+                and (told ~= err or not kept) then
+            told = err
+            show(T(_("ALM could not write its chronicle: %1"), err or "?") .. "\n" .. later)
+        end
         return entry
     end
+    told = nil
     local FileManager = package.loaded["apps/filemanager/filemanager"]
     local fm = FileManager and FileManager.instance
     if fm and fm.file_chooser and fm.file_chooser.path == path:gsub("/[^/]*$", "") then fm:onRefresh() end
@@ -461,7 +475,7 @@ function Alm:askNote(a)
 end
 
 function Alm:showChronicle()
-    local entries = Chronicle.read(chroniclePath())
+    local entries = Chronicle.read(chroniclePath(), waitingPath())
     local out = {}
     for i = #entries, math.max(1, #entries - 99), -1 do
         local e = entries[i]
