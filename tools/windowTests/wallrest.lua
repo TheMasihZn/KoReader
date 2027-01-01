@@ -49,6 +49,19 @@ local function alive() -- a program that changes a piece of itself 20 times a se
         return s.painted
     end
 end
+-- The curves in the opening say how long ago something was, so they look other in every second: here it is one second for all paintings.
+local now, DeviceUse = os.time(), require("apps/kos/deviceuse")
+for _i, name in ipairs{ "look", "paint" } do
+    local real = DeviceUse[name]
+    DeviceUse[name] = function(...)
+        local clock = os.time
+        os.time = function() return now end -- luacheck: ignore
+        local ok, res = pcall(real, ...)
+        os.time = clock -- luacheck: ignore
+        if not ok then error(res) end
+        return res
+    end
+end
 local beat
 beat = function() if live and not live.ended and live.beats then live.wants = true UIManager:scheduleIn(0.05, beat) end end
 local function plays(what)
@@ -70,7 +83,7 @@ local function plays(what)
             if math.abs(a - b) > 2 then other = other + 1 if not box then box = { x, y, x, y } end box[1], box[2], box[3], box[4] = math.min(box[1], x), math.min(box[2], y), math.max(box[3], x), math.max(box[4], y) end
         end end
         log(what .. ": pixels other than in a whole painting", other, box and table.concat(box, " ") or "")
-        check(other <= 0.0006 * was:getWidth() * was:getHeight(), what .. ": the same picture as a whole painting: " .. other)
+        check(other <= 0.00015 * was:getWidth() * was:getHeight(), what .. ": the same picture as a whole painting: " .. other)
         was:writePNG(OUT .. "/wallrest-" .. what:gsub("%W", "") .. ".png")
         was:free()
     end
