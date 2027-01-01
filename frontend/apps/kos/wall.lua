@@ -163,7 +163,9 @@ function Wall:_corners()
     local hand = Focus.hand()
     local ball = self:_ball(hand == "both" and 2 or 1)
     for _i, side in ipairs{ "left", "right" } do
-        if hand == side or hand == "both" then out[#out + 1] = { side = side, flip = side == "left" and -1 or 1, x = side == "left" and 0 or self.W, y = self.H, r = ball.R } end
+        local covered = false -- a window stands there: the taskbar below it has the way back
+        for _j, g in ipairs(self.standing or {}) do covered = covered or g.y + g.h > self.H - ball.R and (side == "left" and g.x < ball.R or side == "right" and g.x + g.w > self.W - ball.R) end
+        if not covered and (hand == side or hand == "both") then out[#out + 1] = { side = side, flip = side == "left" and -1 or 1, x = side == "left" and 0 or self.W, y = self.H, r = ball.R } end
     end
     return out
 end
@@ -294,6 +296,7 @@ function Wall:_lay()
         end
     end
     for _i, p in ipairs(self.pins) do shapes[#shapes + 1] = { cx = p.x, cy = p.y, r = p.size * 0.8 } end
+    for _i, g in ipairs(self.standing or {}) do shapes[#shapes + 1] = { x = g.x, y = g.y, w = g.w, h = g.h } end
     self.corners = self:_corners()
     for _i, o in ipairs(self.corners) do shapes[#shapes + 1] = { cx = o.x, cy = o.y, r = o.r + floor(q * 0.6) } end
     local told = #shapes > 0 and require("json").encode{ shapes, self.W, self.H } or nil
@@ -325,7 +328,17 @@ function Wall:_rect(id)
             y0, y1 = max(y0, select(2, v.to(ds + i * at.w / 2, dt - at.h / 2))), min(y1, select(2, v.to(ds + i * at.w / 2, dt + at.h / 2)))
         end
         x0, x1, y0, y1 = max(x0, 0), min(x1, self.W), max(y0, 0), min(y1, self.H) -- whole, also where the table meets itself
+        for _i, g in ipairs(self.standing or {}) do if x0 < g.x + g.w and g.x < x1 and y0 < g.y + g.h and g.y < y1 then -- what a window leaves of its place
+            local best, k = nil, 0
+            for _j, c in ipairs{ { x0, g.x, y0, y1 }, { g.x + g.w, x1, y0, y1 }, { x0, x1, y0, g.y }, { x0, x1, g.y + g.h, y1 } } do
+                local one = min((c[2] - c[1]) / at.w, (c[4] - c[3]) / at.h)
+                if one > k then best, k = c, one end
+            end
+            best = best or { x0, x0, y0, y0 }
+            x0, x1, y0, y1 = best[1], best[2], best[3], best[4]
+        end end
         local k = max(0.01, min(1, (x1 - x0) / at.w, (y1 - y0) / at.h))
+        if self.standing and k < 0.02 then x0, x1, y0, y1, k = self.W, self.W, self.H, self.H, 1e-4 end -- no room is left for it: not seen
         o = { x = (x0 + x1 - at.w * k) / 2, y = (y0 + y1 - at.h * k) / 2, k = k, w = at.w * k, h = at.h * k }
         self.rects[id] = o
     end
@@ -447,6 +460,46 @@ function Wall:_dirty()
     if self.window then UIManager:setDirty(self.window.moved_to or self.window, "ui") end
 end
 
+--- Windows are fermions (masih, 2027-01-01 17:06): one that opens does not lie over what is on the table, the table goes around it as around what is
+-- pinned, and back when it closes. Called by apps/kos/workspace.lua whenever its windows have moved.
+function Wall:around()
+    if self.gone or not self.window then return end
+    local ws, window, guests = require("apps/kos/workspace").instance, self.window.moved_to or self.window, {}
+    local below = false
+    if ws and ws.shown and not ws.covers_fullscreen then
+        for _i, e in ipairs(UIManager._window_stack) do if e.widget == window then below = true elseif e.widget == ws then break end end
+    end
+    for _i, p in ipairs(below and ws or {}) do
+        local r = p.rect
+        local x0, y0, x1, y1 = max(0, r.x - self.dimen.x), max(0, r.y - self.dimen.y), min(self.dimen.w, r.x + r.w - self.dimen.x), min(self.dimen.h, r.y + r.h - self.dimen.y)
+        if x1 > x0 and y1 > y0 and (x1 - x0 < self.dimen.w or y1 - y0 < self.dimen.h) then guests[#guests + 1] = { x = x0, y = y0, w = x1 - x0, h = y1 - y0 } end
+    end
+    local as = {}
+    for i, g in ipairs(guests) do as[i] = table.concat({ g.x, g.y, g.w, g.h }, " ") end
+    as = table.concat(as, ",")
+    if as == (self.standing and self.standing.as or "") then return end
+    guests.as = as
+    self.standing = #guests > 0 and guests or nil
+    for _i, p in ipairs(self.sheets) do if p.pin and p.pin.home then p.pin = p.pin.home end end
+    if self.standing then for _i, p in ipairs(self.sheets) do if p.pin then -- what is pinned gives way too
+        local o, w, h = { x = p.pin.x, y = p.pin.y, k = p.pin.k }, size(p)
+        for _j, g in ipairs(self.standing) do if o.x < g.x + g.w and g.x < o.x + w * o.k and o.y < g.y + g.h and g.y < o.y + h * o.k then
+            self:_apart(p)
+            p.pin.home = o
+            break
+        end end
+    end end end
+    if self.standing and self.full then -- a program that had the whole screen moves aside too
+        self.yielded = self.full
+        self:detach(nil, true)
+    end
+    local back = not self.standing and self.yielded and self:sheet(self.yielded)
+    if not self.standing then self.yielded = nil end
+    self:_lay()
+    self:_dirty()
+    if back and not self.full then self:snap(back) end
+end
+
 function Wall:_changed()
     self:_lay()
     if self.over and self.measured and not self.moving then UIManager:nextTick(function() self:_measure() end) end
@@ -476,6 +529,7 @@ function Wall:_clear(w, h)
         x0, y0 = min(x0 or self.W, p.pin.x), min(y0 or self.H, p.pin.y)
         x1, y1 = max(x1 or 0, p.pin.x + a * p.pin.k), max(y1 or 0, p.pin.y + b * p.pin.k)
     end end
+    for _i, g in ipairs(self.standing or {}) do x0, y0, x1, y1 = min(x0 or self.W, g.x), min(y0 or self.H, g.y), max(x1 or 0, g.x + g.w), max(y1 or 0, g.y + g.h) end
     if x0 and x1 > self.W / 2 - x - w / 2 and x0 < self.W / 2 - x + w / 2 and y1 > self.H / 2 - y - h / 2 and y0 < self.H / 2 - y + h / 2 then
         -- what is pinned stays in front: beside it, where most of this is seen
         local best, seen
@@ -1330,6 +1384,7 @@ function Wall:_apart(one)
         local w, h = size(p)
         add(p, { x = p.pin.x, y = p.pin.y, w = math.ceil(w * p.pin.k), h = math.ceil(h * p.pin.k) })
     end end
+    for _i, g in ipairs(self.standing or {}) do add(g, { x = floor(g.x), y = floor(g.y), w = math.ceil(g.w), h = math.ceil(g.h) }) end
     for _i, o in ipairs(self.pins) do add(o, { x = floor(o.x - o.size / 2), y = floor(o.y - o.size / 2), w = o.size, h = o.size }) end
     for _i = 1, 40 do
         local x, y = WallMap.free(mine, others, self.W, self.H)
@@ -1718,7 +1773,7 @@ function Wall:_pictures(bb, r, only)
     if self.over then
         for _i, at in ipairs(self.wall.sheets) do
             local p, o = self:sheet(at.id), self:_rect(at.id)
-            if p and (not only or only == p) then self:_flat(bb, p, o.x, o.y, o.k, r) end
+            if p and o.w >= 1 and (not only or only == p) then self:_flat(bb, p, o.x, o.y, o.k, r) end
         end
         return
     end
@@ -2159,8 +2214,15 @@ function Wall:_icons()
             list[#list + 1] = { i = i, it = it, x = x, y = y, k = min(k, max(1, W / wall.cw)), icon = most < 8 and floor(most) or rung(min(base * k, most)), low = low }
         end
     end
+    local function under(o) -- nothing is drawn under a window that stands before the table
+        local a = o.icon / 2 + 1
+        for _i, g in ipairs(self.standing or {}) do
+            if o.x - a < g.x + g.w and g.x < o.x + a and o.y - a - (o.k > 0.8 and 0.16 * wall.ch * o.k or 0) < g.y + g.h and g.y < o.y + a then return true end
+        end
+    end
+    if self.standing then for _i, o in ipairs(list) do if under(o) then o.icon, o.k = 0, 0 end end end -- it looks for another place, as the smallest do
     self:_fill(list, base)
-    for n = #list, 1, -1 do if list[n].icon < 3 then table.remove(list, n) end end
+    for n = #list, 1, -1 do if list[n].icon < 3 or under(list[n]) then table.remove(list, n) end end
     self.drawn = list
     return list
 end
@@ -2192,6 +2254,7 @@ function Wall:_fill(list, base)
         local w, h = size(p)
         box(p.pin.x, p.pin.y, p.pin.x + w * p.pin.k, p.pin.y + h * p.pin.k)
     end end
+    for _i, g in ipairs(self.standing or {}) do box(g.x, g.y, g.x + g.w, g.y + g.h) end
     for _i, o in ipairs(self.corners or {}) do balls[#balls + 1] = o end
     local function to(b, x, y) return max(abs(x - b.x) - b.a, abs(y - b.y) - b.b) end
     local function room(x, y, own) -- half of the largest square around x, y that touches nothing
@@ -2390,7 +2453,7 @@ function Wall:_paint()
             local o = sheet and self:_rect(at.id) -- where its line stands, also where the table bends around the ball
             if o then x0, y0, x1, y1 = o.x, o.y, o.x + o.w, o.y + o.h - q * o.k end
             local icon = rung(0.55 * min(x1 - x0, y1 - y0))
-            self:_icon(p, it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon)
+            if x1 - x0 >= 8 then self:_icon(p, it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon) end
         end
     end
     for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" and at.id ~= "hole" then
@@ -2577,6 +2640,7 @@ end
 
 function Wall:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
+    self:around() -- docks may have moved the table itself
     if self.full and self:_paintFull(bb, x, y) then self.measured = nil return end
     if not self.over then self.measured = nil
     elseif not self.measured then
@@ -2781,7 +2845,7 @@ function Wall:_drop(p)
     local at = p.at
     p.at, self.carried = nil, nil
     if p.pin then
-        p.pin.x, p.pin.y = floor(at.x), floor(at.y)
+        p.pin.x, p.pin.y, p.pin.home = floor(at.x), floor(at.y), nil
         self:_apart(p)
     else
         local ds, dt = self.view.from(max(0, min(self.W - 1, at.x + w * at.k / 2)), max(0, min(self.H - 1, at.y + h * at.k / 2)))

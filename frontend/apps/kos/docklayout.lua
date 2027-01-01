@@ -303,6 +303,66 @@ function DockLayout.makeRoom(area, taken, want, gap, min)
     return table.remove(cells), cells
 end
 
+--- Pure: windows are fermions (masih, 2027-01-01): no two of them in the same place. `wants`: where each would like to be, the one that was put
+-- somewhere last comes first and keeps its place; the others go to the nearest free one, else all are pushed together (makeRoom). Returns their
+-- places; the last ones get none (false) when the area can't hold all. Nothing is remembered here: when one goes, the others are where they want
+-- to be again. line(r): optional, r on the lines of the grid.
+function DockLayout.settle(area, wants, gap, min, line)
+    line = line or function(r) return r end
+    local function fits(list)
+        for i, r in ipairs(list) do for j = 1, i - 1 do if not apart(r, list[j], 0) then return false end end end
+        return true
+    end
+    local out = {}
+    for i, want in ipairs(wants) do out[i] = line(DockLayout.fitFloat(area, want, want.min or min)) end
+    for n = #out, 1, -1 do
+        local all, placed, free = { unpack(out, 1, n) }, { out[1] }, true
+        if not fits(all) then
+            for i = 2, n do
+                local spot = free and DockLayout.freeSpot(area, placed, out[i], gap)
+                spot = spot and line(spot)
+                free = spot and true or false
+                for _, r in ipairs(placed) do free = free and apart(spot, r, 0) end
+                placed[i] = spot
+            end
+            if free then all = placed
+            else
+                local function lined(list)
+                    local l = {}
+                    for i, r in ipairs(list) do l[i] = line(r) end
+                    return fits(l) and l or fits(list) and list or nil
+                end
+                -- the others among themselves first, then all of them to one side; else an even grid, each in the cell nearest to it
+                local others, ok = { out[2] }, true
+                for i = 3, n do
+                    others[i - 1] = ok and DockLayout.freeSpot(area, others, out[i], gap)
+                    ok = others[i - 1] and true or false
+                end
+                local first, rest
+                if ok then first, rest = DockLayout.makeRoom(area, others, out[1], gap, min) end
+                all = first and lined{ first, unpack(rest) }
+                if not all then
+                    local cells, list = DockLayout.spread(area, n, gap, min, 1), {}
+                    for i = 1, n do
+                        local best, near
+                        for j, c in ipairs(cells) do
+                            local d = (c.x + c.w / 2 - out[i].x - out[i].w / 2) ^ 2 + (c.y + c.h / 2 - out[i].y - out[i].h / 2) ^ 2
+                            if not near or d < near then best, near = j, d end
+                        end
+                        list[i] = table.remove(cells, best)
+                    end
+                    all = lined(list)
+                end
+            end
+        end
+        if all then
+            for i = n + 1, #out do all[i] = false end
+            return all
+        end
+    end
+    return out
+end
+
 --- Pure: the parts of `r` that none of `covers` hides, as rectangles that don't overlap each other. Left to right in
 -- rows as long as the covers allow; {} when nothing is left.
 function DockLayout.visible(r, covers)

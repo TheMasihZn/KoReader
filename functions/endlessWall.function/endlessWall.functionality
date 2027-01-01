@@ -139,6 +139,11 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     is calculated once and kept as a file (numbers of 8 bytes, so it is the same to the last bit), with the shapes as its name. The table is
     painted once; the use of the processor, which is a difference between two looks, is measured 2.1 s later and seen at the next painting.
     Nothing runs before the first picture: programs wait as their icon or last picture until they are touched, other sheets wake one at a time.
+49. Programs are fermions: a program's window that opens, however it was opened, lies over nothing of the table. Every window that stands before the
+    table is a fixed shape, as what is pinned is; the lines bend around it, so the icons and programs move aside, and back when it closes. What is
+    pinned under a window goes to the nearest free place and returns. A program that filled the screen lies on the table meanwhile and fills it
+    again. A ball under a window is not drawn. An icon whose place a window still covers looks for another crossing (41); a program gets the largest
+    part of its place that is free, and is not drawn below a fiftieth of its size. Nothing is calculated again while the windows stand still.
 
 ## Rules
 

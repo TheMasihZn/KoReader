@@ -154,15 +154,14 @@ function Pane:_fitContent(border)
             h = h and Grid.up(h)
             if fresh then
                 h = math.min(h or area.h, area.h)
-                -- others made room for it there (Workspace:_pushAside): it stays in that place
-                self.float_want = (self.pushed or self.rescaled) and self.float_want and Fit.again(area, self.float_want, { w = w, h = h })
-                    or Fit.place(area, { w = w, h = h }, { gap = 0, any = true, n = fresh - 1, step = Quantum.rows(1) })
+                self.float_want = self.rescaled and self.float_want and Fit.again(area, self.float_want, { w = w, h = h })
+                    or Fit.place(area, { w = w, h = h }, { gap = 0, any = true, n = self.newcomer and 0 or fresh - 1, step = Quantum.rows(1) })
             else
                 self.float_want = Fit.again(area, self.float_want, { w = w, h = h or area.h })
             end
             self.fit_fresh, self.rescaled = nil, nil
             self.filled = (h or area.h) > area.h * Fit.SHARE and { h = area.h, want = self.float_want } or nil
-            self.rect = Geom:new(Grid.rect(DockLayout.fitFloat(area, self.float_want, 1), area.w, area.h))
+            if not self.settled then self.rect = Geom:new(Grid.rect(DockLayout.fitFloat(area, self.float_want, 1), area.w, area.h)) end -- its place was given (_settle)
             local room = self.rect.h - 2 * border - bar:getHeight()
             if self.placed and self.placed.needs then -- its last rows stand at the bottom: once more, in the height it got
                 content:free()
@@ -192,7 +191,7 @@ function Pane:_layout()
     local WindowContent = require("apps/kos/windowcontent")
     self.bar_low = require("apps/kos/windows").barAtBottom()
     local content, bar, content_h
-    if self.fit and self.place == "float" and self.workspace.maximized ~= self then
+    if self.fit and not self.squeezed and self.place == "float" and self.workspace.maximized ~= self then
         content, bar, content_h = self:_fitContent(border)
     end
     local rect = self.rect
@@ -272,9 +271,12 @@ end
 
 function Pane:refresh()
     if not self.rect then return end -- hidden since it was opened: laid out when shown
-    local was = self.rect
+    local was, wanted = self.rect, self.float_want
+    self.settled = require("apps/kos/windows").makesRoom() -- it stays where it is unless it needs another size: then the others make room
     self:_layout()
+    self.settled = nil
     if not self.workspace:isVisible(self) then return end
+    if self.place == "float" and self.fit and not self.squeezed and wanted and (wanted.w ~= self.float_want.w or wanted.h ~= self.float_want.h) then return self.workspace:relayout() end
     local now = self.rect
     local same = was.x == now.x and was.y == now.y and was.w == now.w and was.h == now.h
     if same then UIManager:setDirty(self, "ui", self.dimen) -- in its place: what lies below stays as it is (_installDirty)
@@ -490,9 +492,10 @@ end
 -- @return the Pane
 function Workspace:addPane(params, opts)
     opts = opts or {}
+    if opts.auto and opts.room == nil and not self.batch then opts.room = require("apps/kos/windows").makesRoom() end -- nobody chose a place over others
     if opts.room and (opts.place == "tile" or opts.place == "float") then require("apps/kos/windows").joinLayout() end
     local pane = opts.pane -- one that was closed before (Windows.restore)
-    if pane then pane.workspace, pane.rect, pane.was_full, pane.pushed = self, nil, nil, nil end
+    if pane then pane.workspace, pane.rect, pane.was_full = self, nil, nil end
     pane = pane or Pane:new{
         title = params.title,
         subtitle = params.subtitle,
@@ -527,8 +530,9 @@ function Workspace:addPane(params, opts)
     pane.fit_fresh = pane.fit and not opts.shares and #self.floats + 1 or nil
     self.maximized = opts.max and pane or nil
     self:_attach(pane, place, opts)
-    if opts.room and place == "float" then self:_pushAside(pane) end
+    pane.newcomer = opts.room and place == "float" or nil -- it takes a free place first, if there is one (_settle)
     pane.focus_before, self.focused = self.focused, pane
+    self:_first(pane)
     self:_moving(pane)
     self:show()
     -- "Dock left" on Home is a choice for next time as well.
@@ -567,37 +571,6 @@ function Workspace:_makeRoom(pane, place, opts)
     pane.float_want = opts.shares and DockLayout.fromShares(area, opts.shares)
         or { x = area.x + area.w - w, y = area.y + area.h - h, w = w, h = h }
     return "float", opts
-end
-
---- Moves the floating windows out of the way of a new one. They return when it closes, unless the user moved them.
-function Workspace:_pushAside(pane)
-    if self.maximized == pane then return end
-    local others, taken = {}, {}
-    for _, p in ipairs(self.floats) do
-        if p ~= pane and not p.off and p.float_want then
-            others[#others + 1] = p
-            taken[#taken + 1] = DockLayout.fitFloat(self:area(), p.float_want, p.fit and 1 or self.min_size)
-        end
-    end
-    if #others == 0 then return end
-    local new, places = DockLayout.makeRoom(self:area(), taken, pane.float_want, Size.line.thick, self.min_size)
-    if not new then return end
-    local area = self:area()
-    local function lines(r) return Grid.rect(r, area.w, area.h, true) end -- windows side by side meet on one line
-    pane.float_want, pane.pushed = lines(new), {}
-    for i, p in ipairs(others) do
-        if places[i] ~= taken[i] then
-            pane.pushed[#pane.pushed + 1] = { pane = p, from = p.float_want, to = lines(places[i]) }
-            p.float_want = pane.pushed[#pane.pushed].to
-        end
-    end
-end
-
-local function comeBack(pane)
-    for _, m in ipairs(pane.pushed or {}) do
-        if m.pane.float_want == m.to then m.pane.float_want = m.from end
-    end
-    pane.pushed = nil
 end
 
 --- Is the workspace the front window (dialogs and the keyboard above it don't count)?
@@ -783,7 +756,7 @@ end
 -- @param place "tile" | "float" | "left" | "right" | "bottom"
 function Workspace:placePane(pane, place, opts)
     if not self:_release(pane) then return end
-    if not self.batch then pane.was_full, pane.pushed = nil, nil end -- the user decides now
+    if not self.batch then pane.was_full = nil end -- the user decides now
     if place == "float" and pane.place ~= "float" then -- one tap on the float button brings it back there
         pane.float_from = self.maximized == pane and "max" or pane.place
     end
@@ -791,6 +764,7 @@ function Workspace:placePane(pane, place, opts)
     if place == "float" and opts and opts.want then pane.float_want = opts.want end
     self:_attach(pane, place, opts)
     self.focused = pane
+    self:_first(pane)
     self:show()
     self:_remember(pane)
 end
@@ -840,7 +814,7 @@ function Workspace:showPane(pane)
     else
         self:_openDock(pane.place, pane)
     end
-    if not was then self:_moving(pane) end
+    if not was then self:_moving(pane) self:_first(pane) end
     self.focused = pane
     self:show()
 end
@@ -941,7 +915,6 @@ function Workspace:closePane(pane, keep)
     if self.shown and pane.rect and self:isVisible(pane) then Motion.shut(pane.rect) end
     if self.maximized == pane then self.maximized = nil end
     if not self:_release(pane) then return end
-    comeBack(pane)
     require("apps/kos/windows").closeKeyboardOf(pane)
     require("apps/kos/windows").remove(pane)
     if not keep then
@@ -1314,6 +1287,7 @@ function Workspace:relayout()
     self.stripe_buttons = {}
     local solved = self:_solve()
     self.solved = solved
+    self:_unmix()
     local area = self:area()
     self._kbd_top = self:_keyboardTop()
     if self.maximized then
@@ -1340,14 +1314,16 @@ function Workspace:relayout()
                 horizontal = d.along == "x", rect = Geom:new(d.rect), parent_rect = area })
         end
         self:_layoutStripes()
+        local makes_room = require("apps/kos/windows").makesRoom()
         for _, p in ipairs(self.floats) do
             if not p.off then
                 local f = p.filled -- opened in little space, as above the keyboard, and nobody gave it a size since: measured anew
                 if f and area.h > f.h and p.float_want == f.want then p.filled, p.fit, p.fit_fresh, p._laid_key = nil, true, 1, nil end
-                p:setRect(Geom:new(Grid.rect(DockLayout.fitFloat(area, p.float_want, p.fit and 1 or self.min_size), area.w, area.h)))
+                if not makes_room or p.fit_fresh then p.squeezed = nil p:setRect(Geom:new(Grid.rect(DockLayout.fitFloat(area, p.float_want, p.fit and 1 or self.min_size), area.w, area.h))) end
                 table.insert(self, p)
             end
         end
+        if makes_room then self:_settle(Geom:new(solved.center)) end
     end
     self.covers_fullscreen = self.maximized ~= nil or self.root ~= nil
     self:_passEvents()
@@ -1364,7 +1340,106 @@ function Workspace:relayout()
     end
     self:_fitBelow()
     self:_announceArea()
+    self:_tableAround()
     self:dirty("ui")
+end
+
+--- This window was put somewhere last: it keeps its place, the others make room.
+function Workspace:_first(pane)
+    self.turn = (self.turn or 0) + 1
+    pane.turn = self.turn
+end
+
+--- Floating windows lie beside each other, never over each other (DockLayout.settle); what has no room leaves the screen until there is some.
+function Workspace:_settle(room)
+    local order, wants = {}, {}
+    for _, p in ipairs(self.floats) do if not p.off then order[#order + 1] = p end end
+    table.sort(order, function(a, b) return (a.turn or 0) > (b.turn or 0) end)
+    for i, p in ipairs(order) do
+        local w = p.float_want
+        wants[i] = { x = w.x, y = w.y, w = w.w, h = w.h, min = p.fit and 1 or nil }
+    end
+    local area = self:area()
+    local function line(r) return DockLayout.fitFloat(room, Grid.rect(r, area.w, area.h), 1) end
+    local function settle(list) return DockLayout.settle(room, list, Size.line.thick, self.min_size, line) end
+    local new = order[1]
+    if new and new.newcomer then -- where nobody has to move for it, nobody does
+        local taken = settle{ unpack(wants, 2) }
+        for i = #taken, 1, -1 do if not taken[i] then table.remove(taken, i) end end
+        local spot = #taken > 0 and DockLayout.freeSpot(room, taken, line(DockLayout.fitFloat(room, wants[1], wants[1].min or self.min_size)), 0)
+        if spot then
+            new.float_want = spot
+            wants[1] = { x = spot.x, y = spot.y, w = spot.w, h = spot.h, min = wants[1].min }
+        end
+        new.newcomer = nil
+    end
+    local places
+    for _ = 1, 3 do -- in another width a window may need another height
+        places = settle(wants)
+        local same = true
+        for i, p in ipairs(order) do
+            local r, w = places[i], wants[i]
+            if r then
+                local full = Grid.rect(DockLayout.fitFloat(room, w, w.min or self.min_size), area.w, area.h)
+                p.squeezed = (r.w < full.w or r.h < full.h) or nil
+                p.settled = true
+                p:setRect(Geom:new(r))
+                p.settled = nil
+                local now = p.float_want
+                if p.fit and not p.squeezed and (now.w ~= w.w or now.h ~= w.h) then wants[i], same = { x = now.x, y = now.y, w = now.w, h = now.h, min = 1 }, false end
+            end
+        end
+        if same then break end
+    end
+    for i, p in ipairs(order) do if not places[i] then removeFrom(self, p) end end
+    for i, p in ipairs(order) do if p.squeezed and p.fit and places[i] then -- what it lost in width it may have in height, where that is free
+        local r, want = places[i], p.float_want
+        local need = want.h
+        if r.w < want.w then
+            p.squeezed, p.settled, p._laid_key = nil, true, nil
+            p:setRect(Geom:new(r))
+            need, p.float_want, p.squeezed, p.settled = p.float_want.h, want, true, nil
+        end
+        local top, low = room.y, room.y + room.h
+        for j, o in ipairs(places) do if o and j ~= i and o.x < r.x + r.w - 0.5 and r.x < o.x + o.w - 0.5 then
+            if o.y + o.h <= r.y + 0.5 then top = math.max(top, o.y + o.h) elseif o.y >= r.y + r.h - 0.5 then low = math.min(low, o.y) end
+        end end
+        if need > r.h then
+            local y = math.max(top, r.y + r.h - need)
+            places[i] = { x = r.x, y = y, w = r.w, h = math.min(low, y + need) - y }
+        end
+        p._laid_key = nil
+        p:setRect(Geom:new(places[i]))
+    end end
+end
+
+--- In the centre and floating at the same time one would lie over the other: all become what the last one is.
+function Workspace:_unmix()
+    if self.maximized or not self.root or not require("apps/kos/windows").makesRoom() then return end
+    local floats, last = {}, nil
+    for _, p in ipairs(self.floats) do if not p.off then floats[#floats + 1] = p end end
+    if #floats == 0 then return end
+    local tiles = self:getPanes()
+    for _, list in ipairs{ tiles, floats } do for _, p in ipairs(list) do if not last or (p.turn or 0) > (last.turn or 0) then last = p end end end
+    if last.place == "float" then
+        for _, p in ipairs(tiles) do
+            local r = p.rect or self.solved.center
+            self:_release(p)
+            p.float_want, p.float_from, p.fit = { x = r.x, y = r.y, w = r.w, h = r.h }, "tile", nil
+            self:_attach(p, "float")
+        end
+    else
+        for _, p in ipairs(floats) do
+            self:_release(p)
+            if self:_roomForTile({}) then p.float_from = nil self:_attach(p, "tile", {}) else p.place = "tile" table.insert(self.hidden, p) end
+        end
+    end
+end
+
+--- The endless table goes around the windows that lie before it (apps/kos/wall.lua).
+function Workspace:_tableAround()
+    local Wall = package.loaded["apps/kos/wall"]
+    if Wall and Wall.current then Wall.current:around() end
 end
 
 function Workspace:_releaseKeyboard()
@@ -1416,6 +1491,7 @@ function Workspace:onCloseWidget()
     self:_cancelDrag()
     self:_fitBelow()
     self:_announceArea()
+    self:_tableAround()
     self:_releaseKeyboard()
     if self.spare then self.spare:free() self.spare = nil end
     if self._keep then -- hidden, not closed
@@ -1886,6 +1962,7 @@ function Workspace:_drop(pos)
         end
     elseif pane.place == "float" and self.maximized ~= pane then
         pane.float_want = DockLayout.fitFloat(self:area(), pane.float_want, pane.fit and 1 or self.min_size)
+        self:_first(pane)
         self:_remember(pane)
         self:relayout()
     elseif self.maximized == pane or self.docks[pane.place] then
@@ -1963,6 +2040,7 @@ function Workspace:_handleResizeGesture(ges)
     z.pane.float_want = Grid.rect(DockLayout.fitFloat(area, z.outline, self.min_size), area.w, area.h, true)
     z.pane.fit = nil -- a size of one's own
     self.focused = z.pane
+    self:_first(z.pane)
     self:relayout()
     self:_remember(z.pane)
     return true
@@ -2128,6 +2206,7 @@ function Workspace:threeFinger(phase, x, y, scale)
         self:relayout()
     elseif z.pane.place == "float" and self.maximized ~= z.pane then
         z.pane.float_want, z.pane.fit = Grid.rect(z.outline, self:area().w, self:area().h, true), nil
+        self:_first(z.pane)
         self:relayout()
         self:_remember(z.pane)
     elseif scale < 0.92 or moved then -- a window that filled its place becomes a floating one
