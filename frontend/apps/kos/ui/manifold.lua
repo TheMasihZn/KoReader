@@ -292,36 +292,126 @@ Soft.__index = Soft
 Manifold.STIFF = nil -- how much stiffer the sheet is below a shape; nil: as often as the screen has pixels, so less than a pixel's worth stays there
 Manifold.MESH = 120  -- parts of the width in which the sheet is computed
 
--- a x = b for the sheet; w and n are the stiffness of the links to the right and downwards, `fixed` says which places are held
+-- a x = b for the sheet; w and n are the stiffness of the links to the right and downwards, `fixed` says which places are held.
+-- The stress of far places travels on coarser sheets (four places are one, seven times over), so 30 rounds do what 600 did: this also runs
+-- where Lua is not compiled, and there every round counts (functions/touchGuard.function).
+local function coarser(f) -- f: { nx, ny, e, s, d }: links to the right and down, and what holds a place in all
+    local nx, ny = math.ceil(f.nx / 2), math.ceil(f.ny / 2)
+    local e, s, d = {}, {}, {}
+    for a = 1, nx * ny do e[a], s[a], d[a] = 0, 0, 0 end
+    local a = 0
+    for j = 0, f.ny - 1 do
+        local row, odd = math.floor(j / 2) * nx, j % 2 == 1
+        for i = 0, f.nx - 1 do
+            a = a + 1
+            local A = row + math.floor(i / 2) + 1
+            local right, down = f.e[a], f.s[a]
+            d[A] = d[A] + f.d[a]
+            if i % 2 == 1 then e[A] = e[A] + right else d[A] = d[A] - 2 * right end
+            if odd then s[A] = s[A] + down else d[A] = d[A] - 2 * down end
+        end
+    end
+    return { nx = nx, ny = ny, e = e, s = s, d = d, x = {}, r = {} }
+end
+
+-- x = about A^-1 r on sheet k: down the sheets and up again, the same both ways
+local function cycle(sheets, k, r, x)
+    local f, nxt = sheets[k], sheets[k + 1]
+    local nx, e, s, d = f.nx, f.e, f.s, f.d
+    local n = nx * f.ny
+    for a = 1, n do
+        local sum = r[a]
+        if a > 1 then sum = sum + e[a - 1] * x[a - 1] end
+        if a > nx then sum = sum + s[a - nx] * x[a - nx] end
+        x[a] = sum / d[a]
+    end
+    if nxt then
+        local R, X, cx = nxt.r, nxt.x, nxt.nx
+        for A = 1, cx * nxt.ny do R[A] = 0 end
+        local a = 0
+        for j = 0, f.ny - 1 do
+            local row = math.floor(j / 2) * cx + 1
+            for i = 0, nx - 1 do -- what is left after that first pass is only the pull from behind
+                a = a + 1
+                local left = 0
+                if i < nx - 1 then left = e[a] * x[a + 1] end
+                if a + nx <= n then left = left + s[a] * x[a + nx] end
+                local A = row + math.floor(i / 2)
+                R[A] = R[A] + left
+            end
+        end
+        cycle(sheets, k + 1, R, X)
+        a = 0
+        for j = 0, f.ny - 1 do
+            local row = math.floor(j / 2) * cx + 1
+            for i = 0, nx - 1 do a = a + 1 x[a] = x[a] + 1.6 * X[row + math.floor(i / 2)] end
+        end
+    end
+    for _ = 1, nxt and 1 or 8 do
+        if not nxt then
+            for a = 1, n do
+                local sum = r[a]
+                if a > 1 then sum = sum + e[a - 1] * x[a - 1] end
+                if a < n then sum = sum + e[a] * x[a + 1] end
+                if a > nx then sum = sum + s[a - nx] * x[a - nx] end
+                if a + nx <= n then sum = sum + s[a] * x[a + nx] end
+                x[a] = sum / d[a]
+            end
+        end
+        for a = n, 1, -1 do
+            local sum = r[a]
+            if a > 1 then sum = sum + e[a - 1] * x[a - 1] end
+            if a < n then sum = sum + e[a] * x[a + 1] end
+            if a > nx then sum = sum + s[a - nx] * x[a - nx] end
+            if a + nx <= n then sum = sum + s[a] * x[a + nx] end
+            x[a] = sum / d[a]
+        end
+    end
+end
+
 local function relax(u, east, south, fixed, nx, ny)
     local n = nx * ny
-    local r, p, Ap, diag = {}, {}, {}, {}
-    local function apply(x, out)
-        for i = 1, n do out[i] = 0 end
-        for j = 0, ny - 1 do for i = 1, nx do
-            local a = j * nx + i
-            if i < nx then local f = east[a] * (x[a] - x[a + 1]) out[a], out[a + 1] = out[a] + f, out[a + 1] - f end
-            if j < ny - 1 then local f = south[a] * (x[a] - x[a + nx]) out[a], out[a + nx] = out[a] + f, out[a + nx] - f end
-        end end
-        for i = 1, n do if fixed[i] then out[i] = 0 end end
-    end
-    for i = 1, n do diag[i] = 0 end
-    for j = 0, ny - 1 do for i = 1, nx do
+    local e, s, d, r = {}, {}, {}, {}
+    for a = 1, n do d[a], r[a] = 0, 0 end
+    for j = 0, ny - 1 do for i = 1, nx do -- links between free places; a held one only holds
         local a = j * nx + i
-        if i < nx then diag[a], diag[a + 1] = diag[a] + east[a], diag[a + 1] + east[a] end
-        if j < ny - 1 then diag[a], diag[a + nx] = diag[a] + south[a], diag[a + nx] + south[a] end
+        for q = 1, 2 do
+            local b, k = q == 1 and i < nx and a + 1 or q == 2 and j < ny - 1 and a + nx, q == 1 and east[a] or south[a]
+            local link = 0
+            if b then
+                local pull = k * (u[b] - u[a])
+                if not fixed[a] then d[a], r[a] = d[a] + k, r[a] + pull end
+                if not fixed[b] then d[b], r[b] = d[b] + k, r[b] - pull end
+                if not (fixed[a] or fixed[b]) then link = k end
+            end
+            if q == 1 then e[a] = link else s[a] = link end
+        end
     end end
-    apply(u, r)
+    for a = 1, n do if fixed[a] then d[a] = 1 end end
+    local sheets = { { nx = nx, ny = ny, e = e, s = s, d = d } }
+    while #sheets < 8 and sheets[#sheets].nx * sheets[#sheets].ny > 24 do sheets[#sheets + 1] = coarser(sheets[#sheets]) end
+    local z, p, Ap = {}, {}, {}
+    cycle(sheets, 1, r, z)
     local rz = 0
-    for i = 1, n do r[i] = -r[i] p[i] = r[i] / diag[i] rz = rz + r[i] * p[i] end
+    for a = 1, n do p[a] = z[a] rz = rz + r[a] * z[a] end
     local first, steps = rz, 0
-    while rz > 1e-16 * first and rz > 1e-20 and steps < 4000 do
-        apply(p, Ap)
+    while rz > 1e-14 * first and rz > 1e-20 and steps < 400 do
         local pAp = 0
-        for i = 1, n do pAp = pAp + p[i] * Ap[i] end
-        local a, new = rz / pAp, 0
-        for i = 1, n do u[i], r[i] = u[i] + a * p[i], r[i] - a * Ap[i] new = new + r[i] * r[i] / diag[i] end
-        for i = 1, n do p[i] = r[i] / diag[i] + new / rz * p[i] end
+        for a = 1, n do
+            local sum = d[a] * p[a]
+            if a > 1 then sum = sum - e[a - 1] * p[a - 1] end
+            if a < n then sum = sum - e[a] * p[a + 1] end
+            if a > nx then sum = sum - s[a - nx] * p[a - nx] end
+            if a + nx <= n then sum = sum - s[a] * p[a + nx] end
+            Ap[a] = sum
+            pAp = pAp + p[a] * sum
+        end
+        local k, new = rz / pAp, 0
+        for a = 1, n do u[a], r[a] = u[a] + k * p[a], r[a] - k * Ap[a] end
+        cycle(sheets, 1, r, z)
+        for a = 1, n do new = new + r[a] * z[a] end
+        k = new / rz
+        for a = 1, n do p[a] = z[a] + k * p[a] end
         rz, steps = new, steps + 1
     end
     return steps

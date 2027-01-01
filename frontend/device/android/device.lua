@@ -239,6 +239,7 @@ end
 
 -- Android is answered while UniOS computes (touchguard.lua). Work of more than 3 s is written down with the window that was in front.
 function Device:_installTouchGuard(framebuffer)
+    if lfs.attributes(require("datastorage"):getDataDir() .. "/noTouchGuard", "mode") then return end -- an empty file switches it off
     local Guard = require("device/android/touchguard")
     local ok, why = Guard.install(android, require("ffi/input_android"), framebuffer)
     if not ok then return logger.warn("TouchGuard:", why) end
