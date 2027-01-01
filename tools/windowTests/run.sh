@@ -66,6 +66,7 @@ LUA
         fi
         (cd "$RUN" && HOME="$home" KO_MULTIUSER=1 EMULATE_READER_W=$w EMULATE_READER_H=$h EMULATE_READER_DPI=$dpi \
             timeout ${LIMIT:-240} ./luajit reader.lua "$OUT/empty" >"$OUT/$tag.log" 2>&1)
+        [ $? != 124 ] || echo "$test ${w}x$h: LIMIT (${LIMIT:-240} s) was over and closed every window; what failed last comes from that"
         [ -z "$standin" ] || kill "$standin"
         grep -a "DRIVE FAIL\|DRIVE ERROR\|luajit:" "$OUT/$tag.log"
         result=$(grep -a -o "[0-9]* checks, [0-9]* failed" "$OUT/$tag.log")
