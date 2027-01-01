@@ -37,6 +37,7 @@ local DataStorage = require("datastorage")
 local Device = require("device")
 local Geom = require("ui/geometry")
 local QCore = require("apps/kos/qcore")
+local Seen = require("apps/kos/ui/seen")
 local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
 local lfs = require("libs/libkoreader-lfs")
@@ -378,13 +379,18 @@ function Own:_picture(p, stride, w, h, kind, inverse)
     if not p then return end
     self.bb = QCore.picture(p, stride, w, h, kind)
     self.bb:setInverse(inverse)
-    self.w, self.h = w, h
+    self.w, self.h, self.once = w, h, nil -- a new page has to be painted once, also where nobody sees it
 end
 
 --- One round of its main loop. The next one comes by itself when something is due there.
 function Own:turn()
     if self.ended or self.busy or self.starting then return end
     if self.timer then UIManager:unschedule(self.timer) end
+    self.asleep = self.slept or self.once and not Seen.screen(self) or nil
+    if self.asleep then -- it paints nothing until it is seen; what it was told to do goes on
+        self.seen_again = self.seen_again or function() self:turn() end
+        Seen.waitFor(function() return Seen.screen(self) end, self.seen_again)
+    end
     local errors = self.errors
     local d, wait = self:ask("turn", self.asleep)
     if self.errors == errors then self.again = nil
@@ -392,13 +398,14 @@ function Own:turn()
         self.again, wait = (self.again or 0) + 1, 0.5
     end
     if d then
+        self.once = true
         self.damage = self.damage and { x = math.min(d.x, self.damage.x), y = math.min(d.y, self.damage.y), x2 = math.max(d.x2, self.damage.x2),
             y2 = math.max(d.y2, self.damage.y2) } or d
         self:_show()
     end
     if wait then
         self.timer = self.timer or function() self:turn() end
-        UIManager:scheduleIn(math.max(self.asleep and 1 or 0.01, wait), self.timer)
+        UIManager:scheduleIn(math.max(0.01, wait), self.timer)
     end
 end
 
@@ -476,8 +483,8 @@ function Own:intent(i)
 end
 
 function Own:sleep(yes)
-    if self.asleep == yes then return end
-    self.asleep = yes
+    if self.slept == yes then return end
+    self.slept = yes
     self:turn()
 end
 

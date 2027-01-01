@@ -63,6 +63,7 @@ local LatexArt = require("apps/kos/latexart")
 local TextWidget = require("ui/widget/textwidget")
 local TimeBar = require("apps/kos/ui/timebar")
 local Own = require("apps/kos/ui/own")
+local Seen = require("apps/kos/ui/seen")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local time = require("ui/time")
@@ -118,20 +119,16 @@ end
 
 --- Can anybody see the window, and does a part of it (Geom) lie in it?
 local function seen(window, part)
-    local stack, base = UIManager._window_stack, window.workspace or window
-    local here = false
-    for i = 1, #stack do here = here or stack[i].widget == base end
-    if not here then return true end -- it is shown by somebody else, such as another system
-    for i = #stack, 1, -1 do
-        local w = stack[i].widget
-        if w == base then
-            if base ~= window and not base:isVisible(window) then return false end
-            local room = window.rect and Geom:new{ x = stack[i].x + window.rect.x, y = stack[i].y + window.rect.y, w = window.rect.w, h = window.rect.h }
+    if not Seen.now(window) then return false end
+    local base = window.workspace or window
+    for _i, e in ipairs(UIManager._window_stack) do
+        if e.widget == base then
+            local room = window.rect and Geom:new{ x = e.x + window.rect.x, y = e.y + window.rect.y, w = window.rect.w, h = window.rect.h }
                 or Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
             return true, part and room:contains(part)
         end
-        if w.covers_fullscreen then return false end
     end
+    return true -- it is shown by somebody else, such as another system
 end
 
 function SimWindow.open(o)
@@ -333,6 +330,7 @@ function SimWindow.open(o)
         if not visible or bar and bar.at or state.goal then -- nobody sees it, or a finger is on the time: it stands
             if not visible and o.played then forward(frame) end -- what sounds goes on
             clock:stand()
+            if not visible and not o.played then return Seen.wait(window, tick) end
             return UIManager:scheduleIn(visible and 0.1 or 0.5, tick)
         end
         local n, part = clock:next()
@@ -351,6 +349,7 @@ function SimWindow.open(o)
         if o.played and on ~= state.playing then pcall(o.played, state.sim, on) end
         state.playing, state.goal = on, nil
         UIManager:unschedule(tick)
+        Seen.forget(tick)
         UIManager:unschedule(painted)
         clock:stand()
         if on then UIManager:scheduleIn(0.05, tick) end

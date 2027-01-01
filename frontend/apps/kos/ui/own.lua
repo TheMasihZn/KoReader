@@ -12,6 +12,7 @@ until something over the window moves, changes its size or says that it has chan
     Own.able(window)                    can it be painted alone? Not when it is see-through, being moved, or a blueprint
     Own.paint(window, part, paint)      paints a part (Geom, on the screen) with paint(bb) and shows it: at once, or with the next picture when the
                                         shape isn't known yet. false: it can't be done, paint the window the usual way
+    Own.covered(window)                 is nothing of it seen, as far as that is known without painting?
     Own.changed(widget, region)         UIManager:setDirty says so: the kept shapes may be wrong
     Own.before(um), Own.pass(um, …)     UIManager:_repaint: takes out what is painted alone; paints it
 
@@ -185,6 +186,40 @@ end
 local function filled(byte) return setmetatable({}, { __index = function(t, n) t[n] = byte:rep(n) return t[n] end }) end
 local NOTHING, ALL = filled("\0"), filled("\255") -- so many bytes of a part that nobody has painted, black and white
 
+--- Does one window over it cover it whole, without asking for a shape? At round corners something can be seen.
+local function buried(list, room)
+    for _i, o in ipairs(list) do
+        local pane, r, ws = o[1], o[4], o[5]
+        if ws and ws.maximized ~= pane and pane.place == "float" then
+            local e = require("apps/kos/ui/quantum").scale(8)
+            if (pane.opacity or 1) == 1 and room.x >= r.x + e and room.y >= r.y + e and room.x + room.w <= r.x + r.w - e and room.y + room.h <= r.y + r.h - e then return true end
+        elseif ws and r:contains(room) then return true end
+    end
+    return false
+end
+
+--- Can nothing of `part` be seen, by the kept shape?
+local function shut(c, part)
+    for _i, f in ipairs(c.free) do
+        if f[1] < part.x + part.w and f[2] < part.y + part.h and f[1] + f[3] > part.x and f[2] + f[4] > part.y then return false end
+    end
+    for _i, d in ipairs(c.soft) do
+        if d[1] >= part.x and d[2] >= part.y and d[1] < part.x + part.w and d[2] < part.y + part.h then return false end
+    end
+    return true
+end
+
+function Own.covered(w)
+    if not Own.able(w) then return false end -- the keyboard shows it, or it is being moved
+    local list, room = over(w)
+    if not list then return true end
+    if room.w <= 0 or room.h <= 0 then return true end
+    if #list == 0 then return false end
+    if buried(list, room) then return true end
+    local c = kept(w, list, room)
+    return c ~= nil and shut(c, room)
+end
+
 --- Asks what lies over the window for its shape. c.free: rectangles where nothing is; c.soft: single places that something shines through.
 local function shape(w, list, room)
     local bb = Screen.bb
@@ -295,6 +330,9 @@ local function paintAlone(w, part, paint, may_ask)
     if not list then return "hidden" end
     part = part and inside(part):intersect(room) or room
     if part.w <= 0 or part.h <= 0 then return "hidden" end
+    if buried(list, room) then return "hidden" end
+    local c = #list > 0 and kept(w, list, room)
+    if c and shut(c, part) then return "hidden" end
     local bb = Screen.bb
     local dark = require("apps/kos/ui/motion").darkness(workspace(w) or w)
     local lifted = keepers(part)
@@ -311,10 +349,10 @@ local function paintAlone(w, part, paint, may_ask)
         lay()
         return "painted", part
     end
-    local c = kept(w, list, room)
     if not c then
         if not may_ask then return "ask", part end
         c = shape(w, list, room)
+        if shut(c, part) then return "hidden" end
     end
     lift()
     local s = scratch(bb)

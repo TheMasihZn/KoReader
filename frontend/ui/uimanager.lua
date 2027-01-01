@@ -1495,6 +1495,7 @@ function UIManager:_repaint()
 
     self._refresh_stack = {}
     self.refresh_counted = false
+    if dirty then require("apps/kos/ui/seen").check() end -- UniOS: what was covered may be seen now
 end
 
 --- Explicitly drain the paint & refresh queues *now*, instead of waiting for the next UI tick.

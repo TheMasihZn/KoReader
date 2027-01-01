@@ -245,7 +245,7 @@ function App:build(width, height)
     return wrap
 end
 
-function App:redraw() if self.win then UIManager:setDirty(self.win, "fast") end end
+function App:redraw() if self.win and require("apps/kos/ui/seen").now(self.win) then UIManager:setDirty(self.win, "fast") end end
 
 ---------------------------------------------------------------- recording
 
