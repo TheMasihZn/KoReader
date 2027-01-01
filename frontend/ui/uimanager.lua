@@ -12,6 +12,7 @@ local util = require("util")
 local time = require("ui/time")
 local _ = require("gettext")
 local Own = require("apps/kos/ui/own")
+local Kept = require("apps/kos/ui/kept")
 local Input = Device.input
 local Screen = Device.screen
 
@@ -256,7 +257,8 @@ function UIManager:show(widget, refreshtype, refreshregion, x, y, refreshdither)
         end
     end
     -- and schedule it to be painted
-    self:setDirty(widget, refreshtype, refreshregion, refreshdither)
+    local picture = widget.covers_fullscreen and Kept.has(widget) and "behind" -- UniOS: a page that comes back shows its last picture (apps/kos/ui/kept.lua)
+    self:setDirty(widget, refreshtype, refreshregion, refreshdither, picture)
     require("apps/kos/informative").shown(widget) -- UniOS
     -- tell the widget that it is shown now
     widget:handleEvent(Event:new("Show"))
@@ -300,7 +302,9 @@ function UIManager:close(widget, refreshtype, refreshregion, refreshdither)
     -- First notify the closed widget to save its settings...
     widget:handleEvent(Event:new("FlushSettings"))
     -- ...and notify it that it ought to be gone now.
+    Kept.closing = true -- UniOS: what it asks to refresh now is where it stood, no change of the page below
     widget:handleEvent(Event:new("CloseWidget"))
+    Kept.closing = nil
     -- Make sure it's disabled by default and check if there are any widgets that want it disabled or enabled.
     Input.disable_double_tap = true
     Input.allow_concurrent_taps = false
@@ -352,7 +356,9 @@ function UIManager:close(widget, refreshtype, refreshregion, refreshdither)
     if dirty and not widget.invisible and not widget.in_line then -- UniOS: in_line = nothing lay over the page (apps/kos/statusline.lua)
         -- schedule the remaining visible (i.e., uncovered) widgets to be painted
         for i = start_idx, #self._window_stack do
-            self:setDirty(self._window_stack[i].widget)
+            local w = self._window_stack[i].widget
+            local picture = not self._dirty[w] and ((widget.covers_fullscreen or widget.allPanes) and Kept.has(w) and "behind" or Kept.show(w) and "uncovered") -- UniOS: it only comes into sight
+            self:setDirty(w, nil, nil, nil, picture or nil)
         end
         self:_refresh(refreshtype, refreshregion, refreshdither)
     end
@@ -659,9 +665,15 @@ UIManager:setDirty(self.widget, function() return "ui", self.someelement.dimen e
 @param refreshregion a rectangle @{ui.geometry.Geom|Geom} object (optional, omitting it means the region will cover the full screen)
 @bool refreshdither `true` if widget requires dithering (optional)
 ]]
-function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither)
+function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither, uncovered)
     local widget_name
     Own.changed(widget, refreshregion)
+    if not uncovered then
+        if widget and widget ~= "all" and Kept.wait(self, widget, type(refreshtype) ~= "function" and refreshregion or nil) then
+            return self:_refresh("ui")
+        end
+        if not Own.quiet() then Kept.told(self, widget, type(refreshtype) ~= "function" and refreshregion or nil) end
+    end
     if widget then
         widget_name = widget.name or widget.id or tostring(widget)
         if widget == "all" then
@@ -697,7 +709,8 @@ function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither)
                 end
 
                 if w == widget then
-                    self._dirty[widget] = true
+                    local was = self._dirty[widget]
+                    self._dirty[widget] = not uncovered or was == true or was == "behind" and was or uncovered
 
                     -- We've got a match, now check if it's translucent...
                     handle_alpha = (widget.alpha and type(widget.alpha) == "number" and widget.alpha < 1 and widget.alpha > 0)
@@ -1159,6 +1172,7 @@ function UIManager:_checkTasks()
             -- NOTE: Said task's action might modify _task_queue.
             --       To avoid race conditions and catch new upcoming tasks during this call,
             --       we repeatedly check the head of the queue (c.f., #1758).
+            if self.begins then self.begins(task.action) end
             if task.action_in then -- UniOS: it belongs to a window on another system (apps/kos/hostscreen.lua)
                 task.action_in:run(task.action, unpack(task.args, 1, task.args.n))
             else
@@ -1413,7 +1427,7 @@ function UIManager:_repaint()
             --       or because something below them was (it's nil).
             -- The last argument: was something below it painted in this round? (the taskbar redraws only what moves)
             self._painting = widget -- whose error it is (errorinbox.koplugin)
-            widget:paintTo(Screen.bb, window.x, window.y, self._dirty[widget], dirty)
+            Kept.paint(self, widget, Screen.bb, window.x, window.y, self._dirty[widget], dirty)
 
             -- and remove from list after painting
             self._dirty[widget] = nil
@@ -1647,6 +1661,7 @@ function UIManager:handleInput()
             end
         end
 
+        if self.begins then self.begins("painting") end
         self:_repaint()
         self:_spent("painting")
         late = self._task_queue_dirty and time.now() - started > self.LOOP_LIMIT
@@ -1707,6 +1722,8 @@ function UIManager:handleInput()
         end
         -- Handle the full batch of events
         for __, ev in ipairs(input_events) do
+            if self.begins then self.begins("touch or key") end
+            Kept.touched(self)
             self:handleInputEvent(ev)
             self:_spent("touch or key")
         end

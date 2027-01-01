@@ -33,6 +33,8 @@ local quiet = false
 
 local function ui() UIManager = UIManager or require("ui/uimanager") return UIManager end
 
+local function Kept() return require("apps/kos/ui/kept") end
+
 local function workspace(w) return rawget(w, "workspace") or nil end
 
 local BYTES = { [BB.TYPE_BB8] = 1, [BB.TYPE_BBRGB32] = 4 }
@@ -304,6 +306,7 @@ end
 function Own.paint(w, part, paint)
     if not Own.able(w, part) then return false end
     local um = ui()
+    Kept().outdate(workspace(w) or w, part or roomOf(w)) -- its picture doesn't have this
     Screen:beforePaint()
     local how, seen = alone(w, part, paint)
     if how == "hidden" then return true end
@@ -316,6 +319,8 @@ function Own.paint(w, part, paint)
     Own.quietly(um.setDirty, um, nil, "ui", seen)
     return true
 end
+
+function Own.quiet() return quiet end
 
 function Own.changed(widget, region)
     if quiet or not next(covers) then return end
@@ -371,7 +376,10 @@ function Own.pass(um, waiting, first)
         um._painting = w
         Screen:beforePaint()
         local how = alone(w, key.part, key.paint or function(bb, X, Y)
-            if ws then paintPane(ws, w, bb, X, Y) else w:paintTo(bb, X, Y, true, false) end
+            if ws then
+                paintPane(ws, w, bb, X, Y)
+                Kept().outdate(ws, key.part or roomOf(w))
+            else Kept().paint(um, w, bb, X, Y, um._dirty[w], false) end
         end, true)
         if how == "painted" then
             painted = true

@@ -10,18 +10,19 @@ local run = os.getenv("KO_RUN")
 if run then package.path = package.path .. ";" .. run .. "/?.lua" require("ffi/posix_h") require("ffi/linux_input_h") else ffi.cdef("enum { CLOCK_MONOTONIC = 1 };") end
 ffi.cdef[[
 typedef struct AInputEvent AInputEvent;
-struct android_app { char a[96]; void *inputQueue; uint64_t mutex[8]; int destroyRequested; };
+struct android_app { char a[96]; void *inputQueue; uint64_t mutex[8]; int destroyRequested; void *window; };
 enum { LOOPER_ID_MAIN = 1, LOOPER_ID_INPUT = 2, AINPUT_EVENT_TYPE_KEY = 1, AINPUT_EVENT_TYPE_MOTION = 2 };
 void t_event(int, int, int); void t_command(int); double t_worst(void); int t_waiting(void); int t_commands(void);
 int AInputQueue_getEvent(void *, AInputEvent **); int AInputEvent_getType(void *); float AMotionEvent_getX(void *, size_t); int AKeyEvent_getKeyCode(void *);
 void AInputQueue_finishEvent(void *, void *, int);
 int8_t android_app_read_cmd(void *); void android_app_pre_exec_cmd(void *, int8_t); void android_app_post_exec_cmd(void *, int8_t);
-int usleep(unsigned);
+int usleep(unsigned); int t_posted(void); uint32_t t_pixel(int, int);
 ]]
 local lib = ffi.load(so)
 local room = ffi.new("struct android_app[1]")
 local app = ffi.cast("struct android_app *", room)
 app.inputQueue = ffi.cast("void *", 1)
+app.window = ffi.cast("void *", 1)
 local android = { app = app, lib = setmetatable({ ALooper_pollOnce = function() return 2 end }, { __index = function(_, k) return lib[k] end }), glue = lib }
 local got = {}
 -- a small copy of what ffi/input_android.lua does
@@ -70,6 +71,30 @@ busy(2.5)
 check(lib.t_waiting() == 0, "a flood is taken too")
 input.waitForEvent(0, 0)
 check(#got == 2048 and got[2048] == "t3005", "the last place is the newest one: " .. #got .. " " .. tostring(got[2048]))
+-- the bar: only while UniOS is busy, with what is known about the length, and UniOS's own picture afterwards
+check(lib.t_posted() == 0, "no bar without its pieces")
+local pieces, px, pw = ffi.new("uint32_t[?]", 30 * 8), {}, {}
+for i = 1, 14 do px[i], pw[i] = (i - 1) * 2, 2 for y = 0, 7 do pieces[y * 30 + px[i]], pieces[y * 30 + px[i] + 1] = 100 + i, i == 14 and 999 or 100 + i end end
+Guard.bar{ x = 10, y = 50, w = 100, h = 8, stride = 30, pieces = pieces, px = px, pw = pw }
+input.waitForEvent(0, 0)
+Guard.expect(10000)
+busy(2.4)
+local times = lib.t_posted()
+check(times >= 2 and times <= 8, "painted when something changes, at most four times a second: " .. times)
+local function at(x) return tonumber(lib.t_pixel(x, 50)) end
+check(at(10) == 111 and at(12) == 103 and at(14) == 112 and at(16) == 113 and at(18) == 102 and at(20) == 101, "Working 2 s / 10 s")
+check(tonumber(lib.t_pixel(20, 57)) == 999 and tonumber(lib.t_pixel(60, 57)) == 114, "about a fifth of the line is filled")
+check(tonumber(lib.t_pixel(0, 0)) == 112, "a new window gets the ground")
+Guard.progress(0.5)
+busy(0.5)
+check(tonumber(lib.t_pixel(58, 57)) == 999 and tonumber(lib.t_pixel(62, 57)) == 114, "who knows its progress says so")
+input.waitForEvent(0, 0) lib.t_posted()
+busy(0.6)
+check(lib.t_posted() == 0, "none for short work")
+input.waitForEvent(0, 0)
+package.loaded["ui/uimanager"] = { }
+local read = require("device/android/workbar").read("2027-01-01 10:00:00\t13.0\t2\tHome\tpainting 12.5\n2027-01-01 10:01:00\t4.0\t0\tHome\tplugins/a.lua:30 3.9\n2027-01-01 10:02:00\t9.0\t2\tHome\tpainting 8.5\nold line\t4.0\t2\tHome\n")
+check(read.painting == 8500 and read["plugins/a.lua:30"] == 3900, "how long it took the last time")
 -- at rest the thread sleeps: no processor time while UniOS waits
 local wait = android.lib.ALooper_pollOnce
 rawset(android.lib, "ALooper_pollOnce", function() ffi.C.usleep(600000) local c = os.clock() ffi.C.usleep(1500000) check(os.clock() - c < 0.002, "asleep while UniOS waits: " .. os.clock() - c) return 2 end)

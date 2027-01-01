@@ -595,7 +595,7 @@ local function prepareStage(um)
         local stack = um._window_stack
         local first = 1
         for i = #stack, 1, -1 do if stack[i].widget.covers_fullscreen then first = i break end end
-        if stack[first] then um:setDirty(stack[first].widget, "ui") end
+        if stack[first] then um:setDirty(stack[first].widget, "ui", nil, nil, "uncovered") end -- only uncovered, its kept picture will do
     elseif clean and at then
         local stack = um._window_stack
         local first, below = 1, false
@@ -607,7 +607,7 @@ local function prepareStage(um)
             if kept.clean:getWidth() == bb:getWidth() and kept.clean:getHeight() == bb:getHeight() then
                 blit(bb, kept.clean, { x = 0, y = 0, w = bb:getWidth(), h = bb:getHeight() })
             end
-            if first < at then um._dirty[stack[first].widget] = true end
+            if first < at then um._dirty[stack[first].widget] = um._dirty[stack[first].widget] or "uncovered" end
         end
     end
     if top and not rawget(top, "_staged_paint") then
@@ -625,7 +625,7 @@ local function prepareStage(um)
                 if marks and marks.h > 0 and not (Taskbar and Taskbar.hosted) then
                     Sky.shade(full, marks.x, marks.y, marks.w, marks.h, Motion.DIM)
                 end
-                um:setDirty(nil, "ui")
+                um:setDirty(nil, "ui", nil, nil, true) -- darker, not changed
             end
             return paint(self, bb, x, y, dirty, below)
         end

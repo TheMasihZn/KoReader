@@ -20,6 +20,8 @@ typedef struct {
     uint64_t lock[16], bell[16];
     int32_t waiting, asleep, stop, n, lost, max;
     int64_t since;
+    int32_t on, x, y, w, h, drawn, expect, part, stride, px[14], pw[14];
+    uint32_t *pieces;
     UniosTouch list[2048];
 } UniosGuard;
 int uniosLock(void *) __asm__("pthread_mutex_lock");
@@ -60,6 +62,9 @@ int32_t AKeyEvent_getRepeatCount(const void *);
 int8_t android_app_read_cmd(void *);
 void android_app_pre_exec_cmd(void *, int8_t);
 void android_app_post_exec_cmd(void *, int8_t);
+typedef struct { int32_t width, height, stride, format; uint32_t *bits; uint32_t rest[6]; } UniosWindow;
+int32_t ANativeWindow_lock(void *, UniosWindow *, int32_t *);
+int32_t ANativeWindow_unlockAndPost(void *);
 ]]
 local C = ffi.C
 -- volume and media keys are Android's while nobody looks
@@ -72,7 +77,8 @@ return function(text)
         return ffi.cast(kind, ffi.cast("uintptr_t", ffi.cast("uint64_t", tonumber(high)) * 4294967296ULL + tonumber(low)))
     end
     local S, app, queue, mutex, ends = at(1, "UniosGuard *"), at(2, "void *"), at(3, "void **"), at(4, "void *"), at(5, "int *")
-    local lib, glue = a[6] == "-" and C or ffi.load(a[6]), a[7] == "-" and C or ffi.load(a[7])
+    local window = at(6, "void **")
+    local lib, glue = ffi.load(a[7]), ffi.load(a[8])
     local event, t = ffi.new("void *[1]"), ffi.new("int64_t[2]")
     local function now() C.uniosClock(1, t) return tonumber(t[0]) * 1000 + tonumber(t[1]) / 1e6 end
     local function slot()
@@ -130,6 +136,43 @@ return function(text)
         end
         C.uniosUnlock(mutex)
     end
+    -- The bar: how long UniOS is busy and how far it is. Only this thread can show it then. The pieces (text, digits, colours) were
+    -- painted by UniOS beforehand (workbar.lua): 0 to 9 the digits, 10 the words, 11 "s", 12 "/", 13 two pixels: line, line filled.
+    local buffer, rect, shown = ffi.new("UniosWindow[1]"), ffi.new("int32_t[4]"), nil
+    local function bar(busy)
+        if S.on == 0 or window[0] == nil then return end
+        local part = S.part >= 0 and S.part / 1000 or S.expect > 0 and math.min(0.95, busy / S.expect) or 0
+        local filled, seconds = math.floor(S.w * part), math.floor(busy / 1000)
+        local now_shown = seconds * 10000 + filled
+        if now_shown == shown and S.drawn == 1 then return end
+        rect[0], rect[1], rect[2], rect[3] = S.x, S.y, S.x + S.w, S.y + S.h
+        if lib.ANativeWindow_lock(window[0], buffer, rect) < 0 then return end
+        local b = buffer[0]
+        if (b.format == 1 or b.format == 2) and S.x + S.w <= b.width and S.y + S.h <= b.height then
+            local line, back = S.pieces + S.px[13], S.pieces[S.px[11]]
+            -- Android gives the former picture back only where nothing else is asked for; a new window has none
+            local x0, y0, x1, y1 = S.x, S.y, S.x + S.w, S.y + S.h
+            if rect[0] < x0 or rect[1] < y0 or rect[2] > x1 or rect[3] > y1 then x0, y0, x1, y1 = 0, 0, b.width, b.height end
+            local first = b.bits + y0 * b.stride + x0
+            for x = 0, x1 - x0 - 1 do first[x] = back end
+            for y = y0 + 1, y1 - 1 do ffi.copy(b.bits + y * b.stride + x0, first, (x1 - x0) * 4) end
+            local x = S.x
+            local function put(i)
+                local w = math.min(S.pw[i], S.x + S.w - x)
+                for y = 0, S.h - 1 do ffi.copy(b.bits + (S.y + y) * b.stride + x, S.pieces + y * S.stride + S.px[i], w * 4) end
+                x = x + w
+            end
+            local function number(n) for d in ("%d"):format(n):gmatch("%d") do put(tonumber(d)) end put(11) end
+            put(10) number(seconds)
+            if S.expect > 0 then put(12) number(math.ceil(math.max(S.expect, busy) / 1000)) end
+            for y = S.y + S.h - math.max(2, math.floor(S.h / 8)), S.y + S.h - 1 do
+                local row = b.bits + y * b.stride + S.x
+                for i = 0, S.w - 1 do row[i] = line[i < filled and 1 or 0] end
+            end
+        end
+        lib.ANativeWindow_unlockAndPost(window[0])
+        S.drawn, shown = 1, now_shown
+    end
     local function run()
         C.uniosLock(S.lock)
         while S.stop == 0 and ends[0] == 0 do
@@ -141,7 +184,8 @@ return function(text)
             C.uniosUnlock(S.lock)
             C.uniosSleep(250000)
             C.uniosLock(S.lock)
-            if S.stop == 0 and S.waiting == 0 and now() - tonumber(S.since) > ]=] .. Guard.AFTER .. [=[ then serve() end
+            local busy = now() - tonumber(S.since)
+            if S.stop == 0 and S.waiting == 0 and busy > ]=] .. Guard.AFTER .. [=[ then serve() bar(busy) end
         end
         C.uniosUnlock(S.lock)
     end
@@ -217,7 +261,7 @@ end
 function Guard.install(android, input, framebuffer, libs)
     if S or not android.app then return nil, "already there, or no window" end
     local ok, why = pcall(function()
-        ffi.cdef(SHARED .. [[ int uniosThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); void *uniosKeep(size_t, size_t) __asm__("calloc"); ]])
+        ffi.cdef(SHARED .. [[ int uniosThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); void *uniosKeep(size_t, size_t) __asm__("calloc"); void uniosDrop(void *) __asm__("free"); ]])
         local QCore = require("apps/kos/qcore")
         local other = assert(QCore.inner(function() return "" end))
         assert(other:load("return (function() " .. THREAD .. " end)()(...)", "touchguard"))
@@ -225,7 +269,7 @@ function Guard.install(android, input, framebuffer, libs)
         local app = android.app
         local s = ffi.cast("UniosGuard *", C.uniosKeep(1, ffi.sizeof("UniosGuard"))) -- zeros are an open lock; never given back
         assert(s ~= nil, "no memory")
-        s.max, s.since = 2048, now()
+        s.max, s.since, s.part = 2048, now(), -1
         local function address(p)
             local v = ffi.cast("uint64_t", ffi.cast("uintptr_t", p))
             return ("%d:%.0f"):format(tonumber(v / 4294967296ULL), tonumber(v % 4294967296ULL))
@@ -233,7 +277,8 @@ function Guard.install(android, input, framebuffer, libs)
         libs = libs or { "libandroid.so", "libluajit-launcher.so" }
         local fine, start = other:call(nil, table.concat({ address(s), address(app), address(ffi.cast("char *", app) + ffi.offsetof("struct android_app", "inputQueue")),
             address(ffi.cast("char *", app) + ffi.offsetof("struct android_app", "mutex")),
-            address(ffi.cast("char *", app) + ffi.offsetof("struct android_app", "destroyRequested")), libs[1], libs[2] }, " "))
+            address(ffi.cast("char *", app) + ffi.offsetof("struct android_app", "destroyRequested")),
+            address(ffi.cast("char *", app) + ffi.offsetof("struct android_app", "window")), libs[1], libs[2] }, " "))
         assert(fine and tonumber(start), start)
         Guard.other, Guard.thread = other, ffi.new("uint64_t[1]")
         assert(C.uniosThread(Guard.thread, nil, ffi.cast("void *", ffi.cast("uintptr_t", tonumber(start))), nil) == 0, "no thread")
@@ -242,13 +287,20 @@ function Guard.install(android, input, framebuffer, libs)
     if not ok then return nil, tostring(why) end
     Guard.at = 0
     local wait = input.waitForEvent
+    local show = framebuffer and framebuffer._updateWindow
     input.waitForEvent = function(sec, usec)
+        if Guard.before then pcall(Guard.before) end
         C.uniosLock(S.lock)
         local t = now()
         local busy = t - tonumber(S.since)
         if Guard.at >= S.n then S.n, Guard.at = 0, 0 end
         local kept = S.n > 0
         if kept then S.since = t else S.waiting = 1 end
+        if S.drawn == 1 then -- the bar goes, UniOS's own picture is there again
+            S.drawn = 0
+            if show and Guard.screen then pcall(show, Guard.screen) end
+        end
+        S.expect, S.part = 0, -1
         C.uniosUnlock(S.lock)
         if busy > Guard.LONG and Guard.on_long then pcall(Guard.on_long, busy, S.n) end
         if kept then return replay(android, wait) end
@@ -270,6 +322,30 @@ function Guard.install(android, input, framebuffer, libs)
     end
     return true
 end
+
+--- How the bar looks and where: { x, y, w, h, stride, pieces = uint32_t *, px = { 14 offsets }, pw = { 14 widths } }; nil: no bar.
+function Guard.bar(t)
+    if not S then return end
+    local copy
+    if t then
+        copy = ffi.cast("uint32_t *", C.uniosKeep(t.stride * t.h, 4))
+        if copy == nil then return end
+        ffi.copy(copy, t.pieces, t.stride * t.h * 4)
+    end
+    C.uniosLock(S.lock)
+    local old = S.pieces
+    S.on = 0
+    if t then
+        S.x, S.y, S.w, S.h, S.stride, S.pieces, S.on = t.x, t.y, t.w, t.h, t.stride, copy, 1
+        for i = 1, 14 do S.px[i - 1], S.pw[i - 1] = t.px[i], t.pw[i] end
+    end
+    C.uniosUnlock(S.lock)
+    if t and old ~= nil then C.uniosDrop(old) end
+end
+
+--- What is about to start takes about so long, in ms (0: not known). How far it is, 0 to 1, when it knows that itself.
+function Guard.expect(ms) if S then S.expect = math.min(ms, 1e9) end end
+function Guard.progress(part) if S then S.part = part and math.max(0, math.min(1000, part * 1000)) or -1 end end
 
 --- UniOS ends: the thread goes too.
 function Guard.stop()
