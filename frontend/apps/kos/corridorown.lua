@@ -272,17 +272,21 @@ local function copyable(v, seen) -- settings can hold functions while UniOS runs
     return out
 end
 
-local function mothersPrograms()
+-- only: the one program this corridor is for (a sheet of the table). Of the plugins it then loads that one's alone, not all seventy; every other
+-- program opens in the mother. Returns also the name of that plugin, nil when the program is none.
+local function mothersPrograms(only)
     local HostScreen, set, apps = require("apps/kos/hostscreen"), {}, {}
+    local app = only and require("apps/kos/appregistry").app(only)
+    local alone = app and app.plugin and type(app.plugin.path) == "string" and app.plugin.path:match("([^/]+)%.koplugin/?$") or nil
     for _i, id in ipairs(Own.MOTHERS) do set[id] = true end
     for _i, a in ipairs(require("apps/kos/appregistry"):getApps()) do
-        if set[a.id] or a.mothers or not (HostScreen.can(a) or a.id == "windows" or a.id == "assistant") then
+        if alone and a.id ~= only or set[a.id] or a.mothers or not (HostScreen.can(a) or a.id == "windows" or a.id == "assistant") then
             local icon = a.icon_file
             if type(icon) == "function" then icon = icon() end
             apps[#apps + 1] = { id = a.id, title = a.title, description = a.description, order = a.order, icon = icon or a.icon_args and a.icon_args.file }
         end
     end
-    return set, apps
+    return set, apps, alone
 end
 
 local SLICE = 0.05 -- seconds that it may take from UniOS in one go while it starts
@@ -293,13 +297,13 @@ local function start(s, source, slice)
     if not s.lua then return false, err end
     local first = ""
     if source then for _i, p in ipairs{ "common", "frontend", "" } do first = first .. source .. "/" .. (p ~= "" and p .. "/" or "") .. "?.lua;" end end
-    local set, apps = mothersPrograms()
+    local set, apps, alone = mothersPrograms(s.barless and s.only)
     local values = buffer.encode{
         door = s.lua.door,
         name = s.name, title = s.title, data = s.data, source = source, first = first, path = (package.path:gsub("[^;]*%.koplugin[^;]*;?", "")), cpath = (package.cpath:gsub("[^;]*%.koplugin[^;]*;?", "")),
         settings = copyable(G_reader_settings.data), w = s.w, h = s.h, dpi = Screen:getDPI(), bb_type = Screen.bb:getType(),
         night = Screen.night_mode == true, cbb = BB:getUseCBB(), scaling = require("apps/kos/scaling").installed, keys = Device:hasKeys(),
-        home = G_reader_settings:readSetting("home_dir") or Device.home_dir or lfs.currentdir(), mothers = set, apps = apps,
+        home = G_reader_settings:readSetting("home_dir") or Device.home_dir or lfs.currentdir(), mothers = set, apps = apps, alone = alone,
         android = Own.android, stored = Own.source(), docs = require("apps/kos/docs").folder(), hung = Own.hung, slice = slice, barless = s.barless,
     }
     local file = "frontend/apps/kos/corridorinner.lua"
@@ -338,6 +342,7 @@ function Own.new(o)
     local why
     Own.open_ones[s.name], s.starting = s, true
     local id = type(o.app) == "table" and o.app.id or o.app
+    s.only = id
     s.shown = require("apps/kos/work").start{ key = "corridor:" .. s.name, owner = id or "corridor", title = s.title, step = _("Starting"), state = "loading", usual = "corridor" }
     local function done(ok, err)
         s.starting = nil
