@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- KOReader's reader of events as it lies in UniOS's APK (koreader-base, ffi/input_android.lua), only for tests/kos/touchguardtest.lua
 local ffi = require("ffi")
 local bit = require("bit")
