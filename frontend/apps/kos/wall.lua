@@ -252,7 +252,7 @@ function Wall:_lay()
     local cell = self:_cellSize()
     local shape = cell .. " " .. self.whole.w .. " " .. self.whole.h
     if self.shape ~= shape then
-        self.cell, self.shape, self.rows = cell, shape, nil
+        self.cell, self.shape, self.rows, self.cols = cell, shape, nil, nil
         for _i, p in ipairs(self.sheets) do if p.app or p.page then self:_fit(p) end end
     end
     local list, need, together = {}, 0, {}
@@ -287,8 +287,9 @@ function Wall:_lay()
     self.hole = self.hole or { c = 0, r = 0 }
     self.hole.n = self:_opening(n)
     list[#list + 1] = { id = "hole", c = self.hole.c, r = self.hole.r, w = n * cell, h = n * cell }
-    self.wall = WallMap.wall{ count = #self.items, hide = hide, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self:_shape(list, n) or self.rows, need = need }
+    self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.cols, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self:_shape(list, n) or self.rows, need = need }
     if not self:_shape(list, n) then self.rows = self.wall.rows end
+    if self.carried or self.cols then self.cols = self.wall.cols end -- it gets no narrower under the hand, nor when it lets go: all would jump
     self.laid = self:_distant()
     self.by = {}
     for _i, p in ipairs(self.wall.sheets) do self.by[p.id] = p end
@@ -1107,6 +1108,7 @@ end
 
 --- As many of them as are open, so large they are: the page still shows all, and a third of it stays for the icons.
 function Wall:_gather()
+    self.cols = nil
     local cell, q, open = self.cell, Style.q(1), {}
     for _i, p in ipairs(self.sheets) do if not p.pin and p.c and (p.app or p.page) then open[#open + 1] = p end end
     local hole = self.hole -- one sees into it from where one stands: above, or beside the programs
@@ -2888,7 +2890,7 @@ function Wall:_lift(p, x, y)
     p.at = { k = k, x = x - (x - a) / max(1, c - a) * w * k, y = y - (y - b) / max(1, e - b) * h * k }
     self.carried = p
     self.place = { col = floor(self.s / self.wall.cw), dx = self.s % self.wall.cw, t = self.t } -- the table stays where it is, whatever moves on it
-    p.from = { p.c, p.r }
+    p.from, self.cols = { p.c, p.r }, self.wall.cols
     self:_lay()
 end
 

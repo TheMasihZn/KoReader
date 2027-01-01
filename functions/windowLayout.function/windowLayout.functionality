@@ -89,11 +89,14 @@ Around it, in the window manager:
 7. Gather puts all windows of a desktop into the grid; spread floats them all; each desktop has its own windows. An app's
    remembered place does not change by these.
 8. Floating windows are fermions: no two in the same place, and this is settled each time anything changes, from what each window wants (settle). In
-   order, the one that was opened, dropped, resized or brought back last first: a new window takes a free place if there is one; else it stays where
-   it wants to be and the others go to the nearest free place; else the others are pushed together to one side (makeRoom); else an even grid, each in
-   the nearest cell. If not even that holds all, all get narrower and lower, down to three
-   quanta (menu, icon, close; the buttons inside are icons alone then), or what a window names as its least. Only when that is not enough the one
-   untouched longest leaves the screen and stays in the bar. What a window wants is never
+   order, the one that was opened, dropped, resized or brought back last first: a new window takes a free place if there is one. Each window gets the
+   room it needs, never equal cells: the first stays where it wants to be, else the nearest corner or edge, and the others are packed around it, each
+   in the free place nearest to its own, tried in order of turn and in order of area. Where the needed sizes don't fit together all get smaller by one
+   common factor, the largest that fits (found by halving), no side below three quanta (menu, icon, close; the buttons inside are icons alone then) or
+   what a window names as its least; then each grows into what stays free beside it, up to what it wants. Only if that fails an even grid, and then the
+   one untouched longest leaves the screen and stays in the bar. While a window is carried all this is done anew each time it comes over another cell
+   of the grid, never faster than it can be calculated: the others and the table move aside before the finger lifts, an outline shows where it would
+   lie now, letting go changes nothing more, and calling the drag off puts all back. What a window wants is never
    changed by being pushed, so all return when one closes. A window pushed narrow becomes higher where there is room. Touching a window moves
    nothing. In the centre and floating at the same time: all become what the last one is. Short questions, menus and the keyboard are not programs.
 

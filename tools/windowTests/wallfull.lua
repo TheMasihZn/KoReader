@@ -67,7 +67,7 @@ local function step()
                     G_reader_settings:saveSetting("kos_keyboard_open", false)
                     Rest.update()
                     if id == "settings" then
-                        local two = [[local R = require("apps/kos/appregistry") R:launch(R.app("dice"), { new = true })]]
+                        local two = [[local R = require("apps/kos/appregistry") R:launch(R.app("settings"), { force = true })]]
                         if s.own then s:ask("run", two) else s:run(loadstring(two)) end
                         local count, _k, _w, _h, _W, _H, bar = ask(s)
                         check(count == 2 and bar > 0, "a second window in it has a bar")

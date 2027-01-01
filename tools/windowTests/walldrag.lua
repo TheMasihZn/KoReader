@@ -86,6 +86,7 @@ local steps = {
     end,
     function() -- a program by its bar
         for _i, o in ipairs(wall.sheets) do if o.app == "dice" then p = o end end
+        wall:_go(wall.by[p.id].s, wall.by[p.id].t) wall:_changed() -- its bar is not at the rim
         x, y = bar(p)
         was = cells()
         X, Y = x < Screen:getWidth() / 2 and x + wall.W * 0.35 or x - wall.W * 0.35, y > Screen:getHeight() / 2 and y - wall.H * 0.3 or y + wall.H * 0.3

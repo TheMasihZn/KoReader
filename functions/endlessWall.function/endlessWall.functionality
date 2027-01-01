@@ -144,6 +144,12 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     pinned under a window goes to the nearest free place and returns. A program that filled the screen lies on the table meanwhile and fills it
     again. A ball under a window is not drawn. An icon whose place a window still covers looks for another crossing (41); a program gets the largest
     part of its place that is free, and is not drawn below a fiftieth of its size. Nothing is calculated again while the windows stand still.
+    The window is shown first, over the table as it still is; then the table bends once, with a sheet of coarser mesh. The last eight bends are kept:
+    closing, and opening at the same place again, calculate nothing.
+50. What is carried makes the rest give way while the finger moves, as on a phone's home screen. A program held by its bar: an empty outlined place
+    follows it from cell to cell and the icons move out of it; let go, it lies there and all others stay where they were seen last. An icon: a long
+    press lifts it, and it changes places with the icon under the finger; farther on that one goes back. Let go without having moved, its menu opens.
+    The order is kept, and Back undoes it. Something pinned: the table bends around it at every half cell. The table itself does not move meanwhile.
 
 ## Rules
 
