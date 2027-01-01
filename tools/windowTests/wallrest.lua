@@ -2,6 +2,7 @@
 -- The endless table while nobody touches it: nothing of it is painted, nothing asks for it (masih, 2027-01-01 13:44).
 dofile(DIR .. "/pre.lua")
 local UIManager, Device = require("ui/uimanager"), require("device")
+local Event, Geom = require("ui/event"), require("ui/geometry")
 local Registry = require("apps/kos/appregistry")
 require("apps/kos/scaling").install(Device)
 G_reader_settings:saveSetting("kos_win_controls", "bottom")
@@ -76,6 +77,14 @@ local function plays(what)
 end
 local function play() live.beats, live.round = true, 0 beat() watch() end
 local function others() wall:show("modules", true) wall:show("files", true) wall:_gather() wall:_changed() end
+local layout, watching, sims
+local look
+look = function()
+    if not watching then return end
+    local o = {} for _i, v in ipairs(wall.voids or {}) do o[#o + 1] = v.x .. "," .. v.y .. " " .. v.it.name end
+    layout["[" .. table.concat(o, "; ") .. "]"] = true
+    UIManager:scheduleIn(0.1, look)
+end
 local steps = {
     function() wall = Wall.open() end, wait, wait, wait, wait, watch, wait, wait,
     function() rest("the overview, nothing open") others() end,
@@ -88,6 +97,31 @@ local steps = {
     wait, wait, wait, watch, wait, wait,
     function() rest("at night") Registry:launch(Registry.app("settings")) end, wait, wait, wait, watch, wait, wait,
     function() rest("another program before the table") end,
+    -- a real simulation on the whole screen: what lies round it stands still (seen on Android, 2027-01-01)
+    function() for _i = 1, 9 do local w = UIManager._window_stack[#UIManager._window_stack].widget if w.kos_app and w.kos_app.id == "settings" then w:close(true) end end
+        wall = Wall.open() wall:snap(wall:show("bodies", true)) end, wait, wait, wait, wait,
+    function() -- its button Play: in the last row but one, or the last
+        local s, q = wall.live[wall.full], require("apps/kos/winstyle").q(1)
+        local function tap(up)
+            local pos = Geom:new{ x = wall.dimen.x + math.floor(0.6 * q), y = wall.dimen.y + math.floor(wall.dimen.h - up * q), w = 0, h = 0 }
+            UIManager:sendEvent(Event:new("Gesture", { ges = "tap", pos = pos, time = 1e12 }))
+        end
+        tap(1.5)
+        UIManager:scheduleIn(1, function()
+            watch()
+            UIManager:scheduleIn(0.5, function() local n = count and count.paintTo or 0 count = nil if n < 3 then log("the last row") tap(0.5) end end)
+        end)
+    end, wait, wait, wait, wait,
+    function() local w, h = wall.dimen.w, wall.dimen.h sims = wall.live[wall.full] UIManager:forceRePaint() require("device").screen:shot(OUT .. "/wallrest-bodies.png")
+        layout = {} watch() watching = true UIManager:scheduleIn(0.1, look) end, wait, wait, wait, wait,
+    function()
+        watching = false
+        local c = count count = nil
+        local kinds = 0 for k in pairs(layout) do kinds = kinds + 1 log("  icons:", k:sub(1, 200)) end
+        log("N bodies plays: paintTo", c.paintTo or 0, "_lay", c._lay or 0, "_measure", c._measure or 0, "layouts", kinds)
+        check((c.paintTo or 0) > 10, "N bodies plays") check((c._lay or 0) == 0 and (c._measure or 0) == 0, "no new layout") check(kinds <= 1, "no icon moves while it plays: " .. kinds)
+        require("device").screen:shot(OUT .. "/wallrest-bodies2.png")
+    end,
 }
 local i = 0
 local function nextStep()

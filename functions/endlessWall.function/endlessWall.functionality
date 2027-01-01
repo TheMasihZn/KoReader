@@ -120,6 +120,8 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
 45. At rest the table costs nothing. What counts as waiting to be painted in a program's corridor is only what would be seen: a window that another
     covers stays unpainted and wakes nobody. A program that plays by itself is painted in its own place alone, also where the table bends (only the
     points whose source lies in its changed rectangle are written); the small picture of the table shows that at the next touch.
+    On the whole screen all that a program paints a second or more after the last touch is one still area: no icon of the table stands in it, and
+    none is laid out anew for a picture of it. Two seconds after it stopped, its empty places are looked for again.
 46. Two fingers closed in the overview: one is z times as far away, continuously, and the radius of the black hole grows. Everything is z times
     smaller and nearer to the next: map of the page = the overview's map for a page of z W by z H, divided by z, then the bend around the ball.
     The opening gets ceil(n z^1.25) cells (n = its size near by), at most 0.85 of the page. From z > 1 on the table has the shape of the page:
