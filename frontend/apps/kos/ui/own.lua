@@ -66,15 +66,8 @@ local function placeOf(o)
     return Geom:new{ x = d.x, y = d.y, w = d.w, h = d.h }
 end
 
---- A question puts everything behind it in the shade (apps/kos/ui/motion.lua): the fourth byte of a pixel says how much. Call it before painting.
-local function light(x, y)
-    local bb = Screen.bb
-    if bb:getType() ~= BB.TYPE_BBRGB32 then return end
-    local v = ffi.cast("uint8_t *", bb.data)[y * tonumber(bb.stride) + x * 4 + 3]
-    return v >= 144 and v < 255 and v or nil
-end
-
-local function shade(v, x, y, w, h) require("apps/kos/ui/sky").shade(Screen.bb, x, y, w, h, 1 - v / 255) end
+--- A question puts everything behind it in the shade (apps/kos/ui/motion.lua). What is painted there alone becomes as dark.
+local function shade(dark, x, y, w, h) if dark then require("apps/kos/ui/sky").shade(Screen.bb, x, y, w, h, dark) end end
 
 --- Lens and blur ask before the round: after this UIManager._dirty holds each window whose change they have to show.
 function Own.settle(um) if next(um._dirty) then Own.before(um) end end
@@ -217,15 +210,14 @@ local function shape(w, list, room)
 end
 
 --- Copies what can be seen of `part` from the scratch page to the screen.
-local function put(c, s, part)
+local function put(c, s, part, dark)
     local bb = Screen.bb
     for _i, f in ipairs(c.free) do
         local x, y = math.max(f[1], part.x), math.max(f[2], part.y)
         local w, h = math.min(f[1] + f[3], part.x + part.w) - x, math.min(f[2] + f[4], part.y + part.h) - y
         if w > 0 and h > 0 then
-            local v = light(x, y)
             bb:blitFrom(s, x, y, x, y, w, h)
-            if v then shade(v, x, y, w, h) end
+            shade(dark, x, y, w, h)
         end
     end
     if #c.soft == 0 then return end
@@ -247,10 +239,10 @@ local function alone(w, part, paint, may_ask)
     part = part and inside(part):intersect(room) or room
     if part.w <= 0 or part.h <= 0 then return "hidden" end
     local bb = Screen.bb
+    local dark = require("apps/kos/ui/motion").darkness(workspace(w) or w)
     if #list == 0 then
-        local v = light(part.x, part.y)
         paint(bb, X, Y)
-        if v then shade(v, part.x, part.y, part.w, part.h) end
+        shade(dark, part.x, part.y, part.w, part.h)
         return "painted", part
     end
     local c = kept(w, list, room)
@@ -261,7 +253,7 @@ local function alone(w, part, paint, may_ask)
     local s = scratch(bb)
     s:blitFrom(bb, part.x, part.y, part.x, part.y, part.w, part.h) -- round corners show what was there
     paint(s, X, Y)
-    put(c, s, part)
+    put(c, s, part, dark)
     return "painted", part
 end
 

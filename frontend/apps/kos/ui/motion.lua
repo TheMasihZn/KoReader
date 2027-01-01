@@ -573,6 +573,16 @@ end
 
 local function dimming() return installed and not Dev():hasEinkScreen() and not (G_reader_settings and G_reader_settings:isFalse("kos_focus")) end
 
+--- Does this window of UIManager lie in the darkness behind a question? Then how dark it is, else nil.
+function Motion.darkness(w)
+    if not clean then return end
+    local stack = UI()._window_stack
+    for i = #stack, 1, -1 do
+        if stack[i].widget == w then return end
+        if stack[i].widget == clean then return Motion.DIM end
+    end
+end
+
 -- Before a repaint: is something below the darkness painted again? Then it all is, from the untouched picture.
 local function prepareStage(um)
     local top, at = nil, nil
