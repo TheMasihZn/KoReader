@@ -2,6 +2,8 @@
 # UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 """The book of UniOS: everything that was said, everything that happened and every source file, one line each, in one file. The system is made from it.
 
+    python3 tools/book.py missing PROMPTS.md <saved chat page.json>... [--since 2027-01-01]
+        Which messages of masih in the chat the log lacks. First before every renewal: the log is the book's only source of what was said.
     python3 tools/book.py add <book> [--words PROMPTS.md] [--state CHECKLIST.md] [--device <folder Q/book>] [--repo <name>=<folder>[@<ref>]]... [--leave <repo>/<glob>=<why>]...
         Writes what the book does not hold yet at its end. What is there already is never changed or removed: a later line with the same id counts.
         Repositories: KoReader, IntellijCommunityAndroid, unios-apps.
@@ -35,7 +37,7 @@ BASE = {"KoReader": ("https://github.com/koreader/koreader", "739291bfbb52b23e43
 HEAD = "---record\ntype: book\n---\n"
 PRODUCT = re.compile(r"^[^/]+/(build|\.gradle)/|^koreader/manual/")  # made by a build, not written by anybody
 KEY_FILE = re.compile(r"\.(jks|keystore|p12|pk8|pem)$")
-KEY = re.compile(r"AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40}|\bhf_[A-Za-z0-9]{34}|-----BEGIN [A-Z ]*PRIVATE KEY-----\s+[A-Za-z0-9+/]{40}")
+KEY = re.compile(r"\bAQ\.[0-9A-Za-z_-]{40}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40}|\bhf_[A-Za-z0-9]{34}|-----BEGIN [A-Z ]*PRIVATE KEY-----\s+[A-Za-z0-9+/]{40}")
 ROME = timedelta(hours=1)  # winter; the log names the zone, and all its days so far are in winter
 MONTHS = "January February March April May June July August September October November December".split()
 
@@ -115,6 +117,16 @@ def said(text):
         out.append({"id": name + (f"/{count[name]}" if count[name] > 1 else ""), "did": "said", "at": stamp(now), "by": "masih", "title": title, "words": words,
                     "result": result[0].strip() if result else ""})
     return out
+
+
+def missing(log, messages):
+    """The person's messages whose beginning the log doesn't hold. One that holds a key is never shown."""
+    plain = lambda s: re.sub(r"\W+", "", s)
+    have, out = plain(log), {}
+    for m in messages:
+        if m["author"] == "user" and plain(m["body"])[:60] not in have and not KEY.search(m["body"]):
+            out[m["id"]] = {"at": m["created_at"][:16] + "Z", "words": m["body"]}
+    return sorted(out.values(), key=lambda x: x["at"])
 
 
 def stands(text):
@@ -383,7 +395,7 @@ def pages(lines):
 def cases():
     folder = docs.ROOT / "functions/book.function"
     asked, answered = ((folder / f"book.{p}").read_text("utf-8").split("\n")[:-1] for p in ("input", "output"))
-    do = {"additions": additions, "said": said, "stands": stands, "newest": lambda lines: list(newest(lines).values()),
+    do = {"additions": additions, "said": said, "stands": stands, "missing": missing, "newest": lambda lines: list(newest(lines).values()),
           "names": lambda text, parts: names(text, parts), "product": lambda p: bool(PRODUCT.search(p)), "key": lambda p: bool(KEY_FILE.search(p))}
     for q, a in zip(asked, answered, strict=True):
         what, *given = json.loads(q)
@@ -402,6 +414,10 @@ def main():
         return cases()
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="do", required=True)
+    c = sub.add_parser("missing")
+    c.add_argument("words", type=Path)
+    c.add_argument("chat", type=Path, nargs="+")
+    c.add_argument("--since", default="")
     a = sub.add_parser("add")
     a.add_argument("book", type=Path)
     a.add_argument("--words", type=Path)
@@ -420,7 +436,11 @@ def main():
     g.add_argument("book", type=Path)
     g.add_argument("out", type=Path)
     a = p.parse_args()
-    if a.do == "add":
+    if a.do == "missing":
+        chat = [m for f in a.chat for m in json.loads(f.read_text("utf-8"))["messages"] if m["created_at"] >= a.since]
+        for x in missing(a.words.read_text("utf-8"), chat):
+            print(f"## {x['at']}\n{x['words']}\n")
+    elif a.do == "add":
         lines, found, code = read(a.book), [], []
         found += said(a.words.read_text("utf-8")) if a.words else []
         found += from_devices(a.device) if a.device else []

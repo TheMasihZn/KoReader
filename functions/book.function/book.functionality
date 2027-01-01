@@ -20,6 +20,8 @@ One text file, a .record: the head `---record`, `type: book`, `---`, then one JS
 
 ## Execution Behavior
 
+0. Missing: the log is the only source of what was said, so before every renewal the person's messages in the chat are held against it, and those it lacks are
+   written into it in the person's own words, with what came of them. Left out: keys, private life, pasted programs' output.
 1. Add: make the lines anew, and write at the end of the book those that differ from the last line with the same id. Nothing in the book is changed or removed.
    Of several lines with one id the last counts. Nothing new: the book stays as it is, byte for byte.
 2. Of a repository with a base only what differs from the base is written, and `gone` for what was taken away.
