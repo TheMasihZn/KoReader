@@ -87,7 +87,7 @@ function Loading.map(k)
         local fire, text = theFire()
         count, side = #fire, fire.n * Loading.SUB
         local ok, kept = pcall(function() -- drawn once, then only read ("Clear space" takes it away)
-            local Made = require("apps/kos/made")
+            local Made = rawget(_G, "G_reader_settings") and require("apps/kos/made") -- no store outside UniOS
             return (Made.get("fire", Made.name(text) .. " " .. Loading.SUB, function()
                 Made.drop("fire") -- of a fire chosen before
                 return drawMaps(fire)
