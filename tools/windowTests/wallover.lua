@@ -273,8 +273,14 @@ local steps = {
         local p1 = wall.sheets[1]
         throw(p1, 1 / 2, 1500)
         check(wall:sheet(p1.id) and wall.live[p1.id], "slowly made smaller it stays open")
-        check(wall.outside, "one looks outward then")
+        check(wall.far and wall.far > 1.2 and not wall.outside, "one is farther away then, and the black hole larger")
+        throw(p1, 1 / 2, 1500)
+        if not wall.outside then throw(p1, 1 / 2, 1500) end -- a wide page: the whole table is farther away
+        check(wall.outside, "one looks outward after that")
         wall:back()
+        throw(p1, 1 / 3, 1500) wall:back()
+        throw(p1, 1.1 * wall.far, 1500)
+        check(wall.over and not wall.far, "opened as far: near again")
         throw(p1, 2, 1500)
         check(wall:sheet(p1.id) and not wall.full and not wall.over, "slowly opened it is only a lens")
         wall.lens, wall.over = nil, true
