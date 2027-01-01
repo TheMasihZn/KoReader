@@ -254,9 +254,9 @@ function Taskbar.repaint()
     local UIManager, current = require("ui/uimanager"), Taskbar.current
     local stack = UIManager._window_stack or {}
     if current and current.host then current.host:refresh() end
-    for i = Taskbar.hosted and 0 or #stack, 1, -1 do -- the bar painted last belongs to the topmost full-screen window
+    for i = Taskbar.hosted and 0 or #stack, 1, -1 do -- the bar painted last belongs to the floating windows, or to the topmost full-screen window
         local w = stack[i].widget
-        if w.covers_fullscreen then
+        if w.covers_fullscreen or current and rawget(w, "bar_widget") == current then
             if current and current.dimen then
                 local x, y = current.dimen.x, current.dimen.y -- the bar alone, also when something lies over the page: nothing else has changed
                 if not require("apps/kos/ui/own").paint(w, current.dimen, function(bb) current:paintTo(bb, x, y) end) then

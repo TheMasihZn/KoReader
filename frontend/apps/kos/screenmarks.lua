@@ -45,6 +45,10 @@ function layer:paintTo(bb) -- luacheck: ignore 212
     end
 end
 
+--- For apps/kos/ui/own.lua: what lies under the marks, kept to be put back.
+function layer.keeps() return kept end
+layer.lift = restore
+
 function layer:handleEvent(event)
     self.owns_touch = nil
     local ges = event.handler == "onGesture" and event.args and event.args[1]
@@ -82,8 +86,10 @@ function ScreenMarks.install()
     local um = UI()
     local repaint = um._repaint
     um._repaint = function(self, ...)
-        local windows = false
+        require("apps/kos/ui/own").settle(self)
+        local windows, alone = false, false
         if next(self._dirty) then
+            for key in pairs(self._dirty) do alone = alone or rawget(key, "workspace") and true end -- a pane that paints only itself
             -- what a full screen window covers is not painted, however dirty it is
             for i = #self._window_stack, 1, -1 do
                 local w = self._window_stack[i].widget
@@ -102,7 +108,7 @@ function ScreenMarks.install()
             local at = indexOf(layer)
             if at then table.remove(self._window_stack, at) end
         end
-        if windows then
+        if windows or alone then
             for _i, fn in ipairs(watching) do
                 local ok, err = pcall(fn)
                 if not ok then require("logger").warn("ScreenMarks:", err) end
@@ -118,7 +124,7 @@ local function redraw(a, b)
     ScreenMarks.install()
     if not indexOf(layer) then place() end
     UI()._dirty[layer] = true
-    UI():setDirty(nil, "ui", require("ui/geometry"):new{ x = math.max(0, math.floor(r.x)), y = math.max(0, math.floor(r.y)), w = math.ceil(r.w) + 2, h = math.ceil(r.h) + 2 })
+    require("apps/kos/ui/own").quietly(UI().setDirty, UI(), nil, "ui", require("ui/geometry"):new{ x = math.max(0, math.floor(r.x)), y = math.max(0, math.floor(r.y)), w = math.ceil(r.w) + 2, h = math.ceil(r.h) + 2 })
 end
 
 function ScreenMarks.set(id, m)
