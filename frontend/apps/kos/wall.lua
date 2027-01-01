@@ -97,23 +97,15 @@ function Wall:init()
     self.rects, self.bends = {}, {}
     self.live = {}                           -- id -> corridor
     self.still = {}                          -- id -> the picture of one that is not awake
+    self.dead = {}                           -- id -> it did not open
     self.fresh = {}                          -- id -> its picture on the disk is older than what is seen
     self:_items()
     self:_lay()
     if self.over then self:_gather() self:_lay() end
     Wall.current = self
-    local asleep = {}
     for _i, p in ipairs(self.sheets) do
         if p.kind ~= "widget" then self.still[p.id] = self:_read(p) end -- a widget updates itself
-        if not self.still[p.id] and not p.app and not p.page then asleep[#asleep + 1] = p end -- a program waits for a touch, its icon stands there
     end
-    local function next_() -- after the first picture, one at a time, so that a touch comes in between
-        local p = table.remove(asleep, 1)
-        if not p or self.gone then return end
-        if self:sheet(p.id) == p then self:_wake(p) end
-        UIManager:scheduleIn(0.1, next_)
-    end
-    if #asleep > 0 then UIManager:scheduleIn(0.1, next_) end
 end
 
 local function keyOf(it) return it.app and it.app.id or it.control and "=" .. it.control or it.page and "@" .. it.page or it.extra and "+" .. tostring(it.extra.what) or "?" end
@@ -421,17 +413,6 @@ function Wall:_from(z, g, x, y)
         self:_go(self.s + ds, self.t + dt)
     end
     self:_dirty()
-end
-
---- What is open and only a picture yet comes to life, one after the other, for as long as there is memory.
-function Wall:_load()
-    for _i, p in ipairs(self.sheets) do
-        if (p.app or p.page) and not self.live[p.id] and not p.pin then
-            if Wall.low() then return end
-            self:_wake(p)
-            return UIManager:scheduleIn(0.1, function() if not self.gone and self.over and (self.far or 1) > 1 and self.live[p.id] then self:_load() end end)
-        end
-    end
 end
 
 --- You stand at s, t.
@@ -1011,19 +992,57 @@ function Wall:allPages()
     one()
 end
 
---- Is this sheet in the part of the table that is on the screen? The table closes at both ends, so a
--- sheet that is far away is only squeezed at the edge: it lives as long as one pixel of it is drawn (17:13, 17:21 of 2026-12-31: all that is open is live).
+--- How large a sheet is seen, as the table lies now: width and height of its part on the screen.
+function Wall:_extent(p)
+    if p.pin then local w, h = size(p) return w * p.pin.k, h * p.pin.k end
+    if self.over then
+        local o = self:_rect(p.id)
+        if o then return o.w, o.h end
+        return 0, 0
+    end
+    local at, v = self.by[p.id], self.view
+    if not at then return 0, 0 end
+    local function long(axis, d, n, all, middle) -- before the bend around what is pinned; not across the place behind you
+        local a, b = axis.x(max(-all / 2, d - n / 2)), axis.x(min(all / 2, d + n / 2))
+        return max(0, min(middle, b) - max(-middle, a))
+    end
+    return long(v.X, wrap(at.s - self.s, self.wall.S), at.w, self.wall.S, v.cx), long(v.Y, wrap(at.t - self.t, self.wall.T), at.h, self.wall.T, v.cy)
+end
+
+--- masih, 2027-01-01 18:51: what comes into the render distance is loaded in that moment; all else is a still picture that is only transformed.
+-- Our reading: that is the distance at which one can recognise something, so what is seen at least as large as an icon is in the middle of the
+-- table, in both directions. While the table moves nothing is loaded or painted anew: it is asked about the place where it comes to rest.
 function Wall:_shows(p)
     if self.gone or self:sheet(p.id) ~= p then return false end
     if self.full then return self.full == p.id end
-    if p.pin or p == self.carried then return true end
-    if self.over then
-        local o = self:_rect(p.id)
-        return o ~= nil and min(o.w, o.h) >= 1
-    end
-    local c = self.ways and self.ways.view == self.view and self.ways.parts[p.id]
-    if not c then return true end -- not painted yet
-    return #c[1] > 0 and #c[2] > 0
+    if self.moving then return false end
+    if p == self.carried then return true end
+    local w, h = self:_extent(p)
+    return min(w, h) >= 0.55 * self.cell / (self.over and self.far or 1)
+end
+
+--- At rest: what is in the render distance and only a picture yet comes to life, the nearest to the middle first, one after the other, as long as
+-- there is memory. Called after each picture of the table.
+function Wall:_load()
+    if self.loading or self.full or self.moving or self.gone then return end
+    self.loading = true
+    UIManager:scheduleIn(0.1, function()
+        self.loading = nil
+        if self.gone or self.full or self.moving or self.growing or self.unlaid then return end
+        local best, far
+        for _i, p in ipairs(self.sheets) do
+            local s = self.live[p.id]
+            if s and s.starting then return end -- the next one after it: its first picture calls this again
+            if not s and not self.dead[p.id] and self:_shows(p) then
+                local at = self.by[p.id]
+                local d = at and not p.pin and wrap(at.s - self.s, self.wall.S) ^ 2 + wrap(at.t - self.t, self.wall.T) ^ 2 or 0
+                if not best or d < far then best, far = p, d end
+            end
+        end
+        if not best or Wall.low() then return end
+        self:_wake(best)
+        if not self.live[best.id] then self.dead[best.id] = true end -- it would be tried for ever
+    end)
 end
 
 function Wall:show(id, more, stepped)
@@ -2748,7 +2767,7 @@ function Wall:paintTo(bb, x, y)
     end
     local dark, scale = Style.dark(), Style.q(1)
     if self.dark ~= dark then
-        if self.dark ~= nil then for _i, p in ipairs(self.sheets) do self:_wake(p) end end -- the kept pictures have the other colours
+        if self.dark ~= nil then for id, bb in pairs(self.still) do bb:free() self.still[id] = nil end end -- the kept pictures have the other colours: its icon stands there until it is loaded
         self.dark, self.stale = dark, true
     end
     if self.q ~= scale then
@@ -2773,6 +2792,7 @@ function Wall:paintTo(bb, x, y)
         self.stale = nil
         if next(self.still) and not self.moving then self:_thin() end
         self:_paint()
+        self:_load()
     end
     bb:blitFrom(self.canvas, x, y, 0, 0, self.dimen.w, self.dimen.h)
     if self.zooming then self:_paintShrink(bb, x, y) end
@@ -2882,7 +2902,6 @@ function Wall:_lensDone()
     local g = self.farther
     if g and self.far and self.far < 1.03 then self:_from(1, g, g.x, g.y) end
     self.lensing, self.moving, self.hand, self.farther = nil, nil, nil, nil
-    if self:_distant() then self:_load() end
     if self.lens and self.lens.goal < 0.8 then self.lens, self.over = nil, true self:_gather() end -- closed: the overview
     -- as large as it really became: the next two fingers go on from there, with a reach as much smaller
     if self.lens then self.lens.goal = self.warp.reached end

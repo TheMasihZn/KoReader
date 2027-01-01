@@ -175,6 +175,16 @@ local list = {
         wall.s, wall.t = at.s, at.t
         wall:_changed()
         seen("in the middle", true)
+        -- the render distance: smaller than an icon it is a still picture, and it comes to life when it is larger
+        local extent = wall._extent
+        wall._extent = function() return 10, 200 end wall:_dirty()
+        seen("smaller than an icon", false)
+        wall._extent = extent wall:_dirty()
+        seen("near again", true)
+        wall.moving = true wall:_go(wall.s + 5, wall.t)
+        seen("while the table moves", false)
+        wall.moving = nil wall:_dirty()
+        seen("at rest again", true)
         -- a page of Android: told once each way
         local calls, WallWidget = {}, require("apps/kos/wallwidget")
         local follow = WallWidget.follow
