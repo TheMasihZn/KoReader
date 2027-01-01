@@ -106,11 +106,13 @@ function Docs.install(done)
     local util, lfs = require("util"), require("libs/libkoreader-lfs")
     installing = { done }
     local all = true
+    local shown = require("apps/kos/work").start{ key = "docs", owner = "docs", step = require("gettext")("Unpacking the pages"), state = "loading" }
     local work = coroutine.wrap(function()
         for _i, zip in ipairs(Docs.PAGES) do
             local arc = lfs.attributes(zip) and require("ffi/archiver").Reader:new()
             if arc and arc:open(zip) then
-                local count = 0
+                local count, total = 0, 0
+                for _entry in arc:iterate() do total = total + 1 end
                 for entry in arc:iterate() do
                     local path = folder .. "/" .. entry.path
                     local old = entry.mode == "file" and not entry.path:find("%.%./") and lfs.attributes(path)
@@ -124,6 +126,7 @@ function Docs.install(done)
                         end
                     end
                     count = count + 1
+                    shown:progress(count, total)
                     if count % 4 == 0 then coroutine.yield(true) end
                 end
                 arc:close()
@@ -136,6 +139,7 @@ function Docs.install(done)
         local ok, more = pcall(FileGate.as, FileGate.SYSTEM, work)
         if ok and more then return UIManager:scheduleIn(0.02, step) end
         if not ok then require("logger").warn("Docs: not installed", more) end
+        shown:finish()
         Docs.where = nil
         local waiting = installing
         installing = nil

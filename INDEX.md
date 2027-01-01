@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (255)
+## kos modules (257)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -124,7 +124,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **aicluster**: [frontend/apps/kos/aicluster.lua](frontend/apps/kos/aicluster.lua) — AICluster: Environment-Invariant Cluster AI Router & Zero-Trash Ephemeral Hygiene (UniOS).
 - **almanswers**: [frontend/apps/kos/almanswers.lua](frontend/apps/kos/almanswers.lua) — The answers of the first ALM (masih's own alm.koplugin / rand.sh): no server, no model, no network.
 - **almcorner**: [frontend/apps/kos/almcorner.lua](frontend/apps/kos/almcorner.lua) — Long-press on a corner always shows an answer of ALM, whatever is open and whatever the gesture settings say.
-- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until it is tap…
+- **almglance**: [frontend/apps/kos/almglance.lua](frontend/apps/kos/almglance.lua) — One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or the program ALM is opened. The card stays until the next…
 - **androidapps**: [frontend/apps/kos/androidapps.lua](frontend/apps/kos/androidapps.lua) — Other apps of the phone, straight through Android: open one, tell one something. For apps of UniOS that are APKs of their own (UniOS Sandbox, UniOS Connect) and for "open <app>" b…
 - **androidbars**: [frontend/apps/kos/androidbars.lua](frontend/apps/kos/androidbars.lua) — Android's own bars, camera and navigation buttons, as UniOS uses them.
 - **animatedtext**: [frontend/apps/kos/animatedtext.lua](frontend/apps/kos/animatedtext.lua) — A text in a fire, to be painted anywhere: the program Animator and the pages of the documentation (```animation in a .md file) use the same. The fire is computed by apps/kos/anima…
@@ -220,6 +220,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **idesync**: [frontend/apps/kos/idesync.lua](frontend/apps/kos/idesync.lua) — IntelliJ's settings on every device of a person (functions/ideSettings.function): how the editor behaves, keymaps, code styles, colours, templates, tools. They become keys of the…
 - **infiniframe**: [frontend/apps/kos/infiniframe.lua](frontend/apps/kos/infiniframe.lua) — InfiniFrame: perceptual-smoothness & strategic pixel-alignment engine for UniOS.
 - **infocore**: [frontend/apps/kos/infocore.lua](frontend/apps/kos/infocore.lua) — InfoCore: Biological Core Information Factorizer for D:\Q & UniOS.
+- **informative**: [frontend/apps/kos/informative.lua](frontend/apps/kos/informative.lua) — What only informs (ALM's card, a message, a short text) goes away when the user taps anywhere else (masih 2027-01-01), also on the taskbar. A tap on the very place that opened it…
 - **infospace**: [frontend/apps/kos/infospace.lua](frontend/apps/kos/infospace.lua) — How much a sign tells, in bits: one measure for icons and for words (functions/infoSpace.function).
 - **inputhistory**: [frontend/apps/kos/inputhistory.lua](frontend/apps/kos/inputhistory.lua) — What was typed into the Home input line, newest last, so "when" can look back ("what was I about to say?").
 - **inputlayer**: [frontend/apps/kos/inputlayer.lua](frontend/apps/kos/inputlayer.lua) — Input layer: the one door the OS's local model (or any script) uses to act like a user.
@@ -370,6 +371,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **wordicons**: [frontend/apps/kos/wordicons.lua](frontend/apps/kos/wordicons.lua) — The words' characters (apps/kos/wordsigns.lua) on this device: every word typed on a UniOS keyboard or on the phone's gets one by itself (apps/kos/wordfeed.lua), and any word has…
 - **wordread**: [frontend/apps/kos/wordread.lua](frontend/apps/kos/wordread.lua) — Reads the characters of words (apps/kos/wordsigns.lua) from the pixels of a picture. The same series that draws a character reads it: every known one is drawn from its terms and l…
 - **wordsigns**: [frontend/apps/kos/wordsigns.lua](frontend/apps/kos/wordsigns.lua) — A character for every word that is typed: the line of a finger gliding over the word's keys, kept as its Fourier series.
+- **work**: [frontend/apps/kos/work.lua](frontend/apps/kos/work.lua) — What UniOS is working on right now, in one place: the Task manager and every progress bar read it here (functions/taskState.function).
 - **workspace**: [frontend/apps/kos/workspace.lua](frontend/apps/kos/workspace.lua) — UniOS workspace: several app windows on screen at once.
 - **zorinremote**: [frontend/apps/kos/zorinremote.lua](frontend/apps/kos/zorinremote.lua) — ZorinRemote: Pure-Lua touch-transfer & desktop screen bridge for controlling Zorin OS / Linux / Windows computers directly from UniOS on Android and viewing the live computer scre…
 
@@ -433,7 +435,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (259)
+## Tools and tests (261)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -601,6 +603,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/aligned.lua](tools/windowTests/aligned.lua)
 - [tools/windowTests/alm.lua](tools/windowTests/alm.lua)
 - [tools/windowTests/animator.lua](tools/windowTests/animator.lua)
+- [tools/windowTests/aside.lua](tools/windowTests/aside.lua)
 - [tools/windowTests/ask.lua](tools/windowTests/ask.lua)
 - [tools/windowTests/audit.lua](tools/windowTests/audit.lua)
 - [tools/windowTests/bar.lua](tools/windowTests/bar.lua)
@@ -656,6 +659,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/native.lua](tools/windowTests/native.lua)
 - [tools/windowTests/newkey.lua](tools/windowTests/newkey.lua)
 - [tools/windowTests/once.lua](tools/windowTests/once.lua)
+- [tools/windowTests/onecopy.lua](tools/windowTests/onecopy.lua)
 - [tools/windowTests/overkb.lua](tools/windowTests/overkb.lua)
 - [tools/windowTests/panedirty.lua](tools/windowTests/panedirty.lua)
 - [tools/windowTests/pieces.lua](tools/windowTests/pieces.lua)

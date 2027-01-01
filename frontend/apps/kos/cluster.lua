@@ -104,18 +104,23 @@ function Cluster.nodes(done) Cluster.ask("GET", "/nodes", nil, done) end
 
 function Cluster.map(o, done, progress)
     local job = {}
+    local shown = require("apps/kos/work").start{ owner = "cluster", title = o.title, step = require("gettext")("On all devices"), stop = function() job:stop() done(nil, "stopped") end }
+    local tell = done
+    done = function(...) shown:finish() return tell(...) end
     local function look()
         if job.stopped then return end
         Cluster.ask("GET", "/job?id=" .. job.id, nil, function(state, why)
             if job.stopped then return end
             if not state then return done(nil, why) end
             if state.done then return done(state.answer or state.results, state.error, state) end
+            shown:progress(state.finished, state.total)
             if progress then progress(state) end
             UIManager:scheduleIn(0.5, look)
         end)
     end
     function job:stop()
         self.stopped = true
+        shown:finish()
         if self.id then Cluster.ask("POST", "/cancel?id=" .. self.id) end
     end
     Cluster.ask("POST", "/map", o, function(t, why)

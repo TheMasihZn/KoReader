@@ -256,6 +256,7 @@ function UIManager:show(widget, refreshtype, refreshregion, x, y, refreshdither)
     end
     -- and schedule it to be painted
     self:setDirty(widget, refreshtype, refreshregion, refreshdither)
+    require("apps/kos/informative").shown(widget) -- UniOS
     -- tell the widget that it is shown now
     widget:handleEvent(Event:new("Show"))
     -- check if this widget disables double tap gesture
@@ -963,6 +964,11 @@ which itself will take care of propagating an event to its members.
 function UIManager:sendEvent(event)
     local top_widget
     local checked_widgets = {}
+    -- UniOS: a tap beside what only informs closes it (apps/kos/informative.lua)
+    local ges = event.handler == "onGesture" and event.args and event.args[1]
+    local Informative = require("apps/kos/informative")
+    local left, again
+    if ges then left, again = Informative.before(ges) end
     -- Toast widgets, which, by contract, must be at the top of the window stack, never stop event propagation.
     for i = #self._window_stack, 1, -1 do
         local widget = self._window_stack[i].widget
@@ -987,6 +993,14 @@ function UIManager:sendEvent(event)
     if not top_widget then
         return
     end
+
+    if left then -- UniOS: no more than that, unless it was opened from here, or the taskbar or a key beside the card lies here
+        local beside = top_widget.is_keyboard and self:_windowBeside(top_widget, ges) or not top_widget.is_keyboard and top_widget
+        if beside or not left.toast then
+            if not (again and left.opened_by.taker == top_widget) and not require("apps/kos/wintaskbar").at(ges.pos, beside or nil) then return true end
+        end
+    end
+    if ges and Informative.touch and Informative.touch.ges == ges.ges then Informative.touch.taker = top_widget end
 
     -- UniOS: a long-press on a corner shows an answer of ALM, before a window can take it (apps/kos/almcorner.lua)
     if event.handler == "onGesture" and event.args and event.args[1] and event.args[1].ges == "hold" then
@@ -1426,7 +1440,7 @@ function UIManager:_repaint()
     end
 
     -- execute refreshes:
-    for _, refresh in ipairs(self._refresh_stack) do
+    for i, refresh in ipairs(self._refresh_stack) do
         -- Honor dithering hints from *anywhere* in the dirty stack
         refresh.dither = update_dither(refresh.dither, dithered)
         -- If HW dithering is disabled, unconditionally drop the dither flag
@@ -1439,10 +1453,15 @@ function UIManager:_repaint()
         -- Remember the refresh region
         self._last_refresh_region = refresh.region:copy()
         --]]
-        refresh_methods[refresh.mode](Screen,
+        -- UniOS: without e-ink Android gets the whole picture for each area, and each waits for the display: once, after the last, is enough
+        local show = Screen.whole_window and i < #self._refresh_stack and { rawget(Screen, "_updateWindow") }
+        if show then Screen._updateWindow = function() end end
+        local ok, err = pcall(refresh_methods[refresh.mode], Screen,
             refresh.region.x, refresh.region.y,
             refresh.region.w, refresh.region.h,
             refresh.dither)
+        if show then Screen._updateWindow = show[1] end
+        if not ok then error(err, 0) end
     end
 
     -- Don't trigger afterPaint if we did not, in fact, paint anything

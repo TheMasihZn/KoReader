@@ -1,11 +1,12 @@
 -- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
-The red pointing stick of the split keyboard (masih 2026-12-26: one red stick, at the right or left side where the
-index finger rests easily). It sits at the outer side of one half, as tall as two keys, and works like the red
-stick of ThinkPad keyboards: push it and the pointer (apps/kos/pointer.lua) moves, the further, the faster; a tap
-clicks where the pointer is.
+The red pointing stick of the keyboard (masih 2026-12-26: one red stick, at the right or left side where the index
+finger rests easily; 2027-01-01: it is always there, and the button that closes the keyboard is its neighbour). Beside
+a half of a wide split keyboard it is as tall as two keys; everywhere else the two stand in the strip above the keys, or
+among the keys of the thumb's area. It works like the red stick of ThinkPad keyboards: push it and the pointer
+(apps/kos/pointer.lua) moves, the further, the faster; a tap shows the pointer, and clicks where it is once it is shown.
 
-    KbdStick.side()                  "right" (default) or "left": setting keyboard_stick_side
+    KbdStick.side()                  setting keyboard_stick_side, else the side of the hand (right for both)
     KbdStick.enabled()               setting keyboard_stick, default on
     KbdStick.rect(half, side, key_h, pad)  where it goes beside a half (screen px)   pure
     KbdStick.speed(dx, dy, dpi)      px/s for a push of dx, dy px from where the finger came down   pure
@@ -21,6 +22,7 @@ local KbdStick = {
     MAX_MM_S = 250,  -- the fastest the pointer goes
     TICK_S = 0.016,  -- how often the pointer moves while the stick is pushed
     WIDTH_MM = 7,    -- the strip it sits in
+    TAP_MM = 1.3,    -- a finger that taps moves up to this much
 }
 KbdStick.__index = KbdStick
 
@@ -32,7 +34,12 @@ local function setting(key, default)
 end
 
 function KbdStick.side()
-    return setting("keyboard_stick_side", "right") == "left" and "left" or "right"
+    local side = setting("keyboard_stick_side")
+    if side == nil then
+        local ok, Focus = pcall(require, "apps/kos/ui/focus")
+        side = ok and Focus.hand()
+    end
+    return side == "left" and "left" or "right"
 end
 
 function KbdStick.enabled()
@@ -53,6 +60,11 @@ function KbdStick.rect(half, side, key_h, w)
     return { x = x, y = y, w = w, h = h }
 end
 
+--- pure: the button that closes the keyboard, directly below the stick
+function KbdStick.closeRect(stick, half, key_h)
+    return { x = stick.x, y = stick.y + stick.h, w = stick.w, h = math.min(key_h, half.y + half.h - stick.y - stick.h) }
+end
+
 --- pure: the pointer's speed (px/s, x and y) for a push of dx, dy px on a screen of dpi
 function KbdStick.speed(dx, dy, dpi)
     dpi = (dpi and dpi > 0) and dpi or 160
@@ -67,8 +79,7 @@ end
 
 ---------------------------------------------------------------- live
 
---- o.dpi; o.pointer (default apps/kos/pointer); o.schedule(s, fn) / o.unschedule(fn) and o.now() (seconds) for tests;
--- o.dirty() after each move
+--- o.dpi; o.pointer (default apps/kos/pointer); o.schedule(s, fn) / o.unschedule(fn) and o.now() (seconds) for tests
 function KbdStick:new(o)
     o = setmetatable(o or {}, self)
     o.push_x, o.push_y = 0, 0
@@ -99,15 +110,20 @@ function KbdStick:_unschedule()
     require("ui/uimanager"):unschedule(self._tick)
 end
 
+--- No pointer shown yet: it appears where it was, or in the middle. True when it did.
+function KbdStick:show()
+    local P = self:_pointer()
+    local at = P and P.get()
+    if not P or at and at.visible then return false end
+    local Screen = not at and require("device").screen
+    P.moveTo(at and at.x or math.floor(Screen:getWidth() / 2), at and at.y or math.floor(Screen:getHeight() / 2), "stick")
+    return true
+end
+
 --- The finger is dx, dy px away from where it came down on the stick.
 function KbdStick:push(dx, dy)
     self.push_x, self.push_y = dx, dy
-    local P = self:_pointer()
-    if P and not (P.get() and P.get().visible) then -- no pointer shown yet: it appears where it was, or in the middle
-        local at = P.get()
-        local Screen = not at and require("device").screen
-        P.moveTo(at and at.x or math.floor(Screen:getWidth() / 2), at and at.y or math.floor(Screen:getHeight() / 2), "stick")
-    end
+    self:show()
     if not self.pushing then
         self.pushing = true
         self.last = self:_now()
@@ -127,7 +143,6 @@ function KbdStick:tick()
     if ix ~= 0 or iy ~= 0 then
         local P = self:_pointer()
         if P then P.nudge(ix, iy, "stick") end
-        if self.dirty then self.dirty() end
     end
     self:_schedule()
 end
@@ -138,10 +153,32 @@ function KbdStick:release()
     self:_unschedule()
 end
 
---- A tap on the stick clicks where the pointer is. false when no pointer is shown.
+--- A tap on the stick shows the pointer; once it is shown, a tap clicks there.
 function KbdStick:tap()
+    if self:show() then return true end
     local P = self:_pointer()
     return P ~= nil and P.click(1) or false
+end
+
+--- pure: is `at` still so near to where the finger came down that it only taps? both { x, y }
+function KbdStick.tapped(from, at, dpi)
+    local far = KbdStick.TAP_MM / 25.4 * ((dpi and dpi > 0) and dpi or 160)
+    return (at[1] - from[1]) ^ 2 + (at[2] - from[2]) ^ 2 <= far * far
+end
+
+--- Takes the whole touch that begins where inside(x, y) is true, from its first pixel: a pan is told only after 35 dp, when the
+-- finger has long left the stick. Returns a function that ends it.
+function KbdStick:hold(inside)
+    local pushed -- a tap that trembles is no push
+    local function done(points)
+        self:release()
+        if points and not pushed then self:tap() end
+        pushed = nil
+    end
+    return require("apps/kos/thumbinput").capture{ inside = inside, done = done, cancel = done, move = function(x, y, from)
+        pushed = pushed or not KbdStick.tapped(from, { x, y }, self.dpi)
+        if pushed then self:push(x - from[1], y - from[2]) end
+    end }
 end
 
 --- The red stick: a round red cap on a light strip.

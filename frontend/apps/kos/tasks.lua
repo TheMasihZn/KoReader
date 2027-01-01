@@ -2,7 +2,7 @@
 --[[--
 What runs in UniOS, how much of the phone's processing it uses, and how much it may use (functions/taskLimits.function).
 
-    Tasks.list()              -- { { key =, kind =, title =, running =, share =, memory =, limit =, … }, … }
+    Tasks.list()              -- { { key =, kind =, title =, running =, state =, share =, memory =, limit =, … }, … }; state: see Tasks.stateOf
     Tasks.setLimit(key, 40)   -- at most 40 % of the phone's processing; 100 takes the limit away
     Tasks.stop(task)          -- ends its processes
     Tasks.ensure()            -- the limits hold: starts, renews or ends the small process that keeps them (tasklimit.sh)
@@ -95,6 +95,7 @@ function Tasks.group(processes, package)
         end
         t.pids[#t.pids + 1], t.used[p.pid], t.pages = p.pid, p.ticks, t.pages + p.pages
         if p.state ~= "T" then t.asleep = false end
+        if p.state == "D" then t.storage = true end
     end
     return tasks
 end
@@ -105,6 +106,17 @@ function Tasks.share(before, now, seconds, cores)
     local ticks = 0
     for pid, n in pairs(now) do ticks = ticks + math.max(0, n - (before[pid] or 0)) end
     return math.min(100, seconds > 0 and ticks / seconds / cores or 0)
+end
+
+Tasks.BUSY = 0.5 -- percent: what uses less is waiting
+
+--- What a task is doing: off, asleep (stopped), calculating, loading (it waits for the storage), waiting, or nil before the second look.
+function Tasks.stateOf(t)
+    if not t.running then return "off" end
+    if t.asleep then return "asleep" end
+    if t.share and t.share >= Tasks.BUSY then return "calculating" end
+    if t.storage then return "loading" end
+    return t.share and "waiting" or nil
 end
 
 --- The limits that a task can have: { min =, step = }. Only engines are held by time; the others get whole cores.
@@ -175,6 +187,7 @@ local function device()
     else
         d.folder = require("datastorage"):getDataDir() .. "/cache/tasks"
     end
+    require("apps/kos/work").folder = d.folder .. "/work"
     Tasks._device = d
     return d
 end
@@ -280,6 +293,7 @@ function Tasks.list()
     end
     for _, t in ipairs(list) do
         t.running = t.running or false
+        t.state = Tasks.stateOf(t)
         t.limit = limits[t.key] and Tasks.fit(limits[t.key].percent, t.kind, n, t.screen) or 100
     end
     return Tasks.sort(list)
