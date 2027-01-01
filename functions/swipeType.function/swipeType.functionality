@@ -45,6 +45,8 @@ heaviest first. weights: numbers.
 - Never learns in password fields, fields that ask for no suggestions or no personalised learning, or the terminal.
 - Both keyboards read and write the same files, so a word learnt in one is known in the other.
 - Learning from speech stays off unless switched on: transcripts hold other people's speech.
+- A finger that stays on a letter is no stroke: a small window with the letter's other forms (é, è, €) opens, the letter itself under the finger.
+  It is measured and painted by the whole screen, also where a docked keyboard has shortened the screen of the programs, and lies fully on it.
 
 ## Translate
 
