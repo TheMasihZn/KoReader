@@ -688,7 +688,7 @@ function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither, u
                     refreshdither = true
                 end
             end
-        elseif not widget.invisible then
+        elseif not widget.invisible or widget.is_keyboard then -- UniOS: the resting keyboard says invisible for the windows' order only
             -- NOTE: If our widget is translucent, or belongs to a translucent MovableContainer,
             --       we'll want to flag everything below it as dirty, too,
             --       because doing transparency right requires having an up to date background against which to blend.

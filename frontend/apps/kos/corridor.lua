@@ -170,9 +170,18 @@ end
 
 ---------------------------------------------------------------- its window
 
--- What is waiting to be painted, or was painted and not shown yet?
+-- What is waiting to be painted, or was painted and not shown yet? A window that is covered stays dirty until it is seen again (its Home below a
+-- program): that is no wait, else the mother paints round it at every turn of her loop, for ever, whoever woke her (masih, 2027-01-01 13:44).
 local function pending(s)
-    return s.damage or next(s.ui._dirty) or s.ui._refresh_stack[1] or s.ui._refresh_func_stack[1]
+    if s.damage or s.ui._refresh_stack[1] or s.ui._refresh_func_stack[1] then return true end
+    if not next(s.ui._dirty) then return false end
+    for key in pairs(s.ui._dirty) do if rawget(key, "own") or rawget(key, "workspace") then return true end end -- orders and panes of ui/own.lua, not in the stack
+    for i = #s.ui._window_stack, 1, -1 do
+        local w = s.ui._window_stack[i].widget
+        if s.ui._dirty[w] then return true end
+        if w.covers_fullscreen then return false end
+    end
+    return false
 end
 
 local View = Widget:extend{ screen = nil }

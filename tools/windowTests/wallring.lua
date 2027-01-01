@@ -45,6 +45,8 @@ local steps = {
     function()
         check(wall.over and not wall.outside, "the overview")
         local W, H = wall.W, wall.H
+        two("pinch", 400, 100)
+        check(wall.far and not wall.outside, "closed: first as far away as the whole table")
         two("pinch", 400, 200)
         check(wall.outside and wall.over and wall.ring, "closed once more: one looks outward")
         check(not wall.full and #wall.sheets == 1, "nothing was closed by that")
