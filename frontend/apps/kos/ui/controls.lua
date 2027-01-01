@@ -117,12 +117,41 @@ local function dp(n) return Style.dp(n) end
 
 local function fine(n) return Style.fine(n) end -- parts of a drawing
 
-local function trackWidth(room) return math.max(dp(110), math.min(dp(180), room)) end
+--- The number stands in the control itself, where the knob is, and is written nowhere else (masih, 2027-01-01). So a track has room for the
+-- longest usual number with some of the line at both sides.
+local function trackWidth(c, room) return math.max(dp(110), c.knob + dp(56), math.min(dp(180) + c.knob, room)) end
+
+--- What the knob says, how wide the number is, and how wide with its unit.
+local function number(panel, p, c)
+    local text, s = c.edit or Values.fmt(panel:value(c)), c.spec
+    local w = p:measure(text, { size = SIZE, bold = true })
+    return text, w, w + c.unit_w
+end
+
+--- Writes it with its middle at mx, my. The keys and the finger find it there again.
+local function knob(panel, p, c, mx, my, most)
+    local text, tw, all = number(panel, p, c)
+    local size, unit_w = SIZE, c.unit_w
+    if most and all > most then
+        size = math.max(9, math.floor(SIZE * most / all))
+        tw = p:measure(text, { size = size, bold = true })
+        unit_w = unit_w > 0 and p:measure(c.spec.unit, { size = size }) + 1 or 0
+        all = tw + unit_w
+    end
+    local x, y = math.floor(mx - all / 2), math.floor(my - c.line / 2)
+    p:text(text, x, y, tw + 2, p.c.text, { size = size, bold = true, middle = c.line })
+    if unit_w > 0 then p:text(c.spec.unit, x + all - p:measure(c.spec.unit, { size = size }), y, unit_w + 2, p.c.text, { size = size, middle = c.line }) end
+    if c.edit then p:rect(x, y + math.floor(c.line / 2) + dp(11), math.max(tw, dp(10)), math.max(1, dp(2)), p.c.accent) end
+    c.value_x, c.value_y, c.value_w = x, y, tw
+end
 
 KIND.ruler = {
-    size = function(_, _s, room) return trackWidth(room), Style.q(1) end,
-    draw = function(panel, p, c, x, y, w)
+    knob = true,
+    size = function(_, c, room) return trackWidth(c, room), Style.q(1) end,
+    draw = function(panel, p, c, x, y, w, h)
         local s, v, col = c.spec, panel:value(c), p.c
+        local _text, _tw, wide = number(panel, p, c)
+        local free = wide / 2 + dp(6) -- nothing of the line here: the number is its knob
         local q, gap, mid = (s.step or 1) / 10 ^ c.zoom, dp(8), w / 2
         v = v + (c.past or 0) / gap * q -- past its end the line gives way
         local n = math.ceil(mid / gap)
@@ -132,21 +161,20 @@ KIND.ruler = {
                 local dx = (i - v / q) * gap
                 local a = math.min(1, (mid - math.abs(dx)) / (w * 0.22)) -- fades out at both ends: there is more
                 local big = i % 10 == 0
-                if a > 0 then
+                if a > 0 and math.abs(dx) > free then
                     local t = big and math.max(1, fine(2)) or math.max(1, fine(1))
                     p:rect(math.floor(x + mid + dx - t / 2), y + dp(10), t, dp(big and 13 or i % 5 == 0 and 9 or 6), faded(col.pill, col.card, a))
                     if big then
                         local text = Values.fmt(tonumber(("%.10f"):format(Values.inside(s, at))))
                         local tw = p:measure(text, { size = 10 })
-                        if math.abs(dx) + tw / 2 < mid then
+                        if math.abs(dx) + tw / 2 < mid and math.abs(dx) - tw / 2 > free then
                             p:text(text, math.floor(x + mid + dx - tw / 2), y + dp(26), tw + 2, faded(col.text2, col.card, a), { size = 10 })
                         end
                     end
                 end
             end
         end
-        triangle(p, { x + mid - fine(6), y + fine(2) }, { x + mid + fine(6), y + fine(2) }, { x + mid, y + fine(11) }, col.accent)
-        p:rect(math.floor(x + mid - dp(1)), y + dp(5), dp(2), dp(18), col.accent)
+        knob(panel, p, c, x + mid, y + h / 2)
     end,
     down = function(panel, c) c.raw, c.past = panel:value(c), 0 end,
     move = function(panel, c, _x, _y, dx)
@@ -165,7 +193,13 @@ KIND.ruler = {
 }
 
 KIND.arrow = {
-    size = function(_, _s, room) return trackWidth(room), Style.q(1) end,
+    knob = true,
+    size = function(_, c, room) return trackWidth(c, room) + dp(16), Style.q(1) end,
+    --- Where the line begins for the middle of the knob, and how long it is: the whole knob stays on it.
+    line = function(c)
+        local len = c.w - dp(16)
+        return c.knob / 2, math.max(1, len - c.knob), len
+    end,
     --- The part of the line that is shown: from decade a, over c.span decades.
     range = function(panel, c)
         local s = c.spec
@@ -177,18 +211,23 @@ KIND.arrow = {
         end
         return u
     end,
-    draw = function(panel, p, c, x, y, w)
+    draw = function(panel, p, c, x, y, _w, h)
         local s, col = c.spec, p.c
         local u = KIND.arrow.range(panel, c)
-        local len, mid = w - dp(16), y + dp(12)
-        local function X(d) return (d - c.a) / c.span * len end
+        local from_x, long, len = KIND.arrow.line(c)
+        local mid = y + math.floor(h / 2)
+        local function X(d) return from_x + (d - c.a) / c.span * long end
+        local _text, _tw, wide = number(panel, p, c)
+        local tip = math.max(from_x, wide / 2, math.min(from_x + long, len - wide / 2, X(u)))
+        local free = wide / 2 + dp(4)
         local function tick(v, text)
             local at = X(math.log10(v))
-            if at < 0 or at > len then return end
-            p:rect(math.floor(x + at), mid, math.max(1, dp(1)), dp(text and 10 or 5), col.pill)
+            if at < 0 or at > len or math.abs(at - tip) < free then return end
+            p:rect(math.floor(x + at), mid - dp(text and 10 or 5), math.max(1, dp(1)), dp(text and 10 or 5), col.pill)
             if text then
                 local tw = p:measure(text, { size = 10 })
-                p:text(text, math.floor(x + math.max(0, math.min(w - tw, at - tw / 2))), y + dp(26), tw + 2, col.text2, { size = 10 })
+                if math.abs(at - tip) < free + tw / 2 then return end
+                p:text(text, math.floor(x + math.max(0, math.min(len - tw, at - tw / 2))), y + dp(26), tw + 2, col.text2, { size = 10 })
             end
         end
         if c.span >= 1 then
@@ -208,17 +247,16 @@ KIND.arrow = {
             for _i, k in ipairs{ 5, 2, 1 } do if k * unit >= r then q = k * unit end end
             for i = math.ceil(from / q), math.floor(to / q) do tick(i * q, ("%.5g"):format(i * q)) end
         end
-        local tip = math.max(fine(2), math.min(len, X(u)))
-        p:rect(x, mid, len, math.max(1, dp(1)), col.pill)
-        p:rect(x, mid - fine(1), math.max(0, math.floor(tip - fine(9))), fine(3), col.accent)
-        triangle(p, { x + tip - fine(12), mid - fine(9) }, { x + tip + fine(2), mid }, { x + tip - fine(12), mid + fine(9) }, col.accent)
-        if not s.max then p:text("∞", x + len + dp(4), y, dp(14), col.text2, { size = 14, middle = dp(24) }) end
+        p:rect(x, mid - fine(1), math.max(0, math.floor(tip - free)), fine(3), col.accent)
+        p:rect(math.floor(x + tip + free), mid, math.max(0, math.floor(len - tip - free)), math.max(1, dp(1)), col.pill)
+        knob(panel, p, c, x + tip, y + h / 2)
+        if not s.max then p:text("∞", x + len + dp(4), y, dp(14), col.text2, { size = 14, middle = h }) end
     end,
     down = function(panel, c, x) KIND.arrow.range(panel, c); c.held = true; KIND.arrow.move(panel, c, x) end,
     move = function(panel, c, x)
-        local len = c.w - dp(16)
+        local from_x, long, len = KIND.arrow.line(c)
         if x > len then c.a = c.a + c.span * 0.04 elseif x < dp(4) then c.a = c.a - c.span * 0.04 end -- beyond the end: the line moves on
-        panel:set(c, Values.along(c.spec, c.a + math.max(0, math.min(1, x / len)) * c.span, c.zoom))
+        panel:set(c, Values.along(c.spec, c.a + math.max(0, math.min(1, (x - from_x) / long)) * c.span, c.zoom))
     end,
     finer = function(panel, c)
         local u = math.log10(panel:value(c))
@@ -228,8 +266,9 @@ KIND.arrow = {
 }
 
 KIND.dial = {
+    knob = true,
     size = function() return dp(76), dp(76) end,
-    draw = function(panel, p, c, x, y, w)
+    draw = function(panel, p, c, x, y, w) -- the hand goes round the number
         local s, v, col = c.spec, panel:value(c), p.c
         local zero, dir, r = s.zero or -90, s.dir or 1, w / 2 - fine(2)
         local cx, cy = x + w / 2, y + w / 2
@@ -239,12 +278,11 @@ KIND.dial = {
             local dx, dy, inner = math.cos(math.rad(a)), math.sin(math.rad(a)), r - fine(a % 45 == 0 and 6 or 3)
             line(p, cx + dx * r, cy + dy * r, cx + dx * inner, cy + dy * inner, one, col.pill)
         end
-        local z, now, half = math.rad(zero), math.rad(zero + dir * v), r * 0.45
-        line(p, cx, cy, cx + math.cos(z) * half, cy + math.sin(z) * half, one, col.pill)
-        ring(p, cx, cy, half, one * 2, col.accent, zero, dir * Values.turn({ full = s.full }, v))
-        local hx, hy = cx + math.cos(now) * r * 0.76, cy + math.sin(now) * r * 0.76
-        line(p, cx, cy, hx, hy, fine(3), col.accent)
-        disc(p, hx, hy, fine(6), col.accent)
+        local z, now = math.rad(zero), math.rad(zero + dir * v)
+        line(p, cx + math.cos(z) * (r - fine(9)), cy + math.sin(z) * (r - fine(9)), cx + math.cos(z) * r, cy + math.sin(z) * r, fine(2), col.pill)
+        ring(p, cx, cy, r, fine(3), col.accent, zero, dir * Values.turn({ full = s.full }, v))
+        disc(p, cx + math.cos(now) * (r - fine(4)), cy + math.sin(now) * (r - fine(4)), fine(6), col.accent)
+        knob(panel, p, c, cx, cy, 2 * (r - fine(10)))
     end,
     --- The angle of the finger, or nil too close to the middle to have one.
     angle = function(c, x, y)
@@ -268,7 +306,7 @@ KIND.dial = {
 }
 
 KIND.switch = {
-    size = function(panel, s) return fine(38) + Style.size(WORD) + panel:measure(s.name), Style.q(1) end,
+    size = function(panel, c) return fine(38) + Style.size(WORD) + panel:measure(c.spec.name), Style.q(1) end,
     draw = function(panel, p, c, x, y, _w, h)
         local on, col = panel:value(c), p.c
         local top, two = y + math.floor((h - fine(20)) / 2), math.max(1, fine(1.5))
@@ -292,7 +330,8 @@ local function entries(panel, c)
 end
 
 KIND.loop = {
-    size = function(panel, s)
+    size = function(panel, c)
+        local s = c.spec
         local w = s.presets and panel:measure(_("My value")) or 0
         for _i, o in ipairs(s.options or s.presets) do w = math.max(w, panel:measure(tostring(s.presets and o[1] or o))) end
         return w, 3 * dp(22)
@@ -391,7 +430,7 @@ local function class()
     --- Room for the longest usual value, so that nothing moves under the finger.
     local function valueWidth(panel, c)
         local s = c.spec
-        local digits = c.kind == "color" and "#888888" or c.kind == "dial" and "-180" or (c.kind == "arrow" or c.kind == "presets") and "8.888e8" or nil
+        local digits = c.kind == "color" and "#888888" or c.kind == "dial" and "-180" or c.kind == "arrow" and s.from < 1e-3 and "8.88e-88" or (c.kind == "arrow" or c.kind == "presets") and "8.888e8" or nil
         if not digits then
             local after = math.max(0, #(tostring(s.step or 1):match("%.(%d+)") or ""))
             digits = ("%." .. after .. "f"):format(math.abs(s.min) > math.abs(s.max) and s.min or s.max)
@@ -414,15 +453,34 @@ local function class()
             local text = 0
             if c.kind ~= "switch" then
                 c.name_w = self:measure(s.name, nil, s.index and SIGN) + (s.index and self:measure(s.index, nil, INDEX) or 0)
+                c.name_size = nil
+                local function whole() -- a whole name, smaller, not a cut one
+                    local name, size = s.name .. (c.name_unit or ""), SIZE
+                    while c.name_w > room and size > 7 and not s.index do
+                        size = size - 1
+                        c.name_w, c.name_size = self:measure(name, nil, size), size
+                    end
+                end
+                c.name_unit = nil
+                whole()
                 text = cells(c.name_w)
                 c.value_at = text
-                if c.kind ~= "loop" then
+                if kind.knob then
+                    c.unit_w = s.unit and self:measure(s.unit) + unitGap(s) or 0
+                    c.knob = valueWidth(self, c) + c.unit_w
+                    if c.unit_w > 0 and c.kind ~= "dial" and c.knob + dp(56) > room then -- no room for the unit in the knob: it stands with the name
+                        c.knob, c.unit_w, c.name_unit = c.knob - c.unit_w, 0, ", " .. s.unit
+                        c.name_w = self:measure(s.name .. c.name_unit, nil, c.name_size)
+                        whole()
+                        text = cells(c.name_w)
+                    end
+                elseif c.kind ~= "loop" then
                     c.value_w = valueWidth(self, c)
                     c.unit_w = s.unit and self:measure(s.unit) + unitGap(s) or 0
                     text = text + cells(c.value_w + c.unit_w)
                 end
             end
-            c.w, c.h = kind.size(self, s, room - text)
+            c.w, c.h = kind.size(self, c, room - text)
             c.w = math.min(c.w, room)
             if text + c.w <= room then
                 c.box = { w = text + c.w, h = Grid.up(c.h) }
@@ -542,12 +600,12 @@ local function class()
             if self:seen(c) then
                 local s = c.spec
                 if c.kind ~= "switch" then
-                    p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = s.index and SIGN or SIZE, middle = c.line })
+                    p:text(s.name .. (c.name_unit or ""), c.left, y, c.name_w + 2, col.text2, { size = s.index and SIGN or c.name_size or SIZE, middle = c.line })
                     if s.index then -- low and small after the name, as in a formula
                         p:text(s.index, c.left + self:measure(s.name, nil, SIGN), y + dp(7), c.name_w + 2, col.text2, { size = INDEX, middle = c.line })
                     end
                 end
-                if c.kind ~= "switch" and c.kind ~= "loop" then
+                if c.kind == "presets" or c.kind == "color" then -- a name and its number: two things
                     local x = c.left + c.value_at
                     local text = c.edit or Values.fmt(self:value(c))
                     local tw = p:measure(text, { size = SIZE, bold = true })
@@ -734,6 +792,10 @@ local function class()
 
     function Panel:onPanelTap(_a, ges)
         local c, part, key = at(self, ges.pos)
+        if part == "control" and KIND[c.kind].knob and c.value_x then -- a tap on the number itself is for typing
+            local x, y = ges.pos.x - self.dimen.x - shift(self) - c.value_x, ges.pos.y - self.dimen.y - c.value_y
+            if x >= -dp(4) and x < c.value_w + c.unit_w + dp(4) and y >= 0 and y < c.line then part = "value" end
+        end
         self:release()
         if key then
             if key ~= "none" then self:key(key) end

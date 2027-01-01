@@ -20,7 +20,8 @@ local dp = Style.dp(100) / 100
 local Aligned = dofile(DIR .. "/aligned.lua")
 -- No two things out of line with each other (masih, 2026-12-31). Only labels inside a drawing, letters on keys and the rings round the
 -- hand may stand elsewhere: how many each of these has at most.
-local DRAWN = { terminal = 60, energy = 8, dice = 6, dioderectifier = 3, desktop = 6, handwriting = 6, themes = 3, size = 3, music = 2, gemma = 2, bodies = 3,
+-- numbers in the middle of their own scales (size: three numbers and two units), and words in drawings
+local DRAWN = { terminal = 60, energy = 8, dice = 6, dioderectifier = 3, desktop = 6, handwriting = 6, themes = 3, size = 6, music = 2, gemma = 2, bodies = 3,
     lightlab = 2, zorinremote = 1, icons = 1, search = 1, keyboard = 60 }
 
 local OVER = {} -- how many things may lie over others
@@ -123,6 +124,9 @@ local function looks(id, before)
         for i = 1, #wi do look(wi[i], depth + 1) end
     end
     for _, wi in ipairs(shown(before)) do look(wi, 0) end
+    for _, wi in ipairs(shown(before)) do -- a value that is written twice, or not whole
+        for _, what in ipairs((dofile(DIR .. "/knobs.lib.lua")(wi, id))) do check(false, what) end
+    end
     check(#out_of == 0, id .. ": beyond the screen: " .. table.concat(out_of, "; "))
     if #cut > 0 then log("CUT", id, #cut, table.concat(cut, "; "):sub(1, 300)) end
     check(#cut <= 1, id .. ": " .. #cut .. " texts are cut") -- one: a path or a sentence below the title

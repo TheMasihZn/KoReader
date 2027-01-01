@@ -235,7 +235,7 @@ local function formulas(s)
     for count, sign in s.player.change:gmatch("(%d*)(%D)") do if sign ~= "." then moved = moved + (tonumber(count) or 1) end end
     local f = formula[s.player.fire.id]
     return {
-        ("S_{%d}: H = %.3f bits%s"):format(s.player.k, s.H, s.dS and (", \\Delta S = %+.3f"):format(s.dS) or ""),
+        ("H = %.3f bits%s"):format(s.H, s.dS and (", \\Delta S = %+.3f"):format(s.dS) or ""),
         f and (f.tex and f.tex[#f.tex] or f.formula) or cfg.formula,
         _("Changes in this frame:") .. (" %d / %d"):format(moved, s.player.fire.n ^ 2),
         _("Tap a letter: its row, column, size or itself. Draw around letters to choose them; pull a side to stretch them."),

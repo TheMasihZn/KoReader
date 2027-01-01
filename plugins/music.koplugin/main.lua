@@ -173,8 +173,7 @@ end
 local function formulas(sim)
     local p = sim.piece
     local lines = { p.title .. (p.header.by and " · " .. tostring(p.header.by) or "") }
-    lines[2] = ("%d:%04.1f / %d:%04.1f · %.4g beats per minute%s"):format(math.floor(sim.t / 60), sim.t % 60,
-        math.floor(p.seconds / 60), p.seconds % 60, p.tempos[1].bpm,
+    lines[2] = ("%.4g beats per minute%s"):format(p.tempos[1].bpm, -- the time is said by the control for it
         sim.waiting and " · " .. _("making the sound…") or sim.since and not sim.sounds and " · " .. _("no sound on this device") or "")
     local now = Music.sounding(p, sim.t)
     for i = 1, math.min(#now, 4) do
@@ -249,7 +248,7 @@ local function window(fresh)
         params = list, values = cfg, changed = changed, paper = 5,
         time = {
             now = function(sim) return sim.t end, length = function(sim) return sim.piece.seconds end,
-            say = function(t, length) return ("%d:%02d / %d:%02d"):format(math.floor(t / 60), t % 60, math.floor(length / 60), length % 60) end,
+            name = function(t) return ("%d:%02d"):format(math.floor(t / 60), t % 60) end,
             go = function(sim, t, last)
                 sim.playing = sim.playing or sim.since or sim.waiting -- quiet while the finger looks for the place
                 if sim.since or sim.waiting then silence(sim) end

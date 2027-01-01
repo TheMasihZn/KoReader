@@ -17,7 +17,7 @@ list, not for time.
         length = function() return seconds or frames end, -- asked at every painting; 0: nothing to go through, nothing is drawn
         go = function(t, last) end,                       -- while the finger moves, and once with last = true when it leaves
         whole = true,                                     -- optional: only whole numbers, such as frames
-        say = function(t, length) return text end,        -- optional: what is said beside the finger
+        name = function(t) return text end,               -- optional: how a moment is written, in the knob and at the ends ("1:05")
         put = function() end,                             -- optional: it was put somewhere else
         room = { x =, y =, w =, h = },                    -- optional: the part of the page where it may stand
         endless = true,                                   -- optional: time has no last frame, `length` is only what is known up to now, and `go` may be
@@ -183,8 +183,8 @@ function TimeBar:rectNow()
     return r, room, q
 end
 
-local function line(r, q, endless) -- without an end the two numbers stand above and below it
-    local off = math.floor(q / (endless and 2 or 4))
+local function line(r, q) -- the least and the most stand above and below it
+    local off = math.floor(q / 2)
     return r.y + off, r.h - 2 * off
 end
 
@@ -196,14 +196,25 @@ end
 
 local function words(text, size, bold) return TextWidget:new{ text = text, face = Font:getFace("infofont", size), bold = bold } end
 
--- the least and the most, as large as they fit into the width of the bar
-function TimeBar:ends(bb, mid, y, r, q, whole)
-    for i, text in ipairs{ "0", TimeBar.short(whole) } do
-        local label = words(text, 12)
+--- A number for the bar: all its digits up to five, and always inside the strip.
+function TimeBar:figure(n, q, bold)
+    local text = self.name and self.name(n) or n < 99999.5 and ("%d"):format(n + 0.5) or TimeBar.short(n)
+    for size = 14, 7, -1 do
+        local label = words(text, size, bold)
+        if label:getSize().w <= q or size == 7 then return label end
+        label:free()
+    end
+end
+
+-- the least and the most, but never what the thumb says already
+function TimeBar:ends(bb, mid, y, r, q, whole, now)
+    for i, n in ipairs{ 0, whole } do
+        if math.floor(n + 0.5) == math.floor(now + 0.5) or self.name and self.name(n) == self.name(now) then goto next end
+        local label = self:figure(n, q)
         local s = label:getSize()
-        if s.w > q then label:free() label = words(text, 9) s = label:getSize() end
         label:paintTo(bb, math.floor(mid - s.w / 2), i == 1 and y + r.y + math.floor((q / 2 - s.h) / 2) or y + r.y + r.h - math.floor((q / 2 + s.h) / 2))
         label:free()
+        ::next::
     end
 end
 
@@ -213,34 +224,39 @@ function TimeBar:paintTo(bb, x, y)
     if not r then return end
     local length = self.length()
     local t = self.at or self.now()
-    local top, long = line(r, q, self.endless)
+    local top, long = line(r, q)
     local mid = x + r.x + math.floor(q / 2)
-    local at, thumb
-    if self.endless then
-        length = math.max(length, t)
-        at, thumb = TimeBar.thumb(t, length, long, dp(10))
-        at, thumb = y + top + math.floor(at + 0.5), math.floor(thumb + 0.5)
-        self:ends(bb, mid, y, r, q, length)
-    else
-        at = y + top + math.floor(long * clamp(t / length, 0, 1) + 0.5)
-    end
+    if self.endless then length = math.max(length, t) end
+    local at, thumb = TimeBar.thumb(t, self.endless and length or math.max(length, t), self.endless and long or 0, q / 2)
+    if not self.endless then at = clamp(t / length, 0, 1) * (long - thumb) end
+    at, thumb = y + top + math.floor(at + 0.5), math.floor(thumb + 0.5)
+    self:ends(bb, mid, y, r, q, length, t)
     local function bar(from, to, thick, color)
         if to > from then bb:paintRoundedRect(mid - math.floor(thick / 2), from, thick, to - from, color, math.floor(thick / 2)) end
     end
     local held = self.at ~= nil or self.moving ~= nil
-    bar(y + top, y + top + long, dp(held and 3 or 2), Blitbuffer.gray(self.moving and 0.75 or 0.25))
-    if thumb then
-        bar(at, at + thumb, dp(held and 8 or 6), Blitbuffer.gray(held and 1 or 0.75))
-        at = at + math.floor(thumb / 2)
-    else
-        bar(y + top, at, dp(held and 5 or 3), Blitbuffer.gray(held and 0.75 or 0.5))
-        require("apps/kos/winstyle").pixels(bb, function() -- a circle is painted pixel by pixel
-            bb:paintCircle(mid, at, dp(held and 7 or 5), Blitbuffer.gray(held and 1 or 0.75))
-        end)
+    -- The number is the knob (masih, 2027-01-01): it stands in the middle of the thumb and nowhere else. Under a finger nobody could read it: then it
+    -- is beside the finger, and only there.
+    local label = not self.at and self:figure(t, q, true)
+    local free = label and math.ceil(label:getSize().h / 2) or 0
+    local middle = at + math.floor(thumb / 2)
+    local function open(from, to, thick, color) -- what lies beside the number
+        bar(from, math.min(to, middle - free), thick, color)
+        bar(math.max(from, middle + free), to, thick, color)
     end
+    open(y + top, y + top + long, dp(held and 3 or 2), Blitbuffer.gray(self.moving and 0.75 or 0.25))
+    if not self.endless then open(y + top, middle, dp(held and 5 or 3), Blitbuffer.gray(held and 0.75 or 0.5)) end
+    if self.endless or self.at then open(at, at + thumb, dp(held and 8 or 6), Blitbuffer.gray(held and 1 or 0.75)) end
+    if label then
+        local size = label:getSize()
+        self.knob = { x = math.floor(mid - size.w / 2), y = middle - math.floor(size.h / 2), w = size.w, h = size.h, text = label.text }
+        label:paintTo(bb, self.knob.x, self.knob.y)
+        label:free()
+    end
+    at = middle
     if self.at then -- the moment, on the side where the finger is not
-        local text = self.say and self.say(t, length) or (t < 1e15 and "%d" or "%.3e"):format(t) .. (self.endless and "" or (" / %d"):format(length))
-        local label = words(text, 16, true)
+        local text = self.name and self.name(t) or (t < 1e15 and "%d" or "%.3e"):format(t)
+        label = words(text, 16, true)
         local s = label:getSize()
         local lx = r.x + q / 2 > room.x + room.w / 2 and x + r.x - s.w - dp(8) or x + r.x + q + dp(8)
         local ly = clamp(at - math.floor(s.h / 2), y, y + self.height - s.h)
@@ -266,7 +282,7 @@ function TimeBar:onGesture(ges)
     local r, room, q = self:rectNow()
     if not r or not ges.pos then return end
     local px, py = ges.pos.x - self.dimen.x, ges.pos.y - self.dimen.y
-    local top, long = line(r, q, self.endless)
+    local top, long = line(r, q)
     local length, kind = self.length(), ges.ges
     local beside = math.abs(px - r.x - q / 2) / dp(60)
     if self.moving then
@@ -284,7 +300,7 @@ function TimeBar:onGesture(ges)
     end
     if self.at then
         if kind == "pan" or kind == "hold_pan" then
-            self.raw = self.endless and TimeBar.stroke(self.raw, py - self.y, long, self.known, long, beside) or TimeBar.move(self.raw, py - self.y, long, length, beside)
+            self.raw = self.endless and TimeBar.stroke(self.raw, py - self.y, long, self.known, long, beside) or TimeBar.move(self.raw, py - self.y, long - q / 2, length, beside)
             self.y = py
             self:set(self.raw)
         elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
@@ -295,9 +311,9 @@ function TimeBar:onGesture(ges)
     local from = ges.start_pos and { x = ges.start_pos.x - self.dimen.x, y = ges.start_pos.y - self.dimen.y } or { x = px, y = py }
     if from.x < r.x or from.x >= r.x + r.w or from.y < r.y or from.y >= r.y + r.h then return end
     local function moment(at)
-        if not self.endless then return clamp((at - top) / long, 0, 1) * length end
+        if not self.endless then return clamp((at - top - q / 4) / (long - q / 2), 0, 1) * length end
         local now = self.now()
-        local from_, h = TimeBar.thumb(now, math.max(length, now), long, dp(10))
+        local from_, h = TimeBar.thumb(now, math.max(length, now), long, q / 2)
         return math.max(0, now + (at < top + from_ + h / 2 and -long or long)) -- one page
     end
     if kind == "touch" then
@@ -307,7 +323,7 @@ function TimeBar:onGesture(ges)
         return true
     elseif kind == "pan" then -- the moment under the finger, and from there on with it
         self.known, self.y = length, py -- what is known now measures the whole stroke
-        self.raw = self.endless and TimeBar.stroke(self.now(), py - from.y, long, length, long, beside) or TimeBar.move(moment(from.y), py - from.y, long, length, beside)
+        self.raw = self.endless and TimeBar.stroke(self.now(), py - from.y, long, length, long, beside) or TimeBar.move(moment(from.y), py - from.y, long - q / 2, length, beside)
         self:set(self.raw)
         return true
     elseif kind == "swipe" then -- a drag that was too quick to be followed
