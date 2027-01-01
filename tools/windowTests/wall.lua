@@ -393,7 +393,11 @@ local steps = {
         local menu = UIManager:getTopmostVisibleWidget()
         menu.item_table[2].callback()
         check(said[#said] == "widgetAdd x.y/.Z\t0", "Android is asked for this one: " .. said[#said])
+        if wall.resting then UIManager:unschedule(wall.resting) end
         WallWidget.event("added", id .. ",300,200")
+        local written = false
+        for _i, task in ipairs(UIManager._task_queue) do written = written or task.action == wall.resting end
+        check(written, "a new sheet is written to the disk by itself")
         local p = wall.sheets[#wall.sheets]
         local s = wall.live[p.id]
         check(p.kind == "widget" and p.widget == id and s and said[#said] == ("widgetOpen %d\t%d\t%d"):format(id, s.w, s.h), "it is a sheet: " .. said[#said])
@@ -408,6 +412,20 @@ local steps = {
         said = {}
         send("touch", x, y) send("tap", x, y)
         check(said[1] and said[1]:match("^widgetTouch 77\tdown") and said[2]:match("^widgetTouch 77\tup") and math.abs(tonumber(said[1]:match("down\t(%d+)")) - p.w / 2) < 3, "a touch reaches the widget where it is: " .. table.concat(said, "; "))
+        wall.over, wall.last = true, nil
+        wall:_changed()
+        wall:_go(wall.by[p.id].s, wall.by[p.id].t)
+        UIManager:forceRePaint()
+        local ox, oy = on(p, p.w / 2, p.h / 2)
+        said = {}
+        send("touch", ox, oy) send("tap", ox, oy)
+        check(#said == 0 and wall.last == p.id, "overview: the first tap brings a widget in front")
+        UIManager:forceRePaint()
+        ox, oy = on(p, p.w / 2, p.h / 2)
+        send("touch", ox, oy) send("tap", ox, oy)
+        check(said[1] and said[1]:match("^widgetTouch 77\tdown") and said[2] and said[2]:match("^widgetTouch 77\tup"), "overview: the next one is for the widget: " .. tostring(said[1]))
+        wall.over = false
+        wall:_changed()
         wall:close(p)
         check(said[#said] == "widgetDelete 77", "closed for good: Android may forget it")
         os.remove(file)

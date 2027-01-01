@@ -250,6 +250,12 @@ local steps = {
             wall:_go(s0, t0)
             check(whole and inside > 3, "the icon of a sleeping program stands in its place: " .. inside)
         end
+        for _i, p in ipairs(wall.sheets) do if not p.pin then
+            local o = wall:_rect(p.id)
+            local g = wall:_into(p, { pos = { x = wall.dimen.x + o.x + 0.25 * o.w, y = wall.dimen.y + o.y + 0.25 * o.h } })
+            local hit = wall:_at(o.x + 0.25 * o.w, o.y + 0.25 * o.h)
+            check(hit.p == p and math.abs(g.pos.x - hit.x) <= 1 and math.abs(g.pos.y - hit.y) <= 1, ("a touch in the overview is for what is seen there: %d %d, %d %d"):format(g.pos.x, g.pos.y, hit.x or -1, hit.y or -1))
+        end end
         local one = wall.sheets[1]
         throw(one, 3, 200)
         check(wall.full == one.id, "thrown open, a program reaches the four corners")

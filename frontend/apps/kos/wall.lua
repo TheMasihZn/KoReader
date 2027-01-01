@@ -605,6 +605,7 @@ function Wall:_new(o, s, t, c, r)
     self.sheets[#self.sheets + 1] = p
     self:_lay()
     self:_wake(p)
+    self:_rest() -- on the disk after some seconds: Android may end UniOS before anything else is touched
     return p
 end
 
@@ -2418,7 +2419,9 @@ function Wall:_into(p, ges)
         local g = ges[name]
         if g then
             local x, y, dx, dy = g.x - self.dimen.x, g.y - self.dimen.y, nil, nil
+            local o = not p.pin and self:_rect(p.id) -- in the overview it is upright, not bent: as _at sees it
             if p.pin then dx, dy = (x - p.pin.x) / p.pin.k, (y - p.pin.y) / p.pin.k
+            elseif o then dx, dy = (x - o.x) / o.k, (y - o.y) / o.k
             else
                 local at = self.by[p.id]
                 local ds, dt = self.view.from(x, y)
@@ -2734,7 +2737,7 @@ function Wall:_hands(ges)
     end
     self.hand = nil
     local x, y = ges.pos.x - ox, ges.pos.y - oy
-    if name == "tap" then return self:_tap(g, x, y)
+    if name == "tap" then return self:_tap(g, x, y, ges)
     elseif name == "hold" then
         self.hand = g
         return self:_hold(g, x, y)
@@ -2758,7 +2761,7 @@ function Wall:_send(p, ges)
     return s:send(Event:new("Gesture", self:_into(p, ges))) ~= false
 end
 
-function Wall:_tap(g, x, y)
+function Wall:_tap(g, x, y, ges)
     local hit = g.hit
     if g.kind ~= "ball" and g.kind ~= "resources" then Focus.press("table") end
     local meant = self:_meant(x, y)
@@ -2784,6 +2787,8 @@ function Wall:_tap(g, x, y)
         elseif button == "star" then self:pin(hit.p)
         else self:_menuSheet(hit.p) end
     elseif self.over and hit.p and hit.x and (hit.p.app or hit.p.page) then self:snap(hit.p)
+    elseif self.over and hit.p and hit.x and self.last == hit.p.id and (hit.p.widget or hit.p.control) then
+        self:_send(hit.p, ges) -- it has no larger form: once in front, a tap is for what it shows
     elseif hit.p then -- small and at the side: first in front
         self:_step()
         self:ahead(hit.p)
