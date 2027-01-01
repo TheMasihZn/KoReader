@@ -17,7 +17,7 @@ local function step()
     i = i + 1
     local it = wall.items[i]
     if not it then
-        for _i, p in ipairs(Completeness.PROGRAMS) do check(p[1] == "wall" or wall.of[p[1]], p[1] .. " is not on the table") end
+        for _i, p in ipairs(Completeness.PROGRAMS) do check(p[1] == "wall" or p[1] == "plainlist" --[[ only on Android ]] or wall.of[p[1]], p[1] .. " is not on the table") end
         log(n .. " checks, " .. failed .. " failed")
         return UIManager:quit(0)
     end
