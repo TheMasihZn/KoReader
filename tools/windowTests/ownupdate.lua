@@ -48,7 +48,7 @@ local function look(w, text, depth)
     for i = 1, #w do local hit = look(w[i], text, depth + 1) if hit then return hit end end
 end
 --- Plays for a moment and says what was painted; then the picture must be the one that painting everything gives.
-local function play(what, extra)
+local function play(what, extra, behind) -- behind: under the keys of a keyboard, where the keyboard has to be painted again
     for i, e in ipairs(UIManager._window_stack) do hook(e.widget, "stack " .. i .. " " .. tostring(e.widget.name or e.widget.id or e.widget.title or (e.widget.toast and "toast") or "?")) end
     for _i, w in ipairs(Windows.list) do hook(w.moved_to or w, Windows.displayTitle(w)) end
     local button = look(sim, "Play", 0)
@@ -63,7 +63,7 @@ local function play(what, extra)
     table.sort(seen)
     log(what .. ":", frames, ("frames, %.1f ms of work each;"):format(clock), #seen > 0 and table.concat(seen, ", ") or "nothing but the picture")
     check(frames > 15, what .. ": it runs, " .. frames)
-    check(others <= 1, what .. ": other windows painted " .. others .. " times") -- once: the full minute
+    check(behind or others <= 1, what .. ": other windows painted " .. others .. " times") -- once: the full minute
     look(sim, "Pause", 0).callback()
     run(0.1)
     if tonumber(os.date("%S")) > 57 then run(5) end -- the clock may not go on between the two pictures
@@ -104,6 +104,29 @@ local list = {
         check(paints <= 6, "the menu was painted " .. paints .. " times")
         log("menu painted", paints, "over", r.w, r.h)
         UIManager:close(menu)
+    end,
+    function() -- a simulation plays behind the keyboard's glass keys
+        local KbdPlace, KeyBlur, Rest = require("apps/kos/kbdplace"), require("apps/kos/keyblur"), require("apps/kos/restkeyboard")
+        G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
+        for _i, mode in ipairs{ "split", "floating", "reach" } do for _j, blur in ipairs{ "on", "off", "lens" } do
+            G_reader_settings:saveSetting("kos_keyboard_open", true)
+            G_reader_settings:saveSetting("kos_blur", blur ~= "off")
+            require("apps/kos/lensview").setEnabled(blur == "lens")
+            KbdPlace.setMode(mode)
+            open("tile", "icons", "pendulums")
+            Rest.update() run(0.3)
+            local what = "behind the keys, " .. mode .. ", blur " .. blur
+            local keyboard = KbdPlace.keyboard
+            check(keyboard and keyboard.visible and keyboard.glass, what .. ": a glass keyboard is there")
+            shot("keys-" .. mode .. "-" .. blur)
+            play(what, nil, true)
+            shot("keys-" .. mode .. "-" .. blur)
+        end end
+        G_reader_settings:saveSetting("kos_blur", true)
+        require("apps/kos/lensview").setEnabled(false)
+        G_reader_settings:saveSetting("kos_keyboard_open", false)
+        KbdPlace.setMode("docked")
+        Rest.update() run(0.3)
     end,
     function() -- the clock: only the bar
         for _i, w in ipairs({ unpack(Windows.list) }) do w:close(true) end
