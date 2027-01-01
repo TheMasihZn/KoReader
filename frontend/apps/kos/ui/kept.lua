@@ -125,7 +125,7 @@ end
 
 --- Something was painted or said to have changed. `widget` nil: straight on the screen, whoever lies there.
 function Kept.told(um, widget, region)
-    if not next(pictures) then return end
+    if not next(pictures) or Kept.closing and not widget then return end
     if widget == "all" then
         for w in pairs(pictures) do Kept.outdate(w) end
     elseif widget then
@@ -138,7 +138,7 @@ function Kept.told(um, widget, region)
                 if not region or not Kept.owner(over, region) then Kept.outdate(w, region) end
             end
             if w.covers_fullscreen then break end -- those further down aren't there to be painted on
-            local d = w.is_keyboard and w.placement_rect or w.dimen
+            local d = w.is_keyboard and w.placement_rect or w.movable and w.movable.dimen or w.dimen
             if d and d.w and ((d.x or 0) ~= 0 or (d.y or 0) ~= 0) then over[#over + 1] = d end
         end
     end
@@ -230,5 +230,8 @@ function Kept.wait(um, w, region)
     um._dirty[w] = "uncovered"
     return true
 end
+
+--- For the test: nobody has touched anything for long.
+function Kept.long_ago() touched_at = 0 end
 
 return Kept

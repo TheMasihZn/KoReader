@@ -302,7 +302,9 @@ function UIManager:close(widget, refreshtype, refreshregion, refreshdither)
     -- First notify the closed widget to save its settings...
     widget:handleEvent(Event:new("FlushSettings"))
     -- ...and notify it that it ought to be gone now.
+    Kept.closing = true -- UniOS: what it asks to refresh now is where it stood, no change of the page below
     widget:handleEvent(Event:new("CloseWidget"))
+    Kept.closing = nil
     -- Make sure it's disabled by default and check if there are any widgets that want it disabled or enabled.
     Input.disable_double_tap = true
     Input.allow_concurrent_taps = false
