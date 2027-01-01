@@ -10,7 +10,8 @@ on by default (the screen's height less the window bar and taskbar it must not c
 
 Gestures (not in the example lines): a pan that starts in the top strip of a half (0.6 key tall, at least 24 px) drags
 that half; a pan or hold-pan that starts on the stick pushes it (dx, dy from where the finger came down); a tap on the
-stick clicks. Settings: keyboard_stick (default on), keyboard_stick_side ("right" default, or "left").
+stick shows the pointer, and clicks once it is shown. Settings: keyboard_stick (default on), keyboard_stick_side ("right" or
+"left"; unset = the side of the hand in use).
 
 The example lines are [sw, sh, lsize, rsize, saved, rest]; the output lines are [left, right] as {x, y, w, h}.
 
@@ -51,7 +52,14 @@ wide. The space bar is at most 1.5 keys. Rows are split where the summed widths 
   Speed = min(250, 12 * e^1.6) mm/s, in the push's direction, converted to px with the dpi.
 - While pushed, every 16 ms the pointer moves speed * dt (dt at most 0.1 s), whole pixels, carrying the remainder.
   If no pointer is shown it appears where it last was, or in the screen's middle.
-- Release (pan_release, hold_release, swipe) stops at once. A tap clicks at the pointer.
+- Release stops at once. A tap (the finger moved at most 1.3 mm) shows the pointer where it last was, or in the middle;
+  while it is shown, a tap clicks there. It goes 6 s after the last use and leaves nothing behind.
+- The touch is taken from its first pixel, not as a pan (a pan is told only after 35 dp).
+- Always there (masih, 2027-01-01), with the button that closes the keyboard as its neighbour: below the stick beside a half;
+  in the row above the keys when docked, floating or split on a phone (the button nearer to the edge); two neighbouring
+  keys in the thumb's area. Not on the keyboard sheet of the endless table.
+- The button closes the field's keyboard and the one that is always open.
+- The pointer is painted above the keyboard, also when the thumb area (thumbInput) is off.
 
 ## Rules
 - A dragged half is never left off screen or closer than 24 px to the other.
