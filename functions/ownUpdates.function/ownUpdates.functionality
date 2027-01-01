@@ -34,3 +34,9 @@ are counted in the test.
 ## Translate
 
 On a system with a compositor each window has its own picture there and this comes by itself. Without one: steps 1 to 4.
+
+## The shape of what lies over a window
+
+It is asked for by rows: a whole row is compared at once, and only a row with something in it is halved again and again, down to a few pixels.
+Asked pixel by pixel in Lua this took 98 % of every full painting on Android, where the line for spoken text lies over every page; a computer
+never shows it, because that line is not there. Measure on the device itself (debug.sethook with the JIT off).
