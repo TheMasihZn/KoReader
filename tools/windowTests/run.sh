@@ -3,7 +3,7 @@
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
 # docs needs DOCS_ZIP, made by tools/docs.py, and is not in the list either.
 # leave (every program closed in every way) is long and not in the list below: LIMIT=400 LEAVE_PART=1/4 … 4/4, each with its own OUT.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|energy|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|newkey|overkb|searchkb|closekb|dock|entropyFrames|swipekb|keys|quantum|sizeleast|statusline|truth|fileshare|hostwindows|corridor|corridorown|panedirty|ownupdate|wall|wallall|wallover|wallpages|wallfull|emptyroom|cluster|animator|handwriting|once|keyboardBlur|grip|grid|low|simrate|timebar|tray|aside|onecopy|workbar|docs]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|energy|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|newkey|overkb|searchkb|closekb|dock|entropyFrames|swipekb|keys|quantum|sizeleast|statusline|truth|fileshare|hostwindows|corridor|corridorown|panedirty|wall|wallall|wallover|wallpages|wallfull|emptyroom|cluster|animator|handwriting|once|keyboardBlur|grip|grid|low|simrate|timebar|tray|aside|stick|onecopy|workbar|keptpicture|docs]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -26,7 +26,7 @@ if [ -z "${DISPLAY:-}" ]; then
 fi
 export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
-for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks energy lock voice alm audit kept drawer inside executor record ask pieces themes share loads words exit texkeys newkey overkb searchkb closekb dock entropyFrames swipekb keys quantum sizeleast statusline truth fileshare hostwindows cluster animator handwriting once keyboardBlur grip corridor corridorown panedirty ownupdate wall wallall wallover wallpages wallfull emptyroom grid low simrate timebar tray aside onecopy workbar}; do
+for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks energy lock voice alm audit kept drawer inside executor record ask pieces themes share loads words exit texkeys newkey overkb searchkb closekb dock entropyFrames swipekb keys quantum sizeleast statusline truth fileshare hostwindows cluster animator handwriting once keyboardBlur grip corridor corridorown panedirty wall wallall wallover wallpages wallfull emptyroom grid low simrate timebar tray aside stick onecopy workbar keptpicture}; do
     sizes=("1812 2000 320" "720 1700 320" "1400 900 200")
     [ -z "${SIZE:-}" ] || sizes=("$SIZE")
     for size in "${sizes[@]}"; do
