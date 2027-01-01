@@ -18,6 +18,7 @@ Kinds of "do":
     builtin:dictation  turn writing on/off      builtin:clear   clear the screen
     builtin:enter      Enter / send             builtin:cancel  forget the last line
     builtin:learn      teach a new voice button
+    builtin:up         scroll the open lyrics window up      builtin:down  and down (apps/kos/listenwindow.lua)
     builtin:qui        the words after it are a sentence for QUI (apps/kos/quisentence.lua)
     dispatcher:<name>  any Dispatcher action, e.g. dispatcher:show_search
     app:<package>      open an Android app, e.g. app:com.google.android.apps.bard
@@ -41,6 +42,8 @@ VoiceCommands.BUILTINS = {
     { id = "builtin:enter", title = "Enter / send" },
     { id = "builtin:cancel", title = "Forget the last line" },
     { id = "builtin:learn", title = "Teach a new voice button" },
+    { id = "builtin:up", title = "Scroll the lyrics up" },
+    { id = "builtin:down", title = "Scroll the lyrics down" },
     { id = "builtin:qui", title = "The rest is a command for QUI" },
 }
 

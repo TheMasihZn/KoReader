@@ -670,7 +670,8 @@ tick = function()
             Runtime.vl_partial = 0
             if VoiceLyrics.pollPartial then pcall(VoiceLyrics.pollPartial, q_root) end
         end
-        if Runtime.vl_poll >= 0.8 then
+        local lw = package.loaded["apps/kos/listenwindow"]
+        if Runtime.vl_poll >= (lw and lw.isOpen() and 0.25 or 0.8) then -- open: "up" is carried out sooner
             Runtime.vl_poll = 0
             pcall(VoiceLyrics.pollFeed, q_root)
             local ok_vc, VoiceCompose = pcall(require, "apps/kos/voicecompose")

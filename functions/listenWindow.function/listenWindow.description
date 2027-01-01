@@ -3,9 +3,11 @@ A tap on the microphone opens a small window that writes what is said like Spoti
 Why: masih, 2026-12-31: when I tap the microphone button, a small dialog, window or corridor shows me what I say,
 written like Spotify's lyrics. The always-on listening stays (masih's correction the same minute).
 
+masih, 2027-01-01: I have to be able to scroll the Spotify lyric style up and down with my voice.
+
 - Kind: code
-- Code: frontend/apps/kos/listenwindow.lua, plugins/voicewave.koplugin/main.lua, frontend/apps/kos/voicelyrics.lua
+- Code: frontend/apps/kos/listenwindow.lua, plugins/voicewave.koplugin/main.lua, frontend/apps/kos/voicecommands.lua, frontend/apps/kos/voicelyrics.lua
 - Used by: the four voice dots (strip and taskbar); setting kos_listen_window
 - Engine contract: any speech engine that writes Q/voice/partial.txt and Q/voice/transcript.jsonl (Whisper today, our
   own model later); its name from Q/voice/engine.txt; the IPA row from the IPA stream (Allosaurus today, IpaNet later)
-- Check: luajit tools/corridor/listenwindow_test.lua
+- Check: luajit tools/corridor/listenwindow_test.lua; tools/windowTests/run.sh listen

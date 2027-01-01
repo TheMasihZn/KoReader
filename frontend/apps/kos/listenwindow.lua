@@ -19,6 +19,12 @@ Flat, on the grid (apps/kos/ui/quantum.lua, ui/grid.lua), drawn with the painter
 Persian runs from right to left, so there the word being said stands at its left end. It lies above the bars and an
 open keyboard and moves with them. A touch in it stays in it; touches beside it go on to the windows.
 Setting kos_listen_window (on unless false).
+
+It is scrolled by voice (masih 2027-01-01): "up", "scroll down", "up two lines", "go to the top", "go to the end", in
+Persian, English, German and Italian. Only a sentence made of nothing but such words is an order, and only while the
+window is open; it is carried out and not written (VoiceLyrics.ingest). Looking back, sentences are shown whole, in as
+many rows as they need, and stay where they are while new ones arrive; going down past the last one follows the speech
+again. Own words or sounds for it: voice buttons builtin:up and builtin:down (apps/kos/voicecommands.lua).
 ]]
 local ListenWindow = {}
 
@@ -82,6 +88,130 @@ function ListenWindow.tail(s, max)
     return "…" .. table.concat(chars, "", #chars - max + 2)
 end
 
+---------------------------------------------------------------- pure: scrolled by voice
+
+local ROWS = 4 -- rows of text in the window
+
+local function set(s)
+    local out = {}
+    for w in s:gmatch("%S+") do out[w] = true end
+    return out
+end
+-- As VoiceCommands.normalize leaves them: small letters, no accents, آ as ا.
+local UP = set("up upward upwards higher بالا بالاتر hoch rauf oben su sopra")
+local DOWN = set("down downward downwards lower پایین پایینتر runter unten giu sotto")
+local TOP = set("top start beginning اول ابتدا anfang inizio")
+local END = set("end bottom اخر اخرش انتها ende fine")
+local GO = set("scroll go move back برو بریم بیا ببر برگرد اسکرول geh scrolle vai scorri") -- top and end need one of these
+local ONE = set("line row bit little خط سطر کم کمی یکم ذره خورده zeile bisschen riga poco") -- without a number: one row
+local FILLER = set("please lines rows more a to the لطفا کن رو را به تر بیار یه nach zum zeilen bitte ein un po righe alla al in")
+local NUMBERS = {}
+for i, s in ipairs({ "one یک ein eine una", "two دو zwei due", "three سه drei tre", "four چهار vier quattro", "five پنج funf cinque",
+    "six شش شیش sechs sei", "seven هفت sieben sette", "eight هشت acht otto", "nine نه neun nove", "ten ده zehn dieci" }) do
+    for w in s:gmatch("%S+") do NUMBERS[w] = i end
+end
+
+--- A spoken sentence as an order to scroll: rows to go (up is positive), math.huge = to the top, -math.huge = to the
+-- end, nil = ordinary speech. Without a number one "up" goes as far as the window is high, less the row one was at.
+function ListenWindow.order(text)
+    local norm = require("apps/kos/voicecommands").normalize(text)
+    for d = 0, 9 do -- Persian and Arabic digits
+        norm = norm:gsub("\219" .. string.char(176 + d), tostring(d)):gsub("\217" .. string.char(160 + d), tostring(d))
+    end
+    local way, times, number, one, go, far = nil, 0, nil, false, false, nil
+    for w in norm:gmatch("%S+") do
+        local dir = UP[w] and 1 or DOWN[w] and -1
+        local n = NUMBERS[w] or tonumber(w:match("^%d+$"))
+        if dir then
+            if way and way ~= dir then return nil end -- "up, down": not clear
+            way, times = dir, times + 1
+        elseif TOP[w] or END[w] then
+            if far then return nil end
+            far = TOP[w] and math.huge or -math.huge
+        elseif n then
+            if number then return nil end
+            number = n
+        elseif ONE[w] then one = true
+        elseif GO[w] then go = true
+        elseif not FILLER[w] then return nil end
+    end
+    if far then return go and not number and (not way or way * far > 0) and far or nil end
+    if not way or number == 0 then return nil end
+    return way * (number or one and 1 or times * (ROWS - 1))
+end
+
+local function lineText(l) return type(l) == "table" and l.text or l end
+
+local function indexOf(lines, line)
+    for i = #lines, 1, -1 do if lines[i] == line then return i end end
+end
+
+--- Where the window stands after `by` rows up (negative: down). A place is { line = one of `lines`, row = its row }, the
+-- lowest row shown; nil = it follows the speech. rowsOf(text) -> the rows a sentence is shown in, at least one.
+function ListenWindow.move(lines, at, by, rowsOf, n)
+    n = n or ROWS
+    if #lines == 0 or by == -math.huge then return nil end
+    local i = at and indexOf(lines, at.line)
+    local r = i and at.row
+    if not i then
+        if by < 0 then return nil end
+        i = #lines
+        r = #rowsOf(lineText(lines[i]))
+    end
+    r = math.min(r, #rowsOf(lineText(lines[i])))
+    local function down()
+        if r < #rowsOf(lineText(lines[i])) then r = r + 1 return true end
+        if i == #lines then return false end
+        i, r = i + 1, 1
+        return true
+    end
+    local function up()
+        if r > 1 then r = r - 1 return true end
+        if i == 1 then return false end
+        i = i - 1
+        r = #rowsOf(lineText(lines[i]))
+        return true
+    end
+    if by < 0 then
+        for _ = 1, -by do if not down() then break end end
+        if i == #lines and r == #rowsOf(lineText(lines[i])) then return nil end
+        return { line = lines[i], row = r }
+    end
+    local top = by == math.huge
+    for _ = 1, top and 0 or by do if not up() then top = true break end end
+    if not top then -- the window stays full
+        local i0, r0 = i, r
+        for _ = 1, n - 1 do if not up() then top = true break end end
+        i, r = i0, r0
+    end
+    if top then
+        i, r = 1, 1
+        for k = 1, n - 1 do
+            if not down() then -- all of it fits: nothing to scroll, unless following shows a sentence cut
+                if k == #lines then return nil end
+                break
+            end
+        end
+    end
+    return { line = lines[i], row = r }
+end
+
+--- The rows shown at a place, oldest first: { { text, rtl }, … }; nil when its sentence is gone.
+function ListenWindow.rowsAt(lines, at, rowsOf, n)
+    local i = at and indexOf(lines, at.line)
+    if not i then return nil end
+    local out, last = {}, at.row
+    while i >= 1 and #out < (n or ROWS) do
+        local text = lineText(lines[i])
+        local rows = rowsOf(text)
+        for r = math.min(last or #rows, #rows), 1, -1 do
+            if #out < (n or ROWS) then table.insert(out, 1, { text = rows[r], rtl = ListenWindow.rtl(text) }) end
+        end
+        i, last = i - 1, nil
+    end
+    return out
+end
+
 ---------------------------------------------------------------- the window
 
 function ListenWindow.engine()
@@ -113,6 +243,22 @@ local function fitTail(p, str, w, opts)
     return ListenWindow.tail(str, lo)
 end
 
+--- Breaks a sentence into rows of at most `w` pixels, between words.
+local function wrap(p, str, w, opts)
+    local rows, row = {}, nil
+    for _i, word in ipairs(words(str)) do
+        local longer = row and row .. " " .. word or word
+        if row and p:measure(longer, opts) > w then
+            rows[#rows + 1] = row
+            row = word
+        else
+            row = longer
+        end
+    end
+    rows[#rows + 1] = row or ""
+    return rows
+end
+
 --- Opens the window. `opts.state` = VoiceLyrics.state, `opts.on_close` = called after it closed,
 -- `opts.yielded` = fn() true while another app has the microphone.
 function ListenWindow.open(opts)
@@ -127,7 +273,7 @@ function ListenWindow.open(opts)
     opts = opts or {}
 
     local W = Widget:extend{ name = "listen_window", toast = true }
-    local w = W:new{ on_close = opts.on_close }
+    local w = W:new{ on_close = opts.on_close, lines = function() return opts.state and opts.state.lines or {} end }
 
     --- Where it lies and how large: whole cells wide, its lines in whole rows, above the bars and the keyboard.
     function w:place()
@@ -140,10 +286,13 @@ function ListenWindow.open(opts)
         self.line_h = Grid.up(p:lineHeight{ size = SIZE })
         self.small_h = Grid.up(p:lineHeight{ size = SMALL })
         local st = opts.state or {}
-        self.view = ListenWindow.view(st.lines, st.interim, 4)
+        self.view = ListenWindow.view(st.lines, st.interim, ROWS)
+        self.rowsOf = function(text) return wrap(p, text, self.width - 2 * pad, { size = SIZE }) end
+        self.rows = ListenWindow.rowsAt(st.lines or {}, self.at, self.rowsOf, ROWS)
+        if not self.rows then self.at = nil end -- following the speech
         local ok_ipa, Ipa = pcall(require, "apps/kos/ipastream")
         self.ipa = ok_ipa and G_reader_settings and G_reader_settings:isTrue("voice_ipa_stream") and Ipa.text(Ipa.state, 200) or ""
-        local rows = #self.view.past + 1
+        local rows = self.rows and #self.rows or #self.view.past + 1
         local h = self.small_h + rows * self.line_h + (self.ipa:match("%S") and self.small_h or 0) + 2 * pad
         self.dimen = Geom:new{ x = Grid.near(math.floor((sw - self.width) / 2)), y = math.max(0, Grid.down(bottom - pad - h)),
             w = self.width, h = h }
@@ -162,7 +311,7 @@ function ListenWindow.open(opts)
         local v = self.view
         local yielded = opts.yielded and opts.yielded()
         local head = (yielded and _("Another app has the microphone") or (v.live and _("Listening…") or _("Listening")))
-            .. "  ·  " .. ListenWindow.engine()
+            .. "  ·  " .. (self.rows and _("earlier, “down” goes on") or ListenWindow.engine())
         local ic = Style.size(16)
         local close_w = Style.q(1)
         p:text(head, x0, pad, inner - close_w, c.text2, { size = SMALL, middle = self.small_h })
@@ -172,7 +321,12 @@ function ListenWindow.open(opts)
         local whole = table.concat(v.past, " ") .. " " .. v.before .. v.word
         local rtl = ListenWindow.rtl(whole)
         local align = rtl and "right" or "left"
-        for _, line in ipairs(v.past) do
+        for _i, row in ipairs(self.rows or {}) do -- scrolled back: all to be read, so none dimmed
+            p:text(fitTail(p, row.text, inner, { size = SIZE }), x0, y, inner, c.text,
+                { size = SIZE, align = row.rtl and "right" or "left", middle = self.line_h })
+            y = y + self.line_h
+        end
+        for _i, line in ipairs(self.rows and {} or v.past) do
             p:text(fitTail(p, line, inner, { size = SIZE }), x0, y, inner, c.pill, { size = SIZE, align = align, middle = self.line_h })
             y = y + self.line_h
         end
@@ -182,7 +336,9 @@ function ListenWindow.open(opts)
         local gap = v.word ~= "" and Style.dp(4) or 0
         local before = fitTail(p, (v.before:gsub("%s+$", "")), inner - word_w - gap, { size = SIZE })
         local before_w = before ~= "" and p:measure(before, { size = SIZE }) or 0
-        if before == "" and v.word == "" then
+        if self.rows then
+            y = y - self.line_h -- no line being said
+        elseif before == "" and v.word == "" then
             p:text(_("Say something…"), x0, y, inner, c.pill, { size = SIZE, align = align, middle = self.line_h })
         else
             -- left to right: [before][word] from the left; right to left: [word][before] ending at the right
@@ -223,6 +379,21 @@ function ListenWindow.open(opts)
     ListenWindow.widget = w
     UIManager:show(w, "ui", w.dimen)
     return w
+end
+
+--- Scrolls by `by` rows (up is positive, math.huge = to the top). Returns true while the window is open.
+function ListenWindow.scroll(by)
+    local w = ListenWindow.widget
+    if not w then return false end
+    w.at = ListenWindow.move(w.lines(), w.at, by, w.rowsOf, ROWS)
+    ListenWindow.refresh()
+    return true
+end
+
+--- A finished sentence: true when it was an order to scroll the open window, which is then carried out.
+function ListenWindow.hear(text)
+    local by = ListenWindow.widget and ListenWindow.order(text)
+    return by and ListenWindow.scroll(by) or false
 end
 
 --- New words, or the keyboard moved: placed and drawn again.
