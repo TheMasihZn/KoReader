@@ -31,6 +31,7 @@ function AppRegistry:launch(app, o)
 end
 package.loaded["ui/uimanager"], package.loaded["apps/kos/windows"], package.loaded["apps/kos/appregistry"] = UIManager, windows, AppRegistry
 package.loaded["datastorage"] = { getSettingsDir = function() return "/tmp/completenesstest" end }
+package.loaded["gettext"] = setmetatable({}, { __call = function(_, s) return s end })
 package.loaded["pluginloader"] = setmetatable({}, { __index = function() return loaded end })
 os.execute("mkdir -p /tmp/completenesstest")
 local M = require("apps/kos/completeness")
