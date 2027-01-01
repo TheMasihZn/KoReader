@@ -1,0 +1,11 @@
+A button is its icon with its word where there is room, and the icon alone where there is not; no cut words, and no button is left out.
+
+Why: masih, 2027-01-01: instead of throwing buttons out, play, next step, pause, LaTeX source and the like have to be used interchangeably with icons.
+"Icon with text, if not, only the icons."
+
+- Kind: code
+- Code: frontend/ui/widget/buttontable.lua, frontend/ui/widget/button.lua, frontend/apps/kos/appicons.lua, tools/windowTests/iconOrWord.lua
+- Translations: JavaScript for web programs, apps/web-runtime/uniosUi.js in IntellijCommunityAndroid
+- Used by: every program with a row of buttons, every web program with U.button
+- Uses: iconMeanings, oneGrid
+- Check: tools/windowTests/run.sh iconOrWord, npm test in apps/web-runtime

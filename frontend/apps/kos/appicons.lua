@@ -255,6 +255,14 @@ function AppIcons.app(app)
     return app and app.icon_args and app.icon_args.file or AppIcons.file("kos.app." .. tostring(app and app.id or "app"))
 end
 
+--- The icon of a line only when it says something: one the user made, or one whose meaning is known. nil: it would be just any sign.
+function AppIcons.telling(text)
+    local file = AppIcons.userFile(AppIcons.lineName(nil, text))
+    for _, word in ipairs(not file and AppIcons.words(text) or {}) do file = file or builtIn("kos.menu." .. word) end
+    local near = not file and require("apps/kos/iconmeanings").near(AppIcons.stem(text))
+    return file or near and builtIn("kos.menu." .. near) or nil
+end
+
 function AppIcons.line(id, text, used)
     local name = AppIcons.lineName(id, text)
     return AppIcons.file(name, text, used), name
