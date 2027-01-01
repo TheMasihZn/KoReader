@@ -22,7 +22,7 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
    bottom line. Persian runs from right to left. Letters are full size; while the text is too high they get 10 % smaller,
    down to 70 %. A verse that still does not fit ends in "…". The bottom line, once: a symbol and "number / 302". The number
    is the answer's place among the 302 rows in the order of their pages; the symbol is the one with this number in Holy
-   Cart (302 symbols, plugins/icons.koplugin/holycart.lua). In the upper right corner: ⋯, 48 dp to touch.
+   Cart (302 symbols, plugins/icons.koplugin/holycart.lua). In the upper right corner: ✕, and ⋯ beside it, each 48 dp to touch.
 3. **Place**: always the same, so only these pixels are drawn again. All numbers are rounded down.
    margin = 12 dp. room = area width - 2 margins. w = the smaller of room and 340 dp.
    height = the smaller of area height - 2 margins and 1.4 w (a playing card).
@@ -31,8 +31,8 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
    An open keyboard ends the area at its upper edge, if a third of the height is left above it.
 4. **Time**: 3 seconds + 1 second for every 20 characters of verse, verdict and advice; at least 5, at most 20 seconds.
    Then the card goes away.
-5. **Touches**: a tap on ⋯ puts the card away and opens the window of ALM: field, what was said, files, model, and a button
-   to the list below. A tap anywhere else puts the card away and does nothing else, except on the taskbar, on
+5. **Touches**: a tap on ✕ puts the card away. A tap on ⋯ puts the card away and opens the window of ALM: field, what was said, files, model, and a button
+   to the list below; it has a ✕ too. A tap anywhere else puts the card away and does nothing else, except on the taskbar, on
    a key, or on what opened the card: that brings a new one in its stead (informative.function). A long press on a corner of the screen shows the next answer in place of this one, also
    where the card covers the corner. A long press elsewhere on the card puts it away and opens the list of what ALM can
    do: open this answer, save it with a note, one answer, ask, chronicle, new conversation. All else passes through.

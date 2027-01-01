@@ -286,6 +286,7 @@ function Alm:openAsk(text, files, new_files, a)
     end
     dialog = InputDialog:new{
         title = _("Ask ALM"),
+        title_bar_close = true,
         description = names[1] and table.concat(names, "\n") or nil,
         input = text,
         input_hint = _("May stay empty"),
@@ -461,6 +462,7 @@ function Alm:askNote(a)
     local dialog
     dialog = InputDialog:new{
         title = "ALM #" .. a.index,
+        title_bar_close = true,
         input_hint = _("Your note"),
         buttons = {{
             { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },

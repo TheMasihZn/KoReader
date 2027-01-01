@@ -299,6 +299,7 @@ function InputDialog:init(reinit)
         info_text = self.description,
         left_icon = self.title_bar_left_icon,
         left_icon_tap_callback = self.title_bar_left_icon_tap_callback,
+        close_callback = self.title_bar_close and function() self:onCloseDialog() end or nil, -- UniOS: ✕, the same as its button "close"
         show_parent = self,
     }
     if self.in_window then

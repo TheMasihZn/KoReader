@@ -5,7 +5,7 @@ the program ALM is opened. The card stays until the next tap, wherever it is (ap
 opened it, or a hold on a corner, gives a new one in its stead. Only without a taskbar does it come and go by itself.
 
 The answer stands in the middle. At the bottom, once, is the card's place in the list: each of the 302 answers has its
-own one of the 302 symbols of Holy Cart, and its number beside it. ⋯ in the upper corner opens the window of ALM.
+own one of the 302 symbols of Holy Cart, and its number beside it. ✕ in the upper corner closes it, ⋯ beside it opens the window of ALM.
 
 No dialog: nothing has to be closed, a keyboard stays open, and its keys and the taskbar work beside the card, as do
 swipes. A tap puts the card away (a tap on it does nothing else).
@@ -100,16 +100,18 @@ local function cardClass()
         put(FrameContainer:new{ background = Blitbuffer.COLOR_WHITE, bordersize = border, radius = px(16), padding = 0, margin = 0,
             WidgetContainer:new{ dimen = Geom:new{ w = w - 2 * border, h = h - 2 * border } } }, 0, 0)
 
-        -- ⋯ in the upper corner, with a place to touch that is larger than it looks
+        -- ✕ in the upper corner and ⋯ beside it, each with a place to touch that is larger than it looks
         local dots, touch = px(24), px(48)
-        put(icon("resources/icons/mdlight/kos.win.more.svg", dots), w - (touch + dots) / 2, (touch - dots) / 2)
-        self.more = Geom:new{ x = x + w - touch, y = y, w = touch, h = touch }
+        put(icon("resources/icons/mdlight/kos.win.close.svg", dots), w - (touch + dots) / 2, (touch - dots) / 2)
+        self.close = Geom:new{ x = x + w - touch, y = y, w = touch, h = touch } -- a tap on the card closes it in any case
+        put(icon("resources/icons/mdlight/kos.win.more.svg", dots), w - touch - (touch + dots) / 2, (touch - dots) / 2)
+        self.more = Geom:new{ x = x + w - 2 * touch, y = y, w = touch, h = touch }
 
         -- asked inside a corridor: its name in the other upper corner, so that it is clear which one answers
         local Corridor = package.loaded["apps/kos/corridor"]
         local where = Corridor and Corridor.path()
         if where then
-            local name = TextWidget:new{ text = where, face = Font:getFace("x_smallinfofont"), padding = 0, max_width = w - pad - touch }
+            local name = TextWidget:new{ text = where, face = Font:getFace("x_smallinfofont"), padding = 0, max_width = w - pad - 2 * touch }
             put(name, pad, (touch - name:getSize().h) / 2)
         end
 
