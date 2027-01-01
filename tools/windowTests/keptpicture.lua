@@ -79,7 +79,7 @@ step(function()
     log(("its picture %.1f ms"):format((os.clock() - clock) * 1000))
     local bb = S.bb
     local differ = 0
-    for y = 1070, 1380, 7 do for x = 70, 680, 7 do
+    for y = bb.h - 434, bb.h - 124, 7 do for x = 70, bb.w - 40, 7 do -- windows stand at the bottom
         local o = (y * tonumber(bb.stride) + x * 4) + 1
         if was:sub(o, o + 2) ~= ffi.string(ffi.cast("uint8_t *", bb.data) + o - 1, 3) then differ = differ + 1 end
     end end

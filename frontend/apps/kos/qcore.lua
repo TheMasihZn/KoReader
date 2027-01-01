@@ -307,4 +307,123 @@ function QCore.compare(store)
         :format(count, a.damaged, lua_time * 1000, rust_time * 1000)
 end
 
+--- A thread of its own with a second Lua in it, for long calculations (apps/kos/calc.lua). nil and why when this device gives none.
+--     t:give(text)       { module, name, args, count } encoded: the work begins
+--     t:take()           the encoded answer once it is there, else nil
+--     t:how()            done, total or nil, step or nil; nil when the work hasn't said
+--     t:stop()           it ends at its next progress()
+local SHARED = [[
+typedef struct {
+    uint64_t lock[16], bell[16];
+    int32_t state, cancel; /* 0 nothing, 1 to do, 2 at work, 3 done */
+    size_t n, m;
+    char *in, *out;
+    double done, total;
+    char step[160];
+} UniosCalc;
+int uniosLock(void *) __asm__("pthread_mutex_lock");
+int uniosUnlock(void *) __asm__("pthread_mutex_unlock");
+int uniosRing(void *) __asm__("pthread_cond_signal");
+void *uniosKeep(size_t, size_t) __asm__("calloc");
+void uniosDrop(void *) __asm__("free");
+]]
+
+-- What runs in the other Lua. Gets the address of the struct in two halves and where modules lie; gives back the address of the thread's function.
+local THREAD = [=[
+local ffi = require("ffi")
+ffi.cdef[[
+]=] .. SHARED .. [=[
+int uniosWait(void *, void *) __asm__("pthread_cond_wait");
+]]
+local C, buffer = ffi.C, require("string.buffer")
+return function(text)
+    local high, low, path = text:match("^(%d+) (%d+) (.*)$")
+    local S = ffi.cast("UniosCalc *", ffi.cast("uintptr_t", ffi.cast("uint64_t", tonumber(high)) * 4294967296ULL + tonumber(low)))
+    package.path = path
+    local function progress(done, total, step)
+        if S.cancel == 1 then error("cancelled", 0) end
+        S.done, S.total = done or -1, total or -1
+        if step then step = tostring(step):sub(1, 158) ffi.copy(S.step, step, #step + 1) end
+    end
+    local function work(job)
+        local f = require(job.module)[job.name]
+        job.args[job.count + 1] = progress
+        return f(unpack(job.args, 1, job.count + 1))
+    end
+    local function thread()
+        C.uniosLock(S.lock)
+        while true do
+            while S.state ~= 1 do C.uniosWait(S.bell, S.lock) end
+            S.state = 2
+            C.uniosUnlock(S.lock)
+            local ok, result = pcall(function() return work(buffer.decode(ffi.string(S["in"], S.n))) end)
+            local good, out = pcall(buffer.encode, { ok = ok, result = ok and result or nil, why = not ok and tostring(result) or nil })
+            if not good then out = buffer.encode({ ok = false, why = out }) end
+            C.uniosLock(S.lock)
+            S.out = C.uniosKeep(#out + 1, 1)
+            ffi.copy(S.out, out, #out)
+            S.m, S.state = #out, 3
+        end
+    end
+    jit.off(thread)
+    UNIOS_THREAD = ffi.cast("void *(*)(void *)", thread) -- kept: a global of this Lua
+    return ("%.0f"):format(tonumber(ffi.cast("uintptr_t", UNIOS_THREAD)))
+end
+]=]
+
+local Thread = {}
+Thread.__index = Thread
+
+function QCore.thread()
+    local t = setmetatable({}, Thread)
+    local ok, why = pcall(function()
+        local F = require("ffi")
+        F.cdef(SHARED .. [[ int uniosCalcThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); ]])
+        local C = F.C
+        local other = assert(QCore.inner(function() return "" end))
+        assert(other:load("return (function() " .. THREAD .. " end)()(...)", "calc"))
+        local s = F.cast("UniosCalc *", C.uniosKeep(1, F.sizeof("UniosCalc"))) -- zeros are an open lock; never given back
+        assert(s ~= nil, "no memory")
+        local v = F.cast("uint64_t", F.cast("uintptr_t", s))
+        local fine, at = other:call(nil, ("%.0f %.0f %s"):format(tonumber(v / 4294967296ULL), tonumber(v % 4294967296ULL), package.path))
+        assert(fine and tonumber(at), at)
+        t.other, t.id = other, F.new("uint64_t[1]") -- kept as long as the thread
+        assert(C.uniosCalcThread(t.id, nil, F.cast("void *", F.cast("uintptr_t", tonumber(at))), nil) == 0, "no thread")
+        t.F, t.C, t.S = F, C, s
+    end)
+    if not ok then return nil, tostring(why) end
+    return t
+end
+
+function Thread:give(text)
+    local F, C, S = self.F, self.C, self.S
+    C.uniosLock(S.lock)
+    S["in"] = C.uniosKeep(#text + 1, 1)
+    F.copy(S["in"], text, #text)
+    S.n, S.cancel, S.done, S.total, S.step[0], S.state = #text, 0, -1, -1, 0, 1
+    C.uniosRing(S.bell)
+    C.uniosUnlock(S.lock)
+end
+
+function Thread:take()
+    local C, S, text = self.C, self.S, nil
+    C.uniosLock(S.lock)
+    if S.state == 3 then
+        text = self.F.string(S.out, S.m)
+        C.uniosDrop(S.out) C.uniosDrop(S["in"])
+        S.out, S["in"], S.state = nil, nil, 0
+    end
+    C.uniosUnlock(S.lock)
+    return text
+end
+
+function Thread:how()
+    local S = self.S
+    if S.done < 0 then return end
+    local step = self.F.string(S.step)
+    return S.done, S.total >= 0 and S.total or nil, step ~= "" and step or nil
+end
+
+function Thread:stop() self.S.cancel = 1 end
+
 return QCore

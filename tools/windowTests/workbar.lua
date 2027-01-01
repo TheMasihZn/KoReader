@@ -12,7 +12,11 @@ local got, expected
 local Guard = { bar = function(t) got = t got.copy = ffi.new("uint32_t[?]", t.stride * t.h) ffi.copy(got.copy, t.pieces, t.stride * t.h * 4) end, expect = function(ms) expected = ms end }
 local file = os.tmpname()
 local f = io.open(file, "w") f:write("2027-01-01 10:00:00\t13.0\t2\tHome\tpainting 12.5\n") f:close()
-require("device/android/workbar").install(Guard, file)
+local real = package.loaded["ui/uimanager"] -- installed while the device is still loading: the UI must not be asked for there (97.5 did not start)
+package.loaded["ui/uimanager"], package.preload["ui/uimanager"] = nil, function() error("the UI was asked for while the device loads") end
+local ok, why = pcall(require("device/android/workbar").install, Guard, file)
+package.loaded["ui/uimanager"], package.preload["ui/uimanager"] = real, nil
+check(ok, "can be installed before the UI is there: " .. tostring(why))
 os.remove(file)
 local function look(night)
     got = nil

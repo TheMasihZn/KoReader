@@ -44,7 +44,12 @@ local function busy(s, each) local t = os.clock() local n = 0 while os.clock() -
 local Guard = require("device/android/touchguard")
 local n, failed = 0, 0
 local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 print("FAIL " .. what) end end
-assert(Guard.install(android, input, nil, { so, so }))
+local drew = {}
+local screen = { _updateWindow = function() drew[#drew + 1] = "window" end }
+assert(Guard.install(android, input, screen, { so, so }))
+local inner = screen._updateWindow -- what the sky does (apps/kos/ui/sky.lua): it is put around the drawing after the guard
+screen._updateWindow = function(s) drew[#drew + 1] = "sky" inner(s) end
+Guard.screen = screen
 input.waitForEvent(0, 0)
 local long
 Guard.on_long = function(ms, kept) long = { ms, kept } end
@@ -88,7 +93,9 @@ check(tonumber(lib.t_pixel(0, 0)) == 112, "a new window gets the ground")
 Guard.progress(0.5)
 busy(0.5)
 check(tonumber(lib.t_pixel(58, 57)) == 999 and tonumber(lib.t_pixel(62, 57)) == 114, "who knows its progress says so")
+check(#drew == 0, "nobody draws the picture while the bar is there")
 input.waitForEvent(0, 0) lib.t_posted()
+check(table.concat(drew, " ") == "sky window", "the bar goes: the picture as it is drawn now, with the sky behind it: " .. table.concat(drew, " "))
 busy(0.6)
 check(lib.t_posted() == 0, "none for short work")
 input.waitForEvent(0, 0)

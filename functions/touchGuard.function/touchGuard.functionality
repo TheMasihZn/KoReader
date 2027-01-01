@@ -42,3 +42,15 @@ Painting must not ask the system anything: on Android a question goes through Ja
 every size depends on (how large the display is) is asked once and kept until the window changes. Without e-ink the picture goes to the window
 once per frame, after the last changed area; who listens for areas still hears each. To find such a question: run the same small measurements on
 the computer and on Android and look for the one whose ratio is out of line (here 9000 against 25 to 40).
+
+## The bar while UniOS works
+
+The second thread can also draw: after 1000 ms of work it paints a bar into the system's window, in the line above the taskbar, with the word
+"Working" and the seconds. How long the same work took before gives the length of the bar; work that counts itself says its part (Guard.progress).
+Unknown length: the bar only runs. Letters and digits are painted beforehand by the program, the thread only copies them. The bar goes when the
+program looks for events again (frontend/device/android/workbar.lua, tools/windowTests/workbar.lua).
+Installing the guard and the bar must not load the UI: the device is still loading then, and the UI needs the device. The bar takes hold of
+the UI before the first wait for events, when everything is there. A test on a computer that loads another device file never shows this.
+The pieces of the bar are painted like a small page and go through the same last step as a page (the ground behind it, turned at night); else they
+have the page's raw colours, white on white. When the bar goes, the whole picture is drawn with the window's drawing function as it is at that
+moment, not as it was when the guard was installed: others (the sky) put themselves around it later.

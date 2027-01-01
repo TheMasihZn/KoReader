@@ -1,0 +1,40 @@
+# Function: keptPictures.function
+
+masih, 2027-01-01: once Lua has drawn something, it is kept and needn't be drawn again; only an image viewer shows that picture, and each part
+of it that became invalid is on a map in one plain colour.
+
+## Input Contract
+
+Pages (windows that fill the screen), each with a function that paints it, and events in time: ["over", page] (a question or menu opens over
+it), ["away"] (it closes), ["behind", page] (another page goes, this one is seen again), ["changed", page, rectangle or nil], ["touch"].
+Setting live: true or false.
+
+## Output Contract
+
+For each moment the picture on the screen and how often each page was painted.
+
+## Execution Behavior
+
+1. After a page is painted, its picture is copied before anything over it is painted. Its map becomes empty.
+2. changed: the rectangle goes on the page's map. One that is covered by another is left out; more than 24 become one.
+3. Something painted straight on the screen, without a page: when one window over the page holds all of it, the page below is as it was;
+   otherwise the rectangle goes on the map of the page.
+4. away: with an empty map the picture is copied, the page is not painted. Otherwise the page is painted. One second after the last touch the
+   page is painted once beside the screen; when that differs from the picture, it is shown (programs that forgot to say what changed).
+5. behind: the last picture stands on the screen at once, and the page is painted right after it, because what it says may be old.
+6. live = false: a page that changes by itself is not painted while nobody touched anything for 2 s. Its picture stays, the rectangles on the
+   map have one plain colour. A touch paints them.
+7. The darkness behind a question is no change of the page. What changes below a question becomes as dark as the rest; the question stays whole.
+8. A program that closes leaves its picture in full size. When it opens again alone, that stands there first, while the program is being built.
+9. As many pictures as fit into a fiftieth of the memory, at least two; the one not seen for the longest time goes first. Another size, colour
+   or turn of the screen makes a picture worthless. Private windows leave none. No picture is taken of a pointer or a mark on the page.
+
+## Rules
+
+Live, the screen is the same to the pixel as if everything had been painted. Measured 2027-01-01 on a computer at 1080 x 2400: closing a menu
+1 ms instead of 8, closing a question 2 instead of 9.
+
+## Translate
+
+Kotlin: a RenderNode or a Bitmap for each page, drawn again only when its map isn't empty. Web: the browser does it, one layer for each page
+(will-change: transform). Copy a picture before anything over the page is painted, never from the finished screen.

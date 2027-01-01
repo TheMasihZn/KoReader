@@ -57,7 +57,8 @@ local function apply(self, rec)
 end
 
 --- Reads the next part. True while there is more to read.
-function MasterRecord:load()
+-- The parts that are still to be read, the oldest first.
+local function todo(self)
     if not self.todo then
         self.todo = {}
         for _, f in ipairs(self.fs.list(self.dir) or {}) do
@@ -66,16 +67,45 @@ function MasterRecord:load()
         end
         table.sort(self.todo, function(a, b) return a.from < b.from end)
     end
-    local part = table.remove(self.todo, 1)
+    return self.todo
+end
+
+-- pure: the text of a part -> { recs, bad, size, open }
+local function parse(text)
+    local _header, body = RecordHeader.split(text)
+    -- after a power cut the last line can lack its end; the next line must not be glued to it
+    local open = #body > 0 and body:sub(-1) ~= "\n"
+    local recs, _used, bad = QState.readFrom(open and body .. "\n" or body, 0)
+    return { recs = recs, bad = bad, size = #text, open = open }
+end
+
+--- The long half of reading, for a thread of its own (apps/kos/calc.lua): all files one after the other. A missing one is empty.
+function MasterRecord.readAll(paths, progress)
+    local out = {}
+    for i, path in ipairs(paths) do
+        progress(i - 1, #paths)
+        local f = io.open(path, "rb")
+        out[i] = parse(f and f:read("*a") or "")
+        if f then f:close() end
+    end
+    return out
+end
+
+--- Which files readAll has to read for this record.
+function MasterRecord:toRead()
+    local out = {}
+    for i, part in ipairs(todo(self)) do out[i] = self.dir .. "/" .. part.file end
+    return out
+end
+
+--- read: one part as readAll gave it; without it the part is read here.
+function MasterRecord:load(read)
+    local part = table.remove(todo(self), 1)
     if part then
-        local text = self.fs.read(self.dir .. "/" .. part.file) or ""
-        local _header, body = RecordHeader.split(text)
-        -- after a power cut the last line can lack its end; the next line must not be glued to it
-        part.open = #body > 0 and body:sub(-1) ~= "\n"
-        local recs, _used, bad = QState.readFrom(part.open and body .. "\n" or body, 0)
-        self.damaged = self.damaged + bad
-        part.size, part.lines = #text, #recs
-        for _, rec in ipairs(recs) do
+        read = read or parse(self.fs.read(self.dir .. "/" .. part.file) or "")
+        part.open, part.size, part.lines = read.open, read.size, #read.recs
+        self.damaged = self.damaged + read.bad
+        for _, rec in ipairs(read.recs) do
             if not self.known[rec.phi] then -- twice when splitting a part was cut short
                 self.known[rec.phi] = true
                 self.phi = math.max(self.phi, rec.phi)

@@ -287,7 +287,6 @@ function Guard.install(android, input, framebuffer, libs)
     if not ok then return nil, tostring(why) end
     Guard.at = 0
     local wait = input.waitForEvent
-    local show = framebuffer and framebuffer._updateWindow
     input.waitForEvent = function(sec, usec)
         if Guard.before then pcall(Guard.before) end
         C.uniosLock(S.lock)
@@ -296,12 +295,14 @@ function Guard.install(android, input, framebuffer, libs)
         if Guard.at >= S.n then S.n, Guard.at = 0, 0 end
         local kept = S.n > 0
         if kept then S.since = t else S.waiting = 1 end
+        local again
         if S.drawn == 1 then -- the bar goes, UniOS's own picture is there again
             S.drawn = 0
-            if show and Guard.screen then pcall(show, Guard.screen) end
+            again, S.since = true, now() -- else the thread would draw it once more
         end
         S.expect, S.part = 0, -1
         C.uniosUnlock(S.lock)
+        if again and Guard.screen then pcall(Guard.screen._updateWindow, Guard.screen) end -- as it is now: the sky was put into it later
         if busy > Guard.LONG and Guard.on_long then pcall(Guard.on_long, busy, S.n) end
         if kept then return replay(android, wait) end
         local a, b, c = wait(sec, usec)
