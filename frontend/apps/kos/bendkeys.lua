@@ -563,6 +563,7 @@ local function onKeys(kb, x, y)
         on = on or kb.bent and not kb.glass and inside(g.box, x, y)
         for _j, k in ipairs(g.keys) do on = on or inside(k.vk.dimen, x, y) end
     end
+    if not on and kb.bent and kb.glass then on = BendKeys.nearest(kb.bent.rects, x, y, dp(BendKeys.FINGER) / 2) ~= nil end -- as far as a fingertip reaches
     if not on then return false end
     local stack = UI()._window_stack
     for i = #stack, 1, -1 do
