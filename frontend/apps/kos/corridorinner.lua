@@ -273,7 +273,7 @@ local discover = PluginLoader._discover
 PluginLoader._discover = function(loader)
     local list = discover(loader)
     for _i, p in ipairs(list) do
-        if o.mothers[p.name] and not p.disabled then p.disabled, p.main = true, p.meta end
+        if (o.mothers[p.name] or o.alone and not ({ [o.alone] = true, errorinbox = true, applauncher = true })[p.name]) and not p.disabled then p.disabled, p.main = true, p.meta end
         local stored = o.source and o.source .. "/" .. p.path
         if stored and require("libs/libkoreader-lfs").attributes(stored .. "/main.lua", "mode") == "file" then
             p.path, p.meta, p.main = stored, stored .. "/_meta.lua", p.disabled and stored .. "/_meta.lua" or stored .. "/main.lua"

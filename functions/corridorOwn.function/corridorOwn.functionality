@@ -27,6 +27,9 @@ The cases say where the program runs: "sandbox", or "mother" when it holds somet
    text that is painted gives it more time, up to 120 seconds. A turn that was stopped is done again, three times at most.
 7. A sandbox starts sandboxes the same way; what it asks of its mother goes on outwards.
 8. Finish: ask for what is not saved, save the settings, close the state. Its folder stays.
+9. A corridor made for one program only (a sheet of the table) loads of all plugins that program's alone, the list of programs for its Home and the
+   one that keeps errors. Every other program has its icon there and opens in the mother. A program that is no plugin gets all of them, as before.
+   Measured on a computer: 0.21 s instead of 0.43 s, 28 MB instead of 40 MB.
 
 ## Rules
 
