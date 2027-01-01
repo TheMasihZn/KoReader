@@ -33,6 +33,26 @@ UIManager:scheduleIn(2, function()
         check(Made.peek("fire", "large") == large and sum < 20000, "a large one is packed: " .. #large .. " in " .. sum)
         Made.drop("fire", "17 px")
         check(not Made.peek("fire", "17 px") and Made.peek("fire", "16 px\nred"), "done with one: only it goes")
+        -- space is short: what is worth least for its size goes first
+        Made.drop("fire") Made.flush()
+        local free = 2 * Made.LOW + 3500 -- of a large device: three files of 1000 bytes may be kept
+        Made.disk = function() local sum = 0 for _i, p in ipairs(Made.under(root .. "/cache/made/o")) do sum = sum + lfs.attributes(p, "size") end return free - sum, 1e12 end
+        local function thing(key, ms) return Made.get("o", key, function() local e = time.now() + time.ms(ms) while time.now() < e do end return (key):rep(1000) end) end
+        local function there(key) return lfs.attributes(root .. "/cache/made/o/" .. Made.name(key)) ~= nil end
+        thing("a", 60) thing("b", 20) thing("c", 20)
+        check(there("a") and there("b") and there("c"), "as long as there is room all are kept")
+        for _i = 1, 5 do thing("c", 20) end
+        thing("d", 40)
+        check(there("a") and not there("b") and there("c") and there("d"), "the one worth least goes, not the one used often")
+        thing("e", 6)
+        check(not there("e") and there("a") and there("c") and there("d"), "what is worth less than all others is not kept")
+        Made.flush()
+        local text = util.readFromFile(root .. "/cache/made/order.tsv")
+        check(text and select(2, text:gsub("\n", "")) == 4 and tonumber(text:match("^[^\n]+")) > 0, "the index: three files and the level: " .. tostring(text))
+        free = 0 Made.drop("o", "a")
+        thing("f", 90)
+        check(not there("f") and there("c") and there("d"), "nothing goes in vain when it would not be enough")
+        free = math.huge Made.drop("o") Made.disk = function() return nil end
         -- next to what is made again lies what is not
         local stays = { "/cache/inside/1/page.html", "/cache/taken/letter.txt", "/cache/tasks/out", "/settings/wall/arrangement.lua", "/settings.reader.lua", "/icons/own.svg", "/cache/wallpaper-notes.txt" }
         local goes = { "/cache/kos-icons/drawn.bin", "/cache/kos-icons/words/w.svg", "/cache/lastframe/dice.png", "/settings/wall/t-1.still", "/cache/kosThumbs/a.png", "/cache/wallpaper-10x10-day.raw", "/cache/cr3cache/b.cr3" }

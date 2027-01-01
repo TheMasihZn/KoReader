@@ -1,0 +1,29 @@
+# Function: keepOrCompute.function
+
+## Input Contract
+
+C, W, R: what it costs to make, to write and to read once, in one unit (bit flips, joules, or milliseconds of the same processor).
+n: uses after the first. b: packed bytes. L: the value of the last thing that was dropped, 0 at first.
+
+## Output Contract
+
+even: the number of uses at which storing equals computing, W / (C - R), two decimals; "never" when C is not above R.
+value: L + n (C - R) / b, six decimals. The lowest goes first.
+
+## Execution Behavior
+
+1. Keep only what can be made again from a formula and inputs that still exist: its entropy, given these, is 0. Originals never enter.
+2. While the device has room, keep everything with C > R when it is made for the first time.
+3. When room is short, drop the lowest value and put L to it. The value is set anew at each use, so what is no longer used ages by itself.
+4. Clear space empties the store. The end of a job empties what belongs to that job.
+
+## Rules
+
+- Entropy gives the least size of a thing and the least flips to change a frame, F >= B H2^-1(S / B) for a change of S bits in a frame of B bits
+  (mean values). It does not give the flips of the computation itself: C is measured, never derived from the result.
+- Many small things go into one file: opening one costs as much as drawing a small icon.
+- Measured on a computer only. Each device measures its own C and R.
+
+## Translate
+
+Milliseconds stand for energy only while the processor draws about the same power in all three.

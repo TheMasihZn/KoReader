@@ -14,6 +14,8 @@ For each get: "made" or "read". After all steps: the keys that are still kept.
 1. The key says everything the result depends on: what, size, colour, day or night, version of the code. Another key is another result.
 2. Is it kept: read it. Else make it, and keep it if making took longer than reading and the device has room.
 3. There is room while more than twice of what the system itself calls "low" is free (the lesser of 500 MB and 5 %).
+   When room is short, what is worth least for its size goes first, L + n (C - R) / b (function keepOrCompute), until the new result fits. When
+   all that is worth less would not be enough, nothing goes and the new one is not kept. Free space comes from statvfs, never from Android's Java.
 4. Large results are packed (zstd, level 1); pictures are kept as pixels, never as PNG.
 5. Clear space first says how much each kind takes, then deletes all kinds, and what of them is still in memory. Everything is made again when
    it is needed.
