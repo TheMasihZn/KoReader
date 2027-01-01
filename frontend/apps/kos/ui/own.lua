@@ -28,7 +28,7 @@ local Own = {}
 local UIManager -- it loads this file
 
 local covers = setmetatable({}, { __mode = "k" }) -- the kept shape over a window
-local page -- what is painted alone is painted here first
+local pages, depth = {}, 0 -- what is painted alone is painted here first. A window can hold a whole UniOS that paints itself meanwhile: each depth has its own
 local quiet = false
 
 local function ui() UIManager = UIManager or require("ui/uimanager") return UIManager end
@@ -149,9 +149,10 @@ local function paintPane(ws, pane, bb, X, Y)
 end
 
 local function scratch(bb)
-    local w, h = bb:getWidth(), bb:getHeight()
+    local w, h, page = bb:getWidth(), bb:getHeight(), pages[depth]
     if page and (page:getWidth() ~= w or page:getHeight() ~= h or page:getType() ~= bb:getType()) then page:free() page = nil end
     page = page or BB.new(w, h, bb:getType())
+    pages[depth] = page
     page:setInverse(bb:getInverse())
     return page
 end
@@ -258,7 +259,7 @@ local function put(c, s, part, dark)
 end
 
 --- may_ask: now what lies over it can be asked for its shape. Returns "painted", "hidden" or "ask".
-local function alone(w, part, paint, may_ask)
+local function paintAlone(w, part, paint, may_ask)
     local list, room, X, Y = over(w, part)
     if not list then return "hidden" end
     part = part and inside(part):intersect(room) or room
@@ -291,6 +292,14 @@ local function alone(w, part, paint, may_ask)
     put(c, s, part, dark)
     lay()
     return "painted", part
+end
+
+local function alone(...)
+    depth = depth + 1
+    local ok, how, seen = pcall(paintAlone, ...)
+    depth = depth - 1
+    if not ok then error(how, 0) end
+    return how, seen
 end
 
 --- The refresh of something that was painted alone: no shape has changed.
