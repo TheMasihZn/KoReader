@@ -1473,7 +1473,8 @@ local function between(c1, c2, c3, c4, x, y) -- of four pixels, by how near each
     return out
 end
 
-local function bent(to, from, bend, W, H, quick)
+-- only: { x0, x1, y0, y1 } of `from` and { x, y, w, h } of `to`: nothing else is touched
+local function bent(to, from, bend, W, H, quick, only)
     local d, ds = pixels(to)
     local s, ss = pixels(from)
     local N = 8
@@ -1484,7 +1485,7 @@ local function bent(to, from, bend, W, H, quick)
     local words, wide = ffi.cast("uint32_t*", from.data), tonumber(from.stride) / 4
     local word = grey and tonumber(ffi.new("uint32_t", ground * 0x1010101)) or ground
     local full = {} -- cells of N x N in the picture that have something in them
-    for v = 0, H - 1 do
+    if not only then for v = 0, H - 1 do
         local row, line = words + v * wide, floor(v / N) * cw
         for c = 0, cw - 1 do if not full[line + c] then
             for x = c * N * size / 4, min(wide, (c + 1) * N * size / 4) - 1 do if row[x] ~= word then full[line + c] = true break end end
@@ -1492,23 +1493,30 @@ local function bent(to, from, bend, W, H, quick)
     end
     for x = 0, W - 1 do d[x] = ground end
     for y = 1, H - 1 do ffi.copy(d + y * ds, d, W * size) end
+    end
+    local from_x, to_x, from_y, to_y, left, right, top, bottom = 0, W - 1, 0, H - 1, 0, W - 1, 0, H - 1
+    if only then from_x, to_x, from_y, to_y, left, right, top, bottom = only.x0, only.x1, only.y0, only.y1, only.x, only.x + only.w - 1, only.y, only.y + only.h - 1 end
     local function empty(k, l)
+        if only then
+            return max(t[k], t[k + 2], t[l], t[l + 2]) < from_x - 1 or min(t[k], t[k + 2], t[l], t[l + 2]) > to_x + 1
+                or max(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) < from_y - 1 or min(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) > to_y + 1
+        end
         local a, b = floor((min(t[k], t[k + 2], t[l], t[l + 2]) - 1) / N), floor((max(t[k], t[k + 2], t[l], t[l + 2]) + 2) / N)
         local c, e = floor((min(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) - 1) / N), floor((max(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) + 2) / N)
         for y = max(0, c), min(math.ceil(H / N) - 1, e) do for x = max(0, a), min(cw - 1, b) do if full[y * cw + x] then return false end end end
         return true
     end
-    for j = 0, math.ceil(H / N) - 1 do
+    for j = floor(top / N), floor(bottom / N) do
       local last = min(H, (j + 1) * N) - 1
       local still = {}
-      for i = 0, nx - 1 do
+      for i = floor(left / N), floor(right / N) do
         local k = (j * (nx + 1) + i) * 2
         still[i] = empty(k, k + (nx + 1) * 2)
       end
       for y = j * N, last do
         local b = (y - j * N) / N
         local p = d + y * ds
-        for i = 0, nx - 1 do if not still[i] then
+        for i = floor(left / N), floor(right / N) do if not still[i] then
             local k = (j * (nx + 1) + i) * 2
             local l = k + (nx + 1) * 2
             local u0, v0 = t[k] * (1 - b) + t[l] * b, t[k + 1] * (1 - b) + t[l + 1] * b
@@ -1519,7 +1527,8 @@ local function bent(to, from, bend, W, H, quick)
                 if quick or not lens then u, v = u + 0.5, v + 0.5 end
                 local a = max(0, min(W - 1, floor(u)))
                 local e = max(0, min(H - 1, floor(v)))
-                if quick then p[x] = s[e * ss + a]
+                if a < from_x or a > to_x or e < from_y or e > to_y then -- of something else
+                elseif quick then p[x] = s[e * ss + a]
                 else
                     local g, h = min(W - 1, a + 1), min(H - 1, e + 1)
                     local c1, c2, c3, c4 = s[e * ss + a], s[e * ss + g], s[h * ss + a], s[h * ss + g]
@@ -1760,8 +1769,7 @@ end
 --- Painted once; again only when something on the table changed.
 function Wall:_mapPicture(m, kind)
     local wall, had = self.wall, self.small
-    if had and had.of == wall and had:is(m, kind) and not self.mapStale then return had.bb end
-    if self.mapTimer and had and had.of == wall and had:is(m, kind) then return had.bb end -- something plays: not at every one of its pictures
+    if had and had.of == wall and had:is(m, kind) and not (self.mapOld and os.time() ~= self.mapAt) then return had.bb end -- what a program painted is seen in it at the next touch, at most once a second
     if had then had.bb:free() end
     local bb = BB.new(m.w, m.h, kind)
     bb:setInverse(Screen.bb:getInverse())
@@ -1791,20 +1799,9 @@ function Wall:_mapPicture(m, kind)
             end
         end end
     end
-    self.mapStale = nil
+    self.mapOld, self.mapAt = nil, os.time()
     self.small = { bb = bb, of = wall, is = function(_s, o, k) return o.w == m.w and o.h == m.h and k == kind end }
     return bb
-end
-
---- What a program paints is seen in the small picture a second later, not each time.
-function Wall:_mapLater()
-    self.mapStale = true
-    if self.mapTimer or self.gone then return end
-    self.mapTimer = function()
-        self.mapTimer = nil
-        if not self.gone then self:_dirty() end
-    end
-    UIManager:scheduleIn(1, self.mapTimer)
 end
 
 --- The small picture on bb at m, with the frame of what is in front of you.
@@ -2154,6 +2151,29 @@ function Wall:_disk(bb, p)
     else bb:blitFrom(d.bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h) end
 end
 
+--- What a program changed in its own picture (d), and nothing else of the table.
+function Wall:_patch(p, d, r)
+    if p.pin then return self:_flat(self.canvas, p, p.pin.x, p.pin.y, p.pin.k, r) end
+    if self.over or not self.warp then return self:_pictures(self.canvas, r, p) end
+    local parts = self.ways and self.ways.view == self.view and self.ways.parts[p.id]
+    if not parts or not self.under then self.stale = true return end
+    local function reach(part, a, b) -- the columns (rows) that show a to b of its picture, and one more for what runs together
+        local from, to
+        for i = part.from, part.to do if part[i] > a - 2 and part[i] < b + 2 then from, to = from or i, i end end
+        return from, to
+    end
+    for _i, col in ipairs(parts[1]) do
+        local x0, x1 = reach(col, d.x, d.x2)
+        if x0 then for _j, row in ipairs(parts[2]) do
+            local y0, y1 = reach(row, d.y, d.y2)
+            if y0 then
+                self:_pictures(self.under, { x = x0, y = y0, w = x1 - x0 + 1, h = y1 - y0 + 1 }, p)
+                bent(self.canvas, self.under, self.warp, self.W, self.H, self.moving, { x0 = x0, x1 = x1, y0 = y0, y1 = y1, x = r.x, y = r.y, w = r.w, h = r.h })
+            end
+        end end
+    end
+end
+
 function Wall:_paint()
     self:_follow()
     local bb, W, H = self.canvas, self.W, self.H
@@ -2230,19 +2250,22 @@ function Wall:_paint()
             self:_bar(p, sheet, function(x, y) return self:_spot(sheet, x, y) end)
         end
     end
-    local o = self.pointer -- of the touchpad
-    local on = o and self:sheet(o.id)
-    if on and on ~= self.carried then
-        local x, y = self:_spot(on, o.x * on.zoom, o.y * on.zoom)
-        local n = Style.dp(14)
-        for i = 0, min(n, self.H - 1 - floor(y)) do p:rect(floor(x), floor(y) + i, max(1, floor(i * 0.7)), 1, i % 2 == 0 and p.c.text or p.c.accent) end
-    end
+    self:_arrow(p)
     local c = self.carried
     if c then
         self:_flat(bb, c, c.at.x, c.at.y, c.at.k)
         self:_bar(p, c, function(x, y) return c.at.x + x * c.at.k, c.at.y + y * c.at.k end)
     end
     self:_controls(p, bb)
+end
+
+function Wall:_arrow(p)
+    local o = self.pointer -- of the touchpad
+    local on = o and self:sheet(o.id)
+    if not on or on == self.carried then return end
+    local x, y = self:_spot(on, o.x * on.zoom, o.y * on.zoom)
+    local n = Style.dp(14)
+    for i = 0, min(n, self.H - 1 - floor(y)) do p:rect(floor(x), floor(y) + i, max(1, floor(i * 0.7)), 1, i % 2 == 0 and p.c.text or p.c.accent) end
 end
 
 function Wall:getSize() return self.dimen end
@@ -2384,12 +2407,15 @@ function Wall:paintTo(bb, x, y)
     for _i, p in ipairs(self.sheets) do
         local s = self.live[p.id]
         local d = s and not s.ended and s:paint()
-        if d then self.fresh[p.id] = true self:_mapLater() end
+        if d then self.fresh[p.id] = true self.mapOld = true end
         if d and not self.stale then
             local r = self:_where(p, d)
             r.x, r.y = r.x - x, r.y - y
-            if self.warp and not self.over or self.carried or self.pointer then self.stale = true -- what lies over it has to be painted again
-            else self:_pictures(self.canvas, r, p) end
+            if self.carried then self.stale = true -- what lies over it has to be painted again
+            else
+                self:_patch(p, d, r)
+                if self.pointer and self.pointer.id == p.id then self:_arrow(Style.painter(self.canvas, 0, 0)) end
+            end
         end
     end
     if self.stale then
@@ -2965,7 +2991,6 @@ function Wall:leave()
     self.gone = true
     self:_still()
     if self.resting then UIManager:unschedule(self.resting) end
-    if self.mapTimer then UIManager:unschedule(self.mapTimer) end
     if self.inKeyboard then require("apps/kos/gappad").above = nil end
     for _i, p in ipairs(self.sheets) do self:_write(p) end
     for _i, p in ipairs(self.sheets) do self:_forget(p) end
