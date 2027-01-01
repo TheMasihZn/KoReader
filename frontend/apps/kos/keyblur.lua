@@ -305,6 +305,7 @@ function KeyBlur.install()
     KeyBlur.skips = function(keyboard) return stays == keyboard end
     UIManager._repaint = function(self, ...)
         local keyboard = require("apps/kos/kbdplace").keyboard
+        if keyboard and keyboard.visible then require("apps/kos/ui/own").settle(self) end
         stays = keyboard and keyboard.visible and keyboard.glass and next(self._dirty)
             and KeyBlur.renew(self._window_stack, self._dirty, keyboard) and keyboard or nil
         local ok, err = pcall(repaint, self, ...)

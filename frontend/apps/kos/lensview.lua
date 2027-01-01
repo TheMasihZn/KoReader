@@ -343,6 +343,7 @@ function LensView.install()
     local repaint = UIManager._repaint
     UIManager._repaint = function(self, ...)
         local open = require("apps/kos/kbdplace").keyboard
+        if open and open.visible then require("apps/kos/ui/own").settle(self) end
         if open and open.visible and next(self._dirty) then
             local ok, err = pcall(makeRoomForDialog, open)
             if not ok then logger.warn("LensView:", err) end

@@ -1,0 +1,10 @@
+Each window paints only itself: when one changes, no window beside, under or over it is painted again.
+
+Why: masih, 2027-01-01: each frame of a simulation made Holy Cart paint itself again, and that made the simulation slow. "No window's update may be
+triggered from outside. When something is triggered it triggers itself and not the others."
+
+- Kind: code
+- Code: frontend/apps/kos/ui/own.lua, frontend/ui/uimanager.lua (setDirty, _repaint), frontend/apps/kos/workspace.lua (_installDirty), frontend/apps/kos/simwindow.lua (paint), frontend/apps/kos/wintaskbar.lua (repaint)
+- Used by: every window of UniOS (panes, AppWindow, Home), every simulation, the clock in the taskbar
+- Uses: pictureRate, uniosTheme
+- Check: tools/windowTests/run.sh ownupdate; REST=1 with the keyboard that is always open
