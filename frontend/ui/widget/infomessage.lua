@@ -48,6 +48,7 @@ local InfoMessage = InputContainer:extend{
     modal = true,
     -- UniOS (apps/kos/ui/motion.lua): the rest of the screen darkens behind what waits to be read, not behind what goes by itself
     stage_focus = function(self) return self.dismissable and not self.timeout and not self.invisible and not self:isWork() end,
+    informative = function(self) return self.dismissable and not self.readonly end, -- UniOS (apps/kos/informative.lua)
     honor_silent_mode = true,
     face = nil,
     monospace_font = false,

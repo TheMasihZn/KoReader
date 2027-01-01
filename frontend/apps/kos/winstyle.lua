@@ -665,6 +665,7 @@ function Style.panel()
     function Panel:_touch(ges, kind)
         local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y, Style.dp(10))
         local Motion = package.loaded["apps/kos/ui/motion"]
+        if h then require("apps/kos/informative").area(h) end
         if h and Motion then Motion.hit(h, ges) end -- what opens now grows out of it
         if h and h[kind] then h[kind]()
         elseif h and kind == "hold" and h.tap then require("apps/kos/docs").openFor(h.tap) end

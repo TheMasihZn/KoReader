@@ -23,8 +23,8 @@ One quantum of height at the upper edge of the taskbar, always there. No page mo
 4. **Time**: a message is bright while it is new, for its own time, at least 4 seconds. Then it turns grey and stays until the
    next one. Work leaves the line when it is over. Touches always go to the page.
 5. **Tap** on a message: a window with all messages of this session, newest first, at most 50, each with its time. Spoken words and
-   work are not kept there. **ALM's line**: a tap opens the whole answer as a card, which stays until it is tapped; before the
-   first answer it asks for one. A long press asks for a new answer.
+   work are not kept there. **ALM's line**: a tap opens the whole answer as a card, which stays until the next tap; while it is open, a tap on the line brings a new answer. Before the
+   first answer a tap asks for one. A long press asks for a new answer.
 6. Without a bar (full screen, or the bar switched off) messages open as they did before, so that none is lost.
 
 ## Rules
