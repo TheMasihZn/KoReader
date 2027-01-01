@@ -26,7 +26,7 @@ if [ -z "${DISPLAY:-}" ]; then
 fi
 export QCORE_LIB=${QCORE_LIB:-$ROOT/kernel/qcore/target/release/libqcore.so} # cargo build --release --manifest-path kernel/qcore/Cargo.toml
 failed=0
-for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks energy lock voice alm audit kept drawer inside executor record ask pieces themes share loads words exit texkeys newkey overkb searchkb closekb dock entropyFrames swipekb keys quantum sizeleast statusline truth fileshare hostwindows cluster animator handwriting once keyboardBlur grip corridor corridorown panedirty ownupdate onlyvisible wall wallall wallover wallpages wallfull emptyroom grid low simrate timebar tray aside stick oneset onecopy workbar keptpicture tablehome}; do
+for test in ${1:-bookAndEditor input windows bar native room closed lists chooser rescale desktop controls keyboardLens drag thumb telegram point completeness motion music place modules fit blueprint iconFont characters tasks energy lock voice alm audit kept drawer inside executor record ask pieces themes share loads words exit texkeys newkey overkb searchkb closekb dock entropyFrames swipekb keys quantum sizeleast statusline truth fileshare hostwindows cluster animator handwriting once keyboardBlur grip corridor corridorown panedirty ownupdate onlyvisible wall walldrag wallall wallover wallpages wallfull emptyroom grid low simrate timebar tray aside stick oneset onecopy workbar keptpicture tablehome}; do
     sizes=("1812 2000 320" "720 1700 320" "1400 900 200")
     [ -z "${SIZE:-}" ] || sizes=("$SIZE")
     for size in "${sizes[@]}"; do
