@@ -11,6 +11,7 @@ local n, f = 0, 0
 local function L(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
 local function check(ok, what) n = n + 1 if not ok then f = f + 1 L("FAIL", what) end end
 local function shot(k) UIManager:forceRePaint() Screen:shot(OUT .. "/" .. TAG .. "-" .. k .. ".png") end
+local function place(r) return r and (" (%d %d %d x %d)"):format(r.x, r.y, r.w, r.h) or " (nothing)" end
 local function picture() return require("ffi").string(Screen.bb.data, tonumber(Screen.bb.stride) * Screen.bb:getHeight()) end
 local function region(a, b) -- where two pictures differ
     local stride, w, h = tonumber(Screen.bb.stride), Screen.bb:getWidth(), Screen.bb:getHeight()
@@ -68,7 +69,7 @@ add(1, function()
     check(pictures <= 27 and (pictures >= 15 or cost / 1000 > 0.18), "24 pictures a second, or as many as fit in a quarter of the time: " .. pictures)
     check(cost / 1000 < 0.35, ("%.2f of the time"):format(cost / 1000))
     local r = region(first, picture())
-    check(r and r.h <= StatusLine.height() and r.y > Screen:getHeight() / 2, "only the line of the message changes")
+    check(r and r.h <= StatusLine.height() and r.y > Screen:getHeight() / 2, "only the line of the message changes" .. place(r))
     shot("line")
     UIManager:close(message)
     UIManager:forceRePaint()
@@ -87,7 +88,7 @@ add(0.5, function()
 end)
 add(1, function()
     local r, d = region(first, picture()), message.movable.dimen
-    check(r and r.x >= d.x and r.y >= d.y and r.x + r.w <= d.x + d.w and r.y + r.h <= d.y + d.h, "a message in a window burns in there")
+    check(r and r.x >= d.x and r.y >= d.y and r.x + r.w <= d.x + d.w and r.y + r.h <= d.y + d.h, "a message in a window burns in there" .. place(r))
     check(windows == 0, "the window itself is not painted for it: " .. windows)
     shot("message")
     -- what comes over it hides it: no picture any more
@@ -119,7 +120,7 @@ add(0.5, function()
     check(window.box_widget.text:find("thinking"), "nothing has come yet")
     local r = region(first, picture())
     local d = window.frame.dimen
-    check(r and r.y >= d.y and r.y + r.h <= d.y + d.h, "it burns while the model reads")
+    check(r and r.y >= d.y and r.y + r.h <= d.y + d.h, "it burns while the model reads" .. place(r) .. " in" .. place(d))
 end)
 add(2, function()
     local words = window.box_widget.text
