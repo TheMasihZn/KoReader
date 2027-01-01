@@ -9,10 +9,12 @@ Manifold.space (apps/kos/ui/manifold.lua): exact under the finger, never folds, 
 There is no switch. Two fingers on the keys are a lens as soon as one of them moves: its middle is between them, its width their distance, its
 strength how far they open or close (masih, 13:07). One finger takes the keys along when it rested a moment (REST) before it moves;
 one that moves at once writes a word, one that hardly moves types, one that stays opens the other characters of its key. No key gets smaller
-than its smallest readable letter: there the bend stops.
+than its smallest readable letter: there the bend stops. Two fingers that go on closing make the whole keyboard smaller, letters and all, as
+one page that is scaled (masih, 12:57); the same two fingers opened make it as large as it was before anything else gets larger.
 
     BendKeys.undo(bend), flat(bend)   takes the last pull back; all of them. BendKeys.change(what) does it to the keyboard on the screen
     BendKeys.place(keys, P, box)      pure: where each key stands and how large it is
+    BendKeys.whole(z, a, b, least)    pure: how far the two fingers still bend, 0 … 1, and the size z of the whole keyboard after them
     BendKeys.points(keys)             pure: the places of the flat page that `place` needs, nine for a key
     BendKeys.lay(keyboard, groups, o) the keyboard laid itself out flat; when its space is bent (or pulled just now) the keys are put there and the
                                       box of each group comes back, else nil
@@ -134,6 +136,20 @@ function BendKeys.nearest(rects, x, y, far)
     return best, least
 end
 
+--- The whole keyboard has the size z; two fingers go from the distance a to b. bends: how far of that way space could follow, 0 … 1, or
+-- nil before that is known. Returns how far of the way bends space, and the new size; never smaller than `least`.
+function BendKeys.whole(z, a, b, least, bends)
+    if a <= 0 then return 1, z end
+    if z < 1 and b > a then -- first as large as it was
+        if z * b <= a then return 0, z * b / a end
+        return (z * b / a - 1) / (b / a - 1), 1
+    end
+    if z < 1 then bends = 0 end -- it bent as far as it could already
+    if not bends then return 1, z end
+    local d = a + (b - a) * bends -- so far apart were they when space could not go on
+    return bends, max(min(least, z), min(1, z * b / d))
+end
+
 ---------------------------------------------------------------- what is kept
 
 local function dp(n) return n * require("device").screen:getDPI() / 160 end
@@ -143,7 +159,7 @@ local function all() return G_reader_settings:readSetting("keyboard_bend") or {}
 
 local function keep(id, bend)
     local list = all()
-    list[id] = bend and (#bend.pulls > 0 or bend.old) and { steps = bend.steps, pulls = bend.pulls, old = bend.old, top = bend.top, at = bend.at } or nil
+    list[id] = bend and (#bend.pulls > 0 or bend.old) and { steps = bend.steps, pulls = bend.pulls, old = bend.old, top = bend.top, at = bend.at, size = bend.size, sizes = bend.sizes } or nil
     G_reader_settings:saveSetting("keyboard_bend", list)
 end
 
@@ -154,15 +170,17 @@ function BendKeys.undo(bend)
     local n = table.remove(bend.pulls)
     if n then
         for _i = 1, n do table.remove(bend.steps) end
+        local sizes, i = bend.sizes or {}, #bend.pulls + 1
+        if sizes[i] then bend.size, sizes[i] = sizes[i], nil end
     elseif bend.old then
-        bend.steps, bend.pulls, bend.old = bend.old.steps, bend.old.pulls, nil
+        bend.steps, bend.pulls, bend.size, bend.sizes, bend.old = bend.old.steps, bend.old.pulls, bend.old.size, bend.old.sizes, nil
     end
 end
 
 function BendKeys.flat(bend)
     if #bend.pulls == 0 then return end
-    bend.old = { steps = bend.steps, pulls = bend.pulls }
-    bend.steps, bend.pulls = {}, {}
+    bend.old = { steps = bend.steps, pulls = bend.pulls, size = bend.size, sizes = bend.sizes }
+    bend.steps, bend.pulls, bend.size, bend.sizes = {}, {}, nil, nil
 end
 
 ---------------------------------------------------------------- the keyboard
@@ -217,9 +235,26 @@ local function union(a, x, y, w, h)
     return a
 end
 
-local function stand(b, P, M)
+local function smaller(b, z) -- the whole keyboard around the middle of its bottom edge, each half around its own
+    for i, r in ipairs(b.rects) do
+        local g = b.groups[b.keys[i].g]
+        local cx, cy = g.x + g.w / 2, g.y + g.h
+        local x, y = ceil(cx + (r.x - cx) * z - 0.01), ceil(cy + (r.y - cy) * z - 0.01)
+        b.rects[i] = { x = x, y = y, w = max(0, floor(cx + (r.x + r.w - cx) * z + 0.01) - x), h = max(0, floor(cy + (r.y + r.h - cy) * z + 0.01) - y), k = r.k * z }
+    end
+    b.seen = {}
+    for i, p in ipairs(b.now) do
+        local g = b.groups[b.whose[i]]
+        local cx, cy = g.x + g.w / 2, g.y + g.h
+        b.seen[i] = { cx + (p[1] - cx) * z, cy + (p[2] - cy) * z }
+    end
+end
+
+local function stand(b, P, M, z)
     local kb = b.keyboard
     b.now, b.large, b.rects = P, M, BendKeys.place(b.keys, P, b.bounds, M)
+    b.size, b.seen = z or 1, P
+    if b.size < 1 then smaller(b, b.size) end
     local label = kb.label_size or kb.scaled_label_size
     for i, k in ipairs(b.keys) do
         local r, vk = b.rects[i], k.vk
@@ -227,7 +262,7 @@ local function stand(b, P, M)
         local size = label
         if label then -- the letter gets smaller with its key, but not smaller than one can read
             k.letter = k.letter or vk.face.size / label
-            size = max(floor(label * r.k + 0.5), min(label, ceil(dp(BendKeys.READ) / k.letter)))
+            size = max(1, floor(label * r.k + 0.5), min(label, ceil(dp(BendKeys.READ) * b.size / k.letter)))
         end
         if vk.width ~= r.w or vk.height ~= r.h then
             vk.width, vk.height, vk.label_size = r.w, r.h, size
@@ -278,7 +313,7 @@ function BendKeys.mark(keyboard, bb, x, y, near)
     if not m then return end
     local Grid = require("apps/kos/ui/grid")
     local s, clear, b = Grid.size(), Grid.inset(), keyboard.bent -- the padding round a dot is that of the grid
-    local at = b and b.now or m.at
+    local at = b and b.seen or m.at
     if m.seen_of ~= at then
         m.seen_of, m.seen = at, {}
         local gap, put = dp(BendKeys.READ), {}
@@ -409,7 +444,7 @@ function BendKeys.lay(keyboard, groups, o)
     local space = Manifold.space(b.bounds, bend.steps)
     places[key] = places[key] or { through(b, flat, function(x, y) return space:toScreen(x, y) end), larger(b, flat, nil, space, bend.steps) }
     b.key, b.base, b.base_large = key, places[key][1], places[key][2]
-    stand(b, b.base, b.base_large)
+    stand(b, b.base, b.base_large, bend.size)
     b.top = b.groups[1].box.y
     for _i, g in ipairs(groups) do b.top = min(b.top, g.box.y) end
     keyboard.bent = b
@@ -500,13 +535,16 @@ local function held(b) -- the places of up to two fingers, in the space of the g
             end
         end
         local g = b.groups[f.g]
-        from[i], to[i] = { f.from[1] - g.dx, f.from[2] - g.dy }, { f.at[1] - g.dx, f.at[2] - g.dy }
+        local cx, cy, z = g.x + g.w / 2, g.y + g.h, b.bend.size or 1 -- in the keyboard as large as it is flat
+        local function real(p) return { cx + (p[1] - cx) / z - g.dx, cy + (p[2] - cy) / z - g.dy } end
+        from[i], to[i] = real(f.from), real(f.at)
     end
     return from, to
 end
 
 -- What was pulled with these fingers stays; the next ones go on from there
 local function settle(b)
+    b.bend.size = b.size < 1 and b.size or nil
     if b.new then
         for _i, s in ipairs(b.new) do b.bend.steps[#b.bend.steps + 1] = s end
         b.count, b.base, b.base_large, b.new = b.count + #b.new, b.now, b.large, nil
@@ -538,18 +576,28 @@ local function frame()
         local new = part[2] and space:lens(from, part) or space:pull(from, part, R)
         return new, through(b, b.base, function(x, y) return space:move(new, x, y) end), larger(b, b.base, b.base_large, space, new)
     end
-    local new, P, M = try(1)
-    if not readable(b, P, M) then
-        local lo, hi = 0, 1
+    local z, most, apart, now, least = b.bend.size or 1, 1, nil, nil, nil
+    if from[2] then
+        local function far(p) return sqrt((p[1][1] - p[2][1]) ^ 2 + (p[1][2] - p[2][2]) ^ 2) end
+        local wide = math.huge
+        for _i, g in ipairs(b.groups) do wide = min(wide, g.w) end
+        apart, now, least = far(from), far(to), min(1, 2 * dp(BendKeys.FINGER) / wide) -- two fingertips still fit on it: it can be opened again
+        most, z = BendKeys.whole(z, apart, now, least)
+    end
+    local new, P, M
+    if most > 0 then new, P, M = try(most) else new, P, M = {}, b.base, b.base_large end
+    if most > 0 and not readable(b, P, M) then
+        local lo, hi = 0, most
         new, P, M = {}, b.base, b.base_large
         for _i = 1, 6 do
             local t = (lo + hi) / 2
             local n, p, m = try(t)
             if readable(b, p, m) then lo, new, P, M = t, n, p, m else hi = t end
         end
+        if apart and now < apart then most, z = BendKeys.whole(z, apart, now, least, lo) end
     end
     b.new = new
-    stand(b, P, M)
+    stand(b, P, M, z)
     UI():setDirty(kb, "fast")
 end
 BendKeys.frame = frame
@@ -583,7 +631,7 @@ local function begin(kb)
     end
     if not kb.bent then return false end
     kb._sw_path = nil
-    mine, kb.bent.pulling, kb.bent.count = true, true, 0
+    mine, kb.bent.pulling, kb.bent.count, kb.bent.before = true, true, 0, { size = kb.bent.bend.size, top = kb.bent.top }
     return true
 end
 
@@ -593,14 +641,20 @@ local function finish(kb)
     settle(b)
     b.pulling, mine = nil, nil
     if b.ground then b.ground:free() b.ground = nil end
-    if b.count > 0 then
+    if b.count > 0 or b.bend.size ~= b.before.size then
         b.bend.pulls[#b.bend.pulls + 1], b.bend.old = b.count, nil
+        if b.bend.size ~= b.before.size then
+            b.bend.sizes = b.bend.sizes or {}
+            b.bend.sizes[#b.bend.pulls] = b.before.size or 1
+        end
         changes = changes + 1
         places = { changes = changes, [b.key] = { b.base, b.base_large } }
         keep(b.id, b.bend)
     end
     kb:initLayer(kb.keyboard_layer)
-    UI():setDirty("all", "ui")
+    -- The picture is there already: it is painted once more for what the strip above the keys offers now, the page only where it gets other room
+    local same = not kb.glass and kb.bent and (not b.docked or kb.bent.top == b.before.top)
+    UI():setDirty(same and kb or "all", "ui")
 end
 
 --- Takes one frame of touches, { { slot, id (-1 = lifted), x, y }, … }, at the time `now` in seconds. True: nobody else gets it; the second

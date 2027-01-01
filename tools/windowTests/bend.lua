@@ -190,12 +190,28 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         BendKeys.change(BendKeys.undo) UIManager:forceRePaint()
         -- as small as a letter can be read, not smaller
         local ax, ay = middle(key("a")) local gx, gy = middle(key("g"))
-        pull({ { ax, ay }, { gx, gy } }, { { (ax + gx) / 2 - 1, ay }, { (ax + gx) / 2 + 1, gy } })
+        pull({ { ax, ay }, { gx, gy } }, { { (ax + gx) / 2 - 1, (ay + gy) / 2 }, { (ax + gx) / 2 + 1, (ay + gy) / 2 } })
         UIManager:forceRePaint() shot(mode .. "-6-tight")
         local least = 1e9
         for _, r in ipairs(kb.bent.rects) do least = math.min(least, r.w, r.h) end
-        check(least >= math.floor(9 * dp) - 1 and least < 20 * dp, mode .. ": the bend stops at the smallest letter: " .. least / dp .. " dp")
+        local z = kb.bent.size
+        check(least / z >= math.floor(9 * dp) - 3 / z and least / z < 20 * dp, mode .. ": the bend stops at the smallest letter: " .. least / z / dp .. " dp")
         check(overlaps() == 0, mode .. ": still no two keys touch")
+        check(z < 1, mode .. ": then the whole keyboard gets smaller: " .. z)
+        local wide = function() local a, b = 1e9, 0 for _, r in ipairs(kb.bent.rects) do a, b = math.min(a, r.x), math.max(b, r.x + r.w) end return b - a end
+        local closed = wide()
+        -- nothing is left to paint after the fingers: the picture is that of a screen painted anew
+        local function same(a, b) return a.stride * a.h == b.stride * b.h and require("ffi").string(a.data, a.stride * a.h) == require("ffi").string(b.data, b.stride * b.h) end
+        local was = Screen.bb:copy()
+        UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+        check(same(was, Screen.bb), mode .. ": the picture after the fingers left is complete")
+        was:free()
+        ax, ay = middle(key("f")) gx, gy = middle(key("j"))
+        local mx, half = (ax + gx) / 2, math.max(math.abs(gx - ax) / 2, 9 * dp)
+        pull({ { mx - half, ay }, { mx + half, ay } }, { { mx - half - 10 * dp, ay }, { mx + half + 10 * dp, ay } })
+        UIManager:forceRePaint() shot(mode .. "-8-opened")
+        check(wide() > closed and overlaps() == 0, mode .. ": opened it gets larger again: " .. z .. " to " .. kb.bent.size)
+        BendKeys.change(BendKeys.undo) check(math.abs(kb.bent.size - z) < 1e-9, mode .. ": undone, as small as before")
         BendKeys.change(BendKeys.flat)
     end)
     add(function()

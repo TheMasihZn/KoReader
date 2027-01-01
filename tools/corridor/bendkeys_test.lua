@@ -35,6 +35,14 @@ local same = true
 for i, r in ipairs(flat) do same = same and r.x == keys[i].x and r.y == keys[i].y and r.w == keys[i].w and r.h == keys[i].h and near(r.k, 1) end
 check(same, "flat space: every key where it was, to the pixel")
 
+-- the whole keyboard gets smaller where space can't bend on, and comes back first
+local t, z = B.whole(1, 200, 100, 0.2) check(t == 1 and z == 1, "space bends first")
+t, z = B.whole(1, 200, 50, 0.2, 2 / 3) check(t == 2 / 3 and near(z, 0.5), "then all of it gets smaller: " .. z)
+t, z = B.whole(1, 200, 1, 0.2, 0.5) check(z == 0.2, "two fingers still fit on it")
+t, z = B.whole(0.5, 100, 150, 0.2) check(t == 0 and near(z, 0.75), "opened: larger again, nothing bends")
+t, z = B.whole(0.5, 100, 300, 0.2) check(z == 1 and near(100 + 200 * t, 150), "the rest of the way is a lens")
+t, z = B.whole(0.5, 100, 80, 0.2) check(t == 0 and near(z, 0.4), "closed further")
+
 math.randomseed(7)
 local small, one = 1, 0
 for case = 1, 60 do -- any pulls, one after another, also wild ones
