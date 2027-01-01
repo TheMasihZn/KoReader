@@ -293,7 +293,7 @@ do
                 {
                     text_func = function() return T(_("Blur behind the keys: %1 %"), string.format("%.4g", require("apps/kos/keyblur").strength())) end,
                     help_text = _("A keyboard that stands over the windows is like frosted glass: 0 % is clear, 100 % is the strongest blur. Any number in between works, also 12.5."),
-                    enabled_func = function() return require("apps/kos/keyblur").on() end,
+                    enabled_func = function() local KeyBlur = require("apps/kos/keyblur") return KeyBlur.on() and KeyBlur.allowed() end,
                     keep_menu_open = true,
                     callback = function(touchmenu_instance)
                         local KeyBlur, SpinWidget = require("apps/kos/keyblur"), require("ui/widget/spinwidget")
@@ -333,7 +333,7 @@ do
                 },
                 {
                     text = _("Show what the keyboard covers"),
-                    help_text = _("Instead of the blur. Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
+                    help_text = _("It covers the free places, which are transparent otherwise. Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
                     checked_func = function() return require("apps/kos/lensview").enabled() end,
                     callback = function() require("apps/kos/lensview").setEnabled(not require("apps/kos/lensview").enabled()) end,
                 },

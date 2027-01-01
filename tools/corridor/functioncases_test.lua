@@ -637,6 +637,11 @@ function STEPS.keyboardBlur()
     return {
         number = function(text) return KeyBlur.number(text) or false end,
         sigma = function(n, dp) return math.floor(KeyBlur.sigma(n, dp) * 1000 + 0.5) / 1000 end,
+        holes = function(box, cells)
+            local out = {}
+            for i, h in ipairs(KeyBlur.holes(box, cells)) do out[i] = { h.x, h.y, h.w, h.h } end
+            return out
+        end,
     }
 end
 

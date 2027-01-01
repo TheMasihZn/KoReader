@@ -225,6 +225,13 @@ function T.remove(id)
     return false
 end
 
+--- Pure: the colour of what was not computed (Style.unmade): the background with a quarter of the second colour.
+function T.unmade(c)
+    local out = {}
+    for i = 1, 3 do out[i] = math.floor(c.background[i] * 0.75 + c.secondary[i] * 0.25 + 0.5) end
+    return out
+end
+
 --- The colours as others read them: what is really seen, for the night look and the day look.
 function T.json()
     local Style = require("apps/kos/winstyle")
@@ -233,7 +240,7 @@ function T.json()
         local dark = look == "dark"
         local c, lines, names, flat = T.shown(dark), {}, {}, {}
         for name, rgb in pairs(Style.greys(dark)) do flat[name] = T.seen(rgb, c.middle, dark) end
-        flat.accent, flat.opposite, flat.on, flat.sky1, flat.sky2 = c.primary, c.secondary, c.tertiary, c.top, c.background
+        flat.accent, flat.opposite, flat.on, flat.sky1, flat.sky2, flat.unmade = c.primary, c.secondary, c.tertiary, c.top, c.background, T.unmade(c)
         for name in pairs(flat) do names[#names + 1] = name end
         table.sort(names)
         for i, name in ipairs(names) do lines[i] = ('    "%s": "%s"'):format(name, T.hex(flat[name])) end
@@ -241,8 +248,8 @@ function T.json()
     end
     local Quantum = require("apps/kos/ui/quantum")
     local place = G_reader_settings:readSetting("kos_time_place") -- the control for time (ui/timebar.lua)
-    return ('{\n  "look": "%s",\n  "quantum": { "step": %d, "padding": %d },\n  "motion": %s,%s\n%s\n}\n'):format(isNight() and "dark" or "light",
-        Quantum.px(), Quantum.padding(), tostring(G_reader_settings:isTrue("kos_motion")),
+    return ('{\n  "look": "%s",\n  "quantum": { "step": %d, "padding": %d },\n  "motion": %s,\n  "blur": %s,%s\n%s\n}\n'):format(isNight() and "dark" or "light",
+        Quantum.px(), Quantum.padding(), tostring(G_reader_settings:isTrue("kos_motion")), tostring(G_reader_settings:nilOrTrue("kos_blur")),
         place and ('\n  "time": [%.3f, %.3f],'):format(place[1], place[2]) or "", table.concat(parts, ",\n"))
 end
 

@@ -157,7 +157,13 @@ local function keyboardBoxes(widget)
     local KbdPlace = require("apps/kos/kbdplace")
     local place = KbdPlace.get()
     if KbdPlace.keyboard ~= widget or not (place.visible and place.rect) then return { coverOf(widget) } end
-    local out = require("apps/kos/lensview").bent and {} or KbdPlace.keyRects(place)
+    local LensView = require("apps/kos/lensview")
+    if widget.glass then -- where no key is, one sees and touches what lies under it
+        local cells = require("apps/kos/keyblur").cells(widget)
+        if LensView.bent and LensView.active() then cells[#cells + 1] = LensView.active().bounds end
+        return cells
+    end
+    local out = LensView.bent and {} or KbdPlace.keyRects(place)
     if #out == 0 then return { place.rect } end
     local pad = widget.gap_widget
     if pad and place.gap then
