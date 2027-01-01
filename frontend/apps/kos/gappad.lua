@@ -345,7 +345,7 @@ local function padClass()
     function Pad:paintTo(bb, x, y)
         if not self.on then return end
         local p = Style.painter(bb, x, y)
-        if require("apps/kos/lensview").active() then -- else two pictures would mix between the keys
+        if not self.keyboard.glass and require("apps/kos/lensview").active() then -- else two pictures would mix between the keys
             bb:paintRect(x, y + (self.strip_y or 0), self.w, self:stripH(), require("ffi/blitbuffer").COLOR_WHITE)
         end
         self.above = nil

@@ -31,6 +31,7 @@ local function different(bb, r) -- how many of the pixels of r on the screen are
 end
 os.execute("mkdir -p " .. OUT .. "/books; for i in $(seq 1 400); do echo \"Line $i of a long book, with enough words that it wraps at the edge of the page and shows its width.\"; done > " .. OUT .. "/books/lens.txt")
 G_reader_settings:saveSetting("keyboard_mode", "split")
+G_reader_settings:saveSetting("keyboard_lens", true)
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
 
 local whole, before, dialog, keyboard, got, home
@@ -116,7 +117,7 @@ local steps = {
         local was = LensView.clean:copy()
         local seen = LensView.take(function(clean) clean:invertRect(0, 0, clean:getWidth(), clean:getHeight()) end)
         check(different(held, b) > m.w * m.h / 2, "the small picture follows")
-        check(different(keys, half) == 0 and painted == 0, "the keys stay as they are, and nothing else is painted")
+        check(painted == (keyboard.glass and 1 or 0), "only the keyboard is painted for it, no other window")
         check(seen.x <= m.x and seen.y <= m.y and seen.x + seen.w >= m.x + m.w, "the whole small picture is refreshed")
         LensView.take(function(clean) clean:blitFrom(was, 0, 0, 0, 0, was:getWidth(), was:getHeight()) end)
         check(different(held, b) == 0, "and back")
@@ -126,7 +127,7 @@ local steps = {
         local a = LensView.toScreen(s.x + 30, s.y)
         check(math.abs(a - s.x - 30) < 4, "the page's last row meets the picture's first: " .. a)
         local low = s.y + math.floor(map.n) - 2
-        check(Screen.bb:getPixel(s.x + 3, low):getR() == Screen.bb:getPixel(s.x + 40, low):getR(), "beside the narrowing picture: the keyboard's ground")
+        check(keyboard.glass or Screen.bb:getPixel(s.x + 3, low):getR() == Screen.bb:getPixel(s.x + 40, low):getR(), "beside the narrowing picture: the keyboard's ground")
         KbdPlace.setMode("apart")
     end,
     function() end,

@@ -333,7 +333,7 @@ do
                 },
                 {
                     text = _("Show what the keyboard covers"),
-                    help_text = _("Instead of the blur. Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
+                    help_text = _("It covers the free places, which are transparent otherwise. Split keyboard: everything under the keys is squeezed into the free middle. Floating keyboard: it stands small beside the keys. You can touch it there as usual."),
                     checked_func = function() return require("apps/kos/lensview").enabled() end,
                     callback = function() require("apps/kos/lensview").setEnabled(not require("apps/kos/lensview").enabled()) end,
                 },

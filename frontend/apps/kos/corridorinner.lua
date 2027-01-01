@@ -244,7 +244,7 @@ for k, v in pairs(G_reader_settings:readSetting("fontmap") or {}) do require("ui
 
 local UIManager = require("ui/uimanager")
 local Event = require("ui/event")
-for _i, name in ipairs{ "lensview", "keyblur", "screenmarks", "wordicons", "dialogplace" } do
+for _i, name in ipairs{ "keyblur", "lensview", "screenmarks", "wordicons", "dialogplace" } do
     pcall(function() require("apps/kos/" .. name).install() end)
 end
 UIManager._gated_quit = function() return false end

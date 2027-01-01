@@ -560,7 +560,7 @@ local function onKeys(kb, x, y)
     local on = false
     for _i, g in ipairs(kb.key_groups or {}) do
         if g.strip and inside(g.strip.widget.dimen, x, y) then return false end
-        on = on or kb.bent and inside(g.box, x, y)
+        on = on or kb.bent and not kb.glass and inside(g.box, x, y)
         for _j, k in ipairs(g.keys) do on = on or inside(k.vk.dimen, x, y) end
     end
     if not on then return false end
