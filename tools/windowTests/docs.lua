@@ -68,6 +68,9 @@ local steps = {
         os.remove(folder .. "/.edition")
         write(folder .. "/dice.md", "x")
         Docs.install()
+        Docs.open()
+        check(opened and not lfs.attributes(folder .. "/.edition"), "a page that is there opens before the others are unpacked")
+        took("while unpacking", "/docs/UniOS.md")
     end,
     "wait", "wait", "wait", "wait",
     function() -- who UniOS is by, in About and on its page, with the papers
