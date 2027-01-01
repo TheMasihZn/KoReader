@@ -204,6 +204,8 @@ end
 
 -- The stand-in in UIManager's stack: whenever something below is painted, the shape is painted again on top of it.
 local layer = { name = "DragShape", toast = true, invisible = false }
+-- For apps/kos/ui/own.lua: a copy of the whole screen is kept and put back.
+function layer.keeps() return s and not s.view or nil end
 function layer:handleEvent() return false end
 function layer:paintTo(bb) -- luacheck: ignore 212
     if not s or s.view then return end
@@ -333,6 +335,7 @@ local function wrapRepaint()
     local um = UI()
     local repaint = um._repaint
     um._repaint = function(self, ...)
+        require("apps/kos/ui/own").settle(self)
         if s and not s.view and next(self._dirty) then
             if s.scene and s.shown then copyBack(Dev().screen.bb, s.shown) end
             self._dirty[layer] = true

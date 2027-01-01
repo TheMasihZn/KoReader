@@ -67,6 +67,31 @@ end
 --- A question puts everything behind it in the shade (apps/kos/ui/motion.lua). What is painted there alone becomes as dark.
 local function shade(dark, x, y, w, h) if dark then require("apps/kos/ui/sky").shade(Screen.bb, x, y, w, h, dark) end end
 
+local function touches(r, k) return r:intersectWith(Geom:new{ x = k.x, y = k.y, w = k.w, h = k.h }) and true or false end
+
+--- The layers that keep a copy of what lies under them and put it back later (pointer, marks): none when nothing of it lies in `r`, else all
+-- of them, from below, for one may have kept a piece of another. nil: they can't be lifted and painted again there, because something lies
+-- over them or one keeps the whole screen (a drag).
+local function keepers(r)
+    local stack, out, touched, free = ui()._window_stack, {}, false, true
+    for i, e in ipairs(stack) do
+        local o = e.widget
+        local all = o.keeps and o.keeps() or {}
+        if all == true then return nil end
+        if #all > 0 then out[#out + 1] = o end
+        for _k, k in ipairs(all) do
+            touched = touched or touches(r, k)
+            for n = i + 1, free and #stack or 0 do
+                local above = stack[n].widget
+                local p = placeOf(above)
+                if not above.keeps and (not above.invisible or above.is_keyboard) and (not p or touches(p, k)) then free = false end
+            end
+        end
+    end
+    if not touched then return {} end
+    return free and out or nil
+end
+
 --- Lens and blur ask before the round: after this UIManager._dirty holds each window whose change they have to show.
 function Own.settle(um) if next(um._dirty) then Own.before(um) end end
 
@@ -74,7 +99,9 @@ function Own.able(w, part)
     local bb = Screen.bb
     if bb:getRotation() ~= 0 or not BYTES[bb:getType()] then return false end
     local ws = workspace(w)
-    if ws and not w.rect or mirrored(part and inside(part) or roomOf(w)) then return false end
+    if ws and not w.rect then return false end
+    local r = part and inside(part) or roomOf(w)
+    if mirrored(r) or not keepers(r) then return false end
     if not ws then return true end
     return not ws.move and not (w.place == "float" and ws.maximized ~= w and (w.opacity or 1) < 1) and not w.blueprint_view
 end
@@ -238,9 +265,18 @@ local function alone(w, part, paint, may_ask)
     if part.w <= 0 or part.h <= 0 then return "hidden" end
     local bb = Screen.bb
     local dark = require("apps/kos/ui/motion").darkness(workspace(w) or w)
+    local lifted = keepers(part)
+    if not lifted then -- one of them has just come under something: everything, with the next picture
+        ui():nextTick(function() ui():setDirty("all", "ui") end)
+        return "hidden"
+    end
+    local function lift() for i = #lifted, 1, -1 do lifted[i].lift() end end
+    local function lay() for _i, o in ipairs(lifted) do o:paintTo(bb, 0, 0) end end
     if #list == 0 then
+        lift()
         paint(bb, X, Y)
         shade(dark, part.x, part.y, part.w, part.h)
+        lay()
         return "painted", part
     end
     local c = kept(w, list, room)
@@ -248,10 +284,12 @@ local function alone(w, part, paint, may_ask)
         if not may_ask then return "ask", part end
         c = shape(w, list, room)
     end
+    lift()
     local s = scratch(bb)
     s:blitFrom(bb, part.x, part.y, part.x, part.y, part.w, part.h) -- round corners show what was there
     paint(s, X, Y)
     put(c, s, part, dark)
+    lay()
     return "painted", part
 end
 
