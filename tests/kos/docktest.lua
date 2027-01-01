@@ -75,4 +75,32 @@ for k = 1, 12 do
 end
 local z = D.scale({ x = 100, y = 100, w = 200, h = 100 }, 0.5, 10, 0, 20)
 check(z.w == 100 and z.h == 50 and z.x == 160 and z.y == 125, "scaled around the middle")
+
+-- windows are fermions: whatever they want, no two in the same place; the first keeps its own when all fit
+do
+    math.randomseed(7)
+    local function over(a, b) return a.x < b.x + b.w - 0.01 and b.x < a.x + a.w - 0.01 and a.y < b.y + b.h - 0.01 and b.y < a.y + a.h - 0.01 end
+    for _, a in ipairs{ { x = 0, y = 0, w = 720, h = 1600 }, { x = 40, y = 0, w = 1772, h = 1760 }, { x = 0, y = 0, w = 1400, h = 800 } } do
+        for _ = 1, 300 do
+            local wants = {}
+            for i = 1, math.random(1, 7) do
+                local w, h = math.random(200, a.w), math.random(200, a.h)
+                wants[i] = { x = a.x + math.random(0, a.w - w), y = a.y + math.random(0, a.h - h), w = w, h = h }
+            end
+            local got = D.settle(a, wants, 2, 180, function(r) return r end)
+            local free, seen = true, 0
+            for i = 1, #wants do local r = got[i]
+                if r then
+                    seen = seen + 1
+                    free = free and r.x >= a.x - 0.01 and r.y >= a.y - 0.01 and r.x + r.w <= a.x + a.w + 0.01 and r.y + r.h <= a.y + a.h + 0.01
+                    for j = 1, i - 1 do free = free and not (got[j] and over(r, got[j])) end
+                else free = free and i > 1 end
+            end
+            check(free, "no window on another, none outside")
+            check(seen >= math.min(#wants, 2), "two are always seen")
+            if #wants == 1 then check(got[1].x == wants[1].x and got[1].w == wants[1].w, "alone it is where it wants to be") end
+        end
+    end
+end
+
 print("docktest: " .. n .. " checks ok")
