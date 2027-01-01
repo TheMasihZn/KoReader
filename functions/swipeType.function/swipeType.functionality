@@ -52,3 +52,5 @@ heaviest first. weights: numbers.
 
 Needs UTF-8 character iteration and simple lowercase (A-Z and ÄÖÜÀÈÉÌÒÙ). Resampling walks the path by
 arc length; see resample in swipetype.lua. The Kotlin translation must give the same words.
+
+A stroke with corners, as nearly every word is, may be reported under another name than a straight one when it was quick (KOReader: "multiswipe" instead of "swipe" below 0.9 s). Treat every name for "the finger lifted after moving" the same way, otherwise quick words are lost silently. Test with the finger's own raw events, never with a ready-made straight swipe: that one hides the fault.

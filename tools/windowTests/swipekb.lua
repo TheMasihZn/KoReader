@@ -36,7 +36,25 @@ local steps = {
             check(s._scroll_offset_y > 0, "a swipe on the page turns it: " .. tostring(s._scroll_offset_y)) check(words == nil, "and writes nothing")
             local at, keys = s._scroll_offset_y, kb:_letterKeys()
             swipe(keys.t.x, keys.t.y, keys.e.x, keys.e.y)
-            check(words == 1, "a swipe from letter to letter is a word") check(s._scroll_offset_y == at, "and the page stays")
+            check(words == 1, "a swipe from letter to letter is a word")
+            -- a word with corners, drawn quickly: the finger's own events, named by the detector itself
+            local told, D = nil, Device.input.gesture_detector
+            local model = kb._wordModel
+            kb._wordModel = function() told = true end
+            local stamp, points = require("ui/time").now(), { "h", "e", "l", "o" }
+            local tev = { slot = 0 } -- the detector keeps this one table
+            local function finger(x, y, id)
+                stamp = stamp + require("ui/time").ms(20)
+                tev.id, tev.x, tev.y, tev.timev = id, math.floor(x), math.floor(y), stamp
+                for _, g in ipairs(D:feedEvent({ tev })) do UIManager:sendEvent(Event:new("Gesture", g)) end
+            end
+            for i = 1, #points - 1 do
+                local a, b = keys[points[i]], keys[points[i + 1]]
+                for j = 0, 7 do finger(a.x + (b.x - a.x) * j / 7, a.y + (b.y - a.y) * j / 7, 1) end
+            end
+            finger(keys.o.x, keys.o.y, -1)
+            check(told, "a quick stroke with corners is a word too")
+            kb._wordModel = model check(s._scroll_offset_y == at, "and the page stays")
         end
         local held
         for _, row in ipairs(kb.layout) do for _, k in ipairs(row) do if k.key == "e" then held = k end end end
