@@ -41,6 +41,14 @@ check(Q.applyRemote() == 1 and main.data.theme == nil, "taken away")
 main.data.font_size = 30 main:flush()
 journal("other", "ab", line("other", 22, "font_size", 31)) -- my change was later than any seen so far
 check(Q.applyRemote() == 0 and main.data.font_size == 30, "what I changed afterwards stays")
+local function mine() local t = {} for l in open(dir .. "/Q/.q/settings/me.qset", "rb"):lines() do local e = Q.parseLine(l) t[#t + 1] = e.op .. " " .. e.key .. (e.op == "set" and "=" .. Q.serialize(e.value) or "") end return t end
+local before = #mine()
+main:flush()
+check(#mine() == before, "nothing changed: nothing is written")
+main.data.list[2].a = "c" main.data.margin = nil main.data.new = { 1.5, x = true } main.data.my_api_key = "s" main.data.login = { password = "p" }
+main:flush()
+check(table.concat(mine(), ";", before + 1) == 'set list={[1]=1,[2]={["a"]="c"}};del margin;set new={[1]=1.5,["x"]=true}', "only what changed, also deep inside, and no secret: " .. table.concat(mine(), ";", before + 1))
+main.data.margin = 8
 check(Q.isLocalKey("a\tb") and not Q.isLocalKey("font_size") and Q.isLocalKey(3) and not Q.isLocalKey("font_size"), "keys")
 main.data.big = 1 main.flush = function() error("disk") end
 journal("other", "ab", line("other", 90000, "margin", 9))

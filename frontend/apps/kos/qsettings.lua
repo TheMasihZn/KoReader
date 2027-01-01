@@ -231,14 +231,15 @@ local function snapshot(obj)
     return s
 end
 
-local function snapTable(path)
-    -- the snapshot holds serialized values; rebuild a table of parsed values for diff()
-    local data = {}
-    for k, s in pairs(state.snap[path] or {}) do
-        local v = QSettings.parse(s)
-        data[k] = v
+-- What changed since Q last saw this file, like diff(): the serialized values are compared as they are, nothing is parsed again.
+local function changesOf(was, is, data)
+    local out = {}
+    for k, v in pairs(is) do
+        if was[k] ~= v and not QSettings.isLocalKey(k) and not hasSecret(data[k], 0) then out[#out + 1] = { key = k, op = "set", value = data[k] } end
     end
-    return data
+    for k in pairs(was) do if data[k] == nil and not QSettings.isLocalKey(k) then out[#out + 1] = { key = k, op = "del" } end end
+    table.sort(out, function(x, y) return x.key < y.key end)
+    return out
 end
 
 local function enabled()
@@ -258,8 +259,9 @@ local function record(path, obj)
     if not enabled() then return end
     local rel = state.data_dir and QSettings.relFile(path, state.data_dir)
     if not rel then return end
-    local changes = QSettings.diff(snapTable(path), obj.data)
-    state.snap[path] = snapshot(obj)
+    local is = snapshot(obj)
+    local changes = changesOf(state.snap[path] or {}, is, obj.data or {})
+    state.snap[path] = is
     for _, c in ipairs(changes) do
         state.seq = state.seq + 1
         local e = { t = now(), seq = state.seq, instance = state.instance or "?", file = rel,
