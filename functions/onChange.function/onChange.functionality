@@ -3,7 +3,7 @@
 ## Input Contract
 
 A list of moments in order: { at, what }, `what` is "change" (something that can be seen changed), "hidden" (something changed that nobody sees)
-or "clock" (a timer that had to come). `looks`: things that only have to be looked at now and then, each with `every` in the same unit of time.
+or "clock" (a timer that had to come). `looks`: things that only have to be looked at now and then, each with `every` in the same unit of time, counted from 0.
 
 ## Output Contract
 
