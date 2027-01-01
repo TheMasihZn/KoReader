@@ -1012,10 +1012,10 @@ FileManager.onPhysicalKeyboardDisconnected = FileManager.reinit
 
 function FileManager:onClose()
     logger.dbg("close filemanager")
-    PluginLoader:finalize()
     self:handleEvent(Event:new("SaveSettings"))
     G_reader_settings:flush()
     UIManager:close(self)
+    PluginLoader:finalize(self) -- last: after an error on the way the window is still there, and so are its plugins
     return true
 end
 

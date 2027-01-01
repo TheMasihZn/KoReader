@@ -29,7 +29,7 @@ What is drawn, and which touch area does what. Nothing else on the screen change
      While someone speaks only the voice part is drawn again, not the bar.
    - Then the apps, from the hand outwards. Home opens the page of homePage.function; on that page it goes back to the window
      that was in front. Hold it: the window list.
-   - Far end: a 12 wide strip (tap: Home), clock over date 76 wide, battery, Wi-Fi. They open the quick settings. At each
+   - Far end: a 12 wide strip (tap: Home), clock over date 76 wide, battery, Wi-Fi. They open the quick settings. When that program isn't loaded, a message says so. At each
      full minute only the bar is drawn again.
    - **Which apps** (step `bar`): the pinned ones in their order, then each open app that is not pinned, in the order of
      its first window. All windows of one app share one button; a window of no known app gets its own button. When
