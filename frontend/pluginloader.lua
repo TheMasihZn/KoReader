@@ -593,9 +593,12 @@ function PluginLoader:getPluginInstance(name)
 end
 
 -- *MUST* be called on destruction of whatever called createPluginInstance!
-function PluginLoader:finalize()
+-- Only the plugins of `ui` go: a book opened from another app is built before the file browser closes, and its plugins stay.
+function PluginLoader:finalize(ui)
     -- Unpin stale references
-    self.loaded_plugins = {}
+    for name, instance in pairs(self.loaded_plugins or {}) do
+        if not ui or not instance.ui or instance.ui == ui then self.loaded_plugins[name] = nil end
+    end
 end
 
 return PluginLoader
