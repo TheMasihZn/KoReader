@@ -23,18 +23,21 @@ control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial)
 
 ## Execution Behavior
 
-1. **Row.** Name in grey, value in bold, unit, control, in one line. Rows are filled from the left and never
+1. **Row.** Name in grey, then the control, in one line. The value, bold, with its unit, is the knob of the ruler, the arrow and the dial: it stands
+   in the control and nowhere else (masih, 2027-01-01). Only presets and a colour have a name or a patch beside their value. Rows are filled from the left and never
    stretched. Values that stand alone in their rows form a column: their controls start at the same place. Too narrow:
-   the control goes below its name. The room for a value fits its longest usual text, so nothing moves under the finger.
-2. **Ruler.** The scale slides under a fixed needle, 8 units for a step, and fades at both ends. With `loop` the end
+   the control goes below its name. The room for a value fits the longest text its range
+   can give, with sign, decimals and unit, so nothing moves under the finger when 0 becomes 888. No line, mark or number of the scale lies under it. Where
+   the unit has no room in the knob, it stands after the name. A name too long for its window gets smaller, it is not cut.
+2. **Ruler.** The scale slides to both sides of the number, which stays in the middle, 8 units for a step, and fades at both ends. With `loop` the end
    leads to the start.
 3. **Loop.** The chosen entry with faded neighbours above and below. After the last comes the first. A tap on a
    neighbour chooses it. A number that is no preset is shown as "My value".
-4. **Arrow.** The line covers `from` to `to`. Beyond its end the line moves on, up to `max`, or without end (∞).
-5. **Dial.** The hand follows the change of the finger's angle. Within 9 units of the middle there is no angle.
+4. **Arrow.** The line covers `from` to `to`; the number moves along it, and the whole of it stays on the line. Beyond its end the line moves on, up to `max`, or without end (∞).
+5. **Dial.** The number is in the middle, the hand is a point on the circle and follows the change of the finger's angle. Within 9 units of the middle there is no angle.
 6. **Holding still.** After 0.5 s without movement during a drag, steps get ten times finer, then every 0.7 s again, at most
    three times. The arrow's line shows an eighth of what it showed. Letting go ends it.
-7. **Typing.** A tap on the bold number edits it in place, with a line in the accent colour under it. No box. What is no
+7. **Typing.** A tap on the number edits it in place, a drag that begins there moves the control; it is edited, with a line in the accent colour under it. No box. What is no
    number changes nothing; a number outside the range becomes the nearest one inside.
 
 ## Rules

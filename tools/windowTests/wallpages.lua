@@ -91,9 +91,10 @@ local steps = {
 }
 for _i = 1, PAGES and 10 or 3 do steps[#steps + 1] = function() end end
 steps[#steps + 1] = function()
-    local c, over = 0, true
+    local c, over, near = 0, true, 0 -- near: those at least as large as an icon; a smaller one is a still picture
+    for _i, p in ipairs(wall.sheets) do if p.page and wall:_shows(p) then near = near + 1 end end
     for _id in pairs(pages) do c = c + 1 end
-    check(c == (PAGES and 35 or 6) and alive() == c and wall.over, "all of them live side by side: " .. c)
+    check(c == (PAGES and 35 or 6) and near > 1 and alive() == near and wall.over, "those in the render distance live side by side: " .. near .. " of " .. c .. ", " .. alive())
     for _i, a in ipairs(wall.wall.sheets) do for _j, b in ipairs(wall.wall.sheets) do
         local W = require("apps/kos/ui/wallmap").wrap
         if a ~= b and math.abs(W(a.s - b.s, wall.wall.S)) < (a.w + b.w) / 2 - 1 and math.abs(W(a.t - b.t, wall.wall.T)) < (a.h + b.h) / 2 - 1 then over = false end

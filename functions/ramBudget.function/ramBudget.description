@@ -1,0 +1,10 @@
+How much memory is usable when it holds only the formulas (source) and the last state of each part, and what an endless plane of programs needs.
+
+Why: masih, 2026-12-31: the system mirrors a physical world; no formula is to be computed again, formulas stay in memory as source code, with them the
+last state of each part they were computed for; then one can see how much of the memory is usable and how much is not.
+
+- Kind: work
+- Code: tools/windowTests/memory.lua, frontend/apps/kos/wall.lua
+- Translations: Python in the project's documents, ram-budget/ram.py
+- Used by: endlessWall.function
+- Check: KO_RUN=<koreader-linux> SIZE="1080 2340 450" PART=1/4 tools/windowTests/run.sh memory

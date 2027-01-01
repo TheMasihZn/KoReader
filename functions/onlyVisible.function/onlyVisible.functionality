@@ -19,7 +19,7 @@ Examples: `pictures`: does it go on making pictures meanwhile? `again`: does it 
 1. Not seen is a window that was put away, or lies under something that covers the whole screen, or under something opaque that covers all of it
    (the shape kept by ownUpdates tells; a window of the same desktop that reaches round it tells without a shape).
 2. A window in a UniOS inside a window is seen when it is seen there and that window is seen, and so on up to the real screen.
-3. A sheet of the endless table is seen as long as one pixel of it is drawn. The table is closed, so a far sheet is small at the edge and lives. When
+3. A sheet of the endless table is seen while the table rests and it is at least as large as an icon in both directions; smaller it is a still picture. When
    one program has the whole screen the others are not seen.
 4. Without a surface from Android (another program, a dark screen) nothing is seen.
 5. Who paints picture after picture asks before each one. Not seen: it gives its next step to be called once, and sets no timer.
