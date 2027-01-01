@@ -115,9 +115,15 @@ local function later(name, seconds, fn)
     end)
 end
 
-local function read()
+-- The record may be many megabytes: it is read in a thread of its own, the screen goes on.
+local function read(parts)
     if not record or record.loaded then return end
-    if record:load() then return ui():nextTick(read) end
+    if not parts then
+        local mine = record
+        return require("apps/kos/calc").run{ module = "apps/kos/masterrecord", name = "readAll", args = { record:toRead() }, owner = "files",
+            title = "Record of all files", done = function(got) if record == mine then read(got or {}) end end }
+    end
+    if record:load(table.remove(parts, 1)) then return ui():nextTick(function() read(parts) end) end
     loading = false
     if next(FileGate.dirty) then later("settle", 0, FileWatch.settle) end
     later("look", 15, FileWatch.look)
