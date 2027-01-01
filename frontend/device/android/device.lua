@@ -237,6 +237,20 @@ function Device:_installAndroidBars()
     end
 end
 
+-- Android is answered while UniOS computes (touchguard.lua). Work of more than 3 s is written down with the window that was in front.
+function Device:_installTouchGuard(framebuffer)
+    local Guard = require("device/android/touchguard")
+    local ok, why = Guard.install(android, require("ffi/input_android"), framebuffer)
+    if not ok then return logger.warn("TouchGuard:", why) end
+    Guard.on_long = function(ms, kept)
+        local top = require("ui/uimanager"):getTopmostVisibleWidget() or {}
+        local line = ("%s\t%.1f\t%d\t%s"):format(os.date("%Y-%m-%d %H:%M:%S"), ms / 1000, kept, tostring(top.name or top.title or top.id):gsub("%s+", " "):sub(1, 60))
+        logger.warn("UniOS was busy, seconds, touches kept, window:", line)
+        local file = io.open(require("datastorage"):getSettingsDir() .. "/longwork.tsv", "a")
+        if file then file:write(line, "\n") file:close() end
+    end
+end
+
 function Device:_checkWindowSize()
     -- Folding / unfolding switches the physical display: its density may differ,
     -- and a DPI may be stored for it. Apply both first.
@@ -320,6 +334,7 @@ function Device:init()
     Framebuffer._updateWindow = function() end
     self.screen = Framebuffer:new{device = self, debug = logger.dbg}
     Framebuffer._updateWindow = updateWindow
+    self:_installTouchGuard(Framebuffer)
     -- the window outside the viewport keeps the theme background, never flashes white
     pcall(function() require("apps/kos/screenfill").install(self.screen) end)
     -- shell-bridge calls from outside core UniOS ask first (apps/kos/privgate.lua)
@@ -754,6 +769,7 @@ end
 
 function Device:exit()
     Generic.exit(self)
+    require("device/android/touchguard").stop()
 
     android.LOGI(string.format("Stopping %s main activity", android.prop.name))
     android.lib.ANativeActivity_finish(android.app.activity)
