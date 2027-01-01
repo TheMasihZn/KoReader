@@ -12,6 +12,7 @@ local util = require("util")
 local time = require("ui/time")
 local _ = require("gettext")
 local Own = require("apps/kos/ui/own")
+local Kept = require("apps/kos/ui/kept")
 local Input = Device.input
 local Screen = Device.screen
 
@@ -256,7 +257,8 @@ function UIManager:show(widget, refreshtype, refreshregion, x, y, refreshdither)
         end
     end
     -- and schedule it to be painted
-    self:setDirty(widget, refreshtype, refreshregion, refreshdither)
+    local picture = Kept.show(widget) -- UniOS: a page that comes back shows its last picture (apps/kos/ui/kept.lua)
+    self:setDirty(widget, refreshtype, refreshregion, refreshdither, picture)
     require("apps/kos/informative").shown(widget) -- UniOS
     -- tell the widget that it is shown now
     widget:handleEvent(Event:new("Show"))
@@ -352,7 +354,8 @@ function UIManager:close(widget, refreshtype, refreshregion, refreshdither)
     if dirty and not widget.invisible and not widget.in_line then -- UniOS: in_line = nothing lay over the page (apps/kos/statusline.lua)
         -- schedule the remaining visible (i.e., uncovered) widgets to be painted
         for i = start_idx, #self._window_stack do
-            self:setDirty(self._window_stack[i].widget)
+            local w = self._window_stack[i].widget
+            if self._dirty[w] or not Kept.show(w) then self:setDirty(w) else self:setDirty(w, nil, nil, nil, true) end -- UniOS: it only comes into sight
         end
         self:_refresh(refreshtype, refreshregion, refreshdither)
     end
@@ -659,9 +662,15 @@ UIManager:setDirty(self.widget, function() return "ui", self.someelement.dimen e
 @param refreshregion a rectangle @{ui.geometry.Geom|Geom} object (optional, omitting it means the region will cover the full screen)
 @bool refreshdither `true` if widget requires dithering (optional)
 ]]
-function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither)
+function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither, uncovered)
     local widget_name
     Own.changed(widget, refreshregion)
+    if not uncovered then
+        if widget and widget ~= "all" and Kept.wait(self, widget, type(refreshtype) ~= "function" and refreshregion or nil) then
+            return self:_refresh("ui")
+        end
+        if not Own.quiet() then Kept.told(self, widget, type(refreshtype) ~= "function" and refreshregion or nil) end
+    end
     if widget then
         widget_name = widget.name or widget.id or tostring(widget)
         if widget == "all" then
@@ -697,7 +706,7 @@ function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither)
                 end
 
                 if w == widget then
-                    self._dirty[widget] = true
+                    self._dirty[widget] = uncovered and self._dirty[widget] ~= true and "uncovered" or true
 
                     -- We've got a match, now check if it's translucent...
                     handle_alpha = (widget.alpha and type(widget.alpha) == "number" and widget.alpha < 1 and widget.alpha > 0)
@@ -1412,7 +1421,7 @@ function UIManager:_repaint()
             --       or because something below them was (it's nil).
             -- The last argument: was something below it painted in this round? (the taskbar redraws only what moves)
             self._painting = widget -- whose error it is (errorinbox.koplugin)
-            widget:paintTo(Screen.bb, window.x, window.y, self._dirty[widget], dirty)
+            Kept.paint(self, widget, Screen.bb, window.x, window.y, self._dirty[widget], dirty)
 
             -- and remove from list after painting
             self._dirty[widget] = nil
@@ -1708,6 +1717,7 @@ function UIManager:handleInput()
         -- Handle the full batch of events
         for __, ev in ipairs(input_events) do
             if self.begins then self.begins("touch or key") end
+            Kept.touched(self)
             self:handleInputEvent(ev)
             self:_spent("touch or key")
         end

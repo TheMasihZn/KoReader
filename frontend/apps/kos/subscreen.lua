@@ -72,7 +72,7 @@ local function install()
 
     -- What is refreshed in a part of the screen is measured from its corner: refresh the whole part.
     local setDirty = UIManager.setDirty
-    UIManager.setDirty = function(um, widget, mode, region, dither)
+    UIManager.setDirty = function(um, widget, mode, region, dither, ...)
         local rect = type(widget) == "table" and rawget(widget, "_sub_rect") or scope and scope.rect
         if rect then
             if type(mode) == "function" then
@@ -85,7 +85,7 @@ local function install()
                 region = rect:copy()
             end
         end
-        return setDirty(um, widget, mode, region, dither)
+        return setDirty(um, widget, mode, region, dither, ...)
     end
 
     -- Menus and dialogs made for a part of the screen are shown there.
