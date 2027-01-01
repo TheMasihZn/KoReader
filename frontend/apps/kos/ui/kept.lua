@@ -11,7 +11,9 @@ or a question over it closes, or the window comes back, the picture is copied. W
 updating off the old picture stays and the changed parts have one colour, until the window is touched.
 
     Kept.paint(um, w, bb, x, y, …)   paints a window for UIManager: from the picture if it can, else by w:paintTo, and keeps that
-    Kept.show(w)                     is its picture good? Then the window counts as "uncovered", not as changed (UIManager:show, :close)
+    Kept.show(w)                     is its picture good? Then the window counts as "uncovered", not as changed (UIManager:close)
+    Kept.has(w)                      a page that was behind another page counts as "behind": its last picture at once, then it is painted,
+                                     because what it says may be old (Home lists the open windows)
     Kept.outdate(w, region)          this part changed (nil: all of it)
     Kept.told(um, widget, region)    UIManager:setDirty was called
     Kept.forget(w)
@@ -118,6 +120,8 @@ function Kept.show(w)
     return p ~= nil and (not p.map or not Kept.live())
 end
 
+function Kept.has(w) return good(w) ~= nil end
+
 function Kept.outdate(w, region)
     local p = pictures[w]
     if not p then return end
@@ -147,7 +151,7 @@ function Kept.told(um, widget, region)
 end
 
 local function colour()
-    local ok, c = pcall(function() return require("apps/kos/theme").unmade() end)
+    local ok, c = pcall(function() return require("apps/kos/winstyle").unmade() end)
     return ok and c or BB.COLOR_GRAY
 end
 
@@ -167,6 +171,7 @@ end
 -- The second look: many programs change something and rely on being painted again when a question closes. Once nobody has touched
 -- anything for a second, the window is painted beside the screen; when it looks different, that is shown.
 local looking = {}
+local front
 local function look(um, w)
     if looking[w] then return end
     looking[w] = true
@@ -195,8 +200,19 @@ local function look(um, w)
     um:scheduleIn(Kept.LOOK, again)
 end
 
---- UIManager paints a window. why: um._dirty[w]: true, or "uncovered" when it only came back into sight.
+-- Is w the page that is seen?
+function front(um, w)
+    for i = #um._window_stack, 1, -1 do if um._window_stack[i].widget.covers_fullscreen then return um._window_stack[i].widget == w end end
+    return false
+end
+
+--- UIManager paints a window. why: um._dirty[w]: true, or "uncovered" when only something over it went away, or "behind".
 function Kept.paint(um, w, bb, x, y, why, below)
+    if why == "behind" and good(w) then
+        bb:blitFrom(pictures[w].bb)
+        Kept.shown = Kept.shown + 1
+        return um:nextTick(function() if front(um, w) and not um._dirty[w] then um:setDirty(w, "ui") end end)
+    end
     local p = why == "uncovered" and good(w)
     if p and Kept.show(w) then
         bb:blitFrom(p.bb)

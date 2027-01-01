@@ -257,7 +257,7 @@ function UIManager:show(widget, refreshtype, refreshregion, x, y, refreshdither)
         end
     end
     -- and schedule it to be painted
-    local picture = Kept.show(widget) -- UniOS: a page that comes back shows its last picture (apps/kos/ui/kept.lua)
+    local picture = widget.covers_fullscreen and Kept.has(widget) and "behind" -- UniOS: a page that comes back shows its last picture (apps/kos/ui/kept.lua)
     self:setDirty(widget, refreshtype, refreshregion, refreshdither, picture)
     require("apps/kos/informative").shown(widget) -- UniOS
     -- tell the widget that it is shown now
@@ -357,7 +357,8 @@ function UIManager:close(widget, refreshtype, refreshregion, refreshdither)
         -- schedule the remaining visible (i.e., uncovered) widgets to be painted
         for i = start_idx, #self._window_stack do
             local w = self._window_stack[i].widget
-            if self._dirty[w] or not Kept.show(w) then self:setDirty(w) else self:setDirty(w, nil, nil, nil, true) end -- UniOS: it only comes into sight
+            local picture = not self._dirty[w] and ((widget.covers_fullscreen or widget.allPanes) and Kept.has(w) and "behind" or Kept.show(w) and "uncovered") -- UniOS: it only comes into sight
+            self:setDirty(w, nil, nil, nil, picture or nil)
         end
         self:_refresh(refreshtype, refreshregion, refreshdither)
     end
@@ -708,7 +709,8 @@ function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither, u
                 end
 
                 if w == widget then
-                    self._dirty[widget] = uncovered and self._dirty[widget] ~= true and "uncovered" or true
+                    local was = self._dirty[widget]
+                    self._dirty[widget] = not uncovered or was == true or was == "behind" and was or uncovered
 
                     -- We've got a match, now check if it's translucent...
                     handle_alpha = (widget.alpha and type(widget.alpha) == "number" and widget.alpha < 1 and widget.alpha > 0)

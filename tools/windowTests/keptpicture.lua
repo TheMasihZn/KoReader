@@ -26,7 +26,7 @@ local function all() UIManager:setDirty("all", "ui") UIManager:_repaint() end
 local counted
 local function watch(w) local f = w.paintTo counted = 0 w.paintTo = function(...) counted = counted + 1 return f(...) end return function() w.paintTo = nil end end
 local function page() for i = #UIManager._window_stack, 1, -1 do local w = UIManager._window_stack[i].widget if w.covers_fullscreen then return w end end end
-local was
+local was, box
 local Question = require("ui/widget/confirmbox")
 local steps, i = {}, 0
 local function step(fn, wait) steps[#steps + 1] = { fn, wait or 0.05 } end
@@ -67,6 +67,8 @@ step(function()
     undo()
     G_reader_settings:delSetting(Kept.LIVE_KEY)
 end)
+-- a page that changes by itself under a question: both stay whole (broken in 97.4: the page without darkness lay where the question stood)
+step(function() box = Question:new{ text = "A question" } UIManager:show(box) UIManager:_repaint() UIManager:setDirty(page(), "ui") UIManager:_repaint() was = picture() all() local now = picture() check(was == now, "a page changed under a question") UIManager:close(box) UIManager:_repaint() end, 1.3)
 -- opening a program again: its last picture stands there at once
 step(function() require("apps/kos/lastframe").install() all() was = picture() local W = require("apps/kos/windows") local win = W.list[#W.list] win = win.moved_to or win win.title_bar.on_close() UIManager:_repaint() check(page() and #W.list == 0, "closed: " .. #W.list) check(picture() ~= was, "Home is seen") end, 1)
 step(function()
