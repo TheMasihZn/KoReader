@@ -6,10 +6,37 @@ program will be ready"). It stands in the line for everything that comes and goe
 While UniOS computes, UniOS can't paint; the thread of touchguard.lua does it. Here, in time, the pieces are painted for it.
 How long something takes is known from the last time it took long (settings/longwork.tsv). Who knows it better says so:
 apps/kos/work.lua calls Guard.progress(0 to 1).
+
+The start is the longest wait, and there nothing is painted yet: the pieces and how long the start took are kept in settings/workbar.bin,
+so the next start shows the bar at once, where and as it was last.
 ]]
 local ffi = require("ffi")
 local Workbar = {}
-local known, guard, last = {}, nil, nil
+local known, guard, last, kept, began = {}, nil, nil, nil, nil
+
+local function now() return require("ui/time").to_ms(require("ui/time").monotonic()) end
+
+--- What is kept for the next start: the screen it was for, how long the start took, and the pieces. Pure.
+function Workbar.pack(screen_w, screen_h, ms, t)
+    local n = { "bar1", screen_w, screen_h, math.floor(ms), t.x, t.y, t.w, t.h, t.stride }
+    for i = 1, 14 do n[9 + i], n[23 + i] = t.px[i], t.pw[i] end
+    return table.concat(n, " ") .. "\n" .. ffi.string(t.pieces, t.stride * t.h * 4)
+end
+
+--- The same back: t and ms; nil when it is for another screen or not whole. t.pieces points into the text, which t keeps.
+function Workbar.unpack(text, screen_w, screen_h)
+    local head, at = text:match("^bar1 ([%d ]+)\n()")
+    if not head then return end
+    local n = {}
+    for d in head:gmatch("%d+") do n[#n + 1] = tonumber(d) end
+    if #n ~= 36 or n[1] ~= screen_w or n[2] ~= screen_h then return end
+    local t = { x = n[4], y = n[5], w = n[6], h = n[7], stride = n[8], px = {}, pw = {}, text = text:sub(at) }
+    for i = 1, 14 do t.px[i], t.pw[i] = n[8 + i], n[22 + i] end
+    if #t.text ~= t.stride * t.h * 4 or t.x + t.w > screen_w or t.y + t.h > screen_h then return end
+    for i = 1, 14 do if t.px[i] + t.pw[i] > t.stride then return end end
+    t.pieces = ffi.cast("uint32_t *", t.text)
+    return t, n[3]
+end
 
 --- From the lines of longwork.tsv: how long each piece of work took the last time, in ms. Pure.
 function Workbar.read(text)
@@ -81,11 +108,34 @@ local function place()
     local bb, t = paint(d.w, h, ffi.cast("uint32_t *", ffi.cast("uint8_t *", screen.bb.data) + d.y * tonumber(screen.bb.stride))[d.x])
     t.x, t.y = d.x + view.x, d.y + view.y
     guard.bar(t)
+    if kept then -- as it looks now, for the next start
+        began = began and now() - began or kept.ms -- only the first time is the start
+        kept.ms, began = began, nil
+        local sw, sh = kept.size()
+        local f = io.open(kept.path .. ".new", "wb")
+        if f then
+            f:write(Workbar.pack(sw, sh, kept.ms, t))
+            f:close()
+            os.rename(kept.path .. ".new", kept.path)
+        end
+    end
     bb:free()
 end
 
-function Workbar.install(Guard, path)
+-- path: longwork.tsv; size(): how wide and high the screen is now
+function Workbar.install(Guard, path, size)
     guard = Guard
+    if size then
+        kept, began = { path = (path:gsub("[^/]+$", "workbar.bin")), size = size, ms = 0 }, now()
+        local f = io.open(kept.path, "rb")
+        local t, ms
+        if f then t, ms = Workbar.unpack(f:read("*a") or "", size()) f:close() end
+        if t then
+            kept.ms = ms
+            guard.bar(t)
+            guard.expect(ms)
+        end
+    end
     local f = io.open(path, "rb")
     if f then
         local size = f:seek("end")

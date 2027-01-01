@@ -250,7 +250,7 @@ function Device:_installTouchGuard(framebuffer)
     if not ok then return logger.warn("TouchGuard:", why) end
     local Workbar = require("device/android/workbar")
     Guard.screen = self.screen
-    Workbar.install(Guard, require("datastorage"):getSettingsDir() .. "/longwork.tsv")
+    Workbar.install(Guard, require("datastorage"):getSettingsDir() .. "/longwork.tsv", function() return android.getScreenWidth(), android.getScreenHeight() end)
     Guard.on_long = function(ms, kept)
         local manager = require("ui/uimanager")
         local top = manager:getTopmostVisibleWidget() or {}
