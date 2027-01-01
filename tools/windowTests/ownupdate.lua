@@ -1,0 +1,133 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
+-- A picture of a simulation paints its own window and no other one (functions/ownUpdates.function).
+dofile(DIR .. "/pre.lua")
+require("apps/kos/scaling").install(require("device"))
+local UIManager, Screen = require("ui/uimanager"), require("device").screen
+local Registry, Windows = require("apps/kos/appregistry"), require("apps/kos/windows")
+local Geom, BB, ffi = require("ui/geometry"), require("ffi/blitbuffer"), require("ffi")
+local n, failed = 0, 0
+local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
+local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
+local time = require("ui/time")
+local function run(seconds) -- the loop of UniOS, without a finger
+    local till = time.now() + time.s(seconds)
+    while time.now() < till do
+        local wait = UIManager:_checkTasks()
+        UIManager:_repaint()
+        local gap = wait and wait - time.now() or time.ms(5)
+        if gap > 0 then require("ffi/util").usleep(math.min(gap, 5000)) end
+    end
+end
+rawset(Screen, "_render", function() end) -- this computer's screen; the picture in memory is looked at
+local SimWindow = require("apps/kos/simwindow")
+local frames, open_, sim = 0, SimWindow.open, nil
+SimWindow.open = function(o)
+    local advance = o.advance
+    o.advance = function(...) frames = frames + 1 return advance(...) end
+    sim = open_(o)
+    return sim
+end
+local function pane(id) for _i, w in ipairs(Windows.list) do if w.kos_app and w.kos_app.id == id then return w.moved_to or w end end end
+local function pixels() return ffi.string(Screen.bb.data, tonumber(Screen.bb.stride) * Screen.bb.h) end
+local function places(a, b)
+    local pa, pb, d, first = ffi.cast("uint8_t *", a), ffi.cast("uint8_t *", b), 0, nil
+    for i = 0, #a - 1 do if pa[i] ~= pb[i] then d = d + 1 first = first or i end end
+    local stride = tonumber(Screen.bb.stride)
+    return d, first and ("%d,%d"):format(first % stride / 4, first / stride) or ""
+end
+local counts, hooked = {}, {}
+local function hook(w, name)
+    if hooked[w] then return end
+    hooked[w] = true
+    local paint = w.paintTo
+    w.paintTo = function(...) counts[name] = (counts[name] or 0) + 1 return paint(...) end
+end
+local function look(w, text, depth)
+    if type(w) ~= "table" or depth > 14 then return end
+    if w.text == text and w.callback then return w end
+    for i = 1, #w do local hit = look(w[i], text, depth + 1) if hit then return hit end end
+end
+--- Plays for a moment and says what was painted; then the picture must be the one that painting everything gives.
+local function play(what, extra)
+    for i, e in ipairs(UIManager._window_stack) do hook(e.widget, "stack " .. i .. " " .. tostring(e.widget.name or e.widget.id or e.widget.title or (e.widget.toast and "toast") or "?")) end
+    for _i, w in ipairs(Windows.list) do hook(w.moved_to or w, Windows.displayTitle(w)) end
+    local button = look(sim, "Play", 0)
+    if button then button.callback() end
+    run(0.6)
+    counts, frames = {}, 0
+    local clock = os.clock()
+    run(1)
+    clock = (os.clock() - clock) * 1000 / math.max(1, frames)
+    local seen, others = {}, 0
+    for name, c in pairs(counts) do seen[#seen + 1] = name .. " " .. c if name ~= Windows.displayTitle(sim) and not name:find("^stack") then others = others + c end end
+    table.sort(seen)
+    log(what .. ":", frames, ("frames, %.1f ms of work each;"):format(clock), #seen > 0 and table.concat(seen, ", ") or "nothing but the picture")
+    check(frames > 15, what .. ": it runs, " .. frames)
+    check(others <= 1, what .. ": other windows painted " .. others .. " times") -- once: the full minute
+    look(sim, "Pause", 0).callback()
+    run(0.1)
+    local own = pixels()
+    UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+    local d, where = places(own, pixels())
+    check(d == 0, what .. ": " .. d .. " bytes other than after painting everything, from " .. where)
+    if extra then extra() end
+end
+local function shot(name) UIManager:forceRePaint() Screen:shot(OUT .. "/" .. TAG .. "-" .. name .. ".png") end
+local function open(place, a, b)
+    for _i, w in ipairs({ unpack(Windows.list) }) do w:close(true) end
+    os.remove(require("datastorage"):getSettingsDir() .. "/simulations/pendulums")
+    for _i, id in ipairs{ a, b } do Registry:launch(Registry.app(id), { split = { place = place } }) run(0.3) end
+end
+local list = {
+    function() open("tile", "icons", "pendulums") shot("tile") play("side by side") end,
+    function() open("float", "icons", "pendulums") shot("float") play("the simulation over Holy Cart") end,
+    function() open("float", "pendulums", "icons") shot("under") play("Holy Cart over the simulation") end,
+    function()
+        open("tile", "icons", "pendulums")
+        local r = sim.rect
+        local note = require("ui/widget/widget"):new{ name = "note", dimen = Geom:new{ x = r.x + 40, y = r.y + 60, w = 80, h = 80 },
+            paintTo = function(_self, bb) bb:paintRect(r.x + 40, r.y + 60, 80, 80, BB.COLOR_BLACK) end }
+        UIManager:show(note)
+        play("something small on the simulation")
+        UIManager:close(note)
+    end,
+    function() -- a menu and a message that lie over the simulation
+        open("tile", "icons", "pendulums")
+        local r = sim.rect
+        local menu = require("ui/widget/buttondialog"):new{ title = "Menu", buttons = { { { text = "One", callback = function() end } }, { { text = "Two", callback = function() end } } } }
+        UIManager:show(menu)
+        run(0.2)
+        local paints, paint = 0, menu.paintTo
+        menu.paintTo = function(...) paints = paints + 1 return paint(...) end
+        play("an open menu", function() shot("menu") end)
+        check(paints <= 6, "the menu was painted " .. paints .. " times")
+        log("menu painted", paints, "over", r.w, r.h)
+        UIManager:close(menu)
+    end,
+    function() -- the clock: only the bar
+        for _i, w in ipairs({ unpack(Windows.list) }) do w:close(true) end
+        Registry:launch(Registry.app("icons"), { split = { place = "float" } })
+        run(0.3)
+        local Taskbar = require("apps/kos/wintaskbar")
+        for i, e in ipairs(UIManager._window_stack) do hook(e.widget, "stack " .. i) end
+        for _i, w in ipairs(Windows.list) do hook(w.moved_to or w, "window") end
+        Taskbar.repaint() run(0.2)
+        counts = {}
+        for _j = 1, 3 do Taskbar.repaint() run(0.1) end
+        for name, c in pairs(counts) do log("clock:", name, c) end
+        check(not next(counts), "the clock paints no window")
+    end,
+}
+local i = 0
+local function go()
+    i = i + 1
+    if not list[i] then
+        log(("%d checks, %d failed"):format(n, failed))
+        return UIManager:quit(failed == 0 and 0 or 1)
+    end
+    local ok, err = xpcall(list[i], debug.traceback)
+    check(ok, tostring(err))
+    UIManager:scheduleIn(0.3, go)
+end
+UIManager:scheduleIn(1, go)
+UIManager:run()

@@ -106,7 +106,7 @@ local function windowClass()
     local Geom = require("ui/geometry")
     local Event = require("ui/event")
     local _ = require("gettext")
-    Window = Style.panel():extend{ name = "kos_desktop", covers_fullscreen = true, takes_all = true, in_switcher = false,
+    Window = Style.panel():extend{ name = "kos_desktop", covers_fullscreen = true, paints_alone = true, takes_all = true, in_switcher = false,
         onPanelSwipe = function() end } -- replaced below: init looks whether there is one
 
     function Window:init()

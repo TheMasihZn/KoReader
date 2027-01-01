@@ -247,12 +247,8 @@ function Taskbar.repaint()
         local w = stack[i].widget
         if w.covers_fullscreen then
             if current and current.dimen then
-                local over = 0 -- does something lie over the page?
-                for n = i + 1, #stack do if not stack[n].widget.toast then over = over + 1 end end
-                if over == 0 then -- the bar alone: nothing else has changed
-                    current:paintTo(require("device").screen.bb, current.dimen.x, current.dimen.y)
-                    UIManager:setDirty(nil, "ui", current.dimen)
-                else
+                local x, y = current.dimen.x, current.dimen.y -- the bar alone, also when something lies over the page: nothing else has changed
+                if not require("apps/kos/ui/own").paint(w, current.dimen, function(bb) current:paintTo(bb, x, y) end) then
                     UIManager:setDirty(w, "ui", current.dimen)
                 end
             end
