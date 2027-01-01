@@ -585,8 +585,14 @@ function VirtualKeyPopup:onCloseWidget()
     end)
 end
 
+function VirtualKeyPopup:paintTo(bb, x, y)
+    FocusManager.paintTo(self, bb == Screen.bb and Screen.full_bb or bb, x, y)
+end
+
 function VirtualKeyPopup:init()
     local parent_key = self.parent_key
+    local page = Screen.full_bb or Screen -- a docked keyboard lies below the screen of the programs
+    local page_w, page_h = page:getWidth(), page:getHeight()
     local key_chars = parent_key.key_chars
     local key_w, key_h = parent_key.full_w or parent_key.width, parent_key.full_h or parent_key.height -- also of a key that space made small
     local key_char_orig = key_chars[1]
@@ -756,7 +762,7 @@ function VirtualKeyPopup:init()
     local keyboard_frame = FrameContainer:new{
         margin = 0,
         bordersize = Size.border.default,
-        background = self:_paper(),
+        background = parent_key.keyboard:_paper(),
         radius = 0,
         padding = parent_key.keyboard.padding,
         allow_mirroring = false,
@@ -799,8 +805,8 @@ function VirtualKeyPopup:init()
         dimen = {
             x = parent_key.dimen.x - offset_x + math.floor((parent_key.width - key_w) / 2),
             y = parent_key.dimen.y - offset_y + math.floor((parent_key.height - key_h) / 2),
-            h = Screen:getSize().h,
-            w = Screen:getSize().w,
+            h = page_h,
+            w = page_w,
         },
         keyboard_frame,
     }
@@ -809,15 +815,15 @@ function VirtualKeyPopup:init()
         -- We effectively move the popup, which means the key underneath our finger may no longer *exactly* be parent_key.
         -- Make sure we won't close the popup right away, as that would risk being a *different* key, in order to make that less confusing.
         parent_key.ignore_key_release = true
-    elseif position_container.dimen.x + keyboard_frame.dimen.w > Screen:getWidth() then
-        position_container.dimen.x = Screen:getWidth() - keyboard_frame.dimen.w
+    elseif position_container.dimen.x + keyboard_frame.dimen.w > page_w then
+        position_container.dimen.x = page_w - keyboard_frame.dimen.w
         parent_key.ignore_key_release = true
     end
     if position_container.dimen.y < 0 then
         position_container.dimen.y = 0
         parent_key.ignore_key_release = true
-    elseif position_container.dimen.y + keyboard_frame.dimen.h > Screen:getHeight() then
-        position_container.dimen.y = Screen:getHeight() - keyboard_frame.dimen.h
+    elseif position_container.dimen.y + keyboard_frame.dimen.h > page_h then
+        position_container.dimen.y = page_h - keyboard_frame.dimen.h
         parent_key.ignore_key_release = true
     end
     -- Keep popup strictly inside resting finger reach (never rising out of thumb reach above keyboard)
@@ -828,7 +834,7 @@ function VirtualKeyPopup:init()
             y = position_container.dimen.y,
             w = keyboard_frame.dimen.w,
             h = keyboard_frame.dimen.h,
-        }, Screen:getWidth(), Screen:getHeight(), Screen:getDPI(), parent_key.keyboard.dimen.y)
+        }, page_w, page_h, Screen:getDPI(), parent_key.keyboard.dimen.y)
         if clamped.x ~= position_container.dimen.x or clamped.y ~= position_container.dimen.y then
             position_container.dimen.x = clamped.x
             position_container.dimen.y = clamped.y

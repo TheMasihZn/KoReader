@@ -38,6 +38,23 @@ local steps = {
             swipe(keys.t.x, keys.t.y, keys.e.x, keys.e.y)
             check(words == 1, "a swipe from letter to letter is a word") check(s._scroll_offset_y == at, "and the page stays")
         end
+        local held
+        for _, row in ipairs(kb.layout) do for _, k in ipairs(row) do if k.key == "e" then held = k end end end
+        kb.activateInlineAlternates = nil -- the window with the other forms of a letter, as where the keys can't show them
+        local ok, err = pcall(held.hold_callback)
+        check(ok, "held, a letter shows its other forms: " .. tostring(err))
+        if ok then
+            local page, pop = Screen.full_bb or Screen.bb, UIManager:getTopmostVisibleWidget()
+            local function light() local sum, d = 0, pop.dimen for i = 1, 99 do for j = 1, 99 do sum = sum + page:getPixel(d.x + math.floor(d.w * i / 100), math.min(page:getHeight() - 1, d.y + math.floor(d.h * j / 100))):getColorRGB32().g end end return sum end
+            local before = light()
+            UIManager:forceRePaint()
+            local d, k = pop.dimen, held.dimen
+            check(d.y + d.h <= page:getHeight() and d.y >= 0 and d.x >= 0 and d.x + d.w <= page:getWidth(), "the window lies on the screen: " .. d.x .. " " .. d.y .. " " .. d.w .. " " .. d.h)
+            check(d.x <= k.x + k.w / 2 and d.x + d.w >= k.x + k.w / 2 and d.y <= k.y + k.h / 2 and d.y + d.h >= k.y + k.h / 2, "over its letter: " .. k.x .. " " .. k.y)
+            check(light() ~= before, "and is seen")
+            if os.getenv("SHOT") then local bb = Screen.bb Screen.bb = page Screen:shot(os.getenv("SHOT")) Screen.bb = bb end
+            UIManager:close(pop)
+        end
         log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end,
 }
 local i = 0
