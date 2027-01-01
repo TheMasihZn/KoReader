@@ -43,6 +43,21 @@ t, z = B.whole(0.5, 100, 150, 0.2) check(t == 0 and near(z, 0.75), "opened: larg
 t, z = B.whole(0.5, 100, 300, 0.2) check(z == 1 and near(100 + 200 * t, 150), "the rest of the way is a lens")
 t, z = B.whole(0.5, 100, 80, 0.2) check(t == 0 and near(z, 0.4), "closed further")
 
+-- a finger that rests: the pull gets wider and the stress smaller until it is as soft as it gets, the key stays under the finger
+local R, stress, frames, first = 90, math.huge, 0, nil
+while true do
+    local space, P = M.space(box, {}), {}
+    space:pull({ { 300, 1300 } }, { { 340, 1240 } }, R)
+    for i, p in ipairs(B.points(keys)) do P[i] = { space:toScreen(p[1], p[2]) } end
+    local now = B.stress(B.points(keys), P, #keys)
+    if now >= stress then break end
+    local x, y = space:toScreen(300, 1300)
+    check(near(x, 340) and near(y, 1240), "the finger keeps its key")
+    first, stress, frames, R = first or now, now, frames + 1, B.softer(R, 72, 1500)
+end
+check(frames > 5 and stress < first * 0.7, ("softer: %.3f to %.3f in %d frames, reach %.0f"):format(first, stress, frames, R))
+print(("rest: stress %.3f to %.3f in %d frames, reach %.0f"):format(first, stress, frames, R))
+
 math.randomseed(7)
 local small, one = 1, 0
 for case = 1, 60 do -- any pulls, one after another, also wild ones

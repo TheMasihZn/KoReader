@@ -122,6 +122,20 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         check(math.abs(x - x0 + X) <= 1.5 and math.abs(y - y0 + Y) <= 1.5, mode .. ": the key stays under the finger")
         check(overlaps() == 0, mode .. ": no two keys touch while it moves")
         shot(mode .. "-2-pulled")
+        -- the finger rests: the stress goes, its key stays; no more frames once it is as soft as it gets
+        local reach, frames = kb.bent.reach, 0
+        for _ = 1, 400 do
+            local R = kb.bent.reach
+            BendKeys.rest()
+            if kb.bent.reach == R then break end
+            frames = frames + 1
+        end
+        UIManager:forceRePaint()
+        x, y = middle(key("g"))
+        check(not reach, mode .. ": every pull begins tight") check(frames == 0 or kb.bent.reach > 90 * dp, mode .. ": it reaches further")
+        check(math.abs(x - x0 + X) <= 1.5 and math.abs(y - y0 + Y) <= 1.5 and overlaps() == 0, mode .. ": the key is still under the finger")
+        log(("%s: %d frames of rest"):format(mode, frames))
+        shot(mode .. "-9-relaxed")
         touch{ { 0, x0, y0 } } BendKeys.frame() UIManager:forceRePaint()
         x, y = middle(key("g")) check(math.abs(x - x0) <= 1 and math.abs(y - y0) <= 1, mode .. ": back at the beginning, space is as it was")
         touch{ { 0, x0 - X, y0 - Y } } touch{ { 0, x0 - X, y0 - Y, true } }

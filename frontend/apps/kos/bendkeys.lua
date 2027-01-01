@@ -8,13 +8,16 @@ Manifold.space (apps/kos/ui/manifold.lua): exact under the finger, never folds, 
 
 There is no switch. Two fingers on the keys are a lens as soon as one of them moves: its middle is between them, its width their distance, its
 strength how far they open or close (masih, 13:07). One finger takes the keys along when it rested a moment (REST) before it moves;
-one that moves at once writes a word, one that hardly moves types, one that stays opens the other characters of its key. No key gets smaller
+While that finger rests after its pull, the stress around it goes: frame after frame the pull reaches further, as heat does, and so gets softer, until
+it can't get softer or the finger is lifted. One that moves at once writes a word, one that hardly moves types, one that stays opens the other characters of its key. No key gets smaller
 than its smallest readable letter: there the bend stops. Two fingers that go on closing make the whole keyboard smaller, letters and all, as
 one page that is scaled (masih, 12:57); the same two fingers opened make it as large as it was before anything else gets larger.
 
     BendKeys.undo(bend), flat(bend)   takes the last pull back; all of them. BendKeys.change(what) does it to the keyboard on the screen
     BendKeys.place(keys, P, box)      pure: where each key stands and how large it is
     BendKeys.whole(z, a, b, least)    pure: how far the two fingers still bend, 0 … 1, and the size z of the whole keyboard after them
+    BendKeys.softer(R, h, most)       pure: the reach of a pull one frame later, h = the size of a key
+    BendKeys.stress(from, to, n)      pure: how much the key that is bent most is bent, from, to = the places of n keys as `points` gives them
     BendKeys.points(keys)             pure: the places of the flat page that `place` needs, nine for a key
     BendKeys.lay(keyboard, groups, o) the keyboard laid itself out flat; when its space is bent (or pulled just now) the keys are put there and the
                                       box of each group comes back, else nil
@@ -148,6 +151,22 @@ function BendKeys.whole(z, a, b, least, bends)
     if not bends then return 1, z end
     local d = a + (b - a) * bends -- so far apart were they when space could not go on
     return bends, max(min(least, z), min(1, z * b / d))
+end
+
+--- One frame of rest: every key goes to the mean of its four neighbours, h away. A bell curve stays one and its variance grows by h^2 / 2.
+function BendKeys.softer(R, h, most) return min(max(R, most), sqrt(R * R + h * h / 2)) end
+
+function BendKeys.stress(from, to, n)
+    local most, m = 0, #AROUND
+    for i = 0, n - 1 do
+        local c, d = from[i * m + 1], to[i * m + 1]
+        for j = 2, m do
+            local p, q = from[i * m + j], to[i * m + j]
+            local u, v = p[1] - c[1], p[2] - c[2]
+            most = max(most, ((q[1] - d[1] - u) ^ 2 + (q[2] - d[2] - v) ^ 2) / max(1, u * u + v * v))
+        end
+    end
+    return sqrt(most)
 end
 
 ---------------------------------------------------------------- what is kept
@@ -549,6 +568,7 @@ local function settle(b)
         for _i, s in ipairs(b.new) do b.bend.steps[#b.bend.steps + 1] = s end
         b.count, b.base, b.base_large, b.new = b.count + #b.new, b.now, b.large, nil
     end
+    b.reach = nil -- the next pull begins as tight as every one
     for _s, f in pairs(down) do f.from = f.at end
 end
 
@@ -560,15 +580,25 @@ local function readable(b, P, M) -- is every key still as large as its smallest 
     return true
 end
 
-local due
-local function frame()
+local due -- when the next frame is counted: "now" or "rest"
+local frame
+local function rest() frame(true) end
+
+frame = function(resting) -- resting: no finger moved since the last one
+    local start = require("ui/time").now()
+    if due == "rest" and not resting then UI():unschedule(rest) end
     due = nil
     local kb = require("apps/kos/kbdplace").keyboard
     local b = kb and kb.bent
     if not (b and b.pulling and mine) then return end
     -- always from where the fingers began to where they are: the way between leaves no trace, and back at the beginning space is as it was
     local from, to = held(b)
-    local space, R = Manifold.space(b.bounds, {}), dp(BendKeys.reach())
+    local space, R = Manifold.space(b.bounds, {}), b.reach or dp(BendKeys.reach())
+    local wide = R
+    if resting then
+        R = BendKeys.softer(R, min(b.keys[1].w, b.keys[1].h), max(b.bounds.w, b.bounds.h))
+        if R <= wide then return end
+    end
     local function try(t)
         local part = {}
         for i, p in ipairs(to) do part[i] = { from[i][1] + (p[1] - from[i][1]) * t, from[i][2] + (p[2] - from[i][2]) * t } end
@@ -586,7 +616,11 @@ local function frame()
     end
     local new, P, M
     if most > 0 then new, P, M = try(most) else new, P, M = {}, b.base, b.base_large end
-    if most > 0 and not readable(b, P, M) then
+    if resting then
+        -- as soft as it gets: between the finger and the edges, which stay, it would only tighten again. Nothing is counted or painted any more
+        if BendKeys.stress(b.base, P, #b.keys) >= BendKeys.stress(b.base, b.now, #b.keys) or not readable(b, P, M) then return end
+        b.reach = R
+    elseif most > 0 and not readable(b, P, M) then
         local lo, hi = 0, most
         new, P, M = {}, b.base, b.base_large
         for _i = 1, 6 do
@@ -597,10 +631,23 @@ local function frame()
         if apart and now < apart then most, z = BendKeys.whole(z, apart, now, least, lo) end
     end
     b.new = new
+    local was, new_picture = b.rects, not resting
     stand(b, P, M, z)
-    UI():setDirty(kb, "fast")
+    for i, o in ipairs(was) do
+        local n = b.rects[i]
+        new_picture = new_picture or n.x ~= o.x or n.y ~= o.y or n.w ~= o.w or n.h ~= o.h
+    end
+    if new_picture then UI():setDirty(kb, "fast") end -- less than a pixel: nothing to paint
+    if #order == 1 and #new > 0 and not require("device"):hasEinkScreen() then
+        due = "rest"
+        local work = require("ui/time")
+        UI():nextTick(function() -- it was painted: now the time that it took is known
+            if due == "rest" and mine then UI():scheduleIn(require("apps/kos/ui/pictures").pause(work.to_s(work.now() - start)), rest) end
+        end)
+    end
 end
-BendKeys.frame = frame
+function BendKeys.frame() frame() end
+BendKeys.rest = rest
 
 local function inside(r, x, y) return r and r.x and x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h end
 
@@ -637,9 +684,10 @@ end
 
 local function finish(kb)
     local b = kb.bent
-    if due then frame() end
+    if due == "now" then frame() end
     settle(b)
-    b.pulling, mine = nil, nil
+    if due == "rest" then UI():unschedule(rest) end
+    due, b.pulling, mine = nil, nil, nil
     if b.ground then b.ground:free() b.ground = nil end
     if b.count > 0 or b.bend.size ~= b.before.size then
         b.bend.pulls[#b.bend.pulls + 1], b.bend.old = b.count, nil
@@ -669,7 +717,7 @@ function BendKeys.touch(kb, tevs, now)
                 if mine and kb.bent then
                     if #order == 1 then finish(kb)
                     else
-                        if due then frame() end
+                        if due == "now" then frame() end
                         settle(kb.bent)
                     end
                 end
@@ -679,7 +727,7 @@ function BendKeys.touch(kb, tevs, now)
         elseif t.x and t.y then
             if not f then
                 if mine and kb.bent then
-                    if due then frame() end
+                    if due == "now" then frame() end
                     settle(kb.bent)
                 end
                 local first = down[order[1]]
@@ -698,7 +746,11 @@ function BendKeys.touch(kb, tevs, now)
         end
     end
     if bends and not mine then begin(kb) end
-    if mine and not due then due = true UI():nextTick(frame) end
+    if mine and due ~= "now" then
+        if due == "rest" then UI():unschedule(rest) end
+        due = "now"
+        UI():nextTick(BendKeys.frame)
+    end
     return (mine or was) and true or false, mine and not was
 end
 

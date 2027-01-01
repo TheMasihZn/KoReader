@@ -11,6 +11,12 @@ movement; nothing in between as a default, only when the user sets it.
     Pictures.mean(mean, value)          pure: the work of the last half second or so; it begins with 0, so slowness must be proven
     Pictures.due(open, seconds, frames, most, whole)   pure: how many frames are to be computed, and what is left of the next one
 
+The power of the UI (masih, 2026-12-31, 12:54: "the power I give to the UI is a setting of the UI"): how much of the time the system may count and
+paint while a finger moves things, in percent (kos_ui_power). After a frame it pauses so long that the rest stays free:
+
+    Pictures.power(new)                 1 … 100; 100, the default, = as often as the screen and the phone can
+    Pictures.pause(work, hz, power)     pure with all three: seconds from the end of a frame that took `work` seconds to the next one
+
 One clock does all of it for whoever draws picture after picture:
 
     local clock = Pictures.clock{
@@ -35,6 +41,15 @@ function Pictures.rate(work, hz, now)
     if hz <= Pictures.LEAST then return hz end
     if now == Pictures.LEAST then return work < 0.85 / hz and hz or now end -- back with some room to spare, so that it doesn't swing
     return work > 1 / hz and Pictures.LEAST or hz
+end
+
+function Pictures.power(new)
+    if new then G_reader_settings:saveSetting("kos_ui_power", new < 100 and math.max(1, math.floor(new + 0.5)) or nil) end
+    return math.max(1, math.min(100, tonumber(G_reader_settings:readSetting("kos_ui_power")) or 100))
+end
+
+function Pictures.pause(work, hz, power)
+    return math.max(1 / (hz or Pictures.hz()), work * 100 / (power or Pictures.power())) - work
 end
 
 function Pictures.mean(mean, value) return mean + (value - mean) / 30 end
