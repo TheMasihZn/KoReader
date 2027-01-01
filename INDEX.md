@@ -231,7 +231,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **kbdstick**: [frontend/apps/kos/kbdstick.lua](frontend/apps/kos/kbdstick.lua) — The red pointing stick of the keyboard (masih 2026-12-26: one red stick, at the right or left side where the index finger rests easily; 2027-01-01: it is always there, and the but…
 - **keepcaller**: [frontend/apps/kos/keepcaller.lua](frontend/apps/kos/keepcaller.lua) — Plugins stay on the call stack, so that filegate.lua knows who writes.
 - **keptstate**: [frontend/apps/kos/keptstate.lua](frontend/apps/kos/keptstate.lua) — What a program was left as: plain data out of a running simulation and back into a fresh one.
-- **keyblur**: [frontend/apps/kos/keyblur.lua](frontend/apps/kos/keyblur.lua) — KeyBlur: what lies behind a keyboard that stands over the windows is seen blurred, as through frosted glass.
+- **keyblur**: [frontend/apps/kos/keyblur.lua](frontend/apps/kos/keyblur.lua) — KeyBlur: what lies behind the keys of a keyboard that stands over the windows is seen blurred, as through frosted glass.
 - **keyboardmodel**: [frontend/apps/kos/keyboardmodel.lua](frontend/apps/kos/keyboardmodel.lua) — How far a finger travels over a keyboard, and where it should wait.
 - **keyboardtoolbar**: [frontend/apps/kos/keyboardtoolbar.lua](frontend/apps/kos/keyboardtoolbar.lua) — The row of quick buttons that sits on top of the keyboard, Samsung-keyboard style: Paste, then the audio buttons (Play, Repeat, Recent), then whatever the current app adds.
 - **keyjump**: [frontend/apps/kos/keyjump.lua](frontend/apps/kos/keyjump.lua) — Key jump: a key press is a way to press what you are looking at.
@@ -435,7 +435,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (267)
+## Tools and tests (271)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -644,6 +644,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
 - [tools/windowTests/inside.lua](tools/windowTests/inside.lua)
 - [tools/windowTests/kept.lua](tools/windowTests/kept.lua)
+- [tools/windowTests/keptpicture.lua](tools/windowTests/keptpicture.lua)
 - [tools/windowTests/keyboardBlur.lua](tools/windowTests/keyboardBlur.lua)
 - [tools/windowTests/keyboardLens.lua](tools/windowTests/keyboardLens.lua)
 - [tools/windowTests/keys.lua](tools/windowTests/keys.lua)
@@ -653,6 +654,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/loads.lua](tools/windowTests/loads.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
 - [tools/windowTests/low.lua](tools/windowTests/low.lua)
+- [tools/windowTests/menucost.lua](tools/windowTests/menucost.lua)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
 - [tools/windowTests/music.lua](tools/windowTests/music.lua)
@@ -660,6 +662,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/newkey.lua](tools/windowTests/newkey.lua)
 - [tools/windowTests/once.lua](tools/windowTests/once.lua)
 - [tools/windowTests/onecopy.lua](tools/windowTests/onecopy.lua)
+- [tools/windowTests/oneset.lua](tools/windowTests/oneset.lua)
 - [tools/windowTests/overkb.lua](tools/windowTests/overkb.lua)
 - [tools/windowTests/ownupdate.lua](tools/windowTests/ownupdate.lua)
 - [tools/windowTests/pages.lua](tools/windowTests/pages.lua)
@@ -702,6 +705,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/wallticks.lua](tools/windowTests/wallticks.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
+- [tools/windowTests/workbar.lua](tools/windowTests/workbar.lua)
 - [tools/winIcons.py](tools/winIcons.py)
 - [tools/xkb_to_lua.lua](tools/xkb_to_lua.lua)
 
