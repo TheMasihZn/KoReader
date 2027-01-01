@@ -2419,7 +2419,9 @@ function Wall:_into(p, ges)
         local g = ges[name]
         if g then
             local x, y, dx, dy = g.x - self.dimen.x, g.y - self.dimen.y, nil, nil
+            local o = not p.pin and self:_rect(p.id) -- in the overview it is upright, not bent: as _at sees it
             if p.pin then dx, dy = (x - p.pin.x) / p.pin.k, (y - p.pin.y) / p.pin.k
+            elseif o then dx, dy = (x - o.x) / o.k, (y - o.y) / o.k
             else
                 local at = self.by[p.id]
                 local ds, dt = self.view.from(x, y)
