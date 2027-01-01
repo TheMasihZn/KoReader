@@ -51,6 +51,27 @@ local steps = {
     end,
     function() check(#Windows.list == 2, "Quick settings opens over an app") end,
 }
+-- Programs that are an order to Explorer, started while Home is in front and the taskbar, a toast, lies over it
+local bar = require("ui/widget/widget"):new{ toast = true, dimen = Geom:new{ w = 0, h = 0 }, getSize = function(w) return w.dimen end, paintTo = function() end }
+local function front()
+    for k = #UIManager._window_stack, 1, -1 do
+        local w = UIManager._window_stack[k].widget
+        if not w.toast then return w end
+    end
+end
+for _, id in ipairs{ "history", "favorites", "collections", "dictionary", "wikipedia", "settings" } do
+    steps[#steps + 1] = function()
+        for k = #UIManager._window_stack, 1, -1 do local w = UIManager._window_stack[k] if w and w.widget ~= fm then UIManager:close(w.widget) end end
+        fm:handleEvent(Event:new("ShowAppLauncher"))
+        UIManager:show(bar)
+    end
+    steps[#steps + 1] = function()
+        check(front().name == "kos_desktop", "Home is in front before " .. id)
+        local AppRegistry = require("apps/kos/appregistry")
+        AppRegistry:launch(AppRegistry.app(id), { force = true })
+    end
+    steps[#steps + 1] = function() check(front() ~= fm and front().name ~= "kos_desktop", id .. " opens with Home in front") end
+end
 local i = 0
 local function step()
     i = i + 1
