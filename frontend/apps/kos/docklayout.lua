@@ -303,11 +303,26 @@ function DockLayout.makeRoom(area, taken, want, gap, min)
     return table.remove(cells), cells
 end
 
+--- Pure: n places of one size side by side, none shorter than `least` on a side and as square as they can be; nil when there is no such grid.
+function DockLayout.cells(area, n, gap, least)
+    local best, side
+    for cols = 1, n do
+        local rows = math.ceil(n / cols)
+        local w, h = (area.w - gap * (cols - 1)) / cols, (area.h - gap * (rows - 1)) / rows
+        if math.min(w, h) >= least and (not side or math.min(w, h) > side) then best, side = { cols, w, h }, math.min(w, h) end
+    end
+    if not best then return nil end
+    local out, cols, w, h = {}, unpack(best)
+    for i = 0, n - 1 do out[i + 1] = rect(area.x + (i % cols) * (w + gap), area.y + math.floor(i / cols) * (h + gap), w, h) end
+    return out
+end
+
 --- Pure: windows are fermions (masih, 2027-01-01): no two of them in the same place. `wants`: where each would like to be, the one that was put
 -- somewhere last comes first and keeps its place; the others go to the nearest free one, else all are pushed together (makeRoom). Returns their
 -- places; the last ones get none (false) when the area can't hold all. Nothing is remembered here: when one goes, the others are where they want
 -- to be again. line(r): optional, r on the lines of the grid.
-function DockLayout.settle(area, wants, gap, min, line)
+-- least: optional, smaller than min: so small they all get before one of them has no place (buttons are icons alone then).
+function DockLayout.settle(area, wants, gap, min, line, least)
     line = line or function(r) return r end
     local function fits(list)
         for i, r in ipairs(list) do for j = 1, i - 1 do if not apart(r, list[j], 0) then return false end end end
@@ -343,6 +358,7 @@ function DockLayout.settle(area, wants, gap, min, line)
                 all = first and lined{ first, unpack(rest) }
                 if not all then
                     local cells, list = DockLayout.spread(area, n, gap, min, 1), {}
+                    if least and not fits(cells) then cells = DockLayout.cells(area, n, gap, least) or cells end
                     for i = 1, n do
                         local best, near
                         for j, c in ipairs(cells) do

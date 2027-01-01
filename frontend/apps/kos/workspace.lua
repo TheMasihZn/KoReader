@@ -1361,7 +1361,10 @@ function Workspace:_settle(room)
     end
     local area = self:area()
     local function line(r) return DockLayout.fitFloat(room, Grid.rect(r, area.w, area.h), 1) end
-    local function settle(list) return DockLayout.settle(room, list, Size.line.thick, self.min_size, line) end
+    -- before one has to leave the screen all get as narrow as three buttons (masih, 2027-01-01 17:52); pane.least: a window that needs more
+    local least = Quantum.rows(3) - 3 * Size.line.thick
+    for _, p in ipairs(order) do least = math.max(least, p.least or 0) end
+    local function settle(list) return DockLayout.settle(room, list, Size.line.thick, self.min_size, line, least) end
     local new = order[1]
     if new and new.newcomer then -- where nobody has to move for it, nobody does
         local taken = settle{ unpack(wants, 2) }
