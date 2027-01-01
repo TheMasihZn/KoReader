@@ -39,6 +39,7 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     updates itself. Android asks the person once for each.
     Some widgets first show a screen with questions. Since Android 14 that screen is dropped without a word unless the one who starts it says that
     it may come (ActivityOptions, background start allowed); without that it fails always once the user ticked "Always allow".
+    In the overview the first tap brings a widget or a control in front; the next ones are for it, as it has no larger form to open.
 15. The grid is one dot where four cells meet, on bare ground only. A dot nearer than half a quantum to the next, or a sixth to anything, is left out.
 16. Two fingers lay a lens (softGrid.function, lens) on what lies between them. Middle = the place between the fingers, and it stays between
     them; reach = half their first distance; how much larger = their distance now over the first. No range: it ends where
