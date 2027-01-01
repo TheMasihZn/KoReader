@@ -80,7 +80,7 @@ function T.solve(colors)
     return {
         dark = dark, ink = ink, background = bg, top = top, middle = middle,
         primary = T.apart(T.rgb(colors.primary), middle, ink, 3),
-        secondary = T.apart(T.rgb(colors.secondary), middle, ink, 2), -- lines and bubbles, never text
+        secondary = T.apart(T.rgb(colors.secondary), middle, ink, 2), -- lines and the fire, never text
         tertiary = T.apart(T.rgb(colors.tertiary), ink, middle, 3),
     }
 end

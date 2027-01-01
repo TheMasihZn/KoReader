@@ -376,22 +376,31 @@ function Alm:ask(question, files)
             return
         end
     end
-    local waiting = InfoMessage:new{ text = _("ALM is thinking…") }
-    UIManager:show(waiting)
-    UIManager:forceRePaint()
-    UIManager:nextTick(function()
-        local asked = question
-        -- a spoken question goes with the places the pointer was at while it was said (apps/kos/pointing.lua)
-        local ok, Pointing = pcall(require, "apps/kos/pointing")
-        if ok then asked = Pointing.withPlaces(question) end
-        local answer, err = self:request(asked, files)
-        UIManager:close(waiting)
+    local asked = question
+    -- a spoken question goes with the places the pointer was at while it was said (apps/kos/pointing.lua)
+    local ok, Pointing = pcall(require, "apps/kos/pointing")
+    if ok then asked = Pointing.withPlaces(question) end
+    -- the window of the answer is there at once; where the next word comes, the letters burn (apps/kos/ui/loading.lua)
+    local so_far, job
+    local function keep(answer, why)
+        self:record{ kind = "ask", by = "model", q = question, answer = answer, why = why, files = files }
+    end
+    local window = self:showAnswer(question, nil, function() -- closed before the end
+        job.stop()
+        if so_far then keep(so_far, _("closed before the end")) end
+    end)
+    job = self:request(asked, files, function(text)
+        so_far = text
+        window.tell(text, true)
+    end, function(answer, err)
         if not answer then
+            window.close()
+            if so_far then keep(so_far, err) end
             self:answerWithoutModel(question, files, T(_("The model did not answer: %1"), err or _("no answer")))
             return
         end
-        self:record{ kind = "ask", by = "model", q = question, answer = answer, files = files }
-        self:showAnswer(question, answer)
+        window.tell(answer)
+        keep(answer)
     end)
 end
 
@@ -535,66 +544,44 @@ function Alm:buildMessages(question, files)
     return messages
 end
 
-function Alm:request(question, files)
-    local http = require("socket.http")
-    local ltn12 = require("ltn12")
-    local socket = require("socket")
-    local socketutil = require("socketutil")
-
-    local endpoint = self:getSetting("alm_endpoint", DEFAULT_ENDPOINT)
+--- told(text) each time more of the answer is there, done(answer) or done(nil, why). Returns a job with stop().
+function Alm:request(question, files, told, done)
     local body = JSON.encode({
         model = self:getSetting("alm_model", DEFAULT_MODEL),
         messages = self:buildMessages(question, files),
-        stream = false,
+        stream = true,
         max_tokens = self:isLocal() and LocalModel.MAX_TOKENS or nil,
     })
-    local headers = {
-        ["Content-Type"] = "application/json",
-        ["Content-Length"] = tostring(#body),
-    }
     local key = self:getSetting("alm_api_key", "")
-    if key ~= "" then headers["Authorization"] = "Bearer " .. key end
-
-    local sink = {}
-    socketutil:set_timeout(10, 180)
-    -- returns code, headers, status line
-    local response = { socket.skip(1, http.request{
-        url = endpoint,
-        method = "POST",
-        headers = headers,
-        source = ltn12.source.string(body),
-        sink = ltn12.sink.table(sink),
-    }) }
-    socketutil:reset_timeout()
-    local code, status = response[1], response[3]
-
-    if code ~= 200 then
-        logger.warn("ALM: request failed", code, status)
-        return nil, T(_("server answered %1"), status or code or "nothing")
-    end
-    local ok, data = pcall(JSON.decode, table.concat(sink))
-    local answer = ok and type(data) == "table" and data.choices and data.choices[1]
-        and data.choices[1].message and data.choices[1].message.content
-    if type(answer) ~= "string" then
-        return nil, _("could not read the answer")
-    end
-    table.insert(conversation, { role = "user", content = question })
-    table.insert(conversation, { role = "assistant", content = answer })
-    return answer
+    return LocalModel.stream{
+        url = self:getSetting("alm_endpoint", DEFAULT_ENDPOINT), body = body, owner = "alm", title = "ALM",
+        headers = key ~= "" and { ["Authorization"] = "Bearer " .. key } or nil,
+        told = told,
+        done = function(answer, why)
+            if answer then
+                table.insert(conversation, { role = "user", content = question })
+                table.insert(conversation, { role = "assistant", content = answer })
+            else logger.warn("ALM: request failed", why) end
+            done(answer, why)
+        end,
+    }
 end
 
-function Alm:showAnswer(question, answer)
+--- A window with the answer. answer nil: it is still to come; given_up() when the window is closed before. Returns tell(text, more comes) and close().
+function Alm:showAnswer(question, answer, given_up)
     local viewer
+    local waiting = answer == nil
     viewer = TextViewer:new{
         title = question,
-        text = answer,
+        text = answer or _("ALM is thinking…"),
+        waiting = waiting,
         buttons_table = {{
             { text = _("New conversation"), callback = function()
                 UIManager:close(viewer)
                 self:onAlmReset()
             end },
             { text = _("Read aloud"), callback = function()
-                if not require("apps/kos/speech").say(answer) then
+                if answer and not require("apps/kos/speech").say(answer) then
                     UIManager:show(InfoMessage:new{ text = _("This device has no speech engine.") })
                 end
             end },
@@ -605,7 +592,22 @@ function Alm:showAnswer(question, answer)
             { text = _("Close"), callback = function() UIManager:close(viewer) end },
         }},
     }
+    local closed = viewer.onCloseWidget
+    function viewer:onCloseWidget()
+        closed(self)
+        if waiting then waiting = false given_up() end
+    end
     UIManager:show(viewer)
+    return {
+        tell = function(text, more)
+            answer, waiting = text, more or false
+            viewer:setText(text, more)
+        end,
+        close = function()
+            waiting = false
+            UIManager:close(viewer)
+        end,
+    }
 end
 
 return Alm

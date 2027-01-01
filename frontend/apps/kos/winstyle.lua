@@ -45,7 +45,7 @@ local DARK = {
 function Style.greys(dark) return dark and DARK or LIGHT end
 
 local palettes = {}
---- The colours to paint with. From the theme: accent = its primary colour, opposite = secondary (loading bubbles, the second curve
+--- The colours to paint with. From the theme: accent = its primary colour, opposite = secondary (the fire of what waits, the second curve
 -- of a plot), on = tertiary (the ground of what is switched on).
 function Style.palette(dark)
     local Theme = require("apps/kos/theme")
@@ -540,7 +540,8 @@ local function word(str, face, bold, w)
     return t
 end
 
---- One line of text. opts: size, bold, align ("left" | "center" | "right" within w). Returns its height.
+--- One line of text. opts: size, bold, align ("left" | "center" | "right" within w), waiting: what it says is going to change, so it burns
+-- (apps/kos/ui/loading.lua). Returns its height.
 function Painter:text(str, x, y, w, rgb, opts)
     opts = opts or {}
     if w and w < 1 then return 0 end -- a very narrow window: no room for it (TextWidget would raise an error)
@@ -551,7 +552,23 @@ function Painter:text(str, x, y, w, rgb, opts)
     local dx = opts.align == "center" and math.floor((w - s.w) / 2) or opts.align == "right" and (w - s.w) or 0
     if opts.middle then y = y + math.floor((opts.middle - s.h) / 2) end
     t:paintTo(self.bb, self.x + x + dx, self.y + y)
+    if opts.waiting then self:burn(x + dx, y, s.w, s.h) end
     return s.h
+end
+
+--- What stands there now waits for something new. The panel keeps its fires from painting to painting, in their order.
+function Painter:burn(x, y, w, h)
+    local panel = self.panel
+    if not panel then return end
+    self.burning = (self.burning or 0) + 1
+    panel._burning = panel._burning or {}
+    local fire = panel._burning[self.burning]
+    if not fire then
+        fire = require("apps/kos/ui/loading").fire(function() return panel.burns_in and panel:burns_in() or panel.show_parent end)
+        panel._burning[self.burning] = fire
+    end
+    local reach = Style.dp(2) -- the line goes round the letters; above and below them there is room in the line of text
+    fire:read(self.bb, self.x + x - reach, self.y + y, w + 2 * reach, h)
 end
 
 --- Width of a text drawn with these opts.
@@ -670,7 +687,9 @@ function Style.panel()
     function Panel:paintTo(bb, x, y)
         self.dimen.x, self.dimen.y = x, y
         self.hits = {}
-        self:draw(Style.painter(bb, x, y, self))
+        local p = Style.painter(bb, x, y, self)
+        self:draw(p)
+        for i = #(self._burning or {}), (p.burning or 0) + 1, -1 do table.remove(self._burning):leave() end
     end
     -- `takes_all` = a touch on no area is swallowed too. (Not called `modal`: UIManager keeps modal widgets on top.)
     function Panel:_touch(ges, kind)

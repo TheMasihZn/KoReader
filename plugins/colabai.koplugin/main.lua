@@ -121,31 +121,12 @@ local function config()
     }
 end
 
-local function sendHttpRequest(req)
-    local ltn12 = require("ltn12")
-    local socketutil = require("socketutil")
-    local is_https = req.url:sub(1, 8) == "https://"
-    local transport = is_https and require("ssl.https") or require("socket.http")
-    local sink = {}
-    socketutil:set_timeout(15, 45)
-    local ok, code = transport.request{
-        url = req.url,
-        method = req.method or "POST",
-        headers = req.headers,
-        source = req.body and ltn12.source.string(req.body) or nil,
-        sink = ltn12.sink.table(sink),
+--- Beside the screen (apps/kos/localmodel.lua). done(reply) or done(nil, why); told(text) when the server sends it word by word.
+local function sendHttpRequest(req, done, told)
+    return require("apps/kos/localmodel").stream{
+        url = req.url, body = req.body or "", headers = req.headers, owner = "colabai", title = "Colab AI",
+        told = told, done = done, whole = ColabAI.extractReply,
     }
-    socketutil:reset_timeout()
-    local raw = table.concat(sink)
-    if not ok then
-        return nil, tostring(code or "network error")
-    end
-    local num_code = tonumber(code)
-    if not num_code or num_code < 200 or num_code >= 300 then
-        local _r, parsed_err = ColabAI.extractReply(raw)
-        return nil, string.format("HTTP %s: %s", tostring(code), tostring(parsed_err or raw:sub(1, 180)))
-    end
-    return ColabAI.extractReply(raw)
 end
 
 ---------------------------------------------------------------- embedded 127.0.0.1 micro-app server
@@ -377,8 +358,7 @@ function Plugin:complete(messages, on_reply, on_error)
         messages = messages,
     }
     if not req then return false end
-    UIManager:nextTick(function()
-        local reply, err = sendHttpRequest(req)
+    sendHttpRequest(req, function(reply, err)
         if reply then
             appendLog("assistant", reply, req.mode, cfg.model)
             if on_reply then on_reply(reply) end
@@ -429,8 +409,9 @@ function Plugin:sendPrompt(prompt)
 
     State.busy = true
     if State.win then State.win:refresh() end
-    UIManager:nextTick(function()
-        local reply, err = sendHttpRequest(req)
+    local messages = State.messages
+    sendHttpRequest(req, function(reply, err)
+        if State.messages ~= messages then return end -- a new conversation was begun meanwhile
         State.busy = false
         if reply then
             State.messages[#State.messages + 1] = { role = "assistant", content = reply }
@@ -600,6 +581,11 @@ function Plugin:openChat(initial_prompt)
                 height = scroll_h,
                 dialog = w_self,
             }
+            if State.busy then -- "Thinking…" burns until the answer is there
+                scroller:scrollToBottom()
+                local Loading = require("apps/kos/ui/loading")
+                Loading.start(scroller, { parent = w_self, part = Loading.last, painting = true })
+            end
 
             return VerticalGroup:new{
                 align = "center",

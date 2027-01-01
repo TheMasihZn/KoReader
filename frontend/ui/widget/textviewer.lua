@@ -482,6 +482,10 @@ function TextViewer:_build(reinit)
             scroll_callback = self._buttons_scroll_callback,
         }
         self.box_widget = self.scroll_widget.text_widget -- TextBoxWidget
+        if self.waiting then -- UniOS: the line where the next word comes burns
+            local Loading = require("apps/kos/ui/loading")
+            Loading.start(self.scroll_widget, { parent = self, part = Loading.last, painting = true })
+        end
     else
         local text
         if self.text_format == "md" then
@@ -868,6 +872,21 @@ function TextViewer:reinit()
     self:init(true) -- do not add default buttons once more
     UIManager:setDirty("all", "partial", self.frame.dimen)
     self.scroll_widget:scrollToRatio(ratio, ratio == 0)
+end
+
+--- UniOS: another text in the same window, such as an answer that is being written; waiting: more of it comes, so its last line burns.
+-- The window grows with it, and who looks at the end goes on to see the end.
+function TextViewer:setText(text, waiting)
+    local box, scroll = self.box_widget, self.scroll_widget
+    local all, seen = box:getAllLineCount(), box:getVisLineCount()
+    local at_end = box.virtual_line_num + seen > all
+    self.text, self.waiting = text, waiting
+    if not waiting and scroll._loading then scroll._loading() end
+    box:setText(text)
+    scroll.text = text
+    if all <= seen and box:getAllLineCount() > seen then self:init(true) end -- it was whole and isn't any more: a larger window, or a line to scroll
+    if at_end then self.scroll_widget:scrollToBottom() else self.scroll_widget:updateScrollBar() end
+    UIManager:setDirty(self, function() return "ui", self.frame.dimen end)
 end
 
 function TextViewer:setTextBold(start_pos, len)

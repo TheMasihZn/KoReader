@@ -1,9 +1,10 @@
-Shows that something is being loaded: the old content stays, faint, and bubbles in the opposite colour rise behind it.
+The one sign for waiting: the font of the part that is going to change burns, in the fire of UniOS's start, until the new content is there.
 
-Why: masih, 2026-12-23: one placeholder for the whole system, instead of a different sign for waiting in every program.
+Why: masih, 2027-01-01: wherever something waits, for the model's next word, a download or news from elsewhere, the font of exactly that part starts to
+burn, by the same Fourier formula. It replaces the bubbles of 2026-12-23's placeholder; the name of this function stayed.
 
 - Kind: code
-- Code: frontend/apps/kos/ui/loading.lua
-- Translations: U.load in apps/web-runtime/uniosUi.js of the private repository IntellijCommunityAndroid
-- Used by: nothing yet
-- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh controls
+- Code: frontend/apps/kos/ui/loading.lua; the fire: frontend/apps/kos/animator.lua, its file frontend/apps/kos/ui/fire.record
+- Translations: U.load and U.burn in apps/web-runtime/uniosUi.js of the private repository IntellijCommunityAndroid
+- Used by: every message that ends in "…", ALM, Colab AI, Gemma, Truth, Modules, Voice notes, a UniOS in a window that starts; Models and DJAI on the web
+- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh fire, npm test in apps/web-runtime

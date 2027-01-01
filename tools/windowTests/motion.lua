@@ -148,7 +148,7 @@ steps{
         UIManager:forceRePaint()
         check(not Motion.running() and dialog.movable.dimen.w > 0, "before slow work nothing moves")
         shot("loading")
-        check(type(dialog._work_done) == "function", "it has the bubbles")
+        check(type(dialog._work_done) == "function", "its words burn")
     end },
     { "message gone", function() UIManager:close(dialog) end },
     { "a list", listWindow },

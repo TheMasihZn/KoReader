@@ -200,14 +200,14 @@ local list = {
         check(looks >= 2, "the task manager looks: " .. looks)
         local page = require("ui/widget/widget"):new{ covers_fullscreen = true, dimen = Geom:new{ x = 0, y = 0, w = 10, h = 10 }, paintTo = function() end }
         local w = real(Windows.list[#Windows.list])
-        local Loading, Motion = require("apps/kos/ui/loading"), require("apps/kos/ui/motion")
-        local enabled, bubble, drawn = Motion.enabled, Loading.bubble, 0
-        Motion.enabled = function() return true end
-        Loading.bubble = function(...) drawn = drawn + 1 return bubble(...) end
-        local part = require("ui/widget/widget"):new{ dimen = Geom:new{ x = w.rect.x + 20, y = w.rect.y + 200, w = 200, h = 200 }, paintTo = function() end }
+        local Loading, Own = require("apps/kos/ui/loading"), require("apps/kos/ui/own")
+        local part = require("ui/widget/widget"):new{ dimen = Geom:new{ x = w.rect.x + 20, y = w.rect.y + 200, w = 200, h = 200 },
+            paintTo = function(self, bb) bb:paintRect(self.dimen.x + 50, self.dimen.y + 50, 9, 90, require("ffi/blitbuffer").COLOR_BLACK) end }
+        local below = w.paintTo -- the part is no child of the window, so it is painted after it
+        function w.paintTo(...) below(...) part:paintTo(select(2, ...), part.dimen.x, part.dimen.y) end
         local stop = Loading.start(part, { parent = w })
-        local ticks, dirty = 0, UIManager.setDirty
-        UIManager.setDirty = function(um, widget, kind, region) if region == part.dimen then ticks = ticks + 1 end return dirty(um, widget, kind, region) end
+        local ticks, own = 0, Own.paint
+        Own.paint = function(window, region, ...) if region and region.w == 200 and region.h == 200 then ticks = ticks + 1 end return own(window, region, ...) end
         run(0.6)
         check(ticks >= 3, "what loads moves: " .. ticks)
         UIManager:show(page) run(0.3)
@@ -218,7 +218,7 @@ local list = {
         UIManager:close(page) run(2.6)
         check(looks >= 1 and ticks >= 3, "seen again both go on: " .. looks .. ", " .. ticks)
         stop()
-        UIManager.setDirty, Motion.enabled, Loading.bubble, Tasks.list = dirty, enabled, bubble, tasks
+        Own.paint, w.paintTo, Tasks.list = own, nil, tasks
         Registry:launch(Registry.app("livestate"), { split = { place = "float" } }) -- it opens, and closes while it waits
         run(0.5) UIManager:show(page) run(2.5) clear() UIManager:close(page) run(0.5)
     end,

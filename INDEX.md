@@ -439,7 +439,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (283)
+## Tools and tests (285)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -641,6 +641,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
 - [tools/windowTests/fermions.lua](tools/windowTests/fermions.lua)
 - [tools/windowTests/fileshare.lua](tools/windowTests/fileshare.lua)
+- [tools/windowTests/fire.lua](tools/windowTests/fire.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
 - [tools/windowTests/functioncases.lua](tools/windowTests/functioncases.lua)
@@ -665,6 +666,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
 - [tools/windowTests/low.lua](tools/windowTests/low.lua)
 - [tools/windowTests/menucost.lua](tools/windowTests/menucost.lua)
+- [tools/windowTests/modelStandIn.py](tools/windowTests/modelStandIn.py)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
 - [tools/windowTests/motion.lua](tools/windowTests/motion.lua)
 - [tools/windowTests/music.lua](tools/windowTests/music.lua)

@@ -477,12 +477,38 @@ function STEPS.qFolder()
     }
 end
 
+function STEPS.answerStream()
+    package.loaded.json = package.loaded.json or { decode = function(text) -- enough for the examples
+        local c = text:match('"content":"(.-)"')
+        return c and { choices = { { delta = { content = c }, message = { content = c } } } } or error("json")
+    end }
+    package.loaded.gettext = package.loaded.gettext or function(text) return text end
+    package.loaded["ffi/util"] = package.loaded["ffi/util"] or { template = function(text) return text end }
+    return {
+        words = function(pieces)
+            local so, out = {}, {}
+            for i, piece in ipairs(pieces) do out[i] = require("apps/kos/localmodel").words(so, piece) end
+            return { out, so.over or false }
+        end,
+        whole = function(raw) return require("apps/kos/localmodel").whole(raw) or false end,
+    }
+end
+
 function STEPS.loadingPlaceholder()
     return {
-        bubble = function(...)
-            local x, y, r = require("apps/kos/ui/loading").bubble(...)
-            return { math.floor(x + 0.5), math.floor(y + 0.5), math.floor(r + 0.5) }
+        edge = function(rows, r) -- "." ground, "#" letter
+            local ffi, h, w = require("ffi"), #rows, #rows[1]
+            local ink, out = ffi.new("uint8_t[?]", w * h), {}
+            for y = 1, h do for x = 1, w do ink[(y - 1) * w + x - 1] = rows[y]:sub(x, x) == "#" and 255 or 0 end end
+            local e = require("apps/kos/ui/loading").edge(ink, w, h, r)
+            for i = 0, w * h - 1 do out[i + 1] = e[i] end
+            return out
         end,
+        heat = function(frame, x, y)
+            local map, side = require("apps/kos/ui/loading").map(frame)
+            return map[y * side + x]
+        end,
+        says = function(text) return require("apps/kos/ui/loading").says(text) end,
     }
 end
 

@@ -183,6 +183,7 @@ function InfoMessage:init()
             auto_para_direction = self.auto_para_direction,
         }
     end
+    self.text_part = text_widget
     local content = HorizontalGroup:new{
         align = "center",
         image_widget,
@@ -256,9 +257,9 @@ function InfoMessage:init()
     end
 end
 
---- "Loading…": a message about work that is going on. It gets the bubbles of the one placeholder (apps/kos/ui/loading.lua).
+--- "Loading…", "Thinking… (tap to stop)": a message about work that is going on. Its words burn (apps/kos/ui/loading.lua).
 function InfoMessage:isWork()
-    return type(self.text) == "string" and (self.text:match("…%s*$") or self.text:match("%.%.%.%s*$")) ~= nil
+    return type(self.text) == "string" and require("apps/kos/ui/loading").says(self.text)
 end
 
 function InfoMessage:onCloseWidget()
@@ -344,7 +345,7 @@ function InfoMessage:paintTo(bb, x, y)
         return
     end
     if self._work_done == nil and not self.alpha and self:isWork() then
-        local ok, done = pcall(function() return require("apps/kos/ui/loading").start(self.movable, { parent = self, old = 0.8 }) end)
+        local ok, done = pcall(function() return require("apps/kos/ui/loading").start(self.text_part, { parent = self, painting = true }) end)
         self._work_done = ok and done or false
     end
     InputContainer.paintTo(self, bb, x, y)

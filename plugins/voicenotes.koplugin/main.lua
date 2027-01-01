@@ -214,7 +214,10 @@ function App:build(width, height)
     local heights = setmetatable({}, {
         __index = function(_, i)
             if not notes[i] then return nil end
-            made[i] = made[i] or Bubble:new{ note = notes[i], width = bw, app = self }
+            if not made[i] then
+                made[i] = Bubble:new{ note = notes[i], width = bw, app = self }
+                if notes[i].text == nil then require("apps/kos/ui/loading").start(made[i].words, { parent = self.window, painting = true }) end
+            end
             return made[i].h + Size.padding.default
         end })
     local first, last, skip = VoiceNotes.page(heights, room, self.skip or 0, #notes)

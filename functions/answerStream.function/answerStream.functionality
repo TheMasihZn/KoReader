@@ -1,0 +1,27 @@
+# Function: answerStream.function
+
+## Input Contract
+
+The address of a server that speaks OpenAI's chat completions, the body of the question (with "stream": true), headers, and what to call: told(text) each
+time there is more of the answer, done(text) or done(nil, why) once at the end.
+
+## Output Contract
+
+A job. stop() ends the server's work too, and done is not called any more.
+
+The examples:
+- `words(pieces)`: the text so far after each piece of the server's answer, and whether the server said that this was all.
+- `whole(raw)`: the answer of a server that doesn't stream, out of its one JSON; false = there is none.
+
+## Execution Behavior
+
+1. A process of its own asks the server and writes what comes, as it comes, into a file in UniOS's cache.
+2. Five times a second the screen's side reads what is new in it. Pieces end anywhere, also within a line: the rest of a line waits for the next piece.
+3. A line `data: {...}` holds more of the text in choices[1].delta.content. `data: [DONE]` ends it at once, without waiting for the process.
+4. A server that sent no such line sent one JSON: it is read when the process has ended.
+5. At the end the file is removed.
+
+## Rules
+
+- It is a work (taskState.function): the Task manager shows it and can stop it.
+- Closing the window ends the work. What was written until then is kept in the chronicle.

@@ -1,0 +1,8 @@
+Asks a language model beside the screen and hands over its answer word by word.
+
+Why: masih, 2027-01-01: while the model works and the next token isn't there yet, the part that waits for it burns. That needs a screen that goes on.
+
+- Kind: code
+- Code: frontend/apps/kos/localmodel.lua (stream, words, whole)
+- Used by: ALM, Colab AI
+- Check: luajit tools/corridor/functioncases_test.lua, tools/windowTests/run.sh fire

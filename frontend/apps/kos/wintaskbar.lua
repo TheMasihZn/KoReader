@@ -250,20 +250,23 @@ function Taskbar.at(pos, w)
     return Taskbar.onScreen() and bar ~= nil and bar.dimen ~= nil and bar.dimen:contains(pos) and w ~= nil and holds(w)
 end
 
-function Taskbar.repaint()
-    local UIManager, current = require("ui/uimanager"), Taskbar.current
-    local stack = UIManager._window_stack or {}
-    if current and current.host then current.host:refresh() end
-    for i = Taskbar.hosted and 0 or #stack, 1, -1 do -- the bar painted last belongs to the floating windows, or to the topmost full-screen window
+--- The bar painted last belongs to the floating windows, or to the topmost full-screen window.
+local function windowOf(current)
+    local stack = require("ui/uimanager")._window_stack or {}
+    for i = Taskbar.hosted and 0 or #stack, 1, -1 do
         local w = stack[i].widget
-        if w.covers_fullscreen or current and rawget(w, "bar_widget") == current then
-            if current and current.dimen then
-                local x, y = current.dimen.x, current.dimen.y -- the bar alone, also when something lies over the page: nothing else has changed
-                if not require("apps/kos/ui/own").paint(w, current.dimen, function(bb) current:paintTo(bb, x, y) end) then
-                    UIManager:setDirty(w, "ui", current.dimen)
-                end
-            end
-            break
+        if w.covers_fullscreen or current and rawget(w, "bar_widget") == current then return w end
+    end
+end
+
+function Taskbar.repaint()
+    local current = Taskbar.current
+    if current and current.host then current.host:refresh() end
+    local w = windowOf(current)
+    if w and current and current.dimen then
+        local x, y = current.dimen.x, current.dimen.y -- the bar alone, also when something lies over the page: nothing else has changed
+        if not require("apps/kos/ui/own").paint(w, current.dimen, function(bb) current:paintTo(bb, x, y) end) then
+            require("ui/uimanager"):setDirty(w, "ui", current.dimen)
         end
     end
 end
@@ -278,6 +281,7 @@ local Bar
 local function barClass()
     if Bar then return Bar end
     Bar = Style.panel():extend{}
+    function Bar:burns_in() return Taskbar.current == self and windowOf(self) or nil end -- a message about work
     function Bar:draw(p)
         Taskbar.current = self
         if not ticking then

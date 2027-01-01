@@ -415,6 +415,10 @@ function Gemma:build(window, width, height)
         dialog = window,
     }
     view:scrollToBottom()
+    local Loading, thinking = require("apps/kos/ui/loading"), false
+    for _, m in ipairs(sortedMessages(sid)) do thinking = thinking or m.status == "thinking" end
+    if thinking then Loading.start(view, { parent = window, part = Loading.last, painting = true }) end -- where the next word comes
+    if State.online == nil and server() then Loading.start(status, { parent = window, painting = true }) end -- "Connecting…"
     return FrameContainer:new{
         padding = margin,
         margin = 0,

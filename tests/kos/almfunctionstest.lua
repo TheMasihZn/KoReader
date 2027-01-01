@@ -50,9 +50,9 @@ local function reply(c)
     local by, why
     local alm = setmetatable({
         isLocal = function() return c["local"] end,
-        request = function() if c.error then return nil, c.error end; return "text" end,
+        request = function(_s, _q, _f, _told, done) if c.error then done(nil, c.error) else done("text") end; return { stop = function() end } end,
         record = function(_s, e) by, why = e.by, e.why; return e end,
-        showAnswer = function() end, showOldAnswer = function() end,
+        showAnswer = function() return { tell = function() end, close = function() end } end, showOldAnswer = function() end,
     }, Alm)
     alm:ask(c.question, c.files)
     return { by, why, n = 2 }

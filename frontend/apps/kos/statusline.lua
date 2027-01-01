@@ -134,15 +134,15 @@ function StatusLine.paint(p, w)
     local left = require("apps/kos/ui/focus").hand() == "left"
     local said, asks = StatusLine.place(w, h, w >= dp(600), left)
     local edge, look = Style.inset(), { size = 12 }
-    local function line(r, text, colour, x, room)
+    local function line(r, text, colour, x, room, waiting)
         local rtl = StatusLine.rtl(text)
         if rtl then text = text .. "\226\128\143" end -- the mark that keeps a full stop at the left end
-        p:text(text, r.x + x, r.y, room, colour, { size = look.size, middle = r.h, align = rtl and "right" or "left" })
+        p:text(text, r.x + x, r.y, room, colour, { size = look.size, middle = r.h, align = rtl and "right" or "left", waiting = waiting })
     end
     if StatusLine.now.message then
         local text, room = StatusLine.now.message.text, said.w - 2 * edge
         if StatusLine.now.message.kind == "voice" then text = StatusLine.tail(text, function(t) return p:measure(t, look) <= room end) end
-        line(said, text, StatusLine.now.message.new and c.text or c.text2, edge, room)
+        line(said, text, StatusLine.now.message.new and c.text or c.text2, edge, room, StatusLine.now.message.kind == "work")
     end
     if #require("ui/widget/notification"):getPastMessages() > 0 then p:hit(said.x, said.y, said.w, said.h, showPast).line = true end
 

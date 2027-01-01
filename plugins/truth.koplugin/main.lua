@@ -867,6 +867,9 @@ function App:launchApp()
                 self.short = true
                 self.head = text(self.said:match("^[^\n]*"))
             end
+            if run and kind ~= "truth" then -- it searches or exchanges files: this line is going to change
+                require("apps/kos/ui/loading").start(self.head, { parent = win, painting = true })
+            end
             return { y = {
                 [1] = self.head,
                 [2] = { rest = 0.1, function(w, h)

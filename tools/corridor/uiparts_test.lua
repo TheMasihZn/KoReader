@@ -19,16 +19,16 @@ local function run(check)
     at, h = flow({}, 110, 10)
     check(#at == 0 and h == 0, "nothing takes no room")
 
-    local bubble = require("apps/kos/ui/loading").bubble
-    local ok, moved = true, false
-    for i = 1, 9 do
-        for t = 0, 20 do
-            local x, y, r = bubble(i, t, 300, 100)
-            ok = ok and x > -20 and x < 320 and y >= -1 and y <= 100 + r and r >= 20
-            moved = moved or math.abs(y - select(2, bubble(i, t + 0.1, 300, 100))) > 0.1
-        end
-    end
-    check(ok and moved, "bubbles rise and sink inside their box")
+    local Loading = require("apps/kos/ui/loading")
+    local ffi, w, h = require("ffi"), 9, 7
+    local ink = ffi.new("uint8_t[?]", w * h)
+    ink[3 * w + 4] = 255
+    local edge = Loading.edge(ink, w, h, 2)
+    check(edge[3 * w + 4] == 0 and edge[3 * w + 5] == 170 and edge[3 * w + 6] == 85 and edge[3 * w + 7] == 0, "the line goes round the letter, less the further away")
+    check(edge[2 * w + 4] == edge[4 * w + 4] and edge[2 * w + 5] == edge[4 * w + 3], "the same on all sides")
+    local map, side = Loading.map(7)
+    check(side == 128 and Loading.map(7 + 64) == map and Loading.map(8) ~= map, "64 frames, then from the beginning")
+    check(Loading.says("Loading…") and Loading.says("Thinking… (tap to stop)") and not Loading.says("Done."), "a text that says that it waits")
 
     local LatexArt = require("apps/kos/latexart")
     check(LatexArt.unicode("$\\mathrm{two\\ slits}$") == "two slits", "\\mathrm keeps only its text")

@@ -1,0 +1,4 @@
+[["words",["data: {\"choices\":[{\"delta\":{\"content\":\"Light\"}}]}\n\nda","ta: {\"choices\":[{\"delta\":{\"content\":\" is\"}}]}\n","data: [DONE]\n"]]]
+[["words",["data: {\"choices\":[{\"delta\":{\"role\":\"assistant\"}}]}\n"]]]
+[["whole","{\"choices\":[{\"message\":{\"content\":\"Yes.\"}}]}"]]
+[["whole","{\"error\":1}"]]

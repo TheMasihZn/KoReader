@@ -573,21 +573,22 @@ function View:paintTo(bb, x, y)
     self.at = Geom:new{ x = x, y = y, w = self.dimen.w, h = self.dimen.h }
     local s = self.screen
     if not (s and s.bb) then return self:_waiting(bb, x, y) end
+    for _i, fire in ipairs(self._burning or {}) do fire:leave() end
+    self._burning = nil
     if s.w ~= self.dimen.w or s.h ~= self.dimen.h then s:resize(self.dimen.w, self.dimen.h) end
     s:paint()
     bb:blitFrom(s.bb, x, y, 0, 0, self.dimen.w, self.dimen.h)
 end
 
--- Until it runs, on a phone for seconds: the program's icon, a still picture. Not ui/loading.lua: its bubbles are made point by point,
--- and that takes long in a corridor, where Lua is interpreted.
+-- Until it runs, on a phone for seconds: the program's icon, and "Loading…", which burns.
 function View:_waiting(bb, x, y)
     local Style = require("apps/kos/winstyle")
     local w, h = self.dimen.w, self.dimen.h
-    local size, p = Style.q(2), Style.painter(bb, x, y)
+    local size, p = Style.q(2), Style.painter(bb, x, y, self)
     local Grid = require("apps/kos/ui/grid")
     local left = Grid.down((w - size) / 2) + Grid.inset() -- both begin where everything begins in a cell
     if self.app then p:app(self.app, left, math.floor(h / 2 - size), size) end
-    p:text(_("Loading…"), left, math.floor(h / 2) + Style.pad(), w - left, p.c.text2, { size = 14, middle = Style.q(1) })
+    p:text(_("Loading…"), left, math.floor(h / 2) + Style.pad(), w - left, p.c.text2, { size = 14, middle = Style.q(1), waiting = true })
 end
 
 local KEYS = { onKeyPress = true, onKeyRepeat = true, onTextInput = true }

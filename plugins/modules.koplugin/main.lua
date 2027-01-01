@@ -257,6 +257,9 @@ function App:launchApp()
             local list = Modules.list()
             local page = menu and menu.page or 1
             head = require("ui/widget/textboxwidget"):new{ text = headline(list), face = require("ui/font"):getFace("smallinfofont"), width = width }
+            for _i, p in ipairs(Pieces.rows()) do
+                if p.state == "run" then require("apps/kos/ui/loading").start(head, { parent = win, painting = true }) break end
+            end
             local missing = #Modules.summary(list).missing
             if missing > 0 and head:getSize().h > height / 3 then -- the names would cover the list and the buttons; the list has them too
                 head:setText(T(_("%1 files are missing. Tap a program below to see which."), missing))
