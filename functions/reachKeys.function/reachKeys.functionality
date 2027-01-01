@@ -54,3 +54,12 @@ the dropped keys in behind it). No two keys overlap; every key lies inside the a
 ## Translate
 
 Only arithmetic and sorting. Keep the two walks, the step rule and the tie-breaks, or the cases will differ.
+
+## Pages (masih, 2027-01-01)
+
+- When not all keys find a cell, one page holds slots = cells - essential keys - 1 of the others, in their order; the rest are on the
+  next pages (opts.page; the result gives page and pages). Every key is on exactly one page.
+- The essential keys, the red stick and the button that closes the keyboard, and "more", the key that turns the page, have the same
+  cells on every page: a second tap at the same place leads back. "more" has the last cell of the first page.
+- On a further page the others take the free cells nearest to the corner of the hand, filled in reading order (digits stay in order).
+- Choosing the signs or ∑ begins at their first page. Checks: tools/corridor/reachkeys_test.lua; tools/windowTests/run.sh pages.

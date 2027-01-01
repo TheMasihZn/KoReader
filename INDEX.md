@@ -435,7 +435,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (265)
+## Tools and tests (267)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -662,6 +662,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/onecopy.lua](tools/windowTests/onecopy.lua)
 - [tools/windowTests/overkb.lua](tools/windowTests/overkb.lua)
 - [tools/windowTests/ownupdate.lua](tools/windowTests/ownupdate.lua)
+- [tools/windowTests/pages.lua](tools/windowTests/pages.lua)
 - [tools/windowTests/panedirty.lua](tools/windowTests/panedirty.lua)
 - [tools/windowTests/pieces.lua](tools/windowTests/pieces.lua)
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
@@ -692,6 +693,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/wall.lua](tools/windowTests/wall.lua)
 - [tools/windowTests/wallall.lua](tools/windowTests/wallall.lua)
+- [tools/windowTests/wallfar.lua](tools/windowTests/wallfar.lua)
 - [tools/windowTests/wallfull.lua](tools/windowTests/wallfull.lua)
 - [tools/windowTests/wallover.lua](tools/windowTests/wallover.lua)
 - [tools/windowTests/wallpages.lua](tools/windowTests/wallpages.lua)

@@ -1546,8 +1546,7 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
                 or ((ok_sw and type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key)) and "letter")
                 or "other"
             specs[id] = { key = key, key_chars = key_chars, label = label, alt_label = alt_label, i = i, j = j }
-            local wanted = not (self.reach_more and group == "letter") -- "…" pages letters out for the rest
-            if wanted then list[#list + 1] = { id = id, group = group, rank = essential or 8 } end
+            list[#list + 1] = { id = id, group = group, rank = essential or 8 }
         end
     end
     list[#list + 1] = { id = "mode", group = "essential", rank = 6 } -- the mode key: out of reach mode again
@@ -1556,9 +1555,10 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
         list[#list + 1] = { id = "close", group = "essential", rank = 6.2, beside = "stick" }
         count = count + 2
     end
+    if self.has_tex_keys then list[#list + 1] = { id = "tex", group = "other", rank = 7 } end -- as in the strip of the other shapes
     local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding, q = self.key_q,
-        count = count }) -- every page has room for all keys, so the squares are the same on each
-    self.reach_dropped = plan.dropped
+        count = count, page = self.reach_page }) -- every page has room for all keys, so the squares are the same on each
+    self.reach_dropped, self.reach_page = plan.dropped, plan.page
     self.layout = { {} }
     local keys = {}
     local x0, y0, x1, y1 = math.huge, math.huge, 0, 0
@@ -1576,11 +1576,14 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
         elseif k.id == "close" then
             vk = VirtualKey:new{ key = "", label = "✕", keyboard = self, row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
             vk.callback = function() self:putAway() end
+        elseif k.id == "tex" then
+            vk = VirtualKey:new{ key = "", label = "∑", keyboard = self, row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
+            vk.callback = function() self:texPage(not self.tex_page) end
         elseif k.id == "more" or not spec then
-            vk = VirtualKey:new{ key = "", label = self.reach_more and "abc" or "…", keyboard = self,
+            vk = VirtualKey:new{ key = "", label = plan.page > 1 and plan.page == plan.pages and not self.symbolmode and "abc" or "…", keyboard = self,
                 row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
             vk.callback = function()
-                self.reach_more = not self.reach_more
+                self.reach_page = plan.page % plan.pages + 1
                 self:addKeys()
                 UIManager:setDirty("all", "ui")
             end
@@ -2148,6 +2151,7 @@ function VirtualKeyboard:setLayer(key)
         self.shiftmode = not self.shiftmode
     elseif key == "Sym" or key == "ABC" then
         self.symbolmode = not self.symbolmode
+        self.reach_page = nil -- other keys: from their first page
     elseif key == "Äéß" then
         self.umlautmode = not self.umlautmode
     end
@@ -2167,7 +2171,7 @@ end
 function VirtualKeyboard:texPage(on)
     local page = on and self.has_tex_keys and math.max(1, math.min(tonumber(on) or 1, self._tex_pages or 1)) or nil
     if page and page ~= self.tex_page then self._tex_rows = self._tex_page_of(page) end
-    self.tex_page = page
+    self.tex_page, self.reach_page = page, nil
     self.KEYS = self.tex_page and self._tex_rows or self._plain_keys
     self:initLayer(self.tex_page and 3 or 2)
     self:_refresh(false)

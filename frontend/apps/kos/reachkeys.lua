@@ -7,7 +7,7 @@ of them, the least important go first (arrows first), and the rest wait behind a
 Spare room is not wasted: the space bar grows into it, and the caller may offer extra keys
 (symbols) that fill it.
 
-    ReachKeys.plan(area, keys, opts) -> { size, box = {x, y, w, h} of all squares, keys = { {id, x, y, w, h} }, dropped = {id...} }
+    ReachKeys.plan(area, keys, opts) -> { page, pages, size, box = {x, y, w, h} of all squares, keys = { {id, x, y, w, h} }, dropped = {id...} }
 
 area   { kind = "rect", x, y, w, h } | { kind = "circle", cx, cy, r }
        | { kind = "polygon", points = { {x, y}, ... } }   (screen pixels)
@@ -18,6 +18,9 @@ keys   in the layout's own (optimised) order: { id, group = "essential"|"letter"
 opts   min_px (smallest key side, default 7 mm at 160 dpi), max_px (largest), gap (px between keys),
        count (room for this many keys although fewer are asked for: all pages of a keyboard then have the
        same squares, and a key that is on several pages stays where it is),
+       page (1): when not all keys find room, the others are on further pages. The essential keys and "more", the key that
+       turns the page, stand in the same places on each, so the finger that went there also comes back; what a further page
+       holds lies in the corner of the hand (masih 2027-01-01), in the order of the layout.
        anchor {x, y} (where the thumb rests: the most comfortable spot; default the area's centre)
 
 Placement: the space bar first takes up to 3 cells in a row if there is spare room; then the
@@ -155,7 +158,21 @@ function ReachKeys.plan(area, keys, opts)
     end)
     local dropped = {}
     local room = #cells
-    if #order > room then
+    local page, pages, essentials = 1, 1, 0
+    for _, o in ipairs(order) do if o.k.group == "essential" then essentials = essentials + 1 end end
+    local slots = room - 1 - essentials -- for the other keys of a page
+    if #order > room and slots > 0 then
+        pages = math.ceil((#order - essentials) / slots)
+        page = math.max(1, math.min(opts.page or 1, pages))
+    end
+    if page > 1 then
+        local from, here = essentials + (page - 1) * slots, {}
+        for i, o in ipairs(order) do
+            if i <= essentials or i > from and i <= from + slots then here[#here + 1] = o else dropped[#dropped + 1] = o.k.id end
+        end
+        order = here
+        order[#order + 1] = { k = { id = "more", group = "other", rank = math.huge }, i = math.huge }
+    elseif #order > room then
         local keep = math.max(0, room - 1)
         for i = keep + 1, #order do dropped[#dropped + 1] = order[i].k.id end
         for i = #order, keep + 1, -1 do order[i] = nil end
@@ -165,7 +182,7 @@ function ReachKeys.plan(area, keys, opts)
     local out = {}
     -- spare room is not wasted: the space bar takes up to 3 cells side by side, as near the thumb
     -- as such a run exists (chosen first, so no other key sits in its way)
-    local spare = #cells - #order
+    local spare = page > 1 and 0 or #cells - #order
     local has_space = false
     for _, o in ipairs(order) do if o.k.id == " " then has_space = true end end
     local reserved = {}
@@ -221,6 +238,22 @@ function ReachKeys.plan(area, keys, opts)
         local c = take(1)[1]
         if c then out[#out + 1] = { id = k.id, x = c.x, y = c.y, w = size, h = size } end
     end
+    if page > 1 then
+        local more = table.remove(free) -- where it stands on the first page, which is full
+        out[#out + 1] = { id = "more", x = more.x, y = more.y, w = size, h = size }
+        local hx, hy = area.from_right == false and b.x or b.x + b.w, b.y + b.h
+        local rest, list = {}, {}
+        for i = next_cell, #free do rest[#rest + 1] = free[i] end
+        local function far(c) return (c.x + size / 2 - hx) ^ 2 + (c.y + size / 2 - hy) ^ 2 end
+        table.sort(rest, function(a, c) local fa, fc = far(a), far(c) if fa ~= fc then return fa < fc end return a.x < c.x end)
+        for _, name in ipairs{ "letter", "other" } do
+            for _, k in ipairs(groups[name]) do if k.id ~= "more" then list[#list + 1] = k end end
+        end
+        for i = #rest, #list + 1, -1 do rest[i] = nil end
+        table.sort(rest, function(a, c) if a.y ~= c.y then return a.y < c.y end return a.x < c.x end)
+        for i, k in ipairs(list) do out[#out + 1] = { id = k.id, x = rest[i].x, y = rest[i].y, w = size, h = size } end
+        return { size = size, box = box, keys = out, dropped = dropped, spare = 0, page = page, pages = pages }
+    end
     -- letters: the next most comfortable cells, filled in reading order so the layout's order holds
     local lcells = take(#groups.letter)
     table.sort(lcells, function(a, c) if a.y ~= c.y then return a.y < c.y end return a.x < c.x end)
@@ -232,7 +265,7 @@ function ReachKeys.plan(area, keys, opts)
         local c = take(1)[1]
         if c then out[#out + 1] = { id = k.id, x = c.x, y = c.y, w = size, h = size } end
     end
-    return { size = size, box = box, keys = out, dropped = dropped, spare = #free - next_cell + 1 }
+    return { size = size, box = box, keys = out, dropped = dropped, spare = #free - next_cell + 1, page = page, pages = pages }
 end
 
 return ReachKeys
