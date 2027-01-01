@@ -24,6 +24,13 @@ size_t AMotionEvent_getPointerCount(const void *e) { return 1; }
 int AMotionEvent_getPointerId(const void *e, size_t i) { return 0; }
 float AMotionEvent_getX(const void *e, size_t i) { return (Ev *)e - list; }
 float AMotionEvent_getY(const void *e, size_t i) { return 7; }
+int AMotionEvent_getToolType(const void *e, size_t i) { return 2; }
+size_t AMotionEvent_getHistorySize(const void *e) { return ((Ev *)e)->code; }
+int64_t AMotionEvent_getHistoricalEventTime(const void *e, size_t h) { return ((Ev *)e)->time - 1000000; }
+float AMotionEvent_getHistoricalX(const void *e, size_t i, size_t h) { return 1000 + h; }
+float AMotionEvent_getHistoricalY(const void *e, size_t i, size_t h) { return 7; }
+int AKeyEvent_getMetaState(const void *e) { return 5; }
+int AKeyEvent_getRepeatCount(const void *e) { return 0; }
 int AKeyEvent_getKeyCode(const void *e) { return ((Ev *)e)->code; }
 int AKeyEvent_getAction(const void *e) { return ((Ev *)e)->action; }
 int64_t AKeyEvent_getEventTime(const void *e) { return ((Ev *)e)->time; }

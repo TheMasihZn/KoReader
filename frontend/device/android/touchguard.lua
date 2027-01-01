@@ -15,7 +15,7 @@ local C = ffi.C
 local Guard = { AFTER = 1000, LONG = 3000 } -- ms: when the thread takes over; from when on a piece of work is written down
 
 local SHARED = [[
-typedef struct { int32_t kind, action, count, code; int64_t time; int32_t id[10]; float x[10], y[10]; } UniosTouch;
+typedef struct { int32_t kind, action, count, code; int64_t time; int32_t id[10], tool[10]; float x[10], y[10]; } UniosTouch;
 typedef struct {
     uint64_t lock[16], bell[16];
     int32_t waiting, asleep, stop, n, lost, max;
@@ -47,9 +47,16 @@ size_t AMotionEvent_getPointerCount(const void *);
 int32_t AMotionEvent_getPointerId(const void *, size_t);
 float AMotionEvent_getX(const void *, size_t);
 float AMotionEvent_getY(const void *, size_t);
+int32_t AMotionEvent_getToolType(const void *, size_t);
+size_t AMotionEvent_getHistorySize(const void *);
+int64_t AMotionEvent_getHistoricalEventTime(const void *, size_t);
+float AMotionEvent_getHistoricalX(const void *, size_t, size_t);
+float AMotionEvent_getHistoricalY(const void *, size_t, size_t);
 int32_t AKeyEvent_getKeyCode(const void *);
 int32_t AKeyEvent_getAction(const void *);
 int64_t AKeyEvent_getEventTime(const void *);
+int32_t AKeyEvent_getMetaState(const void *);
+int32_t AKeyEvent_getRepeatCount(const void *);
 int8_t android_app_read_cmd(void *);
 void android_app_pre_exec_cmd(void *, int8_t);
 void android_app_post_exec_cmd(void *, int8_t);
@@ -73,24 +80,33 @@ return function(text)
         S.n = S.n + 1
         return S.list[S.n - 1]
     end
-    local function touch(e)
+    local function put(e, action, h) -- h: one of the points in between, which Android hands over together with a movement
         local r = slot()
-        local action = lib.AMotionEvent_getAction(e)
         if not r then -- full: only where the finger is now
             r = S.list[S.max - 1]
             if action ~= 2 or r.kind ~= 1 or r.action ~= 2 then return end
         end
-        r.kind, r.action, r.time = 1, action, lib.AMotionEvent_getEventTime(e)
+        r.kind, r.action, r.time = 1, action, h and lib.AMotionEvent_getHistoricalEventTime(e, h) or lib.AMotionEvent_getEventTime(e)
         r.count = math.min(10, tonumber(lib.AMotionEvent_getPointerCount(e)))
         for i = 0, r.count - 1 do
-            r.id[i], r.x[i], r.y[i] = lib.AMotionEvent_getPointerId(e, i), lib.AMotionEvent_getX(e, i), lib.AMotionEvent_getY(e, i)
+            r.id[i], r.tool[i] = lib.AMotionEvent_getPointerId(e, i), lib.AMotionEvent_getToolType(e, i)
+            if h then r.x[i], r.y[i] = lib.AMotionEvent_getHistoricalX(e, i, h), lib.AMotionEvent_getHistoricalY(e, i, h)
+            else r.x[i], r.y[i] = lib.AMotionEvent_getX(e, i), lib.AMotionEvent_getY(e, i) end
         end
+    end
+    local function touch(e)
+        local action = lib.AMotionEvent_getAction(e)
+        if action == 2 then for h = 0, tonumber(lib.AMotionEvent_getHistorySize(e)) - 1 do put(e, action, h) end end
+        put(e, action)
     end
     local function key(e)
         local code = lib.AKeyEvent_getKeyCode(e)
         if THEIRS[code] then return 0 end
         local r = slot()
-        if r then r.kind, r.code, r.action, r.time = 2, code, lib.AKeyEvent_getAction(e), lib.AKeyEvent_getEventTime(e) end
+        if r then
+            r.kind, r.code, r.action, r.time = 2, code, lib.AKeyEvent_getAction(e), lib.AKeyEvent_getEventTime(e)
+            r.id[0], r.id[1] = lib.AKeyEvent_getMetaState(e), lib.AKeyEvent_getRepeatCount(e)
+        end
         return 1
     end
     local function serve()
@@ -130,7 +146,7 @@ return function(text)
         C.uniosUnlock(S.lock)
     end
     started = ffi.cast("void *(*)(void *)", function() pcall(run) return nil end)
-    return tostring(tonumber(ffi.cast("uintptr_t", started)))
+    return ("%.0f"):format(tonumber(ffi.cast("uintptr_t", started))) -- tostring keeps 14 digits, an address has up to 15
 end
 ]=]
 
@@ -155,7 +171,12 @@ local function replay(android, wait)
             e[0] = ffi.cast("AInputEvent *", ffi.cast("intptr_t", at))
             return 0
         end,
-        AInputQueue_preDispatchEvent = function() return 0 end,
+        AInputQueue_preDispatchEvent = function(_, e) -- a key that KeyGate would leave to Android is no key for UniOS
+            local r, gate = rec(e), android._keygate
+            if r.kind ~= KEY or not gate then return 0 end
+            local ok, keep = pcall(gate.filter, gate, r.code, r.action, r.id[0], r.id[1])
+            return ok and not keep and 1 or 0
+        end,
         AInputQueue_finishEvent = function() end,
         AInputEvent_getType = function(e) return rec(e).kind == KEY and C.AINPUT_EVENT_TYPE_KEY or C.AINPUT_EVENT_TYPE_MOTION end,
         AMotionEvent_getAction = function(e) return rec(e).action end,
@@ -164,10 +185,17 @@ local function replay(android, wait)
         AMotionEvent_getPointerId = function(e, i) return rec(e).id[i] end,
         AMotionEvent_getX = function(e, i) return rec(e).x[i] end,
         AMotionEvent_getY = function(e, i) return rec(e).y[i] end,
+        AMotionEvent_getToolType = function(e, i) return rec(e).tool[i] end,
+        AMotionEvent_getHistorySize = function() return 0 end, -- the points in between are events of their own here
+        AKeyEvent_getMetaState = function(e) return rec(e).id[0] end,
+        AKeyEvent_getRepeatCount = function(e) return rec(e).id[1] end,
         AKeyEvent_getKeyCode = function(e) return rec(e).code end,
         AKeyEvent_getAction = function(e) return rec(e).action end,
         AKeyEvent_getEventTime = function(e) return rec(e).time end,
-    }, { __index = function(_, k) return lib[k] end })
+    }, { __index = function(_, k) -- a question about an event that is not known here must never reach Android: these events are not its own
+        if type(k) == "string" and k:find("^A%a+Event_get") then return function() return 0 end end
+        return lib[k]
+    end })
     android.glue = {
         android_app_read_cmd = function()
             if not more() then return -1 end

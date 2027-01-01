@@ -1,0 +1,2 @@
+{"answered":[1000,1000,1000,2500,2750,4100],"looks":[["t1","t2","k4"],["c6"],["t3"]],"note":"answers at the guard's next look, every 250 ms"}
+{"answered":[500],"looks":[["t1"]]}
