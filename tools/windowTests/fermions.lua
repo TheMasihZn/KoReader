@@ -82,6 +82,16 @@ local steps = {
     function() law("into the centre", 1) Windows.place(was.a, "float") end,
     function() law("one floats, one does not", 1) Registry:launch(app("bodies")) Registry:launch(app("tasks")) end,
     function() law("five", 2) shot("five") local v = #panes() Windows.minimize(panes()[1]) check(#panes() >= 1, "one put away of " .. v) end,
+    function() for _ = 1, 4 do Registry:launch(app("dice"), { force = true }) end end, -- many: all get narrower before one leaves the screen
+    function()
+        law("many", 2) shot("many")
+        local floats, least = 0, 1e9
+        for _i, w in ipairs(Windows.list) do if w.place == "float" and not w.off then floats = floats + 1 end end
+        for _i, p in ipairs(panes()) do least = math.min(least, p.rect.w, p.rect.h) end
+        log("many:", floats, "windows,", #panes(), "seen, smallest side", least)
+        check(#panes() == floats, "all are seen: " .. #panes() .. " of " .. floats)
+        for _i, w in ipairs({ unpack(Windows.list, #Windows.list - 3) }) do w:close() end
+    end,
     function() law("minimized") for _i, w in ipairs({ unpack(Windows.list) }) do if w.minimized or w.place and not Workspace.instance:isVisible(w) then Windows.raise(w) break end end end,
     function() law("raised") require("apps/reader/readerui"):showReader("/tmp/windowTests/fermions.txt") end,
     function() end,

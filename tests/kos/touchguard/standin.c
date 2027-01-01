@@ -44,3 +44,5 @@ int ANativeWindow_lock(void *w, Win *b, int *r) { b->width = 200; b->height = 10
 int ANativeWindow_unlockAndPost(void *w) { posted++; return 0; }
 int t_posted(void) { int n = posted; posted = 0; return n; }
 uint32_t t_pixel(int x, int y) { return pic[y * 208 + x]; }
+void t_paint(uint32_t c) { for (int i = 0; i < 100 * 208; i++) pic[i] = c; fresh = 0; }
+void t_fresh(void) { fresh = 1; }

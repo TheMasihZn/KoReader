@@ -266,10 +266,16 @@ function LuaSettings:backup(file)
     return directory_updated
 end
 
---- Writes settings to disk.
+--- Writes settings to disk. Second: true when the file holds exactly this already; then nothing is written.
 function LuaSettings:flush()
     if not self.file then return end
     local data = dump(self.data, nil, true) -- first: this takes long, and until it is written there is no file
+    local f = io.open(self.file, "rb") -- reading is fast; writing waits for the storage, each time UniOS is left
+    if f then
+        local there = f:read("*a")
+        f:close()
+        if there == table.concat{ "-- ", self.file, "\nreturn ", data, "\n" } then return self, true end
+    end
     local directory_updated = self:backup()
     util.writeToFile(data, self.file, true, true, directory_updated)
     return self

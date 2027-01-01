@@ -254,14 +254,33 @@ function Style.forgetIcons()
     icon_cache, icon_px = {}, 0
 end
 
+local function keep(key, icon, mass)
+    if icon_px > ICON_CACHE_PX then -- a new screen size makes the old ones useless
+        for _, v in pairs(icon_cache) do v.bb:free() end
+        icon_cache, icon_px = {}, 0
+    end
+    icon.mass = mass
+    icon.dx, icon.dy = require("apps/kos/ui/mass").move(icon.cx, icon.cy, icon.bb:getWidth(), icon.bb:getHeight())
+    icon_cache[key] = icon
+    icon_px = icon_px + icon.bb:getWidth() * icon.bb:getHeight()
+    return icon
+end
+
 --- `keep_colour` may also be a colour of the palette: then the whole icon has it.
 local function loadIcon(file, size, keep_colour)
     local tint = type(keep_colour) == "table" and Style.color(keep_colour)
     local invert = keep_colour and not tint and Style.dark()
     local stamp = file:sub(1, 1) == "/" and require("libs/libkoreader-lfs").attributes(file, "modification") or ""
-    local key = file .. ":" .. stamp .. ":" .. size .. (invert and ":n" or tint and ":" .. table.concat(keep_colour, ",") .. tostring(Style.dark()) or "")
+    local colour = invert and ":n" or tint and ":" .. table.concat(keep_colour, ",") .. tostring(Style.dark()) or ""
+    local key = file .. ":" .. stamp .. ":" .. size .. colour
     local hit = icon_cache[key]
     if hit then return hit end
+    local Mass = require("apps/kos/ui/mass") -- the icon as one point (ui/mass.lua)
+    local IconStore = require("apps/kos/iconstore")
+    local about = require("libs/libkoreader-lfs").attributes(file) or {}
+    local stored = table.concat({ file, about.modification or 0, about.size or 0, size, colour }, "|")
+    hit = IconStore.get(stored)
+    if hit then Mass.know(file .. ":" .. stamp, hit.cx, hit.cy, hit.signs) return keep(key, hit, file .. ":" .. stamp) end
     local RenderImage = require("ui/renderimage")
     local bb, straight
     if file:match("%.svg$") then
@@ -270,8 +289,7 @@ local function loadIcon(file, size, keep_colour)
         bb = RenderImage:renderImageFile(file, false, size, size)
     end
     if not bb then return nil end
-    local Mass = require("apps/kos/ui/mass") -- the icon as one point (ui/mass.lua)
-    local cx, cy = Mass.of(file .. ":" .. stamp, bb)
+    local cx, cy, signs = Mass.all(file .. ":" .. stamp, bb)
     if invert or tint then
         local Blitbuffer = require("ffi/blitbuffer")
         local out = Blitbuffer.new(bb:getWidth(), bb:getHeight(), Blitbuffer.TYPE_BBRGB32)
@@ -287,16 +305,9 @@ local function loadIcon(file, size, keep_colour)
         bb:free()
         bb = out
     end
-    if icon_px > ICON_CACHE_PX then -- a new screen size makes the old ones useless
-        for _, v in pairs(icon_cache) do v.bb:free() end
-        icon_cache, icon_px = {}, 0
-    end
-    hit = { bb = bb, straight = straight }
-    hit.mass = file .. ":" .. stamp
-    hit.dx, hit.dy = Mass.move(cx, cy, bb:getWidth(), bb:getHeight())
-    icon_cache[key] = hit
-    icon_px = icon_px + bb:getWidth() * bb:getHeight()
-    return hit
+    hit = { bb = bb, straight = straight, cx = cx, cy = cy, signs = signs }
+    IconStore.put(stored, hit)
+    return keep(key, hit, file .. ":" .. stamp)
 end
 
 function Style.paintIcon(bb, file, x, y, size, keep_colour)
@@ -752,6 +763,7 @@ end
 --- For one painting of the screen (uimanager.lua, _repaint): the first who asks for the programs collects them, all others get the same list.
 -- The taskbar asks several times and is painted up to three times in a round. true at the beginning, false at the end.
 function Style.hold(on) shared, holds = nil, on end
+function Style.held() return holds end
 
 --- Runs draw(); until it is done, all that asks for the programs gets the same list.
 function Style.withApps(draw)

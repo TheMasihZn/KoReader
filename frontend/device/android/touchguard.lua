@@ -21,14 +21,44 @@ typedef struct {
     int32_t waiting, asleep, stop, n, lost, max;
     int64_t since;
     int32_t on, x, y, w, h, drawn, expect, part, stride, px[14], pw[14];
-    uint32_t *pieces;
+    uint32_t *pieces, *kept;
+    int32_t kept_w, kept_h;
     UniosTouch list[2048];
 } UniosGuard;
 int uniosLock(void *) __asm__("pthread_mutex_lock");
 int uniosUnlock(void *) __asm__("pthread_mutex_unlock");
 int uniosRing(void *) __asm__("pthread_cond_signal");
 int uniosClock(int, int64_t *) __asm__("clock_gettime");
+void *uniosKeep(size_t, size_t) __asm__("calloc");
+void uniosDrop(void *) __asm__("free");
+typedef struct { int32_t width, height, stride, format; uint32_t *bits; uint32_t rest[6]; } UniosWindow;
 ]]
+-- The picture Android shows now, kept when UniOS is left: after that there is a new, empty window, and while UniOS is still busy nobody
+-- else could fill it. Who asks for one pixel gets the rest of the former picture with it. In both states; S.lock is held.
+local KEEP = [==[
+local function keepPicture(S, lib, window)
+    if window == nil then return end
+    local buffer, rect = ffi.new("UniosWindow[1]"), ffi.new("int32_t[4]", 0, 0, 1, 1)
+    if lib.ANativeWindow_lock(window, ffi.cast("void *", buffer), ffi.cast("void *", rect)) < 0 then return end -- each state has names of its own for these
+    local b = buffer[0]
+    if b.format == 1 or b.format == 2 then
+        if rect[2] - rect[0] > 1 then -- nothing was shown in it yet
+            for y = 0, b.height - 1 do ffi.fill(b.bits + y * b.stride, b.width * 4) end
+        else
+            if S.kept ~= nil and (S.kept_w ~= b.width or S.kept_h ~= b.height) then ffi.C.uniosDrop(S.kept) S.kept = nil end
+            if S.kept == nil then S.kept = ffi.cast("uint32_t *", ffi.C.uniosKeep(b.width * b.height, 4)) end
+            if S.kept ~= nil then
+                S.kept_w, S.kept_h = b.width, b.height
+                for y = 0, b.height - 1 do ffi.copy(S.kept + y * b.width, b.bits + y * b.stride, b.width * 4) end
+                if S.on == 1 and S.pieces ~= nil and S.drawn == 1 then -- without the bar
+                    for y = S.y, math.min(S.y + S.h, b.height) - 1 do for x = S.x, math.min(S.x + S.w, b.width) - 1 do S.kept[y * b.width + x] = S.pieces[S.px[11]] end end
+                end
+            end
+        end
+    end
+    lib.ANativeWindow_unlockAndPost(window)
+end
+]==]
 local TOUCH, KEY, COMMAND = 1, 2, 3
 
 -- What runs in the other state. Gets the addresses as text, gives back the address of the thread's function.
@@ -62,10 +92,10 @@ int32_t AKeyEvent_getRepeatCount(const void *);
 int8_t android_app_read_cmd(void *);
 void android_app_pre_exec_cmd(void *, int8_t);
 void android_app_post_exec_cmd(void *, int8_t);
-typedef struct { int32_t width, height, stride, format; uint32_t *bits; uint32_t rest[6]; } UniosWindow;
 int32_t ANativeWindow_lock(void *, UniosWindow *, int32_t *);
 int32_t ANativeWindow_unlockAndPost(void *);
 ]]
+]=] .. KEEP .. [=[
 local C = ffi.C
 -- volume and media keys are Android's while nobody looks
 local THEIRS = { [24] = 1, [25] = 1, [79] = 1, [85] = 1, [86] = 1, [87] = 1, [88] = 1, [89] = 1, [90] = 1, [91] = 1, [126] = 1, [127] = 1, [164] = 1 }
@@ -119,6 +149,7 @@ return function(text)
         while true do -- the window comes or goes, UniOS is left or opened: Android's main thread waits for these
             local c = glue.android_app_read_cmd(app)
             if c == -1 then break end
+            if c == 13 or c == 2 then keepPicture(S, lib, window[0]) end -- UniOS is left, the window goes
             glue.android_app_pre_exec_cmd(app, c)
             glue.android_app_post_exec_cmd(app, c)
             local r = slot()
@@ -153,6 +184,10 @@ return function(text)
             -- Android gives the former picture back only where nothing else is asked for; a new window has none
             local x0, y0, x1, y1 = S.x, S.y, S.x + S.w, S.y + S.h
             if rect[0] < x0 or rect[1] < y0 or rect[2] > x1 or rect[3] > y1 then x0, y0, x1, y1 = 0, 0, b.width, b.height end
+            if y1 - y0 > S.h and S.kept ~= nil and S.kept_w == b.width and S.kept_h == b.height then
+                for y = 0, b.height - 1 do ffi.copy(b.bits + y * b.stride, S.kept + y * b.width, b.width * 4) end -- as UniOS was left
+                x0, y0, x1, y1 = S.x, S.y, S.x + S.w, S.y + S.h
+            end
             local first = b.bits + y0 * b.stride + x0
             for x = 0, x1 - x0 - 1 do first[x] = back end
             for y = y0 + 1, y1 - 1 do ffi.copy(b.bits + y * b.stride + x0, first, (x1 - x0) * 4) end
@@ -261,7 +296,7 @@ end
 function Guard.install(android, input, framebuffer, libs)
     if S or not android.app then return nil, "already there, or no window" end
     local ok, why = pcall(function()
-        ffi.cdef(SHARED .. [[ int uniosThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); void *uniosKeep(size_t, size_t) __asm__("calloc"); void uniosDrop(void *) __asm__("free"); ]])
+        ffi.cdef(SHARED .. [[ int uniosThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); ]])
         local QCore = require("apps/kos/qcore")
         local other = assert(QCore.inner())
         assert(other:load("return (function() " .. THREAD .. " end)()(...)", "touchguard"))
@@ -342,6 +377,16 @@ function Guard.bar(t)
     end
     C.uniosUnlock(S.lock)
     if t and old ~= nil then C.uniosDrop(old) end
+end
+
+--- UniOS is left: what it shows now is kept for the moment it comes back (the thread does the same when UniOS is busy).
+local keep
+function Guard.keep(app, lib)
+    if not S then return end
+    keep = keep or loadstring("local ffi = require('ffi') " .. KEEP .. " return keepPicture")()
+    C.uniosLock(S.lock)
+    pcall(keep, S, lib, app.window)
+    C.uniosUnlock(S.lock)
 end
 
 --- What is about to start takes about so long, in ms (0: not known). How far it is, 0 to 1, when it knows that itself.

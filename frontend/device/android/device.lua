@@ -250,7 +250,7 @@ function Device:_installTouchGuard(framebuffer)
     if not ok then return logger.warn("TouchGuard:", why) end
     local Workbar = require("device/android/workbar")
     Guard.screen = self.screen
-    Workbar.install(Guard, require("datastorage"):getSettingsDir() .. "/longwork.tsv")
+    Workbar.install(Guard, require("datastorage"):getSettingsDir() .. "/longwork.tsv", function() return android.getScreenWidth(), android.getScreenHeight() end)
     Guard.on_long = function(ms, kept)
         local manager = require("ui/uimanager")
         local top = manager:getTopmostVisibleWidget() or {}
@@ -379,6 +379,7 @@ function Device:init()
         handleMiscEv = function(this, ev)
             logger.dbg("Android application event", ev.code)
             -- UniOS: without a surface nobody sees anything of it, so no picture is made (apps/kos/ui/seen.lua)
+            if ev.code == C.APP_CMD_PAUSE and package.loaded["device/android/touchguard"] then package.loaded["device/android/touchguard"].keep(android.app, android.lib) end
             if ev.code == C.APP_CMD_TERM_WINDOW then require("apps/kos/ui/seen").leave(true)
             elseif ev.code == C.APP_CMD_INIT_WINDOW then require("apps/kos/ui/seen").leave(false) end
             if ev.code == C.APP_CMD_SAVE_STATE then
@@ -595,6 +596,7 @@ end
 
 function Device:UIManagerReady(uimgr)
     UIManager = uimgr
+    UIManager.unseen = function() return android.app.window == nil end -- left: the thread takes the window's end before UniOS hears of it
     -- "device" has finished loading now, so ui/font can load: text size (sp) of apps/kos/scaling.lua
     pcall(function() require("apps/kos/scaling").installFont() end)
     -- In case we were started directly in a split-screen window.
