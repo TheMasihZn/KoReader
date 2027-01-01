@@ -24,6 +24,10 @@ One place for each control, nearest first, and which controls get these places.
    taken at the next start, so nothing moves under the finger.
 5. **How many**: on Home whole rings, at most three, over at most 40 % of the area (an area three times as wide as high: in a row); over a program at most two, on a card of
    their own, for as long as the user needs them. The rest is behind "All".
+   Opened over a page, they lie beside the keyboard, never over a key: of all rectangles free of keys (a split keyboard counts
+   with its middle) the one nearest to the hand that has 6 places, else the one with the most.
+   One set on the screen: while it is open, Home leaves out its own. Settings is always among the controls shown, and for
+   that Home doesn't list it among the programs. Its long press is the one of the program.
 6. **Keyboard**: open on every page. (step `wanted`) Books and the file manager begin without it. The user puts it away, or
    back, per page, and that is remembered. The page ends above it. While no text field is open, a key starts the search.
    A text field brings its own keyboard: it takes the same place in one step and no page is laid out again.
