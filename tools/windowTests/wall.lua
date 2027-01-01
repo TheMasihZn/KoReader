@@ -393,7 +393,11 @@ local steps = {
         local menu = UIManager:getTopmostVisibleWidget()
         menu.item_table[2].callback()
         check(said[#said] == "widgetAdd x.y/.Z\t0", "Android is asked for this one: " .. said[#said])
+        if wall.resting then UIManager:unschedule(wall.resting) end
         WallWidget.event("added", id .. ",300,200")
+        local written = false
+        for _i, task in ipairs(UIManager._task_queue) do written = written or task.action == wall.resting end
+        check(written, "a new sheet is written to the disk by itself")
         local p = wall.sheets[#wall.sheets]
         local s = wall.live[p.id]
         check(p.kind == "widget" and p.widget == id and s and said[#said] == ("widgetOpen %d\t%d\t%d"):format(id, s.w, s.h), "it is a sheet: " .. said[#said])

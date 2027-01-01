@@ -605,6 +605,7 @@ function Wall:_new(o, s, t, c, r)
     self.sheets[#self.sheets + 1] = p
     self:_lay()
     self:_wake(p)
+    self:_rest() -- on the disk after some seconds: Android may end UniOS before anything else is touched
     return p
 end
 
