@@ -130,7 +130,7 @@ return function(text)
         C.uniosUnlock(S.lock)
     end
     started = ffi.cast("void *(*)(void *)", function() pcall(run) return nil end)
-    return tostring(tonumber(ffi.cast("uintptr_t", started)))
+    return ("%.0f"):format(tonumber(ffi.cast("uintptr_t", started))) -- tostring keeps 14 digits, an address has up to 15
 end
 ]=]
 

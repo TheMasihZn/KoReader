@@ -1,0 +1,9 @@
+Answers the system while the program computes, so that a long calculation never makes the system end it.
+
+Why: masih, 2027-01-01: "UniOS ended 3 times with an error ... Input dispatching timed out ... Waited 10000ms for MotionEvent".
+Android ends a program whose touch waits 5 to 10 seconds. UniOS took touches only between two pieces of its own work.
+
+- Kind: code
+- Code: frontend/device/android/touchguard.lua, frontend/device/android/device.lua, frontend/apps/kos/ui/manifold.lua
+- Check: luajit tests/kos/touchguardtest.lua (stand-in for Android in C); tools/windowTests/run.sh busy (longest gap in every program)
+- Switch: an empty file noTouchGuard in UniOS's data folder turns the guard off at the next start

@@ -74,6 +74,9 @@ rawset(android.lib, "ALooper_pollOnce", function() ffi.C.usleep(600000) local c 
 input.waitForEvent(0, 0)
 rawset(android.lib, "ALooper_pollOnce", wait)
 Guard.stop() ffi.C.usleep(400000)
+-- an address has up to 15 digits, Lua's own text of a number 14: on Android the thread began 2 bytes too far and UniOS crashed
+local source = io.open("frontend/device/android/touchguard.lua"):read("*a")
+check(not source:find("tostring%(tonumber%(ffi%.cast") and ("%.0f"):format(0x72bccf0b5018) == "126155253043224", "addresses as exact text")
 os.remove(so)
 print(("touchguard: %d checks, %d failed"):format(n, failed))
 os.exit(failed == 0 and 0 or 1, false)
