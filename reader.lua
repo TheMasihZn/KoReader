@@ -55,6 +55,11 @@ end
 -- UniOS: every file a program writes passes one gate from here on (apps/kos/filegate.lua)
 pcall(function() require("apps/kos/filewatch").install() end)
 
+-- UniOS: Android's launcher leaves the compiler 512 KB, enough for a reader. UniOS fills that within one or two windows; then all compiled
+-- code is thrown away and everything is compiled again, 7 times for opening and closing three programs. With more room: never.
+-- (LuaJIT finds room anywhere by now, the launcher's reserve near its own code is not needed any more.)
+if jit.arch == "arm64" or jit.arch == "x64" then jit.opt.start("sizemcode=2048", "maxmcode=16384", "maxtrace=8000") end
+
 -- Apply the JIT opt tweaks ASAP when the C BB is disabled,
 -- because we want to avoid the jit.flush() from bb:enableCBB,
 -- which only makes the mcode allocation issues worse on Android...
