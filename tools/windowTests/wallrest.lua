@@ -67,7 +67,7 @@ local function plays(what)
             if math.abs(a - b) > 2 then other = other + 1 if other == 1 then log("first other", x, y) end end
         end end
         log(what .. ": pixels other than in a whole painting", other)
-        check(other <= 1000, what .. ": the same picture as a whole painting: " .. other)
+        check(other <= 0.0006 * was:getWidth() * was:getHeight(), what .. ": the same picture as a whole painting: " .. other)
         was:writePNG(OUT .. "/wallrest-" .. what:gsub("%W", "") .. ".png")
         was:free()
     end
