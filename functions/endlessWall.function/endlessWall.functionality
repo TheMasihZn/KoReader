@@ -37,6 +37,8 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     The whole picture stays on the disk and comes back when it is near.
 14. A widget of another Android program is a sheet too: Android draws it out of sight, its picture is mapped, a touch is given back to it. It
     updates itself. Android asks the person once for each.
+    Some widgets first show a screen with questions. Since Android 14 that screen is dropped without a word unless the one who starts it says that
+    it may come (ActivityOptions, background start allowed); without that it fails always once the user ticked "Always allow".
 15. The grid is one dot where four cells meet, on bare ground only. A dot nearer than half a quantum to the next, or a sixth to anything, is left out.
 16. Two fingers lay a lens (softGrid.function, lens) on what lies between them. Middle = the place between the fingers, and it stays between
     them; reach = half their first distance; how much larger = their distance now over the first. No range: it ends where
@@ -77,7 +79,7 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     long press is one setting for everything (200 to 1500 ms).
 31. On a large screen a finger to the left or right brings what is nearest to the middle exactly into it, at least one thing further in that
     direction. It is underlined; a tap where the finger was lifted (within 1.5 quanta) opens it. A tap elsewhere is for what lies there.
-32. 3 seconds after the last touch the arrangement is written to the disk too. A sheet opened above a keyboard is as large as without it.
+32. 3 seconds after the last touch the arrangement is written to the disk too. So is a new sheet, 3 seconds after it came, touched or not. A sheet opened above a keyboard is as large as without it.
 33. A program may bring a list of pages (scenes.json: name, address, drawing). Each is an icon on the table and opens as a sheet of two by two
     cells, drawn by Android's browser out of sight like a widget (14); below 240 pixels a page shows its picture only, on the whole screen its controls
     too, laid out anew at each size. One more icon opens all of them as one square around where one stands, all running; again: all away.
