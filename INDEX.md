@@ -17,7 +17,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/sharedSpaceProtocol.md](doc/sharedSpaceProtocol.md): how devices sync through one shared space
 - [doc/handoff.md](doc/handoff.md): who does what (Claude, Antigravity, Gemini) and what is open
 
-## Plugins and apps (95)
+## Plugins and apps (96)
 
 - **ALM**: [plugins/alm.koplugin](plugins/alm.koplugin) — Ask ALM from the menu, from gestures and from the terminal emulator. A language model answers (the one inside the APK or any OpenAI-compatible server); without one, or with an emp…
 - **Alphabet** (app): [plugins/alphabet.koplugin](plugins/alphabet.koplugin) — Your own alphabet (magic charset): every shape you draw in one stroke is one character. Enrol a character by drawing it three times, like a signature lock, then say what it means:…
@@ -26,6 +26,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Home screen**: [plugins/applauncher.koplugin](plugins/applauncher.koplugin) — A home screen that lists your apps. Any plugin can become an app: see doc/Apps.md.
 - **Auto power save**: [plugins/autosuspend.koplugin](plugins/autosuspend.koplugin) — Puts the device into standby, suspend or power off after specified periods of inactivity.
 - **N bodies** (app): [plugins/bodies.koplugin](plugins/bodies.koplugin) — Three bodies, or up to twelve, that pull each other by gravity. No formula knows their path, so it is walked step by step: the figure of eight, Lagrange's triangle, Burrau's 3-4-5…
+- **Book of UniOS** (app): [plugins/book.koplugin](plugins/book.koplugin) — Everything that was said, everything that happened and every source file, in order. The system is made from it. What happened on this device has a page of its own.
 - **Canvas** (app): [plugins/canvas.koplugin](plugins/canvas.koplugin) — An endless page. Drag to move over it in every direction, hold an empty spot to put a note or an app there, hold an item to move or remove it.
 - **Characters** (app): [plugins/characters.koplugin](plugins/characters.koplugin) — All characters there are, with the symbols of Holy Cart: find them by a word in Persian, English or Italian, copy them into any text, or draw on from them. Hold any icon of UniOS…
 - **Cloud storage**: [plugins/cloudstorage.koplugin](plugins/cloudstorage.koplugin) — Provides access to cloud storage.
@@ -115,7 +116,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (259)
+## kos modules (260)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -141,6 +142,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **azarnava**: [frontend/apps/kos/azarnava.lua](frontend/apps/kos/azarnava.lua) — Azar-Nava (`apps/kos/azarnava.lua`): the assistant's face. A fuse winds from the edges of its window in to a core dot; a spark burns along it toward the core, and when it gets the…
 - **bendkeys**: [frontend/apps/kos/bendkeys.lua](frontend/apps/kos/bendkeys.lua) — Space of the keyboard, bent by hand: the keys go where space takes them.
 - **blueprint**: [frontend/apps/kos/blueprint.lua](frontend/apps/kos/blueprint.lua) — Full screen with a blueprint: every program fills the screen, and its content lies on a drawing board that can be zoomed and moved.
+- **book**: [frontend/apps/kos/book.lua](frontend/apps/kos/book.lua) — The book of UniOS on a device (functions/book.function). The book itself is made by tools/book.py: one line for everything that was said, everything that happened and every source…
 - **brand**: [frontend/apps/kos/brand.lua](frontend/apps/kos/brand.lua) — The name people read. UniOS is built on KOReader, whose texts say "KOReader" in some 200 places and 40 languages. gettext passes every text through here, so all of them say UniOS,…
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
 - **calc**: [frontend/apps/kos/calc.lua](frontend/apps/kos/calc.lua) — Long calculations in a thread of their own, apart from the screen (functions/calcThread.function).
@@ -437,11 +439,12 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (279)
+## Tools and tests (281)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
 - [tools/benchmark.lua](tools/benchmark.lua)
+- [tools/book.py](tools/book.py)
 - [tools/bwIcons.py](tools/bwIcons.py)
 - [tools/characters.py](tools/characters.py)
 - [tools/commandModel/generate.py](tools/commandModel/generate.py)
@@ -612,6 +615,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/bend.lua](tools/windowTests/bend.lua)
 - [tools/windowTests/beside.lua](tools/windowTests/beside.lua)
 - [tools/windowTests/blueprint.lua](tools/windowTests/blueprint.lua)
+- [tools/windowTests/book.lua](tools/windowTests/book.lua)
 - [tools/windowTests/bookAndEditor.lua](tools/windowTests/bookAndEditor.lua)
 - [tools/windowTests/busy.lua](tools/windowTests/busy.lua)
 - [tools/windowTests/characters.lua](tools/windowTests/characters.lua)
