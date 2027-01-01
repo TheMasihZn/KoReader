@@ -136,6 +136,7 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         check(math.abs(x - x0 + X) <= 1.5 and math.abs(y - y0 + Y) <= 1.5 and overlaps() == 0, mode .. ": the key is still under the finger")
         log(("%s: %d frames of rest"):format(mode, frames))
         shot(mode .. "-9-relaxed")
+        kb.bent.reach = nil -- the rest of this test bends the keyboard as tightly as before
         touch{ { 0, x0, y0 } } BendKeys.frame() UIManager:forceRePaint()
         x, y = middle(key("g")) check(math.abs(x - x0) <= 1 and math.abs(y - y0) <= 1, mode .. ": back at the beginning, space is as it was")
         touch{ { 0, x0 - X, y0 - Y } } touch{ { 0, x0 - X, y0 - Y, true } }
