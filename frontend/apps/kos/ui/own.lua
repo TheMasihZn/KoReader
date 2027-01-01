@@ -181,6 +181,7 @@ local function kept(w, list, room)
         if holds(c, list, room) then covers[w] = c return c end
     end
 end
+
 local function filled(byte) return setmetatable({}, { __index = function(t, n) t[n] = byte:rep(n) return t[n] end }) end
 local NOTHING, ALL = filled("\0"), filled("\255") -- so many bytes of a part that nobody has painted, black and white
 

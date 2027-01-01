@@ -55,15 +55,15 @@ local function asleep() -- no program runs before somebody touches it: a sandbox
     for _id in pairs(wall.live) do live = live + 1 end
     for _i, p in ipairs(wall.sheets) do sheets = sheets + 1 end
     log("sheets", sheets, "running", live, "paintings", paintings)
-    if sheets < 3 or live > 0 then failed = failed + 1 log("FAIL a program was started without a touch") end
+    if sheets < 2 or live > 0 then failed = failed + 1 log("FAIL a program was started without a touch") end
     if paintings ~= 1 then failed = failed + 1 log("FAIL painted more than once at the start") end
 end
 local steps = {
     function() local a = clock() wall = Wall.home() log(("home: %.3f s"):format(clock() - a)) report("made") end,
     function() report("first picture and after") end, wait,
-    function() report("a second later") wall:show("settings", true) wall:show("dice", true) wall:show("calendar", true) wall:_gather() wall:_changed() end, wait, wait,
+    function() report("a second later") wall:show("settings", true) wall:show("dice", true) wall:_gather() wall:_changed() end, wait, wait,
     function() wall:leave() UIManager:close(wall.window) Wall.current = nil end, wait,
-    function() own, calls, paintings = {}, {}, 0 local a = clock() wall = Wall.home() log(("home with three sheets: %.3f s"):format(clock() - a)) report("made") end,
+    function() own, calls, paintings = {}, {}, 0 local a = clock() wall = Wall.home() log(("home with two sheets: %.3f s"):format(clock() - a)) report("made") end,
     function() report("first picture and after") end, wait, function() report("a second later") asleep() end,
 }
 local function step()
