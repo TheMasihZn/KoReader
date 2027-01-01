@@ -18,6 +18,10 @@ void AInputQueue_finishEvent(void *, void *, int);
 int8_t android_app_read_cmd(void *); void android_app_pre_exec_cmd(void *, int8_t); void android_app_post_exec_cmd(void *, int8_t);
 int usleep(unsigned); int t_posted(void); uint32_t t_pixel(int, int);
 ]]
+ffi.cdef[[ void t_paint(uint32_t); void t_fresh(void);
+typedef struct ANativeWindow ANativeWindow; typedef struct ARect { int32_t left, top, right, bottom; } ARect; // as the launcher declares them
+typedef struct ANativeWindow_Buffer { int32_t width, height, stride, format; void *bits; uint32_t reserved[6]; } ANativeWindow_Buffer;
+int32_t ANativeWindow_lock(ANativeWindow *, ANativeWindow_Buffer *, ARect *); int32_t ANativeWindow_unlockAndPost(ANativeWindow *); ]]
 local lib = ffi.load(so)
 local room = ffi.new("struct android_app[1]")
 local app = ffi.cast("struct android_app *", room)
@@ -90,6 +94,19 @@ local function at(x) return tonumber(lib.t_pixel(x, 50)) end
 check(at(10) == 111 and at(12) == 103 and at(14) == 112 and at(16) == 113 and at(18) == 102 and at(20) == 101, "Working 2 s / 10 s")
 check(tonumber(lib.t_pixel(20, 57)) == 999 and tonumber(lib.t_pixel(60, 57)) == 114, "about a fifth of the line is filled")
 check(tonumber(lib.t_pixel(0, 0)) == 112, "a new window gets the ground")
+-- left while it is busy: the picture is kept, and a new window shows it again instead of an empty ground
+input.waitForEvent(0, 0) lib.t_posted()
+for i, c in ipairs{ 13, 99 } do -- once by the thread, once by UniOS itself
+    lib.t_paint(4000 + c)
+    if c == 13 then lib.t_command(c) busy(1.6) input.waitForEvent(0, 0) else Guard.keep(app, android.lib) end
+    lib.t_paint(0) lib.t_fresh()
+    busy(1.6)
+    check(tonumber(lib.t_pixel(0, 0)) == 4000 + c and tonumber(lib.t_pixel(199, 99)) == 4000 + c, "the picture is there again " .. i .. ": " .. tonumber(lib.t_pixel(0, 0)))
+    check(at(10) == 111 and tonumber(lib.t_pixel(150, 52)) == 4000 + c, "with the bar in its place " .. i)
+    input.waitForEvent(0, 0)
+end
+drew = {}
+busy(1.2)
 Guard.progress(0.5)
 busy(0.5)
 check(tonumber(lib.t_pixel(58, 57)) == 999 and tonumber(lib.t_pixel(62, 57)) == 114, "who knows its progress says so")

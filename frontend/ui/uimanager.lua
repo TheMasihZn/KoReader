@@ -1665,9 +1665,11 @@ function UIManager:handleInput()
             end
         end
 
-        if self.begins then self.begins("painting") end
-        self:_repaint()
-        self:_spent("painting")
+        if not (self.unseen and self.unseen()) then -- without a window nothing is painted; what is due stays due (set by device/android)
+            if self.begins then self.begins("painting") end
+            self:_repaint()
+            self:_spent("painting")
+        end
         late = self._task_queue_dirty and time.now() - started > self.LOOP_LIMIT
     until not self._task_queue_dirty or late
 

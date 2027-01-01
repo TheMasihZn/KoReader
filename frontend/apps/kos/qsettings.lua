@@ -289,12 +289,12 @@ function QSettings.hook(LuaSettings, data_dir, reader_settings)
         return obj
     end
     LuaSettings.flush = function(self)
-        local r = orig_flush(self)
-        if self.file then
+        local r, same = orig_flush(self)
+        if self.file and not (same and state.snap[self.file]) then
             local ok, err = pcall(record, self.file, self)
             if not ok and state.logger then state.logger.warn("QSettings: record failed", err) end
         end
-        return r
+        return r, same
     end
     if reader_settings and reader_settings.file then
         state.open[reader_settings.file] = reader_settings
