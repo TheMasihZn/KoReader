@@ -1141,6 +1141,7 @@ function UIManager:_checkTasks()
             -- NOTE: Said task's action might modify _task_queue.
             --       To avoid race conditions and catch new upcoming tasks during this call,
             --       we repeatedly check the head of the queue (c.f., #1758).
+            if self.begins then self.begins(task.action) end
             if task.action_in then -- UniOS: it belongs to a window on another system (apps/kos/hostscreen.lua)
                 task.action_in:run(task.action, unpack(task.args, 1, task.args.n))
             else
@@ -1618,6 +1619,7 @@ function UIManager:handleInput()
             end
         end
 
+        if self.begins then self.begins("painting") end
         self:_repaint()
         self:_spent("painting")
         late = self._task_queue_dirty and time.now() - started > self.LOOP_LIMIT
@@ -1678,6 +1680,7 @@ function UIManager:handleInput()
         end
         -- Handle the full batch of events
         for __, ev in ipairs(input_events) do
+            if self.begins then self.begins("touch or key") end
             self:handleInputEvent(ev)
             self:_spent("touch or key")
         end

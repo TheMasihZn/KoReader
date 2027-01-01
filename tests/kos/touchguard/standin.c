@@ -37,3 +37,10 @@ int64_t AKeyEvent_getEventTime(const void *e) { return ((Ev *)e)->time; }
 int8_t android_app_read_cmd(void *a) { int8_t c = -1; pthread_mutex_lock(&q); if (cgot < cput) c = cmds[cgot++]; pthread_mutex_unlock(&q); return c; }
 void android_app_pre_exec_cmd(void *a, int8_t c) {}
 void android_app_post_exec_cmd(void *a, int8_t c) { cdone++; }
+// the window: 200 x 100, every lock gives a picture back only for the asked part when it was shown before
+typedef struct { int32_t width, height, stride, format; uint32_t *bits; uint32_t rest[6]; } Win;
+static uint32_t pic[100 * 208]; static int posted, fresh = 1;
+int ANativeWindow_lock(void *w, Win *b, int *r) { b->width = 200; b->height = 100; b->stride = 208; b->format = 1; b->bits = pic; if (fresh) { r[0] = r[1] = 0; r[2] = 200; r[3] = 100; fresh = 0; } return 0; }
+int ANativeWindow_unlockAndPost(void *w) { posted++; return 0; }
+int t_posted(void) { int n = posted; posted = 0; return n; }
+uint32_t t_pixel(int x, int y) { return pic[y * 208 + x]; }

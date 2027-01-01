@@ -243,6 +243,9 @@ function Device:_installTouchGuard(framebuffer)
     local Guard = require("device/android/touchguard")
     local ok, why = Guard.install(android, require("ffi/input_android"), framebuffer)
     if not ok then return logger.warn("TouchGuard:", why) end
+    local Workbar = require("device/android/workbar")
+    Guard.screen = self.screen
+    Workbar.install(Guard, require("datastorage"):getSettingsDir() .. "/longwork.tsv")
     Guard.on_long = function(ms, kept)
         local manager = require("ui/uimanager")
         local top = manager:getTopmostVisibleWidget() or {}
@@ -250,6 +253,7 @@ function Device:_installTouchGuard(framebuffer)
         local line = ("%s\t%.1f\t%d\t%s\t%s %.1f"):format(os.date("%Y-%m-%d %H:%M:%S"), ms / 1000, kept, tostring(top.name or top.title or top.id):gsub("%s+", " "):sub(1, 60), what, its / 1000)
         logger.warn("UniOS was busy, seconds, touches kept, window, what took longest:", line)
         pcall(function() require("apps/kos/work").long(ms, what) end) -- for the Task manager
+        Workbar.took(what, its)
         local file = io.open(require("datastorage"):getSettingsDir() .. "/longwork.tsv", "a")
         if file then file:write(line, "\n") file:close() end
     end
