@@ -175,6 +175,9 @@ local function kept(w, list, room)
     return c
 end
 
+local function filled(byte) return setmetatable({}, { __index = function(t, n) t[n] = byte:rep(n) return t[n] end }) end
+local NOTHING, ALL = filled("\0"), filled("\255") -- so many bytes of a part that nobody has painted, black and white
+
 --- Asks what lies over the window for its shape. c.free: rectangles where nothing is; c.soft: single places that something shines through.
 local function shape(w, list, room)
     local bb = Screen.bb
@@ -208,29 +211,48 @@ local function shape(w, list, room)
     local function close(row)
         for i = 1, last and #last or 0, 2 do add(x1 + last[i], y1 + since, last[i + 1] - last[i], row - since) end
     end
-    for y = 0, H - 1 do
-        local a, b, runs, from = black + y * W * bytes, data + (y1 + y) * stride + x1 * bytes, {}, nil
-        for x = 0, W - 1 do
+    -- Whole pieces of a row are compared at once, and only a piece with something in it is halved: pixel by pixel in Lua this took 98 % of a
+    -- painting on Android, where the line for spoken text lies over every page (measured 2027-01-01).
+    local a, b, y, runs, from
+    local function part(x, to)
+        local n = (to - x) * bytes
+        if n > 16 then
+            local dark, bright = ffi.string(a + x * bytes, n), ffi.string(b + x * bytes, n)
+            if dark == bright then -- nothing shines through
+                if from then runs[#runs + 1] = from runs[#runs + 1] = x from = nil end
+            elseif dark == NOTHING[n] and bright == ALL[n] then from = from or x
+            else
+                local half = math.floor((x + to) / 2)
+                part(x, half)
+                part(half, to)
+            end
+            return
+        end
+        for i = x, to - 1 do
             local through, shut = true, true
-            for k = x * bytes, x * bytes + colours - 1 do
+            for k = i * bytes, i * bytes + colours - 1 do
                 local d = b[k] - a[k]
                 if d ~= 255 then through = false end
                 if d ~= 0 then shut = false end
             end
-            if through then from = from or x
+            if through then from = from or i
             else
-                if from then runs[#runs + 1] = from runs[#runs + 1] = x from = nil end
+                if from then runs[#runs + 1] = from runs[#runs + 1] = i from = nil end
                 if not shut then
-                    local dot = { x1 + x, y1 + y }
-                    for k = 0, colours - 1 do dot[3 + 2 * k], dot[4 + 2 * k] = a[x * bytes + k], (b[x * bytes + k] - a[x * bytes + k]) / 255 end
+                    local dot = { x1 + i, y1 + y }
+                    for k = 0, colours - 1 do dot[3 + 2 * k], dot[4 + 2 * k] = a[i * bytes + k], (b[i * bytes + k] - a[i * bytes + k]) / 255 end
                     c.soft[#c.soft + 1] = dot
                 end
             end
         end
+    end
+    for row = 0, H - 1 do
+        y, a, b, runs, from = row, black + row * W * bytes, data + (y1 + row) * stride + x1 * bytes, {}, nil
+        if W > 0 then part(0, W) end
         if from then runs[#runs + 1] = from runs[#runs + 1] = W end
         local equal = last and #last == #runs
         for i = 1, equal and #runs or 0 do equal = equal and last[i] == runs[i] end
-        if not equal then close(y) last, since = runs, y end
+        if not equal then close(row) last, since = runs, row end
     end
     close(H)
     covers[w] = c
