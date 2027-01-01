@@ -1,0 +1,1 @@
+{"read_ms":2,"room":true,"steps":[["get","a",20],["get","a",20],["get","b",1],["get","b",1],["get","c",20],["drop","c"],["get","c",20],["clear"],["get","a",20]]}

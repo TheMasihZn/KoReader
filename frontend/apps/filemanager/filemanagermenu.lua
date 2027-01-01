@@ -605,6 +605,7 @@ To:
             {
                 text = _("Clear caches"),
                 callback = function()
+                    if require("apps/kos/winstyle").enabled() then return require("apps/kos/made").ask() end -- UniOS: one button for this
                     UIManager:show(ConfirmBox:new{
                         text = _("Clear the cache folder?"),
                         ok_callback = function()

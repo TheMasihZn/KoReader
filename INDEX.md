@@ -79,7 +79,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **Pendulums** (app): [plugins/pendulums.koplugin](plugins/pendulums.koplugin) — Double, triple and N pendulums swinging together, drawn as LaTeX art with the equations of each frame below. Change the number, lengths, masses, gravity and start angles under Par…
 - **Phase** (app): [plugins/phase.koplugin](plugins/phase.koplugin) — Where the records of UniOS sit between t₀, the first record, and t₋₀, now (the record that has not happened yet). Records count forward t₀, t₁, … and back t₋₁, t₋₂, …, as in progr…
 - **Point and speak** (app): [plugins/pointspeak.koplugin](plugins/pointspeak.koplugin) — Point, say "from here", point again, say "up to here": the text in between is selected, and what you say next is a comment on it. Teach your own sentences by saying them three tim…
-- **Preview**: [plugins/preview.koplugin](plugins/preview.koplugin) — Adds "Preview" to a file's long-press menu: a picture for images and book covers, the first lines for text files. Pictures are made only when you ask, and kept in one small shared…
+- **Preview**: [plugins/preview.koplugin](plugins/preview.koplugin) — Adds "Preview" to a file's long-press menu: a picture for images and book covers, the first lines for text files. Pictures are made only when you ask, and kept as long as there is…
 - **Shell bridge** (app): [plugins/privbridge.koplugin](plugins/privbridge.koplugin) — On-device Android Wireless Debugging pairing and persistent uid-2000 shell bridge (:privbridge). Self-grants WRITE_SECURE_SETTINGS and runs shell-level commands from UniOS Lua.
 - **Profiles**: [plugins/profiles.koplugin](plugins/profiles.koplugin) — This plugin allows combining multiple settings to make switchable 'profiles'.
 - **Q**: [plugins/q.koplugin](plugins/q.koplugin) — One shared folder, <storage>/Q, the same on every device. Publishes what this instance holds and shows which files are identical everywhere (entangled), different (diverged) or st…
@@ -116,7 +116,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (260)
+## kos modules (261)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -254,6 +254,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **livestate**: [frontend/apps/kos/livestate.lua](frontend/apps/kos/livestate.lua) — LiveState: everything said is one append-only stream, and UniOS keeps ONE active state of it.
 - **localmodel**: [frontend/apps/kos/localmodel.lua](frontend/apps/kos/localmodel.lua) — The language model inside this APK (`apps/kos/localmodel.lua`).
 - **lockface**: [frontend/apps/kos/lockface.lua](frontend/apps/kos/lockface.lua) — UniOS's lock screen on a Kindle and other paper screens: the face the user made on the phone (Q/lockScreen, see apps/kos/face.lua) is the sleep picture and stays on the panel whil…
+- **made**: [frontend/apps/kos/made.lua](frontend/apps/kos/made.lua) — What was computed once is kept and only shown afterwards (functions/keptResults.function).
 - **magiccharset**: [frontend/apps/kos/magiccharset.lua](frontend/apps/kos/magiccharset.lua) — magicCharset in Lua: the same personal stroke alphabet as TheMasihZn/magicCharset (Python), line for line, so both read and write one alphabet file (magic.jsonl) and compute the s…
 - **markdown**: [frontend/apps/kos/markdown.lua](frontend/apps/kos/markdown.lua) — Markdown to blocks for the page of UniOS's documentation (apps/kos/docpage.lua). Pure; test: tests/kos/markdowntest.lua.
 - **masterrecord**: [frontend/apps/kos/masterrecord.lua](frontend/apps/kos/masterrecord.lua) — The master record: one line for every file that a program of UniOS makes, changes, moves or deletes (functions/masterRecord.function). Pure Lua; the file system is passed in. Who…
@@ -439,7 +440,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (285)
+## Tools and tests (287)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -665,6 +666,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/loads.lua](tools/windowTests/loads.lua)
 - [tools/windowTests/lock.lua](tools/windowTests/lock.lua)
 - [tools/windowTests/low.lua](tools/windowTests/low.lua)
+- [tools/windowTests/made.lua](tools/windowTests/made.lua)
 - [tools/windowTests/menucost.lua](tools/windowTests/menucost.lua)
 - [tools/windowTests/modelStandIn.py](tools/windowTests/modelStandIn.py)
 - [tools/windowTests/modules.lua](tools/windowTests/modules.lua)
@@ -673,6 +675,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/native.lua](tools/windowTests/native.lua)
 - [tools/windowTests/newkey.lua](tools/windowTests/newkey.lua)
 - [tools/windowTests/once.lua](tools/windowTests/once.lua)
+- [tools/windowTests/onchange.lua](tools/windowTests/onchange.lua)
 - [tools/windowTests/onecopy.lua](tools/windowTests/onecopy.lua)
 - [tools/windowTests/oneset.lua](tools/windowTests/oneset.lua)
 - [tools/windowTests/onlyvisible.lua](tools/windowTests/onlyvisible.lua)

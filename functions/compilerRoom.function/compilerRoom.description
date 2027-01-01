@@ -1,0 +1,9 @@
+The language's compiler gets enough room for everything the whole system runs, so that compiled code is never thrown away.
+
+Why: masih, 2027-01-01: "everything is very slow"; the launcher left 512 KB, and opening three windows threw all compiled code away 7 to 8 times.
+
+- Kind: code
+- Code: reader.lua, frontend/apps/kos/corridorinner.lua
+- Used by: all Lua of UniOS on phones, tablets and computers
+- Uses: nothing
+- Check: count the event "flush" with jit.attach while windows open and close: it has to stay at 0
