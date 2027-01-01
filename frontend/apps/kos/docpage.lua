@@ -19,6 +19,7 @@ local Grid = require("apps/kos/ui/grid")
 local Quantum = require("apps/kos/ui/quantum")
 local SeekBar = require("apps/kos/ui/seekbar")
 local Style = require("apps/kos/winstyle")
+local Seen = require("apps/kos/ui/seen")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local util = require("util")
@@ -323,7 +324,11 @@ function Page:tick()
     if self.closed then return end
     local w = self.window
     -- only what is seen burns
-    if not (self.view and self.view.moving) or w._minimized or w.hidden then
+    if not Seen.now(w) then
+        self.clock:stand()
+        return Seen.wait(w, self.again)
+    end
+    if not (self.view and self.view.moving) then
         self.clock:stand()
         return UIManager:scheduleIn(0.5, self.again)
     end
@@ -376,6 +381,7 @@ function DocPage.open(path, subtitle)
         on_close = function()
             page.closed = true
             UIManager:unschedule(page.again)
+            Seen.forget(page.again)
             UIManager:unschedule(page.painted)
             if page.view then page.view:free() end
         end,

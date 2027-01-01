@@ -80,6 +80,8 @@ function Loading.start(widget, o)
     end
     local function tick()
         if over then return end
+        local Seen = require("apps/kos/ui/seen")
+        if not Seen.now(window) then return Seen.wait(window, tick) end
         t = t + 0.1
         UIManager:setDirty(window, "ui", widget.dimen)
         UIManager:scheduleIn(0.1, tick)
@@ -90,6 +92,7 @@ function Loading.start(widget, o)
         if over then return end
         over = true
         UIManager:unschedule(tick)
+        require("apps/kos/ui/seen").forget(tick)
         widget.paintTo, widget._loading = paint, nil
         if old then old:free() end
         frame:free()

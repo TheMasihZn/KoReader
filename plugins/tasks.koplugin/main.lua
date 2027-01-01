@@ -210,15 +210,14 @@ function App:launchApp()
         end,
         on_close = function(w) if unwatch and w == (window and (window.moved_to or window)) then unwatch() unwatch = nil end if w == (window and (window.moved_to or window)) then window = nil end end,
     }
-    local function again()
-        if not window or (window.moved_to or window).list_closed then return end
+    local Seen = require("apps/kos/ui/seen") -- a window nobody sees asks nothing
+    UIManager:scheduleIn(0.7, Seen.each(EVERY, window, function()
+        if not window then return false end
         reload()
-        UIManager:scheduleIn(EVERY, again)
-    end
-    UIManager:scheduleIn(0.7, again)
+    end))
     unwatch = Work.watch(function()
         local win = window and (window.moved_to or window)
-        if not win or win.list_closed or win._minimized or require("device"):hasEinkScreen() then return end
+        if not win or win.list_closed or not Seen.now(win) or require("device"):hasEinkScreen() then return end
         if not bars:renew() then return reload() end
         UIManager:setDirty(win, function() return "ui", bars.dimen end)
     end)

@@ -378,6 +378,9 @@ function Device:init()
         event_map = event_map,
         handleMiscEv = function(this, ev)
             logger.dbg("Android application event", ev.code)
+            -- UniOS: without a surface nobody sees anything of it, so no picture is made (apps/kos/ui/seen.lua)
+            if ev.code == C.APP_CMD_TERM_WINDOW then require("apps/kos/ui/seen").leave(true)
+            elseif ev.code == C.APP_CMD_INIT_WINDOW then require("apps/kos/ui/seen").leave(false) end
             if ev.code == C.APP_CMD_SAVE_STATE then
                 if not this.device.own_page then UIManager:broadcastEvent(Event:new("FlushSettings")) end
             elseif ev.code == C.APP_CMD_DESTROY then
