@@ -1,0 +1,37 @@
+# Function: touchGuard.function
+
+## Input Contract
+
+A list of events in time: ["touch", ms, number], ["key", ms, code], ["command", ms, code], ["look", ms] (the program looks for
+events), ["busy", ms] (it got its events and starts to compute).
+
+## Output Contract
+
+When each event was answered (ms), and what each look gave the program, in order.
+
+## Execution Behavior
+
+1. The program notes under one lock: waiting, or busy since when.
+2. A second thread sleeps without waking while the program waits; it is rung when work starts, and then looks every 250 ms.
+3. Busy for more than 1000 ms: under the lock it takes every window command (read, before, after) and then every touch and key from the
+   system, tells the system "done", and keeps them in order. Volume and media keys go back to the system untouched.
+4. The program's next look first gets what was kept, kinds in the order they came, through the same reader as always, so that the state of
+   the fingers stays right. Only then it asks the system again.
+5. Places for 2048 events; when full, the last finger movement is replaced by the newest one.
+6. Drawing into the system's window takes the same lock: the window can't go while it is drawn.
+7. The system takes its touch queue away only under its own lock: the thread holds that one too while it reads the queue.
+8. Work over 3000 ms is written to settings/longwork.tsv: time, seconds, events kept, the window in front, the task
+   (file and line), painting or touch that took longest, with its seconds. Never what was typed.
+
+## Rules
+
+No event is lost, doubled or moved before another. The program at rest costs nothing. The guard keeps the program alive, it does not make it quick. Measure every program with busy.lua, also without the compiler (SLOW=1): on a
+phone Lua's compiler can drop out, which makes calculations about 15 times slower.
+
+Equations on a grid (the bending of the endless table): solve them on coarser grids at once (multigrid as the preconditioner of conjugate
+gradients): 20 rounds instead of 600, the same answer.
+
+## Translate
+
+A second thread needs an interpreter of its own in Lua. On newer phones the top byte of an address carries a mark: pass addresses in two halves.
+In Kotlin: take the queue in the main thread and hand the events over by a channel.
