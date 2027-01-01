@@ -7,6 +7,8 @@ local Screen = require("device").screen
 local Loading, StatusLine = require("apps/kos/ui/loading"), require("apps/kos/statusline")
 local InfoMessage = require("ui/widget/infomessage")
 local time = require("ui/time")
+local date, still = os.date, os.time()
+os.date = function(form, t) return date(form, t or still) end -- the clock of the taskbar stands still, or a new minute counts as a change
 local n, f = 0, 0
 local function L(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\n") end
 local function check(ok, what) n = n + 1 if not ok then f = f + 1 L("FAIL", what) end end
@@ -155,12 +157,14 @@ add(0.6, function()
     window = viewer()
 end)
 add(2.5, function()
+    window:setText("One more word", true) -- it is painted and closed before its fire has made a picture
+    UIManager:forceRePaint()
     UIManager:close(window)
     count(true)
 end)
 add(1.5, function()
     count(false)
-    check(pictures == 0, "closed before the end: no fire")
+    check(pictures == 0, "closed before the end: no fire, " .. pictures)
     check(#require("apps/kos/work").of("alm") == 0, "and the model stops")
     -- the cost of a whole page that burns
     local a = require("apps/kos/animator")

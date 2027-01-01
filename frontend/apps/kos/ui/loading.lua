@@ -238,13 +238,21 @@ local function belongs(f, window)
             paint(self, ...)
             for fire in pairs(fires) do if not fire.fresh then fire.p = nil end end
         end
-        local closed = window.onCloseWidget
+    end
+    window._fires[f] = true
+end
+
+-- A closed window ends its fires, also one that has not made its first picture yet.
+local function endsWith(f, window)
+    if not rawget(window, "_burns") then
+        local burns, closed = setmetatable({}, { __mode = "k" }), window.onCloseWidget
+        window._burns = burns
         function window.onCloseWidget(self, ...)
-            for fire in pairs(fires) do fire:leave() end
+            for fire in pairs(burns) do fire:leave() end
             if closed then return closed(self, ...) end
         end
     end
-    window._fires[f] = true
+    window._burns[f] = true
 end
 
 local function now() return require("ui/time").to_s(require("ui/time").now()) end
@@ -277,6 +285,7 @@ function Fire:read(bb, x, y, w, h)
     local Screen = require("device").screen
     self.direct = bb:getWidth() == Screen:getWidth() and bb:getHeight() == Screen:getHeight()
     draw(p, bb, frame())
+    if window and not self.over then endsWith(self, window) end
     if p.n > 0 and window and not self.waiting and not require("device"):hasEinkScreen() then
         self.waiting = true
         require("ui/uimanager"):scheduleIn(1 / Loading.FRAMES, self.tick)
