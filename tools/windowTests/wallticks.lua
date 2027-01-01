@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- Each program alone on the endless table, untouched: how often is it asked, painted, and the whole table painted for it? One line each.
 dofile(DIR .. "/pre.lua")
 local UIManager, Device = require("ui/uimanager"), require("device")

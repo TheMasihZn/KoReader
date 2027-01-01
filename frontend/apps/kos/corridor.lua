@@ -175,6 +175,7 @@ end
 local function pending(s)
     if s.damage or s.ui._refresh_stack[1] or s.ui._refresh_func_stack[1] then return true end
     if not next(s.ui._dirty) then return false end
+    for key in pairs(s.ui._dirty) do if rawget(key, "own") or rawget(key, "workspace") then return true end end -- orders and panes of ui/own.lua, not in the stack
     for i = #s.ui._window_stack, 1, -1 do
         local w = s.ui._window_stack[i].widget
         if s.ui._dirty[w] then return true end
