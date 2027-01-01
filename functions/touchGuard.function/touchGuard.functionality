@@ -51,3 +51,6 @@ Unknown length: the bar only runs. Letters and digits are painted beforehand by 
 program looks for events again (frontend/device/android/workbar.lua, tools/windowTests/workbar.lua).
 Installing the guard and the bar must not load the UI: the device is still loading then, and the UI needs the device. The bar takes hold of
 the UI before the first wait for events, when everything is there. A test on a computer that loads another device file never shows this.
+The pieces of the bar are painted like a small page and go through the same last step as a page (the ground behind it, turned at night); else they
+have the page's raw colours, white on white. When the bar goes, the whole picture is drawn with the window's drawing function as it is at that
+moment, not as it was when the guard was installed: others (the sky) put themselves around it later.

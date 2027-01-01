@@ -32,6 +32,7 @@ local function begins(what)
     guard.expect(ms)
 end
 
+-- ground: the pixel that lies in the page there, as it lies in memory
 local function paint(w, h, ground)
     local BB, Style, _ = require("ffi/blitbuffer"), require("apps/kos/winstyle"), require("gettext")
     local c, size = Style.palette(Style.dark()), 12
@@ -47,12 +48,18 @@ local function paint(w, h, ground)
     stride = stride + 2
     probe.bb:free()
     local bb = BB.new(stride, h, BB.TYPE_BBRGB32)
+    bb:setInverse(require("device").screen.bb:getInverse()) -- a small page: painted like every other
     local p = Style.painter(bb, 0, 0)
-    bb:fill(ground) -- what the line has now: with a sky behind it, no colour of the palette is the right one
+    for y = 0, h - 1 do
+        local row = ffi.cast("uint32_t *", ffi.cast("uint8_t *", bb.data) + y * tonumber(bb.stride))
+        for x = 0, stride - 1 do row[x] = ground end
+    end
     for i, t in ipairs(texts) do p:text(t, px[i], 0, nil, c.text, { size = size, middle = h - math.floor(h / 8) }) end
     p:rect(px[14], 0, 1, h, c.stroke)
     p:rect(px[14] + 1, 0, 1, h, c.accent)
-    if require("device").screen.bb:getInverse() == 1 then bb:invertRect(0, 0, stride, h) end -- what the window shows at night
+    local Sky, page = require("apps/kos/ui/sky"), bb -- and shown like every other: with the ground behind it, turned at night
+    if Sky.active() then bb = Sky.present(page) else bb = BB.new(stride, h, BB.TYPE_BBRGB32) bb:blitFrom(page) end
+    page:free()
     return bb, { w = w, h = h, stride = tonumber(bb.stride) / 4, pieces = bb.data, px = px, pw = pw }
 end
 
@@ -71,7 +78,7 @@ local function place()
     local key = table.concat({ d.x + view.x, d.y + view.y, d.w, h, tostring(Style.dark()), screen.bb:getInverse() }, " ")
     if key == last then return end
     last = key
-    local bb, t = paint(d.w, h, screen.bb:getPixel(d.x, d.y))
+    local bb, t = paint(d.w, h, ffi.cast("uint32_t *", ffi.cast("uint8_t *", screen.bb.data) + d.y * tonumber(screen.bb.stride))[d.x])
     t.x, t.y = d.x + view.x, d.y + view.y
     guard.bar(t)
     bb:free()
