@@ -15,7 +15,11 @@ untouched picture, past the keyboard.
     LensView.toSource(x, y)     the place in the untouched picture under a place on the screen
     LensView.active()           the mapping in use, or nil
 
-Setting keyboard_lens (off by default since 2026-12-30: masih tries a blur instead, apps/kos/keyblur.lua; never both). Setting keyboard_lens_bent (default off): a floating keyboard bends what is
+    LensView.takes(rect)        can what changes there, under the keyboard, be shown without painting the keyboard and other windows again?
+    LensView.take(copy)         does it: copy(clean, x, y) puts the changed pixels into the untouched picture, whose corner is x, y on the screen
+
+Setting keyboard_lens (off by default: masih, 2027-01-01, "where the keyboard has no key it must stay transparent", and the small picture needs
+that very place). On or off, what lies behind the keys is blurred (apps/kos/keyblur.lua). Setting keyboard_lens_bent (default off): a floating keyboard bends what is
 around it, like a lens, instead of showing what it covers straight and small beside it. A window with flows_around = true lays itself out around the
 keyboard and is not bent.
 ]]
@@ -29,6 +33,12 @@ local function uiManager() return require("ui/uimanager") end
 
 function LensView.enabled()
     return G_reader_settings:isTrue("keyboard_lens")
+end
+
+--- The part of the screen whose untouched page is kept, when it fits the keyboard as it stands now, or nil.
+local placeKey
+function LensView.covers(keyboard)
+    return LensView.clean and LensView.map and placeKey(keyboard) == LensView.key and LensView.map.source or nil
 end
 
 function LensView.setEnabled(on)
@@ -126,7 +136,7 @@ local function makeRoomForDialog(keyboard)
 end
 
 -- Where the keyboard is, as one text: another text means the mapping has to be prepared again.
-local function placeKey(keyboard)
+placeKey = function(keyboard)
     local place = require("apps/kos/kbdplace").get()
     local r, g = keyboard.placement_rect, place.gap or {}
     if not (r and place.visible) then return nil end
@@ -194,6 +204,20 @@ local function restore()
     LensView.bent = false
 end
 
+-- Draws the small picture from the untouched one. What was not free stays: the keys, and the own keys between the halves.
+local function draw(bb, glass)
+    local dst, bw = pixels(bb)
+    LensView.plan:draw(dst, (pixels(LensView.clean)), bw)
+    local m, white = LensView.map, require("ffi/blitbuffer").COLOR_WHITE
+    if m.kind ~= "strip" or glass then return end
+    for i = 0, math.ceil(m.n) - 1 do -- beside the narrowing picture: the keyboard's ground, not the page once more
+        local free = m:_free(m.band.y + i + 0.5)[1]
+        local l, r = math.floor(free[1]), math.ceil(free[2])
+        if l > m.band.x then bb:paintRect(m.band.x, m.band.y + i, l - m.band.x, 1, white) end
+        if r < m.band.x + m.band.w then bb:paintRect(r, m.band.y + i, m.band.x + m.band.w - r, 1, white) end
+    end
+end
+
 --- Just before the keyboard paints itself. When the bent picture is still on the screen, only the
 -- keyboard itself is painted again and there is nothing to do.
 function LensView.beforeKeyboard(keyboard, bb)
@@ -201,22 +225,22 @@ function LensView.beforeKeyboard(keyboard, bb)
     if d and keyboard.placement_rect and not keyboard.float_live and require("apps/kos/overlap").touch(keyboard.placement_rect, d) then
         uiManager():nextTick(function() if keyboard.visible then makeRoomForDialog(keyboard) end end)
     end
-    if LensView.bent or not prepare(keyboard, bb) then return end
+    if LensView.bent then
+        if keyboard.glass and not require("apps/kos/bendkeys").pulling(keyboard) then -- the page is seen between the keys: back to it, and the small picture once more
+            restore()
+            draw(bb, true)
+            LensView.bent = true
+        end
+        return
+    end
+    if not prepare(keyboard, bb) then return end
     local s = LensView.map.source
     LensView.clean:blitFrom(bb, 0, 0, s.x, s.y, s.w, s.h)
-    local dst, bw = pixels(bb)
-    LensView.plan:draw(dst, (pixels(LensView.clean)), bw)
-    if LensView.map.kind == "hole" or LensView.map.kind == "gap" and LensView.map.shape then -- what was here is beside the keyboard now, not behind its keys too
+    draw(bb, keyboard.glass)
+    if keyboard.glass then -- what is behind the keys is blurred
+    elseif LensView.map.kind == "hole" or LensView.map.kind == "gap" and LensView.map.shape then -- what was here is beside the keyboard now, not behind its keys too
         local k = LensView.map.shape
         bb:paintRect(k.x, k.y, k.w, k.h, require("ffi/blitbuffer").COLOR_WHITE)
-    elseif LensView.map.kind == "strip" then -- beside the narrowing picture: the keyboard's ground, not the page once more
-        local m, white = LensView.map, require("ffi/blitbuffer").COLOR_WHITE
-        for i = 0, math.ceil(m.n) - 1 do
-            local free = m:_free(m.band.y + i + 0.5)[1]
-            local l, r = math.floor(free[1]), math.ceil(free[2])
-            if l > m.band.x then bb:paintRect(m.band.x, m.band.y + i, l - m.band.x, 1, white) end
-            if r < m.band.x + m.band.w then bb:paintRect(r, m.band.y + i, m.band.x + m.band.w - r, 1, white) end
-        end
     elseif LensView.map.kind == "pair" then
         for _, half in ipairs{ LensView.map.one, LensView.map.two } do
             local k = half.shape
@@ -225,6 +249,33 @@ function LensView.beforeKeyboard(keyboard, bb)
     end
     LensView.bent = true
     uiManager():setDirty(nil, "ui", require("ui/geometry"):new{ x = s.x, y = s.y, w = s.w, h = s.h })
+end
+
+--- Is what the screen shows at `rect` (or a part of it) this small picture, with nothing over the keyboard? Then a window under it that
+-- changed needs no other window to be painted again: `take` is enough.
+function LensView.takes(rect)
+    local map = LensView.bent and LensView.active()
+    local keyboard = map and require("apps/kos/kbdplace").keyboard
+    if not map or keyboard.float_live or placeKey(keyboard) ~= LensView.key then return false end
+    local touch = require("apps/kos/overlap").touch
+    if not touch(rect, map.source) then return false end
+    local stack = uiManager()._window_stack
+    for i = (indexOf(keyboard) or #stack) + 1, #stack do
+        local w = stack[i].widget
+        local d = w.dimen
+        if not w.invisible and (not (d and d.x and d.w and d.h) or d.x == 0 and d.y == 0 or touch(d, map.source) or touch(d, map.bounds)) then return false end
+    end
+    return true
+end
+
+function LensView.take(copy)
+    local s, o = LensView.map.source, LensView.map.bounds
+    copy(LensView.clean, s.x, s.y)
+    local keyboard, bb = require("apps/kos/kbdplace").keyboard, require("device").screen.bb
+    local seen = require("ui/geometry"):new{ x = o.x, y = o.y, w = o.w, h = o.h } -- what has to be refreshed
+    if not keyboard.glass then draw(bb) return seen end
+    keyboard:paintTo(bb, 0, 0) -- it is seen behind and between the keys too
+    return seen:combine(require("ui/geometry"):new{ x = s.x, y = s.y, w = s.w, h = s.h })
 end
 
 ---------------------------------------------------------------- places
@@ -283,6 +334,7 @@ function LensView.install()
 
     local paint = VirtualKeyboard.paintTo
     VirtualKeyboard.paintTo = function(self, bb, ...)
+        if self.glass and require("apps/kos/keyblur").skips(self) then return end -- nothing of it changed
         local ok, err = pcall(LensView.beforeKeyboard, self, bb)
         if not ok then logger.warn("LensView:", err) free() end
         return paint(self, bb, ...)
@@ -301,7 +353,7 @@ function LensView.install()
             if not keyboard or not keyboard.visible then -- closed: leave the untouched picture behind
                 restore()
                 free()
-            elseif paintsBelow(keyboard) or (self._dirty[keyboard] and placeKey(keyboard) ~= LensView.key) then
+            elseif not require("apps/kos/keyblur").stays(keyboard) and paintsBelow(keyboard) or (self._dirty[keyboard] and placeKey(keyboard) ~= LensView.key) then
                 restore()
             end
         end

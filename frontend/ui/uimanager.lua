@@ -1081,9 +1081,11 @@ end
 function UIManager:_windowBeside(keyboard, ges)
     local pos = ges and (ges.start_pos or ges.pos)
     if not pos then return end
-    for _, r in pairs(keyboard.halves_rect or { keyboard.placement_rect or keyboard.dimen }) do
+    if keyboard.glass then
+        if not require("apps/kos/keyblur").passes(keyboard, ges) then return end
+    else for _, r in pairs(keyboard.halves_rect or { keyboard.placement_rect or keyboard.dimen }) do
         if pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h then return end
-    end
+    end end
     for i = #self._window_stack, 1, -1 do
         local widget = self._window_stack[i].widget
         if not widget.toast and not widget.is_keyboard then return widget end

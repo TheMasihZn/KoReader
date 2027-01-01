@@ -14,7 +14,9 @@ picture and never learns of it. Touches, mouse and stick go through the same map
 | a window that says `flows_around = true` | not bent; it lays its text and items out around the keyboard |
 
 The switch is in the keyboard menu, "Show what the keyboard covers" (setting `keyboard_lens`, off by default since 2026-12-30:
-masih wants only a blur behind the keys for now, functions/keyboardBlur.function). The two are never used together.
+only a blur behind the keys, functions/keyboardBlur.function). Since 2027-01-01 the free places are transparent and the keys blurred in
+any case; switched on, the small picture lies over those free places. `LensView.takes(rect)` and `take(copy)`: a window under the keyboard
+that changed is shown without painting any other window.
 
 ## Mapping 1: a bridge into the gap (option `smooth`)
 

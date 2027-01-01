@@ -410,7 +410,7 @@ end
 local function crossfade(r, old, new)
     local BB, ffi = require("ffi/blitbuffer"), require("ffi")
     local mixed, between, out = patch(new, { x = 0, y = 0, w = r.w, h = r.h }), nil, nil
-    local soft = new:getType() == BB.TYPE_BBRGB32 and tonumber(mixed.stride) == r.w * 4
+    local soft = G_reader_settings:nilOrTrue("kos_blur") and new:getType() == BB.TYPE_BBRGB32 and tonumber(mixed.stride) == r.w * 4
     if soft then
         between = ffi.new("uint8_t[?]", r.w * r.h * 4)
         out = patch(new, { x = 0, y = 0, w = r.w, h = r.h })

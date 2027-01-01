@@ -6,11 +6,13 @@ Each example line is a list of steps `[name, arguments …]`.
 
 - `["number", text]`: a strength as typed or as stored in the file.
 - `["sigma", n, dp]`: a strength, and how many pixels one dp has.
+- `["holes", box, cells]`: half a keyboard and its keys, each `{ x, y, w, h }`.
 
 ## Output Contract
 
 - `number`: the strength, 0 … 100, or false when the text is no number.
 - `sigma`: the standard deviation of the Gaussian blur in pixels.
+- `holes`: the rectangles of the box where no key is, `[x, y, w, h]` each, from top to bottom and left to right.
 
 ## Execution Behavior
 
@@ -20,7 +22,8 @@ Each example line is a list of steps `[name, arguments …]`.
    keys are drawn on it without paper. Edges are mirrored, so nothing outside the area bleeds in and nothing gets dark.
 4. A wide blur is worked out on squares of 2, 4 or 8 pixels put together and drawn smoothly back: three running means with
    fractional width. The cost hardly depends on the strength. A narrow one (under 2.5 pixels) uses the weights directly.
-5. Halves are blurred each on its own; a round touch area gives the first and last pixel of every row.
+5. Each half is blurred at once, so that no seam shows between two keys; then `holes` are put back as they were: the page itself is
+   seen there. `holes`: cut the box at every upper and lower edge of a key; in each strip what no key covers is a hole.
 6. A pressed key turns light and dark round and gets a thin line. What is below is not drawn again for that.
 7. When only the text beside the keyboard changes, the keyboard stays as it is. When something under it changes, all is drawn
    again from below: a blur is never blurred a second time.
@@ -28,12 +31,23 @@ Each example line is a list of steps `[name, arguments …]`.
    Window.setBackgroundBlurRadius, radius = (sigma - 0.5) / 0.57735, at most 150). If it says it cannot, use the maker's own way
    (Samsung: View.semSetBlurInfo). If there is none, paper with opacity 0.85 · n / 100.
 
+9. A touch that begins in a hole goes to what lies under the keyboard, and stays with it until the finger is lifted, also over a key.
+   One that begins on a key stays with the keyboard. Over another app the window takes touches only at the keys
+   (Android: Insets.touchableRegion), and a view with the blur lies behind each run of keys.
+
 ## Rules
+
+- A key is everything that can be touched: letters, the buttons above them, words that are suggested now, the stick and the button
+  that closes the keyboard. An empty place for a word is none.
+- The setting "Blur" (kos_blur, in Quick settings; "blur" in settings/theme.json for Android and web pages) is on at first. Off: no
+  blur is computed anywhere, and the keys stand on the one plain colour `unmade` (three quarters background, one quarter secondary
+  colour), which says: here something would have been worked out. Web pages lose backdrop-filter and blur classes too.
 
 - No picture of the screen is kept, in memory or in a file, after the frame is drawn.
 - A docked keyboard has nothing behind it and keeps its paper.
 - The strength lies as plain text in settings/keyboard_blur; every window uses the same one and follows a change at once.
-- Never together with keyboardLens (bending or a small copy of what is covered).
+- keyboardLens (a small picture of what is covered) needs the free places, which are transparent otherwise: it is off at first. When it
+  is on, the small picture is drawn first and then the keys are blurred.
 - At 0 % nothing is blurred and the keys stand on the clear picture; they are hard to read over text then.
 
 ## Translate

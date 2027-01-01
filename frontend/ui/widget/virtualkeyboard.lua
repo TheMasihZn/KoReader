@@ -1294,8 +1294,8 @@ function VirtualKeyboard:addKeys()
     local keys_w = math.floor(cols * per_key + 1e-6) * q
     local strip = self:_headerRow((halves and math.floor(cols * per_key / 2) * q + (self.stick_side == "left" and self.stick_w or 0)
         or thumb_plan and self.width - 2 * self.edge or keys_w) - 2 * self.key_padding)
+    if strip and self.glass then require("apps/kos/keyblur").clear(strip) end -- before its pictures are drawn
     local strip_h = strip and math.ceil((strip:getSize().h + self.key_padding) / q) * q or 0
-    if strip and self.glass then require("apps/kos/keyblur").clear(strip) end
     if strip then
         strip = CenterContainer:new{ dimen = Geom:new{ w = strip:getSize().w, h = strip_h - self.key_padding }, strip }
     end
@@ -1323,6 +1323,7 @@ function VirtualKeyboard:addKeys()
         if right_vgroup then
             local high = math.max(1, strip_h - self.key_padding)
             local grip = CenterContainer:new{
+                is_key = true,
                 dimen = Geom:new{ w = Screen:scaleBySize(40), h = high },
                 TextWidget:new{ text = "⠿", face = Font:getFace("cfont", 16), fgcolor = Blitbuffer.COLOR_DARK_GRAY },
             }
@@ -1426,12 +1427,12 @@ function VirtualKeyboard:addKeys()
 
     local keyboard_frame = FrameContainer:new{
         margin = 0,
-        bordersize = self.edge - self.padding,
+        bordersize = self.glass and 0 or self.edge - self.padding, -- glass: nothing is seen where no key is
         -- no line round the keyboard either, except when it floats
         color = self:_paper() == Blitbuffer.COLOR_WHITE and not (KbdPlace and KbdPlace.mode() == "floating") and Blitbuffer.COLOR_WHITE or nil,
         background = not self.glass and self:_paper() or nil,
         radius = 0,
-        padding = self.padding,
+        padding = self.glass and self.edge or self.padding,
         allow_mirroring = false,
         CenterContainer:new{
             dimen = Geom:new{
@@ -1631,8 +1632,8 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
     local function frame(group)
         local gs = group:getSize()
         return FrameContainer:new{
-            margin = 0, bordersize = self.edge - self.padding, background = not self.glass and bg or nil, color = bg, radius = 0,
-            padding = self.padding, allow_mirroring = false,
+            margin = 0, bordersize = self.glass and 0 or self.edge - self.padding, background = not self.glass and bg or nil, color = bg, radius = 0,
+            padding = self.glass and self.edge or self.padding, allow_mirroring = false,
             CenterContainer:new{ dimen = Geom:new{ w = gs.w, h = inner_h }, group },
         }
     end
@@ -1712,7 +1713,7 @@ function VirtualKeyboard:_stickOn() return not self.no_stick and require("apps/k
 
 --- The two for a row above the keys: the button stands nearer to the edge of the screen.
 function VirtualKeyboard:_stickPair(w, h, side)
-    local cap = WidgetContainer:new{ dimen = Geom:new{ w = math.floor(1.5 * w / self.key_q) * self.key_q, h = h } }
+    local cap = WidgetContainer:new{ is_key = true, dimen = Geom:new{ w = math.floor(1.5 * w / self.key_q) * self.key_q, h = h } }
     self:_isStick(cap)
     local close = require("ui/widget/button"):new{ icon = "kos.win.close", icon_width = Screen:scaleBySize(16), icon_height = Screen:scaleBySize(16),
         width = w, height = h - 2 * Size.padding.small, bordersize = 0, padding = Size.padding.small, show_parent = self,
@@ -2662,6 +2663,8 @@ function VirtualKeyboard:_swipeGesture(ges)
 end
 
 function VirtualKeyboard:handleEvent(event)
+    -- where no key is, a touch is for what lies under the keyboard (masih, 2027-01-01)
+    if event.handler == "onGesture" and require("apps/kos/keyblur").passes(self, event.args and event.args[1]) then return false end
     if self.bent and event.handler == "onGesture" and event.args and event.args[1] then event.args[1] = require("apps/kos/bendkeys").near(self, event.args[1]) end
     if event.handler == "onGesture" and self:_stickGesture(event.args and event.args[1]) then return true end
     if event.handler == "onGesture" and self.halves_rect and self:_halfGesture(event.args and event.args[1]) then return true end

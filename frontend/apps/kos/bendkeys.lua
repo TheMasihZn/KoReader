@@ -179,7 +179,7 @@ function BendKeys.rows(group, x, y, w, h)
         for j, k in ipairs(row) do
             if k.row_idx and row._offsets then
                 keys[#keys + 1] = { vk = k, x = left + row._offsets[j].x, y = y + o.y, w = k.width, h = k.height }
-            elseif i == 1 and not row._offsets then
+            elseif i == 1 and not k.row_idx then -- also a row of its own: the grip, the stick and the button over the right half
                 strip = { widget = row, x = left, w = wide }
             end
         end
@@ -560,9 +560,10 @@ local function onKeys(kb, x, y)
     local on = false
     for _i, g in ipairs(kb.key_groups or {}) do
         if g.strip and inside(g.strip.widget.dimen, x, y) then return false end
-        on = on or kb.bent and inside(g.box, x, y)
+        on = on or kb.bent and not kb.glass and inside(g.box, x, y)
         for _j, k in ipairs(g.keys) do on = on or inside(k.vk.dimen, x, y) end
     end
+    if not on and kb.bent and kb.glass then on = BendKeys.nearest(kb.bent.rects, x, y, dp(BendKeys.FINGER) / 2) ~= nil end -- as far as a fingertip reaches
     if not on then return false end
     local stack = UI()._window_stack
     for i = #stack, 1, -1 do
