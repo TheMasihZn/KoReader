@@ -933,6 +933,7 @@ function Wall:snap(p)
     if self.growth then self:_grown() end
     self:_still()
     self.last, self.full, self.hand, self.moving, self.voids, self.outside = p.id, p.id, nil, nil, nil, nil
+    self.plays, self.touched_at = nil, require("ui/time").now()
     self:_wake(p)
     self:_save()
     self:_dirty()
@@ -2420,6 +2421,7 @@ function Wall:_paintFull(bb, x, y)
         local still = {} -- what is empty yet stays as it is while something plays beside it
         for _i, o in ipairs(self.voids or {}) do if self:_plain(s.bb, o.x, o.y, o.w) then still[#still + 1] = o end end
         self.voids = still
+        self:_plays(p, d)
         self:_voidsLater()
     end
     for _i, o in ipairs(self.voids or {}) do self:_paintVoid(bb, x, y, o) end
@@ -2441,6 +2443,26 @@ function Wall:_plain(bb, x0, y0, c)
     return true
 end
 
+--- Does it paint by itself, a second after the last touch or later? All it paints so is one area that stands still (`plays`): no icon of the table
+-- in it, and none is laid out anew for a picture of it; that comes with the next touch (masih, 2027-01-01: nothing changes that nobody touches).
+function Wall:_plays(p, d)
+    local time = require("ui/time")
+    local now = time.now()
+    if now - (self.touched_at or 0) < time.s(1) then return false end
+    local a = self.plays
+    if not a or a.id ~= p.id then a = { id = p.id, x = d.x, y = d.y, x2 = d.x2, y2 = d.y2 } self.plays = a end
+    a.x, a.y, a.x2, a.y2, a.at = min(a.x, d.x), min(a.y, d.y), max(a.x2, d.x2), max(a.y2, d.y2), now
+    local still = {}
+    for _i, o in ipairs(self.voids or {}) do if not self:_played(o) then still[#still + 1] = o end end
+    self.voids = still
+    return true
+end
+
+function Wall:_played(o)
+    local a = self.plays
+    return a and a.id == self.full and o.x < a.x2 and a.x < o.x + o.w and o.y < a.y2 and a.y < o.y + o.h
+end
+
 function Wall:_findVoids()
     local p = self.full and self:sheet(self.full)
     local s = p and self.live[p.id]
@@ -2451,7 +2473,7 @@ function Wall:_findVoids()
     local function plain(x, y) return self:_plain(bb, x, y, c) end
     local taken = {}
     for j = floor(H / q) - 2, 0, -1 do for i = 0, floor(W / q) - 2 do -- from the lower end, where the thumb is
-        if not (taken[j * 1000 + i] or taken[j * 1000 + i + 1] or taken[j * 1000 + 1000 + i] or taken[j * 1000 + 1001 + i]) and plain(i * q, j * q) then
+        if not (taken[j * 1000 + i] or taken[j * 1000 + i + 1] or taken[j * 1000 + 1000 + i] or taken[j * 1000 + 1001 + i]) and not self:_played{ x = i * q, y = j * q, w = c, h = c } and plain(i * q, j * q) then
             squares[#squares + 1] = { x = i * q, y = j * q, w = c, h = c }
             for a = 0, 1 do for b = 0, 1 do taken[(j + b) * 1000 + i + a] = true end end
         end
@@ -2480,12 +2502,29 @@ end
 
 function Wall:_voidsLater()
     if self.voidTimer then return end
+    local time = require("ui/time")
+    local function seen() -- which icon in which place
+        local out = {}
+        for _i, o in ipairs(self.voids or {}) do out[#out + 1] = o.x .. " " .. o.y .. " " .. o.it.name end
+        return table.concat(out, ",")
+    end
     self.voidTimer = function() -- only once it is at rest
         self.voidTimer = nil
         if self.gone or not self.full then return end
+        local a = self.plays
+        if a and a.id == self.full and (self.touched_at or 0) < a.at then
+            local left = 2 - time.to_s(time.now() - a.at)
+            if left > 0 then
+                self.voidTimer = self.voidAgain
+                return UIManager:scheduleIn(left, self.voidTimer)
+            end
+            self.plays = nil -- it came to rest
+        end
+        local was = seen()
         self.voids = self:_findVoids() or {}
-        if self.voids and #self.voids > 0 then self:_dirty() end
+        if seen() ~= was then self:_dirty() end
     end
+    self.voidAgain = self.voidTimer
     UIManager:scheduleIn(0.5, self.voidTimer)
 end
 
@@ -2782,6 +2821,7 @@ end
 function Wall:_gesture(ges)
     local name, now = ges.ges, ges.time or require("ui/time").now()
     local two = self.two
+    self.touched_at = require("ui/time").now()
     if name == "touch" then self.touched = now
     elseif TWO[name] and ges.span and ges.start_span then
         if not two then
