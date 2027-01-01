@@ -98,6 +98,8 @@ local function desktopMenu(fx, fy)
     UIManager:show(dialog)
 end
 
+Desktop.menu = desktopMenu -- also on the endless table
+
 local Window
 local function windowClass()
     if Window then return Window end
