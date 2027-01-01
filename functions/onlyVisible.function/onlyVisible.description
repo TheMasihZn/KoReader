@@ -3,7 +3,7 @@ What is not on the visible screen is not updated. It stands still and goes on wh
 Why: masih, 2027-01-01 (in translation): "If something isn't in our render distance, so isn't in the visible screen, it must not be updated, as a law."
 
 - Kind: code
-- Code: frontend/apps/kos/ui/seen.lua, frontend/apps/kos/ui/own.lua (covered), frontend/ui/uimanager.lua (_repaint), frontend/apps/kos/corridor.lua and corridorown.lua (a UniOS in a window), frontend/apps/kos/wall.lua (_shows, _follow), frontend/device/android/device.lua (no surface)
+- Code: frontend/apps/kos/ui/seen.lua, frontend/apps/kos/ui/own.lua, frontend/ui/uimanager.lua, frontend/apps/kos/corridor.lua, frontend/apps/kos/corridorown.lua, frontend/apps/kos/wall.lua, frontend/device/android/device.lua
 - Used by: every simulation, pages with a fire, the cover of what loads, Azar-Nava, Task manager, Cluster, Live state, Voice notes, Zorin's screen, programs and pages on the endless table
 - Uses: ownUpdates, pictureRate, corridors, endlessWall
-- Check: tools/windowTests/run.sh onlyvisible
+- Check: tools/windowTests/run.sh onlyvisible; the examples: tools/windowTests/run.sh functioncases

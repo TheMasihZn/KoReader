@@ -4,10 +4,15 @@
 
 A window, or a whole screen that lies in a window; the windows of the screen from below to above; whether the system shows UniOS at all.
 
+Examples: a window as large as the screen. `over`: what lies over it, opaque: x, y, width, height, or "all" (as large as the screen, which only its
+shape tells) or "page" (it says that it covers the screen). `put_away`: minimized. `surface` false: Android shows something else.
+
 ## Output Contract
 
 Seen or not seen. While it is not seen, no picture of it is computed or painted and nothing asks again and again. When it is seen again it goes on
 from the state in which it stood still, without the time in between.
+
+Examples: `pictures`: does it go on making pictures meanwhile? `again`: does it make them once all that is gone?
 
 ## Execution Behavior
 

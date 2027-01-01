@@ -5,10 +5,14 @@
 A window that says it has changed (UIManager:setDirty), or a part of it with a function that paints this part (Own.paint). The list of windows from
 below to above, with their places.
 
+Examples: `change` is the part of a window that changed, `over` are opaque things that lie over it, all as x, y, width, height on the screen.
+
 ## Output Contract
 
 The screen looks exactly as if everything had been painted again, and only the changed window was asked to paint. The times each window was painted
 are counted in the test.
+
+Examples: `pixels` is how many pixels of the screen are new, `over` how often what lies over it was painted for that.
 
 ## Execution Behavior
 
