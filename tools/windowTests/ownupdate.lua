@@ -169,11 +169,17 @@ local list = {
             open(unpack(c))
             UIManager:setDirty("all", "ui") run(0.2)
             local before = pixels()
-            os.date = function(f, at) return date(f, (at or os.time()) + 60 * 11) end
+            local now = os.time() + 60 * 11
+            os.date = function(f, at) return date(f, at or now) end -- only what the clock asks: the dates of files stay, and no real minute ends in between
             Taskbar.repaint() run(0.2)
             local own = pixels()
             UIManager:setDirty("all", "ui") UIManager:forceRePaint()
             local moved, d, where = places(before, own), places(own, pixels())
+            if d > 0 then -- both pictures, to be looked at
+                Screen:shot(OUT .. "/ownupdate-all.png")
+                ffi.copy(Screen.bb.data, own, #own)
+                Screen:shot(OUT .. "/ownupdate-own.png")
+            end
             os.date = date
             check(moved > 0, "case " .. j .. ": the clock goes on")
             check(d == 0, "case " .. j .. ": the clock is " .. d .. " bytes other than after painting everything, from " .. tostring(where))
