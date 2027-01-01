@@ -67,8 +67,7 @@ local steps = {
         write(folder .. "/UniOS.md", read(folder .. "/UniOS.md") .. "\nmine\n")
         os.remove(folder .. "/.edition")
         write(folder .. "/dice.md", "x")
-        Docs.install()
-        Docs.open()
+        Docs.open() -- also begins the unpacking
         check(opened and not lfs.attributes(folder .. "/.edition"), "a page that is there opens before the others are unpacked")
         took("while unpacking", "/docs/UniOS.md")
     end,
