@@ -62,4 +62,20 @@ check(K.splitGap(904, 360) == 90, "a phone keeps its width for the keys")
     check(x == 40 and w == 800, "nothing in the way: the whole row")
     local Ring = require("apps/kos/focusring")
     check(#Ring.slots({ x = 0, y = 0, w = 1400, h = 120 }, "right", nil, 120) >= 3, "on a low page the controls stand in a row")
+    -- opened over a page they stand beside the keyboard, never on it
+    local page = { x = 0, y = 0, w = 900, h = 2000 }
+    local function clear(blocks, hand, x, what)
+        local slots = Ring.beside(page, blocks, x, 2000, 160, 8, hand, 6)
+        check(#slots >= 6, what .. ": " .. #slots .. " places")
+        for _, s in ipairs(slots) do for _, b in ipairs(blocks) do
+            check(s.x + 80 <= b.x or b.x + b.w <= s.x - 80 or s.y + 80 <= b.y or b.y + b.h <= s.y - 80, what .. ": beside the keys")
+        end end
+        return slots
+    end
+    check(clear({}, "right", 860, "no keyboard")[1].y > 1900, "without keys at the lower edge")
+    check(clear({ { x = 0, y = 1200, w = 900, h = 800 } }, "right", 860, "docked")[1].y > 1100, "directly above the keys")
+    check(clear({ { x = 0, y = 300, w = 900, h = 800 } }, "left", 40, "floating high")[1].y > 1900, "below a keyboard that floats above")
+    clear({ { x = 0, y = 1500, w = 400, h = 500 }, { x = 500, y = 900, w = 400, h = 500 } }, "right", 860, "apart")
+    check(#Ring.beside(page, { page }, 860, 2000, 160, 8, "right", 6) == 0, "no room at all")
+    check(#Ring.rooms(page, { { x = 0, y = 1200, w = 400, h = 800 } }) == 2, "rooms: above and beside")
 end

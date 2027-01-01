@@ -335,6 +335,7 @@ function LensView.install()
     local paint = VirtualKeyboard.paintTo
     VirtualKeyboard.paintTo = function(self, bb, ...)
         if self.glass and require("apps/kos/keyblur").skips(self) then return end -- nothing of it changed
+        if bb ~= require("device").screen.bb then return paint(self, bb, ...) end -- only its shape is asked for (apps/kos/ui/own.lua)
         local ok, err = pcall(LensView.beforeKeyboard, self, bb)
         if not ok then logger.warn("LensView:", err) free() end
         return paint(self, bb, ...)

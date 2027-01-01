@@ -35,6 +35,12 @@ Pictures a second, and for each picture how many frames are to be computed. The 
 - `advance` gives false when nothing moved; then nothing is painted.
 - Between two pictures there is always time for a finger.
 
+## Power of the UI
+
+masih, 2026-12-31 12:54: the power given to the UI is a setting of the UI. p = 1 to 100 percent of the time (program Size, 100 by default). After a frame that took
+`work` seconds to count and paint while a finger moves things, the next one comes max(1 / hz, 100 work / p) - work later. Used by the keyboard that
+relaxes under a finger.
+
 ## Translate
 
 Translate `rate`, `due` and `mean` and run the examples. In a web page requestAnimationFrame already comes at the screen's rate: count there how many

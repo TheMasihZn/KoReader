@@ -63,6 +63,27 @@ function ThumbShape.smooth(points)
     return out
 end
 
+--- The place that a thumb covers which turned once: everything between its arc and the joint it turned on, as far as that is on the screen.
+-- nil when the line is no arc: a line around a place ends where it began.
+function ThumbShape.swept(points, w, h)
+    local first, last, long = points[1], points[#points], 0
+    for i = 2, #points do long = long + math.sqrt((points[i][1] - points[i - 1][1]) ^ 2 + (points[i][2] - points[i - 1][2]) ^ 2) end
+    if #points < 5 or (first[1] - last[1]) ^ 2 + (first[2] - last[2]) ^ 2 < (long / 2) ^ 2 then return nil end
+    local arc = require("apps/kos/ui/manifold").arc(points)
+    if not arc or arc.r > math.max(w, h) then return nil end
+    for _i, p in ipairs(points) do
+        if math.abs(math.sqrt((p[1] - arc.cx) ^ 2 + (p[2] - arc.cy) ^ 2) - arc.r) > arc.r / 8 then return nil end
+    end
+    local out = {}
+    for i = 0, 24 do
+        local t = arc.from + (arc.to - arc.from) * i / 24
+        out[#out + 1] = { arc.cx + arc.r * math.cos(t), arc.cy + arc.r * math.sin(t) }
+    end
+    for i = 24, 0, -1 do out[#out + 1] = { arc.cx + (out[i + 1][1] - arc.cx) / 24, arc.cy + (out[i + 1][2] - arc.cy) / 24 } end -- round the joint
+    for _i, p in ipairs(out) do p[1], p[2] = math.max(0, math.min(w - 1, p[1])), math.max(0, math.min(h - 1, p[2])) end
+    return out
+end
+
 function ThumbShape.bounds(shape)
     local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
     for _, p in ipairs(shape) do

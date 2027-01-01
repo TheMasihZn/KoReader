@@ -137,7 +137,8 @@ function KeyBlur.cells(keyboard)
     return out
 end
 
-KeyBlur.rects = KeyBlur.cells -- its name in apps/kos/ui/own.lua: what is under these is seen blurred
+--- What is seen blurred, for apps/kos/ui/own.lua: none of it when the setting is off, because one plain colour hides what lies behind it.
+function KeyBlur.rects(keyboard) return KeyBlur.allowed() and KeyBlur.cells(keyboard) or {} end
 
 function KeyBlur.holes(box, cells)
     local edges, out = { box.y, box.y + box.h }, {}
@@ -300,7 +301,7 @@ function KeyBlur.install()
         if self.glass and self.visible then
             if self.bent then require("apps/kos/bendkeys").under(self, bb) end
             glaze(bb, self)
-            if not KeyBlur.allowed() then self.cells_name = cellsName(self) end
+            if not KeyBlur.allowed() and bb == require("device").screen.bb then self.cells_name = cellsName(self) end
         end
         return paint(self, bb, ...)
     end

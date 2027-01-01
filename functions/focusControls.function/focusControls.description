@@ -4,9 +4,10 @@ Why: masih, 2026-12-29: the keyboard is open by default and goes only when the u
 one side; the more global a control, the nearer it is to a point the user chooses, radially, not out of the corner; one
 least distance for all; Back at the lower right; the place of controls follows the hand (right, left, both), apart from the
 direction of the language; what is pressed most lies under the hand; pixels are drawn as late and as rarely as possible.
+2027-01-01: the half circle of settings may not cover the keyboard, it stands beside the hand, and there is only one Settings.
 
 - Kind: code
 - Code: frontend/apps/kos/ui/focus.lua, frontend/apps/kos/focusring.lua, frontend/apps/kos/restkeyboard.lua, frontend/apps/kos/programgrid.lua, frontend/apps/kos/windesktop.lua, frontend/apps/kos/wintaskbar.lua, frontend/apps/kos/kbdplace.lua, frontend/apps/kos/ui/quantum.lua, frontend/ui/dock.lua
 - Used by: Home, the bar, every program (the button with dots in the bar)
 - Settings: kos_hand, kos_focus (each also _wide for the unfolded screen), kos_press_counts, kos_keyboard_open, kos_keyboard_away
-- Check: tools/corridor/focus_test.lua (part of test.lua), tools/windowTests/run.sh focus (DOCK=1: as on Android)
+- Check: tools/corridor/focus_test.lua (part of test.lua), tools/windowTests/run.sh focus and oneset (DOCK=1: as on Android)

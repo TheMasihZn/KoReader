@@ -69,12 +69,28 @@ end
 --- Is the empty page black in memory, not white?
 function Sky.turned(page) return mode(page) == 2 end
 
--- x, y, w, h as they lie in memory
+local alone -- true while Sky.only runs
+
+-- x, y, w, h as they lie in memory. True: lines of the grid came or went, also beside this part
 local function put(out, page, x, y, w, h)
     local ground = gradient(page.w, page.h, screen().night_mode == true)
     kernel.present(out, page, ground, x, y, w, h, mode(page))
     local s = screen()
-    if page == s.bb or page == s.full_bb then require("apps/kos/ui/grid").draw(out, ground, page, { x = x, y = y, w = w, h = h }) end -- behind everything
+    if page ~= s.bb and page ~= s.full_bb then return end
+    local Grid = require("apps/kos/ui/grid")
+    if w < page.w or h < page.h then -- the light of the lines beside the new part: as if there were none, then all of them
+        local hit = not alone
+        for _i, l in ipairs(Grid.now.lines) do
+            local lx, ly, lw, lh = out:getPhysicalRect(l.x, l.y, l.w, l.h)
+            hit = hit or lx < x + w and x < lx + lw and ly < y + h and y < ly + lh
+        end
+        if not hit then return end -- a simulation beside them
+        Grid.clean(function(...)
+            local lx, ly, lw, lh = out:getPhysicalRect(out:getBoundedRect(...))
+            if lw > 0 and lh > 0 then kernel.present(out, page, ground, lx, ly, lw, lh, mode(page)) end
+        end)
+    end
+    return Grid.draw(out, ground, page, { x = x, y = y, w = w, h = h }) -- behind everything
 end
 
 local function buffer(old, page)
@@ -111,7 +127,6 @@ function Sky.pure(bb, x, y, w, h)
     kernel.shade(bb, x, y, w, h, 1)
 end
 
-local alone -- true while Sky.only runs
 
 --- Shows a part of the page at once, for whoever knows that nothing else has changed: a simulation sixty times a second. On a large phone the
 -- whole page costs three times as much as its picture. Everything else goes the usual way, where Android gets the whole page.
@@ -131,7 +146,7 @@ local function wrap(fb)
             local fresh = not shown or shown.w ~= page.w or shown.h ~= page.h
             shown = buffer(shown, page)
             if fresh then put(shown, page, 0, 0, page.w, page.h)
-            else put(shown, page, page:getPhysicalRect(x, y, w, h)) end
+            elseif put(shown, page, page:getPhysicalRect(x, y, w, h)) then x, y, w, h = 0, 0, page:getWidth(), page:getHeight() end
             return render(self, shown, x, y, w, h)
         end
     end

@@ -24,6 +24,13 @@ The examples: `dots` (keys) = where four keys meet; `lens` (keys, width, height,
    drawn within one inset of a letter, nor nearer than 9 dp to another dot. The dots go with the space.
 8. The steps are kept, plain numbers, for each size of the screen and each kind of keyboard. One button on the keyboard takes the last one back, held it takes
    all of them back.
+9. While one finger rests after its pull, the stress goes, one step per picture: every key goes to the mean of its four neighbours, h away. A bell curve stays
+   one then, and only its reach grows: R^2 -> R^2 + h^2 / 2. The key stays under the finger. It ends when the key that is bent most would be bent more
+   again (between finger and edge), when a letter would get too small, or when the finger leaves. A step that moves no pixel paints nothing.
+10. Two fingers that go on closing when no letter can get smaller make the whole keyboard smaller, letters and all, about the middle of its bottom edge (each half
+   about its own): size z = z0 * b / d, b = the fingers' distance, d = their distance when the bend stopped; least: two fingertips, 96 dp, still fit on it.
+   Opened, it first gets as large as it was; the rest of the way is a lens. Undo takes the size back too.
+11. After the last finger left nothing is counted. The picture is there; only the strip above the keys is painted once more, and the page when it gets other room.
 
 ## Rules
 

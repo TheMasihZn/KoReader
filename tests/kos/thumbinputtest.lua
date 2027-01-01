@@ -2,6 +2,15 @@
 -- The drawn thumb area: its shape, the ring around it, what a touch means, the likeness of characters.
 package.path = "frontend/?.lua;" .. package.path
 local S, T, MC = require("apps/kos/thumbshape"), require("apps/kos/thumbtouch"), require("apps/kos/magiccharset")
+do -- the thumb turned once round its joint near the lower right corner: everything between the arc and the joint is its place
+    local W, H, arc, round = 720, 1600, {}, {}
+    for i = 0, 30 do local a = math.pi * (1.02 + 0.44 * i / 30) arc[#arc + 1] = { 700 + 500 * math.cos(a), 1560 + 500 * math.sin(a) + i % 3 } end
+    for i = 0, 40 do local a = 2 * math.pi * i / 40 round[#round + 1] = { 500 + 150 * math.cos(a), 1300 + 180 * math.sin(a) } end
+    local shape = S.smooth(assert(S.swept(arc, W, H), "an arc is a place"))
+    assert(S.contains(shape, 600, 1450) and S.contains(shape, 400, 1300) and not S.contains(shape, 250, 1100), "inside its arc")
+    assert(not S.swept(round, W, H), "a line around a place is taken as it is")
+    assert(not S.swept({ { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 }, { 5, 5 }, { 6, 6 } }, W, H), "a straight line is no arc")
+end
 
 local function lasso(cx, cy, rx, ry, over)
     local p = {}
