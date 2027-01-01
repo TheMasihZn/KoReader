@@ -1,0 +1,11 @@
+true
+false
+true
+[{"phi": 3, "id": "a", "v": 2}, {"phi": 2, "id": "b"}]
+[{"phi": 1, "id": "a", "v": 1}, {"phi": 2, "id": "b"}]
+[{"phi": 3, "id": "b"}]
+[{"phi": 3, "id": "a", "v": 1}]
+[{"id": "said/2026-12-09T19:11Z/Report", "did": "said", "at": "2026-12-09T19:11Z", "by": "masih", "title": "Report", "words": "20:11\n\n> a\n> b", "result": "**Result: Done.** x"}, {"id": "said/2026-12-09T19:11Z/Same day, no time", "did": "said", "at": "2026-12-09T19:11Z", "by": "masih", "title": "Same day, no time", "words": "> c", "result": ""}]
+[{"id": "said/2026-12-22T23:36Z/Drag", "did": "said", "at": "2026-12-22T23:36Z", "by": "masih", "title": "Drag", "words": "22 December, 23:36 UTC\n\n> drag", "result": "**Result:** `dragShape`."}, {"id": "said/2027-01-01T15:54Z/Lyrics", "did": "said", "at": "2027-01-01T15:54Z", "by": "masih", "title": "Lyrics", "words": "> scroll", "result": ""}]
+[{"id": "state/Keys/One", "did": "state", "under": "Keys", "done": true, "text": "One\nmore"}, {"id": "state/Keys/Two", "did": "state", "under": "Keys", "done": "partly", "text": "Two"}, {"id": "state/Keys/Three", "did": "state", "under": "Keys", "done": false, "text": "Three"}]
+["animator", "onlyVisible"]

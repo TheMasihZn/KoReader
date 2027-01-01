@@ -25,7 +25,7 @@ M.PROGRAMS = {
     { "hostwindows" }, { "corridor" }, { "wall" }, { "cluster" },
     { "httpinspector", SWITCH }, -- KOReader's SSH server is not in its Android version, so it is not on this list
     -- made for UniOS
-    { "alm" }, { "alphabet" }, { "animator" }, { "appinstaller" }, { "bodies" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "connect", "it is an app of its own, opened by Android" }, { "debugger" }, { "dice" }, { "docs" },
+    { "alm" }, { "alphabet" }, { "animator" }, { "appinstaller" }, { "bodies" }, { "book" }, { "canvas" }, { "characters" }, { "colabai" }, { "completeness", "it is this program" }, { "connect", "it is an app of its own, opened by Android" }, { "debugger" }, { "dice" }, { "docs" },
     { "dioderectifier" }, { "djai", "it is a screen of Android, looked up there" }, { "energy" }, { "entropy" }, { "errorinbox" }, { "experiments" }, { "focus" }, { "formulas" }, { "frames" }, { "gaze", "it is a screen of Android, looked up there" }, { "gdrive" },
     { "gemma" }, { "handwriting" }, { "icons" }, { "ideoutputs" }, { "jsonview" }, { "keyboardlayout" }, { "laptop", "it is a screen of Android, looked up there" }, { "latexsymbols" }, { "latexview" },
     { "lightlab" }, { "livestate" }, { "lockscreen", "it is a screen of Android, looked up there" }, { "logcat" }, { "models", "it is a screen of Android, looked up there" }, { "masterrecord" }, { "modules" }, { "music" }, { "pendulums" }, { "phase" }, { "plainlist", "it is a screen of Android, looked up there" }, { "pointspeak" }, { "privbridge" }, { "qui" },

@@ -93,7 +93,7 @@ local function edition()
 end
 
 --- Main pages of earlier versions. A page that is still the same as one of these was never touched by its owner.
-local SHIPPED = { ["65e28d522597ccec664e3d61931f2ae4"] = true }
+local SHIPPED = { ["65e28d522597ccec664e3d61931f2ae4"] = true, ["5b4769c00bcb1a91165175320b2d672e"] = true }
 local function owned(path) return not SHIPPED[require("ffi/sha2").md5(read(path) or "")] end
 
 local installing
