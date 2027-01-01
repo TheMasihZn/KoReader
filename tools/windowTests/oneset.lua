@@ -2,6 +2,7 @@
 -- The controls that open beside Back (apps/kos/focusring.lua) lie beside the keyboard in every shape of it and for every
 -- hand, never over its keys, and Home leaves out its own while they are there. DOCK=1: strips as on Android.
 dofile(DIR .. "/pre.lua")
+G_reader_settings:saveSetting("kos_blur", false) -- below, the keyboard is painted once more over itself: glass would show its own keys
 G_reader_settings:saveSetting("kos_keyboard_open", true)
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true)
 local UIManager, Device = require("ui/uimanager"), require("device")
