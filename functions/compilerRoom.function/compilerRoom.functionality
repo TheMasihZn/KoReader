@@ -1,0 +1,36 @@
+# Function: compilerRoom.function
+
+## Input Contract
+
+`room` in bytes, `traces` (how many compiled pieces are allowed), and a list of pieces that run one after another, each with its name and its
+size in bytes. A piece that runs again has the same name.
+
+## Output Contract
+
+`compiled`: how often a piece had to be compiled; `flushes`: how often everything was thrown away.
+
+## Execution Behavior
+
+1. A piece that is there runs at once. One that is not is compiled and takes its bytes.
+2. If its bytes no longer fit, or there are `traces` pieces already, EVERYTHING is thrown away first (so LuaJIT does it), then it is compiled.
+3. Therefore set the room once, as the very first thing of the program: 16 MB in areas of 2 MB, 8,000 traces. It is an upper bound, not a
+   reservation: only what is compiled takes memory.
+
+## Rules
+
+Code that must be stoppable from outside, such as the program in a sandbox, runs interpreted: compiled loops never call the hook that ends it.
+Only on processors whose compiler places code anywhere (arm64, x64); elsewhere the launcher's setting stays.
+
+## Translate
+
+A language compiled beforehand needs nothing of this. One that compiles while running has the same bound under another name (Java:
+ReservedCodeCacheSize, JavaScript engines: code space). Ask for the number of "flushes" first; change the bound only if it isn't 0.
+
+## What to expect
+
+Measured on a computer, six actions (three windows open and close), third round: 530 to 549 ms with 512 KB, 347 to 402 ms with 16 MB,
+compiled pieces 3,000 and 336. On a phone it is not measured yet.
+
+## How it was found
+
+A bound that is too small doesn't show as an error, only as slowness that returns each time. Count the flushes.
