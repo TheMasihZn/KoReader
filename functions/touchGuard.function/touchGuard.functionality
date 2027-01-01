@@ -20,7 +20,8 @@ When each event was answered (ms), and what each look gave the program, in order
 5. Places for 2048 events; when full, the last finger movement is replaced by the newest one.
 6. Drawing into the system's window takes the same lock: the window can't go while it is drawn.
 7. The system takes its touch queue away only under its own lock: the thread holds that one too while it reads the queue.
-8. Work over 3000 ms is written to settings/longwork.tsv: time, seconds, events kept, the window in front. Never what was typed.
+8. Work over 3000 ms is written to settings/longwork.tsv: time, seconds, events kept, the window in front, the task
+   (file and line), painting or touch that took longest, with its seconds. Never what was typed.
 
 ## Rules
 

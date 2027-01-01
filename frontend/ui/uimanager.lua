@@ -1105,8 +1105,28 @@ function UIManager:getNextTaskTime()
     end
 end
 
+-- UniOS: what took longest since the last look at touches; the log of long work names it (device/android/device.lua).
+function UIManager:_spent(what)
+    local now = time.now()
+    local took = now - (self._spent_from or now)
+    self._spent_from = now
+    if took > (self._longest or 0) then self._longest, self._longest_what = took, what end
+end
+
+--- Its name and milliseconds; starts again.
+function UIManager:longest()
+    local what, took = self._longest_what, self._longest
+    self._longest, self._longest_what = nil, nil
+    if type(what) == "function" then
+        local d = debug.getinfo(what, "S")
+        what = d.short_src .. ":" .. d.linedefined
+    end
+    return what or "?", time.to_ms(took or 0)
+end
+
 function UIManager:_checkTasks()
     self._now = time.now()
+    self._spent_from = self._now
     local wait_until = nil
 
     -- Tasks due for execution might themselves schedule more tasks (that might also be immediately due for execution ;)).
@@ -1126,6 +1146,7 @@ function UIManager:_checkTasks()
             else
                 task.action(unpack(task.args, 1, task.args.n))
             end
+            self:_spent(task.action)
         else
             -- As the queue is sorted in descending order, it's safe to assume all items are currently future tasks.
             wait_until = task_time
@@ -1598,6 +1619,7 @@ function UIManager:handleInput()
         end
 
         self:_repaint()
+        self:_spent("painting")
         late = self._task_queue_dirty and time.now() - started > self.LOOP_LIMIT
     until not self._task_queue_dirty or late
 
@@ -1647,6 +1669,7 @@ function UIManager:handleInput()
     local input_events = Input:waitEvent(now, deadline)
 
     -- delegate each input event to handler
+    self._spent_from = time.now()
     if input_events then
         -- Dispatch event hooks first, as some plugins (*cough* AutoSuspend *cough*)
         -- rely on it to react properly to the actual event...
@@ -1656,6 +1679,7 @@ function UIManager:handleInput()
         -- Handle the full batch of events
         for __, ev in ipairs(input_events) do
             self:handleInputEvent(ev)
+            self:_spent("touch or key")
         end
     end
 
