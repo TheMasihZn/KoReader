@@ -1,0 +1,9 @@
+Closes what only informs (a card, a message, a short text) at a tap anywhere else; a tap where it was opened brings a new one.
+
+Why: masih, 2027-01-01: when ALM's dialog, or any dialog that only informs, is open and I tap elsewhere on the screen, it has
+to go away, or a new one has to come in its stead if I tap right where it was triggered.
+
+- Kind: code
+- Code: frontend/apps/kos/informative.lua, frontend/ui/uimanager.lua, frontend/apps/kos/wintaskbar.lua, frontend/apps/kos/statusline.lua
+- Used by: almGlance.function, every message that has to be read, short texts
+- Check: luajit tests/kos/informativetest.lua; KO_RUN=<koreader-linux> tools/windowTests/run.sh aside

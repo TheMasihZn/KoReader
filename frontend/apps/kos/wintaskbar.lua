@@ -239,6 +239,17 @@ function Taskbar.onScreen()
     return Taskbar.current ~= nil and G_reader_settings:nilOrTrue("kos_navbar")
 end
 
+--- Does this place lie on the bar that the window `w` shows?
+function Taskbar.at(pos, w)
+    local bar = Taskbar.current
+    local function holds(o)
+        if o == bar or o.bar == bar then return true end
+        for _i, c in ipairs(o) do if type(c) == "table" and holds(c) then return true end end
+        return false
+    end
+    return Taskbar.onScreen() and bar ~= nil and bar.dimen ~= nil and bar.dimen:contains(pos) and w ~= nil and holds(w)
+end
+
 function Taskbar.repaint()
     local UIManager, current = require("ui/uimanager"), Taskbar.current
     local stack = UIManager._window_stack or {}
@@ -416,6 +427,7 @@ local function barClass()
     end
     --- Shows the back button pressed, then acts: one step back, or on a long press straight to the desktop.
     function Bar:pressBack(act)
+        if require("apps/kos/informative").left then return end -- closing it was the step back
         local UIManager = require("ui/uimanager")
         self.back_pressed = true
         if self.host then self.host:refresh() else UIManager:setDirty("all", "ui") end
