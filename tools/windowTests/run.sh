@@ -3,7 +3,7 @@
 # Works UniOS's windows without a screen: functions/windowTests.function says how.
 # docs needs DOCS_ZIP, made by tools/docs.py, and is not in the list either.
 # leave (every program closed in every way) is long and not in the list below: LIMIT=400 LEAVE_PART=1/4 … 4/4, each with its own OUT.
-#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|energy|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|newkey|overkb|searchkb|closekb|dock|entropyFrames|swipekb|keys|quantum|sizeleast|statusline|truth|fileshare|hostwindows|corridor|corridorown|panedirty|ownupdate|wall|wallall|wallover|wallpages|wallfull|emptyroom|cluster|animator|handwriting|once|keyboardBlur|grip|grid|low|simrate|timebar|tray|aside|stick|pages|oneset|onecopy|workbar|keptpicture|tablehome|docs]
+#   [SIZE="1812 2000 320"] KO_RUN=<unpacked koreader-linux release> tools/windowTests/run.sh [bookAndEditor|windows|bar|native|room|closed|lists|chooser|rescale|desktop|controls|keyboardLens|drag|thumb|telegram|point|completeness|motion|music|place|modules|fit|blueprint|iconFont|characters|tasks|energy|lock|voice|alm|audit|kept|drawer|inside|leave|executor|record|ask|pieces|themes|share|loads|words|exit|texkeys|newkey|overkb|searchkb|closekb|dock|entropyFrames|swipekb|keys|quantum|sizeleast|statusline|truth|fileshare|hostwindows|corridor|corridorown|panedirty|ownupdate|wall|wallall|wallover|wallpages|wallfull|emptyroom|cluster|animator|handwriting|once|keyboardBlur|grip|grid|low|simrate|timebar|tray|aside|stick|pages|oneset|onecopy|workbar|keptpicture|tablehome|wallrest|wallfar|wallring|wallticks|wallstart|wallboot|docs]
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$DIR/../.." && pwd)
@@ -39,8 +39,9 @@ DIR, OUT, TAG = "$DIR", "$OUT", "$tag"
 local UIManager = require("ui/uimanager")
 G_reader_settings:saveSetting("kos_update_checked", os.time()) -- no dialog about a new version during the test
 if "$test" ~= "record" then local G = require("apps/kos/filegate") G.verdict = function() return "allow" end G.mayRun = G.verdict end -- no question in the middle of a test
-G_reader_settings:saveSetting("kos_table_home", "$test" == "tablehome") -- the others are about the simple page
+G_reader_settings:saveSetting("kos_table_home", "$test" == "tablehome" or "$test" == "wallboot") -- the others are about the simple page
 if os.getenv("PADDING") then G_reader_settings:saveSetting("kos_padding", tonumber(os.getenv("PADDING"))) end -- the global padding, 0 to 3
+do local early = loadfile(DIR .. "/$test.early.lua") if early then early() end end -- what has to be there before UniOS starts
 UIManager:scheduleIn(4, function()
     local ok, err = xpcall(function() dofile(DIR .. "/$test.lua") end, debug.traceback)
     if not ok then io.stderr:write("DRIVE FAIL ", tostring(err), "\n") UIManager:quit(1) end

@@ -101,10 +101,18 @@ function Wall:init()
     self:_lay()
     if self.over then self:_gather() self:_lay() end
     Wall.current = self
+    local asleep = {}
     for _i, p in ipairs(self.sheets) do
         if p.kind ~= "widget" then self.still[p.id] = self:_read(p) end -- a widget updates itself
-        if not self.still[p.id] and not p.app and not p.page then UIManager:nextTick(function() self:_wake(p) end) end -- one after the other; a program waits for a touch, its icon stands there
+        if not self.still[p.id] and not p.app and not p.page then asleep[#asleep + 1] = p end -- a program waits for a touch, its icon stands there
     end
+    local function next_() -- after the first picture, one at a time, so that a touch comes in between
+        local p = table.remove(asleep, 1)
+        if not p or self.gone then return end
+        if self:sheet(p.id) == p then self:_wake(p) end
+        UIManager:scheduleIn(0.1, next_)
+    end
+    if #asleep > 0 then UIManager:scheduleIn(0.1, next_) end
 end
 
 function Wall:_items()
@@ -290,7 +298,12 @@ function Wall:_lay()
     for _i, o in ipairs(self.corners) do shapes[#shapes + 1] = { cx = o.x, cy = o.y, r = o.r + floor(q * 0.6) } end
     local told = #shapes > 0 and require("json").encode{ shapes, self.W, self.H } or nil
     if told ~= self.told then
-        self.told, self.bend = told, told and WallMap.bend(shapes, self.W, self.H) or nil
+        local file = ("%s/wall/%dx%d.bend"):format(require("datastorage"):getSettingsDir(), self.W, self.H)
+        self.told, self.bend = told, told and WallMap.bend(shapes, self.W, self.H, nil, file) or nil
+        local bend = self.bend
+        if bend and not bend.kept then -- it is there at the next start; not while the table is still being arranged
+            UIManager:scheduleIn(5, function() if self.bend == bend and not self.gone then require("util").makePath(file:match("^(.*)/")) bend.keep(file) end end)
+        end
     end
     self:_look()
 end
@@ -2546,7 +2559,10 @@ function Wall:paintTo(bb, x, y)
     if not self.over then self.measured = nil
     elseif not self.measured then
         self.measured = true
-        UIManager:nextTick(function() self:_measure(true) end)
+        if not self.canvas then -- the first picture, while UniOS starts: painted once, what the processor does is seen at the next touch
+            require("apps/kos/deviceuse").look(self)
+            UIManager:scheduleIn(2.1, function() if not self.gone then require("apps/kos/deviceuse").look(self) end end)
+        else UIManager:nextTick(function() self:_measure(true) end) end
     end
     if not self.canvas or self.canvas:getInverse() ~= bb:getInverse() then
         self:_free()

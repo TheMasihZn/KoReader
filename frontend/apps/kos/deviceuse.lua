@@ -118,7 +118,8 @@ function DeviceUse.paint(p, spot, r, k, icon)
     if icon >= 6 then for i = -2, 2 do for j = -2, 2 do if i * j ~= 4 and i * j ~= -4 then local o = at(i / 2 * 0.98, j / 2 * 0.98) p:rect(math.floor(o[1]), math.floor(o[2]), one, one, c.stroke) end end end end
     local now, past, ends = os.time(), nil, {}
     past = DeviceUse.past(now)
-    local last = past[#past].of
+    local last = {} -- of each the newest that is known: the use of the processor is the difference between two looks, the first look has none
+    for _i, h in ipairs(past) do for id, n in pairs(h.of) do last[id] = n end end
     for _i, id in ipairs(ORDER) do if last[id] then ends[#ends + 1] = { id = id, y = last[id] / 50 - 1 } end end
     -- each curve ends in its icon; one thing in a place: where two shares are the same, their ends bend apart
     local gap = math.min(1.7 / math.max(1, #ends), 1.25 * icon / math.max(1, k * r))

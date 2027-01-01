@@ -153,7 +153,9 @@ local function picture(text)
     WallWidget.colours(w.bb.data, wide * high, w.dark)
     w.gone = nil
     again(w)
-    if w.p.page then WallWidget.follow(w.p, require("apps/kos/wall").sees(w.p)) end
+    if w.p.page then -- also told while something runs inside a sheet: what is in front is asked outside
+        WallWidget.follow(w.p, require("apps/kos/corridor").outside(require("apps/kos/wall").sees, w.p))
+    end
 end
 
 function WallWidget.event(name, text)

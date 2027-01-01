@@ -29,9 +29,15 @@ function Mass.of(key, bb, box)
         local w, h = bb:getWidth(), bb:getHeight()
         local step = math.max(1, math.floor(math.min(w, h) / 200)) -- a large picture is read coarsely
         local nx, ny = math.floor(w / step), math.floor(h / step)
+        local data, wide -- as it lies in memory: every pixel of every icon is read while UniOS starts
+        if bb.data and bb.getType and bb:getType() == require("ffi/blitbuffer").TYPE_BBRGB32 and bb:getRotation() == 0 and bb:getInverse() == 0 then
+            data, wide = require("ffi").cast("ColorRGB32 *", bb.data), tonumber(bb.stride) / 4
+        end
         local cx, cy = require("apps/kos/ui/manifold").centre(nx, ny, function(x, y)
-            local c = bb:getPixel(x * step, y * step)
-            return Mass.ink(c, box)
+            if not data then return Mass.ink(bb:getPixel(x * step, y * step), box) end
+            local c = data[y * step * wide + x * step]
+            local least = math.min(c.r, c.g, c.b)
+            return box and 255 - least or c.alpha * (255 - least) / 255
         end)
         hit = cx and { cx / nx, cy / ny } or { 0.5, 0.5 }
         known[key] = hit

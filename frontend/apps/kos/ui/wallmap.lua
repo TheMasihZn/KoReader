@@ -281,11 +281,47 @@ end
 
 local STEP = 8 -- pixels between the places at which the way is known; between them it is a straight line
 
-function WallMap.bend(shapes, W, H, quick)
+local function first(n) return n > 2 and 0 or 1 end -- X and Y are counted from 0
+
+function WallMap.writeBend(file, key, lists)
+    local ffi, f = require("ffi"), io.open(file .. ".new", "wb")
+    if not f then return end
+    f:write(key, "\n")
+    for n, list in ipairs(lists) do
+        local from = first(n)
+        local d = ffi.new("double[?]", #list - from + 1)
+        for i = from, #list do d[i - from] = list[i] end
+        f:write(#list - from + 1, "\n", ffi.string(d, ffi.sizeof(d)))
+    end
+    return f:close() and os.rename(file .. ".new", file)
+end
+
+function WallMap.readBend(file, key)
+    local f = io.open(file, "rb")
+    if not f then return end
+    local out = f:read("*l") == key and {} or nil
+    for n = 1, out and 4 or 0 do
+        local count, from = tonumber(f:read("*l") or ""), first(n)
+        local data = count and count > 0 and count < 1e7 and f:read(8 * count)
+        if not data or #data < 8 * count then out = nil break end
+        local d, list = require("ffi").cast("const double*", data), {}
+        for i = 0, count - 1 do list[i + from] = d[i] end
+        out[n] = list
+    end
+    f:close()
+    return out
+end
+
+--- `file`: a bend that was kept there (B.keep) is read, when it is the one of these shapes: numbers of 8 bytes, so it is the same to the last bit.
+function WallMap.bend(shapes, W, H, quick, file)
     local Manifold = require("apps/kos/ui/manifold")
     local mesh = Manifold.MESH
+    local key = table.concat({ "bend 1", W, H, tostring(Manifold.STIFF) }, " ") -- another number when the calculation below becomes another one
+    for _i, k in ipairs(shapes) do for _j, n in ipairs{ "x", "y", "w", "h", "cx", "cy", "r" } do key = key .. (k[n] and (" %s%.17g"):format(n, k[n]) or "") end end
+    local kept = file and not quick and WallMap.readBend(file, key)
     Manifold.MESH = quick and 32 or 80
-    local ok, map = pcall(Manifold.soft, shapes, { x = 0, y = 0, w = W, h = H })
+    local ok, map = true, kept and Manifold.known(shapes, { x = 0, y = 0, w = W, h = H }, kept[1], kept[2])
+    if not map then kept = nil ok, map = pcall(Manifold.soft, shapes, { x = 0, y = 0, w = W, h = H }) end
     Manifold.MESH = mesh
     if not ok then error(map, 0) end
     local step = quick and 2 * STEP or STEP
@@ -313,14 +349,16 @@ function WallMap.bend(shapes, W, H, quick)
 
     local nx, ny = ceil(W / step), ceil(H / step)
     local X, Y = {}, {}
-    for j = 0, ny do
+    if kept and #kept[3] == (nx + 1) * (ny + 1) - 1 then X, Y = kept[3], kept[4] else kept = nil end
+    for j = 0, kept and -1 or ny do
         local x, y = 0, j * H / ny
         for i = 0, nx do
             x, y = back(i * W / nx, j * H / ny, x, y)
             X[j * (nx + 1) + i], Y[j * (nx + 1) + i] = x, y
         end
     end
-    local B = { map = map, W = W, H = H }
+    local B = { map = map, W = W, H = H, kept = kept and true }
+    function B.keep(to) if not quick then return WallMap.writeBend(to, key, { map.u, map.v, X, Y }) end end
     function B.toSource(x, y)
         local u, v = map:_at(max(0, min(W, x)), max(0, min(H, y)))
         return u, v

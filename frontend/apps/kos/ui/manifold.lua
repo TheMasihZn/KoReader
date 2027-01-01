@@ -485,6 +485,16 @@ function Manifold.soft(shapes, screen, from, mesh)
         u = u, v = v, nx = nx, ny = ny, hx = hx, hy = hy }, Soft)
 end
 
+--- The sheet of Manifold.soft whose places u, v are known already (kept by WallMap.bend); nil when they are of another mesh.
+function Manifold.known(shapes, screen, u, v)
+    local nx = Manifold.MESH + 1
+    local hx = screen.w / (nx - 1)
+    local ny = math.floor(screen.h / hx + 0.5) + 1
+    if #u ~= nx * ny or #v ~= nx * ny then return end
+    return setmetatable({ frame = 0, left = 0, kind = "soft", bounds = screen, source = screen, shapes = shapes, u = u, v = v,
+        nx = nx, ny = ny, hx = hx, hy = screen.h / (ny - 1) }, Soft)
+end
+
 --- n frames: in each, every place goes to the mean of its four neighbours, weighted with the stiffness between them (every second place, then
 -- the others); a shape that is held nowhere goes as one body to where the pulls on it balance. It never ends by itself: self.left, in pixels, is
 -- the most that is still to go. Stress walks through the screen, so 5 sigma (left = 5.7e-7 of the screen) needs about 1.85 (max nx, ny)^2 frames.
