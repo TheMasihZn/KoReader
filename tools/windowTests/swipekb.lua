@@ -55,8 +55,25 @@ local steps = {
             if os.getenv("SHOT") then local bb = Screen.bb Screen.bb = page Screen:shot(os.getenv("SHOT")) Screen.bb = bb end
             UIManager:close(pop)
         end
-        log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end,
+    end,
 }
+local KbdPlace = require("apps/kos/kbdplace")
+for _, mode in ipairs{ "floating", "split", "reach", "docked" } do
+    steps[#steps + 1] = function() KbdPlace.setMode(mode) end
+    steps[#steps + 1] = function()
+        local kb = keyboard()
+        check(kb and KbdPlace.mode() == mode, "the keyboard goes to: " .. mode)
+        if not kb then return end
+        kb._wordModel = function() words = (words or 0) + 1 end
+        local was, keys = words or 0, kb:_letterKeys()
+        check(keys.t and keys.e, mode .. " has its letters")
+        if keys.t and keys.e then swipe(keys.t.x, keys.t.y, keys.e.x, keys.e.y) end
+        check((words or 0) > was, "a stroke is taken for a word, keyboard " .. mode)
+        local page = Screen.full_bb or Screen.bb
+        for l, k in pairs(keys) do if k.x < 0 or k.y < 0 or k.x > page:getWidth() or k.y > page:getHeight() then check(false, mode .. ": outside the screen: " .. l) end end
+    end
+end
+steps[#steps + 1] = function() log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end
 local i = 0
 local function step() i = i + 1 local ok, err = xpcall(steps[i], debug.traceback)
     if not ok then log("ERROR", tostring(err)) log(n .. " checks, " .. (failed + 1) .. " failed") UIManager:quit(1) return end
