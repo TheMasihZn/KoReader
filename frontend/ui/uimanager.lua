@@ -1379,7 +1379,39 @@ in which case, nothing is repainted, but the refreshes are still drained and exe
 
 @local Not to be used outside of UIManager!
 --]]
+-- UniOS: is there anything to paint? A window under a full page stays marked until it is seen again; that alone is no reason to go on.
+function UIManager:_nothingToPaint()
+    if self._refresh_func_stack[1] or self._refresh_stack[1] then return false end
+    if not next(self._dirty) then return true end
+    local covered, under = {}, false
+    for i = #self._window_stack, 1, -1 do
+        local widget = self._window_stack[i].widget
+        if under then covered[widget] = true end
+        under = under or widget.covers_fullscreen
+    end
+    for widget in pairs(self._dirty) do if not covered[widget] then return false end end
+    return true
+end
+
+--- UniOS: fn() when UniOS is awake anyway, at most once in so many seconds. It never wakes UniOS: what only has to be looked at now and then
+-- waits for the next thing that happens (a touch, the clock's minute).
+function UIManager:whenAwake(seconds, fn)
+    self._when_awake = self._when_awake or {}
+    table.insert(self._when_awake, { every = time.s(seconds), fn = fn, last = time.now() })
+end
+
+function UIManager:_awake()
+    local now = time.now()
+    for _, o in ipairs(self._when_awake) do
+        if now - o.last >= o.every then
+            o.last = now
+            self:nextTick(o.fn)
+        end
+    end
+end
+
 function UIManager:_repaint()
+    if self:_nothingToPaint() then return end
     local Style = package.loaded["apps/kos/winstyle"]
     if Style then Style.hold(true) end -- the programs are collected once for everything that is painted now
     -- flag in which we will record if we did any repaints at all
@@ -1684,8 +1716,9 @@ function UIManager:handleInput()
     local wait_us = self.INPUT_TIMEOUT
 
     -- If we have any ZMQs registered, ZMQ_TIMEOUT is another upper bound.
-    if self._zeromqs[1] then
-        wait_us = math.min(wait_us or math.huge, self.ZMQ_TIMEOUT)
+    -- UniOS: unless the system wakes us when something arrives for them (device/android/wakefd.lua).
+    for _, zmq in ipairs(self._zeromqs) do
+        if not (zmq.wakes and zmq:wakes()) then wait_us = math.min(wait_us or math.huge, self.ZMQ_TIMEOUT) break end
     end
 
     -- We pass that on as an absolute deadline, not a relative wait time.
@@ -1717,6 +1750,7 @@ function UIManager:handleInput()
 
     -- wait for next batch of events
     local input_events = Input:waitEvent(now, deadline)
+    if self._when_awake then self:_awake() end
 
     -- delegate each input event to handler
     self._spent_from = time.now()
