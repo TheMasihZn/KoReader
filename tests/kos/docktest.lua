@@ -88,6 +88,11 @@ do
                 wants[i] = { x = a.x + math.random(0, a.w - w), y = a.y + math.random(0, a.h - h), w = w, h = h }
             end
             local got = D.settle(a, wants, 2, 180, function(r) return r end)
+            local small = D.settle(a, wants, 2, 260, nil, 200)
+            for i = 1, #wants do
+                check(small[i], "before one leaves, all get narrower")
+                if small[i] then check(small[i].w >= 199 and small[i].h >= 199, "never below the least") for j = 1, i - 1 do check(not over(small[i], small[j]), "small ones side by side") end end
+            end
             local free, seen = true, 0
             for i = 1, #wants do local r = got[i]
                 if r then
