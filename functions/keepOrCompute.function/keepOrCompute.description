@@ -1,0 +1,10 @@
+Decides for each computed thing whether it is kept or computed again: number of uses from which keeping is cheaper, and what goes first when room is short.
+
+Why: masih, 2027-01-01: what was computed once is not computed again while there is room; one button Clear space throws all of it away, since it
+can be made again. Storage and computation lie on one axis and are to be set equal through entropy.
+
+- Kind: work
+- Code: tools/windowTests/keepcost.lua
+- Translations: Python in the project's documents, ram-budget/keep.py
+- Used by: ramBudget.function
+- Check: KO_RUN=<koreader-linux> MORE="1080 2340 450" SIZE="1080 2340 450" tools/windowTests/run.sh keepcost
