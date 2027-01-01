@@ -79,7 +79,7 @@ local function text() return dialog:getInputText() end
 
 local steps = {}
 local function add(fn) steps[#steps + 1] = fn end
-for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
+for mode in (os.getenv("MODES") or "docked split apart floating reach"):gmatch("%a+") do
     local x0, y0, before, picture, typed
     local X, Y = 60 * dp, 90 * dp -- the pull; the keys of two halves put anywhere are small already
     if mode == "apart" then X, Y = X / 3, Y / 3 end
@@ -189,8 +189,9 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         if mode == "docked" then local near, dots = crowded() check(near == 0 and dots > 5, "docked: " .. near .. " pixels of letters too near to one of " .. dots .. " dots") end
         BendKeys.change(BendKeys.undo) UIManager:forceRePaint()
         -- as small as a letter can be read, not smaller
-        local ax, ay = middle(key("a")) local gx, gy = middle(key("g"))
-        pull({ { ax, ay }, { gx, gy } }, { { (ax + gx) / 2 - 1, ay }, { (ax + gx) / 2 + 1, gy } })
+        -- around the middle of a key: between two neighbours space gets tight and no key does
+        local mx, my = middle(key("d")) local far = key("d").dimen.w * 1.5
+        pull({ { mx - far, my }, { mx + far, my } }, { { mx - 1, my }, { mx + 1, my } })
         UIManager:forceRePaint() shot(mode .. "-6-tight")
         local least = 1e9
         for _, r in ipairs(kb.bent.rects) do least = math.min(least, r.w, r.h) end
