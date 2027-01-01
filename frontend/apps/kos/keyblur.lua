@@ -70,18 +70,30 @@ local function usable(bb)
 end
 
 --- The bent or squeezed picture (apps/kos/lensview.lua) and the blur are never used together.
+--- The central setting "Blur" (Quick settings). Off: nobody computes a blur; where one would be, there is one plain colour (Style.unmade).
+function KeyBlur.allowed() return G_reader_settings:nilOrTrue("kos_blur") end
+
 function KeyBlur.on()
     local KbdPlace = require("apps/kos/kbdplace")
     return KbdPlace.overlays() and KbdPlace.slot == nil and not require("apps/kos/lensview").enabled()
-        and G_reader_settings:nilOrTrue("kos_win_look") and usable(require("device").screen.bb) and kernel() and true or false
+        and G_reader_settings:nilOrTrue("kos_win_look") and usable(require("device").screen.bb) and (not KeyBlur.allowed() or kernel()) and true or false
 end
 
 function KeyBlur.paint(bb, r, spans)
-    local run = kernel()
+    local run = not KeyBlur.allowed() or kernel()
     if not run or not usable(bb) then return false end
     local x0, y0 = math.max(0, math.floor(r.x)), math.max(0, math.floor(r.y))
     local x1, y1 = math.min(bb:getWidth(), math.ceil(r.x + r.w)), math.min(bb:getHeight(), math.ceil(r.y + r.h))
     if x1 <= x0 or y1 <= y0 then return false end
+    if run == true then
+        local colour = require("apps/kos/winstyle").unmade()
+        if not spans then bb:paintRectRGB32(x0, y0, x1 - x0, y1 - y0, colour) end
+        for i = 0, spans and y1 - y0 - 1 or -1 do
+            local from, to = math.max(0, spans[2 * i]), math.min(x1 - x0, spans[2 * i + 1])
+            if to > from then bb:paintRectRGB32(x0 + from, y0 + i, to - from, 1, colour) end
+        end
+        return true
+    end
     local dp = require("device").screen:getDPI() / 160
     run(bb, x0, y0, x1 - x0, y1 - y0, KeyBlur.sigma(KeyBlur.strength(), dp), spans)
     return true
@@ -139,7 +151,7 @@ function KeyBlur.renew(stack, dirty, keyboard)
             else for _, k in ipairs(KeyBlur.rects(keyboard)) do under = under or touch(r, k) end end
         end
     end
-    if under then for i = base, at do dirty[stack[i].widget] = true end end
+    if under and KeyBlur.allowed() then for i = base, at do dirty[stack[i].widget] = true end end
     return any and not under
 end
 

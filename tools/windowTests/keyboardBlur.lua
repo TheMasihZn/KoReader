@@ -32,6 +32,7 @@ local f = io.open(OUT .. "/books/blur.txt", "w")
 for i = 1, 300 do f:write("Line " .. i .. " of a long book, with enough words that it wraps at the edge of the page and shows its width.\n") end
 f:close()
 G_reader_settings:saveSetting("keyboard_mode", "split")
+G_reader_settings:saveSetting("keyboard_lens", false) -- the lens is what comes with UniOS: keyboardLens.lua
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
 
 local dialog
@@ -90,10 +91,43 @@ local function look(mode, strength, measure)
 end
 if os.getenv("SHOTS") then for _, s in ipairs{ 0, 10, 25, 50, 75, 100 } do look("split", s) look("floating", s) end end
 look("split", 12.5, true) look("split", 60, true) look("floating", 60, true) look("reach", 60, true)
+local run, runs, kept
 for _, step in ipairs{
+    function() KbdPlace.setMode("split") end,
+    function()
+        run, runs, kept = KeyBlur.run, 0, Screen.bb:copy()
+        KeyBlur.run = function(...) runs = runs + 1 return run(...) end
+        G_reader_settings:saveSetting("kos_blur", false)
+        dialog:setInputText("x")
+        local below, painted = UIManager._window_stack[1].widget, 0
+        for _i, w in ipairs(UIManager._window_stack) do if w.widget.covers_fullscreen then below = w.widget end end
+        local paint = below.paintTo
+        below.paintTo = function(...) painted = painted + 1 return paint(...) end
+        UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+        painted = 0
+        dialog:addTextToInput("x") UIManager:forceRePaint()
+        UIManager:setDirty(KbdPlace.keyboard, "ui") UIManager:forceRePaint()
+        check(runs == 0, "the setting Blur is off: no blur is computed")
+        check(painted == 0, "and the page under the keyboard is not painted for it")
+        below.paintTo = nil
+        shot("off")
+        local r, colour = KeyBlur.rects(KbdPlace.keyboard)[1], require("apps/kos/winstyle").unmade()
+        local plain, all = 0, 0
+        for y = r.y + 2, r.y + r.h - 3, 5 do for x = r.x + 2, r.x + r.w - 3, 5 do
+            local p = Screen.bb:getPixel(x, y)
+            all = all + 1
+            if math.abs(p.r - colour.r) < 2 and math.abs(p.g - colour.g) < 2 and math.abs(p.b - colour.b) < 2 then plain = plain + 1 end
+        end end
+        check(plain > all * 0.8, "one plain colour stands behind the keys: " .. plain .. " of " .. all)
+        check(require("apps/kos/theme").json():find('"blur": false', 1, true), "Android and web pages are told")
+        G_reader_settings:saveSetting("kos_blur", true)
+        dialog:setInputText("") UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+        check(runs > 0 and changed(kept) < 400, "on again: the blur is back")
+        KeyBlur.run = run
+    end,
     function() LensView.setEnabled(true) end,
     function()
-        check(not KbdPlace.keyboard.glass and LensView.active(), "the older way can still be switched on, and then the keys have paper")
+        check(not KbdPlace.keyboard.glass and LensView.active(), "the lens can be switched on, and then the keys have paper")
         LensView.setEnabled(false)
     end,
     function()

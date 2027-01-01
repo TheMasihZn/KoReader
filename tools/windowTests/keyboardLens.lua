@@ -31,7 +31,6 @@ local function different(bb, r) -- how many of the pixels of r on the screen are
 end
 os.execute("mkdir -p " .. OUT .. "/books; for i in $(seq 1 400); do echo \"Line $i of a long book, with enough words that it wraps at the edge of the page and shows its width.\"; done > " .. OUT .. "/books/lens.txt")
 G_reader_settings:saveSetting("keyboard_mode", "split")
-G_reader_settings:saveSetting("keyboard_lens", true) -- the blur is what comes with UniOS: keyboardBlur.lua
 G_reader_settings:saveSetting("virtual_keyboard_enabled", true) -- this computer has real keys
 
 local whole, before, dialog, keyboard, got, home
@@ -105,6 +104,23 @@ local steps = {
         UIManager:setDirty("all", "ui")
         UIManager:forceRePaint()
         check(different(held, b) == 0, "painting everything gives the same bent picture")
+        -- one window under it changes: only the small picture follows
+        local painted = 0
+        local paint = keyboard.paintTo
+        keyboard.paintTo = function(...) painted = painted + 1 return paint(...) end
+        local seam = math.ceil(map.n) -- there the picture narrows
+        local half = Geom:new{ x = 0, y = m.y + seam, w = m.x, h = m.h - seam }
+        local keys = grab(half)
+        check(LensView.takes(Geom:new{ x = 0, y = s.y + 10, w = 50, h = 50 }), "what changes under the keyboard can be shown by itself")
+        check(not LensView.takes(Geom:new{ x = 0, y = 0, w = 50, h = 50 }), "what changes above it needs no lens")
+        local was = LensView.clean:copy()
+        local seen = LensView.take(function(clean) clean:invertRect(0, 0, clean:getWidth(), clean:getHeight()) end)
+        check(different(held, b) > m.w * m.h / 2, "the small picture follows")
+        check(different(keys, half) == 0 and painted == 0, "the keys stay as they are, and nothing else is painted")
+        check(seen.x <= m.x and seen.y <= m.y and seen.x + seen.w >= m.x + m.w, "the whole small picture is refreshed")
+        LensView.take(function(clean) clean:blitFrom(was, 0, 0, 0, 0, was:getWidth(), was:getHeight()) end)
+        check(different(held, b) == 0, "and back")
+        was:free() keys:free() keyboard.paintTo = nil
         held:free()
         -- the keyboard gives up its uppermost rows: the page and the small picture are joined there
         local a = LensView.toScreen(s.x + 30, s.y)

@@ -54,7 +54,7 @@ function Style.palette(dark)
     local theme, had = Theme.shown(dark == true), palettes[dark == true]
     if had and had.theme == theme and had.sky == sky then return had.colors end
     local function paint(rgb) return sky and Theme.paint(rgb, theme.middle, dark) or rgb end
-    local c = { accent = paint(theme.primary), opposite = paint(theme.secondary), on = paint(theme.tertiary) }
+    local c = { accent = paint(theme.primary), opposite = paint(theme.secondary), on = paint(theme.tertiary), unmade = paint(Theme.unmade(theme)) }
     for name, rgb in pairs(Style.greys(dark)) do c[name] = rgb end
     palettes[dark == true] = { theme = theme, sky = sky, colors = c }
     return c
@@ -696,6 +696,9 @@ end
 function Style.accent()
     return Style.enabled() and Style.color(Style.palette(Style.dark()).accent) or nil
 end
+
+--- One plain colour for what was not computed: a blur that is switched off (setting kos_blur), a part that is out of date.
+function Style.unmade() return Style.color(Style.palette(Style.dark()).unmade) end
 
 --- Makes the frame of a text field paint itself flat: no frame, only the lower
 -- edge, which is a thick line in the accent colour while the field is the one being typed in.
