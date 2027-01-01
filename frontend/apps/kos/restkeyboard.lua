@@ -48,6 +48,8 @@ local function KbdPlace() return require("apps/kos/kbdplace") end
 local function idOf(page)
     if not page then return nil end
     if page.name == "kos_desktop" then return "home" end
+    local Wall = package.loaded["apps/kos/wall"]
+    if Wall and Wall.current and page == Wall.current.window and Wall.isHome() then return "home" end
     local app = page.focused and page.focused.kos_app or page.kos_app
     if app then return app.id end
     if page.document or page.name == "ReaderUI" or page.ui and page.ui.document then return "book" end -- its page browser and book map too

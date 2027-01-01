@@ -10,6 +10,8 @@ local function log(...) io.stderr:write("DRIVE ", table.concat({ ... }, " "), "\
 local function check(ok, what) n = n + 1 if not ok then failed = failed + 1 log("FAIL", what) end end
 local function shot(what) UIManager:forceRePaint() Screen:shot(OUT .. "/" .. TAG .. "-" .. what .. ".png") end
 local function stack() local o = {} for _i, e in ipairs(UIManager._window_stack) do local w = e.widget o[#o + 1] = tostring(w.name or w.title or w.id or "?"):sub(1, 30) .. (w.toast and "*" or "") end return table.concat(o, " > ") end
+if os.getenv("REST") then G_reader_settings:saveSetting("virtual_keyboard_enabled", true) require("apps/kos/restkeyboard").update() end -- with the keyboard that is always open
+G_reader_settings:saveSetting("kos_truth_secret", { asked = 1 }) -- its question comes half a minute after the start
 local desktop
 for _i, e in ipairs(UIManager._window_stack) do if e.widget.name == "kos_desktop" then desktop = e.widget end end
 check(desktop ~= nil, "the first page is below")
@@ -28,7 +30,10 @@ local function front() for _i, w in ipairs(Windows.list) do if Windows.isActive(
 local function event(name, ...) UIManager:broadcastEvent(Event:new(name, ...)) end
 local wall
 local steps = {
-    function() wall = home("after the start") shot("start") open("settings") end,
+    function() end,
+    function() wall = home("after the start")
+        local place = require("apps/kos/kbdplace").get()
+        if os.getenv("REST") then check(place and place.visible and wall.dimen.y + wall.H <= place.rect.y + 1, "the table ends above the keyboard") end shot("start") open("settings") end,
     function() local w = front() check(w and w.kos_app.id ~= "wall", "a program in front") StartPage.go() end,
     function() home("the Home button") shot("home") local on for _i, p in ipairs(wall.sheets) do on = on or p.app == "settings" end check(on, "the open program lies on the table") StartPage.toggle() end,
     function() check(wall.full, "Home once more: back into the program") StartPage.toggle() end,

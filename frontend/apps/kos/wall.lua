@@ -2065,7 +2065,10 @@ function Wall:_inKeyboard()
     local GapPad = require("apps/kos/gappad")
     local pad = self.window and not self.gone and self:_keyboardRoom() or nil
     -- the table ends where the keyboard begins: nothing lies over anything
-    local r = pad and require("apps/kos/kbdplace").get().rect
+    local KbdPlace = package.loaded["apps/kos/kbdplace"]
+    local place = self.window and not self.gone and KbdPlace and KbdPlace.get()
+    local lies = place and place.visible and place.rect and place.mode ~= "floating" and place.rect.w > 0.9 * self.dimen.w and not require("ui/dock").isDocked(KbdPlace.keyboard)
+    local r = (pad or lies) and place and place.rect -- also one without a gap
     local covered = r and max(0, min(self.dimen.h, self.dimen.y + self.dimen.h - r.y)) or 0
     if (pad ~= nil) == (self.inKeyboard ~= nil) and covered == (self.covered or 0) then self.inKeyboard = pad return false end
     self.inKeyboard, self.covered = pad, covered
@@ -3112,6 +3115,10 @@ end
 function Wall:handleEvent(event)
     local name = event.handler
     if name == "onGesture" then return self:_gesture(event.args[1]) end
+    if name == "onKeyboardPlacementChanged" or name == "onWorkAreaChanged" then -- the table ends where the keyboard begins
+        UIManager:nextTick(function() if not self.gone then self:_dirty() end end)
+        return false
+    end
     if name == "onKeyPress" or name == "onKeyRepeat" or name == "onTextInput" then
         local k = event.args[1]
         if name == "onKeyPress" and k.match and k:match({ Device.input.group.Back }) then
