@@ -69,7 +69,7 @@ local Work = require("apps/kos/work")
 local bend = Work.start{ key = "bend", owner = "docs", step = "Unpacking the pages", state = "loading", stop = function() STOPPED = true end }
 bend:progress(0, 521)
 local ear = Work.start{ key = "ear", owner = "telegram", title = "Telegram", state = "waiting", step = "For a message" }
-local job = require("apps/kos/telegramnet").job(function() local t = os.clock() while os.clock() - t < 7 do end return true end, function() JOB = true end, { key = "job", owner = "wall", step = "Bending the grid" })
+local job = require("apps/kos/telegramnet").job(function() local t = os.clock() while os.clock() - t < 5 do end return true end, function() JOB = true end, { key = "job", owner = "wall", step = "Bending the grid" })
 Work.start{ key = "broken", owner = "models", title = "Gemma" }:fail("full")
 Work.folder = FOLDER .. "/work" -- what DJAI, a process of Android's side, writes
 os.execute("mkdir -p '" .. Work.folder .. "'")

@@ -195,7 +195,7 @@ function App:launchApp()
                     bodies[#bodies + 1] = { name = name(task), share = task.share, callback = function() self:open(task, reload) end }
                 end
             end
-            bars = require("apps/kos/ui/workbars"):new{ width = width, most = height * 0.45 - 2 * require("apps/kos/ui/quantum").rows(1), words = words, open = function(w)
+            bars = require("apps/kos/ui/workbars"):new{ width = width, most = math.max(height * 0.25, height * 0.45 - 3 * require("apps/kos/ui/quantum").rows(1)), words = words, open = function(w)
                 if w then return self:openWork(w.key, reload) end
                 require("apps/kos/listwindow").list{ title = _("What is being worked on"), items = function()
                     local all = {}
