@@ -170,7 +170,7 @@ local list = {
             UIManager:setDirty("all", "ui") run(0.2)
             local before = pixels()
             local now = os.time() + 60 * 11
-            os.date = function(f, at) return date(f, at or now) end -- only what the clock asks: the dates of files stay, and no real minute ends in between
+            os.date = function(f, at) return date(f, (not at or math.abs(at - os.time()) < 2) and now or at) end -- only what the clock asks: the dates of files stay, and no real minute ends in between
             Taskbar.repaint() run(0.2)
             local own = pixels()
             UIManager:setDirty("all", "ui") UIManager:forceRePaint()
