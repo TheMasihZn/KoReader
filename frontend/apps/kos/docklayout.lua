@@ -317,63 +317,108 @@ function DockLayout.cells(area, n, gap, least)
     return out
 end
 
---- Pure: windows are fermions (masih, 2027-01-01): no two of them in the same place. `wants`: where each would like to be, the one that was put
--- somewhere last comes first and keeps its place; the others go to the nearest free one, else all are pushed together (makeRoom). Returns their
--- places; the last ones get none (false) when the area can't hold all. Nothing is remembered here: when one goes, the others are where they want
--- to be again. line(r): optional, r on the lines of the grid.
--- least: optional, smaller than min: so small they all get before one of them has no place (buttons are icons alone then).
-function DockLayout.settle(area, wants, gap, min, line, least)
-    line = line or function(r) return r end
-    local function fits(list)
-        for i, r in ipairs(list) do for j = 1, i - 1 do if not apart(r, list[j], 0) then return false end end end
-        return true
+-- The sizes of `wants` times f, but no side below `least` (one that wants less keeps that), packed round the first one: each goes to the free
+-- place nearest to its own. The first stays where it is when that works, else in the nearest corner or at the nearest edge. nil: no room.
+local function pack(area, wants, f, least, line)
+    local size, sum = {}, 0
+    for i, r in ipairs(wants) do
+        local w, h = math.max(math.min(r.w, least), r.w * f), math.max(math.min(r.h, least), r.h * f)
+        size[i] = f == 1 and r or DockLayout.fitFloat(area, rect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h), 1)
+        sum = sum + w * h
     end
-    local out = {}
-    for i, want in ipairs(wants) do out[i] = line(DockLayout.fitFloat(area, want, want.min or min)) end
-    for n = #out, 1, -1 do
-        local all, placed, free = { unpack(out, 1, n) }, { out[1] }, true
-        if not fits(all) then
-            for i = 2, n do
-                local spot = free and DockLayout.freeSpot(area, placed, out[i], gap)
-                spot = spot and line(spot)
-                free = spot and true or false
-                for _, r in ipairs(placed) do free = free and apart(spot, r, 0) end
-                placed[i] = spot
+    if sum > area.w * area.h * 1.001 then return end
+    local one, rest = size[1], {}
+    local starts = {}
+    for _, x in ipairs{ one.x, area.x, area.x + area.w - one.w } do for _, y in ipairs{ one.y, area.y, area.y + area.h - one.h } do
+        starts[#starts + 1] = { x, y, (x - one.x) ^ 2 + (y - one.y) ^ 2, #starts }
+    end end
+    table.sort(starts, function(a, b) if a[3] ~= b[3] then return a[3] < b[3] end return a[4] < b[4] end)
+    for i = 2, #size do rest[i - 1] = i end
+    local large = { unpack(rest) }
+    table.sort(large, function(a, b)
+        local p, q = size[a].w * size[a].h, size[b].w * size[b].h
+        if p ~= q then return p > q end
+        return a < b
+    end)
+    for k, at in ipairs(starts) do if k == 1 or at[3] > 0 then
+        for _, order in ipairs{ rest, large } do
+            local out, taken = {}, {}
+            local function put(i, r)
+                local l = line(r) -- on the lines, where that touches nobody
+                for _, t in ipairs(taken) do if not apart(l, t, 0) then l = r break end end
+                out[i], taken[#taken + 1] = l, l
             end
-            if free then all = placed
-            else
-                local function lined(list)
-                    local l = {}
-                    for i, r in ipairs(list) do l[i] = line(r) end
-                    return fits(l) and l or fits(list) and list or nil
-                end
-                -- the others among themselves first, then all of them to one side; else an even grid, each in the cell nearest to it
-                local others, ok = { out[2] }, true
-                for i = 3, n do
-                    others[i - 1] = ok and DockLayout.freeSpot(area, others, out[i], gap)
-                    ok = others[i - 1] and true or false
-                end
-                local first, rest
-                if ok then first, rest = DockLayout.makeRoom(area, others, out[1], gap, min) end
-                all = first and lined{ first, unpack(rest) }
-                if not all then
-                    local cells, list = DockLayout.spread(area, n, gap, min, 1), {}
-                    if least and not fits(cells) then cells = DockLayout.cells(area, n, gap, least) or cells end
-                    for i = 1, n do
-                        local best, near
-                        for j, c in ipairs(cells) do
-                            local d = (c.x + c.w / 2 - out[i].x - out[i].w / 2) ^ 2 + (c.y + c.h / 2 - out[i].y - out[i].h / 2) ^ 2
-                            if not near or d < near then best, near = j, d end
-                        end
-                        list[i] = table.remove(cells, best)
-                    end
-                    all = lined(list)
+            put(1, rect(at[1], at[2], one.w, one.h))
+            for _, i in ipairs(order) do
+                local l = line(size[i])
+                local spot = DockLayout.freeSpot(area, taken, l, 0) or DockLayout.freeSpot(area, taken, size[i], 0)
+                if not spot then out = nil break end
+                put(i, spot)
+            end
+            if out then return out end
+        end
+    end end
+end
+
+-- Each takes what is left free beside it, up to the size it wants.
+local function grow(area, wants, list)
+    for i, r in ipairs(list) do
+        for _, k in ipairs{ { "x", "w", "y", "h" }, { "y", "h", "x", "w" } } do
+            local x, w, y, h = unpack(k)
+            local need = math.min(wants[i][w], area[w])
+            if r[w] < need then
+                local lo, hi = area[x], area[x] + area[w]
+                for j, o in ipairs(list) do if j ~= i and o[y] < r[y] + r[h] - 0.5 and r[y] < o[y] + o[h] - 0.5 then
+                    if o[x] + o[w] <= r[x] + 0.5 then lo = math.max(lo, o[x] + o[w]) elseif o[x] >= r[x] + r[w] - 0.5 then hi = math.min(hi, o[x]) end
+                end end
+                need = math.min(need, hi - lo)
+                if need > r[w] then
+                    r[x] = clamp(r[x], math.max(lo, r[x] + r[w] - need), hi - need)
+                    r[w] = need
                 end
             end
         end
-        if all then
-            for i = n + 1, #out do all[i] = false end
-            return all
+    end
+    return list
+end
+
+--- Pure: windows are fermions (masih, 2027-01-01): no two of them in the same place. `wants`: where each would like to be and how large; the one
+-- that was put somewhere last comes first and keeps its place when it can. Each gets the room it needs and the others are packed around it (masih,
+-- 18:16), no equal cells; where that is more than there is, all get smaller by the same measure, down to `least` (buttons are icons alone then),
+-- and take what stays free. Returns their places; the last ones get none (false) when the area can't hold all. Nothing is remembered here: when
+-- one goes, the others are where they want to be again. line(r): optional, r on the lines of the grid. least: optional, smaller than min.
+function DockLayout.settle(area, wants, gap, min, line, least)
+    line, least = line or function(r) return rect(r.x, r.y, r.w, r.h) end, least or min
+    local out = {}
+    for i, want in ipairs(wants) do out[i] = line(DockLayout.fitFloat(area, want, want.min or min)) end
+    for n = #out, 1, -1 do
+        local all = { unpack(out, 1, n) }
+        local got = pack(area, all, 1, least, line)
+        if not got then
+            local lo, hi = 0, 1
+            got = pack(area, all, 0, least, line)
+            for _ = 1, got and 6 or 0 do
+                local f = (lo + hi) / 2
+                local p = pack(area, all, f, least, line)
+                if p then got, lo = p, f else hi = f end
+            end
+            if not got then -- so many that only an even grid holds them, each in the cell nearest to it
+                local cells = DockLayout.cells(area, n, gap, least)
+                got = cells and {}
+                for i = 1, cells and n or 0 do
+                    local best, near
+                    for j, c in ipairs(cells) do
+                        local d = (c.x + c.w / 2 - out[i].x - out[i].w / 2) ^ 2 + (c.y + c.h / 2 - out[i].y - out[i].h / 2) ^ 2
+                        if not near or d < near then best, near = j, d end
+                    end
+                    got[i] = table.remove(cells, best)
+                end
+            end
+            if got then grow(area, all, got) end
+        end
+        if got then
+            for i = n + 1, #out do got[i] = false end
+            return got
         end
     end
     return out

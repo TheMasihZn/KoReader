@@ -1650,6 +1650,8 @@ function Workspace:paintTo(bb, x, y)
         if pane ~= lifted then
             pane:paintTo(bb, x + pane.rect.x, y + pane.rect.y)
             if pane.place == "float" and pane ~= self.maximized then self:_paintGrip(bb, x, y, pane.rect, pane.bar_low) end
+        elseif self.move.gave then -- its place when the finger lifts now
+            for _, e in ipairs(DragShape.edges(pane.rect, Size.line.thick)) do bb:paintRect(x + e.x, y + e.y, e.w, e.h, Blitbuffer.COLOR_DARK_GRAY) end
         end
     end
     if self.bar_widget then
@@ -1853,7 +1855,7 @@ end
 --- Starts moving a window with the finger at `pos` (also called when a full-screen window is pulled off).
 function Workspace:beginMove(pane, pos)
     local d = pane.dimen or pane.rect
-    self.move = { pane = pane, dx = pos.x - d.x, dy = pos.y - d.y }
+    self.move = { pane = pane, dx = pos.x - d.x, dy = pos.y - d.y, w = d.w, h = d.h, turn = pane.turn }
     -- A bar at the bottom of the screen is taken hold of right where windows are dropped to dock at the bottom:
     -- that counts only once the finger has been somewhere else.
     local edge = pane.bar_low and self:_edgeAt(pane, pos)
@@ -1886,6 +1888,30 @@ function Workspace:_updateMove(pos)
     end
 end
 
+--- While a window is carried the others, and the table with its icons, move aside at once, as on Android's home screen: one sees where it fits best
+-- before letting go (masih, 2027-01-01 18:16). Only when it came to another cell of the grid, and never faster than it can be laid out.
+function Workspace:_makeWay()
+    local m = self.move
+    if not m.lifted or m.edge or not require("apps/kos/windows").makesRoom() then return end
+    local want = m.pane.float_want
+    local cell = Grid.near(want.x) .. " " .. Grid.near(want.y)
+    if cell == m.cell then return end
+    m.cell = cell
+    if m.waits then return end
+    m.waits = true
+    UIManager:scheduleIn(math.max(0.05, m.took or 0), function()
+        if self.move ~= m or not self.shown then return end
+        m.waits = nil
+        if m.edge then m.cell = nil return end
+        local time = require("ui/time")
+        local t = time.now()
+        m.gave = true
+        self:_first(m.pane)
+        self:relayout()
+        m.took = time.to_s(time.now() - t)
+    end)
+end
+
 -- Where a window that leaves its dock or the whole screen would float.
 function Workspace:_floatUnder(pane, pos)
     local want = pane.float_want or DockLayout.cascade(self:area(), 0, 1)
@@ -1912,7 +1938,7 @@ function Workspace:dragPlace()
     end
     local pane = m.pane
     if self.maximized == pane or self.docks[pane.place] then return self:_floatUnder(pane, m.pos), "outline" end
-    local r = pane.place == "float" and pane.float_want or pane.dimen
+    local r = pane.place == "float" and m or pane.dimen
     return { x = m.pos.x - m.dx, y = m.pos.y - m.dy, w = r.w, h = r.h }, pane.place == "float" and "window" or "outline"
 end
 
@@ -1929,6 +1955,7 @@ function Workspace:_showDrag()
         m.lifted = m.pane
         self:dirty("fast", m.pane.rect:copy())
     end
+    if m then self:_makeWay() end
 end
 
 function Workspace:_endShape()
@@ -2172,9 +2199,11 @@ end
 function Workspace:_cancelDrag()
     if not self:_dragging() then return end
     local pane = self.move and self.move.pane
-    if pane and pane.place == "float" and pane.rect then pane.float_want = pane.rect:copy() end
+    local m = self.move
+    if pane and pane.place == "float" and pane.rect then pane.float_want = m.before or pane.rect:copy() end
     self.move, self.drag, self.sizing, self._drag_from = nil, nil, nil, nil
     self:_endShape()
+    if m and m.gave then pane.turn = m.turn self:relayout() end -- the others go back
     if self.shown then self:dirty("ui") end
 end
 

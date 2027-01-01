@@ -76,6 +76,28 @@ local steps = {
     function() law("dragged onto another", 2) shot("dragged") check(was.a.place == "float", "it floats: " .. was.a.place)
         local p = was.a
         touch(p, p.rect.x + 2, p.rect.y + 2, p.rect.x - 200, p.rect.y - 300) end,
+    -- carried slowly over the other one: that one and the icons give way before the finger lifts, and go back when the drag is called off
+    function() local p, b = was.a, was.b
+        was.start = { x = p.rect.x + p.title_bar:getSize().w / 2, y = p.bar_low and p.rect.y + p.rect.h - 20 or p.rect.y + 20 }
+        was.from, was.to, was.seen = sz(b.rect), { x = was.start.x + b.rect.x - p.rect.x, y = math.min(was.start.y + b.rect.y - p.rect.y, Screen:getHeight() * 0.7) }, {}
+        was.own, was.spots, was.all = sz(p.rect), {}, rects()
+        for _j, o in ipairs(drawn()) do was.spots[o.n or 0] = sz(o) end
+        was.pan = function(f) local at = function(x, y) return Geom:new{ x = x, y = y, w = 0, h = 0 } end
+            Workspace.instance:_routeGesture({ ges = "pan", start_pos = at(was.start.x, was.start.y), pos = at(was.start.x + (was.to.x - was.start.x) * f, was.start.y + (was.to.y - was.start.y) * f) }, Event:new("Gesture", {})) end
+        was.pan(0.02) end,
+    function() was.pan(0.3) end,
+    function() law("carried a little", 2) was.pan(0.7) end,
+    function() law("carried further", 2) was.pan(0.9) end,
+    function() law("carried over the other one", 2) shot("carried") local m = Workspace.instance.move
+        check(m and m.gave, "the others moved while it was carried") check(rects() ~= was.all, "other windows went aside: " .. rects())
+        local moved = 0 for _j, o in ipairs(drawn()) do if was.spots[o.n or 0] ~= sz(o) then moved = moved + 1 end end
+        check(moved > 5, "icons gave way: " .. moved) log("live step", tostring(m and m.took), "s")
+        Workspace.instance:_cancelDrag() end,
+    function() law("called off", 2) check(sz(was.b.rect) == was.from and sz(was.a.rect) == was.own, "all are back: " .. sz(was.b.rect) .. " / " .. was.from .. " " .. sz(was.a.rect) .. " / " .. was.own)
+        was.pan(0.02) end,
+    function() was.pan(0.9) end,
+    function() was.seen = rects() Workspace.instance:_routeGesture({ ges = "pan_release", pos = Geom:new{ x = was.start.x + (was.to.x - was.start.x) * 0.9, y = was.start.y + (was.to.y - was.start.y) * 0.9, w = 0, h = 0 } }, Event:new("Gesture", {})) end,
+    function() law("let go", 2) check(rects() == was.seen, "it lies where it was shown: " .. was.seen .. " / " .. rects()) end,
     function() law("made larger by hand", 2) was.b.title_bar.on_float() end,
     function() law("to the side") was.b.title_bar.on_float() end,
     function() law("and off it", 2) Windows.place(was.b, "tile") end,

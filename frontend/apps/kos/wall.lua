@@ -88,12 +88,13 @@ function Wall:init()
     self.place = kept.place or { t = 0 }     -- where you stand: { sheet = id, dx, t } or { col, dx, t }
     self.sheets = kept.sheets or {}          -- { id, app | kind, col, t, w, h, zoom, pin = { x, y, k } }
     self.pins = kept.pins or {}              -- { app | extra, x, y, size }
+    self.order = kept.order                  -- the icons in the order somebody gave them, nil: the one of the list of programs
     self.extras = kept.extras or {}          -- icons of the user: { kind = "search"|"link"|"android", what, name }
     self.rows, self.last, self.steps = kept.rows, kept.last, {}
     self.over = kept.over ~= false           -- the overview, or the table for working
     self.lens = kept.lens                    -- the lens of two fingers: { s, t, r, goal }
     self.far = kept.far                      -- the overview from so many times as far away
-    self.rects = {}
+    self.rects, self.bends = {}, {}
     self.live = {}                           -- id -> corridor
     self.still = {}                          -- id -> the picture of one that is not awake
     self.fresh = {}                          -- id -> its picture on the disk is older than what is seen
@@ -115,6 +116,8 @@ function Wall:init()
     if #asleep > 0 then UIManager:scheduleIn(0.1, next_) end
 end
 
+local function keyOf(it) return it.app and it.app.id or it.control and "=" .. it.control or it.page and "@" .. it.page or it.extra and "+" .. tostring(it.extra.what) or "?" end
+
 function Wall:_items()
     local Registry, items = require("apps/kos/appregistry"), {}
     for _i, group in ipairs(require("apps/kos/programgrid").groups(Registry:getApps(), {})) do
@@ -126,17 +129,27 @@ function Wall:_items()
     end
     for _i, e in ipairs(self.extras) do items[#items + 1] = { extra = e, name = e.name } end
     for _i, it in ipairs(require("apps/kos/wallpages").items(function() self:allPages() end)) do items[#items + 1] = it end
+    if self.order then -- as somebody put them; what is new comes last
+        local at = {}
+        for i, k in ipairs(self.order) do at[k] = i end
+        for i, it in ipairs(items) do it.nth = at[keyOf(it)] or #self.order + i end
+        table.sort(items, function(a, b) return a.nth < b.nth end)
+    end
+    self:_index(items)
+end
+
+function Wall:_index(items)
     self.items, self.of = items, {}
     for i, it in ipairs(items) do if it.app then self.of[it.app.id] = i elseif it.page then self.of["@" .. it.page] = i elseif it.control then self.of["=" .. it.control] = i end end
 end
 
 function Wall:_save()
-    G_reader_settings:saveSetting(self.key, copy{ place = self.place, over = self.over, sheets = self.sheets, pins = self.pins, extras = self.extras, rows = self.rows, last = self.last, lens = self.lens, far = self.far })
+    G_reader_settings:saveSetting(self.key, copy{ place = self.place, over = self.over, sheets = self.sheets, pins = self.pins, extras = self.extras, order = self.order, rows = self.rows, last = self.last, lens = self.lens, far = self.far })
 end
 
 --- Before something changes: what "back" leads to.
 function Wall:_step()
-    self.steps[#self.steps + 1] = copy{ place = self.place, sheets = self.sheets, pins = self.pins, lens = self.lens }
+    self.steps[#self.steps + 1] = copy{ place = self.place, sheets = self.sheets, pins = self.pins, lens = self.lens, order = self.order }
     if #self.steps > STEPS then table.remove(self.steps, 1) end
 end
 
@@ -146,6 +159,7 @@ function Wall:back(now)
     if not now and not self.over then return self:_away(function() return self:back(true) end) end
     local was = table.remove(self.steps)
     self.place, self.pins, self.lens = was.place, was.pins, was.lens
+    if self.order ~= was.order then self.order = was.order self:_items() end
     local by = {}
     for _i, p in ipairs(was.sheets) do by[p.id] = p end
     for _i, p in ipairs(self.sheets) do -- a sheet that was closed stays closed, a new one stays
@@ -243,10 +257,11 @@ function Wall:_lay()
     end
     local list, need, together = {}, 0, {}
     for _i, p in ipairs(self.sheets) do
-        if not p.pin and p ~= self.carried then
+        if not p.pin then
             local w, h = size(p)
             if not p.c then p.c, p.r = p.col or 0, floor(((p.t or 0) - h / 2) / cell + 0.5) end -- as it was kept before
-            list[#list + 1] = { id = p.id, c = p.c, r = p.r, w = w, h = h }
+            local up = p == self.carried -- where it would come to lie now: the others give way
+            list[#list + 1] = { id = up and "landing" or p.id, c = p.c, r = p.r, w = w, h = h, first = up }
             local of = p.attach or p.id -- a program with its keys is one tall thing
             together[of] = (together[of] or 0) + math.ceil(h / cell)
             need = max(need, together[of])
@@ -272,7 +287,7 @@ function Wall:_lay()
     self.hole = self.hole or { c = 0, r = 0 }
     self.hole.n = self:_opening(n)
     list[#list + 1] = { id = "hole", c = self.hole.c, r = self.hole.r, w = n * cell, h = n * cell }
-    self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.carried and self.wall.cols or nil, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self:_shape(list, n) or self.rows, need = need }
+    self.wall = WallMap.wall{ count = #self.items, hide = hide, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self:_shape(list, n) or self.rows, need = need }
     if not self:_shape(list, n) then self.rows = self.wall.rows end
     self.laid = self:_distant()
     self.by = {}
@@ -290,7 +305,7 @@ function Wall:_lay()
     self.s, self.t = floor(s) % self.wall.S, floor(at.t or 0) % self.wall.T
     local shapes = {}
     for _i, p in ipairs(self.sheets) do
-        if p.pin and p ~= self.carried then
+        if p.pin then
             local w, h = size(p)
             shapes[#shapes + 1] = { x = p.pin.x, y = p.pin.y, w = w * p.pin.k, h = h * p.pin.k }
         end
@@ -299,14 +314,22 @@ function Wall:_lay()
     for _i, g in ipairs(self.standing or {}) do shapes[#shapes + 1] = { x = g.x, y = g.y, w = g.w, h = g.h } end
     self.corners = self:_corners()
     for _i, o in ipairs(self.corners) do shapes[#shapes + 1] = { cx = o.x, cy = o.y, r = o.r + floor(q * 0.6) } end
-    local told = #shapes > 0 and require("json").encode{ shapes, self.W, self.H } or nil
-    if told ~= self.told then
+    local quick = self.quick or self.standing and true -- around windows, and while something moves, a coarser sheet does: a fifth of the work
+    local told = #shapes > 0 and require("json").encode{ shapes, self.W, self.H, quick } or nil
+    local known
+    for i, b in ipairs(self.bends) do if b.told == told then known = table.remove(self.bends, i) break end end
+    if told ~= self.told and known then self.told, self.bend = told, known.bend
+    elseif told ~= self.told then
         local file = ("%s/wall/%dx%d.bend"):format(require("datastorage"):getSettingsDir(), self.W, self.H)
-        self.told, self.bend = told, told and WallMap.bend(shapes, self.W, self.H, nil, file) or nil
+        self.told, self.bend = told, told and WallMap.bend(shapes, self.W, self.H, quick, file) or nil
         local bend = self.bend
-        if bend and not bend.kept then -- it is there at the next start; not while the table is still being arranged
+        if bend and not bend.kept and not quick then -- it is there at the next start; not while the table is still being arranged
             UIManager:scheduleIn(5, function() if self.bend == bend and not self.gone then require("util").makePath(file:match("^(.*)/")) bend.keep(file) end end)
         end
+    end
+    if self.bend then -- the last ones are kept: a window that closes gives back the table as it was
+        table.insert(self.bends, 1, { told = told, bend = self.bend })
+        self.bends[9] = nil
     end
     self:_look()
 end
@@ -476,9 +499,21 @@ function Wall:around()
     end
     local as = {}
     for i, g in ipairs(guests) do as[i] = table.concat({ g.x, g.y, g.w, g.h }, " ") end
-    as = table.concat(as, ",")
-    if as == (self.standing and self.standing.as or "") then return end
+    guests.live = ws and ws.move and ws.move.gave or nil -- a window is still carried: a coarser sheet is enough for so long
+    as = table.concat(as, ",") .. (guests.live and " live" or "")
     guests.as = as
+    if as == (self.due or self.standing or { as = "" }).as then return end
+    if guests.live then self.due = nil return self:_bendAround(guests) end
+    -- the window is there at once, over the table as it still is; the table bends once, afterwards: that is the longer work
+    if not self.due then UIManager:tickAfterNext(function()
+        local due = self.due
+        self.due = nil
+        if due and not self.gone and due.as ~= (self.standing and self.standing.as or "") then self:_bendAround(due) end
+    end) end
+    self.due = guests
+end
+
+function Wall:_bendAround(guests)
     self.standing = #guests > 0 and guests or nil
     for _i, p in ipairs(self.sheets) do if p.pin and p.pin.home then p.pin = p.pin.home end end
     if self.standing then for _i, p in ipairs(self.sheets) do if p.pin then -- what is pinned gives way too
@@ -1512,6 +1547,7 @@ function Wall:_at(x, y)
     if hit.sheet and hit.sheet.id == "hole" then return hit.dx ^ 2 + hit.dy ^ 2 < (hit.sheet.w / 2) ^ 2 and { strip = "resources" } or {} end
     if self.over and hit.sheet then return {} end
     if hit.sheet then
+        if not self:sheet(hit.sheet.id) then return {} end
         return inside(self:sheet(hit.sheet.id), hit.dx + hit.sheet.w / 2, hit.dy + hit.sheet.h / 2, min(self.view.X.slope(ds), self.view.Y.slope(dt)))
     end
     local on -- an icon that came in between the lines is touched there, not at its own place
@@ -2250,7 +2286,7 @@ function Wall:_fill(list, base)
         box(x0, y0, x1, y1)
     end
     for _i, o in ipairs(self.pins) do box(o.x - o.size / 2, o.y - o.size / 2, o.x + o.size / 2, o.y + o.size / 2) end
-    for _i, p in ipairs(self.sheets) do if p.pin and p ~= self.carried then
+    for _i, p in ipairs(self.sheets) do if p.pin then
         local w, h = size(p)
         box(p.pin.x, p.pin.y, p.pin.x + w * p.pin.k, p.pin.y + h * p.pin.k)
     end end
@@ -2417,7 +2453,8 @@ function Wall:_paint()
     -- the programs: as large as their quantum is
     local v, wall = self.view, self.wall
     local rim = max(2, floor(require("apps/kos/ui/quantum").px() / 6)) -- as in _dots
-    for _i, o in ipairs(self:_icons()) do
+    local aloft = self.aloft -- an icon between the fingers and the table
+    for _i, o in ipairs(self:_icons()) do if not (aloft and aloft.it == o.it) then
         local it, icon, k, x, y = o.it, o.icon, o.k, o.x, o.y
         local a, b = floor(x - icon / 2), floor(y - icon / 2 - (k > 0.8 and 0.16 * wall.ch * k or 0)) -- with its name in the middle of its square
         a, b = max(0, min(W - icon, a)), max(0, min(H - icon, b)) -- none is cut where the table meets itself
@@ -2442,11 +2479,18 @@ function Wall:_paint()
                 if u >= 0 and w >= 0 and u + n <= W and w + n <= H then p:rect(u, w, n, n, p.c.stroke) end
             end end
         end
-    end
+    end end
     for _i, at in ipairs(wall.sheets) do -- one that grows, or whose program is still starting: its icon in its place
         local sheet = at.id ~= "grow" and at.id ~= "hole" and not self:_seen(at.id) and self:sheet(at.id)
         local it = at.id == "grow" and self.growing and self.growing.it or sheet and (sheet.page and self:_item(sheet) or sheet.app and { app = require("apps/kos/appregistry").app(sheet.app) })
         if at.id == "hole" then self:_hole(p, at)
+        elseif at.id == "landing" then
+            local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
+            local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
+            local o = self:_rect(at.id)
+            if o then x0, y0, x1, y1 = o.x, o.y, o.x + o.w, o.y + o.h end
+            x0, y0, x1, y1 = max(0, floor(x0)), max(0, floor(y0)), min(W, floor(x1)), min(H, floor(y1))
+            if x1 - x0 > 4 and y1 - y0 > 4 then for _j, e in ipairs(require("apps/kos/dragshape").edges({ x = x0, y = y0, w = x1 - x0, h = y1 - y0 }, max(1, Style.dp(1)))) do p:rect(e.x, e.y, e.w, e.h, p.c.stroke) end end
         elseif it and (it.app or it.page or not sheet) then
             local x0, y0 = v.to(wrap(at.s - self.s, wall.S) - at.w / 2, wrap(at.t - self.t, wall.T) - at.h / 2)
             local x1, y1 = v.to(wrap(at.s - self.s, wall.S) + at.w / 2, wrap(at.t - self.t, wall.T) + at.h / 2)
@@ -2456,7 +2500,7 @@ function Wall:_paint()
             if x1 - x0 >= 8 then self:_icon(p, it, floor((x0 + x1 - icon) / 2), floor((y0 + y1 - icon) / 2), icon) end
         end
     end
-    for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" and at.id ~= "hole" then
+    for _i, at in ipairs(wall.sheets) do if at.id ~= "grow" and at.id ~= "hole" and at.id ~= "landing" then
         local sheet = self:sheet(at.id)
         local ds, dt = wrap(at.s - self.s, wall.S), wrap(at.t + (at.h - q) / 2 - self.t, wall.T)
         if self.over then self:_bar(p, sheet, function(x, y) return self:_spot(sheet, x, y) end)
@@ -2479,6 +2523,12 @@ function Wall:_paint()
     if c then
         self:_flat(bb, c, c.at.x, c.at.y, c.at.k)
         self:_bar(p, c, function(x, y) return c.at.x + x * c.at.k, c.at.y + y * c.at.k end)
+    end
+    if aloft then
+        local n = floor(self.cell * 0.7)
+        local x, y = floor(max(0, min(W - n, aloft.x - n / 2))), floor(max(0, min(H - n, aloft.y - n / 2)))
+        p:rect(x, y, n, n, p.c.card)
+        self:_icon(p, aloft.it, x, y, n)
     end
     self:_controls(p, bb)
 end
@@ -2837,25 +2887,75 @@ function Wall:_lift(p, x, y)
     local k = p.pin and p.pin.k or max(0.3, min(1, (c - a) / w, (e - b) / h))
     p.at = { k = k, x = x - (x - a) / max(1, c - a) * w * k, y = y - (y - b) / max(1, e - b) * h * k }
     self.carried = p
+    self.place = { col = floor(self.s / self.wall.cw), dx = self.s % self.wall.cw, t = self.t } -- the table stays where it is, whatever moves on it
+    p.from = { p.c, p.r }
     self:_lay()
 end
 
-function Wall:_drop(p)
+--- While something is carried all else gives way at once, as on Android's home screen (masih, 2027-01-01 18:16): each time it comes over another
+-- cell, never faster than that can be calculated. The sheet is coarser for so long.
+function Wall:_give(cell, bends)
+    if self.given == cell then return end
+    self.given = cell
+    if self.giving then return end
+    self.giving = true
+    local time = require("ui/time")
+    UIManager:scheduleIn(self.gave or 0.02, function()
+        self.giving = nil
+        if self.gone or not self.given then return end
+        local t = time.now()
+        self.quick = bends -- only what is pinned changes the sheet itself
+        self:_lay()
+        self:_dirty()
+        self.gave = max(0.02, min(0.5, time.to_s(time.now() - t)))
+    end)
+end
+
+--- The cell of the table under the middle of a carried sheet.
+function Wall:_over(p)
     local w, h = size(p)
+    local ds, dt = self.view.from(max(0, min(self.W - 1, p.at.x + w * p.at.k / 2)), max(0, min(self.H - 1, p.at.y + h * p.at.k / 2)))
+    self:_cell(p, self.s + ds, self.t + dt)
+    return p.c .. " " .. p.r
+end
+
+function Wall:_drop(p)
     local at = p.at
-    p.at, self.carried = nil, nil
+    self.quick, self.given = nil, nil
     if p.pin then
+        p.at, self.carried = nil, nil
         p.pin.x, p.pin.y, p.pin.home = floor(at.x), floor(at.y), nil
         self:_apart(p)
     else
-        local ds, dt = self.view.from(max(0, min(self.W - 1, at.x + w * at.k / 2)), max(0, min(self.H - 1, at.y + h * at.k / 2)))
-        local c, r = p.c, p.r
-        self:_cell(p, self.s + ds, self.t + dt)
+        self:_over(p)
+        self:_lay()
+        for _i, o in ipairs(self.wall.sheets) do -- all stay where they were seen last
+            local q = o.id == "landing" and p or o.id == "hole" and self.hole or self:sheet(o.id)
+            if q then q.c, q.r = o.c, o.r end
+        end
+        p.at, self.carried = nil, nil
+        local c, r = unpack(p.from)
         p.placed = true
         for _i, o in ipairs(self.sheets) do if o.attach == p.id and not o.pin then o.c, o.r = o.c + p.c - c, o.r + p.r - r end end -- its keys come along
     end
+    p.from = nil
     self:_changed()
 end
+
+--- An icon is carried: it changes places with the one under the finger, the others stay. Farther on that one goes back.
+function Wall:_shift(g, x, y)
+    self.aloft = { it = g.it, x = x, y = y }
+    local i = self:_at(x, y).i
+    if i and i ~= self:_nth(g.it) then
+        local items = { unpack(g.items) }
+        items[g.i], items[i] = items[i], items[g.i]
+        self:_index(items)
+        self:_lay()
+    end
+    self:_dirty()
+end
+
+function Wall:_nth(it) for i, o in ipairs(self.items) do if o == it then return i end end end
 
 function Wall:_move(g, x, y)
     if g.dx then x, y = x + g.dx, y + g.dy end
@@ -2878,10 +2978,16 @@ function Wall:_move(g, x, y)
         local p = g.hit.p
         if self.carried ~= p then self:_lift(p, g.x, g.y) end
         p.at.x, p.at.y = p.at.x + dx, p.at.y + dy
+        if p.pin then
+            p.pin.x, p.pin.y = floor(p.at.x), floor(p.at.y)
+            self:_give(floor(p.at.x / self.cell * 2 + 0.5) .. " " .. floor(p.at.y / self.cell * 2 + 0.5), true)
+        else self:_give(self:_over(p)) end
         self:_dirty()
+    elseif g.kind == "icon" then self:_shift(g, x, y)
     elseif g.kind == "pin" then
         local o = self.pins[g.hit.pinned]
         o.x, o.y = max(0, min(self.W, o.x + dx)), max(0, min(self.H, o.y + dy))
+        self:_give(floor(o.x / self.cell * 2 + 0.5) .. " " .. floor(o.y / self.cell * 2 + 0.5), true)
         self:_dirty()
     end
     g.x, g.y = x, y
@@ -3004,7 +3110,7 @@ function Wall:_hands(ges)
         self:_lensDone()
         if name ~= "touch" then return true end
     end
-    if name == "touch" then self.hand = nil end
+    if name == "touch" then self.hand, self.aloft = nil, nil end
     local g = self.hand
     if not g then
         if not Geom.contains(self.dimen, Geom:new{ x = pos.x, y = pos.y, w = 0, h = 0 }) then return false end
@@ -3035,7 +3141,18 @@ function Wall:_hands(ges)
         return true
     end
     if END[name] then
-        self.hand, self.moving = nil, nil
+        self.hand, self.moving, self.aloft, self.quick, self.given = nil, nil, nil, nil, nil
+        if g.kind == "icon" then
+            if g.moved then
+                self.order = {}
+                for i, it in ipairs(self.items) do self.order[i] = keyOf(it) end
+                self:_changed()
+            else
+                self:_dirty()
+                self:_itemMenu(g.it, g.x, g.y)
+            end
+            return true
+        end
         if name ~= "hold_release" or g.moved then
             local to = ges.end_pos or ges.pos
             if name == "swipe" or name == "multiswipe" then -- the last bit of the way; a quick one has no steps between
@@ -3223,8 +3340,14 @@ function Wall:_hold(g, x, y)
         self:_changed()
         return true
     end
-    self.hand = nil
     local it = hit.item
+    if it and hit.i then -- it may be carried now; let go in its place it says what it is
+        g.kind, g.it, g.i, g.items, g.x, g.y = "icon", it, hit.i, self.items, x, y
+        self.aloft = { it = it, x = x, y = y }
+        self:_dirty()
+        return true
+    end
+    self.hand = nil
     if it then self:_itemMenu(it, x, y) return true end
     if hit.p then return true end
     local items = {

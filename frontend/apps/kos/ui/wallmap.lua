@@ -183,7 +183,10 @@ function WallMap.wall(o)
     end
     while not wall do
         wall, taken = setmetatable({ cw = cw, ch = ch, count = o.count, rows = rows, cols = cols, S = cols * cw, T = rows * ch, seg = {}, sheets = {}, cell = {}, icon = {} }, Wall), {}
-        for _i, p in ipairs(o.sheets) do -- where it wants to be, else the nearest free place
+        local order, place = {}, {}
+        for _i, p in ipairs(o.sheets) do if p.first then order[1] = p end end -- the one in the hand; the others give way
+        for _i, p in ipairs(o.sheets) do if not p.first then order[#order + 1] = p end end
+        for _i, p in ipairs(order) do -- where it wants to be, else the nearest free place
             local best, c0, r0
             for c = 0, cols - 1 do for r = 0, rows - 1 do
                 local far = (wrap(c - p.c, cols) * cw) ^ 2 + (wrap(r - p.r, rows) * ch) ^ 2
@@ -191,8 +194,9 @@ function WallMap.wall(o)
             end end
             if not best then wall = nil break end
             for i = 0, p.n - 1 do for j = 0, p.m - 1 do taken[(c0 + i) % cols * rows + (r0 + j) % rows] = true end end
-            wall.sheets[#wall.sheets + 1] = { id = p.id, c = c0, r = r0, s = floor((c0 + p.n / 2) * cw) % wall.S, t = floor((r0 + p.m / 2) * ch) % wall.T, w = p.w, h = p.h }
+            place[p] = { id = p.id, c = c0, r = r0, s = floor((c0 + p.n / 2) * cw) % wall.S, t = floor((r0 + p.m / 2) * ch) % wall.T, w = p.w, h = p.h }
         end
+        for _i, p in ipairs(wall and o.sheets or {}) do wall.sheets[#wall.sheets + 1] = place[p] end
         for r = 0, rows - 1 do -- room for a whole row beside what covers it
             local full = 0
             for c = 0, cols - 1 do if taken[c * rows + r] then full = full + 1 end end
