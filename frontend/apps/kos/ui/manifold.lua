@@ -395,7 +395,7 @@ local function relax(u, east, south, fixed, nx, ny)
     local rz = 0
     for a = 1, n do p[a] = z[a] rz = rz + r[a] * z[a] end
     local first, steps = rz, 0
-    while rz > 1e-14 * first and rz > 1e-20 and steps < 400 do
+    while rz > 1e-16 * first and rz > 1e-20 and steps < 400 do
         local pAp = 0
         for a = 1, n do
             local sum = d[a] * p[a]
