@@ -94,5 +94,37 @@ for _, size in ipairs{ { 904, 2197 }, { 1812, 2000 }, { 1400, 900 } } do
     check(apart and #a.dropped == 0, "equal rows, no distance under the gap, no key left out")
 end
 
+for _, right in ipairs{ true, false } do -- pages: the key that turns them and the essential ones never move, every key is on one, the rest lies by the hand
+    local area = { kind = "rect", x = 0, y = 0, w = 300, h = 400, from_right = right, from_bottom = true }
+    local all, seen, first = {}, {}, {}
+    for i = 1, 5 do all[i] = { id = "e" .. i, group = "essential", rank = i } end
+    for i = 1, 30 do all[#all + 1] = { id = "l" .. i, group = "letter" } end
+    for i = 1, 20 do all[#all + 1] = { id = "o" .. i, group = "other", rank = 8 } end
+    local same, pages, low = true, 1, 0
+    local page = 1
+    while page <= pages do
+        local p = R.plan(area, all, { min_px = 50, page = page })
+        pages = p.pages
+        local sum, n = 0, 0
+        for _, k in ipairs(p.keys) do
+            if k.id == "more" or k.id:sub(1, 1) == "e" then
+                first[k.id] = first[k.id] or k
+                if first[k.id].x ~= k.x or first[k.id].y ~= k.y then same = false end
+            else
+                check(not seen[k.id], "on one page only: " .. k.id)
+                seen[k.id] = true
+                sum, n = sum + k.y, n + 1
+            end
+        end
+        if page == pages then low = sum / n end
+        page = page + 1
+    end
+    local n = 0
+    for _ in pairs(seen) do n = n + 1 end
+    check(pages == 2 and same and first.more ~= nil, "two pages, the same keys in the same places")
+    check(n == 50, "every key is on a page: " .. n)
+    check(low > 200, "the last page lies low: " .. low)
+end
+
 print(string.format("reachkeys: %d checks, %d failures", checks, fails))
 os.exit(fails == 0 and 0 or 1)
