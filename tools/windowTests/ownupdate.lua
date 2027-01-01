@@ -54,6 +54,8 @@ local function play(what, extra, behind) -- behind: under the keys of a keyboard
     local button = look(sim, "Play", 0)
     if button then button.callback() end
     run(0.6)
+    local Font = require("apps/kos/iconfont")
+    for _i = 1, 100 do if Font.running then run(0.2) end end -- the device's own icon font, made once after a new version, paints everything once
     counts, frames = {}, 0
     local clock = os.clock()
     run(1)
