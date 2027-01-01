@@ -358,8 +358,11 @@ function Plugin:launchApp()
         refresh()
     end
 
-    local function play()
+    local Seen = require("apps/kos/ui/seen")
+    local play
+    function play()
         if closed or not st.playing then return end
+        if not Seen.now(win) then return Seen.wait(win, play) end
         if st.demo and st.L.pos == #st.L.frames and EXAMPLE[st.demo] then
             st.L:hear(EXAMPLE[st.demo])
             st.demo = st.demo + 1
@@ -373,6 +376,7 @@ function Plugin:launchApp()
     local function step(by)
         st.playing = false
         UIManager:unschedule(play)
+        Seen.forget(play)
         st.L:seek(by and st.L.pos + by or #st.L.frames)
         refresh()
     end
@@ -389,8 +393,10 @@ function Plugin:launchApp()
         return text ~= "" and "/" .. text .. "/" or nil
     end
     local ticks = 0
-    local function tick()
+    local tick
+    function tick()
         if closed then return end
+        if not Seen.now(win) then return Seen.wait(win, tick) end
         -- the model may still be being unpacked from the APK
         if ticks % 15 == 0 and LiveState.vectorKind() == "spelling" then
             local kind
@@ -453,6 +459,7 @@ function Plugin:launchApp()
                 { text = st.playing and _("Pause") or _("Play"), enabled = #L.frames > 0, callback = function()
                     st.playing = not st.playing
                     UIManager:unschedule(play)
+                    Seen.forget(play)
                     if st.playing then
                         if L.pos == #L.frames and not (st.demo and EXAMPLE[st.demo]) then L:seek(0) end
                         play()
@@ -473,6 +480,7 @@ function Plugin:launchApp()
                 { text = st.demo and _("My state") or _("Example"), callback = function()
                     st.playing = false
                     UIManager:unschedule(play)
+                    Seen.forget(play)
                     if st.demo then
                         st.demo = nil
                         follow()
@@ -517,6 +525,7 @@ function Plugin:launchApp()
         closed = true
         st.playing = false
         UIManager:unschedule(play)
+        Seen.forget(play)
         UIManager:unschedule(tick)
         LiveState.unlisten(heard)
         st.L:seek(#st.L.frames)

@@ -153,7 +153,7 @@ local function picture(text)
     WallWidget.colours(w.bb.data, wide * high, w.dark)
     w.gone = nil
     again(w)
-    if w.p.page then WallWidget.follow(w.p, require("apps/kos/wall").sees(w.p)) end
+    if w.p.page then WallWidget.follow(w.p, require("apps/kos/ui/seen").screen(w.s)) end
 end
 
 function WallWidget.event(name, text)

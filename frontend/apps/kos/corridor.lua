@@ -37,6 +37,7 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local HostScreen = require("apps/kos/hostscreen")
 local SubScreen = require("apps/kos/subscreen")
+local Seen = require("apps/kos/ui/seen")
 local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
 local logger = require("logger")
@@ -201,13 +202,20 @@ end
 
 local Sheet = {} -- what every corridor understands
 
-function Sheet:pending() return not self.asleep and pending(self) end
+function Sheet:pending()
+    if self.asleep or not pending(self) then return false end
+    if not self.once or Seen.screen(self) then return true end -- its first picture is made in any case: it stands where the sheet will be seen
+    self.looked = self.looked or function() end -- one more turn of the loop, which finds what is waiting
+    Seen.waitFor(function() return Seen.screen(self) end, self.looked)
+    return false
+end
 
 function Sheet:paint()
     local s = self
     local inverse = run(nil, function() return Screen.bb:getInverse() end)
     if s.bb:getInverse() ~= inverse then -- night mode was switched
         s.bb:setInverse(inverse)
+        s.once = nil
         run(s, UIManager.setDirty, UIManager, "all", "ui")
     end
     if not s:pending() then return nil end
@@ -215,13 +223,17 @@ function Sheet:paint()
     local ok, err = pcall(run, s, UIManager._repaint, UIManager)
     s.painting = nil
     if not ok then logger.err("Corridor: painting failed:", err) end
-    s.painted, s.damage = s.damage, nil
+    s.painted, s.damage, s.once = s.damage, nil, true
     if s.painted and not s.bare then run(s, Corridor.lines, s.painted) end
     return s.painted
 end
 
 --- Returns false when a drag began on empty room there (apps/kos/emptyroom.lua).
 function Sheet:send(event) return run(self, require("apps/kos/emptyroom").send, event) end
+function Sheet:resize(...)
+    self.once = nil
+    return HostScreen.resize(self, ...)
+end
 function Sheet:sleep(yes) self.asleep = yes or nil end
 
 function Sheet:launch(id)

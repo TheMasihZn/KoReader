@@ -112,7 +112,7 @@ void lua_pushlstring(lua_State *L, const char *s, size_t n);
 void lua_settop(lua_State *L, int index);
 ]]
 local GLOBALS, DOOR = -10002, "const char *(*)(const char *, size_t, size_t *)"
-local lua, length, door, answer
+local lua, length, door, answer, served
 
 local Inner = {} -- one of them
 Inner.__index = Inner
@@ -145,14 +145,16 @@ function Inner:free() if self.L then lua.lua_close(self.L) self.L = nil end end
 
 --- An interpreter that shares nothing with this one. serve(text) -> text answers what any of them asks through `door`.
 -- Returns it, or nil and why.
+-- Without serve (a guard or a calculation that asks nothing) the door stays that of whoever gave one, whoever came first.
 function QCore.inner(serve)
+    served = serve or served
     if not lua then
         ffi = require("ffi")
         ffi.cdef(LUA)
         length = ffi.new("size_t[1]")
         if pcall(function() return ffi.C.luaL_newstate end) then lua = ffi.C else lua = ffi.load("libluajit.so") end
         door = ffi.cast(DOOR, function(p, n, size)
-            answer = serve(ffi.string(p, n)) -- kept until the other side has read it
+            answer = served and served(ffi.string(p, n)) or "" -- kept until the other side has read it
             size[0] = #answer
             return answer
         end)
@@ -380,7 +382,7 @@ function QCore.thread()
         local F = require("ffi")
         F.cdef(SHARED .. [[ int uniosCalcThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); ]])
         local C = F.C
-        local other = assert(QCore.inner(function() return "" end))
+        local other = assert(QCore.inner())
         assert(other:load("return (function() " .. THREAD .. " end)()(...)", "calc"))
         local s = F.cast("UniosCalc *", C.uniosKeep(1, F.sizeof("UniosCalc"))) -- zeros are an open lock; never given back
         assert(s ~= nil, "no memory")

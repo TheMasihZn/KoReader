@@ -520,6 +520,7 @@ function Shown:holds(pos)
     local hit = self.wall:_at(pos.x - o.x, pos.y - o.y)
     return hit and hit.p == self.p and hit.x and Geom:new{ x = hit.x, y = hit.y, w = 0, h = 0 } or nil
 end
+function Shown:seen() return self.wall:_shows(self.p) end
 function Shown:keys() -- a keyboard on the table is enough
     for _i, p in ipairs(self.wall.sheets) do if p.kind == "keys" then return true end end
     return false
@@ -897,10 +898,19 @@ function Wall:allPages()
     one()
 end
 
---- Does somebody see this page now?
-function Wall.sees(p)
-    local wall = Wall.inFront()
-    return wall ~= nil and wall:sheet(p.id) == p and (not wall.full or wall.full == p.id)
+--- Is this sheet in the part of the table that is on the screen? The table closes at both ends, so a
+-- sheet that is far away is only squeezed at the edge: it lives as long as one pixel of it is drawn (17:13, 17:21 of 2026-12-31: all that is open is live).
+function Wall:_shows(p)
+    if self.gone or self:sheet(p.id) ~= p then return false end
+    if self.full then return self.full == p.id end
+    if p.pin or p == self.carried then return true end
+    if self.over then
+        local o = self:_rect(p.id)
+        return o ~= nil and min(o.w, o.h) >= 1
+    end
+    local c = self.ways and self.ways.view == self.view and self.ways.parts[p.id]
+    if not c then return true end -- not painted yet
+    return #c[1] > 0 and #c[2] > 0
 end
 
 function Wall:show(id, more, stepped)
@@ -2087,7 +2097,19 @@ end
 
 --- Pages nobody sees stand still.
 function Wall:_follow()
-    for _i, p in ipairs(self.sheets) do if p.page and self.live[p.id] then require("apps/kos/wallwidget").follow(p, Wall.sees(p)) end end
+    local Seen = require("apps/kos/ui/seen")
+    local pages = {}
+    for _i, p in ipairs(self.sheets) do if p.page and self.live[p.id] then
+        pages[p] = Seen.screen(self.live[p.id])
+        require("apps/kos/wallwidget").follow(p, pages[p])
+    end end
+    if not next(pages) then return end
+    self.follows = self.follows or function() if not self.gone then self:_follow() end end
+    Seen.waitFor(function() -- also when something comes over the table, which paints nothing here
+        if self.gone then return true end
+        for p, was in pairs(pages) do if self.live[p.id] and Seen.screen(self.live[p.id]) ~= was then return true end end
+        return false
+    end, self.follows)
 end
 
 --- Where each icon is seen and how large: { i, it, x, y, k, icon, low }.

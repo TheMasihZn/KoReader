@@ -150,6 +150,8 @@ end
 
 function App:look()
     if not self.window then return end
+    local Seen = require("apps/kos/ui/seen")
+    if not Seen.now(self.window) then return Seen.wait(self.window, self.again) end
     Cluster.nodes(function(list, err)
         self.list, self.error = list, err
         if self.window then self.window.reload() end

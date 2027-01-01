@@ -1,0 +1,33 @@
+# Function: onlyVisible.function
+
+## Input Contract
+
+A window, or a whole screen that lies in a window; the windows of the screen from below to above; whether the system shows UniOS at all.
+
+## Output Contract
+
+Seen or not seen. While it is not seen, no picture of it is computed or painted and nothing asks again and again. When it is seen again it goes on
+from the state in which it stood still, without the time in between.
+
+## Execution Behavior
+
+1. Not seen is a window that was put away, or lies under something that covers the whole screen, or under something opaque that covers all of it
+   (the shape kept by ownUpdates tells; a window of the same desktop that reaches round it tells without a shape).
+2. A window in a UniOS inside a window is seen when it is seen there and that window is seen, and so on up to the real screen.
+3. A sheet of the endless table is seen as long as one pixel of it is drawn. The table is closed, so a far sheet is small at the edge and lives. When
+   one program has the whole screen the others are not seen.
+4. Without a surface from Android (another program, a dark screen) nothing is seen.
+5. Who paints picture after picture asks before each one. Not seen: it gives its next step to be called once, and sets no timer.
+6. After each round of painting those that wait are asked for. Who is seen now is called.
+7. A new or resized page is painted once even where nobody sees it, so that a picture is there when it comes.
+
+## Rules
+
+- Only pictures stand still. Sound, downloads, saving, the shell in the terminal and other work that somebody started go on.
+- When it isn't known whether a window is covered, it counts as seen for one picture; that one finds out.
+- A new program that looks or paints again and again uses Seen.each or Seen.wait, never a bare timer.
+
+## Translate
+
+Browsers: requestAnimationFrame stops in hidden tabs, IntersectionObserver says whether an element is on the screen. Android: a view's
+onVisibilityAggregated. A system with a compositor knows covered windows (occlusion).
