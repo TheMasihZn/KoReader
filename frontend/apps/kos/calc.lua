@@ -19,86 +19,15 @@ setting kos_calc_apart = false, it runs at once in UniOS's own thread, with the 
 
 local Calc = { FIRST = 0.004, LAST = 0.05 } -- seconds between two looks whether it is done
 
-local SHARED = [[
-typedef struct {
-    uint64_t lock[16], bell[16];
-    int32_t state, cancel; /* 0 nothing, 1 to do, 2 at work, 3 done */
-    size_t n, m;
-    char *in, *out;
-    double done, total;
-    char step[160];
-} UniosCalc;
-int uniosLock(void *) __asm__("pthread_mutex_lock");
-int uniosUnlock(void *) __asm__("pthread_mutex_unlock");
-int uniosRing(void *) __asm__("pthread_cond_signal");
-void *uniosKeep(size_t, size_t) __asm__("calloc");
-void uniosDrop(void *) __asm__("free");
-]]
-
--- What runs in the other Lua. Gets the address of the struct in two halves and where modules lie; gives back the address of the thread's function.
-local THREAD = [=[
-local ffi = require("ffi")
-ffi.cdef[[
-]=] .. SHARED .. [=[
-int uniosWait(void *, void *) __asm__("pthread_cond_wait");
-]]
-local C, buffer = ffi.C, require("string.buffer")
-return function(text)
-    local high, low, path = text:match("^(%d+) (%d+) (.*)$")
-    local S = ffi.cast("UniosCalc *", ffi.cast("uintptr_t", ffi.cast("uint64_t", tonumber(high)) * 4294967296ULL + tonumber(low)))
-    package.path = path
-    local function progress(done, total, step)
-        if S.cancel == 1 then error("cancelled", 0) end
-        S.done, S.total = done or -1, total or -1
-        if step then step = tostring(step):sub(1, 158) ffi.copy(S.step, step, #step + 1) end
-    end
-    local function work(job)
-        local f = require(job.module)[job.name]
-        job.args[job.count + 1] = progress
-        return f(unpack(job.args, 1, job.count + 1))
-    end
-    local function thread()
-        C.uniosLock(S.lock)
-        while true do
-            while S.state ~= 1 do C.uniosWait(S.bell, S.lock) end
-            S.state = 2
-            C.uniosUnlock(S.lock)
-            local ok, result = pcall(function() return work(buffer.decode(ffi.string(S["in"], S.n))) end)
-            local good, out = pcall(buffer.encode, { ok = ok, result = ok and result or nil, why = not ok and tostring(result) or nil })
-            if not good then out = buffer.encode({ ok = false, why = out }) end
-            C.uniosLock(S.lock)
-            S.out = C.uniosKeep(#out + 1, 1)
-            ffi.copy(S.out, out, #out)
-            S.m, S.state = #out, 3
-        end
-    end
-    jit.off(thread)
-    UNIOS_THREAD = ffi.cast("void *(*)(void *)", thread) -- kept: a global of this Lua
-    return ("%.0f"):format(tonumber(ffi.cast("uintptr_t", UNIOS_THREAD)))
-end
-]=]
-
-local ffi, C, S, buffer
+local T, buffer -- the thread (apps/kos/qcore.lua: only the kernel's door calls C)
 local queue, now = {}, nil -- jobs that wait, the one at work
 local off -- why there is no thread
 
 local function start()
-    if S or off then return S ~= nil end
+    if T or off then return T ~= nil end
     local ok, why = pcall(function()
-        ffi = require("ffi")
         buffer = require("string.buffer")
-        ffi.cdef(SHARED .. [[ int uniosCalcThread(uint64_t *, void *, void *, void *) __asm__("pthread_create"); ]])
-        C = ffi.C
-        local other = assert(require("apps/kos/qcore").inner(function() return "" end))
-        assert(other:load("return (function() " .. THREAD .. " end)()(...)", "calc"))
-        local s = ffi.cast("UniosCalc *", C.uniosKeep(1, ffi.sizeof("UniosCalc"))) -- zeros are an open lock; never given back
-        assert(s ~= nil, "no memory")
-        local v = ffi.cast("uint64_t", ffi.cast("uintptr_t", s))
-        local fine, at = other:call(nil, ("%.0f %.0f %s"):format(tonumber(v / 4294967296ULL), tonumber(v % 4294967296ULL), package.path))
-        assert(fine and tonumber(at), at)
-        Calc.other, Calc.thread = other, ffi.new("uint64_t[1]")
-        assert(C.uniosCalcThread(Calc.thread, nil, ffi.cast("void *", ffi.cast("uintptr_t", tonumber(at))), nil) == 0, "no thread")
-        S = s
+        T = assert(require("apps/kos/qcore").thread())
     end)
     if not ok then
         off = tostring(why)
@@ -126,16 +55,8 @@ local begin
 
 local function look()
     local job = now
-    C.uniosLock(S.lock)
-    local ready = S.state == 3
-    local text
-    if ready then
-        text = ffi.string(S.out, S.m)
-        C.uniosDrop(S.out) C.uniosDrop(S["in"])
-        S.out, S["in"], S.state = nil, nil, 0
-    end
-    C.uniosUnlock(S.lock)
-    if not ready then
+    local text = T:take()
+    if not text then
         job.wait = math.min(Calc.LAST, job.wait * 1.3)
         return later(job.wait, look)
     end
@@ -151,12 +72,7 @@ begin = function()
     local text = now.text
     now.text, now.wait = nil, Calc.FIRST
     if now.work then now.work:set("calculating") end
-    C.uniosLock(S.lock)
-    S["in"] = C.uniosKeep(#text + 1, 1)
-    ffi.copy(S["in"], text, #text)
-    S.n, S.cancel, S.done, S.total, S.step[0], S.state = #text, 0, -1, -1, 0, 1
-    C.uniosRing(S.bell)
-    C.uniosUnlock(S.lock)
+    T:give(text)
     later(now.wait, look)
 end
 
@@ -168,7 +84,7 @@ function Job:cancel()
     if self.over or self.cancelled then return end
     self.cancelled = true
     for i, job in ipairs(queue) do if job == self then table.remove(queue, i) return finish(self) end end
-    if now == self then S.cancel = 1 end
+    if now == self then T:stop() end
 end
 
 function Calc.run(o)
@@ -190,9 +106,7 @@ function Calc.run(o)
         job.work = require("apps/kos/work").start{ key = o.key, owner = o.owner, title = o.title, state = "waiting", usual = o.usual,
             stop = function() job:cancel() end,
             read = function()
-                if now ~= job or S.done < 0 then return end
-                local step = ffi.string(S.step)
-                return S.done, S.total >= 0 and S.total or nil, step ~= "" and step or nil
+                if now == job then return T:how() end
             end }
     end
     job.text = buffer.encode({ module = o.module, name = o.name, args = args, count = o.count or #args })
