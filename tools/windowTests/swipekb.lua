@@ -36,7 +36,25 @@ local steps = {
             check(s._scroll_offset_y > 0, "a swipe on the page turns it: " .. tostring(s._scroll_offset_y)) check(words == nil, "and writes nothing")
             local at, keys = s._scroll_offset_y, kb:_letterKeys()
             swipe(keys.t.x, keys.t.y, keys.e.x, keys.e.y)
-            check(words == 1, "a swipe from letter to letter is a word") check(s._scroll_offset_y == at, "and the page stays")
+            check(words == 1, "a swipe from letter to letter is a word")
+            -- a word with corners, drawn quickly: the finger's own events, named by the detector itself
+            local told, D = nil, Device.input.gesture_detector
+            local model = kb._wordModel
+            kb._wordModel = function() told = true end
+            local stamp, points = require("ui/time").now(), { "h", "e", "l", "o" }
+            local tev = { slot = 0 } -- the detector keeps this one table
+            local function finger(x, y, id)
+                stamp = stamp + require("ui/time").ms(20)
+                tev.id, tev.x, tev.y, tev.timev = id, math.floor(x), math.floor(y), stamp
+                for _, g in ipairs(D:feedEvent({ tev })) do UIManager:sendEvent(Event:new("Gesture", g)) end
+            end
+            for i = 1, #points - 1 do
+                local a, b = keys[points[i]], keys[points[i + 1]]
+                for j = 0, 7 do finger(a.x + (b.x - a.x) * j / 7, a.y + (b.y - a.y) * j / 7, 1) end
+            end
+            finger(keys.o.x, keys.o.y, -1)
+            check(told, "a quick stroke with corners is a word too")
+            kb._wordModel = model check(s._scroll_offset_y == at, "and the page stays")
         end
         local held
         for _, row in ipairs(kb.layout) do for _, k in ipairs(row) do if k.key == "e" then held = k end end end
@@ -55,8 +73,25 @@ local steps = {
             if os.getenv("SHOT") then local bb = Screen.bb Screen.bb = page Screen:shot(os.getenv("SHOT")) Screen.bb = bb end
             UIManager:close(pop)
         end
-        log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end,
+    end,
 }
+local KbdPlace = require("apps/kos/kbdplace")
+for _, mode in ipairs{ "floating", "split", "reach", "docked" } do
+    steps[#steps + 1] = function() KbdPlace.setMode(mode) end
+    steps[#steps + 1] = function()
+        local kb = keyboard()
+        check(kb and KbdPlace.mode() == mode, "the keyboard goes to: " .. mode)
+        if not kb then return end
+        kb._wordModel = function() words = (words or 0) + 1 end
+        local was, keys = words or 0, kb:_letterKeys()
+        check(keys.t and keys.e, mode .. " has its letters")
+        if keys.t and keys.e then swipe(keys.t.x, keys.t.y, keys.e.x, keys.e.y) end
+        check((words or 0) > was, "a stroke is taken for a word, keyboard " .. mode)
+        local page = Screen.full_bb or Screen.bb
+        for l, k in pairs(keys) do if k.x < 0 or k.y < 0 or k.x > page:getWidth() or k.y > page:getHeight() then check(false, mode .. ": outside the screen: " .. l) end end
+    end
+end
+steps[#steps + 1] = function() log(n .. " checks, " .. failed .. " failed") UIManager:quit(0) end
 local i = 0
 local function step() i = i + 1 local ok, err = xpcall(steps[i], debug.traceback)
     if not ok then log("ERROR", tostring(err)) log(n .. " checks, " .. (failed + 1) .. " failed") UIManager:quit(1) return end

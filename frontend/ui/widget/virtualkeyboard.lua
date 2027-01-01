@@ -2485,6 +2485,7 @@ end
 function VirtualKeyboard:_swipeGesture(ges)
     if not ges or not ges.ges then return false end
     local kind = ges.ges
+    if kind == "multiswipe" then kind = "swipe" end -- a quick stroke with corners, as most words are
     if kind ~= "pan" and kind ~= "swipe" and kind ~= "pan_release" then
         self._sw_path = nil
         return false
