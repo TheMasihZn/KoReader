@@ -16,7 +16,7 @@ number, how well icon and word are known) = [icon, word, both]; `guessed` (begin
 3. told = known * (log2 N - entropy of p).
 4. known, icon: (seen + 1) / (seen + 2). known, word: 1; of a cut word: 1 / the number of words on buttons that begin so.
 5. Both beside each other: both known, the distances add up; one known, that one tells alone; none, nothing.
-6. The way with the most bits; within 0.05 bits the narrower one. When icon and whole word fit in letters of size 12 nothing is decided, both are shown.
+6. The way with the most bits; within 0.05 bits the narrower one.
 
 ## Rules
 

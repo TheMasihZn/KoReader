@@ -1,0 +1,47 @@
+# Function: book.function
+
+## Input Contract
+
+The log of what the person said (docs/PROMPTS.md: a ### for each message, its time, the words, **Result**), the list of how things stand (docs/CHECKLIST.md), the
+git repositories of the system, and what was told to the book on devices (<Q>/book/<device>.record). What the book holds already.
+
+## Output Contract
+
+One text file, a .record: the head `---record`, `type: book`, `---`, then one JSON object per line. phi is the number of the line; id says what it is about.
+
+    said      at, by, title, words, result        a message of the person and what came of it
+    changed   at, by, repo, commit, title, why, files    something that happened to the source
+    state     under, done (true, "partly", false), text
+    file      repo, path, sha256, text or base64, mode when it is not 100644
+    gone      repo, path          the file is no longer there
+    leftOut   repo, path, why, sha256, size      it exists, but not in the book
+    base      repo, from, commit  the public source that the repository stands on
+    needs     repo, path, commit  another repository that belongs at this place
+
+## Execution Behavior
+
+1. Add: make the lines anew, and write at the end of the book those that differ from the last line with the same id. Nothing in the book is changed or removed.
+   Of several lines with one id the last counts. Nothing new: the book stays as it is, byte for byte.
+2. Of a repository with a base only what differs from the base is written, and `gone` for what was taken away.
+3. Left out, each with its reason: what a build made, key files, files that hold a key, and what the caller names.
+4. Make: for each id of a file its last line; write it into an empty folder, compare its checksum, set its right to run. The base is laid under it first.
+   A path that leads out of its folder ends the work.
+5. Same: compare the made folder with the repository, file by file, by git's own checksum; name what is missing, different or too many.
+6. Pages: book.md (numbers, days, chapters), a page for each day (messages and events by time, in the person's zone), a chapter for each part: the messages whose
+   text or result names it, how it stands, the events that changed a file of it, and the way to its source. A file belongs to one part, as in docPages.
+7. On a device: the program opens the book and writes the page "this device" before: what was told here, files that changed here, signals. What the person says to
+   the book is one more line in the device's own file; step 1 takes it into the book.
+
+## Rules
+
+- The book holds private source and the person's own words: never into a public repository.
+- A line says what happened; a mistake is corrected by a later line.
+- Never say that the system was made from the book without step 5.
+
+## Translate
+
+Steps 1 and 4 are the whole book: a list of objects folded by id. Git is only asked for commits, files and their bytes.
+
+## Failure Behavior
+
+A damaged line of a file ends step 4 with its path. A line that a power cut left unfinished in a device's file is passed over; the next one begins on its own line.

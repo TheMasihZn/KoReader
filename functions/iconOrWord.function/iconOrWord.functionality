@@ -1,0 +1,33 @@
+# Function: iconOrWord.function
+
+## Input Contract
+
+Rows of buttons, each with a word and what it does (`means`, a word of icons.data.csv, or true: go by the text), and the width that the window has now.
+
+## Output Contract
+
+The same buttons in the same order. Each row is either icons with their words, or icons alone. Nothing is cut, nothing is missing.
+
+## Execution Behavior
+
+1. A button needs the width of its word in the normal size, and of its icon and the gap before it when it has one.
+2. All buttons of a row have one width, whole quanta. When every one has room for what it needs, the row shows icons with words.
+3. When one of them has not, and every button of the row has an icon that is known, the whole row is icons alone, one quantum for each. Never half of a row:
+   a row of words and lone icons reads as two kinds of things.
+4. When one of them has no icon (a digit, a name), the row keeps its words.
+5. Rows of icons that follow each other become as few rows as the quanta of the window allow, in the same order.
+6. A long press on a lone icon shows its name beside the finger while it is pressed; the button is then not pressed. A button with a long press
+   of its own keeps that.
+7. Decided again whenever the width of the window changes, and only then.
+
+## Rules
+
+- A program says only what its buttons do. It never asks how wide the screen is, and never chooses between icon and word.
+- It is the width of the window that counts, not that of the screen.
+- A window of three quanta is the narrowest one; every row has to work there.
+- The last button may reach into the edge of the window, so that it is as wide as a finger; that must not move the row off the grid.
+
+## Translate
+
+Measure the words with the system's own font. In a web page: a ResizeObserver on the row and a class on it (`uIcons`) that hides the words; the name for
+screen readers stays on the button.

@@ -55,6 +55,24 @@ journal("other", "ab", line("other", 90000, "margin", 9))
 check(Q.applyRemote() == 0, "could not be stored") main.flush = nil
 check(Q.applyRemote() == 1 and main.data.margin == 9, "tried again")
 io.open = open
+-- KOReader's own settings file: written only when something changed
+package.loaded.gettext = setmetatable({}, { __call = function(_, t) return t end }) package.loaded["ffi/utf8proc"] = {}
+package.loaded.logger = { warn = print, dbg = function() end, info = print }
+local util = require("util")
+local Lua = require("luasettings")
+local file, write, wrote = dir .. "/own.lua", util.writeToFile, 0
+util.writeToFile = function(...) wrote = wrote + 1 return write(...) end
+local own = Lua:open(file)
+own:saveSetting("b", { 2, x = "y" }) own:saveSetting("a", 1)
+local back, same = own:flush()
+check(wrote == 1 and back == own and not same, "new: written")
+back, same = own:flush()
+check(wrote == 1 and back == own and same, "unchanged: not written")
+check(select(2, Lua:open(file):flush()) and wrote == 1, "opened anew and unchanged: not written")
+own:saveSetting("a", 2) own:flush()
+check(wrote == 2 and Lua:open(file):readSetting("a") == 2, "changed: written")
+os.remove(file) own:flush()
+check(wrote == 3 and Lua:open(file):readSetting("b").x == "y", "the file is gone: written")
 os.execute("rm -r '" .. dir .. "'")
 print(("qsettings: %d checks, %d failed"):format(n, failed))
 os.exit(failed == 0 and 0 or 1)

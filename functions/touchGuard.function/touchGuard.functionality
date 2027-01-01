@@ -54,3 +54,18 @@ the UI before the first wait for events, when everything is there. A test on a c
 The pieces of the bar are painted like a small page and go through the same last step as a page (the ground behind it, turned at night); else they
 have the page's raw colours, white on white. When the bar goes, the whole picture is drawn with the window's drawing function as it is at that
 moment, not as it was when the guard was installed: others (the sky) put themselves around it later.
+
+## The start, leaving and coming back
+
+The start is the longest work, and nothing is painted yet: the bar's pieces, the size of the screen they are for and how long the start took are
+kept in a file (settings/workbar.bin). The next start reads it first and shows the bar at once. Another size of screen, or a file that isn't
+whole: no bar until the first page.
+
+When the program is left, the system takes its window away, and a new one is empty. So at the command "pause", and before the window goes, the
+picture that is shown is kept in memory: the drawing function of Android gives the whole former picture back when only one pixel is asked for.
+Whoever hears the command does it, the program or the second thread. While the program is still busy, a new window gets this picture first, then
+the bar. Without a window nothing is painted at all; what is due stays due. Settings are written only when the file would become different
+(reading it takes no time, writing waits for the storage).
+
+What else was slow there is in no thread's power: what the program collects for painting (its list of programs, icons) is collected once per
+painting, and journals of other devices are read only from where they were read to.

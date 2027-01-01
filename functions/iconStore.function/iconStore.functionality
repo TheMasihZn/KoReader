@@ -1,0 +1,40 @@
+# Function: iconStore.function
+
+## Input Contract
+
+Icons to paint, one after another: { file, changed (its date), bytes (its size), size in pixels, colour or nil, night or day }, and "restart".
+
+## Output Contract
+
+For each icon the picture, and whether it was drawn or read. The same key is drawn once, also over restarts.
+
+## Execution Behavior
+
+1. The key is everything the picture depends on: file, date, size of the file, pixels, colour (at night a colour is another one). Is it in
+   memory: take it. Is it in the store: read it. Else draw it, find its centre and its darkest and emptiest places, and give all to the store.
+2. The store is one file that only grows: for each icon one line of text (key, kind of pixels, width, height, centre, places, number of bytes),
+   then the pixels as they lie in memory. It is read once, when the first icon is asked for.
+3. What is new is written together, a few seconds after the last one, never while something is painted.
+4. If the end of the file is broken off, what is whole stays and the rest is cut. Over 12 MB it starts anew. Pictures over 200 x 200 are not kept.
+5. Reading single pixels: take the memory of the picture itself, never a function call per pixel that makes an object. 256 such calls took
+   121 ms for one icon there, twice as long as drawing it.
+6. Does a file exist? List its folder once and look into the list; do not ask the system for each file (2,684 questions, 12 s). During one
+   painting the list stays as it is.
+
+## Rules
+
+The picture read back is the same to the last pixel. An icon file that changed is drawn anew. Without a store, or one that cannot be written,
+everything works as before, only slower.
+
+## Translate
+
+In a language with its own picture type keep the pixels as the painter needs them, not as PNG: unpacking would cost what is saved.
+
+## What to expect
+
+The first start draws each icon once per size and colour, the next one draws none of them.
+
+## How it was found
+
+Every function of the modules in question was wrapped with a clock that subtracts what it calls of the others; sorted by own time, the icon was
+at the top. A sampling profiler is the wrong tool on the emulator: its signals can lock the program for ever.

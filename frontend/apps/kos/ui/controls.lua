@@ -35,6 +35,7 @@ Controls.GRAVITY = {
 
 local REST, REST_AGAIN = 0.5, 0.7 -- seconds without movement until the steps get finer
 local SIZE = 14 -- of all text
+local SIGN, INDEX = 22, 13 -- of a sign with an index, φ with /s: so large that the index is seen to be one (masih, 2027-01-01)
 
 ---------------------------------------------------------------- shapes with smooth edges
 
@@ -380,8 +381,8 @@ local function class()
 
     function Panel:value(c) return self.state[c.spec.key] end
 
-    function Panel:measure(text, bold)
-        local t = require("ui/widget/textwidget"):new{ text = text, face = require("ui/font"):getFace("cfont", SIZE), bold = bold, padding = 0 }
+    function Panel:measure(text, bold, size)
+        local t = require("ui/widget/textwidget"):new{ text = text, face = require("ui/font"):getFace("cfont", size or SIZE), bold = bold, padding = 0 }
         local w = t:getSize().w
         t:free()
         return w
@@ -412,7 +413,7 @@ local function class()
             local s, kind = c.spec, KIND[c.kind]
             local text = 0
             if c.kind ~= "switch" then
-                c.name_w = self:measure(s.name)
+                c.name_w = self:measure(s.name, nil, s.index and SIGN) + (s.index and self:measure(s.index, nil, INDEX) or 0)
                 text = cells(c.name_w)
                 c.value_at = text
                 if c.kind ~= "loop" then
@@ -541,7 +542,10 @@ local function class()
             if self:seen(c) then
                 local s = c.spec
                 if c.kind ~= "switch" then
-                    p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = SIZE, middle = c.line })
+                    p:text(s.name, c.left, y, c.name_w + 2, col.text2, { size = s.index and SIGN or SIZE, middle = c.line })
+                    if s.index then -- low and small after the name, as in a formula
+                        p:text(s.index, c.left + self:measure(s.name, nil, SIGN), y + dp(7), c.name_w + 2, col.text2, { size = INDEX, middle = c.line })
+                    end
                 end
                 if c.kind ~= "switch" and c.kind ~= "loop" then
                     local x = c.left + c.value_at
