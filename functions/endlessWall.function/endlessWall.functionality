@@ -31,7 +31,8 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     work on the sheet touched last. An icon can also be an intent: a search, a link, an app of Android.
 11. Kept (kos_wall): where you stand, sheets, pins, own icons. The back arrow goes one step back.
 
-12. At rest everything is a picture. When the table opens, the kept pictures are read and no program starts; one without a picture shows its icon. A touch wakes the one it meets.
+12. At rest everything is a picture. When the table opens, the kept pictures are read and no program starts; one without a picture shows its icon. After the first
+    picture of the table those in the render distance (51) are loaded, one after the other; a touch wakes any.
     A live one is painted only when something in it changed; 3 seconds after the last touch its picture is written down.
 13. Memory is the only limit: below 15 % free, a sleeping sheet squeezed below one half in one direction keeps every second pixel each way.
     The whole picture stays on the disk and comes back when it is near.
@@ -150,6 +151,10 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     follows it from cell to cell and the icons move out of it; let go, it lies there and all others stay where they were seen last. An icon: a long
     press lifts it, and it changes places with the icon under the finger; farther on that one goes back. Let go without having moved, its menu opens.
     The order is kept, and Back undoes it. Something pinned: the table bends around it at every half cell. The table itself does not move meanwhile.
+51. Render distance: a sheet whose part on the screen is, in both directions, at least as large as an icon in the middle of the table. What comes
+    into it is loaded in that moment, the nearest to the middle first, one at a time, while there is memory. All else stands still and is its last
+    picture, bent and zoomed with the table; it goes on where it was when it comes back. While the table moves nothing is loaded or painted anew,
+    only pictures are transformed; it is asked at the place where the table comes to rest. Work that somebody started, and sound, go on.
 
 ## Rules
 

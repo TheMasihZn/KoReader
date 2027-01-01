@@ -26,7 +26,9 @@ local function drag(x, y, X, Y, steps)
     for i = 1, steps or 5 do send("pan", x + (X - x) * i / (steps or 5), y + (Y - y) * i / (steps or 5), { start_pos = pos(x, y), relative = { x = X - x, y = Y - y } }) UIManager:forceRePaint() end
     send("pan_release", X, Y, { start_pos = pos(x, y) })
 end
+local real_low
 local wall, a, b, dice, field, grown
+local function rested() for _ = 1, 20 do UIManager:forceRePaint() if not wall.unlaid then return end UIManager:_checkTasks() end end -- the table is laid out after what covers it is there
 local function on(p, x, y) local X, Y = wall:_spot(p, x * p.zoom, y * p.zoom) return X + wall.dimen.x, Y + wall.dimen.y end
 local function bar(p, fromRight) -- a place on the line below a sheet
     local w = math.floor(p.w * p.zoom)
@@ -434,6 +436,8 @@ local steps = {
     end,
     function()
         check(a.ended and #Windows.list == 0, "closing the table ends its corridors")
+        real_low = require("apps/kos/wall").low
+        require("apps/kos/wall").low = function() return true end -- no memory: nothing is loaded by itself
         Registry:launch(Registry.app("wall"))
     end,
     function() end,
@@ -442,7 +446,7 @@ local steps = {
         local p = wall and wall.sheets[1]
         check(p and #wall.sheets == 1 and #wall.extras == 1, "it opens as it was left")
         flat()
-        check(not wall.live[p.id] and wall.still[p.id], "a sheet is only its picture, no program was started")
+        check(not wall.live[p.id] and wall.still[p.id], "little memory: a sheet is only its picture, no program was started")
         shot("again")
         wall:ahead(p)
         UIManager:forceRePaint()
@@ -451,7 +455,7 @@ local steps = {
         for i = 1, 60 do for j = 1, 60 do if bb:getPixel(math.floor(p.w * i / 61), math.floor(p.h * j / 61)):getColorRGB32().r ~= bb:getPixel(1, 1):getColorRGB32().r then ink = ink + 1 end end end
         check(ink > 20, "with something on it: " .. ink)
         local Wall = require("apps/kos/wall")
-        local low = Wall.low
+        local low = real_low
         check(low() == false or low() == true, "how much memory is left")
         Wall.low = function() return true end
         p.zoom = p.own / 2 wall:_changed()
@@ -504,7 +508,7 @@ local steps = {
             d = require("ui/widget/inputdialog"):new{ title = "Split", input = "", buttons = {{{ text = "OK", id = "close", callback = function() end }}} }
             UIManager:show(d) d:onShowKeyboard()
             UIManager:forceRePaint()
-            wall:_dirty()
+            rested() wall:_dirty()
             shot("gap")
             local g = wall.gapMap
             check(wall.inKeyboard and wall.W == wall.dimen.w and g, "the small picture lies between the halves of the keyboard, the table has the whole width")
@@ -517,7 +521,7 @@ local steps = {
                 check(wall.s ~= s0 and math.abs(wall.s - 0.9 * wall.wall.S) < 2 / g.k, "a touch on it there goes there")
             end
             d:onCloseKeyboard() UIManager:close(d)
-            UIManager:forceRePaint() wall:_dirty() UIManager:forceRePaint()
+            rested() wall:_dirty() UIManager:forceRePaint()
             check(not wall.inKeyboard and #wall.corners == 1, "the keyboard goes, the ball is back")
         end
     end,
@@ -532,7 +536,7 @@ local steps = {
     function()
         wall = require("apps/kos/wall").current
         local p = wall.sheets[1]
-        check(p and p.app == "dice" and wall.still[p.id] and not wall.live[p.id], "and it opens again as a picture only")
+        check(p and p.app == "dice" and (wall.live[p.id] ~= nil) == wall:_shows(p), "what is in the render distance is loaded by itself, all else is a picture")
         shot("sandboxagain")
         local Start = require("apps/kos/winstart")
         local n0 = #wall.sheets
@@ -548,7 +552,7 @@ local steps = {
         check(require("apps/kos/wall").inFront() and not require("apps/kos/winstart").isOpen(), "All in Start is the table")
         wall = require("apps/kos/wall").current
         local p = wall.sheets[#wall.sheets]
-        check(p.app == "bodies" and not wall.still[p.id] and not wall.live[p.id], "a program without a kept picture waits for a touch too")
+        check(p.app == "bodies" and (wall.live[p.id] ~= nil) == wall:_shows(p), "a program without a kept picture too, if it is seen")
         shot("waits")
         wall:_send(p, { ges = "tap", pos = require("ui/geometry"):new{ x = 0, y = 0, w = 0, h = 0 } })
         check(wall.live[p.id], "and the touch wakes it")
