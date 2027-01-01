@@ -51,6 +51,7 @@ local FrameContainer = require("ui/widget/container/framecontainer")
 local Grid = require("apps/kos/ui/grid")
 local Geom = require("ui/geometry")
 local Motion = require("apps/kos/ui/motion")
+local Own = require("apps/kos/ui/own")
 local Resources = require("apps/kos/resources")
 local SubScreen = require("apps/kos/subscreen")
 local InputContainer = require("ui/widget/container/inputcontainer")
@@ -456,7 +457,13 @@ function Workspace:_installDirty()
                 local rect = board and not board:plain() and board.dimen or SubScreen.rectOf(widget)
                 -- What lies below stays as it is: a window covers its own place. Only a blueprint board can be seen through. (Painting
                 -- all of it made every letter paint Home too, behind the windows above the keyboard.)
-                widget = (ws.covers_fullscreen or not board) and ws or "all"
+                if Own.able(pane) then -- and what lies beside and over it too
+                    um._dirty[pane] = true
+                    widget = nil
+                else
+                    widget = (ws.covers_fullscreen or not board) and ws or "all"
+                end
+                local function send(...) if widget then return setDirty(...) end return Own.quietly(setDirty, ...) end
                 if rect then -- a guest measures from its own corner: refresh its whole part
                     local mode, _region, dither = ...
                     if type(mode) == "function" then
@@ -465,10 +472,11 @@ function Workspace:_installDirty()
                             local m, r, d = ask()
                             return m, r and rect:copy(), d
                         end
-                        return setDirty(um, widget, mode, nil, dither)
+                        return send(um, widget, mode, nil, dither)
                     end
-                    return setDirty(um, widget, mode, rect:copy(), dither)
+                    return send(um, widget, mode, rect:copy(), dither)
                 end
+                return send(um, widget, ...)
             end
         end
         return setDirty(um, widget, ...)

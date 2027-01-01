@@ -1,0 +1,33 @@
+# Function: ownUpdates.function
+
+## Input Contract
+
+A window that says it has changed (UIManager:setDirty), or a part of it with a function that paints this part (Own.paint). The list of windows from
+below to above, with their places.
+
+## Output Contract
+
+The screen looks exactly as if everything had been painted again, and only the changed window was asked to paint. The times each window was painted
+are counted in the test.
+
+## Execution Behavior
+
+1. What changed is painted on a page of its own, as large as the screen.
+2. What lies over it is asked for its shape once: it is painted on black and on white. Where both pictures are the same nothing shines through; where
+   they are black and white nothing lies there; between them it is half transparent, and how much each colour lets through is kept.
+3. Only the free places are copied to the screen. Half transparent places are worked out from the kept colours and the new picture.
+4. The shape is kept until something over the window says that it has changed, moves, comes or goes. A picture of another window does not change it.
+5. A question on the screen puts everything in the shade: what is copied gets the same shade.
+6. When the shape isn't known while a picture is made, the part waits for the next round of painting (UIManager._dirty holds it).
+7. The usual way, all of it again, stays for: a see-through window, a window being moved, a blueprint, a turned screen, and a window of which an open
+   keyboard shows something (blur, lens, bent keys).
+
+## Rules
+
+- A widget that is a window of its own in UIManager and is complete in itself may say `paints_alone = true`.
+- Never paint a window in order to refresh another one. Who needs it, tells that one.
+- Who keeps a copy of what lies under it calls Own.settle(UIManager) before the round.
+
+## Translate
+
+On a system with a compositor each window has its own picture there and this comes by itself. Without one: steps 1 to 4.

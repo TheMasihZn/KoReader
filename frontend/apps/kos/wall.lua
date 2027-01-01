@@ -92,6 +92,7 @@ function Wall:init()
     self.rows, self.last, self.steps = kept.rows, kept.last, {}
     self.over = kept.over ~= false           -- the overview, or the table for working
     self.lens = kept.lens                    -- the lens of two fingers: { s, t, r, goal }
+    self.far = kept.far                      -- the overview from so many times as far away
     self.rects = {}
     self.live = {}                           -- id -> corridor
     self.still = {}                          -- id -> the picture of one that is not awake
@@ -122,7 +123,7 @@ function Wall:_items()
 end
 
 function Wall:_save()
-    G_reader_settings:saveSetting(self.key, copy{ place = self.place, over = self.over, sheets = self.sheets, pins = self.pins, extras = self.extras, rows = self.rows, last = self.last, lens = self.lens })
+    G_reader_settings:saveSetting(self.key, copy{ place = self.place, over = self.over, sheets = self.sheets, pins = self.pins, extras = self.extras, rows = self.rows, last = self.last, lens = self.lens, far = self.far })
 end
 
 --- Before something changes: what "back" leads to.
@@ -259,10 +260,11 @@ function Wall:_lay()
     -- masih, 2026-12-31 19:21: an empty place of the surface, where one sees inside; all others go before it
     local n = max(2, min(3, floor(min(self.W, self.H) / cell) - 1))
     self.hole = self.hole or { c = 0, r = 0 }
-    self.hole.n = n
+    self.hole.n = self:_opening(n)
     list[#list + 1] = { id = "hole", c = self.hole.c, r = self.hole.r, w = n * cell, h = n * cell }
-    self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.carried and self.wall.cols or nil, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self.rows, need = need }
-    self.rows = self.wall.rows
+    self.wall = WallMap.wall{ count = #self.items, hide = hide, cols = self.carried and self.wall.cols or nil, cw = cell, ch = cell, square = true, W = self.W, H = self.H, sheets = list, rows = self:_shape(list, n) or self.rows, need = need }
+    if not self:_shape(list, n) then self.rows = self.wall.rows end
+    self.laid = self:_distant()
     self.by = {}
     for _i, p in ipairs(self.wall.sheets) do self.by[p.id] = p end
     if on then
@@ -317,6 +319,70 @@ function Wall:_rect(id)
     return o
 end
 
+--- masih, 2027-01-01 13:49: zooming out is the radius of the black hole growing. From z times as far away everything is z times smaller and nearer
+-- to the next, so more of it is seen; the opening grows all the same, in whole cells. Farthest: the whole table lies flat on the page.
+function Wall:_distant() return self.over and (self.far or 1) > 1 end
+
+function Wall:_opening(n)
+    self.nearest = n
+    if not self:_distant() then return n end
+    return max(n, min(math.ceil(n * self.far ^ 1.25), floor(0.85 * self.far * min(self.W, self.H) / self.cell)))
+end
+
+--- From far away the table has the shape of the page, so that nothing of either is left over: how many rows; near it is square (nil).
+function Wall:_shape(list, n)
+    if not self:_distant() then return end
+    local cells = #self.items
+    for _i, o in ipairs(list) do if o.id ~= "hole" then cells = cells + math.ceil(o.w / self.cell) * math.ceil(o.h / self.cell) - 1 end end
+    local most = math.sqrt(max(1, cells * self.cell ^ 2 / self.W / self.H))
+    return floor(math.sqrt((cells + (n * most ^ 1.25) ^ 2) * self.H / self.W) + 0.5)
+end
+
+function Wall:_farthest()
+    if self.laid then return max(1, min(self.wall.S / self.W, self.wall.T / self.H)) end
+    local far, over = self.far, self.over
+    self.far = 1.001 -- as it will be laid out then
+    local rows = self:_shape(self.wall.sheets, self.nearest)
+    self.far, self.over = far, over
+    local cells = #self.items + self.nearest ^ 2
+    return max(1, min(rows * self.cell / self.H, math.ceil(cells / rows) * self.cell / self.W))
+end
+
+--- z times as far away; what lay at x0, y0 comes to lie at x, y.
+function Wall:_from(z, g, x, y)
+    self.far = z > 1 and z or nil
+    g.x, g.y = x, y
+    if self:_opening(self.nearest) ~= self.hole.n or self:_distant() ~= self.laid then
+        self.hole.n = self:_opening(self.nearest)
+        self:_gather()
+        self:_lay()
+        local s, t
+        if g.i then s, t = self.wall:place(g.i)
+        elseif g.id and self.by[g.id] then s, t = self.by[g.id].s, self.by[g.id].t end
+        if s then g.s, g.t = s + g.dx, t + g.dy end
+    end
+    if self.far then self.far = min(self.far, self:_farthest()) end
+    self:_look()
+    for _i = 1, 5 do
+        local a, b = self.view.from(x, y)
+        local ds, dt = wrap(g.s - a - self.s, self.wall.S), wrap(g.t - b - self.t, self.wall.T)
+        if abs(ds) < 1 and abs(dt) < 1 then break end
+        self:_go(self.s + ds, self.t + dt)
+    end
+    self:_dirty()
+end
+
+--- What is open and only a picture yet comes to life, one after the other, for as long as there is memory.
+function Wall:_load()
+    for _i, p in ipairs(self.sheets) do
+        if (p.app or p.page) and not self.live[p.id] and not p.pin then
+            if Wall.low() then return end
+            self:_wake(p)
+            return UIManager:scheduleIn(0.1, function() if not self.gone and self.over and (self.far or 1) > 1 and self.live[p.id] then self:_load() end end)
+        end
+    end
+end
+
 --- You stand at s, t.
 function Wall:_look()
     -- masih, 2026-12-31: the band where things are smaller is narrow, half a quantum; zooming makes it narrower still before anything grows
@@ -328,6 +394,16 @@ function Wall:_look()
         self.ring.f = 2 * self.ring.r / L
         self.warp = Ring.surface(self.ring, L)
         self.view = WallMap.view(self.wall, self.s, self.t, L, L, self.warp, band)
+        return
+    end
+    local z = self.over and self.far or 1
+    if z > 1 then
+        local bend = self.bend
+        self.warp = {
+            forward = function(u, v) u, v = u / z, v / z if bend then return bend.forward(u, v) end return u, v end,
+            toSource = function(x, y) if bend then x, y = bend.toSource(x, y) end return x * z, y * z end,
+        }
+        self.view = WallMap.view(self.wall, self.s, self.t, self.W * z, self.H * z, self.warp, band)
         return
     end
     self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band)
@@ -945,7 +1021,8 @@ function Wall:_gather()
     end
     for _i, o in ipairs(list) do o.c, o.r, o.fixed = o.p.c, o.p.r, o.p.placed end
     list[#list + 1] = { n = hole.n, m = hole.n, c = 0, r = 0 }
-    pack(list, W, H)
+    local z = self.far or 1
+    pack(list, max(hole.n, floor(W * z)), max(hole.n, floor(H * z)))
     local at = table.remove(list)
     hole.c, hole.r = at.c, at.r
     for _i, o in ipairs(list) do
@@ -1473,7 +1550,8 @@ local function between(c1, c2, c3, c4, x, y) -- of four pixels, by how near each
     return out
 end
 
-local function bent(to, from, bend, W, H, quick)
+-- only: { x0, x1, y0, y1 } of `from` and { x, y, w, h } of `to`: nothing else is touched
+local function bent(to, from, bend, W, H, quick, only)
     local d, ds = pixels(to)
     local s, ss = pixels(from)
     local N = 8
@@ -1484,7 +1562,7 @@ local function bent(to, from, bend, W, H, quick)
     local words, wide = ffi.cast("uint32_t*", from.data), tonumber(from.stride) / 4
     local word = grey and tonumber(ffi.new("uint32_t", ground * 0x1010101)) or ground
     local full = {} -- cells of N x N in the picture that have something in them
-    for v = 0, H - 1 do
+    if not only then for v = 0, H - 1 do
         local row, line = words + v * wide, floor(v / N) * cw
         for c = 0, cw - 1 do if not full[line + c] then
             for x = c * N * size / 4, min(wide, (c + 1) * N * size / 4) - 1 do if row[x] ~= word then full[line + c] = true break end end
@@ -1492,23 +1570,30 @@ local function bent(to, from, bend, W, H, quick)
     end
     for x = 0, W - 1 do d[x] = ground end
     for y = 1, H - 1 do ffi.copy(d + y * ds, d, W * size) end
+    end
+    local from_x, to_x, from_y, to_y, left, right, top, bottom = 0, W - 1, 0, H - 1, 0, W - 1, 0, H - 1
+    if only then from_x, to_x, from_y, to_y, left, right, top, bottom = only.x0, only.x1, only.y0, only.y1, only.x, only.x + only.w - 1, only.y, only.y + only.h - 1 end
     local function empty(k, l)
+        if only then
+            return max(t[k], t[k + 2], t[l], t[l + 2]) < from_x - 1 or min(t[k], t[k + 2], t[l], t[l + 2]) > to_x + 1
+                or max(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) < from_y - 1 or min(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) > to_y + 1
+        end
         local a, b = floor((min(t[k], t[k + 2], t[l], t[l + 2]) - 1) / N), floor((max(t[k], t[k + 2], t[l], t[l + 2]) + 2) / N)
         local c, e = floor((min(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) - 1) / N), floor((max(t[k + 1], t[k + 3], t[l + 1], t[l + 3]) + 2) / N)
         for y = max(0, c), min(math.ceil(H / N) - 1, e) do for x = max(0, a), min(cw - 1, b) do if full[y * cw + x] then return false end end end
         return true
     end
-    for j = 0, math.ceil(H / N) - 1 do
+    for j = floor(top / N), floor(bottom / N) do
       local last = min(H, (j + 1) * N) - 1
       local still = {}
-      for i = 0, nx - 1 do
+      for i = floor(left / N), floor(right / N) do
         local k = (j * (nx + 1) + i) * 2
         still[i] = empty(k, k + (nx + 1) * 2)
       end
       for y = j * N, last do
         local b = (y - j * N) / N
         local p = d + y * ds
-        for i = 0, nx - 1 do if not still[i] then
+        for i = floor(left / N), floor(right / N) do if not still[i] then
             local k = (j * (nx + 1) + i) * 2
             local l = k + (nx + 1) * 2
             local u0, v0 = t[k] * (1 - b) + t[l] * b, t[k + 1] * (1 - b) + t[l + 1] * b
@@ -1519,7 +1604,8 @@ local function bent(to, from, bend, W, H, quick)
                 if quick or not lens then u, v = u + 0.5, v + 0.5 end
                 local a = max(0, min(W - 1, floor(u)))
                 local e = max(0, min(H - 1, floor(v)))
-                if quick then p[x] = s[e * ss + a]
+                if a < from_x or a > to_x or e < from_y or e > to_y then -- of something else
+                elseif quick then p[x] = s[e * ss + a]
                 else
                     local g, h = min(W - 1, a + 1), min(H - 1, e + 1)
                     local c1, c2, c3, c4 = s[e * ss + a], s[e * ss + g], s[h * ss + a], s[h * ss + g]
@@ -1760,8 +1846,7 @@ end
 --- Painted once; again only when something on the table changed.
 function Wall:_mapPicture(m, kind)
     local wall, had = self.wall, self.small
-    if had and had.of == wall and had:is(m, kind) and not self.mapStale then return had.bb end
-    if self.mapTimer and had and had.of == wall and had:is(m, kind) then return had.bb end -- something plays: not at every one of its pictures
+    if had and had.of == wall and had:is(m, kind) and not (self.mapOld and os.time() ~= self.mapAt) then return had.bb end -- what a program painted is seen in it at the next touch, at most once a second
     if had then had.bb:free() end
     local bb = BB.new(m.w, m.h, kind)
     bb:setInverse(Screen.bb:getInverse())
@@ -1791,20 +1876,9 @@ function Wall:_mapPicture(m, kind)
             end
         end end
     end
-    self.mapStale = nil
+    self.mapOld, self.mapAt = nil, os.time()
     self.small = { bb = bb, of = wall, is = function(_s, o, k) return o.w == m.w and o.h == m.h and k == kind end }
     return bb
-end
-
---- What a program paints is seen in the small picture a second later, not each time.
-function Wall:_mapLater()
-    self.mapStale = true
-    if self.mapTimer or self.gone then return end
-    self.mapTimer = function()
-        self.mapTimer = nil
-        if not self.gone then self:_dirty() end
-    end
-    UIManager:scheduleIn(1, self.mapTimer)
 end
 
 --- The small picture on bb at m, with the frame of what is in front of you.
@@ -2014,7 +2088,7 @@ end
 -- which is infinity) come to stand, as large as that room is, at most 1. Such a crossing is a place of the table: it moves with it, and when
 -- it is squeezed itself its icon is at the edge again. What is small although it has room grows where it is.
 function Wall:_fill(list, base)
-    local v, wall, W, H, f = self.view, self.wall, self.W, self.H, self.ring and self.ring.f or 1 -- f: seen from outside all is smaller
+    local v, wall, W, H, f = self.view, self.wall, self.W, self.H, self.ring and self.ring.f or 1 / (self.over and self.far or 1) -- f: seen from outside or from farther away all is smaller
     local cell, whole = self.cell * f, base
     base = base * f
     local gap, boxes, balls = cell / 12, {}, {}
@@ -2154,6 +2228,29 @@ function Wall:_disk(bb, p)
     else bb:blitFrom(d.bb, 0, 0, 0, 0, self.dimen.w, self.dimen.h) end
 end
 
+--- What a program changed in its own picture (d), and nothing else of the table.
+function Wall:_patch(p, d, r)
+    if p.pin then return self:_flat(self.canvas, p, p.pin.x, p.pin.y, p.pin.k, r) end
+    if self.over or not self.warp then return self:_pictures(self.canvas, r, p) end
+    local parts = self.ways and self.ways.view == self.view and self.ways.parts[p.id]
+    if not parts or not self.under then self.stale = true return end
+    local function reach(part, a, b) -- the columns (rows) that show a to b of its picture, and one more for what runs together
+        local from, to
+        for i = part.from, part.to do if part[i] > a - 2 and part[i] < b + 2 then from, to = from or i, i end end
+        return from, to
+    end
+    for _i, col in ipairs(parts[1]) do
+        local x0, x1 = reach(col, d.x, d.x2)
+        if x0 then for _j, row in ipairs(parts[2]) do
+            local y0, y1 = reach(row, d.y, d.y2)
+            if y0 then
+                self:_pictures(self.under, { x = x0, y = y0, w = x1 - x0 + 1, h = y1 - y0 + 1 }, p)
+                bent(self.canvas, self.under, self.warp, self.W, self.H, self.moving, { x0 = x0, x1 = x1, y0 = y0, y1 = y1, x = r.x, y = r.y, w = r.w, h = r.h })
+            end
+        end end
+    end
+end
+
 function Wall:_paint()
     self:_follow()
     local bb, W, H = self.canvas, self.W, self.H
@@ -2230,19 +2327,22 @@ function Wall:_paint()
             self:_bar(p, sheet, function(x, y) return self:_spot(sheet, x, y) end)
         end
     end
-    local o = self.pointer -- of the touchpad
-    local on = o and self:sheet(o.id)
-    if on and on ~= self.carried then
-        local x, y = self:_spot(on, o.x * on.zoom, o.y * on.zoom)
-        local n = Style.dp(14)
-        for i = 0, min(n, self.H - 1 - floor(y)) do p:rect(floor(x), floor(y) + i, max(1, floor(i * 0.7)), 1, i % 2 == 0 and p.c.text or p.c.accent) end
-    end
+    self:_arrow(p)
     local c = self.carried
     if c then
         self:_flat(bb, c, c.at.x, c.at.y, c.at.k)
         self:_bar(p, c, function(x, y) return c.at.x + x * c.at.k, c.at.y + y * c.at.k end)
     end
     self:_controls(p, bb)
+end
+
+function Wall:_arrow(p)
+    local o = self.pointer -- of the touchpad
+    local on = o and self:sheet(o.id)
+    if not on or on == self.carried then return end
+    local x, y = self:_spot(on, o.x * on.zoom, o.y * on.zoom)
+    local n = Style.dp(14)
+    for i = 0, min(n, self.H - 1 - floor(y)) do p:rect(floor(x), floor(y) + i, max(1, floor(i * 0.7)), 1, i % 2 == 0 and p.c.text or p.c.accent) end
 end
 
 function Wall:getSize() return self.dimen end
@@ -2384,12 +2484,15 @@ function Wall:paintTo(bb, x, y)
     for _i, p in ipairs(self.sheets) do
         local s = self.live[p.id]
         local d = s and not s.ended and s:paint()
-        if d then self.fresh[p.id] = true self:_mapLater() end
+        if d then self.fresh[p.id] = true self.mapOld = true end
         if d and not self.stale then
             local r = self:_where(p, d)
             r.x, r.y = r.x - x, r.y - y
-            if self.warp and not self.over or self.carried or self.pointer then self.stale = true -- what lies over it has to be painted again
-            else self:_pictures(self.canvas, r, p) end
+            if self.carried then self.stale = true -- what lies over it has to be painted again
+            else
+                self:_patch(p, d, r)
+                if self.pointer and self.pointer.id == p.id then self:_arrow(Style.painter(self.canvas, 0, 0)) end
+            end
         end
     end
     if self.stale then
@@ -2449,11 +2552,29 @@ function Wall:_twoFingers(x0, y0, from, x, y, to)
     from = max(1, from)
     if self.two and self.two.stepped then return end -- one level with one gesture
     if self.over then -- opened: into the table; closed: one looks outward
-        if self.outside and to > 1.15 * from or not self.outside and to < from / 1.15 and Ring.there() then
+        local g = self.farther
+        if not g and not self.outside then
+            local ds, dt = self.view.from(max(0, min(self.W - 1, x0)), max(0, min(self.H - 1, y0)))
+            g = { z = self.far or 1, s = (self.s + ds) % self.wall.S, t = (self.t + dt) % self.wall.T }
+            local on = self.wall:at(g.s, g.t) -- it stays on what lies there, also when the table gets the shape of the page
+            g.i, g.id, g.dx, g.dy = on.i, on.sheet and on.sheet.id, on.dx or 0, on.dy or 0
+            if on.i then
+                local s, t = self.wall:place(on.i)
+                g.dx, g.dy = wrap(g.s - s, self.wall.S), wrap(g.t - t, self.wall.T)
+            end
+            self.farther = g
+        end
+        if self.outside and to > 1.15 * from or not self.outside and to < from / 1.15 and g.z > 0.9 * self:_farthest() and Ring.there() then
             if self.two then self.two.stepped = true end
             return self:_outside(not self.outside)
         end
-        if self.outside or to < 1.15 * from then return end
+        if self.outside then return end
+        if to < from or g.z > 1.02 then
+            self.moving = true
+            return self:_from(g.z * from / max(1, to), g, max(1, min(self.W - 1, x)), max(1, min(self.H - 1, y)))
+        end
+        if to < 1.15 * from then return end
+        self.farther, self.far = nil, nil
         self.over = false
         self:_look()
     end
@@ -2484,7 +2605,10 @@ function Wall:_twoFingers(x0, y0, from, x, y, to)
 end
 
 function Wall:_lensDone()
-    self.lensing, self.moving, self.hand = nil, nil, nil
+    local g = self.farther
+    if g and self.far and self.far < 1.03 then self:_from(1, g, g.x, g.y) end
+    self.lensing, self.moving, self.hand, self.farther = nil, nil, nil, nil
+    if self:_distant() then self:_load() end
     if self.lens and self.lens.goal < 0.8 then self.lens, self.over = nil, true self:_gather() end -- closed: the overview
     -- as large as it really became: the next two fingers go on from there, with a reach as much smaller
     if self.lens then self.lens.goal = self.warp.reached end
@@ -2616,7 +2740,7 @@ function Wall:_gesture(ges)
     if name == "touch" then self.touched = now
     elseif TWO[name] and ges.span and ges.start_span then
         if not two then
-            two = { over = self.over, outside = self.outside, lens = self.lens, { at = min(now, self.touched or now), ln = math.log(max(1, ges.start_span)) } }
+            two = { far = self.far, place = self.place, over = self.over, outside = self.outside, lens = self.lens, { at = min(now, self.touched or now), ln = math.log(max(1, ges.start_span)) } }
             local a = ges.start_pos or ges.pos
             local x, y = a.x - self.dimen.x, a.y - self.dimen.y
             if self.full then two.p = self:sheet(self.full)
@@ -2644,7 +2768,8 @@ function Wall:_thrown(two, v)
     if not p and not (two.it and two.it.app and v > 0) or p and p.kind and not p.page then return end
     if self.full and v > 0 then return end
     if not self.full then
-        self.over, self.outside, self.lens, self.lensing, self.moving, self.hand = two.over, two.outside, two.lens, nil, nil, nil
+        self.place = two.place
+        self.over, self.outside, self.lens, self.far, self.lensing, self.moving, self.hand, self.farther = two.over, two.outside, two.lens, two.far, nil, nil, nil, nil
         self:_changed()
     end
     if v < 0 then self:close(p)
@@ -2685,7 +2810,7 @@ function Wall:_hands(ges)
             if name == "pinch" or name == "spread" then self:_lensDone() end
             return true
         end
-    elseif self.lensing then
+    elseif self.lensing or self.farther then
         self:_lensDone()
         if name ~= "touch" then return true end
     end
@@ -2965,7 +3090,6 @@ function Wall:leave()
     self.gone = true
     self:_still()
     if self.resting then UIManager:unschedule(self.resting) end
-    if self.mapTimer then UIManager:unschedule(self.mapTimer) end
     if self.inKeyboard then require("apps/kos/gappad").above = nil end
     for _i, p in ipairs(self.sheets) do self:_write(p) end
     for _i, p in ipairs(self.sheets) do self:_forget(p) end

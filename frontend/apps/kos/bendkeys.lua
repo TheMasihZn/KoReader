@@ -392,8 +392,7 @@ local function paint(b, bb, x, y)
         k.vk:paintTo(bb, g.ox + r.x, g.oy + r.y)
     end
     if b.stick then
-        local st = kb:_stickRect()
-        if st then require("apps/kos/kbdstick").paintTo(bb, { x = x + st.x, y = y + st.y, w = st.w, h = st.h }) end
+        kb:_paintStick(bb, x, y)
     end
 end
 

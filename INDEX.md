@@ -228,7 +228,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **johndoe**: [frontend/apps/kos/johndoe.lua](frontend/apps/kos/johndoe.lua) — John Doe: the unnamed starter app. A new project starts with a generated placeholder name and the default look; you name it later, once you know what it is.
 - **jsonpretty**: [frontend/apps/kos/jsonpretty.lua](frontend/apps/kos/jsonpretty.lua) — JsonPretty: pure-Lua RFC 8259 JSON & JSONL/NDJSON parser, lossless pretty-printer, minifier, stats counter, and search helper for UniOS.
 - **kbdplace**: [frontend/apps/kos/kbdplace.lua](frontend/apps/kos/kbdplace.lua) — Where UniOS's keyboard sits: docked, floating or split (like Samsung Keyboard), or in a slot that the window layout manager gives it (like an IntelliJ tool window).
-- **kbdstick**: [frontend/apps/kos/kbdstick.lua](frontend/apps/kos/kbdstick.lua) — The red pointing stick of the split keyboard (masih 2026-12-26: one red stick, at the right or left side where the index finger rests easily). It sits at the outer side of one hal…
+- **kbdstick**: [frontend/apps/kos/kbdstick.lua](frontend/apps/kos/kbdstick.lua) — The red pointing stick of the keyboard (masih 2026-12-26: one red stick, at the right or left side where the index finger rests easily; 2027-01-01: it is always there, and the but…
 - **keepcaller**: [frontend/apps/kos/keepcaller.lua](frontend/apps/kos/keepcaller.lua) — Plugins stay on the call stack, so that filegate.lua knows who writes.
 - **keptstate**: [frontend/apps/kos/keptstate.lua](frontend/apps/kos/keptstate.lua) — What a program was left as: plain data out of a running simulation and back into a fresh one.
 - **keyblur**: [frontend/apps/kos/keyblur.lua](frontend/apps/kos/keyblur.lua) — KeyBlur: what lies behind a keyboard that stands over the windows is seen blurred, as through frosted glass.
@@ -435,7 +435,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (261)
+## Tools and tests (267)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -661,6 +661,8 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/once.lua](tools/windowTests/once.lua)
 - [tools/windowTests/onecopy.lua](tools/windowTests/onecopy.lua)
 - [tools/windowTests/overkb.lua](tools/windowTests/overkb.lua)
+- [tools/windowTests/ownupdate.lua](tools/windowTests/ownupdate.lua)
+- [tools/windowTests/pages.lua](tools/windowTests/pages.lua)
 - [tools/windowTests/panedirty.lua](tools/windowTests/panedirty.lua)
 - [tools/windowTests/pieces.lua](tools/windowTests/pieces.lua)
 - [tools/windowTests/place.lua](tools/windowTests/place.lua)
@@ -677,6 +679,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/simrate.lua](tools/windowTests/simrate.lua)
 - [tools/windowTests/sizeleast.lua](tools/windowTests/sizeleast.lua)
 - [tools/windowTests/statusline.lua](tools/windowTests/statusline.lua)
+- [tools/windowTests/stick.lua](tools/windowTests/stick.lua)
 - [tools/windowTests/swipekb.lua](tools/windowTests/swipekb.lua)
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
@@ -690,10 +693,13 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/voice.lua](tools/windowTests/voice.lua)
 - [tools/windowTests/wall.lua](tools/windowTests/wall.lua)
 - [tools/windowTests/wallall.lua](tools/windowTests/wallall.lua)
+- [tools/windowTests/wallfar.lua](tools/windowTests/wallfar.lua)
 - [tools/windowTests/wallfull.lua](tools/windowTests/wallfull.lua)
 - [tools/windowTests/wallover.lua](tools/windowTests/wallover.lua)
 - [tools/windowTests/wallpages.lua](tools/windowTests/wallpages.lua)
+- [tools/windowTests/wallrest.lua](tools/windowTests/wallrest.lua)
 - [tools/windowTests/wallring.lua](tools/windowTests/wallring.lua)
+- [tools/windowTests/wallticks.lua](tools/windowTests/wallticks.lua)
 - [tools/windowTests/windows.lua](tools/windowTests/windows.lua)
 - [tools/windowTests/words.lua](tools/windowTests/words.lua)
 - [tools/winIcons.py](tools/winIcons.py)

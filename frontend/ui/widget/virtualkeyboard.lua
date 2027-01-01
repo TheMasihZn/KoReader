@@ -1149,6 +1149,7 @@ function VirtualKeyboard:onShow()
     require("apps/kos/bendkeys").install()
     self:_refresh(true)
     self.visible = true
+    self:_holdStick()
     self:_announceVisibility()
     return true
 end
@@ -1156,6 +1157,11 @@ end
 function VirtualKeyboard:onCloseWidget()
     self:_refresh(true)
     self.visible = false
+    if self._stick_hold then
+        self._stick_hold()
+        self._stick_hold = nil
+        self.stick:release()
+    end
     local ok, KbdPlace = pcall(require, "apps/kos/kbdplace")
     if ok then KbdPlace.forget(self) end
 end
@@ -1233,7 +1239,7 @@ function VirtualKeyboard:addKeys()
     self.layout = {}
     self.glass = require("apps/kos/keyblur").on()
     self.gap_rect = nil -- set again by a split layout
-    self.halves_rect = nil
+    self.halves_rect, self.stick_cap = nil, nil
     self.width, self.label_size = self.room_w or self.width, nil
     local Quantum = require("apps/kos/ui/quantum")
     local flat = self:_paper() == Blitbuffer.COLOR_WHITE -- nothing between the keys: a key is its whole square
@@ -1272,7 +1278,7 @@ function VirtualKeyboard:addKeys()
     self.stick_side, self.stick_w = nil, 0
     if mode == "split" or mode == "apart" then
         split_gap = mode == "apart" and math.floor(self.width * KbdPlace.SPLIT_GAP) or KbdPlace.splitGap(self.width, Screen:getDPI())
-        if ok_st and KbdStick.enabled() and (mode == "apart" or KbdPlace.isWide(self.width, Screen:getDPI())) then -- a phone needs the width for keys
+        if ok_st and self:_stickOn() and (mode == "apart" or KbdPlace.isWide(self.width, Screen:getDPI())) then -- a phone needs the width for keys: there it stands in the strip above them
             self.stick_side, self.stick_w = KbdStick.side(), KbdStick.width(Screen:getDPI())
         end
     end
@@ -1315,10 +1321,18 @@ function VirtualKeyboard:addKeys()
         table.insert(vertical_group, v_key_padding)
         -- the right half's rows start as low as the left half's, under the strip; that strip is its grip ⠿
         if right_vgroup then
-            table.insert(right_vgroup, CenterContainer:new{
-                dimen = Geom:new{ w = Screen:scaleBySize(40), h = math.max(1, strip_h - self.key_padding) },
+            local high = math.max(1, strip_h - self.key_padding)
+            local grip = CenterContainer:new{
+                dimen = Geom:new{ w = Screen:scaleBySize(40), h = high },
                 TextWidget:new{ text = "⠿", face = Font:getFace("cfont", 16), fgcolor = Blitbuffer.COLOR_DARK_GRAY },
-            })
+            }
+            if self:_stickOn() and not self.stick_side and KbdStick.side() == "right" then
+                local row = HorizontalGroup:new{ allow_mirroring = false, align = "center", grip }
+                for _i, w in ipairs(self:_stickPair(self.key_side, high, "right")) do table.insert(row, w) end
+                if self.glass then require("apps/kos/keyblur").clear(row) end
+                grip = row
+            end
+            table.insert(right_vgroup, grip)
             table.insert(right_vgroup, VerticalSpan:new{ width = self.key_padding })
         end
     end
@@ -1532,14 +1546,19 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
                 or ((ok_sw and type(key) == "string" and #SwipeType.chars(key) == 1 and SwipeType.isLetter(key)) and "letter")
                 or "other"
             specs[id] = { key = key, key_chars = key_chars, label = label, alt_label = alt_label, i = i, j = j }
-            local wanted = not (self.reach_more and group == "letter") -- "…" pages letters out for the rest
-            if wanted then list[#list + 1] = { id = id, group = group, rank = essential or 8 } end
+            list[#list + 1] = { id = id, group = group, rank = essential or 8 }
         end
     end
     list[#list + 1] = { id = "mode", group = "essential", rank = 6 } -- the mode key: out of reach mode again
+    if self:_stickOn() then
+        list[#list + 1] = { id = "stick", group = "essential", rank = 6.1 }
+        list[#list + 1] = { id = "close", group = "essential", rank = 6.2, beside = "stick" }
+        count = count + 2
+    end
+    if self.has_tex_keys then list[#list + 1] = { id = "tex", group = "other", rank = 7 } end -- as in the strip of the other shapes
     local plan = ReachKeys.plan(area, list, { min_px = ReachKeys.minPx(Screen:getDPI()), gap = self.key_padding, q = self.key_q,
-        count = count }) -- every page has room for all keys, so the squares are the same on each
-    self.reach_dropped = plan.dropped
+        count = count, page = self.reach_page }) -- every page has room for all keys, so the squares are the same on each
+    self.reach_dropped, self.reach_page = plan.dropped, plan.page
     self.layout = { {} }
     local keys = {}
     local x0, y0, x1, y1 = math.huge, math.huge, 0, 0
@@ -1550,11 +1569,21 @@ function VirtualKeyboard:_addReachKeys(KbdPlace)
             vk = VirtualKey:new{ key = "", label = "◔", keyboard = self, row_idx = 1, col_idx = #keys + 1,
                 width = k.w, height = k.h }
             vk.callback = function() KbdPlace.setMode(KbdPlace.nextMode("reach")) end
+        elseif k.id == "stick" then
+            vk = VirtualKey:new{ key = "", label = "", keyboard = self, row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
+            vk.callback = function() self.stick:tap() end
+            self:_isStick(vk)
+        elseif k.id == "close" then
+            vk = VirtualKey:new{ key = "", label = "✕", keyboard = self, row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
+            vk.callback = function() self:putAway() end
+        elseif k.id == "tex" then
+            vk = VirtualKey:new{ key = "", label = "∑", keyboard = self, row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
+            vk.callback = function() self:texPage(not self.tex_page) end
         elseif k.id == "more" or not spec then
-            vk = VirtualKey:new{ key = "", label = self.reach_more and "abc" or "…", keyboard = self,
+            vk = VirtualKey:new{ key = "", label = plan.page > 1 and plan.page == plan.pages and not self.symbolmode and "abc" or "…", keyboard = self,
                 row_idx = 1, col_idx = #keys + 1, width = k.w, height = k.h }
             vk.callback = function()
-                self.reach_more = not self.reach_more
+                self.reach_page = plan.page % plan.pages + 1
                 self:addKeys()
                 UIManager:setDirty("all", "ui")
             end
@@ -1636,8 +1665,7 @@ function VirtualKeyboard:_placeHalves(left_vgroup, right_vgroup, KbdPlace)
         local hr = self.halves_rect
         left:paintTo(bb, x + hr.left.x, y + hr.left.y)
         right:paintTo(bb, x + hr.right.x, y + hr.right.y)
-        local st = self:_stickRect()
-        if st then require("apps/kos/kbdstick").paintTo(bb, { x = x + st.x, y = y + st.y, w = st.w, h = st.h }) end
+        self:_paintStick(bb, x, y)
     end end
     self:_halvesChanged(KbdPlace)
     local pr = self.placement_rect -- a copy: painting moves dimen
@@ -1679,41 +1707,111 @@ function VirtualKeyboard:_halvesChanged(KbdPlace)
     end
 end
 
---- Where the red stick is now (screen px), or nil.
+--- The red stick and the button that closes the keyboard, next to each other, in every shape of the keyboard (masih, 2027-01-01).
+function VirtualKeyboard:_stickOn() return not self.no_stick and require("apps/kos/kbdstick").enabled() end
+
+--- The two for a row above the keys: the button stands nearer to the edge of the screen.
+function VirtualKeyboard:_stickPair(w, h, side)
+    local cap = WidgetContainer:new{ dimen = Geom:new{ w = math.floor(1.5 * w / self.key_q) * self.key_q, h = h } }
+    self:_isStick(cap)
+    local close = require("ui/widget/button"):new{ icon = "kos.win.close", icon_width = Screen:scaleBySize(16), icon_height = Screen:scaleBySize(16),
+        width = w, height = h - 2 * Size.padding.small, bordersize = 0, padding = Size.padding.small, show_parent = self,
+        callback = function() self:putAway() end }
+    self.close_key = close
+    return side == "left" and { close, cap } or { cap, close }
+end
+
+--- `widget` is the stick from now on: where it is painted it can be touched.
+function VirtualKeyboard:_isStick(widget)
+    self.stick_cap = widget
+    widget.paintTo = function(w, bb, x, y)
+        w.dimen = Geom:new{ x = x, y = y, w = w.width or w.dimen.w, h = w.height or w.dimen.h }
+        w.stands = w.dimen
+        if w.width and not self.glass then bb:paintRect(x, y, w.width, w.height, self:_paper()) end -- among the keys it has their paper
+        require("apps/kos/kbdstick").paintTo(bb, w.dimen)
+    end
+end
+
+--- Puts the keyboard away. Where one is always open, that one goes too, or it would stand there again at once.
+function VirtualKeyboard:putAway()
+    local Rest = require("apps/kos/restkeyboard")
+    if self.resting or Rest.wanted() then Rest.toggle() end
+    if self.resting then return end
+    local parent = self.inputbox.parent
+    if parent and parent.onCloseKeyboard then parent:onCloseKeyboard() else self.inputbox:onCloseKeyboard() end
+    if not self:isVisible() and parent and parent.onKeyboardClosed then parent:onKeyboardClosed() end
+end
+
+--- The strip beside a half: the stick, and the button below it.
+function VirtualKeyboard:_paintStick(bb, x, y)
+    local st, close = self:_stickRect()
+    if not close then return end -- in a row or among the keys both paint themselves
+    require("apps/kos/kbdstick").paintTo(bb, { x = x + st.x, y = y + st.y, w = st.w, h = st.h })
+    local size = math.min(Screen:scaleBySize(16), close.w, close.h)
+    if size > 0 then
+        require("apps/kos/winstyle").paintIcon(bb, "resources/icons/mdlight/kos.win.close.svg",
+            x + close.x + math.floor((close.w - size) / 2), y + close.y + math.floor((close.h - size) / 2), size)
+    end
+end
+
+--- Where the red stick is now (screen px), or nil. Beside a half also where the button below it is.
 function VirtualKeyboard:_stickRect()
+    if self.stick_cap then return self.stick_cap.stands end -- nil until it is painted
     if not (self.halves_rect and self.stick_side and self.stick_w > 0) then return nil end
     local half = self.halves_rect[self.stick_side]
     local w = self.stick_w
     local inner = self.edge -- inside the half's frame
-    return require("apps/kos/kbdstick").rect({ x = half.x + inner, y = half.y + inner,
-        w = half.w - 2 * inner, h = half.h - 2 * inner }, self.stick_side, self.key_h or w, w)
+    local KbdStick = require("apps/kos/kbdstick")
+    local room = { x = half.x + inner, y = half.y + inner, w = half.w - 2 * inner, h = half.h - 2 * inner }
+    local st = KbdStick.rect(room, self.stick_side, self.key_h or w, w)
+    return st, KbdStick.closeRect(st, room, self.key_h or w)
 end
 
---- Touches on the split or apart keyboard that are not typing: the red stick, and a half dragged by its top strip.
+local function within(r, pos) return r and pos and pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h end
+
+--- The touch of one finger on the stick goes straight to it, while nothing lies over the keyboard.
+function VirtualKeyboard:_holdStick()
+    if self._stick_hold or not self:_stickOn() then return end
+    self.stick = self.stick or require("apps/kos/kbdstick"):new{ dpi = Screen:getDPI() }
+    self._stick_hold = self.stick:hold(function(x, y)
+        if not within(self:_stickRect(), { x = x, y = y }) then return false end
+        for i = #UIManager._window_stack, 1, -1 do
+            local w = UIManager._window_stack[i].widget
+            if w == self then return true end
+            if not w.toast then return false end
+        end
+    end)
+end
+
+--- The stick by gestures: another finger is down too, or a program sends the touch. True when used.
+function VirtualKeyboard:_stickGesture(ges)
+    if not ges or not self:_stickOn() then return false end
+    local kind, pos = ges.ges, ges.start_pos or ges.pos -- a pan's pos is where the finger is now
+    local st, close = self:_stickRect()
+    if within(close, pos) then
+        if kind == "tap" then self:putAway() end
+        return true
+    end
+    if not (self.stick_live or within(st, pos)) then return false end
+    self.stick = self.stick or require("apps/kos/kbdstick"):new{ dpi = Screen:getDPI() }
+    if (kind == "pan" or kind == "hold_pan") and ges.relative then
+        self.stick_live = true
+        self.stick:push(ges.relative.x, ges.relative.y)
+    elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
+        self.stick_live = nil
+        self.stick:release()
+    elseif kind == "tap" then
+        self.stick:tap()
+    end
+    return true
+end
+
+--- Touches on the split or apart keyboard that are not typing: a half dragged by its top strip.
 -- True when used.
 function VirtualKeyboard:_halfGesture(ges)
     if not (ges and self.halves_rect) then return false end
     local KbdPlace = require("apps/kos/kbdplace")
     local kind, pos = ges.ges, ges.start_pos or ges.pos -- a pan's pos is where the finger is now
-    local function inside(r) return r and pos and pos.x >= r.x and pos.x < r.x + r.w and pos.y >= r.y and pos.y < r.y + r.h end
-    -- the stick
-    local st = self:_stickRect()
-    if self.stick_live or inside(st) then
-        if not self.stick then
-            self.stick = require("apps/kos/kbdstick"):new{ dpi = Screen:getDPI(),
-                dirty = function() UIManager:setDirty("all", "fast") end }
-        end
-        if (kind == "pan" or kind == "hold_pan") and ges.relative then
-            self.stick_live = true
-            self.stick:push(ges.relative.x, ges.relative.y)
-        elseif kind == "pan_release" or kind == "hold_release" or kind == "swipe" then
-            self.stick_live = nil
-            self.stick:release()
-        elseif kind == "tap" then
-            self.stick:tap()
-        end
-        return true
-    end
     -- a half's top strip: drag the half
     if self.half_drag or kind == "pan" then
         local side
@@ -1724,7 +1822,7 @@ function VirtualKeyboard:_halfGesture(ges)
                 local b = self.bent and self.bent.groups[s == "left" and 1 or 2]
                 if b and b.strip then r = b.strip end -- bent: it stands above the keys, wherever they are
                 local top = { x = r.x, y = r.y, w = r.w, h = math.max(Screen:scaleBySize(24), (self.key_h or 0) * 0.6) }
-                if inside(top) then side = s end
+                if within(top, pos) then side = s end
             end
         end
         if not side then return false end
@@ -1797,15 +1895,32 @@ end
 -- the phone-keyboard field, and the mode buttons ▁ docked, ⫼ split, ⧉ floating.
 -- G_reader_settings "keyboard_handle" = false hides the handle (the phone strip stays).
 local PHONE = "⌨"
+function VirtualKeyboard:_headerButton(inner_w) -- the width of a button there, and the whole height
+    local Quantum = require("apps/kos/ui/quantum")
+    return self.key_q * math.floor(math.max(Screen:scaleBySize(28), math.floor((inner_w or 0) * 0.09)) / self.key_q),
+        math.floor(math.min(Quantum.rows(1), self.key_side or math.huge) / self.key_q) * self.key_q
+end
+
 function VirtualKeyboard:_headerRow(inner_w)
     local ok_kp, KbdPlace = pcall(require, "apps/kos/kbdplace")
+    local btn_w, btn_h = self:_headerButton(inner_w)
+    local pair, side = nil, require("apps/kos/kbdstick").side()
+    local right_half = ok_kp and not KbdPlace.slot and not self.thumb_arc and (KbdPlace.mode() == "split" or KbdPlace.mode() == "apart") and side == "right"
+    if self:_stickOn() and not self.stick_side and not right_half then -- else they stand beside a half, or over the right one
+        pair = self:_stickPair(btn_w, btn_h, side)
+        inner_w = inner_w - pair[1]:getSize().w - pair[2]:getSize().w
+    end
+    local function with(row)
+        if not pair then return row end
+        local both = HorizontalGroup:new{ allow_mirroring = false, align = "center", row or HorizontalSpan:new{ width = inner_w } }
+        for i, w in ipairs(pair) do table.insert(both, side == "left" and i or #both + 1, w) end
+        return both
+    end
     if not ok_kp or G_reader_settings:isFalse("keyboard_handle") then
-        return self:_systemInputStrip(inner_w)
+        return with(self:_systemInputStrip(inner_w))
     end
     local Button = require("ui/widget/button")
-    local Quantum = require("apps/kos/ui/quantum")
     local fs = math.max(10, math.floor((self.scaled_label_size or DEFAULT_LABEL_SIZE) * 0.7))
-    local btn_w = self.key_q * math.floor(math.max(Screen:scaleBySize(28), math.floor(inner_w * 0.09)) / self.key_q)
     local current = KbdPlace.slot and "slot" or KbdPlace.mode()
     -- Windows 11 glyphs from the Windows look (resources/icons/mdlight/kos.win.kbd.*), the characters otherwise
     local win_look = G_reader_settings:nilOrTrue("kos_win_look")
@@ -1825,7 +1940,7 @@ function VirtualKeyboard:_headerRow(inner_w)
             icon_width = icon and icon_px or nil,
             icon_height = icon and icon_px or nil,
             width = btn_w,
-            height = math.floor(math.min(Quantum.rows(1), self.key_side or math.huge) / self.key_q) * self.key_q - 2 * Size.padding.small, -- as high as every row, not higher than a key
+            height = btn_h - 2 * Size.padding.small, -- as high as every row, not higher than a key
             bordersize = 0,
             padding = Size.padding.small,
             text_font_size = fs,
@@ -1897,7 +2012,7 @@ function VirtualKeyboard:_headerRow(inner_w)
         if self.grip then self.grip = nil return self:_dragEnd() end
     end
     handle.onSwipeHandle = handle.onPanReleaseHandle
-    return handle
+    return with(handle)
 end
 
 --- Dragging the handle: up from docked/split floats the keyboard; a floating one follows the finger.
@@ -2036,6 +2151,7 @@ function VirtualKeyboard:setLayer(key)
         self.shiftmode = not self.shiftmode
     elseif key == "Sym" or key == "ABC" then
         self.symbolmode = not self.symbolmode
+        self.reach_page = nil -- other keys: from their first page
     elseif key == "Äéß" then
         self.umlautmode = not self.umlautmode
     end
@@ -2055,7 +2171,7 @@ end
 function VirtualKeyboard:texPage(on)
     local page = on and self.has_tex_keys and math.max(1, math.min(tonumber(on) or 1, self._tex_pages or 1)) or nil
     if page and page ~= self.tex_page then self._tex_rows = self._tex_page_of(page) end
-    self.tex_page = page
+    self.tex_page, self.reach_page = page, nil
     self.KEYS = self.tex_page and self._tex_rows or self._plain_keys
     self:initLayer(self.tex_page and 3 or 2)
     self:_refresh(false)
@@ -2547,6 +2663,7 @@ end
 
 function VirtualKeyboard:handleEvent(event)
     if self.bent and event.handler == "onGesture" and event.args and event.args[1] then event.args[1] = require("apps/kos/bendkeys").near(self, event.args[1]) end
+    if event.handler == "onGesture" and self:_stickGesture(event.args and event.args[1]) then return true end
     if event.handler == "onGesture" and self.halves_rect and self:_halfGesture(event.args and event.args[1]) then return true end
     -- touches that begin in the split keyboard's free middle go to the widget there first
     if event.handler == "onGesture" and self.gap_widget and self.gap_rect then

@@ -62,6 +62,7 @@ local Kept = require("apps/kos/keptstate")
 local LatexArt = require("apps/kos/latexart")
 local TextWidget = require("ui/widget/textwidget")
 local TimeBar = require("apps/kos/ui/timebar")
+local Own = require("apps/kos/ui/own")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local time = require("ui/time")
@@ -115,29 +116,21 @@ function Line:paintTo(bb, x, y)
     self[1]:paintTo(bb, x, y)
 end
 
---- Can anybody see the window, and may a part of it (Geom) be painted alone, because nothing lies on it?
+--- Can anybody see the window, and does a part of it (Geom) lie in it?
 local function seen(window, part)
     local stack, base = UIManager._window_stack, window.workspace or window
-    local free, here = true, false
+    local here = false
     for i = 1, #stack do here = here or stack[i].widget == base end
     if not here then return true end -- it is shown by somebody else, such as another system
     for i = #stack, 1, -1 do
         local w = stack[i].widget
         if w == base then
+            if base ~= window and not base:isVisible(window) then return false end
             local room = window.rect and Geom:new{ x = stack[i].x + window.rect.x, y = stack[i].y + window.rect.y, w = window.rect.w, h = window.rect.h }
                 or Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
-            if base == window then return true, free and part and room:contains(part) end
-            if not base:isVisible(window) then return false end
-            local above = false
-            for _i, pane in ipairs(base) do
-                if above and part and part:intersectWith(Geom:new{ x = stack[i].x + pane.rect.x, y = stack[i].y + pane.rect.y, w = pane.rect.w, h = pane.rect.h }) then free = false end
-                above = above or pane == window
-            end
-            if base.move or window.place == "float" and base.maximized ~= window and (window.opacity or 1) < 1 then free = false end
-            return true, free and part and room:contains(part)
+            return true, part and room:contains(part)
         end
         if w.covers_fullscreen then return false end
-        if not w.invisible and part and (not w.dimen or part:intersectWith(w.dimen)) then free = false end
     end
 end
 
@@ -314,11 +307,10 @@ function SimWindow.open(o)
         local strip = r and Geom:new{ x = bar.dimen.x + r.x, y = bar.dimen.y + r.y, w = r.w, h = r.h }
         if strip then all = all:combine(strip) end
         for _i, other in ipairs(others) do all = all:combine(other[2]) end
-        local _visible, free = seen(window, all)
-        if not free then return false end
-        local bb = Screen.bb
-        Screen:beforePaint()
+        local visible, inside = seen(window, all)
+        if not visible or not inside then return false end
         picture.scene = scene
+        return Own.paint(window, all, function(bb)
         picture:paintTo(bb, x, y)
         for _i, other in ipairs(others) do
             local g = other[2]
@@ -329,9 +321,7 @@ function SimWindow.open(o)
             bb:paintRect(strip.x, strip.y, strip.w, strip.h, Blitbuffer.COLOR_WHITE)
             bar:paintTo(bb, bar.dimen.x, bar.dimen.y)
         end
-        if require("device"):hasEinkScreen() then UIManager:setDirty(nil, "ui", all)
-        else require("apps/kos/ui/sky").only(Screen, all.x, all.y, all.w, all.h) end
-        return true
+        end)
     end
 
     local tick

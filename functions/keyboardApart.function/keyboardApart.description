@@ -8,4 +8,4 @@ The halves must stay apart, so the content between them can be bent (keyboardLen
 - Code: frontend/apps/kos/kbdplace.lua, frontend/apps/kos/kbdstick.lua, frontend/ui/widget/virtualkeyboard.lua
 - Translations: none yet
 - Used by: UniOS keyboard modes "split" and "apart"; apps/kos/lens.lua reads KbdPlace.get().halves
-- Check: luajit tools/corridor/kbdplace_test.lua; luajit tools/corridor/kbdstick_test.lua
+- Check: luajit tools/corridor/kbdplace_test.lua; luajit tools/corridor/kbdstick_test.lua; tools/windowTests/run.sh stick

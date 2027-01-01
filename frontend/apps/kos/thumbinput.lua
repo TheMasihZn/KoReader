@@ -300,18 +300,26 @@ function layer:paintTo(bb) -- luacheck: ignore 212
     if keep("pointer", bb, Pointer.rect()) then Pointer.paint(bb) end
 end
 
--- The layer lies above all windows and below the taskbar and messages.
+-- The layer lies above all windows and the keyboard, and below the taskbar and messages.
 local function stackPlace()
     local stack = UI()._window_stack
     local at
-    for i, w in ipairs(stack) do if w.widget == layer then at = i break end end
-    local want = ThumbInput.isOn() or setup_mode ~= nil
+    for i, w in ipairs(stack) do
+        if w.widget == layer then at = i
+        elseif at and w.widget.is_keyboard then -- the keyboard that is always open came over it: it belongs under the pointer
+            table.remove(stack, at)
+            at = nil
+            break
+        end
+    end
+    -- the pointer is moved by the keyboard's stick too, also while there is no thumb area; its place is put back before the layer goes
+    local want = ThumbInput.isOn() or setup_mode ~= nil or kept.pointer ~= nil or Pointer.rect() ~= nil
     if at and not want then
         table.remove(stack, at)
         return nil
     elseif want and not at and #stack > 0 then
         at = 1
-        for i = #stack, 1, -1 do if not stack[i].widget.toast then at = i + 1 break end end
+        for i = #stack, 1, -1 do if not stack[i].widget.toast or stack[i].widget.is_keyboard then at = i + 1 break end end
         table.insert(stack, at, { x = 0, y = 0, widget = layer })
     end
     return at
@@ -644,7 +652,7 @@ local function newMachine()
 end
 
 --- Every point of a touch that starts where inside(x, y) is true goes to done(points) when the finger lifts, and shows
--- as a trail meanwhile. Returns a function that ends it.
+-- as a trail meanwhile. With c.move(x, y) every point goes there at once, and there is no trail. Returns a function that ends it.
 function ThumbInput.capture(c)
     table.insert(captures, 1, c)
     return function()
@@ -668,6 +676,7 @@ end
 
 local function cancelTouch()
     if machine then machine:cancel() end
+    if drawing and drawing.c.cancel then drawing.c.cancel() end
     slot_of_touch, drawing = nil, nil
 end
 
@@ -695,7 +704,9 @@ local function take(detector, t, alone)
         else
             machine:up(now(), x, y)
         end
-    elseif x and drawing then drawing.points[#drawing.points + 1] = { x, y }
+    elseif x and drawing then
+        drawing.points[#drawing.points + 1] = { x, y }
+        if drawing.c.move then drawing.c.move(x, y, drawing.points[1]) end
     elseif x then machine:move(now(), x, y) end
     return true
 end
@@ -724,7 +735,9 @@ function ThumbInput.install()
     end)
     require("apps/kos/dragshape").trailWhere(function(x, y)
         if Screen():getTouchRotation() ~= 0 then x, y = position(detector, { x = x, y = y }) end
-        return capturing(x, y) ~= nil or where(x, y) == "area"
+        local c = capturing(x, y)
+        if c then return not c.move end
+        return where(x, y) == "area"
     end)
     local feedEvent = detector.feedEvent
     local fingers = {}

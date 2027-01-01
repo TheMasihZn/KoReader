@@ -69,6 +69,7 @@ local AppWindow = InputContainer:extend{
     no_bar = nil,
     --- optional: widest the content gets, in dp; wider windows centre it
     max_content_dp = nil,
+    paints_alone = true, -- what lies over it stays as it is (apps/kos/ui/own.lua)
     covers_fullscreen = true, -- UIManager optimisation: nothing below needs repainting
 }
 
