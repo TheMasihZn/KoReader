@@ -111,7 +111,7 @@ local function over(w, part)
     for i = at + 1, #stack do
         local o = stack[i].widget
         local r = placeOf(o)
-        if not o.invisible and (not r or r:intersectWith(room)) then list[#list + 1] = { o, stack[i].x, stack[i].y, r } end
+        if (not o.invisible or o.is_keyboard) and (not r or r:intersectWith(room)) then list[#list + 1] = { o, stack[i].x, stack[i].y, r } end -- the open keyboard counts as invisible for UIManager only
     end
     return list, room, X, Y
 end

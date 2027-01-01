@@ -53,6 +53,13 @@ local function look(what, on_home)
         check(c >= 4, what .. ": " .. c .. " controls")
         if on_home then check(own() == 0, what .. ": one set on the screen, Home still shows " .. own()) end
         shot(what:gsub(" ", "-"))
+        -- the keys are really on the screen, as when they are painted now
+        local bb, seen, other = Screen.full_bb or Screen.bb, {}, 0
+        local function each(f) for _, k in ipairs(keys) do for y = k.y, math.min(bb:getHeight(), k.y + k.h) - 1, 3 do for x = k.x, math.min(bb:getWidth(), k.x + k.w) - 1, 3 do f(y * bb:getWidth() + x, bb:getPixel(x, y):getColor8().a) end end end end
+        each(function(i, v) seen[i] = v end)
+        for _, e in ipairs(UIManager._window_stack) do if e.widget == KbdPlace.keyboard then e.widget:paintTo(Screen.bb, e.x, e.y) end end
+        each(function(i, v) if math.abs(v - seen[i]) > 8 then other = other + 1 end end)
+        check(other < 400, what .. ": the keys are painted, " .. other .. " places differ")
         Ring.close()
     end)
     add(function()
