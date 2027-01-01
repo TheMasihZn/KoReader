@@ -192,7 +192,7 @@ function WallKeys.open(wall, p, s)
         { KbdPlace, "last_halves" }, { KbdPlace, "last_seam" } }
     s:run(function()
         local VirtualKeyboard = require("ui/widget/virtualkeyboard")
-        local kb = VirtualKeyboard:new{ inputbox = anyField(wall), modal = false, _computeMetrics = function(self)
+        local kb = VirtualKeyboard:new{ inputbox = anyField(wall), modal = false, no_stick = true, _computeMetrics = function(self)
             VirtualKeyboard._computeMetrics(self)
             self.room_w, self.room_h = s.w, s.h
             self.scaled_label_size = math.max(self.scaled_label_size or 0, 20)
