@@ -127,6 +127,8 @@ QuickTiles.TILES = {
       help = "Windows grow out of what you touched, lists give way at their end, and what you set glows once. Off, as in the beginning: everything changes at once, and the fire at the start is the only animation. E-ink never moves." },
     { id = "blur", title = "Blur", icon = "kos.qs.blur", kind = "bool", key = "kos_blur", default = true, after = "theme",
       help = "Off: no blur is computed anywhere, not behind a keyboard, not in an icon that changes, not in a web page. One plain colour stands in its place." },
+    { id = "live_menus", title = "Update live", icon = "kos.qs.sync", kind = "bool", key = "kos_live_menus", default = true,
+      help = "Off: a page that changes by itself keeps its last picture. The part that is out of date has the same plain colour as a blur that is switched off, until you touch the screen." },
     { id = "hand_font", title = "Handwriting", icon = "kos.qs.latex", kind = "bool", key = "kos_hand_font", default = true,
       help = "All of UniOS in its own handwriting. Off: the plain letters from before (after a restart)." },
     { id = "latex_all", title = "LaTeX text", icon = "kos.qs.latex", kind = "bool", key = "latex_everywhere",
