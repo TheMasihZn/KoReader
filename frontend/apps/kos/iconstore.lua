@@ -13,7 +13,7 @@ memory. What is broken off at its end is left out; over LIMIT it starts anew.
 ]]
 local ffi = require("ffi")
 
-local IconStore = { LIMIT = 12e6, LARGEST = 200 * 200, WAIT = 4 }
+local IconStore = { LIMIT = 48e6, LARGEST = 200 * 200, WAIT = 4 }
 
 local index, text, size, new, path = nil, nil, 0, {}, nil
 

@@ -155,6 +155,9 @@ local function exists(path)
     return seen[path]
 end
 
+--- The files of the cache are gone: look again at once.
+function AppIcons.lookAgain() seen, folders, seen_at = {}, {}, 0 end
+
 -- The user's own file stays as it is; one with a tile is shown without it, from the cache.
 function AppIcons.userFile(name)
     local file = AppIcons.userDir() .. "/" .. name .. ".svg"

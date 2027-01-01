@@ -66,7 +66,7 @@ function Preview:addToMainMenu(menu_items)
             local Thumbs = require("apps/kos/thumbs")
             local i = Thumbs.cacheInfo()
             UIManager:show(ConfirmBox:new{
-                text = T(_("%1 pictures, %2 MB of %3 MB.\n\nClear the cache?"), i.files, math.floor(i.bytes / 1048576), math.floor(i.cap / 1048576)),
+                text = T(_("%1 pictures, %2 MB.\n\nClear the cache?"), i.files, math.floor(i.bytes / 1048576)),
                 ok_text = _("Clear"),
                 ok_callback = function() Thumbs.clear() end,
             })
