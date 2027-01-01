@@ -24,7 +24,7 @@ underneath, and Play / Step / Reset / Parameters / LaTeX buttons.
         time = {                                       -- optional: a time of its own, for the control for time (apps/kos/ui/timebar.lua)
             now = function(sim) return t end, length = function(sim) return seconds end,
             go = function(sim, t, last) return sim or nil end, -- nil: the same one; last: the finger has left
-            say = function(t, length) return text end, whole = true },
+            name = function(t) return text end, whole = true },
         export = function(sim) return tex source end,  -- optional: LaTeX source of this frame
         zoom = function(sim) return scale end,         -- optional: the zoom of the picture (1 = natural size)
         step = function(sim, frame) end,               -- optional: what "Step" does, when it is not one frame; frame() computes one
@@ -225,7 +225,7 @@ function SimWindow.open(o)
             if not bar then
                 local T = o.time
                 bar = TimeBar:new{
-                    width = width, height = height, put = function() window:refresh() end, whole = not T or T.whole, endless = not T, say = T and T.say,
+                    width = width, height = height, put = function() window:refresh() end, whole = not T or T.whole, endless = not T, name = T and T.name,
                     now = function() if T then return T.now(state.sim) end return state.past.k end,
                     length = function() if T then return T.length(state.sim) end return math.max(state.past.last, state.goal or 0) end,
                     go = function(t, last)

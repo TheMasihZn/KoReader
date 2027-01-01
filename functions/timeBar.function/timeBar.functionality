@@ -16,7 +16,9 @@ A line on the page. The examples: `rect` (room, place, quantum, rows) = x, y, wi
 
 1. The bar has a strip of its own, one quantum wide, at the right or the left side; the page keeps it free (`beside`), nothing lies under it. The place is two shares of the free room, 0 to 1: { 1, 1 } is the lower right end and the first place (the left one for the left hand); the first number is 0 or 1. The room is
    the page without its row of buttons; beside parameters it is the picture. The bar is 1 quantum wide and 6 high, or as many whole ones as fit.
-2. The line begins and ends a quarter of a quantum inside. Above the dot is what was, below it what comes. Without a time nothing is drawn.
+2. The line begins and ends half a quantum inside, where the least and the most are written. The moment stands in the middle of the knob and nowhere else
+   (masih, 2027-01-01): all its digits up to five, then `short`, never wider than the strip; the line leaves room for it. Where an end would say the same as
+   the knob, it says nothing. Under a finger the moment stands beside the finger instead. Above the knob is what was, below it what comes. Without a time nothing is drawn.
 3. A tap goes to the moment under the finger. A drag begins at the moment under the finger and goes on from there: down is after, up is before. Further than
    60 dp beside the line it is finer: divided by 1 + 3 * distance.
 4. While the finger is on it, what plays stands still, the line is thicker, and the moment and the whole time are said on the side of the free room. The

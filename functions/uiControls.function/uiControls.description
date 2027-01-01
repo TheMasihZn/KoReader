@@ -8,4 +8,4 @@ no more room than it needs, and a number that can be edited looks like all text,
 - Translations: JavaScript for web programs, in the private repository IntellijCommunityAndroid: apps/web-runtime/uniosUi.js and uniosUi.css
 - Uses: colorPicker.function, themeColors.function, quantum.function
 - Used by: frontend/apps/kos/simwindow.lua (Pendulums, Light lab)
-- Check: luajit tools/corridor/functioncases_test.lua, luajit tools/corridor/uiparts_test.lua, tools/windowTests/run.sh controls
+- Check: luajit tools/corridor/functioncases_test.lua, luajit tools/corridor/uiparts_test.lua, tools/windowTests/run.sh controls, run.sh knob
