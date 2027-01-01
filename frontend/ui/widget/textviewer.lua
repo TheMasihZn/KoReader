@@ -40,6 +40,7 @@ local _ = require("gettext")
 local Screen = Device.screen
 
 local TextViewer = InputContainer:extend{
+    informative = function(self) return self.fit and true or "again" end, -- UniOS (apps/kos/informative.lua)
     title = nil,
     text = nil,
     file = nil, -- filepath if file content is displayed, triggers showing Pin buttons

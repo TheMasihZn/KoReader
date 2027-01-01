@@ -1,13 +1,14 @@
 -- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 One answer of the first ALM: in ALM's own line above the taskbar, and whole on a playing card when that line is tapped or
-the program ALM is opened. The card stays until it is tapped; only without a taskbar does it come and go by itself.
+the program ALM is opened. The card stays until the next tap, wherever it is (apps/kos/informative.lua); a tap on what
+opened it, or a hold on a corner, gives a new one in its stead. Only without a taskbar does it come and go by itself.
 
 The answer stands in the middle. At the bottom, once, is the card's place in the list: each of the 302 answers has its
 own one of the 302 symbols of Holy Cart, and its number beside it. ⋯ in the upper corner opens the window of ALM.
 
-No dialog: nothing has to be closed, a keyboard stays open, and every touch beside the card goes where it was
-meant to. A tap puts the card away (a tap on it does nothing else).
+No dialog: nothing has to be closed, a keyboard stays open, and its keys and the taskbar work beside the card, as do
+swipes. A tap puts the card away (a tap on it does nothing else).
 
     AlmGlance.show(answer, { number = 151, count = 302, on_more = function() … end, on_hold = function() … end })
         answer = { index, value, verse, verdict, advice }; on_more: ⋯ was tapped; on_hold: the card was held
@@ -79,6 +80,7 @@ local function cardClass()
 
     Card = InputContainer:extend{
         name = "alm_glance",
+        informative = true, -- a tap beside it closes it
         toast = true, -- above every window, dialog and keyboard, and takes nothing from them
         answer = nil,
         number = nil, count = nil, -- its place in the list
@@ -186,8 +188,8 @@ local function cardClass()
     function Card:onGesture(ges)
         local inside = ges.pos and ges.pos:intersectWith(self.dimen)
         self.owns_touch = false
-        if ges.ges == "tap" and (inside or not self.stays) then
-            self.owns_touch = inside
+        if ges.ges == "tap" and inside then
+            self.owns_touch = true
             UIManager:close(self)
             if self.on_more and ges.pos:intersectWith(self.more) then self.on_more() end
         elseif inside and ges.ges == "hold" and not require("apps/kos/almcorner").at(ges.pos) then
@@ -207,12 +209,12 @@ local function cardClass()
 end
 
 --- An answer goes into ALM's own line above the taskbar (apps/kos/statusline.lua); the card opens when that is tapped,
--- and stays until it is tapped. Without such a line the card comes and goes by itself.
+-- and stays until the next tap; while it is open a new answer takes its place. Without such a line the card comes and goes by itself.
 function AlmGlance.show(answer, opts, whole)
     local StatusLine = require("apps/kos/statusline")
     if StatusLine.visible() then
         StatusLine.answer(answer, opts)
-        return whole and AlmGlance.open(answer, opts) or nil
+        return (whole or AlmGlance.current) and AlmGlance.open(answer, opts) or nil
     end
     return AlmGlance.open(answer, opts, false)
 end

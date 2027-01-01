@@ -31,6 +31,7 @@ check(AlmAnswers.load(tmp .. "/none.csv") == nil, "a missing table is an error, 
 
 ---------------------------------------------------------------- the chronicle
 local Chronicle = require("apps/kos/chronicle")
+package.loaded["datastorage"] = { getSettingsDir = function() return tmp end }
 local path = Chronicle.path(tmp, "SM-F946B/../x")
 check(path == tmp .. "/alm/SM-F946B____x.chronicle.jsonl", "one file per device, inside Q/alm: " .. path)
 local function makePath(p) os.execute("mkdir -p '" .. p .. "'") end
@@ -185,6 +186,20 @@ alm:onAlmWindow(); check(press(top(), "New files") and top().kind == "buttons", 
 top().buttons[1][1].callback(); check(opened and opened:find(tmp, 1, true), "a tap opens one")
 alm:onAlmWindow(); check(not press(top(), "New files (0)"), "seen files are not new again")
 alm:showChronicle(); check(top().text:find("▸ capital of Italy?", 1, true) and top().text:find("✎ my note", 1, true), "chronicle window")
+
+-- the storage itself refuses (here: a folder stands in the file's place): told once, and nothing is lost
+local old = read(mine)
+os.rename(mine, mine .. ".away"); os.execute("mkdir '" .. mine .. "'")
+local before_fault = #shown
+alm:record{ kind = "note", note = "kept one" }
+check(#shown == before_fault + 1 and top().text:find("could not write its chronicle", 1, true) and top().text:find("are kept", 1, true), "the fault is told, and that the answer is kept")
+alm:record{ kind = "note", note = "kept two" }
+check(#shown == before_fault + 1, "but only once")
+alm:showChronicle(); check(top().text:find("✎ kept two", 1, true), "the chronicle window shows what waits")
+os.execute("rmdir '" .. mine .. "'"); os.rename(mine .. ".away", mine)
+alm:record{ kind = "note", note = "after" }
+local now_in = read(mine)
+check(now_in:sub(1, #old) == old and now_in:find("kept one.*kept two.*after") and read(tmp .. "/alm.waiting.jsonl") == "", "then all of it follows the old lines, in order")
 
 os.execute("rm -r " .. tmp)
 print(string.format("alm: %d checks, %d failed", checks, failed))

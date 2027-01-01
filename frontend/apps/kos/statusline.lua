@@ -6,7 +6,7 @@ one piece is kept for banners and things that change; ALM always has a line").
 One quantum high, right above the taskbar and always there, so no page moves when something is said. Two lines: messages,
 and ALM's last answer. On a wide screen they stand side by side. Nothing lies over a page.
 A message is bright while it is new, then grey until the next one comes. Tap it: all messages of this session.
-ALM: tap for the whole answer (it stays until it is closed), hold for a new one.
+ALM: tap for the whole answer (it stays until the next tap, here for a new one), hold for a new one.
 
     StatusLine.visible()                 is there a bar with this line? If not, messages open as they always did
     StatusLine.say(text, seconds, kind)  kind: nil = kept in the list; "work" = until done(text); "voice" = spoken words
@@ -121,8 +121,9 @@ local function showPast()
         title = require("gettext")("Past notifications"), text = table.concat(past, "\n"), justified = false })
 end
 
-local function newAnswer()
-    require("ui/uimanager"):broadcastEvent(require("ui/event"):new("AlmGlance"))
+--- whole: on its card too
+local function newAnswer(whole)
+    require("ui/uimanager"):broadcastEvent(require("ui/event"):new("AlmGlance", whole))
 end
 
 --- Draws both lines at the top of the bar.
@@ -154,8 +155,10 @@ function StatusLine.paint(p, w)
     line(asks, text, c.text, x, asks.w - x - edge)
     p:hit(asks.x, asks.y, asks.w, asks.h, function()
         if not StatusLine.now.alm then return newAnswer() end
+        local left = require("apps/kos/informative").left
+        if left and left.name == "alm_glance" then return newAnswer(true) end -- its card was open: a new one in its stead
         require("apps/kos/almglance").open(StatusLine.now.alm.answer, StatusLine.now.alm.opts)
-    end, newAnswer).line = true
+    end, function() newAnswer() end).line = true
 end
 
 return StatusLine

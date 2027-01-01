@@ -881,7 +881,6 @@ end
 
 function ReaderUI:onClose(full_refresh)
     logger.dbg("closing reader")
-    PluginLoader:finalize()
     Device:notifyBookState(nil, nil)
     -- if self.dialog is us, we'll have our onFlushSettings() called
     -- by UIManager:close() below, so avoid double save
@@ -903,6 +902,7 @@ function ReaderUI:onClose(full_refresh)
         self:closeDocument()
     end
     UIManager:close(self.dialog, full_refresh ~= false and "full")
+    PluginLoader:finalize(self) -- last: after an error on the way the book is still there, and so are its plugins
     if file then
         BookList.setBookInfoCacheProperty(file, "percent_finished", self.doc_settings:readSetting("percent_finished"))
         -- other cached properties of the currently opened document are updated in real time

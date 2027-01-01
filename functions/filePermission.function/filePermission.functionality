@@ -35,6 +35,8 @@ allow, refuse or ask.
 13. The program is the nearest plugin on the call stack, but not the error inbox, which only stands around paintings and events. A tail call
    (`return open(path)`) would take the plugin off the stack, so a plugin's source is read with `return KEEP_CALLER(open(path))` instead.
 14. The system's cache is free and has no line in the record.
+15. After "Never" the program's error says that it comes from the user's answer and where that can be changed. A program may ask once more
+   (FileWatch.reconsider) whether it was meant; "Leave it so" is written as the reason "confirmed" and never asked about again.
 
 ## Rules
 

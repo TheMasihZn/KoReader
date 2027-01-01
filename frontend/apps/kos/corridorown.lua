@@ -336,15 +336,19 @@ function Own.new(o)
     util.makePath(s.data .. "/Q")
     local why
     Own.open_ones[s.name], s.starting = s, true
+    local id = type(o.app) == "table" and o.app.id or o.app
+    s.shown = require("apps/kos/work").start{ key = "corridor:" .. s.name, owner = id or "corridor", title = s.title, step = _("Starting"), state = "loading", usual = "corridor" }
     local function done(ok, err)
         s.starting = nil
         if not ok then
+            s.shown:fail(tostring(err))
             logger.err("Corridor", s.name, "did not start:", err)
             Own.open_ones[s.name], s.ended, why = nil, true, err
             if s.lua then s.lua:free() s.lua = nil end
             if o.later then o.later(nil, err) end
             return
         end
+        s.shown:finish()
         s:_picture(s:ask("picture"))
         if s.want then s:resize(s.want.w, s.want.h) end
         if o.app then s:launch(type(o.app) == "table" and o.app.id or o.app) end
@@ -489,6 +493,7 @@ function Own:finish()
     self:_keyboard(false)
     self:ask("finish")
     self.ended = true
+    if self.starting then self.shown:cancel() end
     if self.timer then UIManager:unschedule(self.timer) end
     Own.open_ones[self.name] = nil
     self.bb = nil -- its memory goes with it

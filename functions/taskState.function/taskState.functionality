@@ -1,0 +1,38 @@
+# Function: taskState.function
+
+## Input Contract
+
+- A program says when it begins a work: who it is, what it does now, and, if it knows, how many steps of how many are done.
+- A work in another process is known by the number of that process; one in another Lua state is asked through a function.
+- Programs outside Lua leave a file `<name>.work` in `<cache>/tasks/work` with one line: title, state, step, done, total, process, owner,
+  a tab between them, empty where it is not known. Written anew whenever it changes; the file goes when its process is gone.
+- The cases: `<state said> | <done>/<total> | quiet for <s> | process used the processor: yes, no, none`.
+
+## Output Contract
+
+- A list of works: state, step, part from 0 to 1, seconds left. What needs the user comes first (stuck, failed), then what works, then what waits.
+- The cases: the state that is shown, and the percent.
+
+## Execution Behavior
+
+1. Telling the progress only stores three values, so it may be called in the innermost round of a calculation.
+2. All judging happens when somebody looks. Nobody looks: nothing runs.
+3. A process without a state of its own calculates when it used the processor since the last look, else it waits.
+4. Stuck: for 20 seconds no step further and no use of the processor. Time in which UniOS itself stood still does not count.
+5. Time left = time so far x what is missing / what was done. Shown after 2 seconds of progress.
+6. Where nobody can count (a program that starts) the last time it took is the measure, and it never says more than 95 %.
+7. A failed work stays on the list for 10 minutes or until the user takes it off.
+8. The Task manager shows the works above the picture of the processes, each with a thin line as long as the part that is done. Below it
+   every process says what it does: calculating (at least half a percent of the phone), loading (waits for the storage), waiting, asleep
+   (stopped), not running. Open programs without work are ready.
+
+## Rules
+
+- Never call a work stuck that said it waits, nor one without process and without any progress: nobody can know it.
+- Never make up a percentage. Without a total only the state is shown.
+- Offer Stop only where the program knows how to end its work cleanly.
+- While UniOS's own screen stands still this list stands still too; afterwards it says how long that was and what was in front.
+
+## Translate
+
+Needs a clock that only goes forward and the used time of a process. Keep the storing and the judging apart in every language.

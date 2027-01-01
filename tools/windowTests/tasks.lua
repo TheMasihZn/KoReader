@@ -65,6 +65,20 @@ end
 local app
 for _, a in ipairs(Registry:getApps()) do if a.id == "tasks" then app = a end end
 check(app, "in the list of programs")
+local Work = require("apps/kos/work")
+local bend = Work.start{ key = "bend", owner = "docs", step = "Unpacking the pages", state = "loading", stop = function() STOPPED = true end }
+bend:progress(0, 521)
+local ear = Work.start{ key = "ear", owner = "telegram", title = "Telegram", state = "waiting", step = "For a message" }
+local job = require("apps/kos/telegramnet").job(function() local t = os.clock() while os.clock() - t < 5 do end return true end, function() JOB = true end, { key = "job", owner = "wall", step = "Bending the grid" })
+Work.start{ key = "broken", owner = "models", title = "Gemma" }:fail("full")
+Work.folder = FOLDER .. "/work" -- what DJAI, a process of Android's side, writes
+os.execute("mkdir -p '" .. Work.folder .. "'")
+for name, pid in pairs{ alive = 1, gone = 4199999 } do
+    local f = io.open(Work.folder .. "/" .. name .. ".work", "w")
+    f:write("Hezar\tcalculating\tTaking the song apart\t420\t1000\t" .. pid .. "\tdjai\n")
+    f:close()
+end
+Work.long(9400, "Endless table")
 Registry:launch(app, { force = true })
 local steps = {}
 local function add(after, f) steps[#steps + 1] = { after, f } end
@@ -74,7 +88,17 @@ add(3.2, function()
     check(row("quiCommand").mandatory == "not running", "a model that does not run")
     check(row("Paint").mandatory:find("asleep", 1, true), "a program that sleeps")
     check(row("IntelliJ") and row("DJAI") and row("UniOS, this screen"), "programs and parts")
+    check(row("Paint").mandatory:find("asleep", 1, true) and row("gemma").mandatory:find("calculating", 1, true) and row("DJAI").mandatory:find("waiting", 1, true), "what each is doing")
+    check(row("UniOS, this screen").mandatory:find("stood still for 9 s", 1, true), "that UniOS stood still")
+    local bars = part(top(), function(w) return w.works end)
+    check(bars and bars.works[1].state == "failed", "what needs the user comes first")
+    local function work(key) for _, w in ipairs(Work.list()) do if w.key == key then return w end end end
+    check(work("job").state == "calculating" and work("job").part == nil, "a process beside UniOS calculates: " .. tostring(work("job") and work("job").state))
+    check(work("file:alive.work").part == 0.42 and not work("file:gone.work") and not io.open(Work.folder .. "/gone.work"), "a song in DJAI; the file of an ended process is gone")
+    bend:progress(200, 521)
+    check(bars:renew(), "the same rows, other numbers")
     shot("list")
+    BARS = bars
     local space = part(top(), function(w) return w.circles end) or part(W.list[#W.list], function(w) return w.circles end)
     check(space and #space.circles >= 1 and #space.dots > 60, "the bodies on the grid")
     local whole, before = 0, space.dots
@@ -127,7 +151,17 @@ add(1, function()
 end)
 add(0.6, function()
     check(not find(top(), "End it"), "the screen itself cannot be ended")
+    check(find(top(), "stood still"), "and says when it stood still")
     shot("screen")
+    W.list[#W.list]:close()
+    check(JOB, "the process is over")
+    for _, w in ipairs(Work.list()) do check(w.key ~= "job", "and off the list") end
+    local bars = part(top(), function(w) return w.works end)
+    for i, w in ipairs(bars.works) do if w.key == "bend" then bars:onTap(nil, { pos = Geom:new{ x = bars.dimen.x + 5, y = bars.dimen.y + (i - 0.5) * bars.dimen.h / (#bars.works + (bars.more > 0 and 1 or 0)) } }) end end
+    check(find(top(), "Stop it") and not find(top(), "since -"), "a work opens")
+    shot("work")
+    find(top(), "Stop it").callback()
+    check(STOPPED, "and can be stopped")
     log(n .. " checks, " .. failed .. " failed")
     UIManager:quit(failed == 0 and 0 or 1)
 end)

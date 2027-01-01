@@ -563,6 +563,7 @@ end
 
 function Button:onTapSelectButton()
     if self.enabled or self.allow_tap_when_disabled then
+        require("apps/kos/informative").area(self[1] and self[1].dimen)
         if self.icon_file and self.line_icon then require("apps/kos/infospace").saw(self.icon_file) end
         if self.callback then
             if G_reader_settings:isFalse("flash_ui") then

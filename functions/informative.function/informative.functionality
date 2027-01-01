@@ -1,0 +1,36 @@
+# Function: informative.function
+
+## Input Contract
+
+- The windows from front to back. Each says whether it only informs: yes, no, or "again" (a page that fills the screen).
+- Every touch: its kind, its place, and the area of the control it hit, if that is known.
+
+## Output Contract
+
+At most one window closes for one tap. What waits for an answer is never closed here.
+
+## Execution Behavior
+
+1. Remember every tap, double tap and hold: kind, place, control, and the window that got it. What opens keeps the last one.
+2. At a tap, look from the front for the first window that only informs, past keyboards and notices. Another window first: nothing to do.
+3. A tap on that window is its own. Any other tap closes it. A page marked "again" closes only if step 4 says yes.
+4. **Same place** (step `same`): the kind is the same, and the tap lies in the same control; where no control is known, at most half a quantum
+   away in width and in height. If the window that got the first touch is in front again, the tap is handed on, so a new one opens.
+5. The tap is also handed on when it lies on the taskbar, or on a key while a card is open. Back closes it and goes no further.
+6. ALM's line in the taskbar, tapped while its card was open, gives a new answer on a new card.
+7. Every other tap has done its work and presses nothing below.
+
+## Rules
+
+- Swipes and holds do not close anything.
+- A new window that only informs sets `informative`; nothing else is needed.
+
+## Cases
+
+| Step | Answer |
+|---|---|
+| ["same", [kind, x, y, area or null], [kind, x, y], slop] | true or false; area = [x, y, width, height] |
+
+## Translate
+
+Write step `same` and compare it with informative.output. Then ask it before the system hands a tap to its windows.

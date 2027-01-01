@@ -2,7 +2,8 @@
 --[[--
 The way to Telegram: calls in a process of their own, so the screen never waits, over TLS that is checked.
 
-    Net.job(work, done)             work() runs beside UniOS; done(result) or done(nil, why). Returns a job with :stop()
+    Net.job(work, done, about)      work() runs beside UniOS; done(result) or done(nil, why). Returns a job with :stop()
+                                    about = { owner =, title =, step =, read =, … }: what the Task manager says of it (apps/kos/work.lua)
     Net.calls(token, list)          -> { { code =, data =, date = }, … }, stops at the first that fails (inside a job)
     Net.fetch(token, file_id, path) -> true, or nil and why (inside a job)
 
@@ -213,7 +214,16 @@ end
 
 ---------------------------------------------------------------- beside UniOS
 
-function Net.job(work, done)
+-- The program that called Net.job, by the folder of its plugin.
+local function caller()
+    for level = 3, 8 do
+        local i = debug.getinfo(level, "S")
+        local id = i and i.source:match("([%w_]+)%.koplugin/")
+        if id then return id end
+    end
+end
+
+function Net.job(work, done, about)
     local ffiutil, buffer = require("ffi/util"), require("string.buffer")
     local UIManager = require("ui/uimanager")
     local pid, fd = ffiutil.runInSubProcess(function(_pid, out)
@@ -222,6 +232,10 @@ function Net.job(work, done)
         ffiutil.writeToFD(out, buffer.encode({ res = res, why = why }), true)
     end, true)
     local job = {}
+    about = about or {}
+    about.owner = about.owner or caller()
+    about.pid = pid
+    local told = pid and about.owner and not about.hidden and require("apps/kos/work").start(about)
     if not pid then
         UIManager:nextTick(function() if not job.stopped then done(nil, "process") end end)
         function job.stop() job.stopped = true end
@@ -241,7 +255,10 @@ function Net.job(work, done)
             job.told = true
             done(job.answer.res, job.answer.why)
         end
-        if over then return end
+        if over then
+            if told then told:finish() end
+            return
+        end
         -- quick at first, for an answer that is there at once; then once a second
         waited = waited + 1
         UIManager:scheduleIn((job.answer or job.stopped) and 0.2 or waited < 8 and 0.15 or 1, look)
@@ -250,6 +267,7 @@ function Net.job(work, done)
         if job.stopped then return end
         job.stopped = true
         ffiutil.terminateSubProcess(pid)
+        if told then told:finish() end
     end
     UIManager:scheduleIn(0.1, look)
     return job

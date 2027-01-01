@@ -665,6 +665,7 @@ function Style.panel()
     function Panel:_touch(ges, kind)
         local h = ges and ges.pos and Style.hitAt(self.hits, ges.pos.x, ges.pos.y, Style.dp(10))
         local Motion = package.loaded["apps/kos/ui/motion"]
+        if h then require("apps/kos/informative").area(h) end
         if h and Motion then Motion.hit(h, ges) end -- what opens now grows out of it
         if h and h[kind] then h[kind]()
         elseif h and kind == "hold" and h.tap then require("apps/kos/docs").openFor(h.tap) end
@@ -755,6 +756,10 @@ end
 function Style.appOf(id) for _i, a in ipairs(Style.apps()) do if a.id == id then return a end end end
 
 function Style.open(app)
+    if not app then -- its plugin is switched off or failed to load
+        local _ = require("gettext")
+        return require("ui/uimanager"):show(require("ui/widget/infomessage"):new{ text = _("This program isn't loaded. Switch it on in Settings > Plugin management, or restart UniOS.") })
+    end
     local wall = package.loaded["apps/kos/wall"]
     if wall and wall.bring(app.id) then return end -- it is open on the endless table
     local UIManager = require("ui/uimanager")

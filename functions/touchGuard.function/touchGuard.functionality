@@ -35,3 +35,10 @@ gradients): 20 rounds instead of 600, the same answer.
 
 A second thread needs an interpreter of its own in Lua. On newer phones the top byte of an address carries a mark: pass addresses in two halves.
 In Kotlin: take the queue in the main thread and hand the events over by a channel.
+
+## Questions to the system while painting
+
+Painting must not ask the system anything: on Android a question goes through Java and takes thousands of times longer than a calculation. What
+every size depends on (how large the display is) is asked once and kept until the window changes. Without e-ink the picture goes to the window
+once per frame, after the last changed area; who listens for areas still hears each. To find such a question: run the same small measurements on
+the computer and on Android and look for the one whose ratio is out of line (here 9000 against 25 to 40).
