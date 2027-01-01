@@ -181,46 +181,4 @@ function InfoSpace.seen(file) return seen()[file:match("([^/]+)%.svg$") or ""] o
 
 InfoSpace.READABLE = 12 -- the smallest letters that are read without effort
 
---- How much of a word can be seen in `width` pixels: its beginning, or all of it.
-local function visible(text, size, width)
-    local TextWidget, face = require("ui/widget/textwidget"), require("ui/font"):getFace("cfont", size)
-    local letters = require("util").splitToChars(text)
-    local function fits(s)
-        local t = TextWidget:new{ text = s, face = face, padding = 0 }
-        local w = t:getSize().w
-        t:free()
-        return w <= width
-    end
-    if fits(text) then return text end
-    for n = #letters - 1, 1, -1 do
-        local start = table.concat(letters, "", 1, n)
-        if fits(start .. "…") then return start end
-    end
-    return ""
-end
-
-local function vocabulary()
-    local out = {}
-    for i, r in ipairs(require("apps/kos/iconmeanings").rows()) do out[i] = r.text end
-    return out
-end
-
---- "icon", "word" or "both" (the beginning of the word, in READABLE letters) for number i, and nil when both fit in letters one can read. signs: { { text, file }, … } of the same
--- table; o: room (pixels for icon and word), icon (pixels), gap (between them).
-function InfoSpace.choose(signs, i, o)
-    local size, text = InfoSpace.READABLE, signs[i][1]
-    local beside = o.room - o.icon - o.gap
-    local short, long = visible(text, size, beside), visible(text, size, o.room)
-    if short == text then return nil end
-    if long == text then return "word" end
-    if o.room <= o.icon + o.gap then return "icon" end
-    local function all(make) local out = {} for j, s in ipairs(signs) do out[j] = make(s) end return distances(out, i) end
-    local icons = all(function(s) return s[2] and InfoSpace.iconPicture(s[2], o.icon) or { w = 1, h = 1, 0 } end)
-    local function words(width) return all(function(s) return InfoSpace.wordPicture(s[1], size, math.max(1, width)) end) end
-    local ki, list = InfoSpace.known(InfoSpace.seen(signs[i][2])), vocabulary()
-    local both = InfoSpace.compare(icons, words(beside), i, ki, InfoSpace.guessed(short, text, list)).both
-    local alone = InfoSpace.compare(icons, words(o.room), i, ki, InfoSpace.guessed(long, text, list))
-    return (InfoSpace.best{ { "both", both, o.room }, { "word", alone.word, o.room - 1 }, { "icon", alone.icon, o.icon } })
-end
-
 return InfoSpace

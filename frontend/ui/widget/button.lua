@@ -49,7 +49,7 @@ local Button = InputContainer:extend{
     icon_height = Screen:scaleBySize(DGENERIC_ICON_SIZE),
     icon_rotation_angle = 0,
     align = "center", -- or "left"
-    signs = nil, -- { { text, icon file }, … } of all buttons beside this one: when the text does not fit, what tells more, icon or word (apps/kos/infospace.lua)
+    only_icon = nil, -- with line_icon: the icon alone, because its word has no room (ui/widget/buttontable.lua); a long press tells the word
     line_icon = nil, -- a line of a menu, with its icon on the left (apps/kos/appicons.lua): the set of icons already in that menu
     preselect = false,
     callback = nil,
@@ -164,24 +164,8 @@ function Button:init()
             self._min_needed_width = self.label_widget:getSize().w + checkmark_width + outer_pad_width
         end
         self.did_truncation_tweaks = false
-        if self.only_icon then self.told_by = "icon"
-        elseif icon_size and self.icon_file and self.signs and #self.signs > 1 and self.label_widget:isTruncated() then
-            -- not enough room for icon and word in letters one can read: the one that tells more (apps/kos/infospace.lua)
-            local me
-            for i, s in ipairs(self.signs) do if s[1] == self.text then me = i end end
-            self.told_by = me and require("apps/kos/infospace").choose(self.signs, me, {
-                room = (self.max_width or self.width) - outer_pad_width + icon_size + icon_gap, icon = icon_size, gap = icon_gap }) or nil
-            if self.told_by == "word" then
-                self.label_widget:free(true)
-                self.line_icon, self.left_out = nil, self.line_icon
-                return self:init()
-            elseif self.told_by then -- the beginning of the word says enough, or is not shown at all
-                self.label_widget:free(true)
-                self.label_widget = TextWidget:new{ text = text, lang = self.lang, max_width = max_width, fgcolor = fgcolor, bold = self.text_font_bold,
-                    face = Font:getFace(self.text_font_face, require("apps/kos/infospace").READABLE) }
-            end
-        end
-        if self.avoid_text_truncation and self.told_by ~= "icon" and self.told_by ~= "both" and self.label_widget:isTruncated() then
+        if self.only_icon then self.told_by = "icon" end
+        if self.avoid_text_truncation and self.told_by ~= "icon" and self.label_widget:isTruncated() then
             self.did_truncation_tweaks = true
             local font_size_2_lines = TextBoxWidget:getFontSizeToFitHeight(reference_height, 2, 0)
             while self.label_widget:isTruncated() do
@@ -224,7 +208,7 @@ function Button:init()
             end
             if self.label_widget.has_split_inside_word and (self.icon_file or icon_size) then -- a word in pieces tells nothing: its icon alone
                 self.label_widget:free(true)
-                self.line_icon, self.only_icon = self.line_icon or self.left_out, true
+                self.line_icon, self.only_icon = self.line_icon or {}, true
                 return self:init()
             end
         end
@@ -661,7 +645,30 @@ function Button:refresh()
     end)
 end
 
+--- UniOS: the word of a button that shows only its icon, beside the finger for as long as it is down.
+function Button:_tell(on)
+    if self._told then UIManager:close(self._told) self._told = nil end
+    if not on then return end
+    local label = require("ui/widget/textwidget"):new{ text = self.text, face = Font:getFace("cfont", 17), bold = true }
+    local at, s, gap = self.frame.dimen, label:getSize(), Size.padding.large
+    local w, h = s.w + 2 * gap, s.h + gap
+    local where = Geom:new{ w = w, h = h, x = math.max(0, math.min(Screen:getWidth() - w, at.x + math.floor((at.w - w) / 2))),
+        y = at.y - h >= 0 and at.y - h or at.y + at.h }
+    self._told = FrameContainer:new{ bordersize = 0, margin = 0, padding = 0, padding_left = gap, padding_right = gap, padding_top = math.floor(gap / 2),
+        background = Blitbuffer.COLOR_WHITE, toast = true, label }
+    self._told.dimen = where
+    UIManager:show(self._told, "ui", where, where.x, where.y)
+end
+
+function Button:onCloseWidget() self:_tell(false) end
+
 function Button:onHoldSelectButton(_arg, ges)
+    if self.told_by == "icon" then
+        self:_tell(true)
+        if self.enabled and self.hold_callback then self.hold_callback() end
+        self._hold_handled = true
+        return true
+    end
     if self.line_icon and self.text and ges and ges.pos and self.frame.dimen
             and ges.pos.x < self.frame.dimen.x + self.padding_h + Screen:scaleBySize(18) + math.floor(Size.padding.large / 2) then
         self._hold_handled = true
@@ -692,6 +699,7 @@ function Button:onHoldSelectButton(_arg, ges)
 end
 
 function Button:onHoldReleaseSelectButton()
+    self:_tell(false)
     if self._hold_handled then
         self._hold_handled = nil
         return true

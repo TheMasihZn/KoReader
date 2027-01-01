@@ -43,24 +43,64 @@ function ButtonTable:_rowStyle(row, row_cnt)
     return "buttons"
 end
 
+-- What a button needs for its words, and for its icon before them when it has one. Nothing for a width or a picture that somebody chose.
+local function needed(b)
+    local text = b.text or b.text_func and b.text_func()
+    if not text or b.width or b.icon then return 0 end
+    local face = require("ui/font"):getFace(b.font_face or "cfont", b.font_size or 17)
+    local bold = b.font_bold or b.is_enter_default
+    local t = require("ui/widget/textwidget"):new{ text = text, face = face, bold = bold }
+    local w = t:getSize().w
+    t:free()
+    return w + (b.means and Button.iconRoom(face, b.font_bold) or 0)
+end
+
+ButtonTable.needed = needed
+
+--- UniOS (masih, 2027-01-01): an icon and a word stand for each other. Where a row has room, each button is an icon with its word; where it has
+-- not, the whole row is icons alone: no cut words, no button left out. Rows of icons that follow each other become as few rows as
+-- their quanta allow (functions/iconOrWord.function). Gives back the rows, and which button (its entry) has which icon alone.
+function ButtonTable:_iconsOrWords(natural)
+    local AppIcons = require("apps/kos/appicons")
+    local rows, icons, q, inset = {}, {}, Quantum.rows(1), Grid.inset()
+    local most = math.max(1, math.floor((self.width + 2 * inset) / q))
+    local open -- the row of icons that still has room
+    for _, row in ipairs(self.buttons) do
+        local n, files = #row, {}
+        local buttons = self:_rowStyle(row, #self.buttons) == "buttons" or n == 1 and row[1].means ~= nil -- one that is left over in the last row
+        if buttons then
+            local cell = n > 1 and natural or Grid.down((self.width + 2 * inset) / n)
+            local fits, all = true, true
+            for j, b in ipairs(row) do
+                local need = needed(b)
+                fits = fits and need <= (j < n and cell - inset or self.width - (n - 1) * cell)
+                -- a digit or another short word without an icon stays what it is
+                files[j] = type(b.means) == "string" and AppIcons.meaning(b.means) or b.means == true and AppIcons.line(nil, b.text or "", nil)
+                    or b.means == nil and not b.icon and not b.width and b.text and AppIcons.telling(b.text) or nil
+                all = all and files[j] ~= nil
+            end
+            buttons = not fits and all
+        end
+        if buttons then
+            for j, b in ipairs(row) do
+                if not open or #open >= most then open = {} rows[#rows + 1] = open end
+                open[#open + 1], icons[b] = b, files[j]
+            end
+        else
+            open = nil
+            rows[#rows + 1] = row
+        end
+    end
+    return rows, icons
+end
+
 -- How wide the buttons of a natural table are: as the longest text in it, all the same, so that they stand below each other.
-function ButtonTable:_naturalWidth()
-    local TextWidget = require("ui/widget/textwidget")
-    local Font = require("ui/font")
+function ButtonTable:_naturalWidth(icons)
     local most, columns = 0, 1
     for _, row in ipairs(self.buttons) do
-        if self:_rowStyle(row, #self.buttons) == "buttons" then
+        if self:_rowStyle(row, #self.buttons) == "buttons" and not (row[1] and icons and icons[row[1]]) then
             columns = math.max(columns, #row)
-            for _, b in ipairs(row) do
-                local text = b.text or b.text_func and b.text_func()
-                if text and not b.width then
-                    local face = Font:getFace(b.font_face or "cfont", b.font_size or 17)
-                    local icon = b.means and Button.iconRoom(face, b.font_bold) or 0
-                    local t = TextWidget:new{ text = text, face = face, bold = b.font_bold or b.is_enter_default }
-                    most = math.max(most, t:getSize().w + icon)
-                    t:free()
-                end
-            end
+            for _, b in ipairs(row) do most = math.max(most, needed(b)) end
         end
     end
     most = most + 2 * Quantum.scale(8)
@@ -103,7 +143,14 @@ function ButtonTable:init()
     self.button_by_id = {}
     local used_icons = {}
     local natural = self.natural and self.windows_look and self:_naturalWidth()
-    self.container = VerticalGroup:new{ width = self.width, align = natural and "left" or "center" }
+    local icons = {}
+    if self.windows_look then
+        self.asked = self.asked or self.buttons
+        self.buttons = self.asked
+        self.buttons, icons = self:_iconsOrWords(natural)
+        if next(icons) then natural = self.natural and self:_naturalWidth(icons) end
+    end
+    self.container = VerticalGroup:new{ width = self.width, align = (self.natural or next(icons)) and "left" or "center" }
     self[1] = self.container
     if self.zero_sep then
         -- If we're asked to add a first line, don't add a vspan before: caller
@@ -111,12 +158,6 @@ function ButtonTable:init()
         self:addVerticalSeparator()
     end
     local row_cnt = #self.buttons
-    local signs = {} -- what the buttons say, by word and by icon
-    for _, row in ipairs(self.buttons) do
-        for _, b in ipairs(row) do
-            if type(b.means) == "string" and b.text then signs[#signs + 1] = { b.text, require("apps/kos/appicons").meaning(b.means) } end
-        end
-    end
     local table_min_needed_width = -1
     for i = 1, row_cnt do
         self:addVerticalSpan(self.windows_look)
@@ -124,7 +165,7 @@ function ButtonTable:init()
         local horizontal_group = HorizontalGroup:new{}
         local row = self.buttons[i]
         local column_cnt = #row
-        local style = self:_rowStyle(row, row_cnt)
+        local style = row[1] and icons[row[1]] and "buttons" or self:_rowStyle(row, row_cnt)
         local sep_width = style and 0 or self.sep_width -- no lines in the Windows look
         local available_width = self.width - sep_width * (column_cnt - 1)
         local unspecified_width_buttons = 0
@@ -144,8 +185,13 @@ function ButtonTable:init()
             local cell = natural and math.min(natural, default_button_width) or Grid.down((self.width + 2 * Grid.inset()) / column_cnt)
             if cell < Quantum.rows(1) then cell = math.max(1, math.floor(default_button_width / Quantum.px())) * Quantum.px() end
             default_button_width = cell
-            last_width = math.min(self.width - (column_cnt - 1) * cell, natural and cell or self.width)
+            last_width = math.min(self.width + (self.natural and Grid.inset() or 0) - (column_cnt - 1) * cell, natural and cell or self.width)
         elseif style then default_button_width = math.max(1, math.floor(default_button_width / Quantum.px())) * Quantum.px() end
+        local alone = row[1] and icons[row[1]] -- a row of icons: one quantum for each
+        if alone then
+            default_button_width = math.min(Quantum.rows(1), Grid.down((self.width + 2 * Grid.inset()) / column_cnt))
+            last_width = math.min(default_button_width, math.max(1, self.width + Grid.inset() - (column_cnt - 1) * default_button_width)) -- its touch ends with the window
+        end
         local min_needed_button_width = -1
         for j = 1, column_cnt do
             local btn_entry = row[j]
@@ -171,10 +217,10 @@ function ButtonTable:init()
                 icon_height = btn_entry.icon_height or style and Quantum.size(24) or nil,
                 align = align,
                 line_icon = style == "list" and align == "left" and btn_entry.text ~= nil and btn_entry.line_icon ~= false and used_icons
-                    or btn_entry.means and btn_entry.text ~= nil and used_icons or nil,
+                    or (btn_entry.means or icons[btn_entry]) and btn_entry.text ~= nil and used_icons or nil,
+                only_icon = icons[btn_entry] ~= nil,
                 -- what the button does, in the words of icons.data.csv: its icon in every language (true: go by the text)
-                signs = signs,
-                icon_file = type(btn_entry.means) == "string" and require("apps/kos/appicons").meaning(btn_entry.means) or nil,
+                icon_file = icons[btn_entry] or type(btn_entry.means) == "string" and require("apps/kos/appicons").meaning(btn_entry.means) or nil,
                 enabled = btn_entry.enabled,
                 enabled_func = btn_entry.enabled_func,
                 callback = function()
@@ -183,13 +229,13 @@ function ButtonTable:init()
                     end
                     btn_entry.callback()
                 end,
-                hold_callback = btn_entry.hold_callback or style and self:_docs(btn_entry) or nil,
+                hold_callback = btn_entry.hold_callback or style and not icons[btn_entry] and self:_docs(btn_entry) or nil,
                 key_bindings = btn_entry.key_bindings,
                 hold_key_bindings = btn_entry.hold_key_bindings,
                 allow_hold_when_disabled = btn_entry.allow_hold_when_disabled,
                 vsync = btn_entry.vsync,
                 width = btn_entry.width or j == column_cnt and last_width or default_button_width,
-                max_width = style == "buttons" and not btn_entry.width and j < column_cnt and math.max(1, default_button_width - Grid.inset()) or nil, -- its words end before the next one begins
+                max_width = style == "buttons" and not alone and not btn_entry.width and j < column_cnt and math.max(1, default_button_width - Grid.inset()) or nil, -- its words end before the next one begins
                 height = high,
                 bordersize = border,
                 margin = margin,
@@ -240,13 +286,13 @@ function ButtonTable:init()
                 table.insert(horizontal_group, vertical_sep)
             end
         end -- end for each button
-        local least = style == "buttons" and self:_oneSize(horizontal_group, row)
+        local least = style == "buttons" and not alone and self:_oneSize(horizontal_group, row)
         if least and column_cnt > 2 and least < require("apps/kos/infospace").READABLE then
             -- too small to read: the row becomes two, and everything is laid out again
             local rows, half = { unpack(self.buttons, 1, i - 1) }, math.ceil(column_cnt / 2)
             rows[i], rows[i + 1] = { unpack(row, 1, half) }, { unpack(row, half + 1) }
             for k = i + 1, row_cnt do rows[k + 1] = self.buttons[k] end
-            self.buttons = rows
+            self.buttons, self.asked = rows, rows
             self:free()
             return self:init()
         end
@@ -274,6 +320,8 @@ function ButtonTable:init()
             end
         end
     end -- end for each button line
+    -- the touch of the last button reaches into the edge of the window: that must not move the table when somebody centres it
+    if self.natural or next(icons) then local size = self.container:getSize() size.w = math.min(size.w, self.width) end
     if Device:hasDPad() then
         self.layout = self.buttons_layout
         self:refocusWidget()

@@ -20,7 +20,7 @@ Pictures a second, and for each picture how many frames are to be computed. The 
    fast at 24 pictures as at 120. A device that is too slow for that too leaves time out: at most the frames of two pictures.
 4. Stored frames, such as an animation of 24 a second, keep their own length. When the program can show what lies between two of them, `between` with the
    part 0 to 1 is called at the screen's rate; the frames are then counted whole.
-5. The user's own number ("Pictures per second" under Parameters, the first choice is the screen's) counts for all simulations, setting kos_pictures.
+5. The user's own number (φ with the index /s under Parameters, the first choice is the screen's) counts for all simulations, setting kos_pictures.
 6. E-ink keeps its own rate, 3 to 12 as the program says, and a frame is as long as one of its pictures.
 7. For a picture only what changed is painted: the picture, the lines whose words are others, and the control for time; and only this part is sent to
    the screen (Sky.only). When something lies on it, or the number or the height of the lines changes, the whole window is painted.

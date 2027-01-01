@@ -436,7 +436,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (276)
+## Tools and tests (278)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -634,6 +634,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/entropyFrames.lua](tools/windowTests/entropyFrames.lua)
 - [tools/windowTests/executor.lua](tools/windowTests/executor.lua)
 - [tools/windowTests/exit.lua](tools/windowTests/exit.lua)
+- [tools/windowTests/fermions.lua](tools/windowTests/fermions.lua)
 - [tools/windowTests/fileshare.lua](tools/windowTests/fileshare.lua)
 - [tools/windowTests/fit.lua](tools/windowTests/fit.lua)
 - [tools/windowTests/focus.lua](tools/windowTests/focus.lua)
@@ -642,6 +643,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/handwriting.lua](tools/windowTests/handwriting.lua)
 - [tools/windowTests/hostwindows.lua](tools/windowTests/hostwindows.lua)
 - [tools/windowTests/iconFont.lua](tools/windowTests/iconFont.lua)
+- [tools/windowTests/iconOrWord.lua](tools/windowTests/iconOrWord.lua)
 - [tools/windowTests/input.lua](tools/windowTests/input.lua)
 - [tools/windowTests/inside.lua](tools/windowTests/inside.lua)
 - [tools/windowTests/kept.lua](tools/windowTests/kept.lua)

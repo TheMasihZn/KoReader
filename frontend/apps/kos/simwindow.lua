@@ -71,8 +71,8 @@ local _ = require("gettext")
 
 local SimWindow = {}
 
-local SCREENS = _("as the screen") -- the first choice, so the default
-local PICTURES = { key = "kos_pictures", name = _("Pictures per second"), options = { SCREENS, 48, 30, 24, 12, 4, 1 } }
+local SCREENS = _("as the screen") -- the first choice, so the default; φ with the index /s: pictures in a second (masih, 2027-01-01)
+local PICTURES = { key = "kos_pictures", name = "φ", index = "/s", options = { SCREENS, 48, 30, 24, 12, 4, 1 } }
 
 local Screen = require("device").screen
 
@@ -434,7 +434,11 @@ function SimWindow.open(o)
             for _i, b in ipairs(table.remove(rows)) do table.insert(rows[1], b) end
         end
         if o.actions then
-            local more, each = {}, #rows == 1 and #o.actions or #o.actions > 3 and 2 or 3 -- so many fit side by side with their words whole
+            local more, cell = {}, 1
+            for _i, a in ipairs(o.actions) do cell = math.max(cell, ButtonTable.needed{ text = a.text, means = a.means == nil or a.means }) end
+            -- so many fit side by side with their words whole; where not even two do, they are icons (ui/widget/buttontable.lua)
+            local inset = require("apps/kos/ui/grid").inset()
+            local each = math.max(2, math.min(#o.actions, math.floor((width + 2 * inset) / require("apps/kos/ui/grid").up(cell + 2 * inset))))
             for i, a in ipairs(o.actions) do
                 local k = math.floor((i - 1) / each) + 1
                 more[k] = more[k] or {}
