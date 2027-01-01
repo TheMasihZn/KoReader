@@ -58,6 +58,8 @@ end
 
 -- Before each wait for the user; paints again only when the place, the size or the colours have changed.
 local function place()
+    local manager = package.loaded["ui/uimanager"]
+    if type(manager) == "table" then manager.begins = begins end -- not in install: the UI can't be loaded while the device still is
     local screen = require("device").screen
     local Style, StatusLine = package.loaded["apps/kos/winstyle"], package.loaded["apps/kos/statusline"]
     if not Style or not StatusLine or not screen.bb then return end
@@ -85,7 +87,6 @@ function Workbar.install(Guard, path)
         f:close()
     end
     Guard.before = place
-    require("ui/uimanager").begins = begins
 end
 
 return Workbar
