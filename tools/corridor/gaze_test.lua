@@ -53,6 +53,31 @@ local function run(check)
         order("letter", "9,2 3,-4")
         check(#shown == 1, "an unknown drawing is said")
         check(not G.order("kos:gaze\nx") and not G.order("kos:pick/1"), "nonsense is no order")
+        -- the fingerprint sensor: two buttons and a page behind them
+        local b1, b2 = { x = 100, y = 100, w = 100, h = 100 }, { x = 300, y = 100, w = 100, h = 100 }
+        local things = { w = 1000, h = 2000, { kind = "button", button = { x = 0, y = 0, w = 1000, h = 2000 } }, { kind = "text", x = 200, y = 100, w = 90, h = 90 },
+            { kind = "button", button = b1 }, { kind = "icon", x = b2.x, y = b2.y, w = b2.w, h = b2.h } }
+        local x, y = G.aim(things, 170, 220, 160, 5e5)
+        check(x == 170 and y == 175, "the nearest button, at its nearest place")
+        check(select(1, G.aim(things, 290, 150, 160, 5e5)) == 325, "the other one")
+        check(G.aim(things, 800, 1500, 160, 5e5) == nil, "nothing near is nothing")
+        L["apps/kos/screentext"].scan = function() return things end
+        local P = L["apps/kos/pointer"]
+        P.click = function(n) did[#did + 1] = "click " .. n return true end
+        P.hold = function() did[#did + 1] = "hold" return true end
+        local top
+        L["ui/uimanager"].getTopmostVisibleWidget = function() return top end
+        did = {} G.order("kos:gaze\nclick\n170\n220\n\n2 160")
+        check(did[1] == "170,175 gaze" and did[2] == "click 2", "a double click on what is looked at")
+        did = {} G.order("kos:gaze\nclick\n800\n1500\n\n3 160")
+        check(did[1] == "800,1500 gaze" and did[2] == "hold", "a long click where nothing is")
+        top = { ok_callback = true, ok_text = "Yes", } things[4].text = "Yes"
+        did, shown = {}, {} G.order("kos:gaze\nclick\n340\n150\n\n1 160")
+        check(#did == 0 and #shown == 1, "a yes wants the finger itself")
+        G.order("kos:gaze\nclick\n150\n150\n\n1 160")
+        check(did[2] == "click 1", "anything else beside it does not")
+        did = {} G.order("kos:gaze\nclick\n252\n150\n\n0 160")
+        check(#did == 1 and did[1] == "175,150 gaze", "what would be pressed is only shown, and stays in the middle between two")
         G.register()
         check(#L["apps/kos/actions"].group.list == 3, "Gaze among the actions")
     end)
