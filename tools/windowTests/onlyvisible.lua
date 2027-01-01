@@ -96,7 +96,10 @@ local list = {
         paints = 0
         pane:refresh() run(0.2)
         check(paints == 0, "a change under a large window paints nothing: " .. paints)
-        ws.maximized = nil ws:relayout() UIManager:setDirty("all", "ui") run(0.1)
+        ws.maximized = nil ws:relayout()
+        local p, t = pane.rect, top.rect
+        if p.x >= t.x and p.x + p.w <= t.x + t.w and p.y >= t.y and p.y + p.h <= t.y + t.h then p.x = math.max(0, t.x - 40) end -- on a low screen it came to lie wholly under it
+        UIManager:setDirty("all", "ui") run(0.1)
         log("beside", tostring(pane.rect), tostring(top.rect))
         goes(s, "partly covered")
         screen_like("partly covered")
