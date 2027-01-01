@@ -60,7 +60,8 @@ local function syncPreviewAndMinecraftFiles(svg_w, svg_h)
     local mc_dir = qRoot() .. "/minecraft"
     ensureDir(mc_dir)
     local svg = VoxelRoom.toIsometricSvg(State.grid, svg_w or 480, svg_h or 300)
-    local svg_file = mc_dir .. "/room_preview.svg"
+    -- drawn by C code, which doesn't see a file that still waits for the user's permission: so in our own folder
+    local svg_file = require("datastorage"):getDataDir() .. "/cache/room_preview.svg"
     local f1 = io.open(svg_file, "wb")
     if f1 then f1:write(svg); f1:close(); State.svg_path = svg_file end
 

@@ -69,7 +69,7 @@ function ButtonTable:_naturalWidth()
     return most * columns <= self.width + Grid.inset() and most or nil
 end
 
---- UniOS: the words of one row have one size: the smallest that one of them needed to fit.
+--- UniOS: the words of one row have one size: the smallest that one of them needed to fit. Returns it.
 function ButtonTable:_oneSize(group, row)
     for _, b in ipairs(row) do if b.font_size then return end end -- sizes somebody chose
     local shown, least = {}, nil
@@ -83,6 +83,7 @@ function ButtonTable:_oneSize(group, row)
     for _, button in ipairs(shown) do
         if button.label_widget.face.orig_size > least then button:setTextSize(least) end
     end
+    return least
 end
 
 --- UniOS: a long press on a button that has none of its own opens the page about it (apps/kos/docs.lua). A menu goes away first.
@@ -239,7 +240,16 @@ function ButtonTable:init()
                 table.insert(horizontal_group, vertical_sep)
             end
         end -- end for each button
-        if style == "buttons" then self:_oneSize(horizontal_group, row) end
+        local least = style == "buttons" and self:_oneSize(horizontal_group, row)
+        if least and column_cnt > 2 and least < require("apps/kos/infospace").READABLE then
+            -- too small to read: the row becomes two, and everything is laid out again
+            local rows, half = { unpack(self.buttons, 1, i - 1) }, math.ceil(column_cnt / 2)
+            rows[i], rows[i + 1] = { unpack(row, 1, half) }, { unpack(row, half + 1) }
+            for k = i + 1, row_cnt do rows[k + 1] = self.buttons[k] end
+            self.buttons = rows
+            self:free()
+            return self:init()
+        end
         table.insert(self.container, horizontal_group)
         self:addVerticalSpan(self.windows_look)
         if i < row_cnt then
