@@ -71,6 +71,13 @@ bend:progress(0, 521)
 local ear = Work.start{ key = "ear", owner = "telegram", title = "Telegram", state = "waiting", step = "For a message" }
 local job = require("apps/kos/telegramnet").job(function() local t = os.clock() while os.clock() - t < 7 do end return true end, function() JOB = true end, { key = "job", owner = "wall", step = "Bending the grid" })
 Work.start{ key = "broken", owner = "models", title = "Gemma" }:fail("full")
+Work.folder = FOLDER .. "/work" -- what DJAI, a process of Android's side, writes
+os.execute("mkdir -p '" .. Work.folder .. "'")
+for name, pid in pairs{ alive = 1, gone = 4199999 } do
+    local f = io.open(Work.folder .. "/" .. name .. ".work", "w")
+    f:write("Hezar\tcalculating\tTaking the song apart\t420\t1000\t" .. pid .. "\tdjai\n")
+    f:close()
+end
 Work.long(9400, "Endless table")
 Registry:launch(app, { force = true })
 local steps = {}
@@ -87,6 +94,7 @@ add(3.2, function()
     check(bars and bars.works[1].state == "failed", "what needs the user comes first")
     local function work(key) for _, w in ipairs(Work.list()) do if w.key == key then return w end end end
     check(work("job").state == "calculating" and work("job").part == nil, "a process beside UniOS calculates: " .. tostring(work("job") and work("job").state))
+    check(work("file:alive.work").part == 0.42 and not work("file:gone.work") and not io.open(Work.folder .. "/gone.work"), "a song in DJAI; the file of an ended process is gone")
     bend:progress(200, 521)
     check(bars:renew(), "the same rows, other numbers")
     shot("list")
