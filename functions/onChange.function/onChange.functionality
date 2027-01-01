@@ -1,0 +1,36 @@
+# Function: onChange.function
+
+## Input Contract
+
+A list of moments in order: { at, what }, `what` is "change" (something that can be seen changed), "hidden" (something changed that nobody sees)
+or "clock" (a timer that had to come). `looks`: things that only have to be looked at now and then, each with `every` in the same unit of time, counted from 0.
+
+## Output Contract
+
+For each moment: does it paint (true only for a change that can be seen)? And how often each of `looks` was asked.
+
+## Execution Behavior
+
+1. The loop sleeps until the next touch, order, arrival on a connection or timer. There is no round without one of these.
+2. Awake, it paints only if something that can be seen is marked. A window under a full page stays marked and costs nothing until it is seen.
+3. What only has to be looked at now and then has no timer: it is asked when the loop is awake anyway and its time has passed since the last look.
+4. A connection wakes the loop itself (the system's own waiting: looper, epoll, select), nobody looks at it every few milliseconds.
+5. All that one change causes is collected and then done once: a window that opens, the keyboard that comes with it and the new size are one
+   layout of the table, not three. Until then the old picture stays, and where there is none the plain ground.
+
+## Rules
+
+A timer is allowed only for what time itself changes: a clock, a picture of something that moves and is seen, a deadline. It ends with its reason.
+Sound, downloads and work that somebody started are changes of their own and go on.
+
+## Translate
+
+On the web: requestAnimationFrame only while something moves, events instead of setInterval. On Android: invalidate() at a change, never a loop.
+
+## What to expect
+
+At rest 0 paintings and 0 layouts; about one wake in two seconds is left on a computer.
+
+## How it was found
+
+Count the rounds of the loop and, for each, whether a pixel differs afterwards. Rounds without a difference are the waste; name who woke them.

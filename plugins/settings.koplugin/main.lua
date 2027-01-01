@@ -132,6 +132,12 @@ function App:search(win)
     d:onShowKeyboard()
 end
 
+--- The one button that deletes what can be made again (apps/kos/made.lua).
+function App:onKosClearSpace()
+    require("apps/kos/made").ask()
+    return true
+end
+
 function App:classic()
     local ok = pcall(function()
         local FileManager = require("apps/filemanager/filemanager")

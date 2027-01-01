@@ -1,0 +1,9 @@
+What was computed once is kept on the storage and only shown afterwards; one button, Clear space, deletes all of it.
+
+Why: masih, 2027-01-01: as long as there is space do not compute anything twice; storage stands for computation.
+
+- Kind: code
+- Code: frontend/apps/kos/made.lua, frontend/apps/kos/iconstore.lua, frontend/apps/kos/thumbs.lua, plugins/settings.koplugin/main.lua
+- Used by: icons, pictures, previews, backgrounds, animation frames, Settings
+- Uses: iconStore.function
+- Check: tools/windowTests/run.sh made

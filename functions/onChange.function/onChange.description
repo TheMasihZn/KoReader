@@ -1,0 +1,9 @@
+Nothing is calculated or painted unless something changed: a change is one pulse, as long as its work, and then there is rest.
+
+Why: masih, 2027-01-01: computation as a chronicle of deltas with variable length, like pulse width modulation; otherwise the screen stays as it is.
+
+- Kind: code
+- Code: frontend/ui/uimanager.lua, frontend/device/android/wakefd.lua, frontend/apps/kos/cluster.lua, frontend/apps/kos/hostserver.lua, frontend/apps/kos/wall.lua
+- Used by: the loop of UniOS, every window, the endless table
+- Uses: onlyVisible.function
+- Check: tools/windowTests/run.sh onchange

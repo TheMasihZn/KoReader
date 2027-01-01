@@ -145,7 +145,6 @@ end
 
 local told = {}
 local function look()
-    UIManager:scheduleIn(Cluster.EVERY, look)
     local stamp = lfs().attributes(Cluster.folder() .. "/door.json", "modification")
     if not stamp then told = {} return end
     if told.stamp ~= stamp then told = { stamp = stamp } end -- started anew: it knows nothing any more
@@ -169,7 +168,7 @@ function Cluster.watch()
     if Cluster.watching then return end
     Cluster.watching = true
     require("apps/kos/everywhere").announce = function(name) Cluster.ask("POST", "/package", { file = name, kind = "program" }) end
-    UIManager:scheduleIn(Cluster.EVERY, look)
+    UIManager:whenAwake(Cluster.EVERY, look) -- no clock of its own: nothing is asked while nothing happens
 end
 
 return Cluster

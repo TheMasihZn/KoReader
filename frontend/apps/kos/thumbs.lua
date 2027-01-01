@@ -9,7 +9,7 @@ kept in ONE shared cache with a size cap, oldest removed first.
     Thumbs.cacheInfo()                               -- { files, bytes, cap }
     Thumbs.clear()
 
-Cache: <data>/cache/kosThumbs/<key>.png. Cap: setting `kos_thumb_cache_mb` (default 100).
+Cache: <data>/cache/kosThumbs/<key>.png. Cap: setting `kos_thumb_cache_mb` (by default as long as there is space).
 Nothing is made up front: a folder with 5000 files costs nothing until you look at one.
 ]]
 
@@ -49,7 +49,8 @@ function Thumbs.key(file, px, mtime, size)
 end
 
 function Thumbs.capBytes()
-    local mb = G_reader_settings and G_reader_settings:readSetting("kos_thumb_cache_mb") or 100
+    local mb = G_reader_settings and G_reader_settings:readSetting("kos_thumb_cache_mb") or 0
+    if mb == 0 then return math.huge end
     return mb * 1024 * 1024
 end
 
@@ -66,6 +67,8 @@ end
 
 --- Removes the oldest files until the cache fits under the cap.
 function Thumbs.trim(extra_free)
+    local free = Thumbs.capBytes() == math.huge
+    if free and require("apps/kos/made").hasRoom() then return 0 end
     local dir, list, total = Thumbs.dir(), {}, 0
     for name in lfs.dir(dir) do
         if name:match("%.png$") then
@@ -73,7 +76,7 @@ function Thumbs.trim(extra_free)
             if a then list[#list + 1] = { path = dir .. "/" .. name, t = a.access or a.modification, size = a.size } total = total + a.size end
         end
     end
-    local limit = Thumbs.capBytes() - (extra_free or 0)
+    local limit = (free and total or Thumbs.capBytes()) - (extra_free or 0) -- without room: no more than there is
     if total <= limit then return 0 end
     table.sort(list, function(a, b) return a.t < b.t end)
     local removed = 0

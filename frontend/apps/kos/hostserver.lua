@@ -24,6 +24,7 @@ local JSON = require("json")
 local logger = require("logger")
 local socket = require("socket")
 
+local function WakeFd() return require("device/android/wakefd") end
 local HostServer = { PORT = 7304, LONGEST = 1024 * 1024, TRIES = 5, WAIT = 30 }
 
 local listener, key, clients
@@ -296,14 +297,22 @@ local function pictures()
     send(c)
 end
 
--- UIManager asks this in every round of its loop.
+-- UIManager asks this in every round of its loop. On Android the sockets themselves wake it; elsewhere, or while something is still to be sent or
+-- a newcomer may have to be sent away, it looks again after a moment.
 local poll = {}
+local awaited = {} -- socket -> it wakes us
+function poll:wakes()
+    if not listener or not awaited[listener] then return false end
+    for _, c in ipairs(clients) do if c.out ~= "" or not c.viewer or not awaited[c.socket] then return false end end
+    return true
+end
 function poll:waitEvent()
     if not listener then return end
     local new = listener:accept()
     if new then
         new:settimeout(0)
         new:setoption("tcp-nodelay", true)
+        awaited[new] = WakeFd().add(new)
         clients[#clients + 1] = { socket = new, inp = "", out = "", since = os.time() }
     end
     for i = #clients, 1, -1 do
@@ -320,6 +329,8 @@ function poll:waitEvent()
         end
         send(c)
         if c.gone or c.ending and c.out == "" or not c.viewer and os.time() - c.since > 30 then
+            WakeFd().remove(c.socket)
+            awaited[c.socket] = nil
             c.socket:close()
             table.remove(clients, i)
             if not viewer() then require("ui/uimanager").ZMQ_TIMEOUT = 50 * 1000 end
@@ -338,6 +349,7 @@ function HostServer.start()
     if not made then return nil, why end
     made:settimeout(0)
     listener, clients, key = made, {}, newKey()
+    awaited[made] = WakeFd().add(made)
     local Host = HostScreen()
     Host.install()
     Host.after_repaint = pictures
@@ -356,6 +368,8 @@ function HostServer.stop()
     local UIManager = require("ui/uimanager")
     HostScreen().after_repaint, HostScreen().copied = nil, nil
     HostScreen().closeAll()
+    for socket_ in pairs(awaited) do WakeFd().remove(socket_) end
+    awaited = {}
     for _, c in ipairs(clients) do c.socket:close() end
     listener:close()
     listener, clients, key = nil, nil, nil
