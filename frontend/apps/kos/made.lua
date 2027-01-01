@@ -141,9 +141,9 @@ local function makeRoom(bytes, h)
 end
 
 -- Measured on a computer: a picture of the whole screen read as it is 0.9 ms and 4.2 MB, packed by zstd 1.3 ms and 88 kB, as PNG 9 ms.
-local function take(p, n) -- memory that zstd asked C for: a buffer that owns it gives it back (no direct call of C here)
+local function taken(p, n) -- the memory came from C; a buffer that owns it gives it back
     local BB = require("ffi/blitbuffer")
-    local owner = BB.new(n, 1, BB.TYPE_BB8, p)
+    local owner = BB.new(tonumber(n), 1, BB.TYPE_BB8, p)
     owner:setAllocated(1)
     local out = require("ffi").string(p, n)
     owner:free()
@@ -151,16 +151,11 @@ local function take(p, n) -- memory that zstd asked C for: a buffer that owns it
 end
 local function pack(bytes)
     if #bytes < 4096 then return bytes end
-    local ffi, zstd = require("ffi"), require("ffi/zstd")
-    local p, n = zstd.zstd_compress(ffi.cast("const uint8_t *", bytes), #bytes, 1)
-    local out = take(p, tonumber(n))
+    local out = taken(require("ffi/zstd").zstd_compress(require("ffi").cast("const uint8_t *", bytes), #bytes, 1))
     if #out < 0.9 * #bytes then return out, true end
     return bytes
 end
-local function unpack_(bytes)
-    local p, n = require("ffi/zstd").zstd_uncompress(bytes, #bytes)
-    return take(p, tonumber(n))
-end
+local function unpack_(bytes) return taken(require("ffi/zstd").zstd_uncompress(bytes, #bytes)) end
 
 local function plain(key) return (key:gsub("[\r\n]", " ")) end
 
