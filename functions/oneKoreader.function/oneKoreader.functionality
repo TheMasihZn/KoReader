@@ -16,12 +16,15 @@
 ## Execution Behavior
 
 Runs at start-up, before any settings file is opened. For each old folder that `unified.lua` does not list yet, go through
-its files in name order. The first line that fits decides:
+its files in name order, but at the top level `settings.reader.lua`, `defaults.custom.lua`, `history.lua` and `settings`
+first, and `corridors`, `data`, `fonts`, `screenshots`, `source` last: what makes this UniOS the user's own is there before
+anything else. The first line that fits decides:
 
 1. Leave out at the top level: `cache`, `ota`, `clipboard`, `Q`, `unified.lua`, `crash.log`, `kosDebug.log`, `kosTrace.log`.
    Leave out everywhere: names that end in `.old`, `.unifypart`, `.before-unify`.
 2. A folder `*.koplugin` or `*.sdr`, and top-level `overrides` and `packages`, is one piece: copy it whole when the main
-   folder has none of that name, otherwise keep the main one. Other folders are gone into.
+   folder has none of that name, otherwise keep the main one. Other folders are gone into. A `*.koplugin` or `*.sdr`
+   inside one of those five last folders waits like a plain file once 6 seconds are over.
 3. These hold a Lua table (`return { ... }`) and are merged:
    - `settings.reader.lua`, `defaults.custom.lua`, `settings/<name>.lua`: add each text key that the main table does not
      have. A key that both have keeps the main value, whole. Never bring over `gestures_alm_hold_corners` and
@@ -31,19 +34,27 @@ its files in name order. The first line that fits decides:
      have, missing books go to the end with the next order numbers.
    Before merging, text (keys too) that is the old folder's path, or starts with it and `/`, gets the main folder's path.
    When the main folder has the file and something changes, first copy it to `<file>.before-unify`, unless that exists.
+   When the old file is missing or can't be read, take `<file>.old` beside it (KOReader was ended while it saved).
    When one of the two cannot be read as a table, leave the main file as it is and note the file as failed.
 4. A file that the main folder has: keep the main one.
 5. A database journal (`-wal`, `-shm`, `-journal`): only together with its own database copied in this same pass.
 6. A file over 8 MiB (8388608 bytes), or one that would take the plain files copied from this folder over 64 MiB, waits,
-   and every plain file once this folder has taken 6 seconds: settings, history and books' sidecars still come at once.
+   and every plain file of the five last folders once this folder has taken 6 seconds. Not of a corridor inside: its
+   `settings.reader.lua`, `defaults.custom.lua`, `history.lua` and all in its `settings` come at once. Any other file comes at
+   once too: KOReader would make a new one at its start (permissions, lists, looks), and that one would win over the user's.
    Databases (`.sqlite`, `.sqlite3`) never wait.
 7. Copy every other file and give the copy the time of the original.
 
 Then write `unified.lua`. About 20 seconds after start-up a second process copies the waiting files, skips those that are
 there by then, and keeps a failed one in the list for the next start.
 
+When the old folder has settings and the main one has none that can be read after this (a full storage), the folder is not
+listed in `unified.lua`, this one start uses the old folder, and the next start tries again. So KOReader never starts
+without the user's settings, and never makes new ones that would win over them.
+
 ## Rules
 
+- A device with no old folder starts with UniOS's Home like any other: no guide of KOReader and no message at the first start. The guide stays in the menu Help.
 - Nothing is ever moved or deleted in an old folder.
 - No main file is replaced by an old file. The main folder's own values win.
 - Write under another name (`.unifypart`) and rename when complete, so a crash or a full disk leaves no half file.

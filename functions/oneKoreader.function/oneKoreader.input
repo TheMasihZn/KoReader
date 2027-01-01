@@ -13,4 +13,7 @@
 {"main":{},"atStart":2,"old":[{"data/a":"xx","data/b":"yy","data/c":"zz"}]}
 {"main":{"settings.reader.lua":{"font":22}},"starts":2,"old":[{"settings.reader.lua":{"theme":"dark"}}]}
 {"old":[]}
-{"main":{},"seconds":-1,"old":[{"history.lua":[{"file":"/b/1.epub","time":5}],"icons/a.svg":"xx","settings.reader.lua":{"font":22}}]}
+{"main":{},"seconds":-1,"old":[{"history.lua":[{"file":"/b/1.epub","time":5}],"data/a.dict":"xx","icons/a.svg":"yy","settings.reader.lua":{"font":22}}]}
+{"main":{},"old":[{"icons/a.svg":"xx","settings.reader.lua.old":{"font":22}}]}
+{"main":{},"seconds":-1,"finish":false,"old":[{"corridors/c/settings.reader.lua":{"font":12},"corridors/c/settings/a.lua":{"a":1},"settings.reader.lua":{"font":22},"source/plugins/p.koplugin/main.lua":"main"}]}
+{"main":{},"seconds":-1,"finish":true,"old":[{"settings.reader.lua":{"font":22},"source/plugins/p.koplugin/main.lua":"main"}]}

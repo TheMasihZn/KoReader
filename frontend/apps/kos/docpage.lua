@@ -28,7 +28,6 @@ local DocPage = {}
 
 local FOLD = 24       -- lines of code that are shown without a tap
 local PIECE = 60      -- lines of code in one block
-local FPS = 12
 local COPY = 300000   -- bytes; Android refuses a much longer clipboard
 
 local function hex(rgb)
@@ -319,19 +318,24 @@ function Page:openWith()
     require("apps/kos/contextmenu").show{ title = self.path, items = rows }
 end
 
+--- The fire has 24 frames a second and is seen as often as the screen shows pictures (apps/kos/ui/pictures.lua).
 function Page:tick()
     if self.closed then return end
-    local w, moved = self.window, false
+    local w = self.window
     -- only what is seen burns
-    if self.view and self.view.moving and not (w._minimized or w.hidden) then
-        for _i, b in ipairs(self.view.list) do if b.animation and b.animation.picture then
-            b.animation:step()
-            local d, top = self.view.dimen, b.y - self.at
-            UIManager:setDirty(w, "ui", Geom:new{ x = d.x, y = d.y + math.max(0, top), w = d.w, h = math.max(1, math.min(d.h, top + b.h) - math.max(0, top)) })
-            moved = true
-        end end
+    if not (self.view and self.view.moving) or w._minimized or w.hidden then
+        self.clock:stand()
+        return UIManager:scheduleIn(0.5, self.again)
     end
-    UIManager:scheduleIn(moved and 1 / FPS or 0.5, self.again)
+    local n, part = self.clock:next()
+    for _i, b in ipairs(self.view.list) do if b.animation and b.animation.picture then
+        for _k = 1, n do b.animation:step() end
+        b.animation:between(part)
+        local d, top = self.view.dimen, b.y - self.at
+        UIManager:setDirty(w, "ui", Geom:new{ x = d.x, y = d.y + math.max(0, top), w = d.w, h = math.max(1, math.min(d.h, top + b.h) - math.max(0, top)) })
+    end end
+    self.clock:computed(n)
+    UIManager:scheduleIn(0, self.painted) -- after the painting
 end
 
 function DocPage.open(path, subtitle)
@@ -339,7 +343,9 @@ function DocPage.open(path, subtitle)
     if not page:read(path) then
         return UIManager:show(require("ui/widget/infomessage"):new{ text = _("There is no such page:") .. "\n" .. path })
     end
+    page.clock = require("apps/kos/ui/pictures").clock{ frames = 24, between = true }
     page.again = function() page:tick() end
+    page.painted = function() UIManager:scheduleIn(page.clock:painted(), page.again) end
     page.window = require("apps/kos/appwindow"):open{
         title = page.title, subtitle = subtitle, edge = true,
         build = function(win, width, height)
@@ -370,10 +376,11 @@ function DocPage.open(path, subtitle)
         on_close = function()
             page.closed = true
             UIManager:unschedule(page.again)
+            UIManager:unschedule(page.painted)
             if page.view then page.view:free() end
         end,
     }
-    UIManager:scheduleIn(1 / FPS, page.again)
+    UIManager:scheduleIn(0.05, page.again)
     return page
 end
 

@@ -19,11 +19,12 @@ file: path, tab, page; records/parts.record, one line for each page.
    `title`: a function's name as words: "docPages" is "Doc pages".
 5. A file belongs to the page that names it earliest; of those, to the page with the fewest files; then by name. A program belongs to the function with its name.
 6. On the device the pages go into <Q>/docs, a few files at a time, once for each edition. UniOS.md is written only when it is missing: it belongs to the person.
+   While that goes on, a page that is already there opens at once; only a page that is not there yet waits for the end.
 7. A long press asks the pressed function for the file it was written in (Lua: debug.getinfo(f, "S").source), and where.tsv for its page. No page: one is made at that
    moment from the file. What has a long press of its own keeps it.
 8. The page is drawn block by block, only what is seen. Code longer than 24 lines is folded. Copy takes the whole page as text, up to 300 000 bytes.
 9. A block ```animation heat= outline= n= formula= is not code: its text becomes letters in the system's own font and burns (functions/animator.function), only
-   while it is seen.
+   while it is seen: 24 frames of the fire a second, shown at the refresh rate of the screen (functions/pictureRate.function).
 
 ## Rules
 

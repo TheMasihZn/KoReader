@@ -165,10 +165,10 @@ end
 
 function Docs.open(page, subtitle)
     page = page or Docs.MAIN
-    Docs.install(function()
-        local path = page:sub(1, 1) == "/" and page or Docs.folder() .. "/" .. page
-        require("apps/kos/docpage").open(path, subtitle)
-    end)
+    local path = page:sub(1, 1) == "/" and page or Docs.folder() .. "/" .. page
+    local function show() require("apps/kos/docpage").open(path, subtitle) end
+    if require("libs/libkoreader-lfs").attributes(path) then show() show = nil end -- it is there already: no waiting for the other pages
+    Docs.install(show)
 end
 
 function Docs.openFile(file, line)

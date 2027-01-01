@@ -121,12 +121,11 @@ local function start(sim)
 end
 
 local function advance(sim)
-    if sim.since then
-        sim.t = sim.from + time.to_s(time.now() - sim.since)
-        if sim.t >= sim.piece.seconds then -- from the beginning again
-            sim.t = 0
-            start(sim)
-        end
+    if not sim.since then return false end -- the sound is still being made
+    sim.t = sim.from + time.to_s(time.now() - sim.since)
+    if sim.t >= sim.piece.seconds then -- from the beginning again
+        sim.t = 0
+        start(sim)
     end
 end
 
@@ -247,7 +246,7 @@ local function window(fresh)
             choose()
         end,
         title = _("Music"), make = make, advance = advance, step = step, scene = scene, formulas = formulas,
-        params = list, values = cfg, changed = changed, fps = 5,
+        params = list, values = cfg, changed = changed, paper = 5,
         time = {
             now = function(sim) return sim.t end, length = function(sim) return sim.piece.seconds end,
             say = function(t, length) return ("%d:%02d / %d:%02d"):format(math.floor(t / 60), t % 60, math.floor(length / 60), length % 60) end,

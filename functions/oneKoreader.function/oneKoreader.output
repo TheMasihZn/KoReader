@@ -13,4 +13,7 @@
 {"files":{"data/a":"xx"},"waiting":["$MAIN/data/b","$MAIN/data/c"]}
 {"files":{"settings.reader.lua":{"font":22,"theme":"dark"},"settings.reader.lua.before-unify":{"font":22}},"waiting":[]}
 {"files":[],"waiting":[]}
-{"files":{"history.lua":[{"file":"/b/1.epub","time":5}],"settings.reader.lua":{"font":22}},"waiting":["$MAIN/icons/a.svg"]}
+{"files":{"history.lua":[{"file":"/b/1.epub","time":5}],"icons/a.svg":"yy","settings.reader.lua":{"font":22}},"waiting":["$MAIN/data/a.dict"]}
+{"files":{"icons/a.svg":"xx","settings.reader.lua":{"font":22}},"waiting":[]}
+{"files":{"corridors/c/settings.reader.lua":{"font":12},"corridors/c/settings/a.lua":{"a":1},"settings.reader.lua":{"font":22}},"waiting":["$MAIN/source/plugins/p.koplugin"]}
+{"files":{"settings.reader.lua":{"font":22},"source/plugins/p.koplugin/main.lua":"main"},"waiting":["$MAIN/source/plugins/p.koplugin"]}

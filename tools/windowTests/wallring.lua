@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- One step further out than the overview of the endless table: its round surface with the central timeline around it (apps/kos/wallring.lua).
 dofile(DIR .. "/pre.lua")
 local UIManager, Device = require("ui/uimanager"), require("device")

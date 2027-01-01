@@ -60,10 +60,15 @@ function DataStorage:getDataDir()
         local former = gathered and {} or DataStorage.formerDataDirs(ext_root)
         table.insert(former, 1, plain)
         if lfs then
-            local ok, err = pcall(function()
-                require("koreaderunify").run(data_dir, former, lfs, { { "/sdcard", ext_root } })
+            local ok, state = pcall(function()
+                return (require("koreaderunify").run(data_dir, former, lfs, { { "/sdcard", ext_root } }))
             end)
-            if not ok then android.LOGW("One KOReader: " .. tostring(err)) end
+            if not ok then android.LOGW("One KOReader: " .. tostring(state)) end
+            -- never a start without the user's settings: a full storage or the like means the old folder once more
+            if not (ok and state.sources[plain]) and (lfs.attributes(plain .. "/settings.reader.lua", "mode")
+                    or lfs.attributes(plain .. "/settings.reader.lua.old", "mode")) then
+                data_dir = plain
+            end
         end
     elseif os.getenv("UBUNTU_APPLICATION_ISOLATION") then
         local app_id = os.getenv("APP_ID")

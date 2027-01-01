@@ -81,6 +81,10 @@ AppRegistry.builtins = {
       available = function() return require("apps/kos/nativewindow").available() end,
       launch = function() require("apps/kos/nativewindow").open{ app = AppRegistry.app("idetouchpad"), single = true,
           component = "dev.apkintellij.PadActivity" } end },
+    { id = "plainlist", title = _("Plain list"), icon = "appbar.menu", order = 19,
+      description = _("The plain list of Android: every app, the phone's home screen, touch lock. It opens by itself when UniOS can't start, and by holding UniOS's icon."),
+      available = function() return require("apps/kos/nativewindow").available() end,
+      launch = function() require("apps/kos/androidapps").start("zn.masih.unios.LIST") end },
     { id = "settings", title = _("Settings"), icon = "appbar.settings", action = "show_menu", order = 20,
       description = _("The KOReader menu.") },
 }
@@ -306,8 +310,13 @@ function AppRegistry:launch(app, opts)
     if not check then UIManager:broadcastEvent(Event:new("KosAppOpened", app.id)) end
     -- A menu or a command goes to Explorer or the book, which the desktop would cover (and keep it from arriving).
     if app.action or app.event then
-        local top = UIManager:getTopmostVisibleWidget()
-        if top and top.name == "kos_desktop" then UIManager:close(top) end
+        for i = #UIManager._window_stack, 1, -1 do
+            local top = UIManager._window_stack[i].widget
+            if not (top.toast or top.invisible) then -- the taskbar is a toast and lies over the desktop
+                if top.name == "kos_desktop" then UIManager:close(top) end
+                break
+            end
+        end
     end
     AppWindow.pending_target = split
     if app.id == "texteditor" then app.plugin.next_window = split end -- its window opens once a file is chosen
