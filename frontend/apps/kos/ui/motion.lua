@@ -600,7 +600,8 @@ local function prepareStage(um)
         local stack = um._window_stack
         local first, below = 1, false
         for i = #stack, 1, -1 do if stack[i].widget.covers_fullscreen then first = i break end end
-        for i = first, at - 1 do below = below or um._dirty[stack[i].widget] end
+        local alone = next(um._dirty) and require("apps/kos/ui/own").before(um) or {} -- those become dark by themselves, the question stays as it is
+        for i = first, at - 1 do below = below or um._dirty[stack[i].widget] and not alone[stack[i].widget] end
         if below then
             local bb = screen().bb
             if kept.clean:getWidth() == bb:getWidth() and kept.clean:getHeight() == bb:getHeight() then
