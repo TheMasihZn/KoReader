@@ -43,6 +43,8 @@ allow, refuse or ask.
 - It is a guard rail, no sandbox: native code in the system's own process doesn't pass it and is only recorded afterwards. Other apps on
   the phone, and what the user types in the terminal, are never asked.
 
+A picture or other file that the program makes only to have it drawn or read by C code must lie in UniOS's own data folder (cache). In any other folder it waits for the user's answer as a held copy: the program itself reads that copy, C code finds no file, and a checkerboard appears instead of the picture.
+
 ## Translate
 
 Wrap the target's calls for opening, renaming, deleting and making folders in one place. Translate the examples first.

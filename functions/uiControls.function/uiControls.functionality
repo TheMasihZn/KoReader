@@ -45,6 +45,8 @@ control), `fmt` (number to text), `snap` (ruler), `along` (arrow), `turn` (dial)
 - `changed` is called while the finger moves. On e-ink the panel is drawn at most four times a second.
 - A touch is at least 44 units high. Text never decides the size of a drawn control, but no button is smaller than its text.
 
+A row of buttons must stay readable in a small window too. Lay the row out as always; when the common letter size that came out is below the smallest readable one (12) and the row has more than two buttons, divide the row into two halves and lay everything out again, until it can be read. Rows that were readable, also on two lines, stay as they are. Measure it in a window of about half the width of a phone: on a full screen the fault never shows.
+
 ## Translate
 
 Translate values.lua first and run every example. Then draw. The size of a unit is the system's one scale.
