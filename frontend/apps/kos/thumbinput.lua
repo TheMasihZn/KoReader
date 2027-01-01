@@ -3,6 +3,9 @@
 The thumb area: the user draws once, around the place the thumb reaches without effort, and from then on everything can be
 done there. Asked for by masih, 2026-12-23. In words: functions/thumbInput.function.
 
+    The area is a line drawn around that place, or the arc on which the thumb turns while the hand holds still: its edge is then the last
+    line of the page (masih, 2026-12-31, 11:17) and the keys that lie under the thumb stand in it.
+
     draw a character      it is compared with the user's own characters (apps/kos/magiccharset.lua, app "Alphabet"); the
                           nearest one within its tolerance counts, however fast or large it was drawn. It stands for text,
                           an operation on characters, a line for the start screen, or any action (apps/kos/actions.lua).
@@ -796,11 +799,11 @@ end
 function ThumbInput.setup(done)
     if setup_mode then return end
     Pointer.hide()
-    setup_mode = _("Draw a line around the place your thumb reaches without effort.")
+    setup_mode = _("Turn your thumb once from side to side as far as it goes, or draw a line around the place it reaches without effort.")
     local whole = { x = 0, y = 0, w = Screen():getWidth(), h = Screen():getHeight() }
     local finish
     finish = ThumbInput.capture{ inside = function() return true end, done = function(points)
-        local shape = ThumbShape.smooth(points)
+        local shape = ThumbShape.smooth(ThumbShape.swept(points, whole.w, whole.h) or points)
         local b = ThumbShape.bounds(shape)
         if #shape == 0 or b.w < dp(90) or b.h < dp(90) then
             setup_mode = _("That is too small to draw characters in. Draw a line around the place your thumb reaches without effort.")

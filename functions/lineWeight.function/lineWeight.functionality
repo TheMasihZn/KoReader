@@ -1,0 +1,36 @@
+# Function: lineWeight.function
+
+## Input Contract
+
+`[A, w, distances]`: A = the most the light moves, in pixels; w = how far from the line it is pulled most, in pixels; w > A * sqrt(e).
+
+## Output Contract
+
+For each distance y from the line `[how much farther out its light comes from, how many times as much light]`, both in thousandths.
+
+## Execution Behavior
+
+1. A line pulls light towards itself: y = x - a(x), a(x) = A (x / w) e^((1 - x^2 / w^2) / 2). Solve for x.
+2. Light is only moved, never made: out(y) = in(x) * dx/dy. The sum over the picture stays the same, so no colour is added.
+3. Calculate with linear light, not with the stored sRGB numbers. Of several lines the movements add up and the factors multiply.
+4. A = 1 pixel of the device, w = 4. Farther than 4 w nothing changes.
+5. On a picture one sees the picture bent. On an even ground nothing would be seen of the bending itself; there the light gathers at the line and is
+   missing beside it, as on the floor of a pool.
+
+## Rules
+
+- A line is there only if it runs through from edge to edge with nothing in its way, 3 w + 1 pixel empty beside every thing. Else it is left out whole.
+- Few lines: two across the screen, from above to below as far apart. No dots on the grid; only one where four keys meet.
+- Only while something changes; afterwards the picture stays.
+
+## Translate
+
+Any language; e^x and a table are enough. In a shader it is one lookup per pixel.
+
+## In UniOS
+
+The ground has one colour there, so nothing is looked up: the colour at each distance is that of the ground times dx/dy. On a ground so light that the line
+would be brighter than white the sign of A turns round: light is missing at the line and lies beside it. A line exists only when a strip as wide as its
+light and its padding is bare from one edge of its window to the other, in the finished picture; so bent pages and keyboards need no case of their own.
+Lines lie in the middle between things, at least 0.3 of the window's shorter side apart. When a part of the screen is painted anew, the strips of all
+lines are cleaned first and looked at again; a line that came or went makes the whole picture new. A simulation beside the lines touches none of this.

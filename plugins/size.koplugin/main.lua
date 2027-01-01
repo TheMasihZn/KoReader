@@ -1,9 +1,11 @@
 -- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 --[[--
 Size: the two controls of the quantum side by side, zoom and padding (apps/kos/ui/quantum.lua). The whole system follows when the finger rests.
+Below them the power of the UI: how much of the time it may count and paint while a finger moves things (apps/kos/ui/pictures.lua).
 ]]
 local AppWindow = require("apps/kos/appwindow")
 local Controls = require("apps/kos/ui/controls")
+local Pictures = require("apps/kos/ui/pictures")
 local Quantum = require("apps/kos/ui/quantum")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
@@ -19,6 +21,7 @@ function Plugin:launchApp()
     local function read()
         chosen.padding = Quantum.padding()
         chosen.zoom = Quantum.rows(1)
+        chosen.power = Pictures.power()
     end
     read()
     local function use()
@@ -39,7 +42,9 @@ function Plugin:launchApp()
         local panel = Controls.new{ width = width, height = height, state = chosen, show_parent = window, specs = {
             { key = "zoom", name = _("Zoom"), min = math.min(Quantum.least(), Quantum.px()) * per, max = most * per, step = per, unit = _("pixels") },
             { key = "padding", name = _("Padding"), min = 0, max = 3, step = 1 },
+            { key = "power", name = _("Power of the UI"), min = 1, max = 100, step = 1, unit = "%" },
         }, changed = function(key)
+            if key == "power" then Pictures.power(chosen.power) return end
             if key == "padding" then chosen.zoom = Quantum.per(chosen.padding) * Quantum.px() end
             chosen.waiting = true
             UIManager:unschedule(use)
