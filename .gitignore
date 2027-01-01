@@ -48,3 +48,4 @@ out/
 frontend/apps/kos/docs.zip
 frontend/apps/kos/docsBook.zip
 frontend/apps/kos/docsOwn.zip
+__pycache__/
