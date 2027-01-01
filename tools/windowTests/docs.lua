@@ -52,7 +52,7 @@ local steps = {
         folder = Docs.folder()
         os.execute("rm -rf '" .. folder .. "'")
         require("util").makePath(folder)
-        write(folder .. "/UniOS.md", read(DIR .. "/../../doc/UniOS.md")) -- as version 95.1 to 95.6 left it, never touched
+        write(folder .. "/UniOS.md", (read(DIR .. "/../../doc/UniOS.md"):gsub("[^\n]*app:book[^\n]*\n", ""))) -- as version 95.1 to 95.6 left it, never touched
         t0 = os.clock()
         local done
         Docs.install(function() done = true log("installed", ("%.2f s"):format(os.clock() - t0)) end)
