@@ -203,7 +203,7 @@ function AppLauncher:init()
                 local ConfirmBox = require("ui/widget/confirmbox")
                 UIManager:nextTick(function()
                     UIManager:show(ConfirmBox:new{
-                        text = T(_("KOReader closed while \"%1\" was starting (%2 time(s)).\n\nSwitch that app off until you turn it on again?"), id, times),
+                        text = T(_("KOReader closed while \"%1\" was starting (%2 time(s)).\n\nSwitch that app off until you turn it on again?"), (require("apps/kos/appregistry").app(id) or {}).title or id, times),
                         ok_text = _("Switch off"), cancel_text = _("Keep it on"),
                         ok_callback = function() Debugger.setDisabled(id, true) end,
                     })

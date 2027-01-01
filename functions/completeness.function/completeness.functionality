@@ -29,6 +29,9 @@ a file after each step.
 - The list is never made from what is there: then nothing could be missing. A new program is added to it when it is
   finished; the test stops when a program of the repository is not on it.
 - The check changes nothing: no reminder fires, no window of the user closes, no switch is turned.
+- Home is a window too, and it lies over what was open before. An order to start a program (History, Explorer, a list) first closes Home, if Home is the
+  first window below the messages; else the order ends at Home and nothing opens. Messages and unseen layers do not count as the first window.
+- Run it on a phone without any data too: a check over old settings never finds the faults of a first start.
 - It only knows that a program opens. Whether it calculates right is the task of its own test.
 
 ## Translate
