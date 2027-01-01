@@ -435,10 +435,10 @@ function Wall:_look()
             forward = function(u, v) u, v = u / z, v / z if bend then return bend.forward(u, v) end return u, v end,
             toSource = function(x, y) if bend then x, y = bend.toSource(x, y) end return x * z, y * z end,
         }
-        self.view = WallMap.view(self.wall, self.s, self.t, self.W * z, self.H * z, self.warp, band)
+        self.view = WallMap.view(self.wall, self.s, self.t, self.W * z, self.H * z, self.warp, band, nil, self.near)
         return
     end
-    self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band)
+    self.view = WallMap.view(self.wall, self.s, self.t, self.W, self.H, self.bend, band, nil, self.near)
     self.warp = self.bend
     local l = not self.over and self.lens -- { s, t, r, goal }: lies on the table and goes with it, smaller where the table is squeezed
     if l then
@@ -452,6 +452,7 @@ end
 
 function Wall:_go(s, t)
     self.s, self.t = floor(s + 0.5) % self.wall.S, floor(t + 0.5) % self.wall.T
+    self.near = nil
     local g = self.wall:segment(self.s)
     self.place = { t = self.t }
     local on = self.wall:at(self.s, self.t).sheet
@@ -1137,7 +1138,7 @@ end
 
 --- As many of them as are open, so large they are: the page still shows all, and a third of it stays for the icons.
 function Wall:_gather()
-    self.cols = nil
+    self.cols, self.near = nil, nil
     local cell, q, open = self.cell, Style.q(1), {}
     for _i, p in ipairs(self.sheets) do if not p.pin and p.c and (p.app or p.page) then open[#open + 1] = p end end
     local hole = self.hole -- one sees into it from where one stands: above, or beside the programs
@@ -2943,6 +2944,7 @@ function Wall:_lift(p, x, y)
     self.carried = p
     self.place = { col = floor(self.s / self.wall.cw), dx = self.s % self.wall.cw, t = self.t } -- the table stays where it is, whatever moves on it
     p.from, self.cols = { p.c, p.r }, self.wall.cols
+    self.near = WallMap.near(self.wall, self.s, self.t) -- the table bends no other way under what is carried over it, nor when it is let go
     self:_lay()
 end
 

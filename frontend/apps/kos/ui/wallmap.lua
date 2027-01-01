@@ -250,10 +250,10 @@ function Wall:at(s, t)
     return i and { i = i } or {}
 end
 
-function WallMap.view(wall, s, t, W, H, bend, band, top)
+function WallMap.view(wall, s, t, W, H, bend, band, top, near) -- near: optional, as if one stood so near to a program
     band, top = band or wall.cw / 4, top or 0 -- half a quantum: a cell is two wide
     local lens = band == "wide" and WallMap.wide or WallMap.lens
-    if band == "wide" then band = WallMap.near(wall, s, t) end
+    if band == "wide" then band = near or WallMap.near(wall, s, t) end
     local X, Y = lens(wall.S / 2, W, band), lens(wall.T / 2, H - top, band)
     local cx, cy = floor(W / 2), top + floor((H - top) / 2)
     local V = { X = X, Y = Y, cx = cx, cy = cy }
