@@ -179,7 +179,13 @@ function App:start(kind, work, done, quiet)
         awake(false)
         if done then done(r, why) end
         self:again()
-    end)
+    end, { owner = "truth", title = _("Truth"), step = kind == "truth" and _("Keeps the files of the other devices") or _("Files on their way"),
+        stop = function() if run == mine then self:stop() end end,
+        read = function()
+            local t = Truth.told(state)
+            if t and t.summing then return t.summing, t.of, _("Reading the files once") end -- these are numbers of files
+            if t and t.bytes and t.total and t.total > 0 then return t.bytes, t.total, t.checking and _("Reading everything back") or _("Files on their way") end
+        end })
     self:look()
     self:again()
 end

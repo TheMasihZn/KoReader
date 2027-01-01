@@ -1,0 +1,6 @@
+calculating | 50/200 | quiet for 1 | process used the processor: none
+calculating | 50/200 | quiet for 21 | process used the processor: none
+waiting | -/- | quiet for 300 | process used the processor: none
+- | -/- | quiet for 1 | process used the processor: yes
+- | -/- | quiet for 1 | process used the processor: no
+calculating | -/- | quiet for 300 | process used the processor: none

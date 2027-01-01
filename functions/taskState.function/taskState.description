@@ -1,0 +1,8 @@
+Keeps in one place what every program, part and background job is doing and how far it is, for the Task manager and every progress bar.
+
+Why: masih, 2027-01-01: UniOS answers for a few seconds and then seems dead although it calculates. First of all a task manager that
+shows in which state each thing is, and a progress bar that says when a program is ready.
+
+- Kind: code
+- Code: frontend/apps/kos/work.lua, frontend/apps/kos/ui/workbars.lua, frontend/apps/kos/tasks.lua, plugins/tasks.koplugin/main.lua
+- Check: luajit tests/kos/worktest.lua, tools/windowTests/run.sh tasks

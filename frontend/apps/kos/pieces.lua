@@ -172,7 +172,7 @@ end
 local function part(p) return folder() .. "/" .. p.name .. ".qpart" end
 
 --- A job that needs Drive: work(access) runs beside UniOS. The key to the account is renewed when its hour is over.
-local function job(work, done)
+local function job(work, done, about)
     local Net, Drive = require("apps/kos/telegramnet"), require("apps/kos/drive")
     Net.trusted(require("datastorage"):getDataDir() .. "/cache")
     local account = Drive.account()
@@ -191,7 +191,7 @@ local function job(work, done)
         if not res then return done(nil, why) end
         if res.why == "signin" then access = nil access_till = nil end
         done(res.res, res.why)
-    end)
+    end, about or { owner = "modules", step = "Google Drive" })
 end
 Pieces.job = job
 
@@ -261,7 +261,7 @@ local function run(p)
         end
         changed("list")
         step()
-    end)
+    end, { hidden = true }) -- the piece itself is on the list (Work.sources.pieces)
 end
 
 local ticking
