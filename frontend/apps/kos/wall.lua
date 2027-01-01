@@ -2735,7 +2735,7 @@ function Wall:_hands(ges)
     end
     self.hand = nil
     local x, y = ges.pos.x - ox, ges.pos.y - oy
-    if name == "tap" then return self:_tap(g, x, y)
+    if name == "tap" then return self:_tap(g, x, y, ges)
     elseif name == "hold" then
         self.hand = g
         return self:_hold(g, x, y)
@@ -2759,7 +2759,7 @@ function Wall:_send(p, ges)
     return s:send(Event:new("Gesture", self:_into(p, ges))) ~= false
 end
 
-function Wall:_tap(g, x, y)
+function Wall:_tap(g, x, y, ges)
     local hit = g.hit
     if g.kind ~= "ball" and g.kind ~= "resources" then Focus.press("table") end
     local meant = self:_meant(x, y)
@@ -2785,6 +2785,8 @@ function Wall:_tap(g, x, y)
         elseif button == "star" then self:pin(hit.p)
         else self:_menuSheet(hit.p) end
     elseif self.over and hit.p and hit.x and (hit.p.app or hit.p.page) then self:snap(hit.p)
+    elseif self.over and hit.p and hit.x and self.last == hit.p.id and (hit.p.widget or hit.p.control) then
+        self:_send(hit.p, ges) -- it has no larger form: once in front, a tap is for what it shows
     elseif hit.p then -- small and at the side: first in front
         self:_step()
         self:ahead(hit.p)
