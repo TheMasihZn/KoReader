@@ -77,6 +77,9 @@ local written = {} -- id -> the pixels of the file, as a short number: most prog
 local recall, order = {}, {} -- [id] = { bb, x, y, sw, sh, night }; ids, the newest last
 
 local function remember(id, full, x, y, Screen)
+    for _i, e in ipairs(require("ui/uimanager")._window_stack) do -- a pointer or a mark on the screen is no part of the program
+        if e.widget.keeps and e.widget.keeps() then return full:free() end
+    end
     for i = #order, 1, -1 do if order[i] == id then table.remove(order, i) end end
     order[#order + 1] = id
     if recall[id] then recall[id].bb:free() end
