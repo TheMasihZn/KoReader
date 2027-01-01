@@ -137,6 +137,8 @@ function KeyBlur.cells(keyboard)
     return out
 end
 
+KeyBlur.rects = KeyBlur.cells -- its name in apps/kos/ui/own.lua: what is under these is seen blurred
+
 function KeyBlur.holes(box, cells)
     local edges, out = { box.y, box.y + box.h }, {}
     for _, c in ipairs(cells) do
