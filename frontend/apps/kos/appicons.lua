@@ -136,13 +136,22 @@ local function write(path, text)
 end
 
 -- Which files exist is asked again after a few seconds: the Android start screen can change an icon too.
-local seen, seen_at = {}, 0
-local function exists(path)
-    local now = os.time()
-    if now - seen_at > 3 or now < seen_at then seen, seen_at = {}, now end
-    if seen[path] == nil then
-        seen[path] = require("libs/libkoreader-lfs").attributes(path, "mode") == "file"
+-- A folder is read once for all its files: asking for each one took 12 s of a start on a slow Android.
+local seen, folders, seen_at = {}, {}, 0
+local function there(path)
+    local dir, name = path:match("^(.*)/([^/]*)$")
+    if not dir then return require("libs/libkoreader-lfs").attributes(path, "mode") == "file" end
+    if not folders[dir] then
+        local names = {}
+        pcall(function() for n in require("libs/libkoreader-lfs").dir(dir) do names[n] = true end end)
+        folders[dir] = names
     end
+    return folders[dir][name] == true
+end
+local function exists(path)
+    local now, Style = os.time(), package.loaded["apps/kos/winstyle"]
+    if (now - seen_at > 3 or now < seen_at) and not (Style and Style.held and Style.held()) then seen, folders, seen_at = {}, {}, now end
+    if seen[path] == nil then seen[path] = there(path) end
     return seen[path]
 end
 
@@ -268,7 +277,7 @@ function AppIcons.isColoured(file)
 end
 
 local function changed()
-    seen, coloured = {}, {}
+    seen, folders, coloured = {}, {}, {}
     require("apps/kos/winstyle").forgetIcons()
     require("ui/uimanager"):setDirty("all", "ui")
     require("apps/kos/iconfont").later() -- it becomes a character too
@@ -276,7 +285,7 @@ end
 
 --- Icon files changed without this module: they are looked for again.
 function AppIcons.seenAgain()
-    seen, coloured = {}, {}
+    seen, folders, coloured = {}, {}, {}
     require("apps/kos/winstyle").forgetIcons()
 end
 
