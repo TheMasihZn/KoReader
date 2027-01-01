@@ -27,8 +27,8 @@ if not coroutine.running() then
     return __start()
 end
 
--- On Android KOReader reserves the memory for compiled code at one address, for one state: here Lua is interpreted. What takes
--- time while painting is C there. Elsewhere there is no such reserve.
+-- On Android Lua is interpreted here. Room for compiled code there is (reader.lua), but the hook below, which ends a program that never
+-- comes back, is not called from compiled loops. What takes time while painting is C there.
 if o.android then jit.off() jit.flush() end
 
 -- What only the mother may do. Plain values in, plain values out.
