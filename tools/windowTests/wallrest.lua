@@ -62,12 +62,13 @@ local function plays(what)
         wall.stale = true
         UIManager:setDirty(wall.window.moved_to or wall.window, "ui")
         UIManager:forceRePaint()
+        local box
         local other = 0 -- the small picture on the ball, and a line of one pixel where a program ends
         for y = 0, was:getHeight() - 1 do for x = 0, was:getWidth() - 1 do
             local a, b = was:getPixel(x, y):getColor8().a, wall.canvas:getPixel(x, y):getColor8().a
-            if math.abs(a - b) > 2 then other = other + 1 if other == 1 then log("first other", x, y) end end
+            if math.abs(a - b) > 2 then other = other + 1 if not box then box = { x, y, x, y } end box[1], box[2], box[3], box[4] = math.min(box[1], x), math.min(box[2], y), math.max(box[3], x), math.max(box[4], y) end
         end end
-        log(what .. ": pixels other than in a whole painting", other)
+        log(what .. ": pixels other than in a whole painting", other, box and table.concat(box, " ") or "")
         check(other <= 0.0006 * was:getWidth() * was:getHeight(), what .. ": the same picture as a whole painting: " .. other)
         was:writePNG(OUT .. "/wallrest-" .. what:gsub("%W", "") .. ".png")
         was:free()

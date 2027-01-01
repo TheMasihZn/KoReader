@@ -117,6 +117,15 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     Tap on a loose strand: it is tied in. Tap on a knot of a tied one: its message, in the empty room beside the disk.
     Long press on a strand: prune, or take out again; elsewhere on the disk: bring back what was pruned. Opening
     two fingers, back, or the mark: the overview. One gesture is one level. Its form: function centralTimeline.
+45. At rest the table costs nothing. What counts as waiting to be painted in a program's corridor is only what would be seen: a window that another
+    covers stays unpainted and wakes nobody. A program that plays by itself is painted in its own place alone, also where the table bends (only the
+    points whose source lies in its changed rectangle are written); the small picture of the table shows that at the next touch.
+46. Two fingers closed in the overview: one is z times as far away, continuously, and the radius of the black hole grows. Everything is z times
+    smaller and nearer to the next: map of the page = the overview's map for a page of z W by z H, divided by z, then the bend around the ball.
+    The opening gets ceil(n z^1.25) cells (n = its size near by), at most 0.85 of the page. From z > 1 on the table has the shape of the page:
+    rows = sqrt(cells H / W); near it is square again. Farthest: z = min(S / W, T / H), the whole table flat on the page, each icon readable. What
+    lay between the fingers stays there. Programs that were only pictures are loaded, one after the other, while there is memory. Closed once more
+    from there: point 44. Opened: nearer, at z = 1 the overview as before, then into the table.
 
 ## Rules
 
