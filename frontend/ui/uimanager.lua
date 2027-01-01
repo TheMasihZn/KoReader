@@ -1440,7 +1440,7 @@ function UIManager:_repaint()
     end
 
     -- execute refreshes:
-    for _, refresh in ipairs(self._refresh_stack) do
+    for i, refresh in ipairs(self._refresh_stack) do
         -- Honor dithering hints from *anywhere* in the dirty stack
         refresh.dither = update_dither(refresh.dither, dithered)
         -- If HW dithering is disabled, unconditionally drop the dither flag
@@ -1453,10 +1453,15 @@ function UIManager:_repaint()
         -- Remember the refresh region
         self._last_refresh_region = refresh.region:copy()
         --]]
-        refresh_methods[refresh.mode](Screen,
+        -- UniOS: without e-ink Android gets the whole picture for each area, and each waits for the display: once, after the last, is enough
+        local show = Screen.whole_window and i < #self._refresh_stack and { rawget(Screen, "_updateWindow") }
+        if show then Screen._updateWindow = function() end end
+        local ok, err = pcall(refresh_methods[refresh.mode], Screen,
             refresh.region.x, refresh.region.y,
             refresh.region.w, refresh.region.h,
             refresh.dither)
+        if show then Screen._updateWindow = show[1] end
+        if not ok then error(err, 0) end
     end
 
     -- Don't trigger afterPaint if we did not, in fact, paint anything
