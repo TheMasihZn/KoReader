@@ -135,6 +135,10 @@ smaller, on each side, s = place on the wall from straight ahead. S > W / 2 > ba
     middle; Home once more leads back into it. The table is no window among the others: it is not docked, minimized or closed. What only the
     simple page had is in the menu of an empty place ("Home and windows"). Inside a corridor a program keeps its own Home.
     Setting kos_table_home = false: as before.
+48. At the start the table is there as early as it can be. Its bend around the balls and pins depends only on them and on the size of the page: it
+    is calculated once and kept as a file (numbers of 8 bytes, so it is the same to the last bit), with the shapes as its name. The table is
+    painted once; the use of the processor, which is a difference between two looks, is measured 2.1 s later and seen at the next painting.
+    Nothing runs before the first picture: programs wait as their icon or last picture until they are touched, other sheets wake one at a time.
 
 ## Rules
 

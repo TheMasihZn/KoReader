@@ -164,8 +164,7 @@ local function same(a, b)
 end
 
 --- The kept shape, when it still holds.
-local function kept(w, list, room)
-    local c = covers[w]
+local function holds(c, list, room)
     if not c or #c.list ~= #list or not same(c.room, room) or c.inverse ~= Screen.bb:getInverse() or c.width ~= Screen.bb:getWidth() then return end
     for i, o in ipairs(list) do
         local was = c.list[i]
@@ -173,6 +172,14 @@ local function kept(w, list, room)
         if o[5] and (o[1].place ~= was.place or (o[1].opacity or 1) ~= was.opacity or (o[5].maximized == o[1]) ~= was.maximized) then return end
     end
     return c
+end
+
+local function kept(w, list, room)
+    local hit = holds(covers[w], list, room)
+    if hit then return hit end
+    for _w, c in pairs(covers) do -- the same things lie over another window of the same place: the same shape
+        if holds(c, list, room) then covers[w] = c return c end
+    end
 end
 
 local function filled(byte) return setmetatable({}, { __index = function(t, n) t[n] = byte:rep(n) return t[n] end }) end
