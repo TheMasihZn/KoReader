@@ -1,6 +1,6 @@
 -- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- The lyrics window (apps/kos/listenwindow.lua): English and Persian, the word being said at the end of its line, above an open
--- keyboard and moving with it, a touch in it kept from the window below, ✕ closes it.
+-- keyboard and moving with it, scrolled by voice, a touch in it kept from the window below, ✕ closes it.
 dofile(DIR .. "/pre.lua")
 local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
@@ -68,6 +68,50 @@ local steps = {
         check(inside(d), "keyboard closed: back down, on the screen")
         st.lines = { { text = "امروز می‌خواهم کیبورد تازه را امتحان کنم" } }
         st.interim = "میکروفون باید صدا را به برنامه‌های دیگر بدهد"
+        L.refresh()
+    end,
+    function() -- by voice, through the files the speech engine writes
+        local VL = require("apps/kos/voicelyrics")
+        local root = os.getenv("HOME") .. "/Q"
+        local before = { lines = st.lines, interim = st.interim }
+        st.lines, st.interim, st.file_offset = {}, nil, 0
+        for i = 1, 12 do VL.pushLine(st, "Sentence " .. i .. (i == 9 and " is a long one that needs more than a single row of this small window to be read from its beginning to its end" or "")) end
+        VL.pushLine(st, "امروز هوا خوب است")
+        os.execute("mkdir -p '" .. root .. "/voice'")
+        local function say(text, raw)
+            local f = io.open(root .. "/voice/transcript.jsonl", "ab")
+            f:write('{"text":"' .. text .. '"' .. (raw and ',"raw":"' .. raw .. '"' or "") .. '}\n')
+            f:close()
+            VL.pollFeed(root, st)
+        end
+        say("history") -- the first look starts at the end
+        local function last() local r = win().rows return r and r[#r].text end
+        check(not win().rows, "it follows the speech")
+        say("Up.")
+        check(last() and #st.lines == 13, "up scrolls and is not written: " .. tostring(last()) .. " " .. #st.lines)
+        shot("up")
+        check(inside(win().dimen), "scrolled: on the screen")
+        local stays = last()
+        say("something new")
+        check(#st.lines == 14 and last() == stays, "a new sentence is written, what is read stays")
+        say("Up.", "Up up.")
+        check(last() ~= stays, "what was tidied away counts: further up")
+        say("برو اول")
+        check(win().rows[1].text == "Sentence 1" and #win().rows == 4, "to the top, in Persian")
+        shot("top")
+        require("apps/kos/voicecommands").state.dictation = false
+        say("دو خط پایین")
+        check(win().rows[1].text == "Sentence 3", "two rows down, also while writing is off")
+        require("apps/kos/voicecommands").state.dictation = true
+        say("go to the end")
+        check(not win().rows and #st.lines == 14, "to the end: it follows the speech again")
+        say("Up.")
+        L.close()
+        say("up")
+        check(#st.lines == 15, "window closed: up is ordinary speech")
+        L.open{ state = st }
+        check(not win().rows, "opened again: it follows the speech")
+        st.lines, st.interim = before.lines, before.interim
         L.refresh()
     end,
     function()

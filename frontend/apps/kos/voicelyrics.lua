@@ -101,13 +101,15 @@ function VoiceLyrics.parseCommand(utterance)
     return { action = "lyric", text = raw }
 end
 
---- Appends a spoken line into the rolling Spotify-lyrics history (capped at 40 lines).
+VoiceLyrics.KEEP = 10000 -- sentences to scroll back to, some weeks of talking in about 2 MB
+
+--- Appends a spoken line into the rolling Spotify-lyrics history (the last VoiceLyrics.KEEP).
 function VoiceLyrics.pushLine(st, text, ts)
     st = st or VoiceLyrics.state
     text = trim(text)
     if text == "" then return st end
     st.lines[#st.lines + 1] = { text = text, ts = ts or os.date("!%Y-%m-%dT%H:%M:%SZ") }
-    while #st.lines > 40 do
+    while #st.lines > VoiceLyrics.KEEP do
         table.remove(st.lines, 1)
     end
     st.interim = nil
@@ -203,7 +205,7 @@ function VoiceLyrics.parseRecords(chunk)
         if text then
             local ok, r = pcall(function() return require("json").decode(line) end)
             r = ok and type(r) == "table" and r or {}
-            out[#out + 1] = { text = text, start = r.start, ts = r.ts, words = type(r.words) == "table" and r.words or nil }
+            out[#out + 1] = { text = text, start = r.start, ts = r.ts, raw = type(r.raw) == "string" and r.raw or nil, words = type(r.words) == "table" and r.words or nil }
         end
     end
     return out
@@ -265,12 +267,21 @@ end
 
 --- Processes an incoming spoken utterance: updates Spotify-lyrics backdrop and executes
 -- any "type ..." or "paste" / "clear" / "send" voice command immediately.
-function VoiceLyrics.ingest(utterance, st)
+-- `raw`: what was heard before it was tidied ("up up up" is tidied to "up").
+function VoiceLyrics.ingest(utterance, st, raw)
     st = st or VoiceLyrics.state
+    local lw = package.loaded["apps/kos/listenwindow"]
+    local function scroll(text)
+        if not (lw and lw.hear(text)) then return nil end
+        st.last_action = "scroll"
+        return { action = "scroll", text = "" }
+    end
     -- your own voice buttons first (Q/voice/commands.json); they are run, not written
     local ok_vc, VoiceCommands = pcall(require, "apps/kos/voicecommands")
     if ok_vc and VoiceCommands then
         local hooks = {
+            up = function(rest) scroll("up " .. (rest or "")) end,
+            down = function(rest) scroll("down " .. (rest or "")) end,
             clear = function() VoiceLyrics.ingest("clear lyrics", st) end,
             enter = function() VoiceLyrics.ingest("send it", st) end,
             cancel = function()
@@ -283,6 +294,8 @@ function VoiceLyrics.ingest(utterance, st)
             st.last_action = "command"
             return { action = "command", text = utterance }
         end
+        local scrolled = scroll(raw or utterance) -- also while writing is off
+        if scrolled then return scrolled end
         if not VoiceCommands.state.dictation then
             return { action = "noop", text = "" } -- writing is off: only commands are heard
         end
@@ -388,7 +401,10 @@ function VoiceLyrics.pollFeed(q_root, st)
     -- the same sentences also join the one active state (Live state app, apps/kos/livestate.lua)
     local ok_ls, LiveState = pcall(require, "apps/kos/livestate")
     for i, line in ipairs(lines) do
-        if ok_ls and (not G_reader_settings or G_reader_settings:nilOrTrue("kos_live_state")) then
+        local lw = package.loaded["apps/kos/listenwindow"]
+        local raw = records[i] and records[i].text == line and records[i].raw or nil
+        local order = lw and lw.isOpen() and lw.order(raw or line) -- "up": not something said
+        if ok_ls and not order and (not G_reader_settings or G_reader_settings:nilOrTrue("kos_live_state")) then
             pcall(LiveState.said, line, q_root)
         end
         -- "from here", "up to here" and a comment on what lies between are not written anywhere else
@@ -396,7 +412,7 @@ function VoiceLyrics.pollFeed(q_root, st)
             local ok_h, rest = pcall(Pointing.heard, records[i])
             if ok_h then line = rest else require("logger").warn("VoiceLyrics:", rest) end
         end
-        if line then VoiceLyrics.ingest(line, st) end
+        if line then VoiceLyrics.ingest(line, st, raw) end
     end
     return #lines
 end

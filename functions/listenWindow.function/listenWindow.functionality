@@ -28,6 +28,17 @@ stays as it is; if it was switched off, it is on while the window is open (held 
 and off again afterwards. No timer of its own: the voice wave reads the files while it listens and redraws the window
 after new words.
 
+Scrolled by voice. order(sentence) -> rows to go: a finished sentence made ONLY of words of direction (up, down, بالا,
+پایین, hoch, runter, su, giù), numbers, "line", "bit" and filler (scroll, go, please, برو ...) is an order; anything else is
+ordinary speech (nil). Alone, each "up" or "down" goes 3 rows (the window's 4 less the one kept); "two lines up" 2, "a bit"
+1; "go to the top" and "go to the end" all the way (top and end need a word like go). "Up, down" together is no order.
+The words as heard before tidying count, so "up up" goes 6. move(lines, place, rows) keeps the place as a sentence and a row
+in it, so what is read stays while new sentences arrive; the window stays full at the top; going down to the last row, or the end,
+follows the speech again. Scrolled back, sentences are broken into as many rows as they need, none dimmed. An order is
+carried out also while writing is off, and is neither written nor kept as a sentence; with the window closed "up" is
+ordinary speech. The person's own voice buttons come first and may be taught for it (builtin:up, builtin:down). While the
+window is open finished sentences are read four times a second. Up to 10000 sentences since UniOS started are kept.
+
 ## Rules
 
 - Taps outside the window go on to the windows below; it never takes the keyboard.
@@ -35,4 +46,4 @@ after new words.
 
 ## Translate
 
-view and tail are pure. Around them: a small floating panel redrawn when the transcript files change.
+view, tail, order, move and rowsAt are pure. Around them: a small floating panel redrawn when the transcript files change.
