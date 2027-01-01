@@ -1,3 +1,4 @@
+-- UniOS, by Masih Zarafshan (مسیح زرافشان), father of this kind of operating system
 -- For calctest: a calculation that knows nothing of UniOS.
 local Sums = {}
 function Sums.roots(n, rounds, progress)

@@ -115,7 +115,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **What we built** (app): [plugins/whatsbuilt.koplugin](plugins/whatsbuilt.koplugin) — Every action our apps and plugins added, with the gestures that run it and a tap to run it now, plus the things that work by themselves (keyboard dock, corner long-press to ALM, s…
 - **Zorin Touch Remote** (app): [plugins/zorinremote.koplugin](plugins/zorinremote.koplugin) — View your Zorin OS / Linux / Windows computer screen live inside UniOS and control it with direct touch, drag, scroll, and keyboard transfer.
 
-## kos modules (257)
+## kos modules (258)
 
 - **actionfile**: [frontend/apps/kos/actionfile.lua](frontend/apps/kos/actionfile.lua) — `.action`: what an LLM (or a person) did, step by step (stated by Masih, 2026-12-19).
 - **actions**: [frontend/apps/kos/actions.lua](frontend/apps/kos/actions.lua) — Everything UniOS can be asked to do, as one list, so that a drawn character, a button of the thumb area or a model can call it by name.
@@ -143,6 +143,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - **blueprint**: [frontend/apps/kos/blueprint.lua](frontend/apps/kos/blueprint.lua) — Full screen with a blueprint: every program fills the screen, and its content lies on a drawing board that can be zoomed and moved.
 - **brand**: [frontend/apps/kos/brand.lua](frontend/apps/kos/brand.lua) — The name people read. UniOS is built on KOReader, whose texts say "KOReader" in some 200 places and 40 languages. gettext passes every text through here, so all of them say UniOS,…
 - **bridgeid**: [frontend/apps/kos/bridgeid.lua](frontend/apps/kos/bridgeid.lua) — The name this phone gives itself to the laptop bridge. The bridge's registry lists clients by this id and asks you to approve a new one. It is made once (device model plus 4 rando…
+- **calc**: [frontend/apps/kos/calc.lua](frontend/apps/kos/calc.lua) — Long calculations in a thread of their own, apart from the screen (functions/calcThread.function).
 - **canvasmodel**: [frontend/apps/kos/canvasmodel.lua](frontend/apps/kos/canvasmodel.lua) — Endless page model: items placed anywhere on an unbounded plane, a viewport that pans over it. No drawing here, so it can be tested without a screen.
 - **captions**: [frontend/apps/kos/captions.lua](frontend/apps/kos/captions.lua) — What masih says, written on every page (masih 2026-12-26: "every page I go into must have the text of what I say").
 - **centraltimeline**: [frontend/apps/kos/centraltimeline.lua](frontend/apps/kos/centraltimeline.lua) — All chats of one person on one round timeline (functions/centralTimeline.function).
@@ -435,7 +436,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [doc/Unit_tests.md](doc/Unit_tests.md) — Unit Tests
 - [doc/windowDocking.md](doc/windowDocking.md) — Docking and floating windows
 
-## Tools and tests (271)
+## Tools and tests (272)
 
 - [tools/animator.lua](tools/animator.lua)
 - [tools/bench/djvu_getpagetextboxes_bench.lua](tools/bench/djvu_getpagetextboxes_bench.lua)
@@ -684,6 +685,7 @@ If every other repository were deleted, this repository plus the Drive archive m
 - [tools/windowTests/statusline.lua](tools/windowTests/statusline.lua)
 - [tools/windowTests/stick.lua](tools/windowTests/stick.lua)
 - [tools/windowTests/swipekb.lua](tools/windowTests/swipekb.lua)
+- [tools/windowTests/tablehome.lua](tools/windowTests/tablehome.lua)
 - [tools/windowTests/tasks.lua](tools/windowTests/tasks.lua)
 - [tools/windowTests/telegram.lua](tools/windowTests/telegram.lua)
 - [tools/windowTests/telegramStandIn.py](tools/windowTests/telegramStandIn.py)
