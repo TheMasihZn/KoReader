@@ -1380,6 +1380,8 @@ in which case, nothing is repainted, but the refreshes are still drained and exe
 @local Not to be used outside of UIManager!
 --]]
 function UIManager:_repaint()
+    local Style = package.loaded["apps/kos/winstyle"]
+    if Style then Style.hold(true) end -- the programs are collected once for everything that is painted now
     -- flag in which we will record if we did any repaints at all
     -- will trigger a refresh if set.
     local dirty = false
@@ -1495,6 +1497,7 @@ function UIManager:_repaint()
 
     self._refresh_stack = {}
     self.refresh_counted = false
+    if Style then Style.hold(false) end
 end
 
 --- Explicitly drain the paint & refresh queues *now*, instead of waiting for the next UI tick.

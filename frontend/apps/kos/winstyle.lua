@@ -741,16 +741,24 @@ end
 
 ---------------------------------------------------------------- opening apps
 
-local shared
+local shared, holds = nil, false
 function Style.apps()
-    return shared or Style.unique(require("apps/kos/appregistry"):getApps())
+    if shared then return shared end
+    local list = Style.unique(require("apps/kos/appregistry"):getApps())
+    if holds then shared = list end
+    return list
 end
+
+--- For one painting of the screen (uimanager.lua, _repaint): the first who asks for the programs collects them, all others get the same list.
+-- The taskbar asks several times and is painted up to three times in a round. true at the beginning, false at the end.
+function Style.hold(on) shared, holds = nil, on end
 
 --- Runs draw(); until it is done, all that asks for the programs gets the same list.
 function Style.withApps(draw)
-    shared = Style.apps()
+    if holds then return draw() end
+    Style.hold(true)
     local ok, err = pcall(draw)
-    shared = nil
+    Style.hold(false)
     if not ok then error(err, 0) end
 end
 

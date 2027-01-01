@@ -50,12 +50,16 @@ local function hasSecret(v, depth)
 end
 QSettings.hasSecret = function(v) return hasSecret(v, 0) end
 
+local known = {} -- key -> what came out: a journal names the same few keys thousands of times
 function QSettings.isLocalKey(key)
-    if type(key) ~= "string" or key:find("[\t\n\r]") then return true end
-    for _, p in ipairs(QSettings.LOCAL_KEYS) do
-        if key:find(p) then return true end
+    if type(key) ~= "string" then return true end
+    local is = known[key]
+    if is == nil then
+        is = key:find("[\t\n\r]") ~= nil
+        for _, p in ipairs(QSettings.LOCAL_KEYS) do is = is or key:find(p) ~= nil end
+        known[key] = is
     end
-    return false
+    return is
 end
 
 --- Path of a settings file relative to the data dir, or nil if it is not a shared settings file.
@@ -169,9 +173,9 @@ function QSettings.isRetired(instance)
     return type(instance) == "string" and instance:find("-koreadersecondinstance-", 1, true) ~= nil
 end
 
---- Lines (any order, any instances) -> winners: id ("file\0key") -> entry with the largest stamp.
-function QSettings.merge(lines)
-    local win = {}
+--- Lines (any order, any instances) -> winners: id ("file\0key") -> entry with the largest stamp. win: the winners so far, when there are any.
+function QSettings.merge(lines, win)
+    win = win or {}
     for _, s in ipairs(lines) do
         local e = type(s) == "table" and s or QSettings.parseLine(s)
         if e and not QSettings.isLocalKey(e.key) and not QSettings.isRetired(e.instance) then
@@ -349,17 +353,30 @@ function QSettings.flushQueue()
     end
 end
 
+-- Journals only grow: what was read once is not read again (on Android, coming back to UniOS took longest here: 2027-01-01).
+-- Returns the new lines; second: true when everything was read anew, because a journal is not the one it was.
 local function readJournals()
     local lfs = require("libs/libkoreader-lfs")
     local dir = state.root .. "/.q/settings"
-    local lines = {}
+    local lines, seen = {}, state.seen or {}
+    state.seen = seen
     if lfs.attributes(dir, "mode") ~= "directory" then return lines end
     for name in lfs.dir(dir) do
         if name:match("%.qset$") then
-            local f = io.open(dir .. "/" .. name, "rb")
+            local was = seen[name] or { at = 0, last = "" }
+            local f = (lfs.attributes(dir .. "/" .. name, "size") or 0) ~= was.at and io.open(dir .. "/" .. name, "rb")
             if f then
-                for l in f:lines() do if l ~= "" then lines[#lines + 1] = l end end
+                f:seek("set", was.at - #was.last)
+                if (f:read(#was.last) or "") ~= was.last then -- shorter or written anew
+                    f:close()
+                    state.seen = nil
+                    return (readJournals()), true
+                end
+                local text = f:read("*a") or ""
                 f:close()
+                for l in text:gmatch("[^\n]+") do lines[#lines + 1] = l end
+                local whole = text:match("^.*\n") or "" -- a line that is still being written is read once more
+                if whole ~= "" then seen[name] = { at = was.at + #whole, last = whole:sub(-200) } end
             end
         end
     end
@@ -384,18 +401,26 @@ end
 --- Applies newer changes from other Qs. Returns how many settings changed.
 function QSettings.applyRemote()
     if not state.started or not enabled() then return 0 end
-    local lines = readJournals()
-    local winners = QSettings.merge(lines)
+    local lines, anew = readJournals()
+    if #lines == 0 and not anew and state.winners and not state.again then return 0 end
+    state.again = nil
+    local winners = QSettings.merge(lines, not anew and state.winners or nil)
+    state.winners = winners
     for _, e in pairs(winners) do observe(e.t) end
     local todo = QSettings.pending(winners, state.applied, state.instance)
+    local open = {}
+    for _, e in ipairs(todo) do open[e] = true end
+    for _, e in pairs(winners) do if not open[e] then e.value = nil end end -- only its time is still needed
     local changed = 0
     for _, e in ipairs(todo) do
         local ok, err = pcall(applyOne, e)
         if ok then
             state.applied[e.file .. "\0" .. e.key] = QSettings.stamp(e)
+            e.value = nil
             changed = changed + 1
-        elseif state.logger then
-            state.logger.warn("QSettings: could not apply", e.file, e.key, err)
+        else
+            state.again = true
+            if state.logger then state.logger.warn("QSettings: could not apply", e.file, e.key, err) end
         end
     end
     if changed > 0 then saveApplied(state.applied) end
