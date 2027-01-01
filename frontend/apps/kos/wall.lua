@@ -2294,6 +2294,8 @@ function Wall:_fill(list, base)
     end end
     for _i, g in ipairs(self.standing or {}) do box(g.x, g.y, g.x + g.w, g.y + g.h) end
     for _i, o in ipairs(self.corners or {}) do balls[#balls + 1] = o end
+    local least = 0.4 * cell + gap -- twice the room of the smallest that is worth it
+    local enough = 0.45 * least -- less than that no one asks for
     local function to(b, x, y) return max(abs(x - b.x) - b.a, abs(y - b.y) - b.b) end
     local function room(x, y, own) -- half of the largest square around x, y that touches nothing
         local c = min(x, W - x, y, H - y)
@@ -2304,9 +2306,20 @@ function Wall:_fill(list, base)
             local d = dx + dy
             c = min(c, max(max(dx, dy) - o.r, (d - math.sqrt(max(0, 2 * o.r ^ 2 - (dx - dy) ^ 2))) / 2))
         end
-        for _i, b in ipairs(boxes) do
-            if c < cell / 8 then return c end
-            if b ~= own then c = min(c, to(b, x, y)) end
+        if c < enough then return c end
+        for i = 1, #boxes do -- the innermost of all loops: written out
+            local b = boxes[i]
+            if b ~= own then
+                local dx, dy = x - b.x, y - b.y
+                if dx < 0 then dx = -dx end
+                if dy < 0 then dy = -dy end
+                dx, dy = dx - b.a, dy - b.b
+                if dy > dx then dx = dy end
+                if dx < c then
+                    if dx < enough then return dx end
+                    c = dx
+                end
+            end
         end
         return c
     end
@@ -2315,7 +2328,6 @@ function Wall:_fill(list, base)
         o.x, o.y, o.half, o.icon, o.low = x, y, self.cell * o.k / 2, rung(whole * o.k), y + self.cell * o.k / 2
         o.box.x, o.box.y, o.box.a, o.box.b = x, y, o.half, o.half
     end
-    local least = 0.4 * cell + gap -- twice the room of the smallest that is worth it
     local small, by = {}, {}
     for _i, o in ipairs(list) do by[o.i] = o end
     -- those that came before stay as long as there is room
