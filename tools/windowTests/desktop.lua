@@ -90,7 +90,8 @@ local steps = {
             UIManager:setDirty(home, "ui") UIManager:forceRePaint()
             for _, h in ipairs(home.hits) do
                 check(h.x >= 0 and h.y >= 0 and h.x + h.w <= Screen:getWidth() and h.y + h.h <= Screen:getHeight(), "a touch area is on the screen")
-                if h.app and not seen[h.app.id] then seen[h.app.id] = true count = count + 1 end
+                local id = h.app and h.app.id or h.control == "settings" and "settings" -- it stands among the controls
+                if id and not seen[id] then seen[id] = true count = count + 1 end
             end
             shot("page" .. page)
         end
@@ -142,7 +143,7 @@ local steps = {
     function() end,
     function()
         check(onDesktop(), "the desktop before a small window")
-        for _, h in ipairs(top().hits) do if h.app and h.app.id == "settings" then tap(h) break end end
+        for _, h in ipairs(top().hits) do if h.control == "settings" then tap(h) break end end
     end,
     function() end,
     function()

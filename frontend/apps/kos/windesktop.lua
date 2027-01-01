@@ -206,13 +206,19 @@ local function windowClass()
         local size = Style.q(Focus.SIZE)
         local slots, items = Ring.slots(plan.controls, Focus.hand(), Focus.point(), size), Ring.items("home")
         self.controls = slots
+        if #slots > 1 then -- Settings stands beside the hand, so it is no program here too (masih, 2027-01-01)
+            Ring.fit(items, #slots)
+            local apps = {}
+            for _i, a in ipairs(self.programs.apps) do if a.id ~= "settings" then apps[#apps + 1] = a end end
+            self.programs.apps = apps
+        end
         self.programs.taken = function(x, y, w, h_)
             for _i, s in ipairs(plan.search) do
                 if x < s.x + s.w and s.x < x + w and y < s.y + s.h and s.y < y + h_ then return true end
             end
             return Focus.blocked(slots, size - 1, 0, x, y, w, h_)
         end
-        Ring.paint(p, slots, items, function() self:refresh() end)
+        if not Ring.window then Ring.paint(p, slots, items, function() self:refresh() end) end -- one set on the screen
         Grid.paint(p, r.x, r.y, r.w, r.h, self.programs, { open = Style.open, hold = Style.appMenu, refresh = function() self:refresh() end })
         if self[1] then self[1]:paintTo(p.bb, p.x, p.y + h) end
     end
