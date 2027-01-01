@@ -21,6 +21,9 @@ are counted in the test.
 6. When the shape isn't known while a picture is made, the part waits for the next round of painting (UIManager._dirty holds it).
 7. The usual way, all of it again, stays for: a see-through window, a window being moved, a blueprint, a turned screen, and a window of which an open
    keyboard shows something (blur, lens, bent keys).
+8. A layer that keeps a copy of what lies under it and puts it back later (pointer, marks) says what it keeps (`keeps`). Where it touches the
+   changed window, all such layers are lifted from above (`lift`), the window is painted, and they are laid on it again from below. Where
+   something lies over such a layer, or it keeps the whole screen (a drag), the usual way is taken.
 
 ## Rules
 

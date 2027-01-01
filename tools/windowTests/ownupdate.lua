@@ -66,7 +66,8 @@ local function play(what, extra)
     check(others <= 1, what .. ": other windows painted " .. others .. " times") -- once: the full minute
     look(sim, "Pause", 0).callback()
     run(0.1)
-    if tonumber(os.date("%S")) > 57 then run(5) end -- the clock may not go on between the two pictures
+    local second = tonumber(os.date("%S"))
+    if second > 57 or second < 2 then run(5) end -- the clock may not go on between the two pictures; its timer can be a second late
     local own = pixels()
     UIManager:setDirty("all", "ui") UIManager:forceRePaint()
     local d, where = places(own, pixels())
@@ -91,6 +92,27 @@ local list = {
         UIManager:show(note)
         play("something small on the simulation")
         UIManager:close(note)
+    end,
+    function() -- a mark and the stick's pointer lie over the simulation and keep what is under them
+        open("tile", "icons", "pendulums")
+        local Marks, Pointer = require("apps/kos/screenmarks"), require("apps/kos/pointer")
+        require("apps/kos/thumbinput").install()
+        Pointer.SHOWN = 60
+        local r = sim.rect
+        local function mark(x, y) Marks.set("test", { x = x, y = y, w = 60, h = 60, paint = function(bb, m) bb:paintRect(m.x, m.y, 60, 60, BB.COLOR_BLACK) end }) end
+        local function dark(x, y) local c = Screen.bb:getPixel(x, y):getColor8() return c.a < 8 end
+        local x, y = math.floor(r.x + r.w / 2), math.floor(r.y + r.h / 2)
+        mark(x, y)
+        UIManager:forceRePaint()
+        play("a mark on the simulation", function() check(dark(x + 30, y + 30), "the mark is still there") end)
+        Pointer.moveTo(x + 20, y + 20) -- over the mark: one keeps a piece of the other
+        play("the pointer on the mark", function() check(Pointer.rect() ~= nil, "the pointer is still there") shot("pointer") end)
+        look(sim, "Play", 0).callback()
+        for j = 1, 12 do Pointer.moveTo(x - 20 * j, y + 6 * j) mark(x - 11 * j, y - 7 * j) run(0.05) end
+        play("after both have moved")
+        Marks.clear("test") Pointer.hide()
+        run(0.1)
+        play("after both have gone", function() check(not Pointer.rect(), "the pointer is gone") shot("gone") end)
     end,
     function() -- a menu and a message that lie over the simulation
         open("tile", "icons", "pendulums")
@@ -117,6 +139,22 @@ local list = {
         for _j = 1, 3 do Taskbar.repaint() run(0.1) end
         for name, c in pairs(counts) do log("clock:", name, c) end
         check(not next(counts), "the clock paints no window")
+    end,
+    function() -- the next minute reaches the screen, whatever lies over the bar's page
+        local Taskbar, date = require("apps/kos/wintaskbar"), os.date
+        for j, c in ipairs{ { "tile", "icons", "pendulums" }, { "float", "icons", "pendulums" }, { "float", "pendulums", "icons" } } do
+            open(unpack(c))
+            UIManager:setDirty("all", "ui") run(0.2)
+            local before = pixels()
+            os.date = function(f, at) return date(f, (at or os.time()) + 60 * 11) end
+            Taskbar.repaint() run(0.2)
+            local own = pixels()
+            UIManager:setDirty("all", "ui") UIManager:forceRePaint()
+            local moved, d, where = places(before, own), places(own, pixels())
+            os.date = date
+            check(moved > 0, "case " .. j .. ": the clock goes on")
+            check(d == 0, "case " .. j .. ": the clock is " .. d .. " bytes other than after painting everything, from " .. tostring(where))
+        end
     end,
 }
 local i = 0

@@ -297,6 +297,14 @@ function layer:paintTo(bb) -- luacheck: ignore 212
     if keep("pointer", bb, Pointer.rect()) then Pointer.paint(bb) end
 end
 
+--- For apps/kos/ui/own.lua: what lies under this layer, kept to be put back.
+function layer.keeps()
+    local out = {}
+    for _name, k in pairs(kept) do out[#out + 1] = k end
+    return out
+end
+function layer.lift() pointer_only = nil restoreAll() end
+
 -- The layer lies above all windows and the keyboard, and below the taskbar and messages.
 local function stackPlace()
     local stack = UI()._window_stack
@@ -316,7 +324,8 @@ local function stackPlace()
         return nil
     elseif want and not at and #stack > 0 then
         at = 1
-        for i = #stack, 1, -1 do if not stack[i].widget.toast or stack[i].widget.is_keyboard then at = i + 1 break end end
+        -- above the marks (apps/kos/screenmarks.lua), or the pointer would be under one until the next window is painted
+        for i = #stack, 1, -1 do if not stack[i].widget.toast or stack[i].widget.is_keyboard or stack[i].widget.name == "ScreenMarks" then at = i + 1 break end end
         table.insert(stack, at, { x = 0, y = 0, widget = layer })
     end
     return at
@@ -333,7 +342,7 @@ local function redraw(r, mode, only_pointer)
         return
     end
     um._dirty[layer] = true
-    um:setDirty(nil, mode or "ui", geom(r))
+    require("apps/kos/ui/own").quietly(um.setDirty, um, nil, mode or "ui", geom(r)) -- no window has changed
 end
 
 local function redrawAll(mode)
@@ -345,6 +354,7 @@ local function wrapRepaint()
     local um = UI()
     local repaint = um._repaint
     um._repaint = function(self, ...)
+        require("apps/kos/ui/own").settle(self)
         if next(self._dirty) then
             local at = stackPlace()
             if at then
