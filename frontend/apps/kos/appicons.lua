@@ -246,7 +246,7 @@ end
 --- The icon of a meaning ("play", "latex source"), whatever language the button is written in; nil when it is not in the list.
 function AppIcons.meaning(means)
     local icon = require("apps/kos/iconmeanings").exact(means)
-    return icon and (AppIcons.userFile("kos.line." .. icon) or builtIn("kos.menu." .. icon))
+    return icon and (AppIcons.userFile("kos.line." .. icon) or builtIn("kos.menu." .. icon)) or builtIn("kos.win." .. means) -- the window's own signs: back
 end
 
 function AppIcons.file(name, text, used) return AppIcons.userFile(name) or AppIcons.standard(name, text, used) end

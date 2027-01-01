@@ -358,7 +358,7 @@ function DocPage.open(path, subtitle)
             local inset = Grid.inset() -- the row begins where the text does
             local buttons = require("ui/widget/buttontable"):new{ width = math.max(1, width - 2 * inset), show_parent = win, buttons = {{
                 { text = _("Back"), means = "back", enabled_func = function() return #page.past > 0 end, callback = function() page:back() end },
-                { text = _("Pages"), means = "contents", callback = function() page:go(require("apps/kos/docs").folder() .. "/README.md") end },
+                { text = _("Pages"), means = "list", callback = function() page:go(require("apps/kos/docs").folder() .. "/README.md") end },
                 { text = _("Copy"), means = "copy", callback = function() page:copy() end },
                 { text = _("Open"), means = "open", callback = function() page:openWith() end },
             }} }
