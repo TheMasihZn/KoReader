@@ -160,6 +160,48 @@ local AppLauncher = WidgetContainer:extend{
 }
 
 local started_once = false
+local booted = false -- the first page was seen, from now on the endless table is Home
+
+--- The page of the operating system: the endless table. False when it does not open; then the simple page stays, so that nobody is locked out.
+local function toTable(self)
+    local ok, wall = pcall(function()
+        local Wall = require("apps/kos/wall")
+        return Wall.isHome() and Wall.home() or false
+    end)
+    if not ok then require("logger").err("The endless table did not open as Home:", wall) end
+    if not ok or not wall then return false end
+    booted = true
+    if not wall.window._typing then
+        wall.window._typing = true
+        self:listenForTyping(wall.window)
+    end
+    return true
+end
+
+--- The simple page below the table: seen while UniOS starts; whenever it would be seen later, the table comes instead.
+local function onlyWhileBooting(self, window)
+    local draw, coming, failed = window.draw, false, false
+    window.draw = function(w, p)
+        if failed or not require("apps/kos/wall").isHome() then return draw(w, p) end
+        if booted then p:rect(0, 0, w.width, w.height, p.c.card) else draw(w, p) end
+        if coming then return end
+        coming = true
+        UIManager:scheduleIn(booted and 0 or 0.1, function()
+            coming = false
+            if self.window ~= window then return end
+            local stack = UIManager._window_stack
+            for i = #stack, 1, -1 do
+                local top = stack[i].widget
+                if top == window then
+                    failed = not toTable(self)
+                    if failed then UIManager:setDirty(window, "ui") end
+                    return
+                end
+                if top.covers_fullscreen then return end
+            end
+        end)
+    end
+end
 
 function AppLauncher:init()
     -- Keys press what you are looking at (unless a text field is being edited): apps/kos/keyjump.lua
@@ -487,6 +529,7 @@ function AppLauncher:onShowAppLauncher(args)
         require("apps/kos/appdrawer").show(split.next_to, split)
         return true
     end
+    if booted and self.window and not self.split_target and toTable(self) then return true end
     if self.window then
         UIManager:close(self.window)
         self.window = nil
@@ -495,6 +538,7 @@ function AppLauncher:onShowAppLauncher(args)
         -- Windows look: the desktop is Home (it keeps its own clock, on the taskbar)
         self.window = require("apps/kos/windesktop").open(function() self.window = nil end)
         self:listenForTyping(self.window)
+        onlyWhileBooting(self, self.window)
         return true
     end
     self.page = 1

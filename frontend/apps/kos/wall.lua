@@ -1146,6 +1146,48 @@ function Wall.button()
     wall:_gather()
     wall:_changed()
     if p then wall:ahead(p) end
+    wall:_adoptAll(others)
+end
+
+--- masih, 2027-01-01 15:29: the simple page is for the start of UniOS only; from then on the table is the page of the operating system and shows
+-- how every page stands. Is it so here? Not in a corridor: a program's own Home is its own. kos_table_home = false: the simple page as before.
+function Wall.isHome()
+    return G_reader_settings:nilOrTrue("kos_table_home") and Style.enabled() and not Corridor.current() and not HostScreen.current and not require("apps/kos/corridorown").stored
+end
+
+--- To the table, all that is open on it. Returns it, or nil when it did not open.
+function Wall.home()
+    local Windows = require("apps/kos/windows")
+    local others = {}
+    for _i, w in ipairs(Windows.list) do others[#others + 1] = w end
+    local wall = Wall.open()
+    if not wall then return end
+    if wall.full then wall:detach(true) end
+    local StartPage = require("apps/kos/startpage")
+    local window, shown = wall.window.moved_to or wall.window, false
+    for _i, e in ipairs(UIManager._window_stack) do shown = shown or e.widget == window end
+    if not shown then -- taken off the screen by somebody who did not ask
+        if window._layout then window:_layout() end
+        UIManager:show(window, "full")
+    end
+    wall.over, wall.outside, wall.lens = true, nil, nil
+    local p
+    for i, w in ipairs(others) do if w == StartPage.last then
+        table.remove(others, i)
+        local ok, one = pcall(wall.adopt, wall, w)
+        p = ok and one
+        break
+    end end
+    wall:_gather()
+    wall:_changed()
+    p = p or wall.last and wall:sheet(wall.last)
+    if p and not p.kind and not p.pin then wall.last = p.id wall:ahead(p) end -- what is open lies in the middle, and Home once more leads back into it
+    wall:_adoptAll(others)
+    return wall
+end
+
+function Wall:_adoptAll(others)
+    local wall, Windows = self, require("apps/kos/windows")
     local function next_() -- the others that are open come too, one at a time
         local w = table.remove(others)
         if not w or wall.gone then return end
@@ -2023,7 +2065,10 @@ function Wall:_inKeyboard()
     local GapPad = require("apps/kos/gappad")
     local pad = self.window and not self.gone and self:_keyboardRoom() or nil
     -- the table ends where the keyboard begins: nothing lies over anything
-    local r = pad and require("apps/kos/kbdplace").get().rect
+    local KbdPlace = package.loaded["apps/kos/kbdplace"]
+    local place = self.window and not self.gone and KbdPlace and KbdPlace.get()
+    local lies = place and place.visible and place.rect and place.mode ~= "floating" and place.rect.w > 0.9 * self.dimen.w and not require("ui/dock").isDocked(KbdPlace.keyboard)
+    local r = (pad or lies) and place and place.rect -- also one without a gap
     local covered = r and max(0, min(self.dimen.h, self.dimen.y + self.dimen.h - r.y)) or 0
     if (pad ~= nil) == (self.inKeyboard ~= nil) and covered == (self.covered or 0) then self.inKeyboard = pad return false end
     self.inKeyboard, self.covered = pad, covered
@@ -3060,6 +3105,9 @@ function Wall:_hold(g, x, y)
     if self.lens then items[#items + 1] = { text = _("Take the lens away"), callback = function() self:_step() self.lens = nil self:_changed() end } end
     items[#items + 1] = { text = Wall.sandboxes() and _("New sheets without a sandbox") or _("New sheets as sandboxes"),
         callback = function() G_reader_settings:saveSetting("kos_wall_own", not Wall.sandboxes()) end }
+    if Wall.isHome() then -- what only the simple page had
+        items[#items + 1] = { text = _("Home and windows"), callback = function() require("apps/kos/windesktop").menu(x / self.W, y / self.H) end }
+    end
     menu(_("On the table"), items)
     return true
 end
@@ -3067,6 +3115,10 @@ end
 function Wall:handleEvent(event)
     local name = event.handler
     if name == "onGesture" then return self:_gesture(event.args[1]) end
+    if name == "onKeyboardPlacementChanged" or name == "onWorkAreaChanged" then -- the table ends where the keyboard begins
+        UIManager:nextTick(function() if not self.gone then self:_dirty() end end)
+        return false
+    end
     if name == "onKeyPress" or name == "onKeyRepeat" or name == "onTextInput" then
         local k = event.args[1]
         if name == "onKeyPress" and k.match and k:match({ Device.input.group.Back }) then
@@ -3120,6 +3172,7 @@ function Wall.open()
     window = require("apps/kos/appwindow"):open{
         title = _("Endless table"),
         edge = true, no_bar = true,
+        in_switcher = not Wall.isHome() and nil, -- Home is no window among the others: nothing docks it, puts it away or minimizes it
         build = function(win, w, h)
             if wall then -- another size: the same table
                 wall.dimen.w, wall.dimen.h = w, h
@@ -3130,6 +3183,7 @@ function Wall.open()
             return wall
         end,
         confirm_close = function(_win, close)
+            if Wall.isHome() and not (wall and wall.full) then return Wall.home() end -- there is nothing behind it
             local p = wall and wall.full and wall:sheet(wall.full)
             if p then return wall:close(p) end
             for _id, s in pairs(wall and wall.live or {}) do if not s.ended and s:unsaved() then return end end

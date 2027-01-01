@@ -253,10 +253,13 @@ function StartPage.go()
     local rdr_inst = ReaderUI and ReaderUI.instance
     ov_screen = getOverviewScreen()
 
+    local Wall = package.loaded["apps/kos/wall"]
+    local wall = Wall and Wall.isHome() and Wall.current
+    local table_home = wall and wall.window and (wall.window.moved_to or wall.window)
     local to_close = {}
     for i = #stack, 2, -1 do
         local w = stack[i] and stack[i].widget
-        local is_root = (w == fm_inst) or (w == rdr_inst) or (w == ov_screen)
+        local is_root = (w and w == table_home) or (w == fm_inst) or (w == rdr_inst) or (w == ov_screen)
             or (w and (w.name == "filemanager" or w.file_chooser ~= nil or w.document ~= nil))
         if w and not w.toast and not is_root then
             to_close[#to_close + 1] = w
@@ -288,6 +291,9 @@ end
 
 --- Is Home itself in front?
 function StartPage.inFront()
+    local Wall = package.loaded["apps/kos/wall"]
+    local wall = Wall and Wall.isHome() and Wall.inFront()
+    if wall then return not wall.full end
     local stack = require("ui/uimanager")._window_stack or {}
     for i = #stack, 1, -1 do
         if not stack[i].widget.toast then return stack[i].widget.name == "kos_desktop" end
@@ -298,6 +304,13 @@ end
 --- The Home button: to Home, and from there back to the window that was in front (or the newest one).
 function StartPage.toggle()
     if not StartPage.inFront() then return StartPage.go() end
+    local Wall = package.loaded["apps/kos/wall"]
+    local wall = Wall and Wall.isHome() and Wall.inFront()
+    if wall then -- what was open came along onto the table
+        local p = wall.last and wall:sheet(wall.last)
+        if p and (p.app or p.page) then wall:snap(p) end
+        return
+    end
     local Windows = require("apps/kos/windows")
     local back = Windows.list[#Windows.list]
     for _i, w in ipairs(Windows.list) do if w == StartPage.last then back = w end end
