@@ -53,6 +53,12 @@
 - Characters are only ever added to the file; a changed one is a new line, the newest counts.
 - One finger. A second one ends the touch and nothing happens.
 
+## One turn of the thumb
+
+A line that does not end near its beginning (distance of the ends at least half its length) and lies on a circle (no point further off than an eighth of its
+radius) is the arc of a thumb whose hand held still. Its place is everything between the arc and the joint, as far as that is on the screen; the arc is the last
+line of the page, and the keys of the reach keyboard lie inside it.
+
 ## Translate
 
 The touch, the shape, the ring, the likeness and the knock detector need no system: translate them first and run the cases.

@@ -1,0 +1,11 @@
+Guide lines that have weight and no colour: one sees only how the light beside them is bent, by at most one pixel.
+
+Why: masih, 2026-12-31 13:37: the lines that separated the grid have mass; we look at the gravitational lensing around them instead of coloured
+pixels. The colour stays the same, only geometry happens. They are like the imaginary weight of a body (dark matter): not drawn, but it bends.
+
+- Kind: code
+- Code: frontend/apps/kos/ui/grid.lua (Grid.weight, few, light, Grid.draw), frontend/apps/kos/ui/sky.lua; first on a page: thumbs/weight.js (weigh, through, pull)
+- Translations: JavaScript, thumbs/weight.js
+- Used by: every page of UniOS, oneGrid.function
+- Check: tools/windowTests/run.sh grid, node weight_test.mjs
+- State: waiting for masih's opinion; checked on a computer only
