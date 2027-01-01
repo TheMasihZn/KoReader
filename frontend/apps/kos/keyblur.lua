@@ -232,6 +232,7 @@ end
 function KeyBlur.clear(widget)
     if widget.background and widget.background == require("ffi/blitbuffer").COLOR_WHITE then widget.background = nil end
     if widget._doFeedbackHighlight then widget.glass = true end
+    if widget.alpha == false and widget.free then widget:free() widget.alpha = true end -- a picture's own paper
     for _, child in ipairs(widget) do if type(child) == "table" then KeyBlur.clear(child) end end
 end
 

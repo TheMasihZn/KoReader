@@ -1294,8 +1294,8 @@ function VirtualKeyboard:addKeys()
     local keys_w = math.floor(cols * per_key + 1e-6) * q
     local strip = self:_headerRow((halves and math.floor(cols * per_key / 2) * q + (self.stick_side == "left" and self.stick_w or 0)
         or thumb_plan and self.width - 2 * self.edge or keys_w) - 2 * self.key_padding)
+    if strip and self.glass then require("apps/kos/keyblur").clear(strip) end -- before its pictures are drawn
     local strip_h = strip and math.ceil((strip:getSize().h + self.key_padding) / q) * q or 0
-    if strip and self.glass then require("apps/kos/keyblur").clear(strip) end
     if strip then
         strip = CenterContainer:new{ dimen = Geom:new{ w = strip:getSize().w, h = strip_h - self.key_padding }, strip }
     end

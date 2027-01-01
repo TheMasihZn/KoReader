@@ -179,7 +179,7 @@ function BendKeys.rows(group, x, y, w, h)
         for j, k in ipairs(row) do
             if k.row_idx and row._offsets then
                 keys[#keys + 1] = { vk = k, x = left + row._offsets[j].x, y = y + o.y, w = k.width, h = k.height }
-            elseif i == 1 and not row._offsets then
+            elseif i == 1 and not k.row_idx then -- also a row of its own: the grip, the stick and the button over the right half
                 strip = { widget = row, x = left, w = wide }
             end
         end
