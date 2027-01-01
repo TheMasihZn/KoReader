@@ -205,6 +205,12 @@ for _, mode in ipairs{ "docked", "split", "apart", "floating", "reach" } do
         BendKeys.change(BendKeys.undo) UIManager:forceRePaint()
         -- as small as a letter can be read, not smaller
         local ax, ay = middle(key("a")) local gx, gy = middle(key("g"))
+        if (ax - gx) ^ 2 + (ay - gy) ^ 2 < (3 * key("a").dimen.w) ^ 2 then -- neighbours on this page: the letter that lies farthest away
+            for c in ("bcdefghijklmnopqrstuvwxyz"):gmatch(".") do
+                local k = key(c)
+                if k then local x, y = middle(k) if (ax - x) ^ 2 + (ay - y) ^ 2 > (ax - gx) ^ 2 + (ay - gy) ^ 2 then gx, gy = x, y end end
+            end
+        end
         pull({ { ax, ay }, { gx, gy } }, { { (ax + gx) / 2 - 1, (ay + gy) / 2 }, { (ax + gx) / 2 + 1, (ay + gy) / 2 } })
         UIManager:forceRePaint() shot(mode .. "-6-tight")
         local least = 1e9
