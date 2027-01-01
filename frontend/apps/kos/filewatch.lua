@@ -375,6 +375,40 @@ function FileWatch.offer()
     })
 end
 
+--- A program could not write because of an earlier "Never": asks once more whether that was meant. Returns true when the user's answer
+-- is the reason. allowed(): after a yes. "Leave it so" stands in the list as the reason and is never asked about again.
+function FileWatch.reconsider(program, path, text, allowed)
+    local no = FileGate.refusal(program, path)
+    if not no then return false end
+    if no.why ~= "asked" or FileWatch.dialog then return true end
+    local _ = require("gettext")
+    local T = require("ffi/util").template
+    local folder = FileGate.folder(FileGate.path(path))
+    local dialog
+    local function answer(fn)
+        return function()
+            FileWatch.dialog = nil
+            ui():close(dialog)
+            fn()
+            if FileWatch.on_record then pcall(FileWatch.on_record) end
+        end
+    end
+    dialog = require("ui/widget/buttondialog"):new{
+        title = T(_("%1 may not write in %2: that was answered with Never on %3."), FileWatch.title(program), FileWatch.short(folder), os.date("%Y-%m-%d", no.time)) .. "\n" .. text,
+        buttons = {
+            { { text = T(_("Allow it in %1"), FileWatch.short(folder)), callback = answer(function()
+                if FileGate.allow(program, folder, "asked") then allowed() end
+            end) } },
+            { { text = _("Leave it so"), callback = answer(function() FileGate.refuse(program, no.folder, "confirmed") end) } },
+        },
+        modal = true,
+        tap_close_callback = function() FileWatch.dialog = nil end,
+    }
+    FileWatch.dialog = dialog
+    ui():show(dialog)
+    return true
+end
+
 --- The question for the first program and folder that wait. after(): when it is answered or closed.
 function FileWatch.ask(after)
     if FileWatch.dialog then return end

@@ -8,6 +8,7 @@ local C = ffi.C
 local FFIUtil = require("ffi/util")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
+local time = require("ui/time")
 local util = require("util")
 local _ = require("gettext")
 local T = FFIUtil.template
@@ -208,9 +209,13 @@ end
 
 Device._resize_listen_until = 0
 
---- Size of the physical display (not our window): for per-screen DPI.
+--- Size of the physical display (not our window): for per-screen DPI. Kept for a second, and until the window changes: every size that
+-- UniOS calculates asks for it (apps/kos/scaling.lua, for each word and icon), and Android answers through Java, thousands of times slower.
+local shown = {}
 function Device:getDisplaySize()
-    return display_width(), display_height()
+    local now = time.now()
+    if not shown.at or now - shown.at > time.s(1) then shown.w, shown.h, shown.at = display_width(), display_height(), now end
+    return shown.w, shown.h
 end
 
 -- Android's bars moved, or its back, home or recents was pressed. The launcher writes a code to the
@@ -260,6 +265,7 @@ function Device:_installTouchGuard(framebuffer)
 end
 
 function Device:_checkWindowSize()
+    shown.at = nil
     -- Folding / unfolding switches the physical display: its density may differ,
     -- and a DPI may be stored for it. Apply both first.
     local dpi_changed = false
@@ -342,6 +348,7 @@ function Device:init()
     Framebuffer._updateWindow = function() end
     self.screen = Framebuffer:new{device = self, debug = logger.dbg}
     Framebuffer._updateWindow = updateWindow
+    self.screen.whole_window = not android.isEink() -- every refresh copies the whole picture (UIManager:_repaint)
     self:_installTouchGuard(Framebuffer)
     -- the window outside the viewport keeps the theme background, never flashes white
     pcall(function() require("apps/kos/screenfill").install(self.screen) end)

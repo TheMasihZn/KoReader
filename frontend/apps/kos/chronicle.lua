@@ -96,17 +96,45 @@ function Chronicle.append(path, entry, makePath)
     return nil, werr or cerr
 end
 
---- The last lines, oldest first.
-function Chronicle.read(path)
+--- Puts the lines that had to wait at the end of the chronicle. Returns true, or nil and why they still wait.
+function Chronicle.flush(path, waiting, makePath)
+    local f = io.open(waiting, "rb")
+    local text = f and f:read("*a") or ""
+    if f then f:close() end
+    if text == "" then return true end
+    if makePath then makePath((path:gsub("/[^/]*$", ""))) end
+    local out, err = io.open(path, "ab")
+    if not out then return nil, err end
+    local ok, werr = out:write(text)
+    local closed, cerr = out:close()
+    if not (ok and closed) then return nil, werr or cerr end
+    os.remove(waiting) -- only now: a line may come twice after a crash, but is never lost
+    return true
+end
+
+--[[-- Adds one line; while the chronicle can't be written it goes into `waiting`, a file of the program's own settings, and from there
+into the chronicle as soon as that can be written. Returns true, or nil, why, and whether the line is kept. ]]
+function Chronicle.keep(path, waiting, entry, makePath)
+    entry.ts = entry.ts or Chronicle.now()
+    local ok, err = Chronicle.flush(path, waiting, makePath)
+    if ok then ok, err = Chronicle.append(path, entry, makePath) end
+    if ok then return true end
+    return nil, err, Chronicle.append(waiting, entry, makePath) == true
+end
+
+--- The last lines, oldest first; those that wait (see keep) are the newest.
+function Chronicle.read(path, waiting)
     local out = {}
-    for _, line in ipairs(tail(path, Chronicle.TAIL_BYTES)) do out[#out + 1] = decode(line) end
+    for _, file in ipairs{ path, waiting } do
+        for _, line in ipairs(tail(file, Chronicle.TAIL_BYTES)) do out[#out + 1] = decode(line) end
+    end
     return out
 end
 
 --- What was said after the last line of the chronicle: { text, from, to }, or nil when nothing was.
-function Chronicle.heard(q_root, path, now)
+function Chronicle.heard(q_root, path, now, waiting)
     local since
-    for _, e in ipairs(Chronicle.read(path)) do
+    for _, e in ipairs(Chronicle.read(path, waiting)) do
         if e.heard_to then since = key(e.heard_to) end
     end
     since = since or key(Chronicle.now((now or os.time()) - Chronicle.FIRST_SECONDS))
