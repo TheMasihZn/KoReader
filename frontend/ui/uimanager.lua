@@ -11,6 +11,7 @@ local ffiUtil = require("ffi/util")
 local util = require("util")
 local time = require("ui/time")
 local _ = require("gettext")
+local Own = require("apps/kos/ui/own")
 local Input = Device.input
 local Screen = Device.screen
 
@@ -660,6 +661,7 @@ UIManager:setDirty(self.widget, function() return "ui", self.someelement.dimen e
 ]]
 function UIManager:setDirty(widget, refreshtype, refreshregion, refreshdither)
     local widget_name
+    Own.changed(widget, refreshregion)
     if widget then
         widget_name = widget.name or widget.id or tostring(widget)
         if widget == "all" then
@@ -1391,11 +1393,15 @@ function UIManager:_repaint()
     end
     --]]
 
+    -- UniOS: a window that changed by itself is painted without those over it (apps/kos/ui/own.lua)
+    local alone = next(self._dirty) and Own.before(self)
+    local first
     for i = start_idx, #self._window_stack do
         local window = self._window_stack[i]
         local widget = window.widget
         -- paint if current widget or any widget underneath is dirty
-        if dirty or self._dirty[widget] then
+        if dirty or self._dirty[widget] and not (alone and alone[widget]) then
+            first = first or i
             -- pass hint to widget that we got when setting widget dirty
             -- the widget can use this to decide which parts should be refreshed
             logger.dbg("painting widget:", widget.name or widget.id or tostring(widget))
@@ -1420,6 +1426,8 @@ function UIManager:_repaint()
             end
         end
     end
+
+    if alone and Own.pass(self, alone, first) then dirty = true end
 
     -- execute pending refresh functions
     for _, refreshfunc in ipairs(self._refresh_func_stack) do
