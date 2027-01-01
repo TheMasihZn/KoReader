@@ -10,6 +10,7 @@ The newer of the two is shown. Setting kos_win_pictures (default on).
 
     LastFrame.cover(sw, sh, w, h) -> scale, width, height   pure, tested in tools/corridor/lastframe_test.lua
     LastFrame.inset(r, i) -> pixels, share                  pure
+    LastFrame.again(id)               opening: the last picture stands on the screen at once, while the program is still being built
     LastFrame.install()               watch windows close; called when the desktop is first opened
     LastFrame.keepTop()               the program in front now, before something covers it
     LastFrame.leaving(pane)           a window of the workspace, before it closes
@@ -72,6 +73,43 @@ end
 local pending = {} -- id -> picture that still has to be written
 local written = {} -- id -> the pixels of the file, as a short number: most programs close as they were opened
 
+-- In full size and in memory, for opening it again: the newest few. masih, 2027-01-01: what Lua drew once is only shown again.
+local recall, order = {}, {} -- [id] = { bb, x, y, sw, sh, night }; ids, the newest last
+
+local function remember(id, full, x, y, Screen)
+    for i = #order, 1, -1 do if order[i] == id then table.remove(order, i) end end
+    order[#order + 1] = id
+    if recall[id] then recall[id].bb:free() end
+    recall[id] = { bb = full, x = x, y = y, sw = Screen.bb:getWidth(), sh = Screen.bb:getHeight(), night = Screen.night_mode == true }
+    local most = require("apps/kos/ui/kept").most(full:getWidth() * full:getHeight() * 4)
+    while #order > most do
+        local old = table.remove(order, 1)
+        recall[old].bb:free()
+        recall[old] = nil
+    end
+end
+
+--- The program is about to open alone: true when its last picture is on the screen now.
+function LastFrame.again(id)
+    local r = recall[id]
+    local Screen = require("device").screen
+    local bb = Screen.bb
+    if not (r and LastFrame.enabled()) or Screen.night_mode == true ~= r.night or r.sw ~= bb:getWidth() or r.sh ~= bb:getHeight() or bb:getRotation() ~= 0 then return false end
+    if #require("apps/kos/windows").list > 0 then return false end -- it is open, or comes to stand beside others: where, is not known yet
+    local UIManager = require("ui/uimanager")
+    local stack, front = UIManager._window_stack, nil
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w.covers_fullscreen then front = w break end
+        if not w.toast and not w.invisible then return false end -- a question or a menu is still there
+    end
+    Screen:beforePaint()
+    bb:blitFrom(r.bb, r.x, r.y, 0, 0, r.bb:getWidth(), r.bb:getHeight())
+    if front then UIManager._dirty[front] = UIManager._dirty[front] or "uncovered" end -- in case no window comes
+    Screen:refreshUI(r.x, r.y, r.bb:getWidth(), r.bb:getHeight())
+    return true
+end
+
 local function sum(bb)
     local ffi, bit = require("ffi"), require("bit")
     local data, h = ffi.cast("const uint32_t *", bb.data), 5381
@@ -104,8 +142,9 @@ function LastFrame.keep(id, x, y, w, h)
         local width = math.min(w, LastFrame.WIDTH)
         local small = full
         if width < w then
-            small = require("ui/renderimage"):scaleBlitBuffer(full, width, math.max(1, math.floor(h * width / w)), true)
+            small = require("ui/renderimage"):scaleBlitBuffer(full, width, math.max(1, math.floor(h * width / w)), false) -- `full` is kept
         end
+        remember(id, small ~= full and full or full:copy(), x, y, Screen)
         if Screen.night_mode then small:invertRect(0, 0, small:getWidth(), small:getHeight()) end
         if pending[id] then pending[id]:free() end
         pending[id] = small

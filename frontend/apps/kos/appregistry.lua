@@ -289,6 +289,7 @@ function AppRegistry:launch(app, opts)
             return
         end
     end
+    if not split and not (opts and (opts.check or opts.new)) then pcall(require("apps/kos/lastframe").again, app.id) end
     if not (opts and opts.check) and G_reader_settings:isTrue("kos_corridor_windows") and require("apps/kos/corridor").wraps(app)
         and not require("apps/kos/corridorown").isMothers(app.id) then
         if not (opts and opts.new) and require("apps/kos/closedwindows").bring(app.id, split) then return end

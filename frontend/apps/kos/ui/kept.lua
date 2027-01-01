@@ -85,6 +85,8 @@ local function most(bytes)
     return math.max(2, math.floor(room / bytes))
 end
 
+Kept.most = most -- apps/kos/lastframe.lua keeps programs that were closed, as many again
+
 function Kept.forget(w)
     local p = pictures[w]
     if p then p.bb:free() pictures[w] = nil end

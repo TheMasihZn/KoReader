@@ -26,6 +26,7 @@ local function all() UIManager:setDirty("all", "ui") UIManager:_repaint() end
 local counted
 local function watch(w) local f = w.paintTo counted = 0 w.paintTo = function(...) counted = counted + 1 return f(...) end return function() w.paintTo = nil end end
 local function page() for i = #UIManager._window_stack, 1, -1 do local w = UIManager._window_stack[i].widget if w.covers_fullscreen then return w end end end
+local was
 local Question = require("ui/widget/confirmbox")
 local steps, i = {}, 0
 local function step(fn, wait) steps[#steps + 1] = { fn, wait or 0.05 } end
@@ -66,5 +67,27 @@ step(function()
     undo()
     G_reader_settings:delSetting(Kept.LIVE_KEY)
 end)
+-- opening a program again: its last picture stands there at once
+step(function() require("apps/kos/lastframe").install() all() was = picture() local W = require("apps/kos/windows") local win = W.list[#W.list] win = win.moved_to or win win.title_bar.on_close() UIManager:_repaint() check(page() and #W.list == 0, "closed: " .. #W.list) check(picture() ~= was, "Home is seen") end, 1)
+step(function()
+    local LastFrame = require("apps/kos/lastframe")
+    local home = picture()
+    local clock = os.clock()
+    check(LastFrame.again("settings"), "a picture is there")
+    log(("its picture %.1f ms"):format((os.clock() - clock) * 1000))
+    local bb = S.bb
+    local differ = 0
+    for y = 1070, 1380, 7 do for x = 70, 680, 7 do
+        local o = (y * tonumber(bb.stride) + x * 4) + 1
+        if was:sub(o, o + 2) ~= ffi.string(ffi.cast("uint8_t *", bb.data) + o - 1, 3) then differ = differ + 1 end
+    end end
+    check(differ == 0, "it is the picture that was closed: " .. differ .. " places differ")
+    UIManager:_repaint()
+    check(picture() == home, "no window came: Home is seen again")
+    clock = os.clock()
+    Registry:launch(Registry.app("settings")) UIManager:_repaint()
+    log(("the program itself %.1f ms"):format((os.clock() - clock) * 1000))
+    check(#require("apps/kos/windows").list == 1, "the program is open")
+end, 1)
 step(function() check(Kept.shown >= 4, "pictures shown: " .. Kept.shown) log("shown", Kept.shown, "painted", Kept.painted, "late", Kept.late) end)
 UIManager:scheduleIn(1, go)
