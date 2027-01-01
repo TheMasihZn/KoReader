@@ -14,8 +14,8 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
 ## Execution Behavior
 
 0. With a taskbar on the screen the answer goes into ALM's own line there (statusLine.function) and no card opens. The card
-   below opens when the user taps that line or opens the program ALM; it then stays until it is tapped (step 4 falls away,
-   and a tap beside it does not close it). Without a taskbar all of this goes as written here.
+   below opens when the user taps that line or opens the program ALM; it then stays until the next tap (step 4 falls away).
+   While it is open, a new answer takes its place on the card. Without a taskbar all of this goes as written here.
 
 1. Draw the answer and show the card at once. Only then write the answer into the chronicle, so nothing delays the card.
 2. On the card, centred: verdict (bold), advice, verse, together in the middle of the room between the upper corner and the
@@ -32,8 +32,8 @@ A card on the screen. No window opens, an open keyboard stays open and a text fi
 4. **Time**: 3 seconds + 1 second for every 20 characters of verse, verdict and advice; at least 5, at most 20 seconds.
    Then the card goes away.
 5. **Touches**: a tap on ⋯ puts the card away and opens the window of ALM: field, what was said, files, model, and a button
-   to the list below. A tap anywhere else puts the card away. On the card the tap does nothing else; beside it the tap also does
-   what it always does there. A long press on a corner of the screen shows the next answer in place of this one, also
+   to the list below. A tap anywhere else puts the card away and does nothing else, except on the taskbar, on
+   a key, or on what opened the card: that brings a new one in its stead (informative.function). A long press on a corner of the screen shows the next answer in place of this one, also
    where the card covers the corner. A long press elsewhere on the card puts it away and opens the list of what ALM can
    do: open this answer, save it with a note, one answer, ask, chronicle, new conversation. All else passes through.
 6. When the screen changes its size the card goes away.

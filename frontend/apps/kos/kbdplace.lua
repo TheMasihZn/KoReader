@@ -167,7 +167,7 @@ end
 -- { kind = "polygon", points = { {fx, fy}, ... } } or { kind = "circle", cx, cy, r } or
 -- { kind = "rect", x, y, w, h }, in fractions of the screen's width (x) and height (y; r of the
 -- width), so a fold or rotation keeps it. Default: a quarter disc at the bottom right corner with
--- the radius a thumb reaches (65 mm, at most 95% of the width and 45% of the height).
+-- the radius a thumb reaches (68 mm: 65 and room for the stick and the button beside it, at most 95% of the width and 45% of the height).
 -- `gap` = the space kept to the edge of the screen, the same as between two keys.
 -- `lift` = the rows at the bottom it keeps free; the thumb reaches as far as before.
 function KbdPlace.reachArea(sw, sh, dpi, saved, gap, lift)
@@ -189,7 +189,7 @@ function KbdPlace._reachArea(sw, sh, dpi, saved, screen_h)
     elseif type(saved) == "table" and saved.kind == "rect" and saved.w then
         return { kind = "rect", x = saved.x * sw, y = saved.y * sh, w = saved.w * sw, h = saved.h * sh }
     end
-    local r = math.min(65 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, (screen_h or sh) * 0.45)
+    local r = math.min(68 / 25.4 * ((dpi and dpi > 0) and dpi or 160), sw * 0.95, (screen_h or sh) * 0.45)
     local pts = { { sw, sh } }
     for i = 0, 12 do
         local a = math.pi + i / 12 * (math.pi / 2) -- from the left (180°) up to straight up (270°)

@@ -14,6 +14,7 @@ area   { kind = "rect", x, y, w, h } | { kind = "circle", cx, cy, r }
        from_right, from_bottom = true: the squares are counted from that side
 keys   in the layout's own (optimised) order: { id, group = "essential"|"letter"|"other", rank }
        rank: lower is more important (essential and other keys); letters keep their order.
+       beside = the id of an essential key with a lower rank: this one takes the free cell nearest to it
 opts   min_px (smallest key side, default 7 mm at 160 dpi), max_px (largest), gap (px between keys),
        count (room for this many keys although fewer are asked for: all pages of a keyboard then have the
        same squares, and a key that is on several pages stays where it is),
@@ -207,6 +208,16 @@ function ReachKeys.plan(area, keys, opts)
         if not (o.k.id == " " and #out > 0) then table.insert(groups[o.k.group] or groups.other, o.k) end
     end
     for _, k in ipairs(groups.essential) do
+        local o
+        for _, other in ipairs(out) do if k.beside and other.id == k.beside then o = other end end
+        if o then -- the nearest free cell comes first
+            local best, least
+            for i = next_cell, #free do
+                local d = (free[i].x - o.x) ^ 2 + (free[i].y - o.y) ^ 2
+                if not least or d < least then best, least = i, d end
+            end
+            if best then table.insert(free, next_cell, table.remove(free, best)) end
+        end
         local c = take(1)[1]
         if c then out[#out + 1] = { id = k.id, x = c.x, y = c.y, w = size, h = size } end
     end

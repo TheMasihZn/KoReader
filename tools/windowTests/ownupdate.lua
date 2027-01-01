@@ -66,6 +66,7 @@ local function play(what, extra)
     check(others <= 1, what .. ": other windows painted " .. others .. " times") -- once: the full minute
     look(sim, "Pause", 0).callback()
     run(0.1)
+    if tonumber(os.date("%S")) > 57 then run(5) end -- the clock may not go on between the two pictures
     local own = pixels()
     UIManager:setDirty("all", "ui") UIManager:forceRePaint()
     local d, where = places(own, pixels())

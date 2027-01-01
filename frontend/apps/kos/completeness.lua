@@ -183,10 +183,13 @@ function M.run(done)
     end
 
     local at = 0
+    local shown = require("apps/kos/work").start{ key = "completeness", owner = "completeness", step = require("gettext")("Opening the programs") }
     local function step()
         at = at + 1
+        shown:progress(at - 1, #todo)
         local p = todo[at]
         if not p then
+            shown:finish()
             UIManager._repaint = original
             M.running = nil
             save(results)
