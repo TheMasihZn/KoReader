@@ -1,0 +1,10 @@
+Gathers everything that was said, everything that happened and every source file, one line each, into one book, and makes the system from the book alone.
+
+Why: masih, 2027-01-01: all source code is these messages, sent for each thing that happened, together with what masih told the system; all of it is gathered in a book, and that book becomes the OS.
+
+- Kind: code
+- Code: tools/book.py, frontend/apps/kos/book.lua, plugins/book.koplugin/main.lua, tests/kos/booktest.lua, tools/windowTests/book.lua
+- Uses: functions/docPages.function (the viewer, and which part a file belongs to), functions/masterRecord.function (files changed on a device), functions/executor.function (its signals)
+- Used by: program Book; the module UniOS-book
+- Translations: none yet
+- Check: python3 tools/book.py --cases; luajit tests/kos/booktest.lua; BOOK_ZIP=<docsBook.zip> KO_RUN=<koreader-linux> tools/windowTests/run.sh book; and for a whole book: make, then same for each repository
