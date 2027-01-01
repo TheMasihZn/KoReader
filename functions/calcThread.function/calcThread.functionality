@@ -1,0 +1,33 @@
+# Function: calcThread.function
+
+masih, 2027-01-01: the thread of the screen is separated from the one that computes, and a progress bar shows when the program is ready.
+
+## Input Contract
+
+Jobs: the module and the name of a function in it, its arguments, a title, the program it belongs to, and what gets the answer. Arguments and
+answers are numbers, texts, yes or no, and tables of these.
+
+## Output Contract
+
+For each job its answer, or nil and why there is none. Between two pictures the screen never waits for a calculation.
+
+## Execution Behavior
+
+1. One thread, started with the first job. It has an interpreter that shares nothing with the program: it loads the module a second time and
+   knows no screen, no settings and no window.
+2. A job is written as bytes into shared memory and the thread is rung. It sleeps without waking while there is nothing to do.
+3. The function gets one more argument, progress(done, total, step). It only stores; the list of works reads it whenever it is looked at.
+4. The screen looks for the answer after 4 ms, then less and less often, at most every 50 ms, and only while a job runs.
+5. Jobs run one after the other, in their order. The next one starts before the answer of the last one is used.
+6. Cancelled: a waiting job goes; a running one ends at its next progress(). Nobody is told.
+7. A fault in the calculation is an answer (nil and why), it never ends the program.
+8. Where no thread can be started, or with the setting kos_calc_apart = false, the same function runs at once, with the same answer.
+
+## Rules
+
+Only what needs no screen goes there. What comes back must be small work for the screen: give results, not steps. Measured 2027-01-01 on a
+computer: a record of 40,000 files stops the screen for 37 ms instead of 600 ms.
+
+## Translate
+
+Kotlin: a coroutine on Dispatchers.Default and a StateFlow for the progress. Web: a Worker and postMessage. Rust: a thread and a channel.
