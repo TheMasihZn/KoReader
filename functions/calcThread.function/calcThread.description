@@ -3,7 +3,7 @@ Long calculations run in a thread of their own, apart from the screen, with prog
 Why: masih, 2027-01-01: UniOS answered for 3 to 5 seconds and then stood still; the thread of the screen has to be separated from the one that computes.
 
 - Kind: code
-- Code: frontend/apps/kos/calc.lua, frontend/apps/kos/qcore.lua (inner)
+- Code: frontend/apps/kos/calc.lua, frontend/apps/kos/qcore.lua
 - Used by: the record of all files (frontend/apps/kos/filewatch.lua, masterrecord.lua)
 - Uses: taskState
 - Check: tests/kos/calctest.lua

@@ -3,7 +3,7 @@ What was drawn once is kept as a picture and only shown again; the parts that ch
 Why: masih, 2027-01-01: "once Lua has drawn something, it is cached and needs no redrawing. I want only an image viewer that shows that picture."
 
 - Kind: code
-- Code: frontend/apps/kos/ui/kept.lua, frontend/ui/uimanager.lua (show, close, setDirty, _repaint), frontend/apps/kos/lastframe.lua (again), frontend/apps/kos/ui/motion.lua (darkness), switch "Update live" in frontend/apps/kos/quicktiles.lua (kos_live_menus)
+- Code: frontend/apps/kos/ui/kept.lua, frontend/ui/uimanager.lua, frontend/apps/kos/lastframe.lua, frontend/apps/kos/ui/motion.lua, frontend/apps/kos/quicktiles.lua
 - Used by: every page of UniOS
 - Uses: ownUpdates, keyboardBlur (the plain colour)
 - Check: tools/windowTests/run.sh keptpicture
