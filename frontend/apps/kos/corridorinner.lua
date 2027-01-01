@@ -315,6 +315,7 @@ local Do = {}
 
 --- One round of the main loop. Returns the changed rectangle and the seconds until something is due.
 function Do.turn(asleep)
+    require("apps/kos/ui/seen").leave(asleep)
     local wait = UIManager:_checkTasks()
     if not asleep then UIManager:_repaint() end
     local again = UIManager._task_queue_dirty

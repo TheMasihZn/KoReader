@@ -146,6 +146,7 @@ end
 local function stopLive()
     if State.live_cb then
         UIManager:unschedule(State.live_cb)
+        require("apps/kos/ui/seen").forget(State.live_cb)
         State.live_cb = nil
     end
     State.live = false
@@ -159,6 +160,8 @@ local function startLive()
             stopLive()
             return
         end
+        local Seen = require("apps/kos/ui/seen") -- the other screen is fetched only while somebody looks at it
+        if not Seen.now(State.win) then return Seen.wait(State.win, State.live_cb) end
         if fetchDesktopFrame(960) and State.win then
             State.win:refresh()
         end

@@ -133,6 +133,8 @@ if ok_ui then
         AzarNava.listeners[self] = true
         self._tick = function()
             if not self.alive then return end
+            local Seen = require("apps/kos/ui/seen")
+            if self.show_parent and not Seen.now(self.show_parent) then return Seen.wait(self.show_parent, self._tick) end
             UIManager:setDirty(self, function() return "fast", self.dimen end)
             UIManager:scheduleIn(self.eink and 1 or 0.1, self._tick)
         end
@@ -161,6 +163,7 @@ if ok_ui then
         self.alive = false
         AzarNava.listeners[self] = nil
         UIManager:unschedule(self._tick)
+        require("apps/kos/ui/seen").forget(self._tick)
     end
 
     AzarNava.Face = Face
@@ -172,7 +175,7 @@ if ok_ui then
     function AzarNava.paneParams()
         return {
             title = "Azar-Nava",
-            build = function(_window, width, height) return Face:new{ width = width, height = height } end,
+            build = function(window, width, height) return Face:new{ show_parent = window, width = width, height = height } end,
         }
     end
 end
